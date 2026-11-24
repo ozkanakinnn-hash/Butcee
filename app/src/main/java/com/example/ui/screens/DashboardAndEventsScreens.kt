@@ -24,24 +24,25 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Celebration
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -49,25 +50,16 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -80,13 +72,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.util.EventReminderNotifier
-import com.example.data.model.DavetimCatalog
+import coil.compose.AsyncImage
 import com.example.data.model.DavetimEvent
 import com.example.data.model.Guest
 import com.example.data.model.MemoryItem
@@ -95,19 +87,26 @@ import com.example.data.model.RsvpStatus
 import com.example.data.model.UiState
 import com.example.ui.components.DavetimHeartsLogo
 import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.EventCoverImage
 import com.example.ui.theme.AlabasterSurface
+import com.example.ui.theme.AmberContainer
+import com.example.ui.theme.AmberPending
 import com.example.ui.theme.BlushRose
 import com.example.ui.theme.ChampagneBorder
 import com.example.ui.theme.ChampagneSurface
 import com.example.ui.theme.CreamBackground
+import com.example.ui.theme.DavetimThemeCatalog
 import com.example.ui.theme.DeepGold
+import com.example.ui.theme.ErrorContainerRose
 import com.example.ui.theme.ErrorCrimson
 import com.example.ui.theme.EspressoDark
 import com.example.ui.theme.PlayfairDisplayFamily
+import com.example.ui.theme.SageContainer
 import com.example.ui.theme.SageSuccess
 import com.example.ui.theme.TaupeMuted
 import com.example.ui.theme.WarmGold
 import com.example.ui.viewmodel.DavetimViewModel
+import com.example.util.EventReminderNotifier
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -139,6 +138,15 @@ fun DashboardScreen(
     val tasks = (tasksState as? UiState.Success)?.data.orEmpty()
     val memories = (memoriesState as? UiState.Success)?.data.orEmpty()
 
+    val attendingHeads = guests.filter { it.rsvpStatus == RsvpStatus.ATTENDING.name }.sumOf { it.partySize }
+    val declinedCount = guests.count { it.rsvpStatus == RsvpStatus.DECLINED.name }
+    val pendingCount = guests.count { it.rsvpStatus == RsvpStatus.PENDING.name }
+    val photoCount = memories.count { it.mediaType == "PHOTO" }
+    val videoCount = memories.count { it.mediaType == "VIDEO" }
+    val recentMemories = remember(memories) {
+        memories.sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }.take(8)
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -146,26 +154,34 @@ fun DashboardScreen(
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Header greeting
+        // SaaS Organizer Brand Header
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Merhaba $firstName! 👋",
-                        style = MaterialTheme.typography.headlineLarge.copy(
-                            fontFamily = PlayfairDisplayFamily
-                        ),
-                        color = EspressoDark
-                    )
-                    Text(
-                        text = "Organizasyonlarını kolayca yönet.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TaupeMuted
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    DavetimHeartsLogo(size = 38.dp, tint = WarmGold)
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = "Merhaba, $firstName",
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontFamily = PlayfairDisplayFamily,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = EspressoDark
+                        )
+                        Text(
+                            text = "DAVETİM Organizasyon Paneli",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = TaupeMuted
+                        )
+                    }
                 }
                 Surface(
                     shape = CircleShape,
@@ -193,70 +209,108 @@ fun DashboardScreen(
             }
         }
 
-        // Hero Countdown Card
+        // Hero Event Card with Photographic Cover
         item {
             if (eventsState is UiState.Loading) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(140.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = WarmGold)
-                }
+                DashboardSkeletonHero()
             } else if (activeEvent != null) {
+                val preset = DavetimThemeCatalog.resolvePreset(activeEvent.templateCategory, activeEvent.eventType)
                 val daysLeft = DavetimViewModel.computeDaysRemaining(activeEvent.eventDateMillis)
-                val attendingCount = guests.filter { it.rsvpStatus == RsvpStatus.ATTENDING.name }.sumOf { it.partySize }
                 val completedTasks = tasks.count { it.completed }
+
                 Card(
                     shape = RoundedCornerShape(24.dp),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .height(198.dp)
                         .clickable(onClick = onOpenInvitationStudio)
                         .testTag("dashboard_hero_card"),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                    elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+                    border = BorderStroke(1.dp, WarmGold.copy(alpha = 0.55f))
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(Color(0xFF4A3126), Color(0xFF8C6635))
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        EventCoverImage(
+                            coverImageUri = activeEvent.coverImageUri,
+                            preset = preset,
+                            contentDescription = activeEvent.title,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            Color.Black.copy(alpha = 0.30f),
+                                            Color.Black.copy(alpha = 0.58f),
+                                            Color.Black.copy(alpha = 0.88f)
+                                        )
+                                    )
                                 )
-                            )
-                            .padding(20.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(18.dp),
+                            verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    color = Color.Black.copy(alpha = 0.45f),
+                                    shape = RoundedCornerShape(999.dp)
+                                ) {
+                                    Text(
+                                        text = "${preset.badgeEmoji} ${activeEvent.eventType.uppercase()} • ${activeEvent.eventDate}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = Color(0xFFF3DEC0),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    )
+                                }
+                                if (daysLeft != null) {
+                                    Surface(
+                                        color = WarmGold,
+                                        shape = RoundedCornerShape(999.dp)
+                                    ) {
+                                        Text(
+                                            text = if (daysLeft == 0L) "Bugün!" else "$daysLeft gün kaldı",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = Color.White,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            Column {
                                 Text(
-                                    text = "${activeEvent.eventType.uppercase()} • ${activeEvent.eventDate}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = Color(0xFFF3DEC0)
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = if (daysLeft != null) {
-                                        "${activeEvent.hostNames} • $daysLeft gün kaldı"
-                                    } else {
-                                        activeEvent.hostNames
-                                    },
-                                    style = MaterialTheme.typography.headlineMedium.copy(
+                                    text = activeEvent.hostNames,
+                                    style = MaterialTheme.typography.headlineLarge.copy(
                                         fontFamily = PlayfairDisplayFamily,
                                         fontWeight = FontWeight.Bold
                                     ),
-                                    color = Color.White
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${activeEvent.venueName} • ${activeEvent.startTime}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFFE7DAC6),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Spacer(modifier = Modifier.height(10.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    HeroStatBadge("$attendingCount Katılımcı")
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    HeroStatBadge("$attendingHeads Katılacak")
                                     HeroStatBadge("${memories.size} Anı")
                                     HeroStatBadge("$completedTasks/${tasks.size} Görev")
                                 }
                             }
-                            DavetimHeartsLogo(size = 46.dp, tint = Color(0xFFE8C67D))
                         }
                     }
                 }
@@ -264,14 +318,77 @@ fun DashboardScreen(
                 EmptyStateCard(
                     icon = Icons.Filled.Celebration,
                     title = "İlk Organizasyonunuzu Oluşturun",
-                    subtitle = "Düğün, nişan, kına, söz veya doğum günü için dakikalar içinde zarif bir dijital davetiye ve QR anı albümü hazırlayın.",
-                    actionLabel = "Yeni Organizasyon Oluştur",
+                    subtitle = "Düğün, nişan, kına, doğum günü, baby shower veya mezuniyet için tema motoruyla dakikalar içinde davetiye hazırlayın.",
+                    actionLabel = "Etkinlik Oluştur",
                     onAction = onCreateEvent
                 )
             }
         }
 
-        // Horizontal Events Strip
+        // SaaS KPI Summary Grid
+        if (activeEvent != null) {
+            item {
+                Text(
+                    text = "Canlı Organizasyon Özeti",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = EspressoDark
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    DashboardKpiCard(
+                        icon = Icons.Filled.Group,
+                        label = "Toplam Davetli",
+                        value = "${guests.size}",
+                        tint = DeepGold,
+                        containerColor = ChampagneSurface,
+                        modifier = Modifier.weight(1f).clickable(onClick = onOpenGuests)
+                    )
+                    DashboardKpiCard(
+                        icon = Icons.Filled.CheckCircle,
+                        label = "Katılacak",
+                        value = "$attendingHeads",
+                        tint = SageSuccess,
+                        containerColor = SageContainer,
+                        modifier = Modifier.weight(1f).clickable(onClick = onOpenGuests)
+                    )
+                    DashboardKpiCard(
+                        icon = Icons.Filled.Cancel,
+                        label = "Katılamayan",
+                        value = "$declinedCount",
+                        tint = ErrorCrimson,
+                        containerColor = ErrorContainerRose,
+                        modifier = Modifier.weight(1f).clickable(onClick = onOpenGuests)
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    DashboardKpiCard(
+                        icon = Icons.Filled.HourglassTop,
+                        label = "Yanıt Beklenen",
+                        value = "$pendingCount",
+                        tint = AmberPending,
+                        containerColor = AmberContainer,
+                        modifier = Modifier.weight(1f).clickable(onClick = onOpenGuests)
+                    )
+                    DashboardKpiCard(
+                        icon = Icons.Filled.PhotoCamera,
+                        label = "Toplanan Anı",
+                        value = "${photoCount}F / ${videoCount}V",
+                        tint = DeepGold,
+                        containerColor = AlabasterSurface,
+                        modifier = Modifier.weight(1f).clickable(onClick = onOpenGallery)
+                    )
+                }
+            }
+        }
+
+        // Multi-event switcher with distinct photographic thumbnails per event
         if (events.isNotEmpty()) {
             item {
                 Row(
@@ -280,21 +397,22 @@ fun DashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Organizasyonlarım",
+                        text = "Yaklaşan Etkinliklerim (${events.size})",
                         style = MaterialTheme.typography.titleLarge,
                         color = EspressoDark
                     )
                     TextButton(onClick = onOpenAllEvents) {
-                        Text("Tümünü Gör >", color = DeepGold)
+                        Text("Tümünü Gör", color = DeepGold)
                     }
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(events, key = { it.id }) { event ->
                         val isSelected = event.id == activeEvent?.id
+                        val preset = DavetimThemeCatalog.resolvePreset(event.templateCategory, event.eventType)
                         Card(
                             modifier = Modifier
-                                .width(196.dp)
+                                .width(204.dp)
                                 .clickable { onSelectEvent(event.id) }
                                 .testTag("event_strip_card_${event.id}"),
                             shape = RoundedCornerShape(18.dp),
@@ -306,27 +424,58 @@ fun DashboardScreen(
                                 color = if (isSelected) WarmGold else ChampagneBorder
                             )
                         ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Text(
-                                    text = event.eventType,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = DeepGold
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = event.hostNames,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = EspressoDark,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "${event.eventDate} • ${event.startTime}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = TaupeMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                            Column {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(82.dp)
+                                ) {
+                                    EventCoverImage(
+                                        coverImageUri = event.coverImageUri,
+                                        preset = preset,
+                                        contentDescription = event.hostNames,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(
+                                                Brush.verticalGradient(
+                                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f))
+                                                )
+                                            )
+                                    )
+                                    Surface(
+                                        color = Color.Black.copy(alpha = 0.52f),
+                                        shape = RoundedCornerShape(999.dp),
+                                        modifier = Modifier
+                                            .align(Alignment.TopStart)
+                                            .padding(8.dp)
+                                    ) {
+                                        Text(
+                                            text = "${preset.badgeEmoji} ${event.eventType}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(
+                                        text = event.hostNames,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = EspressoDark,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${event.eventDate} • ${event.startTime}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TaupeMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
@@ -334,7 +483,78 @@ fun DashboardScreen(
             }
         }
 
-        // 2x2 Primary Quick Actions matching mockup
+        // Recent Memories Strip
+        if (recentMemories.isNotEmpty()) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Son Yüklenen Anılar",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = EspressoDark
+                    )
+                    TextButton(onClick = onOpenGallery) {
+                        Text("Galeriye Git", color = DeepGold)
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(recentMemories, key = { it.id }) { mem ->
+                        Card(
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, ChampagneBorder),
+                            modifier = Modifier
+                                .size(width = 108.dp, height = 122.dp)
+                                .clickable(onClick = onOpenGallery)
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                AsyncImage(
+                                    model = mem.localFileUri,
+                                    contentDescription = mem.fileName,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                if (mem.mediaType == "VIDEO") {
+                                    Icon(
+                                        Icons.Filled.Videocam,
+                                        contentDescription = "Video",
+                                        tint = Color.White,
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(6.dp)
+                                            .size(20.dp)
+                                            .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                                            .padding(3.dp)
+                                    )
+                                }
+                                if (!mem.guestName.isNullOrBlank()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .align(Alignment.BottomCenter)
+                                            .background(Color.Black.copy(alpha = 0.58f))
+                                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = mem.guestName,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Primary Quick Actions
         item {
             Text(
                 text = "Hızlı İşlemler",
@@ -348,8 +568,8 @@ fun DashboardScreen(
             ) {
                 QuickActionCard(
                     icon = Icons.Filled.AddCircleOutline,
-                    title = "Yeni Organizasyon",
-                    subtitle = "Etkinlik & davetiye kur",
+                    title = "Etkinlik Oluştur",
+                    subtitle = "14 kategori tema motoru",
                     onClick = onCreateEvent,
                     testTag = "quick_new_event",
                     modifier = Modifier.weight(1f)
@@ -370,16 +590,16 @@ fun DashboardScreen(
             ) {
                 QuickActionCard(
                     icon = Icons.Filled.PhotoLibrary,
-                    title = "Fotoğraf Albümlerim",
-                    subtitle = "${memories.size} anı & ZIP indir",
+                    title = "Anı Galerisi",
+                    subtitle = "${memories.size} medya & ZIP",
                     onClick = onOpenGallery,
                     testTag = "quick_gallery",
                     modifier = Modifier.weight(1f)
                 )
                 QuickActionCard(
                     icon = Icons.Filled.AutoAwesome,
-                    title = "AI Asistanı",
-                    subtitle = "Davetiye & planlama",
+                    title = "AI Stüdyo",
+                    subtitle = "Asistan & görsel üret",
                     onClick = onOpenAiStudio,
                     testTag = "quick_ai",
                     modifier = Modifier.weight(1f)
@@ -387,7 +607,7 @@ fun DashboardScreen(
             }
         }
 
-        // Secondary feature shortcuts
+        // Organizer Tools
         item {
             Text(
                 text = "Etkinlik Araçları",
@@ -398,15 +618,15 @@ fun DashboardScreen(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ToolRowCard(
                     icon = Icons.Filled.EditNote,
-                    title = "Davetiyeyi Özelleştir ve Paylaş",
-                    subtitle = "Şablon seç, düzenle, WhatsApp ile gönder",
+                    title = "Davetiye Tasarlama Stüdyosu",
+                    subtitle = "Tema seç, font & yerleşim ayarla, WhatsApp ile paylaş",
                     onClick = onOpenInvitationStudio,
                     testTag = "tool_invitation_studio"
                 )
                 ToolRowCard(
                     icon = Icons.Filled.QrCode2,
                     title = "QR Kod & Misafir Yükleme Portalı",
-                    subtitle = "Masa QR kartı indir, uygulamasız fotoğraf topla",
+                    subtitle = "Masa QR kartı paylaş, uygulamasız fotoğraf topla",
                     onClick = onOpenQrUpload,
                     testTag = "tool_qr_upload"
                 )
@@ -436,6 +656,59 @@ fun DashboardScreen(
                     onNotifyMessage = onNotifyMessage
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun DashboardSkeletonHero() {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(180.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = ChampagneSurface,
+        border = BorderStroke(1.dp, ChampagneBorder)
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = WarmGold)
+        }
+    }
+}
+
+@Composable
+private fun DashboardKpiCard(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    tint: Color,
+    containerColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = BorderStroke(1.dp, ChampagneBorder.copy(alpha = 0.8f))
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = EspressoDark,
+                maxLines = 1
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = TaupeMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -483,13 +756,17 @@ private fun ApproachingEventNotificationCard(
     val declinedCount = guests.count { it.rsvpStatus == RsvpStatus.DECLINED.name }
 
     Card(
-        modifier = Modifier.fillMaxWidth().testTag("dashboard_notification_card"),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("dashboard_notification_card"),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = AlabasterSurface),
         border = BorderStroke(1.dp, ChampagneBorder)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
@@ -570,7 +847,7 @@ private fun ApproachingEventNotificationCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Firestore Misafir Özeti: $attendingHeads kişi katılıyor • $pendingCount yanıt bekliyor • $declinedCount katılmıyor",
+                    text = "Misafir Özeti: $attendingHeads katılıyor • $pendingCount bekliyor • $declinedCount katılmıyor",
                     style = MaterialTheme.typography.bodyMedium,
                     color = EspressoDark,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
@@ -628,11 +905,11 @@ private fun ApproachingEventNotificationCard(
 private fun HeroStatBadge(text: String) {
     Surface(
         shape = RoundedCornerShape(10.dp),
-        color = Color.White.copy(alpha = 0.16f)
+        color = Color.White.copy(alpha = 0.20f)
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             color = Color.White,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
         )
@@ -774,14 +1051,14 @@ fun EventsListScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Organizasyonlarım",
                         style = MaterialTheme.typography.headlineLarge,
                         color = EspressoDark
                     )
                     Text(
-                        text = "Söz, nişan, kına ve düğünlerinizi tek hesapta yönetin.",
+                        text = "Tüm özel etkinliklerinizi tek panelde yönetin.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TaupeMuted
                     )
@@ -790,7 +1067,7 @@ fun EventsListScreen(
                     onClick = onCreateNew,
                     colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.testTag("events_add_button")
+                    modifier = Modifier.height(48.dp).testTag("events_add_button")
                 ) {
                     Text("+ Yeni")
                 }
@@ -799,9 +1076,7 @@ fun EventsListScreen(
 
         when (eventsState) {
             is UiState.Loading -> item {
-                Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = WarmGold)
-                }
+                DashboardSkeletonHero()
             }
             is UiState.Error -> item {
                 EmptyStateCard(Icons.Filled.Celebration, "Yüklenemedi", eventsState.message)
@@ -821,6 +1096,8 @@ fun EventsListScreen(
                     items(eventsState.data, key = { it.id }) { event ->
                         val isActive = event.id == activeEventId
                         val daysLeft = DavetimViewModel.computeDaysRemaining(event.eventDateMillis)
+                        val preset = DavetimThemeCatalog.resolvePreset(event.templateCategory, event.eventType)
+
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -838,9 +1115,18 @@ fun EventsListScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp),
+                                    .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                EventCoverImage(
+                                    coverImageUri = event.coverImageUri,
+                                    preset = preset,
+                                    contentDescription = event.title,
+                                    modifier = Modifier
+                                        .size(width = 76.dp, height = 88.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Surface(
@@ -848,17 +1134,17 @@ fun EventsListScreen(
                                             color = WarmGold.copy(alpha = 0.18f)
                                         ) {
                                             Text(
-                                                text = event.eventType,
-                                                style = MaterialTheme.typography.labelMedium,
+                                                text = "${preset.badgeEmoji} ${event.eventType}",
+                                                style = MaterialTheme.typography.labelSmall,
                                                 color = DeepGold,
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                             )
                                         }
                                         if (isActive) {
-                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Spacer(modifier = Modifier.width(6.dp))
                                             Text(
                                                 text = "Aktif",
-                                                style = MaterialTheme.typography.labelMedium,
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                                 color = SageSuccess
                                             )
                                         }
@@ -866,24 +1152,31 @@ fun EventsListScreen(
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
                                         text = event.hostNames,
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = EspressoDark
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = EspressoDark,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "${event.eventDate} • ${event.startTime} — ${event.venueName}",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = TaupeMuted
+                                        text = "${event.eventDate} • ${event.venueName}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TaupeMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     if (daysLeft != null) {
-                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Spacer(modifier = Modifier.height(3.dp))
                                         Text(
-                                            text = "$daysLeft gün kaldı",
-                                            style = MaterialTheme.typography.labelMedium,
+                                            text = if (daysLeft == 0L) "Bugün!" else "$daysLeft gün kaldı",
+                                            style = MaterialTheme.typography.labelSmall,
                                             color = DeepGold
                                         )
                                     }
                                 }
-                                IconButton(onClick = { pendingDelete = event }) {
+                                IconButton(
+                                    onClick = { pendingDelete = event },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
                                     Icon(
                                         imageVector = Icons.Filled.DeleteOutline,
                                         contentDescription = "Organizasyonu Sil",
@@ -895,267 +1188,6 @@ fun EventsListScreen(
                     }
                 }
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
-fun CreateEventScreen(
-    onBack: () -> Unit,
-    onCreateSubmit: (
-        title: String,
-        eventType: String,
-        hostNames: String,
-        eventDate: String,
-        eventDateMillis: Long,
-        startTime: String,
-        venueName: String,
-        address: String?,
-        mapsUrl: String?,
-        invitationMessage: String?,
-        contactInfo: String?,
-        rsvpDeadline: String?,
-        templateCategory: String,
-        accentColorHex: String
-    ) -> Unit
-) {
-    var eventType by remember { mutableStateOf("Düğün") }
-    var hostNames by remember { mutableStateOf("") }
-    var title by remember { mutableStateOf("") }
-    var eventDateMillis by remember { mutableLongStateOf(System.currentTimeMillis() + 30L * 86_400_000L) }
-    val dateFormat = remember { SimpleDateFormat("dd MMMM yyyy", Locale("tr", "TR")) }
-    var eventDate by remember { mutableStateOf(dateFormat.format(Date(eventDateMillis))) }
-    var showDatePicker by remember { mutableStateOf(false) }
-
-    var startTime by remember { mutableStateOf("19:00") }
-    var venueName by remember { mutableStateOf("") }
-    var address by remember { mutableStateOf("") }
-    var mapsUrl by remember { mutableStateOf("") }
-    var invitationMessage by remember {
-        mutableStateOf("Bu mutlu günümüzde sizleri de aramızda görmekten büyük onur duyarız.")
-    }
-    var contactInfo by remember { mutableStateOf("") }
-    var rsvpDeadline by remember { mutableStateOf("") }
-    var selectedTemplate by remember { mutableStateOf(DavetimCatalog.templates.first()) }
-    var validationError by remember { mutableStateOf<String?>(null) }
-
-    if (showDatePicker) {
-        val pickerState = rememberDatePickerState(initialSelectedDateMillis = eventDateMillis)
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    pickerState.selectedDateMillis?.let { millis ->
-                        eventDateMillis = millis
-                        eventDate = dateFormat.format(Date(millis))
-                    }
-                    showDatePicker = false
-                }) { Text("Seç") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("İptal") }
-            }
-        ) {
-            DatePicker(state = pickerState)
-        }
-    }
-
-    Scaffold(
-        containerColor = CreamBackground,
-        topBar = {
-            TopAppBar(
-                title = { Text("Yeni Organizasyon") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = CreamBackground)
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text("Organizasyon Türü", style = MaterialTheme.typography.titleMedium, color = EspressoDark)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                DavetimCatalog.eventTypes.forEach { type ->
-                    FilterChip(
-                        selected = eventType == type,
-                        onClick = { eventType = type },
-                        label = { Text(type) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = WarmGold,
-                            selectedLabelColor = Color.White
-                        )
-                    )
-                }
-            }
-
-            OutlinedTextField(
-                value = hostNames,
-                onValueChange = { hostNames = it },
-                label = { Text("Gelin & Damat / Organizasyon Sahipleri *") },
-                placeholder = { Text("Örn: Zeynep & Ahmet") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("create_host_names_input")
-            )
-
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                label = { Text("Organizasyon Başlığı") },
-                placeholder = { Text("Örn: Zeynep & Ahmet Düğünü") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("create_title_input")
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedButton(
-                    onClick = { showDatePicker = true },
-                    modifier = Modifier.weight(1.4f).height(56.dp),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(Icons.Filled.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(eventDate, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                OutlinedTextField(
-                    value = startTime,
-                    onValueChange = { startTime = it },
-                    label = { Text("Saat *") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            OutlinedTextField(
-                value = venueName,
-                onValueChange = { venueName = it },
-                label = { Text("Mekân Adı *") },
-                placeholder = { Text("Örn: Saklı Bahçe Davet Alanı") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("create_venue_input")
-            )
-
-            OutlinedTextField(
-                value = address,
-                onValueChange = { address = it },
-                label = { Text("Açık Adres") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
-                value = mapsUrl,
-                onValueChange = { mapsUrl = it },
-                label = { Text("Google Maps Konum Bağlantısı (Opsiyonel)") },
-                placeholder = { Text("https://maps.google.com/...") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
-                value = invitationMessage,
-                onValueChange = { invitationMessage = it },
-                label = { Text("Davet Mesajı") },
-                minLines = 3,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedTextField(
-                    value = contactInfo,
-                    onValueChange = { contactInfo = it },
-                    label = { Text("İletişim") },
-                    placeholder = { Text("05xx...") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = rsvpDeadline,
-                    onValueChange = { rsvpDeadline = it },
-                    label = { Text("LCV Son Tarih") },
-                    placeholder = { Text("1 Haziran") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Text("Davetiye Şablonu", style = MaterialTheme.typography.titleMedium, color = EspressoDark)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(DavetimCatalog.templates, key = { it.id }) { tpl ->
-                    val chosen = tpl.id == selectedTemplate.id
-                    Card(
-                        modifier = Modifier
-                            .width(140.dp)
-                            .clickable { selectedTemplate = tpl },
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(tpl.bgHex)),
-                        border = BorderStroke(if (chosen) 2.5.dp else 1.dp, if (chosen) WarmGold else Color(tpl.borderHex))
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text("${tpl.badgeEmoji} ${tpl.name}", style = MaterialTheme.typography.labelLarge, color = Color(tpl.textHex))
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(tpl.subtitle, style = MaterialTheme.typography.labelSmall, color = Color(tpl.textHex).copy(alpha = 0.75f), maxLines = 2)
-                        }
-                    }
-                }
-            }
-
-            if (!validationError.isNullOrBlank()) {
-                Text(validationError!!, color = ErrorCrimson, style = MaterialTheme.typography.bodyMedium)
-            }
-
-            Button(
-                onClick = {
-                    if (hostNames.isBlank() || venueName.isBlank()) {
-                        validationError = "Lütfen organizasyon sahipleri ve mekân adı alanlarını doldurun."
-                        return@Button
-                    }
-                    val finalTitle = title.ifBlank { "$hostNames $eventType" }
-                    onCreateSubmit(
-                        finalTitle,
-                        eventType,
-                        hostNames,
-                        eventDate,
-                        eventDateMillis,
-                        startTime,
-                        venueName,
-                        address.ifBlank { null },
-                        mapsUrl.ifBlank { null },
-                        invitationMessage.ifBlank { null },
-                        contactInfo.ifBlank { null },
-                        rsvpDeadline.ifBlank { null },
-                        selectedTemplate.name,
-                        selectedTemplate.accentHex,
-                    )
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp)
-                    .testTag("create_event_submit_button")
-            ) {
-                Text("Organizasyonu & Davetiyeyi Oluştur", style = MaterialTheme.typography.titleMedium)
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }

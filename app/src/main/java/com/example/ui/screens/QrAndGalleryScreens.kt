@@ -4,16 +4,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -21,9 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.rememberTransformableState
-import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,42 +25,34 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -97,24 +76,19 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -124,21 +98,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.example.data.model.DavetimEvent
 import com.example.data.model.Guest
 import com.example.data.model.MemoryItem
 import com.example.data.model.RsvpStatus
 import com.example.data.model.UiState
+import com.example.ui.components.DavetimHeartsLogo
 import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.EventCoverImage
 import com.example.ui.components.KvkkAiConsentDialog
 import com.example.ui.theme.AlabasterSurface
-import com.example.ui.theme.BlushRose
 import com.example.ui.theme.ChampagneBorder
 import com.example.ui.theme.ChampagneSurface
 import com.example.ui.theme.CreamBackground
+import com.example.ui.theme.DavetimThemeCatalog
 import com.example.ui.theme.DeepGold
 import com.example.ui.theme.ErrorCrimson
 import com.example.ui.theme.EspressoDark
@@ -148,11 +122,6 @@ import com.example.ui.theme.SageSuccess
 import com.example.ui.theme.TaupeMuted
 import com.example.ui.theme.WarmGold
 import com.example.util.QrAndMediaUtils
-import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -166,6 +135,7 @@ fun MemoriesHubScreen(
     kvkkAiConsent: Boolean,
     onBack: (() -> Unit)? = null,
     onToggleAlbumOpen: (String, Boolean) -> Unit,
+    onToggleMemoryApproval: (String, String, Boolean) -> Unit = { _, _, _ -> },
     onUploadMedia: (List<Uri>, guestName: String?, guestMessage: String?) -> Unit,
     onClearUploadSuccess: () -> Unit,
     onGrantKvkkAndAnalyze: (String, List<MemoryItem>) -> Unit,
@@ -177,6 +147,8 @@ fun MemoriesHubScreen(
     val context = LocalContext.current
     var activeTabIndex by remember { mutableIntStateOf(0) } // 0 = Galeri, 1 = QR Kod, 2 = Misafir Yükleme
     var filterMode by remember { mutableStateOf("Tümü") }
+    var approvalFilter by remember { mutableStateOf("Tümü") } // Tümü, Onaylı, Bekleyen
+    var uploaderFilter by remember { mutableStateOf<String?>(null) }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var lightboxItem by remember { mutableStateOf<MemoryItem?>(null) }
     var showKvkkDialog by remember { mutableStateOf(false) }
@@ -199,232 +171,18 @@ fun MemoriesHubScreen(
         )
     }
 
-    // Expandable & Zoomable Lightbox Viewer with Next/Previous navigation
     lightboxItem?.let { initialItem ->
         val activeGallery = lightboxList.ifEmpty { memories }
-        var currentIndex by remember(initialItem.id, activeGallery) {
-            mutableIntStateOf(activeGallery.indexOfFirst { it.id == initialItem.id }.coerceAtLeast(0))
-        }
-        val item = activeGallery.getOrNull(currentIndex) ?: initialItem
-
-        var targetScale by remember(item.id) { mutableFloatStateOf(1f) }
-        var offset by remember(item.id) { mutableStateOf(Offset.Zero) }
-        val animatedScale by animateFloatAsState(
-            targetValue = targetScale,
-            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-            label = "lightboxScale"
+        GalleryLightboxDialog(
+            initialItem = initialItem,
+            activeGallery = activeGallery,
+            event = event,
+            onDismiss = { lightboxItem = null },
+            onToggleApproval = onToggleMemoryApproval,
+            onDeleteMemory = onDeleteMemory
         )
-        val transformState = rememberTransformableState { zoomChange, panChange, _ ->
-            val updatedScale = (targetScale * zoomChange).coerceIn(1f, 4f)
-            targetScale = updatedScale
-            offset = if (updatedScale > 1.05f) {
-                Offset(
-                    x = (offset.x + panChange.x).coerceIn(-600f, 600f),
-                    y = (offset.y + panChange.y).coerceIn(-600f, 600f)
-                )
-            } else {
-                Offset.Zero
-            }
-        }
-
-        var visible by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { visible = true }
-
-        Dialog(
-            onDismissRequest = { lightboxItem = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            AnimatedVisibility(
-                visible = visible,
-                enter = fadeIn() + scaleIn(initialScale = 0.86f),
-                exit = fadeOut() + scaleOut(targetScale = 0.86f)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black)
-                        .testTag("gallery_lightbox_dialog")
-                ) {
-                    AsyncImage(
-                        model = item.localFileUri,
-                        contentDescription = item.fileName,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .pointerInput(item.id) {
-                                detectTapGestures(
-                                    onDoubleTap = {
-                                        if (targetScale > 1.2f) {
-                                            targetScale = 1f
-                                            offset = Offset.Zero
-                                        } else {
-                                            targetScale = 2.5f
-                                        }
-                                    }
-                                )
-                            }
-                            .graphicsLayer(
-                                scaleX = animatedScale,
-                                scaleY = animatedScale,
-                                translationX = offset.x,
-                                translationY = offset.y
-                            )
-                            .transformable(transformState)
-                    )
-
-                    // Top bar with Close, Index + Date, Zoom, Download, Delete
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.TopCenter)
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(Color.Black.copy(alpha = 0.72f), Color.Transparent)
-                                )
-                            )
-                            .padding(horizontal = 12.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(
-                                onClick = { lightboxItem = null },
-                                modifier = Modifier.testTag("lightbox_close_button")
-                            ) {
-                                Icon(Icons.Filled.Close, contentDescription = "Kapat", tint = Color.White)
-                            }
-                            Column {
-                                Text(
-                                    text = "${currentIndex + 1} / ${activeGallery.size.coerceAtLeast(1)}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = Color.White
-                                )
-                                Text(
-                                    text = formatMemoryDateTime(item),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFFE8C67D)
-                                )
-                            }
-                        }
-                        Row {
-                            IconButton(
-                                onClick = {
-                                    if (targetScale > 1.2f) {
-                                        targetScale = 1f
-                                        offset = Offset.Zero
-                                    } else {
-                                        targetScale = 2.5f
-                                    }
-                                }
-                            ) {
-                                Icon(Icons.Filled.ZoomIn, contentDescription = "Yakınlaştır", tint = Color.White)
-                            }
-                            IconButton(onClick = {
-                                if (event != null) {
-                                    QrAndMediaUtils.createAndShareZip(context, event, listOf(item))
-                                }
-                            }) {
-                                Icon(Icons.Filled.Download, contentDescription = "İndir", tint = Color.White)
-                            }
-                            IconButton(onClick = {
-                                if (event != null) {
-                                    onDeleteMemory(event.id, item.id)
-                                    lightboxItem = null
-                                }
-                            }) {
-                                Icon(Icons.Filled.DeleteOutline, contentDescription = "Sil", tint = Color(0xFFFF8A80))
-                            }
-                        }
-                    }
-
-                    // Previous / Next gallery navigation arrows
-                    if (activeGallery.size > 1) {
-                        if (currentIndex > 0) {
-                            IconButton(
-                                onClick = { currentIndex-- },
-                                modifier = Modifier
-                                    .align(Alignment.CenterStart)
-                                    .padding(start = 8.dp)
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.Black.copy(alpha = 0.45f))
-                                    .testTag("lightbox_prev_button")
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                    contentDescription = "Önceki Fotoğraf",
-                                    tint = Color.White
-                                )
-                            }
-                        }
-                        if (currentIndex < activeGallery.lastIndex) {
-                            IconButton(
-                                onClick = { currentIndex++ },
-                                modifier = Modifier
-                                    .align(Alignment.CenterEnd)
-                                    .padding(end = 8.dp)
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.Black.copy(alpha = 0.45f))
-                                    .testTag("lightbox_next_button")
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = "Sonraki Fotoğraf",
-                                    tint = Color.White
-                                )
-                            }
-                        }
-                    }
-
-                    // Bottom Metadata Overlay
-                    Surface(
-                        color = Color.Black.copy(alpha = 0.7f),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.BottomCenter)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = item.guestName?.takeIf { it.isNotBlank() } ?: "Misafir Anısı",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = Color.White
-                                )
-                                Text(
-                                    text = if (targetScale > 1.05f) "${String.format(Locale.US, "%.1f", targetScale)}x" else "Çift dokunarak büyüt",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFFD6C3A8)
-                                )
-                            }
-                            if (!item.guestMessage.isNullOrBlank()) {
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = item.guestMessage,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Color(0xFFE0D6CA)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "AI Kategori: ${item.aiCategory}" +
-                                    (if (item.bestShotFlag) " • ⭐ En İyi Kare" else "") +
-                                    (if (item.blurryFlag) " • Bulanık Uyarı" else ""),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Color(0xFFE8C67D)
-                            )
-                        }
-                    }
-                }
-            }
-        }
     }
 
-    // Memory Slideshow Player
     if (showSlideshow && event != null) {
         val photoItems = memories.filter { it.mediaType == "PHOTO" }
         MemorySlideshowDialog(
@@ -497,6 +255,10 @@ fun MemoriesHubScreen(
                     memories = memories,
                     filterMode = filterMode,
                     onFilterChange = { filterMode = it },
+                    approvalFilter = approvalFilter,
+                    onApprovalFilterChange = { approvalFilter = it },
+                    uploaderFilter = uploaderFilter,
+                    onUploaderFilterChange = { uploaderFilter = it },
                     sortNewestFirst = sortNewestFirst,
                     onToggleSortOrder = { sortNewestFirst = !sortNewestFirst },
                     selectedIds = selectedIds,
@@ -520,6 +282,7 @@ fun MemoriesHubScreen(
                         lightboxList = orderedList
                         lightboxItem = item
                     },
+                    onToggleMemoryApproval = onToggleMemoryApproval,
                     onDeleteSelected = {
                         selectedIds.forEach { id -> onDeleteMemory(event.id, id) }
                         selectedIds = emptySet()
@@ -549,36 +312,6 @@ fun MemoriesHubScreen(
     }
 }
 
-private fun memoryTimestampMillis(item: MemoryItem): Long =
-    item.createdAt?.toDate()?.time ?: item.updatedAt?.toDate()?.time ?: 0L
-
-private fun formatMemoryDateHeader(timestampMillis: Long): String {
-    if (timestampMillis <= 0L) return "Tarih Belirtilmemiş"
-    val calItem = Calendar.getInstance().apply { timeInMillis = timestampMillis }
-    val calToday = Calendar.getInstance()
-    val calYesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
-
-    return when {
-        calItem.get(Calendar.YEAR) == calToday.get(Calendar.YEAR) &&
-            calItem.get(Calendar.DAY_OF_YEAR) == calToday.get(Calendar.DAY_OF_YEAR) -> "Bugün"
-        calItem.get(Calendar.YEAR) == calYesterday.get(Calendar.YEAR) &&
-            calItem.get(Calendar.DAY_OF_YEAR) == calYesterday.get(Calendar.DAY_OF_YEAR) -> "Dün"
-        else -> SimpleDateFormat("dd MMMM yyyy", Locale("tr", "TR")).format(Date(timestampMillis))
-    }
-}
-
-private fun formatMemoryTimeOnly(item: MemoryItem): String {
-    val ms = memoryTimestampMillis(item)
-    if (ms <= 0L) return ""
-    return SimpleDateFormat("HH:mm", Locale("tr", "TR")).format(Date(ms))
-}
-
-private fun formatMemoryDateTime(item: MemoryItem): String {
-    val ms = memoryTimestampMillis(item)
-    if (ms <= 0L) return "Az önce"
-    return SimpleDateFormat("dd MMM yyyy • HH:mm", Locale("tr", "TR")).format(Date(ms))
-}
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun OrganizerGalleryContent(
@@ -587,6 +320,10 @@ private fun OrganizerGalleryContent(
     memories: List<MemoryItem>,
     filterMode: String,
     onFilterChange: (String) -> Unit,
+    approvalFilter: String,
+    onApprovalFilterChange: (String) -> Unit,
+    uploaderFilter: String?,
+    onUploaderFilterChange: (String?) -> Unit,
     sortNewestFirst: Boolean,
     onToggleSortOrder: () -> Unit,
     selectedIds: Set<String>,
@@ -597,23 +334,42 @@ private fun OrganizerGalleryContent(
     onSlideshowClick: () -> Unit,
     onZipExportClick: () -> Unit,
     onOpenLightbox: (MemoryItem, List<MemoryItem>) -> Unit,
+    onToggleMemoryApproval: (String, String, Boolean) -> Unit,
     onDeleteSelected: () -> Unit,
     onGoToGuestUpload: () -> Unit
 ) {
+    val preset = DavetimThemeCatalog.resolvePreset(event.templateCategory, event.eventType)
+
     val dynamicCategories = remember(memories) {
         val aiCats = memories.map { it.aiCategory }.distinct().filter { it != "Genel" }
         listOf("Tümü", "Fotoğraflar", "Videolar", "En İyi Kareler", "Bulanıklar") + aiCats
     }
+    val uploaders = remember(memories) {
+        memories.mapNotNull { it.guestName?.trim()?.takeIf { n -> n.isNotBlank() } }.distinct()
+    }
 
-    val filteredSorted = remember(memories, filterMode, sortNewestFirst) {
-        val base = when (filterMode) {
-            "Tümü" -> memories
-            "Fotoğraflar" -> memories.filter { it.mediaType == "PHOTO" }
-            "Videolar" -> memories.filter { it.mediaType == "VIDEO" }
-            "En İyi Kareler" -> memories.filter { it.bestShotFlag }
-            "Bulanıklar" -> memories.filter { it.blurryFlag }
-            else -> memories.filter { it.aiCategory == filterMode }
-        }
+    val filteredSorted = remember(memories, filterMode, approvalFilter, uploaderFilter, sortNewestFirst) {
+        val base = memories
+            .filter { item ->
+                when (filterMode) {
+                    "Tümü" -> true
+                    "Fotoğraflar" -> item.mediaType == "PHOTO"
+                    "Videolar" -> item.mediaType == "VIDEO"
+                    "En İyi Kareler" -> item.bestShotFlag
+                    "Bulanıklar" -> item.blurryFlag
+                    else -> item.aiCategory == filterMode
+                }
+            }
+            .filter { item ->
+                when (approvalFilter) {
+                    "Onaylı" -> item.organizerApproved
+                    "Bekleyen" -> !item.organizerApproved
+                    else -> true
+                }
+            }
+            .filter { item ->
+                uploaderFilter == null || item.guestName.equals(uploaderFilter, ignoreCase = true)
+            }
         if (sortNewestFirst) {
             base.sortedWith(compareByDescending<MemoryItem> { memoryTimestampMillis(it) }.thenBy { it.id })
         } else {
@@ -621,11 +377,67 @@ private fun OrganizerGalleryContent(
         }
     }
 
-    val groupedByDate = remember(filteredSorted) {
-        filteredSorted.groupBy { item -> formatMemoryDateHeader(memoryTimestampMillis(item)) }
-    }
-
     Column(modifier = Modifier.fillMaxSize()) {
+        // Event Theme-Harmonized Header Banner
+        Card(
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, ChampagneBorder),
+            modifier = Modifier.fillMaxWidth().height(74.dp)
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                EventCoverImage(
+                    coverImageUri = event.coverImageUri,
+                    preset = preset,
+                    contentDescription = event.hostNames,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color.Black.copy(alpha = 0.80f), Color.Black.copy(alpha = 0.42f))
+                            )
+                        )
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "${preset.badgeEmoji} ${event.hostNames} Anı Galerisi",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${memories.count { it.mediaType == "PHOTO" }} Fotoğraf • ${memories.count { it.mediaType == "VIDEO" }} Video",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFFE8C67D)
+                        )
+                    }
+                    Surface(
+                        color = Color.White.copy(alpha = 0.16f),
+                        shape = RoundedCornerShape(999.dp)
+                    ) {
+                        Text(
+                            text = if (sortNewestFirst) "En Yeni" else "En Eski",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
         // Action Bar: AI Smart Album, Slideshow, ZIP Download
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -726,7 +538,42 @@ private fun OrganizerGalleryContent(
                 }
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
+
+        // Approval & Uploader filter chips
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            items(listOf("Tümü", "Onaylı", "Bekleyen")) { status ->
+                FilterChip(
+                    selected = approvalFilter == status,
+                    onClick = { onApprovalFilterChange(status) },
+                    leadingIcon = if (status != "Tümü") {
+                        { Icon(Icons.Filled.Verified, contentDescription = null, modifier = Modifier.size(14.dp)) }
+                    } else null,
+                    label = { Text(status, style = MaterialTheme.typography.labelSmall) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = DeepGold,
+                        selectedLabelColor = Color.White
+                    )
+                )
+            }
+            items(uploaders) { guestName ->
+                FilterChip(
+                    selected = uploaderFilter == guestName,
+                    onClick = {
+                        onUploaderFilterChange(if (uploaderFilter == guestName) null else guestName)
+                    },
+                    label = { Text("Yükleyen: $guestName", style = MaterialTheme.typography.labelSmall) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = EspressoDark,
+                        selectedLabelColor = Color.White
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
 
         when (memoriesState) {
             is UiState.Loading -> {
@@ -749,159 +596,174 @@ private fun OrganizerGalleryContent(
                         subtitle = if (memories.isEmpty()) {
                             "Misafirleriniz QR kodu okutarak fotoğraf ve video yüklediğinde tarih sırasıyla burada toplanır."
                         } else {
-                            "Farklı bir kategori seçerek tüm paylaşılan anıları görebilirsiniz."
+                            "Filtreleri temizleyerek tüm paylaşılan anıları görüntüleyebilirsiniz."
                         },
                         actionLabel = if (memories.isEmpty()) "Fotoğraf Yükle" else "Tümünü Göster",
                         onAction = {
                             if (memories.isEmpty()) onGoToGuestUpload()
-                            else onFilterChange("Tümü")
+                            else {
+                                onFilterChange("Tümü")
+                                onApprovalFilterChange("Tümü")
+                                onUploaderFilterChange(null)
+                            }
                         }
                     )
                 } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 108.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    LazyVerticalStaggeredGrid(
+                        columns = StaggeredGridCells.Fixed(2),
+                        verticalItemSpacing = 10.dp,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         contentPadding = PaddingValues(bottom = 20.dp),
                         modifier = Modifier.fillMaxSize().testTag("shared_photo_grid")
                     ) {
-                        groupedByDate.forEach { (dateHeader, dayItems) ->
-                            item(
-                                key = "header_$dateHeader",
-                                span = { GridItemSpan(maxLineSpan) }
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 6.dp, bottom = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = Icons.Filled.CalendarToday,
-                                            contentDescription = null,
-                                            tint = DeepGold,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = dateHeader,
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                            color = EspressoDark
-                                        )
-                                    }
-                                    Text(
-                                        text = "${dayItems.size} anı",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = TaupeMuted
-                                    )
-                                }
+                        item(span = StaggeredGridItemSpan.FullLine) {
+                            Text(
+                                text = "${filteredSorted.size} Anı (${if (sortNewestFirst) "Yeniden Eskiye" else "Eskiden Yeniye"})",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = TaupeMuted,
+                                modifier = Modifier.padding(vertical = 2.dp)
+                            )
+                        }
+
+                        itemsIndexed(filteredSorted, key = { _, it -> it.id }) { index, item ->
+                            val isSelected = item.id in selectedIds
+                            val timeStr = formatMemoryTimeOnly(item)
+                            val cardAspect = when (index % 3) {
+                                0 -> 0.85f
+                                1 -> 1.15f
+                                else -> 1f
                             }
 
-                            items(dayItems, key = { it.id }) { item ->
-                                val isSelected = item.id in selectedIds
-                                val timeStr = formatMemoryTimeOnly(item)
-                                Card(
-                                    shape = RoundedCornerShape(14.dp),
-                                    border = BorderStroke(
-                                        width = if (isSelected) 3.dp else 1.dp,
-                                        color = if (isSelected) WarmGold else ChampagneBorder
-                                    ),
-                                    elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 4.dp else 1.dp),
-                                    modifier = Modifier
-                                        .aspectRatio(1f)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .combinedClickable(
-                                            onClick = {
-                                                if (selectedIds.isNotEmpty()) onToggleSelect(item.id)
-                                                else onOpenLightbox(item, filteredSorted)
-                                            },
-                                            onLongClick = { onToggleSelect(item.id) }
+                            Card(
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(
+                                    width = if (isSelected) 3.dp else 1.dp,
+                                    color = if (isSelected) WarmGold else ChampagneBorder
+                                ),
+                                elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 4.dp else 2.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(cardAspect)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .combinedClickable(
+                                        onClick = {
+                                            if (selectedIds.isNotEmpty()) onToggleSelect(item.id)
+                                            else onOpenLightbox(item, filteredSorted)
+                                        },
+                                        onLongClick = { onToggleSelect(item.id) }
+                                    )
+                                    .testTag("gallery_grid_item_${item.id}")
+                            ) {
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    AsyncImage(
+                                        model = item.localFileUri,
+                                        contentDescription = item.fileName,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+
+                                    if (item.mediaType == "VIDEO") {
+                                        Icon(
+                                            Icons.Filled.Videocam,
+                                            contentDescription = "Video",
+                                            tint = Color.White,
+                                            modifier = Modifier
+                                                .align(Alignment.Center)
+                                                .size(34.dp)
+                                                .background(Color.Black.copy(alpha = 0.55f), CircleShape)
+                                                .padding(6.dp)
                                         )
-                                        .testTag("gallery_grid_item_${item.id}")
-                                ) {
-                                    Box(modifier = Modifier.fillMaxSize()) {
-                                        AsyncImage(
-                                            model = item.localFileUri,
-                                            contentDescription = item.fileName,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize()
-                                        )
-                                        if (item.mediaType == "VIDEO") {
-                                            Icon(
-                                                Icons.Filled.Videocam,
-                                                contentDescription = "Video",
-                                                tint = Color.White,
-                                                modifier = Modifier
-                                                    .align(Alignment.Center)
-                                                    .size(30.dp)
-                                                    .background(Color.Black.copy(alpha = 0.5f), CircleShape)
-                                                    .padding(4.dp)
-                                            )
-                                        }
+                                    }
+
+                                    // Approval & AI best shot badges
+                                    Row(
+                                        modifier = Modifier
+                                            .align(Alignment.TopStart)
+                                            .padding(6.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
                                         if (item.bestShotFlag) {
                                             Icon(
                                                 Icons.Filled.Star,
                                                 contentDescription = "En İyi Kare",
                                                 tint = Color(0xFFFFD54F),
                                                 modifier = Modifier
-                                                    .align(Alignment.TopStart)
-                                                    .padding(6.dp)
-                                                    .size(18.dp)
+                                                    .size(20.dp)
+                                                    .background(Color.Black.copy(alpha = 0.45f), CircleShape)
+                                                    .padding(2.dp)
                                             )
                                         }
+                                        IconButton(
+                                            onClick = {
+                                                onToggleMemoryApproval(event.id, item.id, !item.organizerApproved)
+                                            },
+                                            modifier = Modifier
+                                                .size(24.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (item.organizerApproved) SageSuccess.copy(alpha = 0.85f)
+                                                    else Color(0xFFB8781A).copy(alpha = 0.88f)
+                                                )
+                                        ) {
+                                            Icon(
+                                                Icons.Filled.Verified,
+                                                contentDescription = if (item.organizerApproved) "Onaylı" else "Onayla",
+                                                tint = Color.White,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .minimumInteractiveComponentSize()
+                                            .clickable { onToggleSelect(item.id) }
+                                            .padding(6.dp),
+                                        contentAlignment = Alignment.TopEnd
+                                    ) {
                                         Box(
                                             modifier = Modifier
-                                                .align(Alignment.TopEnd)
-                                                .minimumInteractiveComponentSize()
-                                                .clickable { onToggleSelect(item.id) }
-                                                .padding(6.dp),
-                                            contentAlignment = Alignment.TopEnd
+                                                .size(24.dp)
+                                                .clip(CircleShape)
+                                                .background(if (isSelected) WarmGold else Color.Black.copy(alpha = 0.42f)),
+                                            contentAlignment = Alignment.Center
                                         ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(24.dp)
-                                                    .clip(CircleShape)
-                                                    .background(if (isSelected) WarmGold else Color.Black.copy(alpha = 0.42f)),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                if (isSelected) {
-                                                    Icon(
-                                                        Icons.Filled.CheckCircle,
-                                                        contentDescription = "Seçili",
-                                                        tint = Color.White,
-                                                        modifier = Modifier.size(16.dp)
-                                                    )
-                                                }
-                                            }
-                                        }
-
-                                        val caption = listOfNotNull(
-                                            item.guestName?.takeIf { it.isNotBlank() },
-                                            timeStr.takeIf { it.isNotBlank() }
-                                        ).joinToString(" • ")
-
-                                        if (caption.isNotEmpty()) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .align(Alignment.BottomCenter)
-                                                    .background(
-                                                        Brush.verticalGradient(
-                                                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f))
-                                                        )
-                                                    )
-                                                    .padding(horizontal = 6.dp, vertical = 4.dp)
-                                            ) {
-                                                Text(
-                                                    text = caption,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = Color.White,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
+                                            if (isSelected) {
+                                                Icon(
+                                                    Icons.Filled.CheckCircle,
+                                                    contentDescription = "Seçili",
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(16.dp)
                                                 )
                                             }
+                                        }
+                                    }
+
+                                    val caption = listOfNotNull(
+                                        item.guestName?.takeIf { it.isNotBlank() },
+                                        timeStr.takeIf { it.isNotBlank() }
+                                    ).joinToString(" • ")
+
+                                    if (caption.isNotEmpty()) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .align(Alignment.BottomCenter)
+                                                .background(
+                                                    Brush.verticalGradient(
+                                                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f))
+                                                    )
+                                                )
+                                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                                        ) {
+                                            Text(
+                                                text = caption,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color.White,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
                                         }
                                     }
                                 }
@@ -924,6 +786,7 @@ private fun QrCodeCardContent(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val preset = DavetimThemeCatalog.resolvePreset(event.templateCategory, event.eventType)
     var qrMode by remember { mutableIntStateOf(0) } // 0 = Genel Etkinlik QR, 1 = Davetliye Özel QR
     var selectedGuestId by remember(guests) { mutableStateOf(guests.firstOrNull()?.id) }
     val selectedGuest = guests.firstOrNull { it.id == selectedGuestId } ?: guests.firstOrNull()
@@ -945,9 +808,7 @@ private fun QrCodeCardContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             SegmentedButton(
                 selected = qrMode == 0,
                 onClick = { qrMode = 0 },
@@ -979,13 +840,7 @@ private fun QrCodeCardContent(
                         FilterChip(
                             selected = isSel,
                             onClick = { selectedGuestId = guest.id },
-                            label = {
-                                Text(
-                                    text = guest.fullName,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
+                            label = { Text(guest.fullName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = WarmGold,
                                 selectedLabelColor = Color.White
@@ -1005,59 +860,86 @@ private fun QrCodeCardContent(
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    modifier = Modifier.padding(22.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = if (qrMode == 1 && selectedGuest != null) selectedGuest.fullName else event.hostNames,
-                        style = MaterialTheme.typography.headlineMedium.copy(fontFamily = PlayfairDisplayFamily),
-                        color = EspressoDark,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = if (qrMode == 1 && selectedGuest != null) {
-                            "${event.hostNames} • ${selectedGuest.partySize} Kişi • ${RsvpStatus.fromRaw(selectedGuest.rsvpStatus).labelTr}" +
-                                (selectedGuest.tableNumber?.takeIf { it.isNotBlank() }?.let { " • Masa $it" } ?: "")
-                        } else {
-                            "Bu QR kodu davetiyenizde, masa kartlarında veya giriş alanında paylaşabilirsiniz."
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TaupeMuted,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Image(
-                        bitmap = qrBitmap.asImageBitmap(),
-                        contentDescription = "Etkinlik QR Kodu",
-                        modifier = Modifier
-                            .size(230.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .border(1.dp, ChampagneBorder, RoundedCornerShape(18.dp))
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxWidth()
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(modifier = Modifier.fillMaxWidth().height(92.dp)) {
+                        EventCoverImage(
+                            coverImageUri = event.coverImageUri,
+                            preset = preset,
+                            contentDescription = event.hostNames,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color.Black.copy(alpha = 0.25f), Color.Black.copy(alpha = 0.78f))
+                                    )
+                                )
+                        )
+                        Row(
+                            modifier = Modifier.align(Alignment.BottomStart).padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            DavetimHeartsLogo(size = 24.dp, tint = Color(0xFFE8C67D))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (qrMode == 1 && selectedGuest != null) selectedGuest.fullName else event.hostNames,
+                                style = MaterialTheme.typography.titleLarge.copy(fontFamily = PlayfairDisplayFamily),
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = activeUrl,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = DeepGold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        IconButton(
-                            onClick = {
-                                clipboard.setText(AnnotatedString(activeUrl))
-                                onCopySuccess()
+                            text = if (qrMode == 1 && selectedGuest != null) {
+                                "${event.hostNames} • ${selectedGuest.partySize} Kişi • ${RsvpStatus.fromRaw(selectedGuest.rsvpStatus).labelTr}" +
+                                    (selectedGuest.tableNumber?.takeIf { it.isNotBlank() }?.let { " • Masa $it" } ?: "")
+                            } else {
+                                "Bu dinamik QR kodu davetiyenizde, masa kartlarında veya giriş alanında paylaşabilirsiniz."
                             },
-                            modifier = Modifier.testTag("copy_qr_link_button")
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TaupeMuted,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Image(
+                            bitmap = qrBitmap.asImageBitmap(),
+                            contentDescription = "Etkinlik QR Kodu",
+                            modifier = Modifier
+                                .size(220.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .border(1.dp, ChampagneBorder, RoundedCornerShape(18.dp))
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.Filled.ContentCopy, contentDescription = "Linki Kopyala", tint = DeepGold, modifier = Modifier.size(18.dp))
+                            Text(
+                                text = activeUrl,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = DeepGold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            IconButton(
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(activeUrl))
+                                    onCopySuccess()
+                                },
+                                modifier = Modifier.testTag("copy_qr_link_button")
+                            ) {
+                                Icon(Icons.Filled.ContentCopy, contentDescription = "Linki Kopyala", tint = DeepGold, modifier = Modifier.size(18.dp))
+                            }
                         }
                     }
                 }
@@ -1181,6 +1063,7 @@ private fun GuestUploadPortalContent(
     onClearSuccess: () -> Unit,
     onUpload: (List<Uri>, guestName: String?, guestMessage: String?) -> Unit
 ) {
+    val preset = DavetimThemeCatalog.resolvePreset(event.templateCategory, event.eventType)
     var guestName by remember(preselectedGuestName) { mutableStateOf(preselectedGuestName.orEmpty()) }
     var guestMessage by remember { mutableStateOf("") }
     var selectedUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
@@ -1203,251 +1086,185 @@ private fun GuestUploadPortalContent(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Card(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(26.dp),
             colors = CardDefaults.cardColors(containerColor = AlabasterSurface),
             border = BorderStroke(1.dp, ChampagneBorder),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(
-                modifier = Modifier.padding(22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "Anını Bizimle Paylaş 💕",
-                    style = MaterialTheme.typography.headlineMedium.copy(fontFamily = PlayfairDisplayFamily),
-                    color = EspressoDark,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "${event.hostNames} • Bu özel günde çektiğin fotoğraf ve videoları uygulama indirmeden yükleyebilirsin.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TaupeMuted,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-
-                if (!event.albumOpen) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.errorContainer,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth()
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                // Branded Event Welcome Banner
+                Box(modifier = Modifier.fillMaxWidth().height(168.dp)) {
+                    EventCoverImage(
+                        coverImageUri = event.coverImageUri,
+                        preset = preset,
+                        contentDescription = event.title,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Black.copy(alpha = 0.25f), Color.Black.copy(alpha = 0.85f))
+                                )
+                            )
+                    )
+                    Column(
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        DavetimHeartsLogo(size = 24.dp, tint = Color(0xFFE8C67D))
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Bu organizasyonun fotoğraf yükleme erişimi organizatör tarafından geçici olarak kapatılmıştır.",
+                            text = event.title.ifBlank { "${event.hostNames} ${event.eventType}" },
+                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = PlayfairDisplayFamily),
+                            color = Color.White,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = "Bu güzel günden fotoğraf ve videolarını paylaş",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = ErrorCrimson,
-                            modifier = Modifier.padding(14.dp),
+                            color = Color(0xFFF3E2C7),
                             textAlign = TextAlign.Center
                         )
                     }
-                } else {
+                }
+
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = ChampagneSurface.copy(alpha = 0.65f),
-                        border = BorderStroke(1.5.dp, WarmGold.copy(alpha = 0.6f)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                multiMediaPicker.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
-                                )
-                            }
-                            .testTag("guest_pick_media_button")
+                        color = ChampagneSurface,
+                        shape = RoundedCornerShape(999.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(vertical = 24.dp, horizontal = 16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Icon(Icons.Filled.CameraAlt, contentDescription = null, tint = DeepGold, modifier = Modifier.size(34.dp))
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = if (selectedUris.isEmpty()) "Fotoğraf veya Video Seç (Max 10 adet)"
-                                else "${selectedUris.size} dosya seçildi",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = EspressoDark
-                            )
-                            Text(
-                                text = "Galeriden toplu seçim yapabilirsiniz",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = TaupeMuted
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = guestName,
-                        onValueChange = { guestName = it },
-                        label = { Text("Adınız (İsteğe Bağlı)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = guestMessage,
-                        onValueChange = { guestMessage = it },
-                        label = { Text("Çifte / Organizatöre Mesajınız") },
-                        minLines = 2,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    if (uploadProgress != null) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        LinearProgressIndicator(
-                            progress = { uploadProgress },
-                            color = WarmGold,
-                            modifier = Modifier.fillMaxWidth().height(8.dp)
+                        Text(
+                            text = "Uygulama indirmeniz veya hesap açmanız gerekmez",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = DeepGold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("Yükleniyor... %${(uploadProgress * 100).toInt()}", style = MaterialTheme.typography.labelMedium)
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
-                    Button(
-                        onClick = {
-                            onUpload(selectedUris, guestName.ifBlank { null }, guestMessage.ifBlank { null })
-                            selectedUris = emptyList()
-                        },
-                        enabled = selectedUris.isNotEmpty() && uploadProgress == null,
-                        colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth().height(52.dp).testTag("guest_upload_submit_button")
-                    ) {
-                        Text("Yükle", style = MaterialTheme.typography.titleMedium)
-                    }
 
-                    if (!uploadSuccessMessage.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(12.dp))
+                    if (!event.albumOpen) {
                         Surface(
-                            color = SageContainer,
+                            color = MaterialTheme.colorScheme.errorContainer,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "$uploadSuccessMessage ❤️",
+                                text = "Bu organizasyonun fotoğraf yükleme erişimi organizatör tarafından geçici olarak kapatılmıştır.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = SageSuccess,
+                                color = ErrorCrimson,
                                 modifier = Modifier.padding(14.dp),
                                 textAlign = TextAlign.Center
                             )
                         }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = "Gizlilik Notu: Yüklediğiniz fotoğraf ve videolar yalnızca bu organizasyonun albümünde saklanır ve organizatör tarafından görüntülenir.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TaupeMuted,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MemorySlideshowDialog(
-    event: DavetimEvent,
-    photos: List<MemoryItem>,
-    onDismiss: () -> Unit
-) {
-    var currentIndex by remember { mutableIntStateOf(0) }
-    var isPlaying by remember { mutableStateOf(true) }
-    var secondsPerSlide by remember { mutableIntStateOf(3) }
-
-    LaunchedEffect(isPlaying, secondsPerSlide, photos.size) {
-        if (isPlaying && photos.isNotEmpty()) {
-            while (true) {
-                delay(secondsPerSlide * 1000L)
-                currentIndex = (currentIndex + 1) % photos.size
-            }
-        }
-    }
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFF1A120E))
-        ) {
-            if (photos.isEmpty()) {
-                Text(
-                    "Slayt gösterisi için albümde en az 1 fotoğraf bulunmalıdır.",
-                    color = Color.White,
-                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
-                    textAlign = TextAlign.Center
-                )
-            } else {
-                val safeItem = photos[currentIndex % photos.size]
-                AnimatedContent(
-                    targetState = safeItem,
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
-                    label = "slideshow"
-                ) { item ->
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        AsyncImage(
-                            model = item.localFileUri,
-                            contentDescription = item.fileName,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                    } else {
                         Surface(
-                            color = Color.Black.copy(alpha = 0.55f),
-                            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(18.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(
-                                    text = "${event.hostNames} • ${currentIndex + 1}/${photos.size}",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = Color(0xFFE8C67D)
-                                )
-                                if (!item.guestName.isNullOrBlank()) {
-                                    Text(
-                                        text = "Paylaşan: ${item.guestName}",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = Color.White
+                            shape = RoundedCornerShape(20.dp),
+                            color = ChampagneSurface.copy(alpha = 0.72f),
+                            border = BorderStroke(1.8.dp, WarmGold),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    multiMediaPicker.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Button(
-                                        onClick = { isPlaying = !isPlaying },
-                                        colors = ButtonDefaults.buttonColors(containerColor = WarmGold)
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                            contentDescription = null
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(if (isPlaying) "Duraklat" else "Oynat")
-                                    }
-                                    listOf(2, 3, 5).forEach { sec ->
-                                        FilterChip(
-                                            selected = secondsPerSlide == sec,
-                                            onClick = { secondsPerSlide = sec },
-                                            label = { Text("${sec}sn") }
-                                        )
-                                    }
+                                .testTag("guest_pick_media_button")
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(vertical = 26.dp, horizontal = 16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .clip(CircleShape)
+                                        .background(WarmGold),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Filled.CameraAlt, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
                                 }
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Text(
+                                    text = if (selectedUris.isEmpty()) "Fotoğraf veya Video Ekle"
+                                    else "${selectedUris.size} dosya yüklemeye hazır",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = EspressoDark
+                                )
+                                Text(
+                                    text = "Birden fazla fotoğraf & video seçebilirsiniz (maks. 10)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TaupeMuted,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = guestName,
+                            onValueChange = { guestName = it },
+                            label = { Text("Adınız (İsteğe Bağlı)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = guestMessage,
+                            onValueChange = { guestMessage = it },
+                            label = { Text("Hatıra Mesajınız") },
+                            minLines = 2,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        if (uploadProgress != null) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            LinearProgressIndicator(
+                                progress = { uploadProgress },
+                                color = WarmGold,
+                                modifier = Modifier.fillMaxWidth().height(8.dp)
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text("Yükleniyor... %${(uploadProgress * 100).toInt()}", style = MaterialTheme.typography.labelMedium)
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Button(
+                            onClick = {
+                                onUpload(selectedUris, guestName.ifBlank { null }, guestMessage.ifBlank { null })
+                                selectedUris = emptyList()
+                            },
+                            enabled = selectedUris.isNotEmpty() && uploadProgress == null,
+                            colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth().height(54.dp).testTag("guest_upload_submit_button")
+                        ) {
+                            Text("Anıları Albüme Gönder", style = MaterialTheme.typography.titleMedium)
+                        }
+
+                        if (!uploadSuccessMessage.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Surface(
+                                color = SageContainer,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "$uploadSuccessMessage ❤️",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = SageSuccess,
+                                    modifier = Modifier.padding(14.dp),
+                                    textAlign = TextAlign.Center
+                                )
                             }
                         }
                     }
                 }
-            }
-
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
-            ) {
-                Icon(Icons.Filled.Close, contentDescription = "Kapat", tint = Color.White)
             }
         }
     }

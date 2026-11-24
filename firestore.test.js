@@ -184,6 +184,9 @@ test("Owner can create, update, and list events with subcollections; cross-user 
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).collection("events").doc("evt_1").update({
       templateCategory: "Gold ve Lüks",
+      fontStyleKey: "romantic",
+      textPlacement: "bottom",
+      eventProgram: "19:00 Kokteyl • 20:00 Nikâh",
       albumOpen: false,
       updatedAt: pastDate(1000),
     })
@@ -247,8 +250,20 @@ test("Owner can create, update, and list events with subcollections; cross-user 
         aiCategory: "Dans",
         blurryFlag: false,
         bestShotFlag: true,
+        organizerApproved: true,
         createdAt: now,
         updatedAt: now,
+      })
+  );
+
+  await assertSucceeds(
+    aliceDb
+      .collection("users").doc(ALICE_UID)
+      .collection("events").doc("evt_1")
+      .collection("memories").doc("mem_1")
+      .update({
+        organizerApproved: false,
+        updatedAt: pastDate(500),
       })
   );
 

@@ -294,6 +294,122 @@ object QrAndMediaUtils {
         }
     }
 
+    fun decodeBitmapFromUriOrPreset(context: Context, uriString: String, maxDim: Int = 1024): Bitmap? {
+        return try {
+            val presetRes = when (uriString) {
+                "preset://floral" -> com.example.R.drawable.img_cover_floral
+                "preset://gold" -> com.example.R.drawable.img_cover_gold
+                "preset://garden" -> com.example.R.drawable.img_cover_garden
+                "preset://birthday" -> com.example.R.drawable.img_theme_birthday
+                "preset://kina" -> com.example.R.drawable.img_theme_kina
+                "preset://graduation" -> com.example.R.drawable.img_theme_graduation
+                "preset://baby_shower" -> com.example.R.drawable.img_theme_baby_shower
+                "preset://bachelorette" -> com.example.R.drawable.img_theme_bachelorette
+                else -> null
+            }
+            if (presetRes != null) {
+                val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeResource(context.resources, presetRes, opts)
+                var sample = 1
+                while (opts.outWidth / sample > maxDim || opts.outHeight / sample > maxDim) {
+                    sample *= 2
+                }
+                return BitmapFactory.decodeResource(
+                    context.resources,
+                    presetRes,
+                    BitmapFactory.Options().apply { inSampleSize = sample }
+                )
+            }
+            val parsed = Uri.parse(uriString)
+            if (parsed.scheme == "file" || parsed.scheme == null) {
+                return decodeScaledBitmapForAi(uriString, maxDim)
+            }
+            val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(parsed)?.use { input ->
+                BitmapFactory.decodeStream(input, null, boundsOpts)
+            }
+            var sampleSize = 1
+            while (boundsOpts.outWidth / sampleSize > maxDim || boundsOpts.outHeight / sampleSize > maxDim) {
+                sampleSize *= 2
+            }
+            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            context.contentResolver.openInputStream(parsed)?.use { input ->
+                BitmapFactory.decodeStream(input, null, decodeOpts)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun saveAiBitmapToEventStorage(
+        context: Context,
+        bitmap: Bitmap,
+        eventId: String,
+        prefix: String = "ai_studio"
+    ): Triple<String, String, Triple<Long, String, String>>? {
+        return try {
+            val dir = File(context.filesDir, "memories/$eventId").apply { mkdirs() }
+            val safeFileName = "${prefix}_${System.currentTimeMillis()}.png"
+            val destFile = File(dir, safeFileName)
+            FileOutputStream(destFile).use { fos ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos)
+            }
+            val digest = MessageDigest.getInstance("SHA-256")
+            var totalBytes = 0L
+            destFile.inputStream().use { input ->
+                val buffer = ByteArray(8192)
+                var read: Int
+                while (input.read(buffer).also { read = it } != -1) {
+                    digest.update(buffer, 0, read)
+                    totalBytes += read
+                }
+            }
+            val hashHex = digest.digest().joinToString("") { "%02x".format(it) }
+            val localUri = Uri.fromFile(destFile).toString()
+            Triple(localUri, safeFileName, Triple(totalBytes, "PHOTO", hashHex))
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun parseCoordinatesFromMapsUrl(mapsUrl: String?): Pair<Double, Double>? {
+        if (mapsUrl.isNullOrBlank()) return null
+        val coordRegex = Regex("([-+]?\\d{1,2}\\.\\d{3,}),\\s*([-+]?\\d{1,3}\\.\\d{3,})")
+        val match = coordRegex.find(mapsUrl) ?: return null
+        val lat = match.groupValues[1].toDoubleOrNull() ?: return null
+        val lng = match.groupValues[2].toDoubleOrNull() ?: return null
+        return if (lat in -90.0..90.0 && lng in -180.0..180.0) lat to lng else null
+    }
+
+    @Suppress("DEPRECATION")
+    fun geocodeAddress(context: Context, query: String): Pair<Double, Double>? {
+        if (query.isBlank() || !android.location.Geocoder.isPresent()) return null
+        return try {
+            val geocoder = android.location.Geocoder(context, java.util.Locale("tr", "TR"))
+            val results = geocoder.getFromLocationName(query, 1)
+            val first = results?.firstOrNull() ?: return null
+            first.latitude to first.longitude
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    fun reverseGeocode(context: Context, lat: Double, lng: Double): String? {
+        if (!android.location.Geocoder.isPresent()) return null
+        return try {
+            val geocoder = android.location.Geocoder(context, java.util.Locale("tr", "TR"))
+            val results = geocoder.getFromLocation(lat, lng, 1)
+            val addr = results?.firstOrNull() ?: return null
+            (0..addr.maxAddressLineIndex)
+                .mapNotNull { addr.getAddressLine(it)?.takeIf { line -> line.isNotBlank() } }
+                .joinToString(", ")
+                .ifBlank { null }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     fun createAndShareZip(
         context: Context,
         event: DavetimEvent,

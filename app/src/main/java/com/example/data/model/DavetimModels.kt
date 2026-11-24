@@ -67,6 +67,9 @@ data class DavetimEvent(
     val templateCategory: String = "Çiçekli",
     val accentColorHex: String = "#C4964C",
     val coverImageUri: String? = null,
+    val fontStyleKey: String = "editorial",
+    val textPlacement: String = "center",
+    val eventProgram: String? = null,
     val shareToken: String = "",
     val albumOpen: Boolean = true,
     @ServerTimestamp val createdAt: Timestamp? = null,
@@ -121,6 +124,7 @@ data class MemoryItem(
     val blurryFlag: Boolean = false,
     val bestShotFlag: Boolean = false,
     val aiSummary: String? = null,
+    val organizerApproved: Boolean = true,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
@@ -165,13 +169,18 @@ object DavetimCatalog {
     val eventTypes = listOf(
         "Düğün",
         "Nişan",
-        "Nikâh",
-        "Kına Gecesi",
         "Söz",
-        "Doğum Günü",
-        "Bebek Kutlaması",
+        "Kına gecesi",
+        "Nikâh",
+        "Doğum günü",
+        "Çocuk doğum günü",
+        "Baby shower",
+        "Cinsiyet partisi",
         "Mezuniyet",
-        "Diğer"
+        "Bekârlığa veda",
+        "Yıl dönümü",
+        "Evlilik teklifi",
+        "Diğer özel etkinlikler"
     )
 
     val templates = listOf(

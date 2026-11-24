@@ -37,6 +37,9 @@
         "templateCategory": { "type": "string" },
         "accentColorHex": { "type": "string" },
         "coverImageUri": { "type": "string" },
+        "fontStyleKey": { "type": "string" },
+        "textPlacement": { "type": "string" },
+        "eventProgram": { "type": "string" },
         "shareToken": { "type": "string" },
         "albumOpen": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -97,6 +100,7 @@
         "blurryFlag": { "type": "boolean" },
         "bestShotFlag": { "type": "boolean" },
         "aiSummary": { "type": "string" },
+        "organizerApproved": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

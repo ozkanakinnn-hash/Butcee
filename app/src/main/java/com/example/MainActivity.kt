@@ -214,7 +214,13 @@ private fun AuthenticatedDavetimApp(
     val aiInvitationState by viewModel.aiInvitationState.collectAsStateWithLifecycle()
     val assistantMessages by viewModel.assistantMessages.collectAsStateWithLifecycle()
     val assistantStreamingText by viewModel.assistantStreamingText.collectAsStateWithLifecycle()
+    val assistantStreamingPlaces by viewModel.assistantStreamingPlaces.collectAsStateWithLifecycle()
     val isAssistantBusy by viewModel.isAssistantBusy.collectAsStateWithLifecycle()
+    val selectedChatModel by viewModel.selectedChatModel.collectAsStateWithLifecycle()
+    val selectedAssistantRole by viewModel.selectedAssistantRole.collectAsStateWithLifecycle()
+    val useMapsGroundingInChat by viewModel.useMapsGroundingInChat.collectAsStateWithLifecycle()
+    val aiImageState by viewModel.aiImageState.collectAsStateWithLifecycle()
+    val venueSearchState by viewModel.venueSearchState.collectAsStateWithLifecycle()
     val uploadProgress by viewModel.uploadProgress.collectAsStateWithLifecycle()
     val uploadSuccessMessage by viewModel.uploadSuccessMessage.collectAsStateWithLifecycle()
     val analyzingIds by viewModel.analyzingMemoryIds.collectAsStateWithLifecycle()
@@ -343,6 +349,9 @@ private fun AuthenticatedDavetimApp(
                         analyzingIds = analyzingIds,
                         kvkkAiConsent = userProfile?.kvkkAiConsent ?: false,
                         onToggleAlbumOpen = { eventId, open -> viewModel.toggleAlbumAccess(eventId, open) },
+                        onToggleMemoryApproval = { eventId, memId, approved ->
+                            viewModel.toggleMemoryApproval(eventId, memId, approved)
+                        },
                         onUploadMedia = { uris, gName, gMsg ->
                             activeEvent?.let { evt ->
                                 viewModel.uploadPickedMemories(context, evt, uris, gName, gMsg)
@@ -383,7 +392,7 @@ private fun AuthenticatedDavetimApp(
                 composable(DavetimRoutes.CREATE_EVENT) {
                     CreateEventScreen(
                         onBack = { navController.popBackStack() },
-                        onCreateSubmit = { title, type, hosts, date, dateMillis, time, venue, addr, maps, msg, contact, deadline, tpl, hex ->
+                        onCreateSubmit = { title, type, hosts, date, dateMillis, time, venue, addr, maps, msg, contact, deadline, tpl, hex, coverUri, fontKey, placement, program ->
                             viewModel.createEvent(
                                 title = title,
                                 eventType = type,
@@ -399,7 +408,10 @@ private fun AuthenticatedDavetimApp(
                                 rsvpDeadline = deadline,
                                 templateCategory = tpl,
                                 accentColorHex = hex,
-                                coverImageUri = null,
+                                coverImageUri = coverUri,
+                                fontStyleKey = fontKey,
+                                textPlacement = placement,
+                                eventProgram = program,
                                 onCreated = {
                                     navController.popBackStack()
                                     navController.navigate(DavetimRoutes.INVITATION_STUDIO)
@@ -413,7 +425,7 @@ private fun AuthenticatedDavetimApp(
                     InvitationStudioScreen(
                         event = activeEvent,
                         onBack = { navController.popBackStack() },
-                        onSaveDesign = { id, title, hosts, date, dateMillis, time, venue, addr, maps, msg, contact, deadline, tpl, hex, cover ->
+                        onSaveDesign = { id, title, hosts, date, dateMillis, time, venue, addr, maps, msg, contact, deadline, tpl, hex, cover, fontKey, placement, program ->
                             viewModel.updateInvitationDesign(
                                 eventId = id,
                                 title = title,
@@ -429,7 +441,10 @@ private fun AuthenticatedDavetimApp(
                                 rsvpDeadline = deadline,
                                 templateCategory = tpl,
                                 accentColorHex = hex,
-                                coverImageUri = cover
+                                coverImageUri = cover,
+                                fontStyleKey = fontKey,
+                                textPlacement = placement,
+                                eventProgram = program
                             )
                         },
                         onOpenAiDesigner = { navController.navigate(DavetimRoutes.AI_STUDIO) },
@@ -496,7 +511,13 @@ private fun AuthenticatedDavetimApp(
                         aiInvitationState = aiInvitationState,
                         assistantMessages = assistantMessages,
                         streamingText = assistantStreamingText,
+                        streamingPlaces = assistantStreamingPlaces,
                         isAssistantBusy = isAssistantBusy,
+                        selectedChatModel = selectedChatModel,
+                        selectedAssistantRole = selectedAssistantRole,
+                        useMapsGroundingInChat = useMapsGroundingInChat,
+                        aiImageState = aiImageState,
+                        venueSearchState = venueSearchState,
                         onBack = { navController.popBackStack() },
                         onGenerateInvitation = { prompt ->
                             viewModel.generateAiInvitationDesign(prompt, activeEvent)
@@ -505,7 +526,24 @@ private fun AuthenticatedDavetimApp(
                             viewModel.applyAiDesignToEvent(evt, design)
                             navController.navigate(DavetimRoutes.INVITATION_STUDIO)
                         },
-                        onAskAssistant = { q -> viewModel.askAiAssistant(q) }
+                        onSelectChatModel = { viewModel.selectChatModel(it) },
+                        onSelectAssistantRole = { viewModel.selectAssistantRole(it) },
+                        onToggleMapsGroundingInChat = { viewModel.toggleMapsGroundingInChat(it) },
+                        onClearChat = { viewModel.clearAssistantChat() },
+                        onAskAssistant = { q -> viewModel.askAiAssistant(q) },
+                        onGenerateOrEditImage = { prompt, bmp, aspect ->
+                            viewModel.generateOrEditAiImage(prompt, bmp, aspect)
+                        },
+                        onApplyGeneratedCover = { evt, bmp ->
+                            viewModel.applyGeneratedBitmapAsCover(context, evt, bmp)
+                        },
+                        onSaveGeneratedToAlbum = { evt, bmp, note ->
+                            viewModel.saveGeneratedBitmapToAlbum(context, evt, bmp, note)
+                        },
+                        onSearchVenuesWithMaps = { q -> viewModel.searchVenuesWithMaps(q) },
+                        onApplyGroundedVenue = { evt, venue, url ->
+                            viewModel.applyGroundedVenueToEvent(evt, venue, url)
+                        }
                     )
                 }
 

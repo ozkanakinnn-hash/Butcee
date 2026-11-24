@@ -63,6 +63,9 @@ service cloud.firestore {
              (!('contactInfo' in data) || (data.contactInfo is string && data.contactInfo.size() <= 120)) &&
              (!('rsvpDeadline' in data) || (data.rsvpDeadline is string && data.rsvpDeadline.size() <= 60)) &&
              (!('coverImageUri' in data) || (data.coverImageUri is string && data.coverImageUri.size() <= 500)) &&
+             (!('fontStyleKey' in data) || (data.fontStyleKey is string && data.fontStyleKey.size() <= 40)) &&
+             (!('textPlacement' in data) || (data.textPlacement is string && data.textPlacement.size() <= 20)) &&
+             (!('eventProgram' in data) || (data.eventProgram is string && data.eventProgram.size() <= 600)) &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
     }
@@ -106,6 +109,7 @@ service cloud.firestore {
              (!('guestMessage' in data) || (data.guestMessage is string && data.guestMessage.size() <= 300)) &&
              (!('sha256Hash' in data) || (data.sha256Hash is string && data.sha256Hash.size() <= 128)) &&
              (!('aiSummary' in data) || (data.aiSummary is string && data.aiSummary.size() <= 250)) &&
+             (!('organizerApproved' in data) || data.organizerApproved is bool) &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
     }
@@ -157,7 +161,7 @@ service cloud.firestore {
                          isValidId(userId) &&
                          isValidId(eventId) &&
                          incoming().keys().hasAll(['userId', 'title', 'eventType', 'hostNames', 'eventDate', 'eventDateMillis', 'startTime', 'venueName', 'templateCategory', 'accentColorHex', 'shareToken', 'albumOpen', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['userId', 'title', 'eventType', 'hostNames', 'eventDate', 'eventDateMillis', 'startTime', 'venueName', 'address', 'mapsUrl', 'invitationMessage', 'contactInfo', 'rsvpDeadline', 'templateCategory', 'accentColorHex', 'coverImageUri', 'shareToken', 'albumOpen', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'eventType', 'hostNames', 'eventDate', 'eventDateMillis', 'startTime', 'venueName', 'address', 'mapsUrl', 'invitationMessage', 'contactInfo', 'rsvpDeadline', 'templateCategory', 'accentColorHex', 'coverImageUri', 'fontStyleKey', 'textPlacement', 'eventProgram', 'shareToken', 'albumOpen', 'createdAt', 'updatedAt']) &&
                          isValidEvent(incoming(), userId);
 
         allow update: if isOwner(userId) &&
@@ -167,7 +171,7 @@ service cloud.firestore {
                          incoming().createdAt == existing().createdAt &&
                          incoming().shareToken == existing().shareToken &&
                          isValidEvent(incoming(), userId) &&
-                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'eventType', 'hostNames', 'eventDate', 'eventDateMillis', 'startTime', 'venueName', 'address', 'mapsUrl', 'invitationMessage', 'contactInfo', 'rsvpDeadline', 'templateCategory', 'accentColorHex', 'coverImageUri', 'albumOpen', 'updatedAt']);
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'eventType', 'hostNames', 'eventDate', 'eventDateMillis', 'startTime', 'venueName', 'address', 'mapsUrl', 'invitationMessage', 'contactInfo', 'rsvpDeadline', 'templateCategory', 'accentColorHex', 'coverImageUri', 'fontStyleKey', 'textPlacement', 'eventProgram', 'albumOpen', 'updatedAt']);
 
         // Guests Subcollection
         match /guests/{guestId} {
@@ -229,7 +233,7 @@ service cloud.firestore {
                            isValidId(eventId) &&
                            isValidId(memoryId) &&
                            incoming().keys().hasAll(['userId', 'eventId', 'mediaType', 'localFileUri', 'fileName', 'fileSizeBytes', 'aiCategory', 'blurryFlag', 'bestShotFlag', 'createdAt', 'updatedAt']) &&
-                           incoming().keys().hasOnly(['userId', 'eventId', 'guestName', 'guestMessage', 'mediaType', 'localFileUri', 'fileName', 'fileSizeBytes', 'sha256Hash', 'aiCategory', 'blurryFlag', 'bestShotFlag', 'aiSummary', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'eventId', 'guestName', 'guestMessage', 'mediaType', 'localFileUri', 'fileName', 'fileSizeBytes', 'sha256Hash', 'aiCategory', 'blurryFlag', 'bestShotFlag', 'aiSummary', 'organizerApproved', 'createdAt', 'updatedAt']) &&
                            isValidMemory(incoming(), userId, eventId) &&
                            exists(/databases/$(database)/documents/users/$(userId)/events/$(eventId));
 
@@ -241,7 +245,7 @@ service cloud.firestore {
                            incoming().eventId == existing().eventId &&
                            incoming().createdAt == existing().createdAt &&
                            isValidMemory(incoming(), userId, eventId) &&
-                           incoming().diff(existing()).affectedKeys().hasOnly(['guestName', 'guestMessage', 'aiCategory', 'blurryFlag', 'bestShotFlag', 'aiSummary', 'updatedAt']);
+                           incoming().diff(existing()).affectedKeys().hasOnly(['guestName', 'guestMessage', 'aiCategory', 'blurryFlag', 'bestShotFlag', 'aiSummary', 'organizerApproved', 'updatedAt']);
         }
 
         // Voice Notes Subcollection

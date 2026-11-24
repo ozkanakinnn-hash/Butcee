@@ -59,8 +59,12 @@ class GuestPreviewRepository : DavetimDataGateway {
                 invitationMessage = "En mutlu günümüzde sizleri de aramızda görmekten mutluluk duyarız.",
                 contactInfo = "0555 000 00 00",
                 rsvpDeadline = "1 Haziran 2027",
-                templateCategory = "Çiçekli",
+                templateCategory = "Eternal Romance",
                 accentColorHex = "#C4964C",
+                coverImageUri = "preset://garden",
+                fontStyleKey = "romantic",
+                textPlacement = "bottom",
+                eventProgram = "19:00 Karşılama Kokteyli • 20:00 Nikâh Merasimi • 21:00 İlk Dans & Akşam Yemeği",
                 shareToken = "dvt_preview_demo2026",
                 albumOpen = true,
                 createdAt = Timestamp.now(),
@@ -173,6 +177,9 @@ class GuestPreviewRepository : DavetimDataGateway {
         templateCategory: String,
         accentColorHex: String,
         coverImageUri: String?,
+        fontStyleKey: String,
+        textPlacement: String,
+        eventProgram: String?,
         seedDefaultTasks: Boolean
     ): Result<String> {
         val cleanTitle = title.trim().take(100)
@@ -201,6 +208,9 @@ class GuestPreviewRepository : DavetimDataGateway {
             templateCategory = templateCategory.trim().ifEmpty { "Çiçekli" }.take(50),
             accentColorHex = accentColorHex.trim().ifEmpty { "#C4964C" }.take(20),
             coverImageUri = coverImageUri?.trim()?.take(500)?.takeIf { it.isNotEmpty() },
+            fontStyleKey = fontStyleKey.trim().ifEmpty { "editorial" }.take(40),
+            textPlacement = textPlacement.trim().ifEmpty { "center" }.take(20),
+            eventProgram = eventProgram?.trim()?.take(600)?.takeIf { it.isNotEmpty() },
             shareToken = "dvt_demo_${UUID.randomUUID().toString().take(8)}",
             albumOpen = true,
             createdAt = now,
@@ -240,7 +250,10 @@ class GuestPreviewRepository : DavetimDataGateway {
         rsvpDeadline: String?,
         templateCategory: String,
         accentColorHex: String,
-        coverImageUri: String?
+        coverImageUri: String?,
+        fontStyleKey: String,
+        textPlacement: String,
+        eventProgram: String?
     ): Result<Unit> {
         eventsFlow.update { list ->
             list.map { evt ->
@@ -260,6 +273,9 @@ class GuestPreviewRepository : DavetimDataGateway {
                         templateCategory = templateCategory.trim().ifEmpty { "Çiçekli" }.take(50),
                         accentColorHex = accentColorHex.trim().ifEmpty { "#C4964C" }.take(20),
                         coverImageUri = coverImageUri?.trim()?.take(500)?.takeIf { it.isNotEmpty() },
+                        fontStyleKey = fontStyleKey.trim().ifEmpty { "editorial" }.take(40),
+                        textPlacement = textPlacement.trim().ifEmpty { "center" }.take(20),
+                        eventProgram = eventProgram?.trim()?.take(600)?.takeIf { it.isNotEmpty() },
                         updatedAt = Timestamp.now()
                     )
                 } else evt
@@ -475,6 +491,21 @@ class GuestPreviewRepository : DavetimDataGateway {
                         aiSummary = aiSummary?.trim()?.take(250)?.takeIf { s -> s.isNotEmpty() },
                         updatedAt = Timestamp.now()
                     )
+                } else it
+            }
+        }
+        return Result.success(Unit)
+    }
+
+    override suspend fun toggleMemoryApproval(
+        eventId: String,
+        memoryId: String,
+        approved: Boolean
+    ): Result<Unit> {
+        memoriesFlow.update { list ->
+            list.map {
+                if (it.id == memoryId && it.eventId == eventId) {
+                    it.copy(organizerApproved = approved, updatedAt = Timestamp.now())
                 } else it
             }
         }

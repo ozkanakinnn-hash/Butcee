@@ -1,11 +1,17 @@
 package com.example.ui.viewmodel
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.ai.AiAssistantRole
+import com.example.data.ai.AiChatModelOption
+import com.example.data.ai.AiImageAspectOption
 import com.example.data.ai.AiInvitationDesignResult
+import com.example.data.ai.AiMapGroundingPlace
+import com.example.data.ai.AiVenueGroundingResult
 import com.example.data.ai.DavetimAiRepository
 import com.example.data.model.DavetimEvent
 import com.example.data.model.Guest
@@ -36,7 +42,9 @@ import kotlinx.coroutines.launch
 
 data class AssistantChatMessage(
     val isUser: Boolean,
-    val text: String
+    val text: String,
+    val mapPlaces: List<AiMapGroundingPlace> = emptyList(),
+    val modelLabel: String? = null
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -63,8 +71,26 @@ class DavetimViewModel(
     private val _assistantStreamingText = MutableStateFlow<String?>(null)
     val assistantStreamingText: StateFlow<String?> = _assistantStreamingText.asStateFlow()
 
+    private val _assistantStreamingPlaces = MutableStateFlow<List<AiMapGroundingPlace>>(emptyList())
+    val assistantStreamingPlaces: StateFlow<List<AiMapGroundingPlace>> = _assistantStreamingPlaces.asStateFlow()
+
     private val _isAssistantBusy = MutableStateFlow(false)
     val isAssistantBusy: StateFlow<Boolean> = _isAssistantBusy.asStateFlow()
+
+    private val _selectedChatModel = MutableStateFlow(AiChatModelOption.BALANCED)
+    val selectedChatModel: StateFlow<AiChatModelOption> = _selectedChatModel.asStateFlow()
+
+    private val _selectedAssistantRole = MutableStateFlow(AiAssistantRole.PLANNER)
+    val selectedAssistantRole: StateFlow<AiAssistantRole> = _selectedAssistantRole.asStateFlow()
+
+    private val _useMapsGroundingInChat = MutableStateFlow(true)
+    val useMapsGroundingInChat: StateFlow<Boolean> = _useMapsGroundingInChat.asStateFlow()
+
+    private val _aiImageState = MutableStateFlow<UiState<Bitmap>?>(null)
+    val aiImageState: StateFlow<UiState<Bitmap>?> = _aiImageState.asStateFlow()
+
+    private val _venueSearchState = MutableStateFlow<UiState<AiVenueGroundingResult>?>(null)
+    val venueSearchState: StateFlow<UiState<AiVenueGroundingResult>?> = _venueSearchState.asStateFlow()
 
     private val _uploadProgress = MutableStateFlow<Float?>(null)
     val uploadProgress: StateFlow<Float?> = _uploadProgress.asStateFlow()
@@ -165,6 +191,9 @@ class DavetimViewModel(
         templateCategory: String,
         accentColorHex: String,
         coverImageUri: String?,
+        fontStyleKey: String = "editorial",
+        textPlacement: String = "center",
+        eventProgram: String? = null,
         onCreated: (String) -> Unit
     ) {
         viewModelScope.launch {
@@ -183,7 +212,10 @@ class DavetimViewModel(
                 rsvpDeadline = rsvpDeadline,
                 templateCategory = templateCategory,
                 accentColorHex = accentColorHex,
-                coverImageUri = coverImageUri
+                coverImageUri = coverImageUri,
+                fontStyleKey = fontStyleKey,
+                textPlacement = textPlacement,
+                eventProgram = eventProgram
             ).onSuccess { newId ->
                 _selectedEventId.value = newId
                 _snackbarMessage.value = "Organizasyon ve dijital davetiyeniz oluşturuldu!"
@@ -209,7 +241,10 @@ class DavetimViewModel(
         rsvpDeadline: String?,
         templateCategory: String,
         accentColorHex: String,
-        coverImageUri: String?
+        coverImageUri: String?,
+        fontStyleKey: String = "editorial",
+        textPlacement: String = "center",
+        eventProgram: String? = null
     ) {
         viewModelScope.launch {
             repository.updateInvitationDesign(
@@ -227,7 +262,10 @@ class DavetimViewModel(
                 rsvpDeadline = rsvpDeadline,
                 templateCategory = templateCategory,
                 accentColorHex = accentColorHex,
-                coverImageUri = coverImageUri
+                coverImageUri = coverImageUri,
+                fontStyleKey = fontStyleKey,
+                textPlacement = textPlacement,
+                eventProgram = eventProgram
             ).onSuccess {
                 _snackbarMessage.value = "Davetiye tasarımı kaydedildi."
             }.onFailure {
@@ -443,6 +481,16 @@ class DavetimViewModel(
         }
     }
 
+    fun toggleMemoryApproval(eventId: String, memoryId: String, approved: Boolean) {
+        viewModelScope.launch {
+            repository.toggleMemoryApproval(eventId, memoryId, approved)
+                .onSuccess {
+                    _snackbarMessage.value = if (approved) "Anı albümde onaylandı." else "Anı gizlendi / onay bekliyor."
+                }
+                .onFailure { _snackbarMessage.value = it.message ?: "Onay durumu güncellenemedi." }
+        }
+    }
+
     fun deleteMemory(eventId: String, memoryId: String) {
         viewModelScope.launch {
             repository.deleteMemory(eventId, memoryId)
@@ -506,18 +554,38 @@ class DavetimViewModel(
             rsvpDeadline = event.rsvpDeadline,
             templateCategory = design.recommendedTemplate,
             accentColorHex = design.accentColorHex,
-            coverImageUri = event.coverImageUri
+            coverImageUri = event.coverImageUri,
+            fontStyleKey = event.fontStyleKey,
+            textPlacement = event.textPlacement,
+            eventProgram = event.eventProgram
         )
     }
 
-    fun askAiAssistant(question: String) {
-        if (question.isBlank() || _isAssistantBusy.value) return
+    fun selectChatModel(option: AiChatModelOption) {
+        _selectedChatModel.value = option
+    }
+
+    fun selectAssistantRole(role: AiAssistantRole) {
+        _selectedAssistantRole.value = role
+    }
+
+    fun toggleMapsGroundingInChat(enabled: Boolean) {
+        _useMapsGroundingInChat.value = enabled
+    }
+
+    fun clearAssistantChat() {
+        if (_isAssistantBusy.value) return
+        _assistantMessages.value = emptyList()
+        _assistantStreamingText.value = null
+        _assistantStreamingPlaces.value = emptyList()
+    }
+
+    private fun buildActiveEventSummary(): String {
         val event = activeEvent.value
         val guests = (guestsState.value as? UiState.Success)?.data.orEmpty()
         val tasks = (tasksState.value as? UiState.Success)?.data.orEmpty()
         val memories = (memoriesState.value as? UiState.Success)?.data.orEmpty()
-
-        val summary = if (event == null) {
+        return if (event == null) {
             "Henüz oluşturulmuş aktif bir organizasyon yok."
         } else {
             val attendingGuests = guests.filter { it.rsvpStatus == RsvpStatus.ATTENDING.name }
@@ -531,40 +599,205 @@ class DavetimViewModel(
             Organizasyon: ${event.title} (${event.eventType})
             Sahipler: ${event.hostNames}
             Tarih: ${event.eventDate} Saat: ${event.startTime} (Kalan gün: ${daysLeft ?: "Belirsiz"})
-            Mekân: ${event.venueName}
+            Mekân: ${event.venueName} ${event.address?.let { "($it)" }.orEmpty()}
             Davetli Özeti: Toplam ${guests.size} kayıt, Katılacak ${attendingGuests.size} davetli ($attendingCount kişi), Katılmayacak $declinedCount, Yanıt bekleyen $pendingCount
             Tamamlanan Hazırlıklar (${completedTasks.size}): ${completedTasks.joinToString(", ").ifEmpty { "Yok" }}
             Eksik Hazırlıklar (${pendingTasks.size}): ${pendingTasks.joinToString(", ").ifEmpty { "Hepsi tamam!" }}
             Anı Albümü: ${memories.size} fotoğraf/video yüklendi.
             """.trimIndent()
         }
+    }
 
-        _assistantMessages.value = _assistantMessages.value + AssistantChatMessage(true, question)
+    fun askAiAssistant(question: String) {
+        if (question.isBlank() || _isAssistantBusy.value) return
+        val summary = buildActiveEventSummary()
+        val priorHistory = _assistantMessages.value.map { it.isUser to it.text }
+        val chosenModel = _selectedChatModel.value
+        val chosenRole = _selectedAssistantRole.value
+        val mapsEnabled = _useMapsGroundingInChat.value
+        val biasCoords = QrAndMediaUtils.parseCoordinatesFromMapsUrl(activeEvent.value?.mapsUrl)
+
+        _assistantMessages.value = _assistantMessages.value + AssistantChatMessage(
+            isUser = true,
+            text = question
+        )
         _isAssistantBusy.value = true
         _assistantStreamingText.value = ""
+        _assistantStreamingPlaces.value = emptyList()
 
         viewModelScope.launch {
             try {
-                aiRepository.streamAssistantReply(summary, question).collect { partial ->
-                    _assistantStreamingText.value = partial
+                aiRepository.streamAssistantChat(
+                    eventSummary = summary,
+                    historyTurns = priorHistory,
+                    userQuestion = question,
+                    modelOption = chosenModel,
+                    role = chosenRole,
+                    useMapsGrounding = mapsEnabled,
+                    biasCoords = biasCoords
+                ).collect { update ->
+                    _assistantStreamingText.value = update.accumulatedText
+                    _assistantStreamingPlaces.value = update.mapPlaces
                 }
                 val finalAnswer = _assistantStreamingText.value.orEmpty()
-                if (finalAnswer.isNotBlank()) {
-                    _assistantMessages.value = _assistantMessages.value + AssistantChatMessage(false, finalAnswer)
+                val finalPlaces = _assistantStreamingPlaces.value
+                if (finalAnswer.isNotBlank() || finalPlaces.isNotEmpty()) {
+                    _assistantMessages.value = _assistantMessages.value + AssistantChatMessage(
+                        isUser = false,
+                        text = finalAnswer,
+                        mapPlaces = finalPlaces,
+                        modelLabel = "${chosenModel.label} • ${chosenRole.title}"
+                    )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Assistant stream failed", e)
                 _assistantMessages.value = _assistantMessages.value + AssistantChatMessage(
-                    false,
-                    "Hata: ${e.localizedMessage ?: "Yapay zekâ asistanına ulaşılamadı."}"
+                    isUser = false,
+                    text = "Hata: ${e.localizedMessage ?: "Yapay zekâ asistanına ulaşılamadı."}"
                 )
             } finally {
                 _assistantStreamingText.value = null
+                _assistantStreamingPlaces.value = emptyList()
                 _isAssistantBusy.value = false
             }
         }
+    }
+
+    // --- AI IMAGE GENERATION & EDITING (GEMINI NANO BANANA 2.1) ---
+
+    fun generateOrEditAiImage(
+        prompt: String,
+        sourceBitmap: Bitmap?,
+        aspectOption: AiImageAspectOption
+    ) {
+        if (prompt.isBlank()) return
+        viewModelScope.launch {
+            _aiImageState.value = UiState.Loading
+            aiRepository.generateOrEditImage(
+                prompt = prompt.trim(),
+                sourceBitmap = sourceBitmap,
+                aspectOption = aspectOption
+            ).onSuccess { bitmap ->
+                _aiImageState.value = UiState.Success(bitmap)
+            }.onFailure { err ->
+                _aiImageState.value = UiState.Error(err.message ?: "Görsel oluşturulamadı.")
+            }
+        }
+    }
+
+    fun clearAiImageState() {
+        _aiImageState.value = null
+    }
+
+    fun applyGeneratedBitmapAsCover(context: Context, event: DavetimEvent, bitmap: Bitmap) {
+        viewModelScope.launch {
+            val saved = QrAndMediaUtils.saveAiBitmapToEventStorage(context, bitmap, event.id, "ai_cover")
+            if (saved == null) {
+                _snackbarMessage.value = "Görsel cihaz deposuna kaydedilemedi."
+                return@launch
+            }
+            val (localUri, _, _) = saved
+            repository.updateInvitationDesign(
+                eventId = event.id,
+                title = event.title,
+                hostNames = event.hostNames,
+                eventDate = event.eventDate,
+                eventDateMillis = event.eventDateMillis,
+                startTime = event.startTime,
+                venueName = event.venueName,
+                address = event.address,
+                mapsUrl = event.mapsUrl,
+                invitationMessage = event.invitationMessage,
+                contactInfo = event.contactInfo,
+                rsvpDeadline = event.rsvpDeadline,
+                templateCategory = event.templateCategory,
+                accentColorHex = event.accentColorHex,
+                coverImageUri = localUri,
+                fontStyleKey = event.fontStyleKey,
+                textPlacement = event.textPlacement,
+                eventProgram = event.eventProgram
+            ).onSuccess {
+                _snackbarMessage.value = "AI görseli davetiye kapağı olarak ayarlandı!"
+            }.onFailure { err ->
+                _snackbarMessage.value = err.message ?: "Kapak güncellenemedi."
+            }
+        }
+    }
+
+    fun saveGeneratedBitmapToAlbum(context: Context, event: DavetimEvent, bitmap: Bitmap, promptNote: String) {
+        viewModelScope.launch {
+            val saved = QrAndMediaUtils.saveAiBitmapToEventStorage(context, bitmap, event.id, "ai_album")
+            if (saved == null) {
+                _snackbarMessage.value = "Görsel albüm dosyası oluşturulamadı."
+                return@launch
+            }
+            val (localUri, fileName, meta) = saved
+            val (sizeBytes, mediaType, sha256) = meta
+            repository.addMemory(
+                eventId = event.id,
+                guestName = "DAVETİM AI Stüdyo",
+                guestMessage = promptNote.take(140),
+                mediaType = mediaType,
+                localFileUri = localUri,
+                fileName = fileName,
+                fileSizeBytes = sizeBytes,
+                sha256Hash = sha256
+            ).onSuccess {
+                _snackbarMessage.value = "AI görseli anı albümüne eklendi!"
+            }.onFailure { err ->
+                _snackbarMessage.value = err.message ?: "Albüme kaydedilemedi."
+            }
+        }
+    }
+
+    // --- GOOGLE MAPS GROUNDING VENUE DISCOVERY ---
+
+    fun searchVenuesWithMaps(query: String) {
+        if (query.isBlank()) return
+        val event = activeEvent.value
+        val contextText = if (event != null) {
+            "${event.eventType} • ${event.eventDate} • Mevcut Mekân: ${event.venueName}"
+        } else {
+            "Yeni özel gün organizasyonu"
+        }
+        val biasCoords = QrAndMediaUtils.parseCoordinatesFromMapsUrl(event?.mapsUrl)
+        viewModelScope.launch {
+            _venueSearchState.value = UiState.Loading
+            aiRepository.searchVenuesWithMapsGrounding(
+                query = query.trim(),
+                eventContext = contextText,
+                biasCoords = biasCoords
+            ).onSuccess { res ->
+                _venueSearchState.value = UiState.Success(res)
+            }.onFailure { err ->
+                _venueSearchState.value = UiState.Error(err.message ?: "Mekân araması başarısız oldu.")
+            }
+        }
+    }
+
+    fun applyGroundedVenueToEvent(event: DavetimEvent, venueName: String, mapsUrl: String?) {
+        updateInvitationDesign(
+            eventId = event.id,
+            title = event.title,
+            hostNames = event.hostNames,
+            eventDate = event.eventDate,
+            eventDateMillis = event.eventDateMillis,
+            startTime = event.startTime,
+            venueName = venueName,
+            address = event.address,
+            mapsUrl = mapsUrl ?: event.mapsUrl,
+            invitationMessage = event.invitationMessage,
+            contactInfo = event.contactInfo,
+            rsvpDeadline = event.rsvpDeadline,
+            templateCategory = event.templateCategory,
+            accentColorHex = event.accentColorHex,
+            coverImageUri = event.coverImageUri,
+            fontStyleKey = event.fontStyleKey,
+            textPlacement = event.textPlacement,
+            eventProgram = event.eventProgram
+        )
     }
 
     // --- PRIVACY & ACCOUNT ---

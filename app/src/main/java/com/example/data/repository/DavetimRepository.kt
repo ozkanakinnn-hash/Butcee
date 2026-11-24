@@ -57,6 +57,9 @@ interface DavetimDataGateway {
         templateCategory: String,
         accentColorHex: String,
         coverImageUri: String?,
+        fontStyleKey: String = "editorial",
+        textPlacement: String = "center",
+        eventProgram: String? = null,
         seedDefaultTasks: Boolean = true
     ): Result<String>
     suspend fun updateInvitationDesign(
@@ -74,7 +77,10 @@ interface DavetimDataGateway {
         rsvpDeadline: String?,
         templateCategory: String,
         accentColorHex: String,
-        coverImageUri: String?
+        coverImageUri: String?,
+        fontStyleKey: String = "editorial",
+        textPlacement: String = "center",
+        eventProgram: String? = null
     ): Result<Unit>
     suspend fun toggleAlbumAccess(eventId: String, albumOpen: Boolean): Result<Unit>
     suspend fun deleteEventCascade(eventId: String): Result<Unit>
@@ -128,6 +134,11 @@ interface DavetimDataGateway {
         blurryFlag: Boolean,
         bestShotFlag: Boolean,
         aiSummary: String?
+    ): Result<Unit>
+    suspend fun toggleMemoryApproval(
+        eventId: String,
+        memoryId: String,
+        approved: Boolean
     ): Result<Unit>
     suspend fun deleteMemory(eventId: String, memoryId: String): Result<Unit>
 
@@ -305,6 +316,9 @@ class DavetimRepository(
         templateCategory: String,
         accentColorHex: String,
         coverImageUri: String?,
+        fontStyleKey: String,
+        textPlacement: String,
+        eventProgram: String?,
         seedDefaultTasks: Boolean
     ): Result<String> {
         var path = "users/events"
@@ -337,6 +351,9 @@ class DavetimRepository(
                 "templateCategory" to templateCategory.trim().ifEmpty { "Çiçekli" }.take(50),
                 "accentColorHex" to accentColorHex.trim().ifEmpty { "#C4964C" }.take(20),
                 "coverImageUri" to coverImageUri?.trim()?.take(500)?.takeIf { it.isNotEmpty() },
+                "fontStyleKey" to fontStyleKey.trim().ifEmpty { "editorial" }.take(40),
+                "textPlacement" to textPlacement.trim().ifEmpty { "center" }.take(20),
+                "eventProgram" to eventProgram?.trim()?.take(600)?.takeIf { it.isNotEmpty() },
                 "shareToken" to generateShareToken(),
                 "albumOpen" to true,
                 "createdAt" to FieldValue.serverTimestamp(),
@@ -389,7 +406,10 @@ class DavetimRepository(
         rsvpDeadline: String?,
         templateCategory: String,
         accentColorHex: String,
-        coverImageUri: String?
+        coverImageUri: String?,
+        fontStyleKey: String,
+        textPlacement: String,
+        eventProgram: String?
     ): Result<Unit> {
         var path = "users/events/$eventId"
         return try {
@@ -414,6 +434,9 @@ class DavetimRepository(
                 "templateCategory" to templateCategory.trim().ifEmpty { "Çiçekli" }.take(50),
                 "accentColorHex" to accentColorHex.trim().ifEmpty { "#C4964C" }.take(20),
                 "coverImageUri" to (coverImageUri?.trim()?.take(500)?.takeIf { it.isNotEmpty() } ?: FieldValue.delete()),
+                "fontStyleKey" to fontStyleKey.trim().ifEmpty { "editorial" }.take(40),
+                "textPlacement" to textPlacement.trim().ifEmpty { "center" }.take(20),
+                "eventProgram" to (eventProgram?.trim()?.take(600)?.takeIf { it.isNotEmpty() } ?: FieldValue.delete()),
                 "updatedAt" to FieldValue.serverTimestamp()
             )
             docRef.update(updates).await()
@@ -798,6 +821,7 @@ class DavetimRepository(
                 "aiCategory" to "Genel",
                 "blurryFlag" to false,
                 "bestShotFlag" to false,
+                "organizerApproved" to true,
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
             ).cleanMap()
@@ -834,6 +858,33 @@ class DavetimRepository(
                 "updatedAt" to FieldValue.serverTimestamp()
             ).cleanMap()
             docRef.update(updates).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun toggleMemoryApproval(
+        eventId: String,
+        memoryId: String,
+        approved: Boolean
+    ): Result<Unit> {
+        var path = "users/events/$eventId/memories/$memoryId"
+        return try {
+            val uid = requireUserId()
+            val docRef = db.collection("users").document(uid)
+                .collection("events").document(eventId)
+                .collection("memories").document(memoryId)
+            path = docRef.path
+            docRef.update(
+                mapOf(
+                    "organizerApproved" to approved,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

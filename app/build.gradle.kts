@@ -109,6 +109,8 @@ dependencies {
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.zxing.core)
+  implementation(libs.maps.compose)
+  implementation(libs.play.services.maps)
   // Unused template dependencies commented out for faster builds and smaller APK:
   // implementation(libs.accompanist.permissions)
   // implementation(libs.androidx.camera.camera2)
