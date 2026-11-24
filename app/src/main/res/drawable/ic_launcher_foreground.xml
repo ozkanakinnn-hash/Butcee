@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Left gold heart -->
+    <path
+        android:fillColor="#28E8C67D"
+        android:pathData="M45,70 C45,70 28,58 28,45 C28,38 33.5,33 39.5,33 C42.8,33 45,35 45,37.5 C45,35 47.2,33 50.5,33 C56.5,33 62,38 62,45 C62,58 45,70 45,70 Z"
+        android:strokeWidth="4.5"
+        android:strokeColor="#E8C67D"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Right interlocking champagne gold heart -->
+    <path
+        android:fillColor="#28F7E3B5"
+        android:pathData="M63,75 C63,75 46,63 46,50 C46,43 51.5,38 57.5,38 C60.8,38 63,40 63,42.5 C63,40 65.2,38 68.5,38 C74.5,38 80,43 80,50 C80,63 63,75 63,75 Z"
+        android:strokeWidth="4.5"
+        android:strokeColor="#F7E3B5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

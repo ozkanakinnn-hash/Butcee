@@ -1,0 +1,6 @@
+{
+  "name": "Davetim",
+  "description": "Yapay zeka destekli dijital davetiye, misafir yonetimi ve QR kodlu ani albumu platformu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
