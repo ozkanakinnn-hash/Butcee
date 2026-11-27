@@ -16,8 +16,12 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
+import com.example.data.model.BudgetConfig
 import com.example.data.model.DavetimEvent
+import com.example.data.model.ExpenseItem
 import com.example.data.model.Guest
+import com.example.data.model.MemoryItem
+import com.example.data.model.PrepTask
 import com.example.data.model.RsvpStatus
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -297,6 +301,42 @@ object EventReminderNotifier {
             }
         } else if (daysLeft > leadDays) {
             scheduleApproachingEventReminder(context, event, guests, leadDays)
+        }
+    }
+
+    fun syncSmartAutomationNotifications(
+        context: Context,
+        event: DavetimEvent?,
+        guests: List<Guest>,
+        tasks: List<PrepTask>,
+        budgetConfig: BudgetConfig?,
+        expenses: List<ExpenseItem>,
+        memories: List<MemoryItem>
+    ) {
+        if (event == null || !isAutoReminderEnabled(context) || !hasNotificationPermission(context)) {
+            return
+        }
+        val store = SharedPrefsNotificationStateStore(context)
+        val alerts = NotificationAutomationEngine.evaluateAlerts(
+            event = event,
+            guests = guests,
+            tasks = tasks,
+            budgetConfig = budgetConfig,
+            expenses = expenses,
+            memories = memories
+        )
+        val now = System.currentTimeMillis()
+        val triggerable = NotificationAutomationEngine.filterTriggerablePushAlerts(
+            alerts = alerts,
+            store = store,
+            nowMillis = now
+        )
+        if (triggerable.isEmpty()) return
+
+        val topAlert = triggerable.first()
+        val notifId = topAlert.id.hashCode().let { if (it == 0) 4040 else abs(it) }
+        if (postNotification(context, notifId, topAlert.title, topAlert.message)) {
+            NotificationAutomationEngine.markAlertsTriggered(triggerable, store, now)
         }
     }
 }

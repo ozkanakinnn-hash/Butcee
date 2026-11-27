@@ -6,7 +6,6 @@ import android.graphics.Color as AndroidColor
 import android.provider.CalendarContract
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,10 +45,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,10 +63,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.data.model.DavetimEvent
-import com.example.ui.theme.CreamBackground
 import com.example.ui.theme.DavetimThemeCatalog
-import com.example.ui.theme.InvitationThemePreset
-import com.example.ui.theme.SageSuccess
+import com.example.ui.theme.DavetimThemeExtras
 import com.example.ui.theme.ThemeButtonStyle
 import com.example.ui.theme.ThemeOverlayMode
 import com.example.ui.theme.bodyFontFamilyForKey
@@ -73,6 +76,8 @@ import com.example.util.QrAndMediaUtils
 fun InvitationCardPreview(
     event: DavetimEvent,
     modifier: Modifier = Modifier,
+    textAlignment: String = "center",
+    textScale: String = "normal",
     showInteractiveRsvpButtons: Boolean = false,
     rsvpSelection: String? = null,
     onRsvpSelect: (String) -> Unit = {},
@@ -83,14 +88,31 @@ fun InvitationCardPreview(
     val titleFont = fontFamilyForKey(event.fontStyleKey)
     val bodyFont = bodyFontFamilyForKey(event.fontStyleKey)
     val placement = event.textPlacement.lowercase()
+    val extras = DavetimThemeExtras.colors
+
+    val resolvedTextAlign = when (textAlignment.lowercase()) {
+        "start" -> TextAlign.Start
+        "end" -> TextAlign.End
+        else -> TextAlign.Center
+    }
+    val resolvedColAlignment = when (textAlignment.lowercase()) {
+        "start" -> Alignment.Start
+        "end" -> Alignment.End
+        else -> Alignment.CenterHorizontally
+    }
+    val scaleFactor = when (textScale.lowercase()) {
+        "compact" -> 0.88f
+        "large" -> 1.14f
+        else -> 1.0f
+    }
 
     val darkScrim = isDarkOverlay(preset.overlayMode)
     val panelColor = when (preset.overlayMode) {
-        ThemeOverlayMode.VELVET_BORDEAUX -> Color(0xCC2C0610)
-        ThemeOverlayMode.MIDNIGHT_NAVY -> Color(0xCC0D182E)
-        ThemeOverlayMode.DARK_SCRIM -> Color(0xBF1A120E)
-        ThemeOverlayMode.SOFT_CREAM_VEIL -> Color(0xE8FCF8F4)
-        ThemeOverlayMode.FROSTED_LIGHT -> Color(0xEAFFFFFF)
+        ThemeOverlayMode.VELVET_BORDEAUX -> Color(0xD92B0510)
+        ThemeOverlayMode.MIDNIGHT_NAVY -> Color(0xD90B152B)
+        ThemeOverlayMode.DARK_SCRIM -> Color(0xCC18100C)
+        ThemeOverlayMode.SOFT_CREAM_VEIL -> Color(0xEEFCF8F4)
+        ThemeOverlayMode.FROSTED_LIGHT -> Color(0xF0FFFFFF)
     }
     val onPanelPrimary = if (darkScrim) Color(0xFFFDF8F0) else Color(0xFF281C16)
     val onPanelSecondary = if (darkScrim) Color(0xFFEBDAC6) else Color(0xFF5D4B41)
@@ -104,16 +126,15 @@ fun InvitationCardPreview(
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        border = BorderStroke(1.5.dp, parsedAccent.copy(alpha = 0.72f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        shape = RoundedCornerShape(28.dp),
+        border = BorderStroke(1.dp, parsedAccent.copy(alpha = 0.45f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 390.dp)
+                .heightIn(min = 440.dp)
         ) {
-            // Full-bleed photographic backdrop with graceful fallback
             EventCoverImage(
                 coverImageUri = event.coverImageUri,
                 preset = preset,
@@ -121,39 +142,49 @@ fun InvitationCardPreview(
                 modifier = Modifier.matchParentSize()
             )
 
-            // Protective gradient scrim preserving photo top/focal details while ensuring readable typography
+            // Layered atmospheric scrim + clean minimalist editorial hairline border
             Box(
                 modifier = Modifier
                     .matchParentSize()
                     .background(overlayScrimBrush(preset.overlayMode, placement))
+                    .drawBehind {
+                        val inset = 12.dp.toPx()
+                        drawRoundRect(
+                            color = parsedAccent.copy(alpha = 0.42f),
+                            topLeft = Offset(inset, inset),
+                            size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                            cornerRadius = CornerRadius(20.dp.toPx(), 20.dp.toPx()),
+                            style = Stroke(width = 0.9.dp.toPx())
+                        )
+                    }
             )
 
-            // Top brand & category header pill
+            // Top minimalist event tag & countdown badge
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    color = Color.Black.copy(alpha = 0.42f),
+                    color = Color.Black.copy(alpha = 0.38f),
                     shape = RoundedCornerShape(999.dp),
-                    border = BorderStroke(0.75.dp, parsedAccent.copy(alpha = 0.65f))
+                    border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.35f))
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        DavetimHeartsLogo(size = 16.dp, tint = parsedAccent)
+                        DavetimHeartsLogo(size = 15.dp, tint = Color.White)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "${preset.badgeEmoji} ${event.eventType.uppercase()}",
+                            text = event.eventType.uppercase(),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = bodyFont,
                                 letterSpacing = 1.4.sp,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             ),
                             color = Color.White
                         )
@@ -168,46 +199,82 @@ fun InvitationCardPreview(
                     ) {
                         Text(
                             text = if (daysLeft == 0L) "Bugün!" else "$daysLeft gün kaldı",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = Color.White,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
                         )
                     }
                 }
             }
 
-            // Positioned translucent editorial text panel
+            // Editorial Frosted/Cream Invitation Card Panel
             val contentAlignment = when (placement) {
                 "top" -> Alignment.TopCenter
                 "center" -> Alignment.Center
                 else -> Alignment.BottomCenter
             }
-            val topPad = if (placement == "top") 56.dp else 64.dp
+            val topPad = if (placement == "top") 62.dp else 72.dp
 
             Surface(
                 color = panelColor,
                 shape = RoundedCornerShape(22.dp),
-                border = BorderStroke(1.dp, parsedAccent.copy(alpha = 0.55f)),
+                border = BorderStroke(0.9.dp, parsedAccent.copy(alpha = 0.40f)),
+                shadowElevation = 4.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(contentAlignment)
-                    .padding(start = 16.dp, end = 16.dp, top = topPad, bottom = 16.dp)
+                    .padding(start = 18.dp, end = 18.dp, top = topPad, bottom = 18.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 18.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .padding(horizontal = 20.dp, vertical = 22.dp),
+                    horizontalAlignment = resolvedColAlignment
                 ) {
+                    Row(
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        HorizontalDivider(
+                            modifier = Modifier.width(28.dp),
+                            thickness = 0.8.dp,
+                            color = parsedAccent.copy(alpha = 0.45f)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        DavetimHeartsLogo(size = 20.dp, tint = parsedAccent)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        HorizontalDivider(
+                            modifier = Modifier.width(28.dp),
+                            thickness = 0.8.dp,
+                            color = parsedAccent.copy(alpha = 0.45f)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
                     Text(
-                        text = event.title.ifBlank { "${event.hostNames} ${event.eventType}" },
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = bodyFont,
-                            letterSpacing = 1.4.sp,
-                            fontWeight = FontWeight.SemiBold
+                        text = preset.artConceptTitle,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = com.example.ui.theme.GreatVibesFamily,
+                            fontSize = (21f * scaleFactor).sp
                         ),
                         color = parsedAccent,
-                        textAlign = TextAlign.Center
+                        textAlign = resolvedTextAlign,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Text(
+                        text = (event.title.ifBlank { "${event.hostNames} ${event.eventType}" }).uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = bodyFont,
+                            letterSpacing = 1.6.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = (10.5f * scaleFactor).sp
+                        ),
+                        color = onPanelSecondary,
+                        textAlign = resolvedTextAlign,
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     Spacer(modifier = Modifier.height(6.dp))
@@ -217,11 +284,12 @@ fun InvitationCardPreview(
                         style = MaterialTheme.typography.displayMedium.copy(
                             fontFamily = titleFont,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 27.sp,
-                            lineHeight = 33.sp
+                            fontSize = (29f * scaleFactor).sp,
+                            lineHeight = (35f * scaleFactor).sp
                         ),
                         color = onPanelPrimary,
-                        textAlign = TextAlign.Center
+                        textAlign = resolvedTextAlign,
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -231,35 +299,49 @@ fun InvitationCardPreview(
                             ?: DavetimThemeCatalog.defaultMessageForCategory(event.eventType),
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontFamily = bodyFont,
-                            lineHeight = 20.sp
+                            fontStyle = FontStyle.Italic,
+                            fontSize = (14f * scaleFactor).sp,
+                            lineHeight = (20f * scaleFactor).sp
                         ),
                         color = onPanelSecondary,
-                        textAlign = TextAlign.Center
+                        textAlign = resolvedTextAlign,
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     Spacer(modifier = Modifier.height(14.dp))
                     HorizontalDivider(color = parsedAccent.copy(alpha = 0.35f), thickness = 1.dp)
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
+                    // Structured date/time highlight pill
+                    Surface(
+                        color = parsedAccent.copy(alpha = if (darkScrim) 0.16f else 0.11f),
+                        shape = RoundedCornerShape(999.dp),
+                        border = BorderStroke(0.75.dp, parsedAccent.copy(alpha = 0.35f))
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.CalendarMonth,
-                            contentDescription = "Tarih ve Saat",
-                            tint = parsedAccent,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "${event.eventDate}  •  ${event.startTime}",
-                            style = MaterialTheme.typography.titleSmall.copy(fontFamily = bodyFont),
-                            color = onPanelPrimary
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CalendarMonth,
+                                contentDescription = "Tarih ve Saat",
+                                tint = parsedAccent,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "${event.eventDate}  •  ${event.startTime}",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontFamily = bodyFont,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                color = onPanelPrimary
+                            )
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -274,14 +356,17 @@ fun InvitationCardPreview(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = event.venueName,
-                            style = MaterialTheme.typography.titleSmall.copy(fontFamily = bodyFont),
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFamily = bodyFont,
+                                fontWeight = FontWeight.SemiBold
+                            ),
                             color = onPanelPrimary,
                             textAlign = TextAlign.Center
                         )
                     }
 
                     if (!event.address.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = event.address,
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = bodyFont),
@@ -302,7 +387,7 @@ fun InvitationCardPreview(
                                 style = MaterialTheme.typography.labelMedium.copy(fontFamily = bodyFont),
                                 color = onPanelPrimary,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
                             )
                         }
                     }
@@ -344,7 +429,8 @@ fun InvitationCardPreview(
                             Button(
                                 onClick = { onRsvpSelect("Katılıyorum") },
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (rsvpSelection == "Katılıyorum") SageSuccess else parsedAccent
+                                    containerColor = if (rsvpSelection == "Katılıyorum") extras.sageText else parsedAccent,
+                                    contentColor = Color.White
                                 ),
                                 shape = buttonShape,
                                 modifier = Modifier
@@ -378,15 +464,12 @@ fun InvitationCardPreview(
     }
 }
 
-/**
- * Full-screen mobile-web-style guest invitation experience with hero backdrop, countdown,
- * DAVETİM crest, date/time, venue & Google Maps link, Add to Calendar, RSVP, WhatsApp share,
- * and optional Event Program.
- */
 @Composable
 fun FullScreenGuestInvitationDialog(
     event: DavetimEvent,
     rsvpSelection: String?,
+    textAlignment: String = "center",
+    textScale: String = "normal",
     onRsvpSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -396,6 +479,17 @@ fun FullScreenGuestInvitationDialog(
     val titleFont = fontFamilyForKey(event.fontStyleKey)
     val bodyFont = bodyFontFamilyForKey(event.fontStyleKey)
     val daysLeft = DavetimViewModel.computeDaysRemaining(event.eventDateMillis)
+    val extras = DavetimThemeExtras.colors
+    val resolvedTextAlign = when (textAlignment.lowercase()) {
+        "start" -> TextAlign.Start
+        "end" -> TextAlign.End
+        else -> TextAlign.Center
+    }
+    val scaleFactor = when (textScale.lowercase()) {
+        "compact" -> 0.88f
+        "large" -> 1.14f
+        else -> 1.0f
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -403,18 +497,17 @@ fun FullScreenGuestInvitationDialog(
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = CreamBackground
+            color = MaterialTheme.colorScheme.background
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
             ) {
-                // Full-bleed Hero Invitation Section
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(420.dp)
+                        .height(440.dp)
                 ) {
                     EventCoverImage(
                         coverImageUri = event.coverImageUri,
@@ -428,26 +521,36 @@ fun FullScreenGuestInvitationDialog(
                             .background(
                                 Brush.verticalGradient(
                                     listOf(
-                                        Color.Black.copy(alpha = 0.52f),
-                                        Color.Black.copy(alpha = 0.18f),
-                                        Color.Black.copy(alpha = 0.84f)
+                                        Color.Black.copy(alpha = 0.56f),
+                                        Color.Black.copy(alpha = 0.16f),
+                                        Color.Black.copy(alpha = 0.88f)
                                     )
                                 )
                             )
+                            .drawBehind {
+                                val inset = 14.dp.toPx()
+                                drawRoundRect(
+                                    color = accent.copy(alpha = 0.48f),
+                                    topLeft = Offset(inset, inset),
+                                    size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                                    cornerRadius = CornerRadius(18.dp.toPx(), 18.dp.toPx()),
+                                    style = Stroke(width = 1.dp.toPx())
+                                )
+                            }
                     )
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .align(Alignment.TopCenter)
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                            .padding(horizontal = 20.dp, vertical = 20.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
-                            color = Color.Black.copy(alpha = 0.45f),
+                            color = Color.Black.copy(alpha = 0.48f),
                             shape = RoundedCornerShape(999.dp),
-                            border = BorderStroke(1.dp, accent.copy(alpha = 0.6f))
+                            border = BorderStroke(1.dp, accent.copy(alpha = 0.65f))
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -471,7 +574,7 @@ fun FullScreenGuestInvitationDialog(
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.5f))
+                                .background(Color.Black.copy(alpha = 0.54f))
                                 .testTag("fullscreen_preview_close")
                         ) {
                             Icon(Icons.Filled.Close, contentDescription = "Önizlemeyi Kapat", tint = Color.White)
@@ -482,11 +585,11 @@ fun FullScreenGuestInvitationDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .align(Alignment.BottomCenter)
-                            .padding(22.dp),
+                            .padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Surface(
-                            color = accent.copy(alpha = 0.92f),
+                            color = accent.copy(alpha = 0.94f),
                             shape = RoundedCornerShape(999.dp)
                         ) {
                             Text(
@@ -501,29 +604,40 @@ fun FullScreenGuestInvitationDialog(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                             )
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = preset.artConceptTitle,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = com.example.ui.theme.GreatVibesFamily,
+                                fontSize = (23f * scaleFactor).sp
+                            ),
+                            color = Color(0xFFF6D6C9),
+                            textAlign = resolvedTextAlign,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                         Text(
                             text = event.hostNames,
                             style = MaterialTheme.typography.displayLarge.copy(
                                 fontFamily = titleFont,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 32.sp,
-                                lineHeight = 38.sp
+                                fontSize = (33f * scaleFactor).sp,
+                                lineHeight = (39f * scaleFactor).sp
                             ),
                             color = Color.White,
-                            textAlign = TextAlign.Center
+                            textAlign = resolvedTextAlign,
+                            modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = event.title.ifBlank { "${event.hostNames} ${event.eventType}" },
                             style = MaterialTheme.typography.titleMedium.copy(fontFamily = bodyFont),
                             color = Color(0xFFF3E2C7),
-                            textAlign = TextAlign.Center
+                            textAlign = resolvedTextAlign,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
 
-                // Editorial Details Sheet
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -533,7 +647,7 @@ fun FullScreenGuestInvitationDialog(
                     Card(
                         shape = RoundedCornerShape(22.dp),
                         colors = CardDefaults.cardColors(containerColor = preset.surfaceBgColor),
-                        border = BorderStroke(1.dp, accent.copy(alpha = 0.45f))
+                        border = BorderStroke(1.2.dp, accent.copy(alpha = 0.52f))
                     ) {
                         Column(
                             modifier = Modifier
@@ -546,13 +660,16 @@ fun FullScreenGuestInvitationDialog(
                                     ?: DavetimThemeCatalog.defaultMessageForCategory(event.eventType),
                                 style = MaterialTheme.typography.bodyLarge.copy(
                                     fontFamily = bodyFont,
-                                    lineHeight = 23.sp
+                                    fontStyle = FontStyle.Italic,
+                                    fontSize = (16f * scaleFactor).sp,
+                                    lineHeight = (23f * scaleFactor).sp
                                 ),
                                 color = preset.surfaceTextColor,
-                                textAlign = TextAlign.Center
+                                textAlign = resolvedTextAlign,
+                                modifier = Modifier.fillMaxWidth()
                             )
                             Spacer(modifier = Modifier.height(16.dp))
-                            HorizontalDivider(color = accent.copy(alpha = 0.3f))
+                            HorizontalDivider(color = accent.copy(alpha = 0.35f))
                             Spacer(modifier = Modifier.height(14.dp))
 
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -602,7 +719,11 @@ fun FullScreenGuestInvitationDialog(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Filled.Schedule, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Etkinlik Programı", style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        "Etkinlik Programı",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
                                 }
                                 Text(
                                     text = event.eventProgram,
@@ -621,7 +742,6 @@ fun FullScreenGuestInvitationDialog(
                         onOpenExternalMaps = { QrAndMediaUtils.openGoogleMapsDirections(context, event) }
                     )
 
-                    // Add to Calendar + WhatsApp Share actions
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -641,7 +761,7 @@ fun FullScreenGuestInvitationDialog(
                         }
                         Button(
                             onClick = { QrAndMediaUtils.shareInvitationText(context, event, "com.whatsapp") },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366), contentColor = Color.White),
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .weight(1f)
@@ -654,7 +774,6 @@ fun FullScreenGuestInvitationDialog(
                         }
                     }
 
-                    // Interactive RSVP Section
                     Card(
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -668,7 +787,8 @@ fun FullScreenGuestInvitationDialog(
                         ) {
                             Text(
                                 text = "Katılım Bildirimi (LCV)",
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -677,7 +797,8 @@ fun FullScreenGuestInvitationDialog(
                                 Button(
                                     onClick = { onRsvpSelect("Katılıyorum") },
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (rsvpSelection == "Katılıyorum") SageSuccess else accent
+                                        containerColor = if (rsvpSelection == "Katılıyorum") extras.sageText else accent,
+                                        contentColor = Color.White
                                     ),
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier.weight(1f).height(48.dp)
@@ -697,7 +818,7 @@ fun FullScreenGuestInvitationDialog(
                                 Text(
                                     text = "Önizleme seçimi: \"$rsvpSelection\" • Bağlantı: ${QrAndMediaUtils.buildInvitationUrl(event.shareToken)}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = SageSuccess
+                                    color = extras.sageText
                                 )
                             }
                         }

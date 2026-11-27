@@ -1,12 +1,19 @@
 package com.example.data.repository
 
+import com.example.data.model.AiPersonalizationProfile
+import com.example.data.model.BudgetCategory
+import com.example.data.model.BudgetConfig
 import com.example.data.model.DavetimCatalog
 import com.example.data.model.DavetimEvent
+import com.example.data.model.ExpenseItem
+import com.example.data.model.ExpensePaymentStatus
 import com.example.data.model.Guest
 import com.example.data.model.MemoryItem
 import com.example.data.model.PrepTask
 import com.example.data.model.RsvpStatus
 import com.example.data.model.SubscriptionPackage
+import com.example.data.model.TaskPriority
+import com.example.data.model.TaskStatus
 import com.example.data.model.UserProfile
 import com.example.data.model.VoiceMemory
 import com.google.firebase.Timestamp
@@ -26,7 +33,6 @@ import java.util.UUID
 class GuestPreviewRepository : DavetimDataGateway {
 
     private val previewUid = "guest_preview"
-    private val defaultEventId = "preview_event_1"
 
     private val profileFlow = MutableStateFlow<UserProfile?>(
         UserProfile(
@@ -42,98 +48,14 @@ class GuestPreviewRepository : DavetimDataGateway {
         )
     )
 
-    private val eventsFlow = MutableStateFlow(
-        listOf(
-            DavetimEvent(
-                id = defaultEventId,
-                userId = previewUid,
-                title = "Zeynep & Ahmet Düğünü (Örnek)",
-                eventType = "Düğün",
-                hostNames = "Zeynep & Ahmet",
-                eventDate = "15 Haziran 2027",
-                eventDateMillis = System.currentTimeMillis() + 32L * 86_400_000L,
-                startTime = "19:30",
-                venueName = "Saklı Bahçe Davet Alanı",
-                address = "Beşiktaş, İstanbul",
-                mapsUrl = "https://maps.google.com/?q=Besiktas+Istanbul",
-                invitationMessage = "En mutlu günümüzde sizleri de aramızda görmekten mutluluk duyarız.",
-                contactInfo = "0555 000 00 00",
-                rsvpDeadline = "1 Haziran 2027",
-                templateCategory = "Eternal Romance",
-                accentColorHex = "#C4964C",
-                coverImageUri = "preset://garden",
-                fontStyleKey = "romantic",
-                textPlacement = "bottom",
-                eventProgram = "19:00 Karşılama Kokteyli • 20:00 Nikâh Merasimi • 21:00 İlk Dans & Akşam Yemeği",
-                shareToken = "dvt_preview_demo2026",
-                albumOpen = true,
-                createdAt = Timestamp.now(),
-                updatedAt = Timestamp.now()
-            )
-        )
-    )
-
-    private val guestsFlow = MutableStateFlow(
-        listOf(
-            Guest(
-                id = "preview_guest_1",
-                userId = previewUid,
-                eventId = defaultEventId,
-                fullName = "Ayşe Demir",
-                phone = "0532 111 22 33",
-                rsvpStatus = RsvpStatus.ATTENDING.name,
-                partySize = 2L,
-                groupTag = "Gelin Tarafı",
-                tableNumber = "4",
-                note = "Vejetaryen menü",
-                createdAt = Timestamp.now(),
-                updatedAt = Timestamp.now()
-            ),
-            Guest(
-                id = "preview_guest_2",
-                userId = previewUid,
-                eventId = defaultEventId,
-                fullName = "Mehmet Kaya",
-                phone = "0533 444 55 66",
-                rsvpStatus = RsvpStatus.PENDING.name,
-                partySize = 1L,
-                groupTag = "Arkadaşlar",
-                tableNumber = "7",
-                createdAt = Timestamp.now(),
-                updatedAt = Timestamp.now()
-            ),
-            Guest(
-                id = "preview_guest_3",
-                userId = previewUid,
-                eventId = defaultEventId,
-                fullName = "Elif & Can Yılmaz",
-                rsvpStatus = RsvpStatus.DECLINED.name,
-                partySize = 2L,
-                groupTag = "Damat Tarafı",
-                note = "Şehir dışında olacaklar",
-                createdAt = Timestamp.now(),
-                updatedAt = Timestamp.now()
-            )
-        )
-    )
-
-    private val tasksFlow = MutableStateFlow(
-        DavetimCatalog.defaultPrepTasks.mapIndexed { idx, (title, cat) ->
-            PrepTask(
-                id = "preview_task_${idx + 1}",
-                userId = previewUid,
-                eventId = defaultEventId,
-                title = title,
-                category = cat,
-                completed = idx == 0,
-                createdAt = Timestamp.now(),
-                updatedAt = Timestamp.now()
-            )
-        }
-    )
-
+    private val eventsFlow = MutableStateFlow<List<DavetimEvent>>(emptyList())
+    private val guestsFlow = MutableStateFlow<List<Guest>>(emptyList())
+    private val tasksFlow = MutableStateFlow<List<PrepTask>>(emptyList())
+    private val budgetsFlow = MutableStateFlow<Map<String, BudgetConfig>>(emptyMap())
+    private val expensesFlow = MutableStateFlow<List<ExpenseItem>>(emptyList())
     private val memoriesFlow = MutableStateFlow<List<MemoryItem>>(emptyList())
     private val voiceNotesFlow = MutableStateFlow<List<VoiceMemory>>(emptyList())
+    private val aiProfileFlow = MutableStateFlow<AiPersonalizationProfile?>(null)
 
     override fun observeUserProfile(userId: String): Flow<UserProfile?> = profileFlow
 
@@ -153,6 +75,41 @@ class GuestPreviewRepository : DavetimDataGateway {
                 updatedAt = Timestamp.now()
             )
         }
+        return Result.success(Unit)
+    }
+
+    override fun observeAiPersonalizationProfile(userId: String): Flow<AiPersonalizationProfile?> =
+        aiProfileFlow
+
+    override suspend fun saveAiPersonalizationProfile(
+        enabled: Boolean,
+        preferredStyleTone: String,
+        preferredBudgetTier: String,
+        guestCommunicationTone: String,
+        customPreferenceNote: String
+    ): Result<Unit> {
+        val now = Timestamp.now()
+        val safeBudgetTier = preferredBudgetTier.trim().let {
+            if (it in listOf("Ekonomik", "Dengeli", "Premium")) it else "Dengeli"
+        }
+        aiProfileFlow.update { existing ->
+            AiPersonalizationProfile(
+                id = "aiProfile",
+                userId = previewUid,
+                enabled = enabled,
+                preferredStyleTone = preferredStyleTone.trim().ifEmpty { "Romantik & Editoryal" }.take(80),
+                preferredBudgetTier = safeBudgetTier,
+                guestCommunicationTone = guestCommunicationTone.trim().ifEmpty { "Samimi ve zarif" }.take(80),
+                customPreferenceNote = customPreferenceNote.trim().take(300),
+                createdAt = existing?.createdAt ?: now,
+                updatedAt = now
+            )
+        }
+        return Result.success(Unit)
+    }
+
+    override suspend fun deleteAiPersonalizationProfile(): Result<Unit> {
+        aiProfileFlow.value = null
         return Result.success(Unit)
     }
 
@@ -218,7 +175,7 @@ class GuestPreviewRepository : DavetimDataGateway {
         )
         eventsFlow.update { listOf(newEvent) + it }
         if (seedDefaultTasks) {
-            val seeded = DavetimCatalog.defaultPrepTasks.map { (taskTitle, category) ->
+            val seeded = DavetimCatalog.defaultPrepTasksForCategory(eventType).map { (taskTitle, category) ->
                 PrepTask(
                     id = "preview_tsk_${UUID.randomUUID().toString().take(8)}",
                     userId = previewUid,
@@ -295,6 +252,8 @@ class GuestPreviewRepository : DavetimDataGateway {
         eventsFlow.update { list -> list.filterNot { it.id == eventId } }
         guestsFlow.update { list -> list.filterNot { it.eventId == eventId } }
         tasksFlow.update { list -> list.filterNot { it.eventId == eventId } }
+        budgetsFlow.update { map -> map - eventId }
+        expensesFlow.update { list -> list.filterNot { it.eventId == eventId } }
         memoriesFlow.update { list -> list.filterNot { it.eventId == eventId } }
         voiceNotesFlow.update { list -> list.filterNot { it.eventId == eventId } }
         return Result.success(Unit)
@@ -304,8 +263,11 @@ class GuestPreviewRepository : DavetimDataGateway {
         eventsFlow.value = emptyList()
         guestsFlow.value = emptyList()
         tasksFlow.value = emptyList()
+        budgetsFlow.value = emptyMap()
+        expensesFlow.value = emptyList()
         memoriesFlow.value = emptyList()
         voiceNotesFlow.value = emptyList()
+        aiProfileFlow.value = null
         return Result.success(Unit)
     }
 
@@ -408,7 +370,12 @@ class GuestPreviewRepository : DavetimDataGateway {
         eventId: String,
         title: String,
         category: String,
-        dueDateLabel: String?
+        dueDateLabel: String?,
+        description: String?,
+        priority: TaskPriority,
+        status: TaskStatus,
+        dueDateMillis: Long,
+        estimatedCostTl: Long
     ): Result<Unit> {
         val cleanTitle = title.trim().take(120)
         if (cleanTitle.isEmpty()) return Result.failure(IllegalArgumentException("Görev başlığı boş olamaz."))
@@ -418,9 +385,14 @@ class GuestPreviewRepository : DavetimDataGateway {
             userId = previewUid,
             eventId = eventId,
             title = cleanTitle,
+            description = description?.trim()?.take(400)?.takeIf { it.isNotEmpty() },
             category = category.trim().ifEmpty { "Genel" }.take(40),
-            completed = false,
+            priority = priority.name,
+            status = status.name,
+            completed = status == TaskStatus.COMPLETED,
             dueDateLabel = dueDateLabel?.trim()?.take(40)?.takeIf { it.isNotEmpty() },
+            dueDateMillis = dueDateMillis.coerceAtLeast(0L),
+            estimatedCostTl = estimatedCostTl.coerceIn(0L, 100_000_000L),
             createdAt = now,
             updatedAt = now
         )
@@ -428,15 +400,191 @@ class GuestPreviewRepository : DavetimDataGateway {
         return Result.success(Unit)
     }
 
+    override suspend fun updateTask(
+        eventId: String,
+        taskId: String,
+        title: String,
+        description: String?,
+        category: String,
+        priority: TaskPriority,
+        status: TaskStatus,
+        dueDateLabel: String?,
+        dueDateMillis: Long,
+        estimatedCostTl: Long
+    ): Result<Unit> {
+        val cleanTitle = title.trim().take(120)
+        if (cleanTitle.isEmpty()) return Result.failure(IllegalArgumentException("Görev başlığı boş olamaz."))
+        tasksFlow.update { list ->
+            list.map {
+                if (it.id == taskId && it.eventId == eventId) {
+                    it.copy(
+                        title = cleanTitle,
+                        description = description?.trim()?.take(400)?.takeIf { d -> d.isNotEmpty() },
+                        category = category.trim().ifEmpty { "Genel" }.take(40),
+                        priority = priority.name,
+                        status = status.name,
+                        completed = status == TaskStatus.COMPLETED,
+                        dueDateLabel = dueDateLabel?.trim()?.take(40)?.takeIf { l -> l.isNotEmpty() },
+                        dueDateMillis = dueDateMillis.coerceAtLeast(0L),
+                        estimatedCostTl = estimatedCostTl.coerceIn(0L, 100_000_000L),
+                        updatedAt = Timestamp.now()
+                    )
+                } else it
+            }
+        }
+        return Result.success(Unit)
+    }
+
+    override suspend fun updateTaskStatus(eventId: String, taskId: String, status: TaskStatus): Result<Unit> {
+        tasksFlow.update { list ->
+            list.map {
+                if (it.id == taskId && it.eventId == eventId) {
+                    it.copy(status = status.name, completed = status == TaskStatus.COMPLETED, updatedAt = Timestamp.now())
+                } else it
+            }
+        }
+        return Result.success(Unit)
+    }
+
     override suspend fun toggleTaskCompleted(eventId: String, taskId: String, completed: Boolean): Result<Unit> {
         tasksFlow.update { list ->
-            list.map { if (it.id == taskId && it.eventId == eventId) it.copy(completed = completed, updatedAt = Timestamp.now()) else it }
+            list.map {
+                if (it.id == taskId && it.eventId == eventId) {
+                    it.copy(
+                        completed = completed,
+                        status = if (completed) TaskStatus.COMPLETED.name else TaskStatus.PENDING.name,
+                        updatedAt = Timestamp.now()
+                    )
+                } else it
+            }
         }
         return Result.success(Unit)
     }
 
     override suspend fun deleteTask(eventId: String, taskId: String): Result<Unit> {
         tasksFlow.update { list -> list.filterNot { it.id == taskId && it.eventId == eventId } }
+        return Result.success(Unit)
+    }
+
+    override fun observeBudgetConfig(userId: String, eventId: String): Flow<BudgetConfig?> =
+        budgetsFlow.map { it[eventId] }
+
+    override suspend fun upsertBudgetConfig(
+        eventId: String,
+        totalBudgetTl: Long,
+        warningThresholdPercent: Long,
+        notes: String?
+    ): Result<Unit> {
+        val now = Timestamp.now()
+        budgetsFlow.update { current ->
+            val existing = current[eventId]
+            val updated = BudgetConfig(
+                id = "summary",
+                userId = previewUid,
+                eventId = eventId,
+                totalBudgetTl = totalBudgetTl.coerceIn(0L, 1_000_000_000L),
+                warningThresholdPercent = warningThresholdPercent.coerceIn(10L, 100L),
+                notes = notes?.trim()?.take(500)?.takeIf { it.isNotEmpty() },
+                createdAt = existing?.createdAt ?: now,
+                updatedAt = now
+            )
+            current + (eventId to updated)
+        }
+        return Result.success(Unit)
+    }
+
+    override fun observeExpenses(userId: String, eventId: String): Flow<List<ExpenseItem>> =
+        expensesFlow.map { list -> list.filter { it.eventId == eventId } }
+
+    override suspend fun addExpense(
+        eventId: String,
+        title: String,
+        category: BudgetCategory,
+        plannedAmountTl: Long,
+        actualAmountTl: Long,
+        paidAmountTl: Long,
+        paymentStatus: ExpensePaymentStatus,
+        vendorName: String?,
+        note: String?
+    ): Result<Unit> {
+        val cleanTitle = title.trim().take(120)
+        if (cleanTitle.isEmpty()) return Result.failure(IllegalArgumentException("Harcama kalemi adı boş olamaz."))
+        val now = Timestamp.now()
+        val item = ExpenseItem(
+            id = "preview_exp_${UUID.randomUUID().toString().take(8)}",
+            userId = previewUid,
+            eventId = eventId,
+            title = cleanTitle,
+            category = category.name,
+            plannedAmountTl = plannedAmountTl.coerceIn(0L, 500_000_000L),
+            actualAmountTl = actualAmountTl.coerceIn(0L, 500_000_000L),
+            paidAmountTl = paidAmountTl.coerceIn(0L, 500_000_000L),
+            paymentStatus = paymentStatus.name,
+            vendorName = vendorName?.trim()?.take(120)?.takeIf { it.isNotEmpty() },
+            note = note?.trim()?.take(400)?.takeIf { it.isNotEmpty() },
+            createdAt = now,
+            updatedAt = now
+        )
+        expensesFlow.update { listOf(item) + it }
+        return Result.success(Unit)
+    }
+
+    override suspend fun updateExpense(
+        eventId: String,
+        expenseId: String,
+        title: String,
+        category: BudgetCategory,
+        plannedAmountTl: Long,
+        actualAmountTl: Long,
+        paidAmountTl: Long,
+        paymentStatus: ExpensePaymentStatus,
+        vendorName: String?,
+        note: String?
+    ): Result<Unit> {
+        val cleanTitle = title.trim().take(120)
+        if (cleanTitle.isEmpty()) return Result.failure(IllegalArgumentException("Harcama kalemi adı boş olamaz."))
+        expensesFlow.update { list ->
+            list.map {
+                if (it.id == expenseId && it.eventId == eventId) {
+                    it.copy(
+                        title = cleanTitle,
+                        category = category.name,
+                        plannedAmountTl = plannedAmountTl.coerceIn(0L, 500_000_000L),
+                        actualAmountTl = actualAmountTl.coerceIn(0L, 500_000_000L),
+                        paidAmountTl = paidAmountTl.coerceIn(0L, 500_000_000L),
+                        paymentStatus = paymentStatus.name,
+                        vendorName = vendorName?.trim()?.take(120)?.takeIf { v -> v.isNotEmpty() },
+                        note = note?.trim()?.take(400)?.takeIf { n -> n.isNotEmpty() },
+                        updatedAt = Timestamp.now()
+                    )
+                } else it
+            }
+        }
+        return Result.success(Unit)
+    }
+
+    override suspend fun toggleExpensePaymentStatus(
+        eventId: String,
+        expenseId: String,
+        paymentStatus: ExpensePaymentStatus,
+        paidAmountTl: Long
+    ): Result<Unit> {
+        expensesFlow.update { list ->
+            list.map {
+                if (it.id == expenseId && it.eventId == eventId) {
+                    it.copy(
+                        paymentStatus = paymentStatus.name,
+                        paidAmountTl = paidAmountTl.coerceIn(0L, 500_000_000L),
+                        updatedAt = Timestamp.now()
+                    )
+                } else it
+            }
+        }
+        return Result.success(Unit)
+    }
+
+    override suspend fun deleteExpense(eventId: String, expenseId: String): Result<Unit> {
+        expensesFlow.update { list -> list.filterNot { it.id == expenseId && it.eventId == eventId } }
         return Result.success(Unit)
     }
 

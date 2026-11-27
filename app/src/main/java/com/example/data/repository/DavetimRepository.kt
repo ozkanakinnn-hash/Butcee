@@ -2,13 +2,20 @@ package com.example.data.repository
 
 import android.content.Context
 import com.example.R
+import com.example.data.model.AiPersonalizationProfile
+import com.example.data.model.BudgetCategory
+import com.example.data.model.BudgetConfig
 import com.example.data.model.DavetimCatalog
 import com.example.data.model.DavetimEvent
+import com.example.data.model.ExpenseItem
+import com.example.data.model.ExpensePaymentStatus
 import com.example.data.model.Guest
 import com.example.data.model.MemoryItem
 import com.example.data.model.PrepTask
 import com.example.data.model.RsvpStatus
 import com.example.data.model.SubscriptionPackage
+import com.example.data.model.TaskPriority
+import com.example.data.model.TaskStatus
 import com.example.data.model.UserProfile
 import com.example.data.model.VoiceMemory
 import com.example.firebase.OperationType
@@ -39,6 +46,15 @@ interface DavetimDataGateway {
         dataRetentionDays: Long,
         selectedPlan: String? = null
     ): Result<Unit>
+    fun observeAiPersonalizationProfile(userId: String): Flow<AiPersonalizationProfile?>
+    suspend fun saveAiPersonalizationProfile(
+        enabled: Boolean,
+        preferredStyleTone: String,
+        preferredBudgetTier: String,
+        guestCommunicationTone: String,
+        customPreferenceNote: String
+    ): Result<Unit>
+    suspend fun deleteAiPersonalizationProfile(): Result<Unit>
     fun observePackages(): Flow<List<SubscriptionPackage>>
     fun observeEvents(userId: String): Flow<List<DavetimEvent>>
     suspend fun createEvent(
@@ -112,9 +128,72 @@ interface DavetimDataGateway {
     suspend fun deleteGuest(eventId: String, guestId: String): Result<Unit>
 
     fun observeTasks(userId: String, eventId: String): Flow<List<PrepTask>>
-    suspend fun addTask(eventId: String, title: String, category: String, dueDateLabel: String?): Result<Unit>
+    suspend fun addTask(
+        eventId: String,
+        title: String,
+        category: String,
+        dueDateLabel: String?,
+        description: String? = null,
+        priority: TaskPriority = TaskPriority.MEDIUM,
+        status: TaskStatus = TaskStatus.PENDING,
+        dueDateMillis: Long = 0L,
+        estimatedCostTl: Long = 0L
+    ): Result<Unit>
+    suspend fun updateTask(
+        eventId: String,
+        taskId: String,
+        title: String,
+        description: String?,
+        category: String,
+        priority: TaskPriority,
+        status: TaskStatus,
+        dueDateLabel: String?,
+        dueDateMillis: Long,
+        estimatedCostTl: Long
+    ): Result<Unit>
+    suspend fun updateTaskStatus(eventId: String, taskId: String, status: TaskStatus): Result<Unit>
     suspend fun toggleTaskCompleted(eventId: String, taskId: String, completed: Boolean): Result<Unit>
     suspend fun deleteTask(eventId: String, taskId: String): Result<Unit>
+
+    fun observeBudgetConfig(userId: String, eventId: String): Flow<BudgetConfig?>
+    suspend fun upsertBudgetConfig(
+        eventId: String,
+        totalBudgetTl: Long,
+        warningThresholdPercent: Long,
+        notes: String?
+    ): Result<Unit>
+
+    fun observeExpenses(userId: String, eventId: String): Flow<List<ExpenseItem>>
+    suspend fun addExpense(
+        eventId: String,
+        title: String,
+        category: BudgetCategory,
+        plannedAmountTl: Long,
+        actualAmountTl: Long,
+        paidAmountTl: Long,
+        paymentStatus: ExpensePaymentStatus,
+        vendorName: String?,
+        note: String?
+    ): Result<Unit>
+    suspend fun updateExpense(
+        eventId: String,
+        expenseId: String,
+        title: String,
+        category: BudgetCategory,
+        plannedAmountTl: Long,
+        actualAmountTl: Long,
+        paidAmountTl: Long,
+        paymentStatus: ExpensePaymentStatus,
+        vendorName: String?,
+        note: String?
+    ): Result<Unit>
+    suspend fun toggleExpensePaymentStatus(
+        eventId: String,
+        expenseId: String,
+        paymentStatus: ExpensePaymentStatus,
+        paidAmountTl: Long
+    ): Result<Unit>
+    suspend fun deleteExpense(eventId: String, expenseId: String): Result<Unit>
 
     fun observeMemories(userId: String, eventId: String): Flow<List<MemoryItem>>
     suspend fun addMemory(
@@ -258,6 +337,106 @@ class DavetimRepository(
         }
     }
 
+    // --- AI PERSONALIZATION PROFILE ---
+
+    override fun observeAiPersonalizationProfile(userId: String): Flow<AiPersonalizationProfile?> = flow {
+        val uid = requireUserId()
+        check(uid == userId) { "Yetkisiz AI profil erişimi." }
+        val path = "users/$uid/preferences/$AI_PROFILE_DOC_ID"
+        emitAll(
+            db.collection("users").document(uid)
+                .collection("preferences").document(AI_PROFILE_DOC_ID)
+                .snapshots()
+                .map { snap ->
+                    snap.toObject(
+                        AiPersonalizationProfile::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    )
+                }
+                .catch { error ->
+                    logStreamError(error, OperationType.GET, path, uid)
+                    throw error
+                }
+        )
+    }
+
+    override suspend fun saveAiPersonalizationProfile(
+        enabled: Boolean,
+        preferredStyleTone: String,
+        preferredBudgetTier: String,
+        guestCommunicationTone: String,
+        customPreferenceNote: String
+    ): Result<Unit> {
+        var path = "users/preferences/$AI_PROFILE_DOC_ID"
+        return try {
+            val uid = requireUserId()
+            val docRef = db.collection("users").document(uid)
+                .collection("preferences").document(AI_PROFILE_DOC_ID)
+            path = docRef.path
+
+            val safeStyle = preferredStyleTone.trim().ifEmpty { "Romantik & Editoryal" }.take(80)
+            val safeBudgetTier = preferredBudgetTier.trim().let {
+                if (it in listOf("Ekonomik", "Dengeli", "Premium")) it else "Dengeli"
+            }
+            val safeCommTone = guestCommunicationTone.trim().ifEmpty { "Samimi ve zarif" }.take(80)
+            val safeNote = customPreferenceNote.trim().take(300)
+
+            val snap = docRef.get().await()
+            if (snap.exists()) {
+                docRef.update(
+                    mapOf(
+                        "enabled" to enabled,
+                        "preferredStyleTone" to safeStyle,
+                        "preferredBudgetTier" to safeBudgetTier,
+                        "guestCommunicationTone" to safeCommTone,
+                        "customPreferenceNote" to safeNote,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            } else {
+                docRef.set(
+                    mapOf(
+                        "userId" to uid,
+                        "enabled" to enabled,
+                        "preferredStyleTone" to safeStyle,
+                        "preferredBudgetTier" to safeBudgetTier,
+                        "guestCommunicationTone" to safeCommTone,
+                        "customPreferenceNote" to safeNote,
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun deleteAiPersonalizationProfile(): Result<Unit> {
+        var path = "users/preferences/$AI_PROFILE_DOC_ID"
+        return try {
+            val uid = requireUserId()
+            val docRef = db.collection("users").document(uid)
+                .collection("preferences").document(AI_PROFILE_DOC_ID)
+            path = docRef.path
+            docRef.delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            Result.failure(e)
+        }
+    }
+
+    companion object {
+        private const val AI_PROFILE_DOC_ID = "aiProfile"
+    }
+
     // --- PACKAGES (DATABASE-MANAGED PRICING) ---
 
     override fun observePackages(): Flow<List<SubscriptionPackage>> = flow {
@@ -364,7 +543,7 @@ class DavetimRepository(
 
             if (seedDefaultTasks) {
                 val batch = db.batch()
-                DavetimCatalog.defaultPrepTasks.forEach { (taskTitle, category) ->
+                DavetimCatalog.defaultPrepTasksForCategory(eventType).forEach { (taskTitle, category) ->
                     val taskRef = eventRef.collection("tasks").document()
                     batch.set(
                         taskRef,
@@ -476,7 +655,7 @@ class DavetimRepository(
             val uid = requireUserId()
             val eventRef = db.collection("users").document(uid).collection("events").document(eventId)
             path = eventRef.path
-            for (sub in listOf("guests", "tasks", "memories", "voiceNotes")) {
+            for (sub in listOf("guests", "tasks", "budgets", "expenses", "memories", "voiceNotes")) {
                 val docs = eventRef.collection(sub).get().await()
                 if (!docs.isEmpty) {
                     val batch = db.batch()
@@ -503,6 +682,12 @@ class DavetimRepository(
             val events = userRef.collection("events").get().await()
             for (eventDoc in events.documents) {
                 deleteEventCascade(eventDoc.id).getOrThrow()
+            }
+            val prefs = userRef.collection("preferences").get().await()
+            if (!prefs.isEmpty) {
+                val batch = db.batch()
+                prefs.documents.forEach { batch.delete(it.reference) }
+                batch.commit().await()
             }
             userRef.delete().await()
             Result.success(Unit)
@@ -692,7 +877,12 @@ class DavetimRepository(
         eventId: String,
         title: String,
         category: String,
-        dueDateLabel: String?
+        dueDateLabel: String?,
+        description: String?,
+        priority: TaskPriority,
+        status: TaskStatus,
+        dueDateMillis: Long,
+        estimatedCostTl: Long
     ): Result<Unit> {
         var path = "users/events/$eventId/tasks"
         return try {
@@ -703,13 +893,19 @@ class DavetimRepository(
                 .collection("events").document(eventId)
                 .collection("tasks").document()
             path = docRef.path
+            val isCompleted = status == TaskStatus.COMPLETED
             val payload = mapOf(
                 "userId" to uid,
                 "eventId" to eventId,
                 "title" to cleanTitle,
+                "description" to description?.trim()?.take(400)?.takeIf { it.isNotEmpty() },
                 "category" to category.trim().ifEmpty { "Genel" }.take(40),
-                "completed" to false,
+                "priority" to priority.name,
+                "status" to status.name,
+                "completed" to isCompleted,
                 "dueDateLabel" to dueDateLabel?.trim()?.take(40)?.takeIf { it.isNotEmpty() },
+                "dueDateMillis" to dueDateMillis.coerceAtLeast(0L),
+                "estimatedCostTl" to estimatedCostTl.coerceIn(0L, 100_000_000L),
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
             ).cleanMap()
@@ -719,6 +915,77 @@ class DavetimRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun updateTask(
+        eventId: String,
+        taskId: String,
+        title: String,
+        description: String?,
+        category: String,
+        priority: TaskPriority,
+        status: TaskStatus,
+        dueDateLabel: String?,
+        dueDateMillis: Long,
+        estimatedCostTl: Long
+    ): Result<Unit> {
+        var path = "users/events/$eventId/tasks/$taskId"
+        return try {
+            val uid = requireUserId()
+            val cleanTitle = title.trim().take(120)
+            require(cleanTitle.isNotEmpty()) { "Görev başlığı boş olamaz." }
+            val docRef = db.collection("users").document(uid)
+                .collection("events").document(eventId)
+                .collection("tasks").document(taskId)
+            path = docRef.path
+            val updates = mapOf<String, Any>(
+                "title" to cleanTitle,
+                "description" to (description?.trim()?.take(400)?.takeIf { it.isNotEmpty() } ?: FieldValue.delete()),
+                "category" to category.trim().ifEmpty { "Genel" }.take(40),
+                "priority" to priority.name,
+                "status" to status.name,
+                "completed" to (status == TaskStatus.COMPLETED),
+                "dueDateLabel" to (dueDateLabel?.trim()?.take(40)?.takeIf { it.isNotEmpty() } ?: FieldValue.delete()),
+                "dueDateMillis" to dueDateMillis.coerceAtLeast(0L),
+                "estimatedCostTl" to estimatedCostTl.coerceIn(0L, 100_000_000L),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            docRef.update(updates).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun updateTaskStatus(
+        eventId: String,
+        taskId: String,
+        status: TaskStatus
+    ): Result<Unit> {
+        var path = "users/events/$eventId/tasks/$taskId"
+        return try {
+            val uid = requireUserId()
+            val docRef = db.collection("users").document(uid)
+                .collection("events").document(eventId)
+                .collection("tasks").document(taskId)
+            path = docRef.path
+            docRef.update(
+                mapOf(
+                    "status" to status.name,
+                    "completed" to (status == TaskStatus.COMPLETED),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
             Result.failure(e)
         }
     }
@@ -738,6 +1005,7 @@ class DavetimRepository(
             docRef.update(
                 mapOf(
                     "completed" to completed,
+                    "status" to if (completed) TaskStatus.COMPLETED.name else TaskStatus.PENDING.name,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
@@ -757,6 +1025,230 @@ class DavetimRepository(
             val docRef = db.collection("users").document(uid)
                 .collection("events").document(eventId)
                 .collection("tasks").document(taskId)
+            path = docRef.path
+            docRef.delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            Result.failure(e)
+        }
+    }
+
+    // --- BUDGET & EXPENSES ---
+
+    override fun observeBudgetConfig(userId: String, eventId: String): Flow<BudgetConfig?> = flow {
+        val uid = requireUserId()
+        check(uid == userId)
+        val path = "users/$uid/events/$eventId/budgets/summary"
+        emitAll(
+            db.collection("users").document(uid).collection("events").document(eventId)
+                .collection("budgets").document("summary")
+                .snapshots()
+                .map { snap ->
+                    snap.toObject(
+                        BudgetConfig::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    )
+                }
+                .catch { error ->
+                    logStreamError(error, OperationType.GET, path, uid)
+                    throw error
+                }
+        )
+    }
+
+    override suspend fun upsertBudgetConfig(
+        eventId: String,
+        totalBudgetTl: Long,
+        warningThresholdPercent: Long,
+        notes: String?
+    ): Result<Unit> {
+        var path = "users/events/$eventId/budgets/summary"
+        return try {
+            val uid = requireUserId()
+            val docRef = db.collection("users").document(uid)
+                .collection("events").document(eventId)
+                .collection("budgets").document("summary")
+            path = docRef.path
+            val safeBudget = totalBudgetTl.coerceIn(0L, 1_000_000_000L)
+            val safeThreshold = warningThresholdPercent.coerceIn(10L, 100L)
+            val cleanNotes = notes?.trim()?.take(500)?.takeIf { it.isNotEmpty() }
+
+            val existingSnap = docRef.get().await()
+            if (existingSnap.exists()) {
+                val updates = mapOf<String, Any>(
+                    "totalBudgetTl" to safeBudget,
+                    "warningThresholdPercent" to safeThreshold,
+                    "notes" to (cleanNotes ?: FieldValue.delete()),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                docRef.update(updates).await()
+            } else {
+                val payload = mapOf(
+                    "userId" to uid,
+                    "eventId" to eventId,
+                    "totalBudgetTl" to safeBudget,
+                    "warningThresholdPercent" to safeThreshold,
+                    "notes" to cleanNotes,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ).cleanMap()
+                docRef.set(payload).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    override fun observeExpenses(userId: String, eventId: String): Flow<List<ExpenseItem>> = flow {
+        val uid = requireUserId()
+        check(uid == userId)
+        val path = "users/$uid/events/$eventId/expenses"
+        emitAll(
+            db.collection("users").document(uid).collection("events").document(eventId)
+                .collection("expenses")
+                .snapshots()
+                .map { snap ->
+                    snap.toObjects(
+                        ExpenseItem::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt?.seconds ?: Long.MAX_VALUE }
+                }
+                .catch { error ->
+                    logStreamError(error, OperationType.LIST, path, uid)
+                    throw error
+                }
+        )
+    }
+
+    override suspend fun addExpense(
+        eventId: String,
+        title: String,
+        category: BudgetCategory,
+        plannedAmountTl: Long,
+        actualAmountTl: Long,
+        paidAmountTl: Long,
+        paymentStatus: ExpensePaymentStatus,
+        vendorName: String?,
+        note: String?
+    ): Result<Unit> {
+        var path = "users/events/$eventId/expenses"
+        return try {
+            val uid = requireUserId()
+            val cleanTitle = title.trim().take(120)
+            require(cleanTitle.isNotEmpty()) { "Harcama kalemi adı boş olamaz." }
+            val docRef = db.collection("users").document(uid)
+                .collection("events").document(eventId)
+                .collection("expenses").document()
+            path = docRef.path
+            val payload = mapOf(
+                "userId" to uid,
+                "eventId" to eventId,
+                "title" to cleanTitle,
+                "category" to category.name,
+                "plannedAmountTl" to plannedAmountTl.coerceIn(0L, 500_000_000L),
+                "actualAmountTl" to actualAmountTl.coerceIn(0L, 500_000_000L),
+                "paidAmountTl" to paidAmountTl.coerceIn(0L, 500_000_000L),
+                "paymentStatus" to paymentStatus.name,
+                "vendorName" to vendorName?.trim()?.take(120)?.takeIf { it.isNotEmpty() },
+                "note" to note?.trim()?.take(400)?.takeIf { it.isNotEmpty() },
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            ).cleanMap()
+            docRef.set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun updateExpense(
+        eventId: String,
+        expenseId: String,
+        title: String,
+        category: BudgetCategory,
+        plannedAmountTl: Long,
+        actualAmountTl: Long,
+        paidAmountTl: Long,
+        paymentStatus: ExpensePaymentStatus,
+        vendorName: String?,
+        note: String?
+    ): Result<Unit> {
+        var path = "users/events/$eventId/expenses/$expenseId"
+        return try {
+            val uid = requireUserId()
+            val cleanTitle = title.trim().take(120)
+            require(cleanTitle.isNotEmpty()) { "Harcama kalemi adı boş olamaz." }
+            val docRef = db.collection("users").document(uid)
+                .collection("events").document(eventId)
+                .collection("expenses").document(expenseId)
+            path = docRef.path
+            val updates = mapOf<String, Any>(
+                "title" to cleanTitle,
+                "category" to category.name,
+                "plannedAmountTl" to plannedAmountTl.coerceIn(0L, 500_000_000L),
+                "actualAmountTl" to actualAmountTl.coerceIn(0L, 500_000_000L),
+                "paidAmountTl" to paidAmountTl.coerceIn(0L, 500_000_000L),
+                "paymentStatus" to paymentStatus.name,
+                "vendorName" to (vendorName?.trim()?.take(120)?.takeIf { it.isNotEmpty() } ?: FieldValue.delete()),
+                "note" to (note?.trim()?.take(400)?.takeIf { it.isNotEmpty() } ?: FieldValue.delete()),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            docRef.update(updates).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun toggleExpensePaymentStatus(
+        eventId: String,
+        expenseId: String,
+        paymentStatus: ExpensePaymentStatus,
+        paidAmountTl: Long
+    ): Result<Unit> {
+        var path = "users/events/$eventId/expenses/$expenseId"
+        return try {
+            val uid = requireUserId()
+            val docRef = db.collection("users").document(uid)
+                .collection("events").document(eventId)
+                .collection("expenses").document(expenseId)
+            path = docRef.path
+            docRef.update(
+                mapOf(
+                    "paymentStatus" to paymentStatus.name,
+                    "paidAmountTl" to paidAmountTl.coerceIn(0L, 500_000_000L),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun deleteExpense(eventId: String, expenseId: String): Result<Unit> {
+        var path = "users/events/$eventId/expenses/$expenseId"
+        return try {
+            val uid = requireUserId()
+            val docRef = db.collection("users").document(uid)
+                .collection("events").document(eventId)
+                .collection("expenses").document(expenseId)
             path = docRef.path
             docRef.delete().await()
             Result.success(Unit)

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,6 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -58,21 +60,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.data.model.DavetimEvent
 import com.example.data.model.UiState
 import com.example.data.model.VoiceMemory
+import com.example.ui.components.EditorialCard
 import com.example.ui.components.EmptyStateCard
-import com.example.ui.theme.AlabasterSurface
-import com.example.ui.theme.ChampagneBorder
-import com.example.ui.theme.ChampagneSurface
-import com.example.ui.theme.CreamBackground
-import com.example.ui.theme.DeepGold
-import com.example.ui.theme.ErrorCrimson
-import com.example.ui.theme.EspressoDark
-import com.example.ui.theme.TaupeMuted
-import com.example.ui.theme.WarmGold
+import com.example.ui.theme.DavetimThemeExtras
+import com.example.ui.theme.GreatVibesFamily
+import com.example.ui.theme.PlayfairDisplayFamily
+import com.example.ui.theme.categoryAtmosphereFor
 import kotlinx.coroutines.delay
 import java.io.File
 
@@ -87,6 +88,10 @@ fun VoiceGuestbookScreen(
     onShowMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val extras = DavetimThemeExtras.colors
+    val atmosphere = remember(event?.eventType, extras.isDark) {
+        categoryAtmosphereFor(event?.eventType, extras.isDark)
+    }
     val notes = (voiceNotesState as? UiState.Success)?.data.orEmpty()
 
     var guestName by remember { mutableStateOf("") }
@@ -98,6 +103,18 @@ fun VoiceGuestbookScreen(
 
     var playingId by remember { mutableStateOf<String?>(null) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
+
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+        focusedContainerColor = MaterialTheme.colorScheme.surface,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+        focusedBorderColor = extras.coralAccent,
+        unfocusedBorderColor = extras.cardBorder,
+        focusedLabelColor = extras.coralDeep,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        cursorColor = extras.coralAccent
+    )
 
     fun startRecording() {
         if (event == null) return
@@ -173,16 +190,43 @@ fun VoiceGuestbookScreen(
     }
 
     Scaffold(
-        containerColor = CreamBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Sesli Anı Defteri") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
+                title = {
+                    Column {
+                        Text(
+                            text = "Sesli Anı Defteri",
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontFamily = PlayfairDisplayFamily,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        if (event != null) {
+                            Text(
+                                text = "${event.title} • ${atmosphere.moodLabel}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = atmosphere.primaryAccent,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = CreamBackground)
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Geri",
+                            tint = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground
+                )
             )
         }
     ) { padding ->
@@ -194,31 +238,40 @@ fun VoiceGuestbookScreen(
         }
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(18.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).imePadding(),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Card(
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = AlabasterSurface),
-                    border = BorderStroke(1.dp, ChampagneBorder)
-                ) {
+                EditorialCard(shape = RoundedCornerShape(24.dp)) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(18.dp),
+                        modifier = Modifier.fillMaxWidth().padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
+                            text = "sesli hatıra",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = GreatVibesFamily,
+                                fontSize = 22.sp
+                            ),
+                            color = extras.coralAccent
+                        )
+                        Text(
                             text = "Çifte / Organizatöre Sesli Anı Bırak",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = EspressoDark
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = PlayfairDisplayFamily,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         OutlinedTextField(
                             value = guestName,
                             onValueChange = { guestName = it },
                             label = { Text("Adınız") },
                             singleLine = true,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = fieldColors,
                             modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedTextField(
@@ -226,6 +279,8 @@ fun VoiceGuestbookScreen(
                             onValueChange = { noteText = it },
                             label = { Text("Kısa Not (Opsiyonel)") },
                             singleLine = true,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = fieldColors,
                             modifier = Modifier.fillMaxWidth()
                         )
                         Button(
@@ -242,9 +297,10 @@ fun VoiceGuestbookScreen(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isRecording) ErrorCrimson else WarmGold
+                                containerColor = if (isRecording) extras.crimsonText else extras.coralAccent,
+                                contentColor = Color.White
                             ),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(999.dp),
                             modifier = Modifier.fillMaxWidth().height(52.dp).testTag("voice_record_button")
                         ) {
                             Icon(
@@ -269,11 +325,7 @@ fun VoiceGuestbookScreen(
             } else {
                 items(notes, key = { it.id }) { note ->
                     val isPlaying = playingId == note.id
-                    Card(
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = AlabasterSurface),
-                        border = BorderStroke(1.dp, ChampagneBorder)
-                    ) {
+                    EditorialCard(shape = RoundedCornerShape(20.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -304,26 +356,41 @@ fun VoiceGuestbookScreen(
                                     }
                                 },
                                 modifier = Modifier
-                                    .size(46.dp)
+                                    .size(48.dp)
                                     .clip(CircleShape)
-                                    .background(ChampagneSurface)
+                                    .background(extras.blushAccent.copy(alpha = 0.35f))
                             ) {
                                 Icon(
                                     imageVector = if (isPlaying) Icons.Filled.Stop else Icons.Filled.PlayArrow,
                                     contentDescription = if (isPlaying) "Durdur" else "Oynat",
-                                    tint = DeepGold
+                                    tint = extras.coralAccent
                                 )
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(note.guestName, style = MaterialTheme.typography.titleMedium, color = EspressoDark)
+                                Text(
+                                    text = note.guestName,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = PlayfairDisplayFamily,
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
                                 if (!note.noteText.isNullOrBlank()) {
-                                    Text(note.noteText, style = MaterialTheme.typography.bodyMedium, color = TaupeMuted)
+                                    Text(
+                                        text = note.noteText,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
-                                Text("${note.durationSeconds} saniye", style = MaterialTheme.typography.labelMedium, color = DeepGold)
+                                Text(
+                                    text = "${note.durationSeconds} saniye",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = extras.coralAccent
+                                )
                             }
                             IconButton(onClick = { onDeleteVoiceNote(event.id, note.id) }) {
-                                Icon(Icons.Filled.DeleteOutline, contentDescription = "Sil", tint = ErrorCrimson)
+                                Icon(Icons.Filled.DeleteOutline, contentDescription = "Sil", tint = extras.crimsonText)
                             }
                         }
                     }

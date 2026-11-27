@@ -68,19 +68,59 @@
     },
     "PrepTask": {
       "title": "PrepTask",
-      "description": "Event preparation checklist item.",
+      "description": "Event preparation checklist item with priority, status, due date, and estimated cost.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
         "eventId": { "type": "string" },
         "title": { "type": "string" },
+        "description": { "type": "string" },
         "category": { "type": "string" },
+        "priority": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+        "status": { "type": "string", "enum": ["PENDING", "IN_PROGRESS", "COMPLETED"] },
         "completed": { "type": "boolean" },
         "dueDateLabel": { "type": "string" },
+        "dueDateMillis": { "type": "integer" },
+        "estimatedCostTl": { "type": "integer" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "eventId", "title", "category", "completed", "createdAt", "updatedAt"]
+    },
+    "BudgetConfig": {
+      "title": "BudgetConfig",
+      "description": "Event total budget target and warning threshold configuration.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventId": { "type": "string" },
+        "totalBudgetTl": { "type": "integer" },
+        "warningThresholdPercent": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventId", "totalBudgetTl", "warningThresholdPercent", "createdAt", "updatedAt"]
+    },
+    "ExpenseItem": {
+      "title": "ExpenseItem",
+      "description": "Categorized event expense item with planned, actual, and paid amounts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["MEKAN", "IKRAM", "DEKOR", "FOTOGRAF_VIDEO", "MUZIK", "KIYAFET", "DAVETIYE", "HEDIYE", "DIGER"] },
+        "plannedAmountTl": { "type": "integer" },
+        "actualAmountTl": { "type": "integer" },
+        "paidAmountTl": { "type": "integer" },
+        "paymentStatus": { "type": "string", "enum": ["PAID", "PENDING"] },
+        "vendorName": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventId", "title", "category", "plannedAmountTl", "actualAmountTl", "paidAmountTl", "paymentStatus", "createdAt", "updatedAt"]
     },
     "MemoryItem": {
       "title": "MemoryItem",
@@ -122,6 +162,22 @@
       },
       "required": ["userId", "eventId", "guestName", "localAudioPath", "durationSeconds", "createdAt", "updatedAt"]
     },
+    "AiPersonalizationProfile": {
+      "title": "AiPersonalizationProfile",
+      "description": "User-scoped AI personalization preferences for tone, budget tier, and custom guidance.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "preferredStyleTone": { "type": "string" },
+        "preferredBudgetTier": { "type": "string", "enum": ["Ekonomik", "Dengeli", "Premium"] },
+        "guestCommunicationTone": { "type": "string" },
+        "customPreferenceNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "enabled", "preferredStyleTone", "preferredBudgetTier", "guestCommunicationTone", "customPreferenceNote", "createdAt", "updatedAt"]
+    },
     "SubscriptionPackage": {
       "title": "SubscriptionPackage",
       "description": "Database-managed freemium package configuration.",
@@ -141,6 +197,10 @@
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Organizer profile and privacy settings."
     },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/AiPersonalizationProfile" },
+      "description": "Organizer AI personalization preferences."
+    },
     "/users/{userId}/events/{eventId}": {
       "schema": { "$ref": "#/entities/DavetimEvent" },
       "description": "Events owned by the organizer."
@@ -152,6 +212,14 @@
     "/users/{userId}/events/{eventId}/tasks/{taskId}": {
       "schema": { "$ref": "#/entities/PrepTask" },
       "description": "Preparation checklist tasks belonging to an event."
+    },
+    "/users/{userId}/events/{eventId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/BudgetConfig" },
+      "description": "Budget configuration for an event."
+    },
+    "/users/{userId}/events/{eventId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseItem" },
+      "description": "Categorized expenses belonging to an event."
     },
     "/users/{userId}/events/{eventId}/memories/{memoryId}": {
       "schema": { "$ref": "#/entities/MemoryItem" },

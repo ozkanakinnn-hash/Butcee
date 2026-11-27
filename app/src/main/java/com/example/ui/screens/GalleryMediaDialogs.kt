@@ -19,9 +19,11 @@ import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -43,6 +46,7 @@ import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -73,11 +77,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
 import com.example.data.model.DavetimEvent
 import com.example.data.model.MemoryItem
 import com.example.ui.theme.SageSuccess
-import com.example.ui.theme.WarmGold
+import com.example.ui.theme.EditorialCoralAccent
 import com.example.util.QrAndMediaUtils
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -153,32 +157,72 @@ internal fun GalleryLightboxDialog(
                     .testTag("gallery_lightbox_dialog")
             ) {
                 if (item.mediaType == "VIDEO") {
-                    AndroidView(
-                        factory = { ctx ->
-                            VideoView(ctx).apply {
-                                val controller = MediaController(ctx)
-                                controller.setAnchorView(this)
-                                setMediaController(controller)
-                                setVideoURI(Uri.parse(item.localFileUri))
-                                setOnPreparedListener { mp ->
-                                    mp.isLooping = true
-                                    start()
+                    var videoAspectRatio by remember(item.id) { mutableFloatStateOf(16f / 9f) }
+                    BoxWithConstraints(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val containerAspect = if (maxHeight.value > 0f) maxWidth.value / maxHeight.value else 16f / 9f
+                        val videoModifier = if (videoAspectRatio >= containerAspect) {
+                            Modifier.fillMaxWidth().aspectRatio(videoAspectRatio)
+                        } else {
+                            Modifier.fillMaxSize().aspectRatio(videoAspectRatio, matchHeightConstraintsFirst = true)
+                        }
+                        AndroidView(
+                            factory = { ctx ->
+                                VideoView(ctx).apply {
+                                    val controller = MediaController(ctx)
+                                    controller.setAnchorView(this)
+                                    setMediaController(controller)
+                                    tag = item.localFileUri
+                                    setVideoURI(Uri.parse(item.localFileUri))
+                                    setOnPreparedListener { mp ->
+                                        val w = mp.videoWidth
+                                        val h = mp.videoHeight
+                                        if (w > 0 && h > 0) {
+                                            videoAspectRatio = (w.toFloat() / h.toFloat()).coerceIn(0.4f, 2.5f)
+                                        }
+                                        mp.isLooping = true
+                                        start()
+                                    }
                                 }
-                            }
-                        },
-                        update = { videoView ->
-                            videoView.setVideoURI(Uri.parse(item.localFileUri))
-                            videoView.start()
-                        },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .align(Alignment.Center)
-                    )
+                            },
+                            update = { videoView ->
+                                if (videoView.tag != item.localFileUri) {
+                                    videoView.tag = item.localFileUri
+                                    videoView.setVideoURI(Uri.parse(item.localFileUri))
+                                    videoView.start()
+                                }
+                            },
+                            modifier = videoModifier
+                        )
+                    }
                 } else {
-                    AsyncImage(
+                    SubcomposeAsyncImage(
                         model = item.localFileUri,
                         contentDescription = item.fileName,
                         contentScale = ContentScale.Fit,
+                        loading = {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = EditorialCoralAccent)
+                            }
+                        },
+                        error = {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.BrokenImage,
+                                    contentDescription = "Medya yüklenemedi",
+                                    tint = Color.White.copy(alpha = 0.7f),
+                                    modifier = Modifier.size(44.dp)
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text("Medya yüklenemedi", color = Color.White.copy(alpha = 0.8f))
+                            }
+                        },
                         modifier = Modifier
                             .fillMaxSize()
                             .pointerInput(item.id) {
@@ -342,7 +386,7 @@ internal fun GalleryLightboxDialog(
                                 color = Color.White
                             )
                             Surface(
-                                color = if (item.organizerApproved) SageSuccess.copy(alpha = 0.28f) else WarmGold.copy(alpha = 0.28f),
+                                color = if (item.organizerApproved) SageSuccess.copy(alpha = 0.28f) else EditorialCoralAccent.copy(alpha = 0.28f),
                                 shape = RoundedCornerShape(999.dp)
                             ) {
                                 Row(
@@ -430,10 +474,25 @@ internal fun MemorySlideshowDialog(
                     label = "slideshow"
                 ) { item ->
                     Box(modifier = Modifier.fillMaxSize()) {
-                        AsyncImage(
+                        SubcomposeAsyncImage(
                             model = item.localFileUri,
                             contentDescription = item.fileName,
                             contentScale = ContentScale.Fit,
+                            loading = {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator(color = EditorialCoralAccent)
+                                }
+                            },
+                            error = {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Filled.BrokenImage,
+                                        contentDescription = "Medya yüklenemedi",
+                                        tint = Color.White.copy(alpha = 0.7f),
+                                        modifier = Modifier.size(44.dp)
+                                    )
+                                }
+                            },
                             modifier = Modifier.fillMaxSize()
                         )
                         Surface(
@@ -460,7 +519,7 @@ internal fun MemorySlideshowDialog(
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Button(
                                         onClick = { isPlaying = !isPlaying },
-                                        colors = ButtonDefaults.buttonColors(containerColor = WarmGold)
+                                        colors = ButtonDefaults.buttonColors(containerColor = EditorialCoralAccent)
                                     ) {
                                         Icon(
                                             imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,

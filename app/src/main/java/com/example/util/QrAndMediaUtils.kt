@@ -287,10 +287,42 @@ object QrAndMediaUtils {
             while (options.outWidth / sampleSize > maxDim || options.outHeight / sampleSize > maxDim) {
                 sampleSize *= 2
             }
-            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            val decodeOpts = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
             BitmapFactory.decodeFile(path, decodeOpts)
         } catch (_: Exception) {
             null
+        }
+    }
+
+    fun clampAspectRatio(width: Int, height: Int): Float {
+        if (width <= 0 || height <= 0) return 0.85f
+        val raw = width.toFloat() / height.toFloat()
+        return raw.coerceIn(0.65f, 1.65f)
+    }
+
+    fun resolveMediaAspectRatio(
+        context: Context,
+        localFileUri: String,
+        mediaType: String
+    ): Float {
+        if (mediaType == "VIDEO") return 16f / 9f
+        return try {
+            val parsed = Uri.parse(localFileUri)
+            val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            if (parsed.scheme == "file" || parsed.scheme == null) {
+                val path = parsed.path ?: return 0.85f
+                BitmapFactory.decodeFile(path, opts)
+            } else {
+                context.contentResolver.openInputStream(parsed)?.use { input ->
+                    BitmapFactory.decodeStream(input, null, opts)
+                }
+            }
+            clampAspectRatio(opts.outWidth, opts.outHeight)
+        } catch (_: Exception) {
+            0.85f
         }
     }
 
@@ -305,6 +337,8 @@ object QrAndMediaUtils {
                 "preset://graduation" -> com.example.R.drawable.img_theme_graduation
                 "preset://baby_shower" -> com.example.R.drawable.img_theme_baby_shower
                 "preset://bachelorette" -> com.example.R.drawable.img_theme_bachelorette
+                "preset://proposal" -> com.example.R.drawable.img_theme_proposal
+                "preset://corporate" -> com.example.R.drawable.img_theme_corporate
                 else -> null
             }
             if (presetRes != null) {
@@ -317,12 +351,36 @@ object QrAndMediaUtils {
                 return BitmapFactory.decodeResource(
                     context.resources,
                     presetRes,
-                    BitmapFactory.Options().apply { inSampleSize = sample }
+                    BitmapFactory.Options().apply {
+                        inSampleSize = sample
+                        inPreferredConfig = Bitmap.Config.ARGB_8888
+                    }
                 )
             }
             val parsed = Uri.parse(uriString)
             if (parsed.scheme == "file" || parsed.scheme == null) {
                 return decodeScaledBitmapForAi(uriString, maxDim)
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                val source = android.graphics.ImageDecoder.createSource(context.contentResolver, parsed)
+                val decoded = android.graphics.ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                    decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+                    decoder.isMutableRequired = true
+                    val srcW = info.size.width
+                    val srcH = info.size.height
+                    if (srcW > maxDim || srcH > maxDim) {
+                        val scale = maxDim.toFloat() / maxOf(srcW, srcH).toFloat()
+                        decoder.setTargetSize(
+                            (srcW * scale).toInt().coerceAtLeast(1),
+                            (srcH * scale).toInt().coerceAtLeast(1)
+                        )
+                    }
+                }
+                return if (decoded.config != Bitmap.Config.ARGB_8888) {
+                    decoded.copy(Bitmap.Config.ARGB_8888, true)
+                } else {
+                    decoded
+                }
             }
             val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             context.contentResolver.openInputStream(parsed)?.use { input ->
@@ -332,7 +390,10 @@ object QrAndMediaUtils {
             while (boundsOpts.outWidth / sampleSize > maxDim || boundsOpts.outHeight / sampleSize > maxDim) {
                 sampleSize *= 2
             }
-            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            val decodeOpts = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
             context.contentResolver.openInputStream(parsed)?.use { input ->
                 BitmapFactory.decodeStream(input, null, decodeOpts)
             }
@@ -367,6 +428,38 @@ object QrAndMediaUtils {
             val hashHex = digest.digest().joinToString("") { "%02x".format(it) }
             val localUri = Uri.fromFile(destFile).toString()
             Triple(localUri, safeFileName, Triple(totalBytes, "PHOTO", hashHex))
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun copyGeneratedVideoToEventStorage(
+        context: Context,
+        sourceFile: File,
+        eventId: String,
+        prefix: String = "ai_video"
+    ): Triple<String, String, Triple<Long, String, String>>? {
+        return try {
+            if (!sourceFile.exists() || sourceFile.length() <= 0L) return null
+            val dir = File(context.filesDir, "memories/$eventId").apply { mkdirs() }
+            val safeFileName = "${prefix}_${System.currentTimeMillis()}.mp4"
+            val destFile = File(dir, safeFileName)
+            val digest = MessageDigest.getInstance("SHA-256")
+            var totalBytes = 0L
+            sourceFile.inputStream().use { input ->
+                FileOutputStream(destFile).use { output ->
+                    val buffer = ByteArray(8192)
+                    var read: Int
+                    while (input.read(buffer).also { read = it } != -1) {
+                        output.write(buffer, 0, read)
+                        digest.update(buffer, 0, read)
+                        totalBytes += read
+                    }
+                }
+            }
+            val hashHex = digest.digest().joinToString("") { "%02x".format(it) }
+            val localUri = Uri.fromFile(destFile).toString()
+            Triple(localUri, safeFileName, Triple(totalBytes, "VIDEO", hashHex))
         } catch (_: Exception) {
             null
         }
@@ -520,5 +613,76 @@ object QrAndMediaUtils {
             putExtra(Intent.EXTRA_TEXT, content)
         }
         context.startActivity(Intent.createChooser(intent, title))
+    }
+
+    fun normalizeTurkishPhoneForWhatsApp(rawPhone: String?): String? {
+        if (rawPhone.isNullOrBlank()) return null
+        val digits = rawPhone.filter { it.isDigit() }
+        if (digits.length < 10) return null
+        return when {
+            digits.startsWith("90") && digits.length == 12 -> digits
+            digits.startsWith("0") && digits.length == 11 -> "9$digits"
+            digits.length == 10 && digits.startsWith("5") -> "90$digits"
+            else -> digits
+        }
+    }
+
+    fun openWhatsAppReminder(context: Context, phone: String?, message: String): Boolean {
+        val cleanMsg = message.trim()
+        if (cleanMsg.isEmpty()) return false
+        val waDigits = normalizeTurkishPhoneForWhatsApp(phone)
+        if (waDigits != null) {
+            val uri = Uri.parse("https://wa.me/$waDigits?text=${Uri.encode(cleanMsg)}")
+            val viewIntent = Intent(Intent.ACTION_VIEW, uri).apply {
+                setPackage("com.whatsapp")
+            }
+            try {
+                context.startActivity(viewIntent)
+                return true
+            } catch (_: Exception) {
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    return true
+                } catch (_: Exception) {
+                    // fall through to share chooser
+                }
+            }
+        }
+        val waSend = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, cleanMsg)
+            setPackage("com.whatsapp")
+        }
+        return try {
+            context.startActivity(waSend)
+            true
+        } catch (_: Exception) {
+            val fallback = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, cleanMsg)
+            }
+            try {
+                context.startActivity(Intent.createChooser(fallback, "Hatırlatma Mesajını Paylaş"))
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+
+    fun openSmsReminder(context: Context, phone: String?, message: String): Boolean {
+        val cleanMsg = message.trim()
+        if (cleanMsg.isEmpty()) return false
+        val targetPhone = phone?.filter { it.isDigit() || it == '+' }.orEmpty()
+        val smsUri = Uri.parse("smsto:$targetPhone")
+        val smsIntent = Intent(Intent.ACTION_SENDTO, smsUri).apply {
+            putExtra("sms_body", cleanMsg)
+        }
+        return try {
+            context.startActivity(smsIntent)
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 }

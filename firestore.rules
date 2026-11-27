@@ -90,7 +90,37 @@ service cloud.firestore {
              data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
              data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
              data.completed is bool &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 400)) &&
+             (!('priority' in data) || (data.priority is string && data.priority in ['HIGH', 'MEDIUM', 'LOW'])) &&
+             (!('status' in data) || (data.status is string && data.status in ['PENDING', 'IN_PROGRESS', 'COMPLETED'])) &&
              (!('dueDateLabel' in data) || (data.dueDateLabel is string && data.dueDateLabel.size() <= 40)) &&
+             (!('dueDateMillis' in data) || (data.dueDateMillis is int && data.dueDateMillis >= 0)) &&
+             (!('estimatedCostTl' in data) || (data.estimatedCostTl is int && data.estimatedCostTl >= 0 && data.estimatedCostTl <= 100000000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBudget(data, userId, eventId) {
+      return data.userId is string && data.userId == userId &&
+             data.eventId is string && data.eventId == eventId &&
+             data.totalBudgetTl is int && data.totalBudgetTl >= 0 && data.totalBudgetTl <= 1000000000 &&
+             data.warningThresholdPercent is int && data.warningThresholdPercent >= 10 && data.warningThresholdPercent <= 100 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidExpense(data, userId, eventId) {
+      return data.userId is string && data.userId == userId &&
+             data.eventId is string && data.eventId == eventId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.category is string && data.category in ['MEKAN', 'IKRAM', 'DEKOR', 'FOTOGRAF_VIDEO', 'MUZIK', 'KIYAFET', 'DAVETIYE', 'HEDIYE', 'DIGER'] &&
+             data.plannedAmountTl is int && data.plannedAmountTl >= 0 && data.plannedAmountTl <= 500000000 &&
+             data.actualAmountTl is int && data.actualAmountTl >= 0 && data.actualAmountTl <= 500000000 &&
+             data.paidAmountTl is int && data.paidAmountTl >= 0 && data.paidAmountTl <= 500000000 &&
+             data.paymentStatus is string && data.paymentStatus in ['PAID', 'PENDING'] &&
+             (!('vendorName' in data) || (data.vendorName is string && data.vendorName.size() <= 120)) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 400)) &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
     }
@@ -125,6 +155,17 @@ service cloud.firestore {
              isValidTimestamp(data.updatedAt);
     }
 
+    function isValidAiPreference(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.enabled is bool &&
+             data.preferredStyleTone is string && data.preferredStyleTone.size() >= 1 && data.preferredStyleTone.size() <= 80 &&
+             data.preferredBudgetTier is string && data.preferredBudgetTier in ['Ekonomik', 'Dengeli', 'Premium'] &&
+             data.guestCommunicationTone is string && data.guestCommunicationTone.size() >= 1 && data.guestCommunicationTone.size() <= 80 &&
+             data.customPreferenceNote is string && data.customPreferenceNote.size() <= 300 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
     // --- READ-ONLY PACKAGE DEFINITIONS ---
     match /packages/{packageId} {
       allow get: if isSignedIn() && isValidId(packageId);
@@ -151,6 +192,27 @@ service cloud.firestore {
                        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'selectedPlan', 'kvkkAiConsent', 'dataRetentionDays', 'updatedAt']);
 
       allow delete: if isOwner(userId) && isValidId(userId);
+
+      // AI Personalization Preferences Subcollection
+      match /preferences/{prefId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(userId) && isValidId(prefId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(prefId) &&
+                         incoming().keys().hasAll(['userId', 'enabled', 'preferredStyleTone', 'preferredBudgetTier', 'guestCommunicationTone', 'customPreferenceNote', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'enabled', 'preferredStyleTone', 'preferredBudgetTier', 'guestCommunicationTone', 'customPreferenceNote', 'createdAt', 'updatedAt']) &&
+                         isValidAiPreference(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(prefId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidAiPreference(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'preferredStyleTone', 'preferredBudgetTier', 'guestCommunicationTone', 'customPreferenceNote', 'updatedAt']);
+      }
 
       // Events Subcollection
       match /events/{eventId} {
@@ -208,7 +270,7 @@ service cloud.firestore {
                            isValidId(eventId) &&
                            isValidId(taskId) &&
                            incoming().keys().hasAll(['userId', 'eventId', 'title', 'category', 'completed', 'createdAt', 'updatedAt']) &&
-                           incoming().keys().hasOnly(['userId', 'eventId', 'title', 'category', 'completed', 'dueDateLabel', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'eventId', 'title', 'description', 'category', 'priority', 'status', 'completed', 'dueDateLabel', 'dueDateMillis', 'estimatedCostTl', 'createdAt', 'updatedAt']) &&
                            isValidTask(incoming(), userId, eventId) &&
                            exists(/databases/$(database)/documents/users/$(userId)/events/$(eventId));
 
@@ -220,7 +282,57 @@ service cloud.firestore {
                            incoming().eventId == existing().eventId &&
                            incoming().createdAt == existing().createdAt &&
                            isValidTask(incoming(), userId, eventId) &&
-                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'completed', 'dueDateLabel', 'updatedAt']);
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'priority', 'status', 'completed', 'dueDateLabel', 'dueDateMillis', 'estimatedCostTl', 'updatedAt']);
+        }
+
+        // Budgets Subcollection
+        match /budgets/{budgetId} {
+          allow list: if isOwner(userId);
+          allow get, delete: if isOwner(userId) && isValidId(userId) && isValidId(eventId) && isValidId(budgetId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(eventId) &&
+                           isValidId(budgetId) &&
+                           incoming().keys().hasAll(['userId', 'eventId', 'totalBudgetTl', 'warningThresholdPercent', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'eventId', 'totalBudgetTl', 'warningThresholdPercent', 'notes', 'createdAt', 'updatedAt']) &&
+                           isValidBudget(incoming(), userId, eventId) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/events/$(eventId));
+
+          allow update: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(eventId) &&
+                           isValidId(budgetId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().eventId == existing().eventId &&
+                           incoming().createdAt == existing().createdAt &&
+                           isValidBudget(incoming(), userId, eventId) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['totalBudgetTl', 'warningThresholdPercent', 'notes', 'updatedAt']);
+        }
+
+        // Expenses Subcollection
+        match /expenses/{expenseId} {
+          allow list: if isOwner(userId);
+          allow get, delete: if isOwner(userId) && isValidId(userId) && isValidId(eventId) && isValidId(expenseId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(eventId) &&
+                           isValidId(expenseId) &&
+                           incoming().keys().hasAll(['userId', 'eventId', 'title', 'category', 'plannedAmountTl', 'actualAmountTl', 'paidAmountTl', 'paymentStatus', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'eventId', 'title', 'category', 'plannedAmountTl', 'actualAmountTl', 'paidAmountTl', 'paymentStatus', 'vendorName', 'note', 'createdAt', 'updatedAt']) &&
+                           isValidExpense(incoming(), userId, eventId) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/events/$(eventId));
+
+          allow update: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(eventId) &&
+                           isValidId(expenseId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().eventId == existing().eventId &&
+                           incoming().createdAt == existing().createdAt &&
+                           isValidExpense(incoming(), userId, eventId) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'plannedAmountTl', 'actualAmountTl', 'paidAmountTl', 'paymentStatus', 'vendorName', 'note', 'updatedAt']);
         }
 
         // Memories Subcollection

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,8 +42,6 @@ import androidx.compose.material.icons.filled.VerticalAlignCenter
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,6 +52,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -78,23 +78,23 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.model.DavetimEvent
+import com.example.ui.components.EditorialCard
+import com.example.ui.components.EditorialPrimaryButton
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.FullScreenGuestInvitationDialog
 import com.example.ui.components.InvitationCardPreview
 import com.example.ui.components.VenueMapCard
-import com.example.ui.theme.AlabasterSurface
-import com.example.ui.theme.ChampagneBorder
-import com.example.ui.theme.ChampagneSurface
-import com.example.ui.theme.CreamBackground
 import com.example.ui.theme.DavetimThemeCatalog
-import com.example.ui.theme.DeepGold
-import com.example.ui.theme.ErrorCrimson
-import com.example.ui.theme.EspressoDark
-import com.example.ui.theme.TaupeMuted
+import com.example.ui.theme.DavetimThemeExtras
+import com.example.ui.theme.EditorialCoralAccent
+import com.example.ui.theme.GreatVibesFamily
+import com.example.ui.theme.PlayfairDisplayFamily
 import com.example.ui.theme.ThemeFilterTags
-import com.example.ui.theme.WarmGold
+import com.example.ui.theme.categoryAtmosphereFor
 import com.example.ui.theme.invitationFontOptions
+import com.example.util.DavetimPreferences
 import com.example.util.QrAndMediaUtils
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -109,15 +109,15 @@ private val invitationMessagePresets = listOf(
 )
 
 private val invitationColorPalette = listOf(
+    "#F16B53", // Editoryal Mercan
     "#C4964C", // Şampanya Altın
     "#B5716B", // Pudra Gül
     "#E8C67D", // Işıltılı Varak
     "#8C1D35", // Kadife Bordo
-    "#FF6B57", // Color Pop Mercan
-    "#6D9BC3", // Little Wonder Mavi
-    "#EC4096", // Party Mode Fuşya
+    "#6D9BC3", // Bebek Mavisi
+    "#EC4096", // Parti Fuşya
     "#1A2B4C", // Gece Laciverti
-    "#4B7F52", // Adaçayı Yeşili
+    "#4A7C59", // Doğal Adaçayı
     "#7A553A"  // Bronz Kahve
 )
 
@@ -125,6 +125,18 @@ private val textPlacementOptions = listOf(
     "top" to "Üstte",
     "center" to "Ortada",
     "bottom" to "Altta"
+)
+
+private val textAlignmentOptions = listOf(
+    "start" to "Sola",
+    "center" to "Orta",
+    "end" to "Sağa"
+)
+
+private val textScaleOptions = listOf(
+    "compact" to "Kompakt",
+    "normal" to "Normal",
+    "large" to "Büyük"
 )
 
 private val HEX_COLOR_REGEX = Regex("^#[0-9A-Fa-f]{6}$")
@@ -158,19 +170,33 @@ fun InvitationStudioScreen(
     onCreateEventClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val extras = DavetimThemeExtras.colors
 
     if (event == null) {
         Scaffold(
-            containerColor = CreamBackground,
+            containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
-                    title = { Text("Davetiye Tasarlama Stüdyosu") },
+                    title = {
+                        Text(
+                            text = "Davetiye Stüdyosu",
+                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = PlayfairDisplayFamily),
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Geri",
+                                tint = MaterialTheme.colorScheme.onBackground
+                            )
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = CreamBackground)
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground
+                    )
                 )
             }
         ) { padding ->
@@ -186,6 +212,8 @@ fun InvitationStudioScreen(
         }
         return
     }
+
+    val atmosphere = categoryAtmosphereFor(event.eventType, extras.isDark)
 
     var title by remember(event.id, event.title) { mutableStateOf(event.title) }
     var hostNames by remember(event.id, event.hostNames) { mutableStateOf(event.hostNames) }
@@ -225,6 +253,15 @@ fun InvitationStudioScreen(
     var textPlacement by remember(event.id, event.textPlacement) {
         mutableStateOf(event.textPlacement)
     }
+    val initialTypography = remember(event.id) {
+        DavetimPreferences.getInvitationTypography(context, event.id)
+    }
+    var textAlignment by remember(event.id) {
+        mutableStateOf(initialTypography.alignment)
+    }
+    var textScale by remember(event.id) {
+        mutableStateOf(initialTypography.textScale)
+    }
 
     var selectedFilterTag by remember { mutableStateOf(ThemeFilterTags.ALL) }
     var showOnlyCategoryThemes by remember { mutableStateOf(true) }
@@ -232,6 +269,18 @@ fun InvitationStudioScreen(
     var showFullPreview by remember { mutableStateOf(false) }
     var previewRsvp by remember { mutableStateOf<String?>(null) }
     var validationError by remember { mutableStateOf<String?>(null) }
+
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+        focusedContainerColor = MaterialTheme.colorScheme.surface,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+        focusedBorderColor = extras.coralAccent,
+        unfocusedBorderColor = extras.cardBorder,
+        focusedLabelColor = extras.coralAccent,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        cursorColor = extras.coralAccent
+    )
 
     val dateFormat = remember { SimpleDateFormat("dd MMMM yyyy", Locale("tr", "TR")) }
     val filteredThemes = remember(event.eventType, selectedFilterTag, showOnlyCategoryThemes) {
@@ -298,39 +347,57 @@ fun InvitationStudioScreen(
         FullScreenGuestInvitationDialog(
             event = livePreviewEvent,
             rsvpSelection = previewRsvp,
+            textAlignment = textAlignment,
+            textScale = textScale,
             onRsvpSelect = { previewRsvp = it },
             onDismiss = { showFullPreview = false }
         )
     }
 
     Scaffold(
-        containerColor = CreamBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
                     Column {
-                        Text("Davetiye Tasarım Stüdyosu", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
-                            text = "${event.eventType} • Canlı Düzenleyici",
+                            text = "Davetiye Stüdyosu",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontFamily = PlayfairDisplayFamily,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${event.eventType} • ${atmosphere.moodLabel}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = DeepGold
+                            color = atmosphere.primaryAccent
                         )
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Geri",
+                            tint = MaterialTheme.colorScheme.onBackground
+                        )
                     }
                 },
                 actions = {
                     IconButton(onClick = { showFullPreview = true }) {
-                        Icon(Icons.Filled.Visibility, contentDescription = "Tam Ekran Önizle", tint = DeepGold)
+                        Icon(Icons.Filled.Visibility, contentDescription = "Tam Ekran Önizle", tint = extras.coralAccent)
                     }
                     IconButton(onClick = { QrAndMediaUtils.shareInvitationText(context, livePreviewEvent) }) {
-                        Icon(Icons.Filled.Share, contentDescription = "Paylaş", tint = DeepGold)
+                        Icon(Icons.Filled.Share, contentDescription = "Paylaş", tint = extras.coralAccent)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = CreamBackground)
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground
+                )
             )
         }
     ) { padding ->
@@ -338,12 +405,17 @@ fun InvitationStudioScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Instant Live Invitation Preview
-            InvitationCardPreview(event = livePreviewEvent)
+            InvitationCardPreview(
+                event = livePreviewEvent,
+                textAlignment = textAlignment,
+                textScale = textScale
+            )
 
             // Action & Share Bar
             Row(
@@ -352,8 +424,11 @@ fun InvitationStudioScreen(
             ) {
                 Button(
                     onClick = { showFullPreview = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = EspressoDark),
-                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.onBackground,
+                        contentColor = MaterialTheme.colorScheme.background
+                    ),
+                    shape = RoundedCornerShape(999.dp),
                     modifier = Modifier.weight(1f).height(48.dp).testTag("studio_fullscreen_preview_button")
                 ) {
                     Icon(Icons.Filled.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -362,41 +437,39 @@ fun InvitationStudioScreen(
                 }
                 Button(
                     onClick = { QrAndMediaUtils.shareInvitationText(context, livePreviewEvent, "com.whatsapp") },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
-                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366), contentColor = Color.White),
+                    shape = RoundedCornerShape(999.dp),
                     modifier = Modifier.weight(1f).height(48.dp).testTag("share_whatsapp_button")
                 ) {
                     Text("WhatsApp", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(
                     onClick = onOpenAiDesigner,
-                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, extras.cardBorder),
+                    shape = RoundedCornerShape(999.dp),
                     modifier = Modifier.weight(1f).height(48.dp).testTag("open_ai_designer_button")
                 ) {
-                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = DeepGold, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = extras.coralAccent, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("AI Yaz", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("AI Yaz", color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
 
             OutlinedButton(
                 onClick = { QrAndMediaUtils.shareInvitationText(context, livePreviewEvent, null) },
-                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, extras.cardBorder),
+                shape = RoundedCornerShape(999.dp),
                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("share_other_button")
             ) {
-                Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Share, contentDescription = null, tint = extras.coralAccent, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Tüm Uygulamalarla Davetiyeyi Paylaş")
+                Text("Tüm Uygulamalarla Davetiyeyi Paylaş", color = MaterialTheme.colorScheme.onSurface)
             }
 
-            // Theme Library with 11 Style Filters
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = AlabasterSurface),
-                border = BorderStroke(1.dp, ChampagneBorder)
-            ) {
+            // Theme Library with Style Filters
+            EditorialCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
@@ -404,7 +477,24 @@ fun InvitationStudioScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Tema Koleksiyonu", style = MaterialTheme.typography.titleMedium, color = EspressoDark)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "sanat yönetimi",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = GreatVibesFamily,
+                                    fontSize = 19.sp
+                                ),
+                                color = atmosphere.primaryAccent
+                            )
+                            Text(
+                                text = "Tema Koleksiyonu",
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontFamily = PlayfairDisplayFamily,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                         FilterChip(
                             selected = showOnlyCategoryThemes,
                             onClick = { showOnlyCategoryThemes = !showOnlyCategoryThemes },
@@ -415,8 +505,9 @@ fun InvitationStudioScreen(
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = ChampagneSurface,
-                                selectedLabelColor = DeepGold
+                                selectedContainerColor = atmosphere.softContainer,
+                                selectedLabelColor = atmosphere.primaryAccent,
+                                labelColor = MaterialTheme.colorScheme.onSurface
                             )
                         )
                     }
@@ -428,8 +519,9 @@ fun InvitationStudioScreen(
                                 onClick = { selectedFilterTag = tag },
                                 label = { Text(tag, style = MaterialTheme.typography.labelSmall) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = WarmGold,
-                                    selectedLabelColor = Color.White
+                                    selectedContainerColor = extras.coralAccent,
+                                    selectedLabelColor = Color.White,
+                                    labelColor = MaterialTheme.colorScheme.onSurface
                                 )
                             )
                         }
@@ -439,10 +531,10 @@ fun InvitationStudioScreen(
                         items(filteredThemes, key = { it.id }) { preset ->
                             val selected = templateCategory.equals(preset.name, ignoreCase = true) ||
                                 templateCategory.equals(preset.id, ignoreCase = true)
-                            Card(
+                            Surface(
                                 modifier = Modifier
                                     .width(156.dp)
-                                    .height(132.dp)
+                                    .height(136.dp)
                                     .clickable {
                                         templateCategory = preset.name
                                         accentColorHex = preset.accentHex
@@ -454,8 +546,8 @@ fun InvitationStudioScreen(
                                     .testTag("template_card_${preset.id}"),
                                 shape = RoundedCornerShape(16.dp),
                                 border = BorderStroke(
-                                    if (selected) 2.5.dp else 1.dp,
-                                    if (selected) WarmGold else ChampagneBorder
+                                    if (selected) 2.2.dp else 0.9.dp,
+                                    if (selected) extras.coralAccent else extras.cardBorder
                                 )
                             ) {
                                 Box(modifier = Modifier.fillMaxSize()) {
@@ -478,7 +570,7 @@ fun InvitationStudioScreen(
                                         Icon(
                                             Icons.Filled.CheckCircle,
                                             contentDescription = "Seçili",
-                                            tint = Color(0xFFE8C67D),
+                                            tint = Color.White,
                                             modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(20.dp)
                                         )
                                     }
@@ -495,7 +587,7 @@ fun InvitationStudioScreen(
                                         Text(
                                             text = preset.artConceptTitle,
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = Color(0xFFEBDAC6),
+                                            color = Color(0xFFEFE2D8),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -508,19 +600,19 @@ fun InvitationStudioScreen(
             }
 
             // Typography & Text Placement Studio Card
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = AlabasterSurface),
-                border = BorderStroke(1.dp, ChampagneBorder)
-            ) {
+            EditorialCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.FormatSize, contentDescription = null, tint = DeepGold, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Filled.FormatSize, contentDescription = null, tint = extras.coralAccent, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Tipografi ve Metin Yerleşimi", style = MaterialTheme.typography.titleMedium, color = EspressoDark)
+                        Text(
+                            text = "Tipografi ve Metin Yerleşimi",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
 
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -528,8 +620,8 @@ fun InvitationStudioScreen(
                             val isChosen = fontStyleKey == opt.key
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
-                                color = if (isChosen) ChampagneSurface else CreamBackground,
-                                border = BorderStroke(if (isChosen) 2.dp else 1.dp, if (isChosen) WarmGold else ChampagneBorder),
+                                color = if (isChosen) atmosphere.softContainer else MaterialTheme.colorScheme.background,
+                                border = BorderStroke(if (isChosen) 1.8.dp else 0.9.dp, if (isChosen) extras.coralAccent else extras.cardBorder),
                                 modifier = Modifier
                                     .clickable { fontStyleKey = opt.key }
                                     .testTag("font_option_${opt.key}")
@@ -538,12 +630,12 @@ fun InvitationStudioScreen(
                                     Text(
                                         text = opt.label,
                                         style = MaterialTheme.typography.titleSmall.copy(fontFamily = opt.family),
-                                        color = EspressoDark
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
                                         text = opt.subtitle,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = TaupeMuted
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -555,18 +647,67 @@ fun InvitationStudioScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Filled.VerticalAlignCenter, contentDescription = null, tint = DeepGold, modifier = Modifier.size(18.dp))
-                        Text("Metin Konumu:", style = MaterialTheme.typography.labelLarge, color = EspressoDark)
+                        Icon(Icons.Filled.VerticalAlignCenter, contentDescription = null, tint = extras.coralAccent, modifier = Modifier.size(18.dp))
+                        Text("Konum:", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                         textPlacementOptions.forEach { (key, label) ->
                             FilterChip(
                                 selected = textPlacement == key,
                                 onClick = { textPlacement = key },
                                 label = { Text(label) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = WarmGold,
-                                    selectedLabelColor = Color.White
+                                    selectedContainerColor = extras.coralAccent,
+                                    selectedLabelColor = Color.White,
+                                    labelColor = MaterialTheme.colorScheme.onSurface
                                 ),
                                 modifier = Modifier.testTag("placement_option_$key")
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("Hizalama:", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+                        textAlignmentOptions.forEach { (key, label) ->
+                            FilterChip(
+                                selected = textAlignment == key,
+                                onClick = {
+                                    textAlignment = key
+                                    DavetimPreferences.setInvitationTypography(context, event.id, textAlignment, textScale)
+                                },
+                                label = { Text(label) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = atmosphere.primaryAccent,
+                                    selectedLabelColor = Color.White,
+                                    labelColor = MaterialTheme.colorScheme.onSurface
+                                ),
+                                modifier = Modifier.testTag("alignment_option_$key")
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("Boyut:", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+                        textScaleOptions.forEach { (key, label) ->
+                            FilterChip(
+                                selected = textScale == key,
+                                onClick = {
+                                    textScale = key
+                                    DavetimPreferences.setInvitationTypography(context, event.id, textAlignment, textScale)
+                                },
+                                label = { Text(label) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = extras.coralAccent,
+                                    selectedLabelColor = Color.White,
+                                    labelColor = MaterialTheme.colorScheme.onSurface
+                                ),
+                                modifier = Modifier.testTag("scale_option_$key")
                             )
                         }
                     }
@@ -574,19 +715,19 @@ fun InvitationStudioScreen(
             }
 
             // Color Customization Card
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = AlabasterSurface),
-                border = BorderStroke(1.dp, ChampagneBorder)
-            ) {
+            EditorialCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Palette, contentDescription = null, tint = DeepGold, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Filled.Palette, contentDescription = null, tint = extras.coralAccent, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Vurgu & Çerçeve Rengi", style = MaterialTheme.typography.titleMedium, color = EspressoDark)
+                        Text(
+                            text = "Vurgu & Çerçeve Rengi",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(invitationColorPalette) { hex ->
@@ -609,7 +750,7 @@ fun InvitationStudioScreen(
                                         .background(c)
                                         .border(
                                             if (isChosen) 3.dp else 1.dp,
-                                            if (isChosen) EspressoDark else Color.White,
+                                            if (isChosen) MaterialTheme.colorScheme.onSurface else Color.White,
                                             CircleShape
                                         ),
                                     contentAlignment = Alignment.Center
@@ -630,7 +771,7 @@ fun InvitationStudioScreen(
                     val activePreviewColor = try {
                         Color(android.graphics.Color.parseColor(accentColorHex))
                     } catch (_: Exception) {
-                        WarmGold
+                        EditorialCoralAccent
                     }
                     OutlinedTextField(
                         value = hexInput,
@@ -642,37 +783,39 @@ fun InvitationStudioScreen(
                             }
                         },
                         label = { Text("Özel Renk Kodu (#RRGGBB)") },
-                        placeholder = { Text("#C4964C") },
+                        placeholder = { Text("#F16B53") },
+                        shape = RoundedCornerShape(14.dp),
                         leadingIcon = {
                             Box(
                                 modifier = Modifier
                                     .size(24.dp)
                                     .clip(CircleShape)
                                     .background(activePreviewColor)
-                                    .border(1.dp, ChampagneBorder, CircleShape)
+                                    .border(1.dp, extras.cardBorder, CircleShape)
                             )
                         },
                         supportingText = if (hexInput.isNotBlank() && !isValidHex) {
-                            { Text("Örnek format: #C4964C", color = ErrorCrimson) }
+                            { Text("Örnek format: #F16B53", color = extras.crimsonText) }
                         } else null,
                         isError = hexInput.isNotBlank() && !isValidHex,
                         singleLine = true,
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth().testTag("custom_hex_input")
                     )
                 }
             }
 
             // Cover Photo Studio Card
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = AlabasterSurface),
-                border = BorderStroke(1.dp, ChampagneBorder)
-            ) {
+            EditorialCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Arka Plan & Kapak Fotoğrafı", style = MaterialTheme.typography.titleMedium, color = EspressoDark)
+                    Text(
+                        text = "Arka Plan & Kapak Fotoğrafı",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -683,41 +826,52 @@ fun InvitationStudioScreen(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                 )
                             },
-                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, extras.cardBorder),
+                            shape = RoundedCornerShape(999.dp),
                             modifier = Modifier.weight(1f).height(48.dp).testTag("pick_cover_image_button")
                         ) {
-                            Icon(Icons.Filled.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Filled.AddPhotoAlternate, contentDescription = null, tint = extras.coralAccent, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Kendi Fotoğrafını Yükle", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                text = "Kendi Fotoğrafını Yükle",
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                         if (!coverImageUri.isNullOrBlank()) {
                             OutlinedButton(
                                 onClick = { coverImageUri = null },
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, ErrorCrimson.copy(alpha = 0.5f)),
+                                shape = RoundedCornerShape(999.dp),
+                                border = BorderStroke(1.dp, extras.crimsonText.copy(alpha = 0.5f)),
                                 modifier = Modifier.height(48.dp).testTag("remove_cover_image_button")
                             ) {
-                                Icon(Icons.Filled.DeleteOutline, contentDescription = null, tint = ErrorCrimson, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Filled.DeleteOutline, contentDescription = null, tint = extras.crimsonText, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Sıfırla", color = ErrorCrimson)
+                                Text("Sıfırla", color = extras.crimsonText)
                             }
                         }
                     }
 
-                    Text("Sanat Yönetimi Fotoğraf Koleksiyonu", style = MaterialTheme.typography.labelLarge, color = TaupeMuted)
+                    Text(
+                        text = "Sanat Yönetimi Fotoğraf Koleksiyonu",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(DavetimThemeCatalog.allCoverPhotos, key = { it.first }) { (uriKey, pair) ->
                             val (label, drawableRes) = pair
                             val isSelected = coverImageUri == uriKey
-                            Card(
+                            Surface(
                                 modifier = Modifier
                                     .width(136.dp)
                                     .clickable { coverImageUri = uriKey }
                                     .testTag("cover_preset_${uriKey.substringAfterLast("/")}"),
                                 shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
                                 border = BorderStroke(
-                                    if (isSelected) 2.5.dp else 1.dp,
-                                    if (isSelected) WarmGold else ChampagneBorder
+                                    if (isSelected) 2.2.dp else 0.9.dp,
+                                    if (isSelected) extras.coralAccent else extras.cardBorder
                                 )
                             ) {
                                 Column {
@@ -732,7 +886,7 @@ fun InvitationStudioScreen(
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                         ),
-                                        color = EspressoDark,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
@@ -744,145 +898,187 @@ fun InvitationStudioScreen(
                 }
             }
 
-            // Texts & Details
-            Text("Davetiye Metinleri ve Program", style = MaterialTheme.typography.titleMedium, color = EspressoDark)
-
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                label = { Text("Organizasyon Başlığı *") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("edit_title_input")
-            )
-            OutlinedTextField(
-                value = hostNames,
-                onValueChange = { hostNames = it },
-                label = { Text("İsimler / Sahipler *") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("edit_hosts_input")
-            )
-
-            Text("Hazır Davet Sözü Önerileri", style = MaterialTheme.typography.labelLarge, color = TaupeMuted)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(invitationMessagePresets) { (label, text) ->
-                    FilterChip(
-                        selected = invitationMessage.trim() == text,
-                        onClick = { invitationMessage = text },
-                        label = { Text(label) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = WarmGold,
-                            selectedLabelColor = Color.White
-                        )
+            // Texts & Details inside Editorial Card
+            EditorialCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "Davetiye Metinleri ve Program",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = PlayfairDisplayFamily,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                }
-            }
 
-            OutlinedTextField(
-                value = invitationMessage,
-                onValueChange = { invitationMessage = it },
-                label = { Text("Davet Metni") },
-                minLines = 3,
-                modifier = Modifier.fillMaxWidth().testTag("edit_message_input")
-            )
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it },
+                        label = { Text("Organizasyon Başlığı *") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth().testTag("edit_title_input")
+                    )
+                    OutlinedTextField(
+                        value = hostNames,
+                        onValueChange = { hostNames = it },
+                        label = { Text("İsimler / Sahipler *") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth().testTag("edit_hosts_input")
+                    )
 
-            OutlinedTextField(
-                value = eventProgram,
-                onValueChange = { eventProgram = it },
-                label = { Text("Etkinlik Akışı / Program (Opsiyonel)") },
-                placeholder = { Text("Örn: 19:00 Kokteyl • 20:00 Nikâh • 21:30 Dans") },
-                minLines = 2,
-                modifier = Modifier.fillMaxWidth().testTag("edit_program_input")
-            )
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                OutlinedTextField(
-                    value = eventDate,
-                    onValueChange = { eventDate = it },
-                    label = { Text("Tarih *") },
-                    trailingIcon = {
-                        IconButton(onClick = { showDatePicker = true }) {
-                            Icon(Icons.Filled.CalendarToday, contentDescription = "Takvimden Tarih Seç", tint = DeepGold)
+                    Text(
+                        text = "Hazır Davet Sözü Önerileri",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(invitationMessagePresets) { (label, text) ->
+                            FilterChip(
+                                selected = invitationMessage.trim() == text,
+                                onClick = { invitationMessage = text },
+                                label = { Text(label) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = extras.coralAccent,
+                                    selectedLabelColor = Color.White,
+                                    labelColor = MaterialTheme.colorScheme.onSurface
+                                )
+                            )
                         }
-                    },
-                    singleLine = true,
-                    modifier = Modifier.weight(1.4f).testTag("edit_date_input")
-                )
-                OutlinedTextField(
-                    value = startTime,
-                    onValueChange = { startTime = it },
-                    label = { Text("Saat *") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f).testTag("edit_time_input")
-                )
-            }
+                    }
 
-            OutlinedTextField(
-                value = venueName,
-                onValueChange = { venueName = it },
-                label = { Text("Mekân *") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("edit_venue_input")
-            )
-            OutlinedTextField(
-                value = address,
-                onValueChange = { address = it },
-                label = { Text("Açık Adres") },
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = mapsUrl,
-                onValueChange = { mapsUrl = it },
-                label = { Text("Google Maps Konum URL") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
+                    OutlinedTextField(
+                        value = invitationMessage,
+                        onValueChange = { invitationMessage = it },
+                        label = { Text("Davet Metni") },
+                        minLines = 3,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth().testTag("edit_message_input")
+                    )
 
-            VenueMapCard(
-                venueName = venueName,
-                address = address,
-                mapsUrl = mapsUrl,
-                allowMapPinSelection = true,
-                onOpenExternalMaps = { QrAndMediaUtils.openGoogleMapsDirections(context, livePreviewEvent) },
-                onLocationPicked = { _, _, resolvedAddr, pickedUrl ->
-                    mapsUrl = pickedUrl
-                    if (address.isBlank() && !resolvedAddr.isNullOrBlank()) {
-                        address = resolvedAddr
+                    OutlinedTextField(
+                        value = eventProgram,
+                        onValueChange = { eventProgram = it },
+                        label = { Text("Etkinlik Akışı / Program (Opsiyonel)") },
+                        placeholder = { Text("Örn: 19:00 Kokteyl • 20:00 Kutlama • 21:30 Dans") },
+                        minLines = 2,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth().testTag("edit_program_input")
+                    )
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        OutlinedTextField(
+                            value = eventDate,
+                            onValueChange = { eventDate = it },
+                            label = { Text("Tarih *") },
+                            trailingIcon = {
+                                IconButton(onClick = { showDatePicker = true }) {
+                                    Icon(Icons.Filled.CalendarToday, contentDescription = "Takvimden Tarih Seç", tint = extras.coralAccent)
+                                }
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = fieldColors,
+                            modifier = Modifier.weight(1.4f).testTag("edit_date_input")
+                        )
+                        OutlinedTextField(
+                            value = startTime,
+                            onValueChange = { startTime = it },
+                            label = { Text("Saat *") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = fieldColors,
+                            modifier = Modifier.weight(1f).testTag("edit_time_input")
+                        )
+                    }
+
+                    OutlinedTextField(
+                        value = venueName,
+                        onValueChange = { venueName = it },
+                        label = { Text("Mekân *") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth().testTag("edit_venue_input")
+                    )
+                    OutlinedTextField(
+                        value = address,
+                        onValueChange = { address = it },
+                        label = { Text("Açık Adres") },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = mapsUrl,
+                        onValueChange = { mapsUrl = it },
+                        label = { Text("Google Maps Konum URL") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    VenueMapCard(
+                        venueName = venueName,
+                        address = address,
+                        mapsUrl = mapsUrl,
+                        allowMapPinSelection = true,
+                        onOpenExternalMaps = { QrAndMediaUtils.openGoogleMapsDirections(context, livePreviewEvent) },
+                        onLocationPicked = { _, _, resolvedAddr, pickedUrl ->
+                            mapsUrl = pickedUrl
+                            if (address.isBlank() && !resolvedAddr.isNullOrBlank()) {
+                                address = resolvedAddr
+                            }
+                        }
+                    )
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedTextField(
+                            value = rsvpDeadline,
+                            onValueChange = { rsvpDeadline = it },
+                            label = { Text("LCV Son Tarih") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = fieldColors,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = contactInfo,
+                            onValueChange = { contactInfo = it },
+                            label = { Text("İletişim") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = fieldColors,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    value = rsvpDeadline,
-                    onValueChange = { rsvpDeadline = it },
-                    label = { Text("LCV Son Tarih") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = contactInfo,
-                    onValueChange = { contactInfo = it },
-                    label = { Text("İletişim") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
             }
 
             if (!validationError.isNullOrBlank()) {
-                Text(validationError!!, color = ErrorCrimson, style = MaterialTheme.typography.bodyMedium)
+                Text(validationError!!, color = extras.crimsonText, style = MaterialTheme.typography.bodyMedium)
             }
 
-            Button(
+            EditorialPrimaryButton(
                 onClick = {
                     if (title.isBlank() || hostNames.isBlank() || venueName.isBlank()) {
                         validationError = "Başlık, isimler ve mekân adı boş bırakılamaz."
-                        return@Button
+                        return@EditorialPrimaryButton
                     }
                     validationError = null
+                    DavetimPreferences.setInvitationTypography(context, event.id, textAlignment, textScale)
                     onSaveDesign(
                         event.id,
                         title,
@@ -904,14 +1100,13 @@ fun InvitationStudioScreen(
                         eventProgram.ifBlank { null }
                     )
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(999.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp)
                     .testTag("save_invitation_button")
             ) {
-                Text("Değişiklikleri Kaydet", style = MaterialTheme.typography.titleMedium)
+                Text("Değişiklikleri Kaydet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
 
             Spacer(modifier = Modifier.height(20.dp))

@@ -227,11 +227,151 @@ test("Owner can create, update, and list events with subcollections; cross-user 
         userId: ALICE_UID,
         eventId: "evt_1",
         title: "Salon rezervasyonu",
+        description: "Kapora ve sözleşme kontrolü",
         category: "Mekân",
+        priority: "HIGH",
+        status: "IN_PROGRESS",
         completed: false,
+        dueDateLabel: "1 Haziran 2026",
+        dueDateMillis: 1780272000000,
+        estimatedCostTl: 45000,
         createdAt: now,
         updatedAt: now,
       })
+  );
+
+  // Task partial update succeeds and rejects invalid priority
+  await assertSucceeds(
+    aliceDb
+      .collection("users").doc(ALICE_UID)
+      .collection("events").doc("evt_1")
+      .collection("tasks").doc("task_1")
+      .update({
+        status: "COMPLETED",
+        completed: true,
+        updatedAt: pastDate(500),
+      })
+  );
+  await assertFails(
+    aliceDb
+      .collection("users").doc(ALICE_UID)
+      .collection("events").doc("evt_1")
+      .collection("tasks").doc("task_1")
+      .update({
+        priority: "URGENT",
+        updatedAt: pastDate(500),
+      })
+  );
+
+  // Budgets subcollection: owner create & update succeed; invalid threshold & cross-user fail
+  await assertSucceeds(
+    aliceDb
+      .collection("users").doc(ALICE_UID)
+      .collection("events").doc("evt_1")
+      .collection("budgets").doc("summary")
+      .set({
+        userId: ALICE_UID,
+        eventId: "evt_1",
+        totalBudgetTl: 350000,
+        warningThresholdPercent: 85,
+        notes: "Kır düğünü hedef bütçesi",
+        createdAt: now,
+        updatedAt: now,
+      })
+  );
+  await assertSucceeds(
+    aliceDb
+      .collection("users").doc(ALICE_UID)
+      .collection("events").doc("evt_1")
+      .collection("budgets").doc("summary")
+      .update({
+        totalBudgetTl: 380000,
+        warningThresholdPercent: 90,
+        updatedAt: pastDate(500),
+      })
+  );
+  await assertFails(
+    aliceDb
+      .collection("users").doc(ALICE_UID)
+      .collection("events").doc("evt_1")
+      .collection("budgets").doc("summary")
+      .update({
+        warningThresholdPercent: 120,
+        updatedAt: pastDate(500),
+      })
+  );
+  await assertFails(
+    bobDb
+      .collection("users").doc(ALICE_UID)
+      .collection("events").doc("evt_1")
+      .collection("budgets").doc("summary")
+      .get()
+  );
+
+  // Expenses subcollection: owner create, update, list succeed; invalid category, ghost field, cross-user fail
+  await assertSucceeds(
+    aliceDb
+      .collection("users").doc(ALICE_UID)
+      .collection("events").doc("evt_1")
+      .collection("expenses").doc("exp_1")
+      .set({
+        userId: ALICE_UID,
+        eventId: "evt_1",
+        title: "Mekân Kiralama",
+        category: "MEKAN",
+        plannedAmountTl: 180000,
+        actualAmountTl: 175000,
+        paidAmountTl: 50000,
+        paymentStatus: "PENDING",
+        vendorName: "Saklı Bahçe",
+        createdAt: now,
+        updatedAt: now,
+      })
+  );
+  await assertSucceeds(
+    aliceDb
+      .collection("users").doc(ALICE_UID)
+      .collection("events").doc("evt_1")
+      .collection("expenses").doc("exp_1")
+      .update({
+        paidAmountTl: 175000,
+        paymentStatus: "PAID",
+        updatedAt: pastDate(500),
+      })
+  );
+  await assertFails(
+    aliceDb
+      .collection("users").doc(ALICE_UID)
+      .collection("events").doc("evt_1")
+      .collection("expenses").doc("exp_bad")
+      .set({
+        userId: ALICE_UID,
+        eventId: "evt_1",
+        title: "Geçersiz Kalem",
+        category: "INVALID_CAT",
+        plannedAmountTl: 1000,
+        actualAmountTl: 1000,
+        paidAmountTl: 0,
+        paymentStatus: "PENDING",
+        createdAt: now,
+        updatedAt: now,
+      })
+  );
+  await assertFails(
+    aliceDb
+      .collection("users").doc(ALICE_UID)
+      .collection("events").doc("evt_1")
+      .collection("expenses").doc("exp_1")
+      .update({
+        stripePaymentId: "pi_123",
+        updatedAt: pastDate(500),
+      })
+  );
+  await assertFails(
+    bobDb
+      .collection("users").doc(ALICE_UID)
+      .collection("events").doc("evt_1")
+      .collection("expenses").get()
   );
 
   await assertSucceeds(
@@ -288,6 +428,12 @@ test("Owner can create, update, and list events with subcollections; cross-user 
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).collection("events").doc("evt_1").collection("guests").get()
   );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("events").doc("evt_1").collection("budgets").get()
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("events").doc("evt_1").collection("expenses").get()
+  );
 
   // Cross-user read & write fail
   await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("events").get());
@@ -306,4 +452,82 @@ test("Owner can create, update, and list events with subcollections; cross-user 
       sortOrder: 1,
     })
   );
+});
+
+test("Owner can manage AI personalization profile; cross-user, ghost fields, and invalid enums fail", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const now = pastDate(5000);
+
+  const prefRef = aliceDb
+    .collection("users").doc(ALICE_UID)
+    .collection("preferences").doc("aiProfile");
+
+  // Owner create succeeds
+  await assertSucceeds(
+    prefRef.set({
+      userId: ALICE_UID,
+      enabled: true,
+      preferredStyleTone: "Romantik & Editoryal",
+      preferredBudgetTier: "Dengeli",
+      guestCommunicationTone: "Samimi ve zarif",
+      customPreferenceNote: "Açık hava ve doğal çiçek konsepti tercih edilsin.",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Owner read & partial update succeed
+  await assertSucceeds(prefRef.get());
+  await assertSucceeds(
+    prefRef.update({
+      preferredBudgetTier: "Premium",
+      enabled: false,
+      updatedAt: pastDate(500),
+    })
+  );
+
+  // Invalid budget tier enum rejected
+  await assertFails(
+    prefRef.update({
+      preferredBudgetTier: "UltraLuxury",
+      updatedAt: pastDate(500),
+    })
+  );
+
+  // Overlength custom note (>300 chars) rejected
+  await assertFails(
+    prefRef.update({
+      customPreferenceNote: "a".repeat(305),
+      updatedAt: pastDate(500),
+    })
+  );
+
+  // Ghost field rejected
+  await assertFails(
+    prefRef.update({
+      secretFlag: true,
+      updatedAt: pastDate(500),
+    })
+  );
+
+  // Cross-user read & write rejected
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("preferences").doc("aiProfile").get()
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("preferences").doc("aiProfile").set({
+      userId: ALICE_UID,
+      enabled: true,
+      preferredStyleTone: "Modern",
+      preferredBudgetTier: "Dengeli",
+      guestCommunicationTone: "Samimi",
+      customPreferenceNote: "",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Owner delete succeeds
+  await assertSucceeds(prefRef.delete());
 });

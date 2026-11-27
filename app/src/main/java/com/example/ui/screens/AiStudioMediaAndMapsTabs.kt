@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,6 +52,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -76,15 +78,10 @@ import com.example.data.ai.AiMapGroundingPlace
 import com.example.data.ai.AiVenueGroundingResult
 import com.example.data.model.DavetimEvent
 import com.example.data.model.UiState
-import com.example.ui.theme.AlabasterSurface
-import com.example.ui.theme.ChampagneBorder
-import com.example.ui.theme.ChampagneSurface
-import com.example.ui.theme.DeepGold
-import com.example.ui.theme.ErrorCrimson
-import com.example.ui.theme.EspressoDark
-import com.example.ui.theme.SageSuccess
-import com.example.ui.theme.TaupeMuted
-import com.example.ui.theme.WarmGold
+import com.example.ui.components.EditorialCard
+import com.example.ui.theme.DavetimThemeCatalog
+import com.example.ui.theme.DavetimThemeExtras
+import com.example.ui.theme.PlayfairDisplayFamily
 import com.example.util.QrAndMediaUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -101,27 +98,48 @@ fun AiImageStudioTab(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val extras = DavetimThemeExtras.colors
 
-    var imagePrompt by remember {
-        mutableStateOf(
-            "Şampanya ve krem tonlarında romantik çiçek aranjmanlı düğün davetiyesi kapak illüstrasyonu, yumuşak gün batımı ışığı, zarif altın detaylar."
-        )
-    }
+    val defaultGenPrompt =
+        "Şampanya ve krem tonlarında romantik çiçek aranjmanlı düğün davetiyesi kapak illüstrasyonu, yumuşak gün batımı ışığı, zarif altın detaylar."
+    val defaultEditPrompt =
+        "Seçili fotoğraftaki kişileri ve ana kompozisyonu koruyarak arka plana sıcak gün batımı ışığı ve zarif şampanya tonları ekle."
+
+    var imagePrompt by remember { mutableStateOf(defaultGenPrompt) }
     var selectedAspect by remember { mutableStateOf(AiImageAspectOption.PORTRAIT_3_4) }
     var sourceBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var sourceLabel by remember { mutableStateOf<String?>(null) }
+    var decodeError by remember { mutableStateOf<String?>(null) }
+
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+        focusedContainerColor = MaterialTheme.colorScheme.surface,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+        focusedBorderColor = extras.coralAccent,
+        unfocusedBorderColor = extras.cardBorder,
+        focusedLabelColor = extras.coralDeep,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        cursorColor = extras.coralAccent
+    )
 
     val imagePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
+            decodeError = null
             scope.launch {
                 val decoded = withContext(Dispatchers.IO) {
                     QrAndMediaUtils.decodeBitmapFromUriOrPreset(context, uri.toString(), 1024)
                 }
                 if (decoded != null) {
                     sourceBitmap = decoded
-                    sourceLabel = "Galeriden seçilen fotoğraf"
+                    sourceLabel = "Galeriden seçilen fotoğraf (${decoded.width}x${decoded.height})"
+                    if (imagePrompt.isBlank() || imagePrompt == defaultGenPrompt) {
+                        imagePrompt = defaultEditPrompt
+                    }
+                } else {
+                    decodeError = "Seçilen fotoğraf okunamadı. Lütfen PNG/JPEG formatında başka bir görsel seçin."
                 }
             }
         }
@@ -130,36 +148,36 @@ fun AiImageStudioTab(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = AlabasterSurface),
-            border = BorderStroke(1.dp, ChampagneBorder)
-        ) {
+        EditorialCard(shape = RoundedCornerShape(22.dp)) {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Image, contentDescription = null, tint = DeepGold)
+                    Icon(Icons.Filled.Image, contentDescription = null, tint = extras.coralAccent)
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
-                            text = "AI Görsel Üret & Düzenle",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = EspressoDark
+                            text = "AI Görsel Üret & Fotoğraf Editörü",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = PlayfairDisplayFamily,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Model: gemini-nano-banana-2.1 (Blaze plan gerektirir)",
+                            text = "Gemini Görsel Sentezi ve Fotoğraf Düzenleme",
                             style = MaterialTheme.typography.labelSmall,
-                            color = DeepGold
+                            color = extras.coralDeep
                         )
                     }
                 }
 
-                // Source image controls (optional editing mode)
+                // Source image controls (editing mode)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -170,41 +188,83 @@ fun AiImageStudioTab(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, extras.cardBorder),
+                        shape = RoundedCornerShape(999.dp),
                         modifier = Modifier.weight(1f).testTag("ai_image_pick_source_button")
                     ) {
-                        Icon(Icons.Filled.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(
+                            Icons.Filled.AddPhotoAlternate,
+                            contentDescription = null,
+                            tint = extras.coralAccent,
+                            modifier = Modifier.size(16.dp)
+                        )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Düzenlenecek Fotoğraf", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            text = "Fotoğraf Seç",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
 
-                    if (!activeEvent?.coverImageUri.isNullOrBlank()) {
+                    if (activeEvent != null) {
                         OutlinedButton(
                             onClick = {
-                                val coverUri = activeEvent?.coverImageUri ?: return@OutlinedButton
+                                val resolvedCover = activeEvent.coverImageUri?.takeIf { it.isNotBlank() }
+                                    ?: DavetimThemeCatalog.resolvePreset(
+                                        activeEvent.templateCategory,
+                                        activeEvent.eventType
+                                    ).coverUriKey
+                                decodeError = null
                                 scope.launch {
                                     val decoded = withContext(Dispatchers.IO) {
-                                        QrAndMediaUtils.decodeBitmapFromUriOrPreset(context, coverUri, 1024)
+                                        QrAndMediaUtils.decodeBitmapFromUriOrPreset(context, resolvedCover, 1024)
                                     }
                                     if (decoded != null) {
                                         sourceBitmap = decoded
-                                        sourceLabel = "Aktif davetiye kapağı"
+                                        sourceLabel = "Aktif davetiye kapağı (${activeEvent.eventType})"
+                                        if (imagePrompt.isBlank() || imagePrompt == defaultGenPrompt) {
+                                            imagePrompt = defaultEditPrompt
+                                        }
+                                    } else {
+                                        decodeError = "Aktif etkinlik kapağı düzenleme için yüklenemedi."
                                     }
                                 }
                             },
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f)
+                            border = BorderStroke(1.dp, extras.cardBorder),
+                            shape = RoundedCornerShape(999.dp),
+                            modifier = Modifier.weight(1f).testTag("ai_image_use_cover_button")
                         ) {
-                            Text("Mevcut Kapağı Düzenle", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                text = "Aktif Kapağı Düzenle",
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
+                    }
+                }
+
+                if (!decodeError.isNullOrBlank()) {
+                    Surface(
+                        color = extras.crimsonContainer,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = decodeError!!,
+                            color = extras.crimsonText,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(10.dp)
+                        )
                     }
                 }
 
                 sourceBitmap?.let { bmp ->
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = ChampagneSurface,
-                        border = BorderStroke(1.dp, ChampagneBorder),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, extras.coralAccent),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -218,26 +278,42 @@ fun AiImageStudioTab(
                                 modifier = Modifier
                                     .size(56.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .border(1.dp, WarmGold, RoundedCornerShape(10.dp))
+                                    .border(1.dp, extras.coralAccent, RoundedCornerShape(10.dp))
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Görsel Düzenleme Modu", style = MaterialTheme.typography.labelLarge, color = EspressoDark)
-                                Text(sourceLabel ?: "Kaynak görsel seçili", style = MaterialTheme.typography.bodySmall, color = TaupeMuted)
+                                Text(
+                                    text = "Fotoğraf Düzenleme Modu Aktif",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = sourceLabel ?: "Kaynak görsel seçili",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                             IconButton(
                                 onClick = {
                                     sourceBitmap = null
                                     sourceLabel = null
+                                    decodeError = null
+                                    if (imagePrompt == defaultEditPrompt) {
+                                        imagePrompt = defaultGenPrompt
+                                    }
                                 }
                             ) {
-                                Icon(Icons.Filled.Close, contentDescription = "Kaynak görseli kaldır", tint = ErrorCrimson)
+                                Icon(Icons.Filled.Close, contentDescription = "Kaynak görseli kaldır", tint = extras.crimsonText)
                             }
                         }
                     }
                 }
 
-                Text("En Boy Oranı", style = MaterialTheme.typography.labelLarge, color = TaupeMuted)
+                Text(
+                    text = "En Boy Oranı",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -246,37 +322,52 @@ fun AiImageStudioTab(
                         FilterChip(
                             selected = selectedAspect == option,
                             onClick = { selectedAspect = option },
+                            shape = RoundedCornerShape(999.dp),
                             label = { Text(option.label) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = WarmGold,
-                                selectedLabelColor = Color.White
+                                selectedContainerColor = extras.coralAccent,
+                                selectedLabelColor = Color.White,
+                                labelColor = MaterialTheme.colorScheme.onSurface
                             )
                         )
                     }
+                }
+
+                val quickPresets = if (sourceBitmap != null) {
+                    listOf(
+                        "Altın saat ışığı & bokeh ekle" to
+                            "Fotoğraftaki kişileri ve yüzleri değiştirmeden arka plana sıcak gün batımı ışığı, zarif altın bokeh parıltıları ve yumuşak sinematik tonlar ekle.",
+                        "Çiçekli romantik arka plan" to
+                            "Öndeki kişileri koruyarak arka planı krem ve pudra güllerle süslü zarif bir bahçe davet alanına dönüştür.",
+                        "Stüdyo portre retuşu" to
+                            "Fotoğraftaki kişileri koruyarak ışığı dengele, renkleri canlandır ve temiz profesyonel bir davetiye portresi görünümü ver."
+                    )
+                } else {
+                    listOf(
+                        "Şampanya altın çiçekli kapak" to
+                            "Şampanya ve krem tonlarında romantik beyaz gül aranjmanlı zarif davetiye kapak görseli.",
+                        "Bahçe & gün batımı daveti" to
+                            "Gün batımında peri ışıkları ve beyaz çiçeklerle süslenmiş açık hava davet alanı fotoğrafı.",
+                        "Minimalist masa menüsü kartı" to
+                            "Krem kâğıt dokusu üzerinde ince altın çerçeveli minimalist düğün masa numarası ve çiçek detayı."
+                    )
                 }
 
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    listOf(
-                        "Şampanya altın çiçekli kapak",
-                        "Arka plana sıcak mum ışığı ekle",
-                        "Minimalist masa menüsü kartı"
-                    ).forEach { preset ->
+                    quickPresets.forEach { (chipLabel, fullPrompt) ->
                         FilterChip(
-                            selected = false,
-                            onClick = {
-                                imagePrompt = when (preset) {
-                                    "Arka plana sıcak mum ışığı ekle" ->
-                                        "Mevcut görseldeki kişileri ve kompozisyonu koruyarak arka plana romantik sıcak mum ışığı ve şampanya altın bokeh ekle."
-                                    "Minimalist masa menüsü kartı" ->
-                                        "Krem kâğıt dokusu üzerinde ince altın çerçeveli minimalist düğün masa numarası ve çiçek detayı."
-                                    else ->
-                                        "Şampanya ve krem tonlarında romantik beyaz gül aranjmanlı zarif davetiye kapak görseli."
-                                }
-                            },
-                            label = { Text(preset, style = MaterialTheme.typography.labelSmall) }
+                            selected = imagePrompt == fullPrompt,
+                            onClick = { imagePrompt = fullPrompt },
+                            shape = RoundedCornerShape(999.dp),
+                            label = { Text(chipLabel, style = MaterialTheme.typography.labelSmall) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = extras.coralDeep,
+                                selectedLabelColor = Color.White,
+                                labelColor = MaterialTheme.colorScheme.onSurface
+                            )
                         )
                     }
                 }
@@ -285,8 +376,10 @@ fun AiImageStudioTab(
                     value = imagePrompt,
                     onValueChange = { imagePrompt = it },
                     minLines = 3,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = fieldColors,
                     label = {
-                        Text(if (sourceBitmap == null) "Üretilecek Görseli Tarif Edin" else "Düzenleme Talimatı")
+                        Text(if (sourceBitmap == null) "Üretilecek Görseli Tarif Edin" else "Fotoğraf Düzenleme Talimatı")
                     },
                     modifier = Modifier.fillMaxWidth().testTag("ai_image_prompt_input")
                 )
@@ -294,22 +387,21 @@ fun AiImageStudioTab(
                 Button(
                     onClick = { onGenerateOrEdit(imagePrompt, sourceBitmap, selectedAspect) },
                     enabled = imagePrompt.isNotBlank() && aiImageState !is UiState.Loading,
-                    colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
-                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = extras.coralAccent, contentColor = Color.White),
+                    shape = RoundedCornerShape(999.dp),
                     modifier = Modifier.fillMaxWidth().height(50.dp).testTag("ai_image_generate_button")
                 ) {
                     Icon(Icons.Filled.AutoAwesome, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (sourceBitmap == null) "Görsel Oluştur" else "Fotoğrafı Düzenle")
+                    Text(if (sourceBitmap == null) "Görsel Oluştur" else "Fotoğrafı AI ile Düzenle")
                 }
             }
         }
 
         when (val state = aiImageState) {
-            is UiState.Loading -> Card(
+            is UiState.Loading -> EditorialCard(
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = ChampagneSurface),
-                border = BorderStroke(1.dp, ChampagneBorder),
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -317,23 +409,27 @@ fun AiImageStudioTab(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    CircularProgressIndicator(color = WarmGold)
+                    CircularProgressIndicator(color = extras.coralAccent)
                     Text(
-                        text = "Görsel sentezleniyor (30–60 saniye sürebilir)...",
+                        text = if (sourceBitmap == null) {
+                            "Görsel sentezleniyor (30–60 saniye sürebilir)..."
+                        } else {
+                            "Fotoğraf yapay zekâ ile düzenleniyor..."
+                        },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = EspressoDark
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
 
             is UiState.Error -> Surface(
-                color = MaterialTheme.colorScheme.errorContainer,
+                color = extras.crimsonContainer,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth().testTag("ai_image_error_banner")
             ) {
                 Text(
                     text = state.message,
-                    color = ErrorCrimson,
+                    color = extras.crimsonText,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(14.dp)
                 )
@@ -341,10 +437,9 @@ fun AiImageStudioTab(
 
             is UiState.Success -> {
                 val generatedBitmap = state.data
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = AlabasterSurface),
-                    border = BorderStroke(1.5.dp, WarmGold),
+                EditorialCard(
+                    shape = RoundedCornerShape(22.dp),
+                    borderColor = extras.coralAccent,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -359,7 +454,7 @@ fun AiImageStudioTab(
                                 .fillMaxWidth()
                                 .height(290.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(ChampagneSurface)
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
                         )
 
                         Row(
@@ -370,11 +465,20 @@ fun AiImageStudioTab(
                                 onClick = {
                                     sourceBitmap = generatedBitmap
                                     sourceLabel = "Son üretilen görsel"
+                                    if (imagePrompt == defaultGenPrompt) {
+                                        imagePrompt = defaultEditPrompt
+                                    }
                                 },
-                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, extras.cardBorder),
+                                shape = RoundedCornerShape(999.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Üzerinde Düzenle", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    text = "Üzerinde Düzenle",
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                             OutlinedButton(
                                 onClick = {
@@ -385,12 +489,13 @@ fun AiImageStudioTab(
                                         shareTitle = "DAVETİM AI Görseli"
                                     )
                                 },
-                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, extras.cardBorder),
+                                shape = RoundedCornerShape(999.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Filled.Share, contentDescription = null, tint = extras.coralAccent, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Paylaş")
+                                Text("Paylaş", color = MaterialTheme.colorScheme.onSurface)
                             }
                         }
 
@@ -401,8 +506,8 @@ fun AiImageStudioTab(
                             ) {
                                 Button(
                                     onClick = { onApplyAsCover(activeEvent, generatedBitmap) },
-                                    colors = ButtonDefaults.buttonColors(containerColor = SageSuccess),
-                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = extras.sageText, contentColor = Color.White),
+                                    shape = RoundedCornerShape(999.dp),
                                     modifier = Modifier.weight(1f).testTag("ai_image_apply_cover_button")
                                 ) {
                                     Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -411,12 +516,13 @@ fun AiImageStudioTab(
                                 }
                                 OutlinedButton(
                                     onClick = { onSaveToAlbum(activeEvent, generatedBitmap, imagePrompt) },
-                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, extras.cardBorder),
+                                    shape = RoundedCornerShape(999.dp),
                                     modifier = Modifier.weight(1f).testTag("ai_image_save_album_button")
                                 ) {
-                                    Icon(Icons.Filled.Collections, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Filled.Collections, contentDescription = null, tint = extras.coralAccent, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Albüme Ekle", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("Albüme Ekle", color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -440,6 +546,7 @@ fun AiMapsDiscoveryTab(
     onApplyVenueToEvent: (DavetimEvent, String, String?) -> Unit
 ) {
     val context = LocalContext.current
+    val extras = DavetimThemeExtras.colors
     var query by remember(activeEvent?.id) {
         mutableStateOf(
             if (activeEvent != null) {
@@ -450,34 +557,46 @@ fun AiMapsDiscoveryTab(
         )
     }
 
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+        focusedContainerColor = MaterialTheme.colorScheme.surface,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+        focusedBorderColor = extras.coralAccent,
+        unfocusedBorderColor = extras.cardBorder,
+        focusedLabelColor = extras.coralDeep,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        cursorColor = extras.coralAccent
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = AlabasterSurface),
-            border = BorderStroke(1.dp, ChampagneBorder)
-        ) {
+        EditorialCard(shape = RoundedCornerShape(22.dp)) {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Map, contentDescription = null, tint = DeepGold)
+                    Icon(Icons.Filled.Map, contentDescription = null, tint = extras.coralAccent)
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
                             text = "Google Maps Verisiyle Mekân Keşfi",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = EspressoDark
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = PlayfairDisplayFamily,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = "Gemini + Google Maps Grounding",
                             style = MaterialTheme.typography.labelSmall,
-                            color = DeepGold
+                            color = extras.coralDeep
                         )
                     }
                 }
@@ -498,7 +617,14 @@ fun AiMapsDiscoveryTab(
                                 query = suggestion
                                 onSearchVenues(suggestion)
                             },
-                            label = { Text(suggestion, style = MaterialTheme.typography.labelSmall) }
+                            shape = RoundedCornerShape(999.dp),
+                            label = {
+                                Text(
+                                    suggestion,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                         )
                     }
                 }
@@ -507,6 +633,8 @@ fun AiMapsDiscoveryTab(
                     value = query,
                     onValueChange = { query = it },
                     minLines = 2,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = fieldColors,
                     label = { Text("Şehir, ilçe veya mekân konsepti") },
                     modifier = Modifier.fillMaxWidth().testTag("maps_grounding_query_input")
                 )
@@ -514,8 +642,8 @@ fun AiMapsDiscoveryTab(
                 Button(
                     onClick = { onSearchVenues(query) },
                     enabled = query.isNotBlank() && venueSearchState !is UiState.Loading,
-                    colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
-                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = extras.coralAccent, contentColor = Color.White),
+                    shape = RoundedCornerShape(999.dp),
                     modifier = Modifier.fillMaxWidth().height(50.dp).testTag("maps_grounding_search_button")
                 ) {
                     Icon(Icons.Filled.Search, contentDescription = null)
@@ -530,17 +658,17 @@ fun AiMapsDiscoveryTab(
                 modifier = Modifier.fillMaxWidth().padding(28.dp),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = WarmGold)
+                CircularProgressIndicator(color = extras.coralAccent)
             }
 
             is UiState.Error -> Surface(
-                color = MaterialTheme.colorScheme.errorContainer,
+                color = extras.crimsonContainer,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = state.message,
-                    color = ErrorCrimson,
+                    color = extras.crimsonText,
                     modifier = Modifier.padding(14.dp)
                 )
             }
@@ -548,24 +676,23 @@ fun AiMapsDiscoveryTab(
             is UiState.Success -> {
                 val res = state.data
                 if (res.summaryText.isNotBlank()) {
-                    Card(
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = AlabasterSurface),
-                        border = BorderStroke(1.dp, ChampagneBorder)
-                    ) {
+                    EditorialCard(shape = RoundedCornerShape(20.dp)) {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
                                 text = "Gemini Mekân Önerileri",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = DeepGold
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = PlayfairDisplayFamily,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = extras.coralDeep
                             )
                             Text(
                                 text = res.summaryText,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = EspressoDark
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -574,8 +701,11 @@ fun AiMapsDiscoveryTab(
                 if (res.places.isNotEmpty()) {
                     Text(
                         text = "Google Haritalar Doğrulanmış Kaynaklar (${res.places.size})",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = EspressoDark
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = PlayfairDisplayFamily,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                     res.places.forEach { place ->
                         GroundedPlaceAttributionCard(
@@ -608,10 +738,10 @@ fun GroundedPlaceAttributionCard(
     onOpenMaps: () -> Unit,
     onApplyVenue: (() -> Unit)?
 ) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = ChampagneSurface),
-        border = BorderStroke(1.dp, ChampagneBorder),
+    val extras = DavetimThemeExtras.colors
+    EditorialCard(
+        shape = RoundedCornerShape(18.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -619,12 +749,12 @@ fun GroundedPlaceAttributionCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.LocationOn, contentDescription = null, tint = DeepGold, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.LocationOn, contentDescription = null, tint = extras.coralAccent, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = place.title,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = EspressoDark,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -634,12 +764,18 @@ fun GroundedPlaceAttributionCard(
             ) {
                 OutlinedButton(
                     onClick = onOpenMaps,
-                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, extras.cardBorder),
+                    shape = RoundedCornerShape(999.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Filled.Directions, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.Directions, contentDescription = null, tint = extras.coralAccent, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Haritada Aç", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = "Haritada Aç",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
                 if (onApplyVenue != null && activeEvent != null) {
                     TextButton(
@@ -648,7 +784,7 @@ fun GroundedPlaceAttributionCard(
                     ) {
                         Text(
                             text = "Mekân Olarak Seç",
-                            color = DeepGold,
+                            color = extras.coralAccent,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis

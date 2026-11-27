@@ -71,7 +71,198 @@ data class InvitationThemePreset(
     val badgeEmoji: String
 )
 
+data class CategoryShowcaseSpec(
+    val eventType: String,
+    val conceptTitle: String,
+    val tagline: String,
+    val sampleCoupleOrTitle: String,
+    val badgeEmoji: String,
+    val coverUriKey: String,
+    @DrawableRes val coverDrawableRes: Int,
+    val accentHex: String,
+    val presetId: String
+)
+
 object DavetimThemeCatalog {
+    val categoryShowcaseSpecs: List<CategoryShowcaseSpec> = listOf(
+        CategoryShowcaseSpec(
+            eventType = "Düğün",
+            conceptTitle = "Eternal Romance",
+            tagline = "Gün batımı bahçe, beyaz güller ve şampanya altın çerçeve",
+            sampleCoupleOrTitle = "Elif & Can • 18 Ağustos",
+            badgeEmoji = "🤍",
+            coverUriKey = "preset://garden",
+            coverDrawableRes = R.drawable.img_cover_garden,
+            accentHex = "#C4964C",
+            presetId = "eternal_romance_garden"
+        ),
+        CategoryShowcaseSpec(
+            eventType = "Nişan",
+            conceptTitle = "The Promise",
+            tagline = "Yüzük töreni, şampanya kadehleri ve altın varaklı masa düzeni",
+            sampleCoupleOrTitle = "Sude & Emre • Nişan Daveti",
+            badgeEmoji = "💍",
+            coverUriKey = "preset://gold",
+            coverDrawableRes = R.drawable.img_cover_gold,
+            accentHex = "#C4964C",
+            presetId = "the_promise_champagne"
+        ),
+        CategoryShowcaseSpec(
+            eventType = "Söz",
+            conceptTitle = "İnci & Gül",
+            tagline = "Pudra çiçek aranjmanı ve editoryal fildişi tipografi",
+            sampleCoupleOrTitle = "Defne & Kerem • Söz Merasimi",
+            badgeEmoji = "🌸",
+            coverUriKey = "preset://floral",
+            coverDrawableRes = R.drawable.img_cover_floral,
+            accentHex = "#B5716B",
+            presetId = "eternal_floral_ivory"
+        ),
+        CategoryShowcaseSpec(
+            eventType = "Kına gecesi",
+            conceptTitle = "Ottoman Night",
+            tagline = "Kadife bordo, geleneksel fener ışıkları ve altın detaylar",
+            sampleCoupleOrTitle = "Melis'in Kına Gecesi",
+            badgeEmoji = "🪔",
+            coverUriKey = "preset://kina",
+            coverDrawableRes = R.drawable.img_theme_kina,
+            accentHex = "#E8C67D",
+            presetId = "ottoman_night_kina"
+        ),
+        CategoryShowcaseSpec(
+            eventType = "Nikâh",
+            conceptTitle = "Minimal İnci",
+            tagline = "Zarif beyaz çiçekler, ferah alan ve sade modern hatlar",
+            sampleCoupleOrTitle = "Aslı & Burak • Nikâh Töreni",
+            badgeEmoji = "🕊️",
+            coverUriKey = "preset://floral",
+            coverDrawableRes = R.drawable.img_cover_floral,
+            accentHex = "#9C712E",
+            presetId = "minimal_pearl_nikah"
+        ),
+        CategoryShowcaseSpec(
+            eventType = "Doğum günü",
+            conceptTitle = "Color Pop",
+            tagline = "Renkli balonlar, mumlar, konfeti ve dinamik parti ışıkları",
+            sampleCoupleOrTitle = "Selin'in 25. Yaş Partisi",
+            badgeEmoji = "🎈",
+            coverUriKey = "preset://birthday",
+            coverDrawableRes = R.drawable.img_theme_birthday,
+            accentHex = "#FF6B57",
+            presetId = "color_pop_birthday"
+        ),
+        CategoryShowcaseSpec(
+            eventType = "Çocuk doğum günü",
+            conceptTitle = "Neşeli Kutlama",
+            tagline = "Rengârenk pasta, balon kemeri ve eğlenceli çocuk konsepti",
+            sampleCoupleOrTitle = "Ege 5 Yaşında!",
+            badgeEmoji = "🎂",
+            coverUriKey = "preset://birthday",
+            coverDrawableRes = R.drawable.img_theme_birthday,
+            accentHex = "#FF6B57",
+            presetId = "color_pop_birthday"
+        ),
+        CategoryShowcaseSpec(
+            eventType = "Baby shower",
+            conceptTitle = "Little Wonder",
+            tagline = "Pudra pembe, pastel mavi balonlar ve yumuşak ayıcık dekoru",
+            sampleCoupleOrTitle = "Hoş Geldin Bebek",
+            badgeEmoji = "🧸",
+            coverUriKey = "preset://baby_shower",
+            coverDrawableRes = R.drawable.img_theme_baby_shower,
+            accentHex = "#6D9BC3",
+            presetId = "little_wonder_pastel"
+        ),
+        CategoryShowcaseSpec(
+            eventType = "Cinsiyet partisi",
+            conceptTitle = "Pembe mi Mavi mi?",
+            tagline = "Pastel bulut dekorları ve tatlı sürpriz kutlama tasarımı",
+            sampleCoupleOrTitle = "Büyük Sürpriz Günü",
+            badgeEmoji = "🎀",
+            coverUriKey = "preset://baby_shower",
+            coverDrawableRes = R.drawable.img_theme_baby_shower,
+            accentHex = "#6D9BC3",
+            presetId = "little_wonder_pastel"
+        ),
+        CategoryShowcaseSpec(
+            eventType = "Mezuniyet",
+            conceptTitle = "New Chapter",
+            tagline = "Kep, diploma ve gece mavisi ile altın başarı stili",
+            sampleCoupleOrTitle = "2026 Mezuniyet Balosu",
+            badgeEmoji = "🎓",
+            coverUriKey = "preset://graduation",
+            coverDrawableRes = R.drawable.img_theme_graduation,
+            accentHex = "#E5B95C",
+            presetId = "new_chapter_graduation"
+        ),
+        CategoryShowcaseSpec(
+            eventType = "Bekârlığa veda",
+            conceptTitle = "Party Mode",
+            tagline = "Disko topları, fuşya neon ışıklar ve cesur parti havası",
+            sampleCoupleOrTitle = "Bride Squad Night",
+            badgeEmoji = "🪩",
+            coverUriKey = "preset://bachelorette",
+            coverDrawableRes = R.drawable.img_theme_bachelorette,
+            accentHex = "#EC4096",
+            presetId = "party_mode_bachelorette"
+        ),
+        CategoryShowcaseSpec(
+            eventType = "Yıl dönümü",
+            conceptTitle = "Golden Moments",
+            tagline = "Mum ışığı, romantik akşam yemeği ve sıcak bronz tonlar",
+            sampleCoupleOrTitle = "5. Yıl Kutlama Yemeği",
+            badgeEmoji = "🕯️",
+            coverUriKey = "preset://gold",
+            coverDrawableRes = R.drawable.img_cover_gold,
+            accentHex = "#D9B166",
+            presetId = "golden_moments_anniversary"
+        ),
+        CategoryShowcaseSpec(
+            eventType = "Evlilik teklifi",
+            conceptTitle = "Say Yes",
+            tagline = "Gün batımında deniz terası, mum ışığı ve gül yaprakları",
+            sampleCoupleOrTitle = "Sonsuzluğa İlk Adım",
+            badgeEmoji = "💖",
+            coverUriKey = "preset://proposal",
+            coverDrawableRes = R.drawable.img_theme_proposal,
+            accentHex = "#C4964C",
+            presetId = "say_yes_proposal"
+        ),
+        CategoryShowcaseSpec(
+            eventType = "Kurumsal etkinlik",
+            conceptTitle = "Modern Business",
+            tagline = "Modern mimari, lacivert-gümüş atmosfer ve prestijli gala düzeni",
+            sampleCoupleOrTitle = "Yıllık Vizyon & Gala Zirvesi",
+            badgeEmoji = "🏢",
+            coverUriKey = "preset://corporate",
+            coverDrawableRes = R.drawable.img_theme_corporate,
+            accentHex = "#3E6B9C",
+            presetId = "modern_business_corporate"
+        ),
+        CategoryShowcaseSpec(
+            eventType = "Açılış",
+            conceptTitle = "Grand Opening",
+            tagline = "Kurdele kesimi, şampanya resepsiyonu ve kurumsal davet çizgisi",
+            sampleCoupleOrTitle = "Yeni Şube Açılış Daveti",
+            badgeEmoji = "🥂",
+            coverUriKey = "preset://corporate",
+            coverDrawableRes = R.drawable.img_theme_corporate,
+            accentHex = "#9C712E",
+            presetId = "modern_business_corporate"
+        ),
+        CategoryShowcaseSpec(
+            eventType = "Diğer özel etkinlikler",
+            conceptTitle = "İmza Koleksiyon",
+            tagline = "Özel kutlama ve seçkin davetler için zarif altın tasarım",
+            sampleCoupleOrTitle = "Özel Davet & Kutlama",
+            badgeEmoji = "✨",
+            coverUriKey = "preset://gold",
+            coverDrawableRes = R.drawable.img_cover_gold,
+            accentHex = "#C4964C",
+            presetId = "golden_moments_anniversary"
+        )
+    )
+
     val allPresets: List<InvitationThemePreset> = listOf(
         // A. DÜĞÜN & NİKÂH – ETERNAL ROMANCE
         InvitationThemePreset(
@@ -270,6 +461,46 @@ object DavetimThemeCatalog {
             buttonStyle = ThemeButtonStyle.PILL_GOLD,
             overlayMode = ThemeOverlayMode.DARK_SCRIM,
             badgeEmoji = "🕯️"
+        ),
+        // I. EVLİLİK TEKLİFİ – SAY YES
+        InvitationThemePreset(
+            id = "say_yes_proposal",
+            name = "Say Yes",
+            artConceptTitle = "Evlilik Teklifi • Gün Batımı & Mum",
+            subtitle = "Romantik teras, gül yaprakları, mum ışığı ve koyu bordo & şampanya zarafeti",
+            eventCategories = listOf("Evlilik teklifi", "Yıl dönümü", "Nişan"),
+            tags = listOf(ThemeFilterTags.POPULAR, ThemeFilterTags.NEW, ThemeFilterTags.ROMANTIC, ThemeFilterTags.LUXURY, ThemeFilterTags.PHOTO),
+            coverUriKey = "preset://proposal",
+            coverDrawableRes = R.drawable.img_theme_proposal,
+            fallbackGradient = listOf(Color(0xFF42101B), Color(0xFFC4964C)),
+            surfaceBgColor = Color(0xFF330C15),
+            surfaceTextColor = Color(0xFFFDF4E8),
+            accentHex = "#E8C67D",
+            defaultFontKey = "romantic",
+            defaultPlacement = "bottom",
+            buttonStyle = ThemeButtonStyle.PILL_GOLD,
+            overlayMode = ThemeOverlayMode.VELVET_BORDEAUX,
+            badgeEmoji = "💖"
+        ),
+        // J. KURUMSAL ETKİNLİK & AÇILIŞ – MODERN BUSINESS
+        InvitationThemePreset(
+            id = "modern_business_corporate",
+            name = "Modern Business",
+            artConceptTitle = "Kurumsal & Açılış • Modern Mimari",
+            subtitle = "Lacivert, antrasit ve fırçalanmış gümüş dokulu net kurumsal tipografi",
+            eventCategories = listOf("Kurumsal etkinlik", "Açılış", "Diğer özel etkinlikler"),
+            tags = listOf(ThemeFilterTags.NEW, ThemeFilterTags.MODERN, ThemeFilterTags.MINIMAL, ThemeFilterTags.PREMIUM, ThemeFilterTags.PHOTO),
+            coverUriKey = "preset://corporate",
+            coverDrawableRes = R.drawable.img_theme_corporate,
+            fallbackGradient = listOf(Color(0xFF0E1826), Color(0xFF2D4363)),
+            surfaceBgColor = Color(0xFF101928),
+            surfaceTextColor = Color(0xFFF3F6FA),
+            accentHex = "#6D9BC3",
+            defaultFontKey = "modern",
+            defaultPlacement = "bottom",
+            buttonStyle = ThemeButtonStyle.CLASSIC_OUTLINE,
+            overlayMode = ThemeOverlayMode.MIDNIGHT_NAVY,
+            badgeEmoji = "🏢"
         )
     )
 
@@ -281,7 +512,9 @@ object DavetimThemeCatalog {
         "preset://birthday" to ("Renkli Kutlama" to R.drawable.img_theme_birthday),
         "preset://baby_shower" to ("Baby Shower" to R.drawable.img_theme_baby_shower),
         "preset://graduation" to ("Mezuniyet" to R.drawable.img_theme_graduation),
-        "preset://bachelorette" to ("Parti & Disko" to R.drawable.img_theme_bachelorette)
+        "preset://bachelorette" to ("Parti & Disko" to R.drawable.img_theme_bachelorette),
+        "preset://proposal" to ("Evlilik Teklifi" to R.drawable.img_theme_proposal),
+        "preset://corporate" to ("Kurumsal & Açılış" to R.drawable.img_theme_corporate)
     )
 
     fun presetsForCategory(eventType: String): List<InvitationThemePreset> {
@@ -316,7 +549,9 @@ object DavetimThemeCatalog {
             "baby shower", "cinsiyet partisi" -> allPresets.first { it.id == "little_wonder_pastel" }
             "mezuniyet" -> allPresets.first { it.id == "new_chapter_graduation" }
             "bekârlığa veda" -> allPresets.first { it.id == "party_mode_bachelorette" }
-            "yıl dönümü", "evlilik teklifi" -> allPresets.first { it.id == "golden_moments_anniversary" }
+            "yıl dönümü" -> allPresets.first { it.id == "golden_moments_anniversary" }
+            "evlilik teklifi" -> allPresets.first { it.id == "say_yes_proposal" }
+            "kurumsal etkinlik", "açılış" -> allPresets.first { it.id == "modern_business_corporate" }
             else -> allPresets.first()
         }
     }
@@ -355,6 +590,8 @@ object DavetimThemeCatalog {
             "preset://graduation" -> R.drawable.img_theme_graduation
             "preset://baby_shower" -> R.drawable.img_theme_baby_shower
             "preset://bachelorette" -> R.drawable.img_theme_bachelorette
+            "preset://proposal" -> R.drawable.img_theme_proposal
+            "preset://corporate" -> R.drawable.img_theme_corporate
             else -> null
         }
     }
@@ -369,6 +606,8 @@ object DavetimThemeCatalog {
         "bekârlığa veda" -> "Müzik, ışıltı ve sınırsız eğlence dolu bu özel gecede yerini almayı unutma!"
         "yıl dönümü" -> "Birlikte geçirdiğimiz güzel yılları mum ışığında ve sevgiyle kutlamak için soframıza davetlisiniz."
         "evlilik teklifi" -> "Hayatımın en özel sorusuna evet dediği bu büyülü anı sevdiklerimizle taçlandırıyoruz."
+        "kurumsal etkinlik" -> "Yeni dönem vizyonumuzu ve iş birliği hedeflerimizi paylaşacağımız bu özel buluşmaya davetlisiniz."
+        "açılış" -> "Yeni mekânımızın kapılarını siz değerli konuklarımızla birlikte açmaktan büyük mutluluk duyarız."
         else -> "Bu özel günümüzde sizleri de aramızda görmekten büyük mutluluk duyarız."
     }
 }

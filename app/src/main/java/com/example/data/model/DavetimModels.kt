@@ -33,6 +33,56 @@ enum class MediaType(val labelTr: String) {
     }
 }
 
+enum class TaskPriority(val labelTr: String, val sortRank: Int) {
+    HIGH("Yüksek", 0),
+    MEDIUM("Orta", 1),
+    LOW("Düşük", 2);
+
+    companion object {
+        fun fromRaw(raw: String?): TaskPriority =
+            entries.firstOrNull { it.name == raw } ?: MEDIUM
+    }
+}
+
+enum class TaskStatus(val labelTr: String) {
+    PENDING("Yapılacak"),
+    IN_PROGRESS("Devam Ediyor"),
+    COMPLETED("Tamamlandı");
+
+    companion object {
+        fun fromRaw(raw: String?, fallbackCompleted: Boolean = false): TaskStatus =
+            entries.firstOrNull { it.name == raw }
+                ?: if (fallbackCompleted) COMPLETED else PENDING
+    }
+}
+
+enum class BudgetCategory(val labelTr: String, val hintTr: String) {
+    MEKAN("Mekân", "Salon, bahçe ve kira"),
+    IKRAM("İkram & Catering", "Menü, pasta ve ikramlar"),
+    DEKOR("Dekor & Çiçek", "Süsleme, çiçek ve ışık"),
+    FOTOGRAF_VIDEO("Fotoğraf & Video", "Çekim ekibi ve albüm"),
+    MUZIK("Müzik & Eğlence", "DJ, orkestra ve ses sistemi"),
+    KIYAFET("Kıyafet & Güzellik", "Gelinlik, damatlık, kuaför"),
+    DAVETIYE("Davetiye & Baskı", "Baskı, QR kart ve menü"),
+    HEDIYE("Hediyelik & İkramlık", "Anı hediyeleri ve kutular"),
+    DIGER("Diğer", "Ulaşım ve beklenmedik giderler");
+
+    companion object {
+        fun fromRaw(raw: String?): BudgetCategory =
+            entries.firstOrNull { it.name == raw } ?: DIGER
+    }
+}
+
+enum class ExpensePaymentStatus(val labelTr: String) {
+    PENDING("Bekleyen Ödeme"),
+    PAID("Ödendi");
+
+    companion object {
+        fun fromRaw(raw: String?): ExpensePaymentStatus =
+            entries.firstOrNull { it.name == raw } ?: PENDING
+    }
+}
+
 @Keep
 @IgnoreExtraProperties
 data class UserProfile(
@@ -46,6 +96,33 @@ data class UserProfile(
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
+
+@Keep
+@IgnoreExtraProperties
+data class AiPersonalizationProfile(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val enabled: Boolean = true,
+    val preferredStyleTone: String = "Romantik & Editoryal",
+    val preferredBudgetTier: String = "Dengeli",
+    val guestCommunicationTone: String = "Samimi ve zarif",
+    val customPreferenceNote: String = "",
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+) {
+    fun toPromptContext(): String {
+        if (!enabled) return ""
+        val lines = buildList {
+            if (preferredStyleTone.isNotBlank()) add("Estetik ve Konsept Tarzı: ${preferredStyleTone.trim()}")
+            if (preferredBudgetTier.isNotBlank()) add("Bütçe Yaklaşımı: ${preferredBudgetTier.trim()}")
+            if (guestCommunicationTone.isNotBlank()) add("Misafir İletişim Üslubu: ${guestCommunicationTone.trim()}")
+            if (customPreferenceNote.isNotBlank()) add("Kullanıcının Özel Tercihi: ${customPreferenceNote.trim()}")
+        }
+        if (lines.isEmpty()) return ""
+        return "Kullanıcı AI Kişiselleştirme Tercihleri (Önerilerini buna göre uyarla):\n" +
+            lines.joinToString("\n") { "- $it" }
+    }
+}
 
 @Keep
 @IgnoreExtraProperties
@@ -100,12 +177,71 @@ data class PrepTask(
     val userId: String = "",
     val eventId: String = "",
     val title: String = "",
+    val description: String? = null,
     val category: String = "Genel",
+    val priority: String = TaskPriority.MEDIUM.name,
+    val status: String = TaskStatus.PENDING.name,
     val completed: Boolean = false,
     val dueDateLabel: String? = null,
+    val dueDateMillis: Long = 0L,
+    val estimatedCostTl: Long = 0L,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+) {
+    fun resolvedPriority(): TaskPriority = TaskPriority.fromRaw(priority)
+
+    fun resolvedStatus(): TaskStatus =
+        if (completed) TaskStatus.COMPLETED else TaskStatus.fromRaw(status, false)
+
+    fun isDone(): Boolean = completed || resolvedStatus() == TaskStatus.COMPLETED
+
+    fun isOverdue(nowMillis: Long = System.currentTimeMillis()): Boolean {
+        if (isDone() || dueDateMillis <= 0L) return false
+        val cal = java.util.Calendar.getInstance().apply {
+            timeInMillis = nowMillis
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        return dueDateMillis < cal.timeInMillis
+    }
+}
+
+@Keep
+@IgnoreExtraProperties
+data class BudgetConfig(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val eventId: String = "",
+    val totalBudgetTl: Long = 0L,
+    val warningThresholdPercent: Long = 85L,
+    val notes: String? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
+
+@Keep
+@IgnoreExtraProperties
+data class ExpenseItem(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val eventId: String = "",
+    val title: String = "",
+    val category: String = BudgetCategory.MEKAN.name,
+    val plannedAmountTl: Long = 0L,
+    val actualAmountTl: Long = 0L,
+    val paidAmountTl: Long = 0L,
+    val paymentStatus: String = ExpensePaymentStatus.PENDING.name,
+    val vendorName: String? = null,
+    val note: String? = null,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+) {
+    fun resolvedCategory(): BudgetCategory = BudgetCategory.fromRaw(category)
+    fun resolvedPaymentStatus(): ExpensePaymentStatus = ExpensePaymentStatus.fromRaw(paymentStatus)
+    fun effectiveCostTl(): Long = if (actualAmountTl > 0L) actualAmountTl else plannedAmountTl
+}
 
 @Keep
 @IgnoreExtraProperties
@@ -149,6 +285,7 @@ data class SubscriptionPackage(
     @DocumentId val id: String = "",
     val code: String = "starter",
     val name: String = "Başlangıç",
+    val summary: String = "",
     val priceLabel: String = "Ücretsiz",
     val features: List<String> = emptyList(),
     val sortOrder: Long = 0L
@@ -180,6 +317,8 @@ object DavetimCatalog {
         "Bekârlığa veda",
         "Yıl dönümü",
         "Evlilik teklifi",
+        "Kurumsal etkinlik",
+        "Açılış",
         "Diğer özel etkinlikler"
     )
 
@@ -296,18 +435,93 @@ object DavetimCatalog {
         "Organizasyon günü akış planı" to "Program"
     )
 
+    fun defaultPrepTasksForCategory(eventType: String): List<Pair<String, String>> = when (eventType.lowercase()) {
+        "düğün", "nikâh" -> defaultPrepTasks
+        "nişan", "söz" -> listOf(
+            "Nişan/Söz mekânı veya ev dekorasyonu" to "Mekân",
+            "Yüzük, tepsi ve çiçek aranjmanı" to "Hazırlık",
+            "Fotoğraf ve video çekim ekibi" to "Medya",
+            "İkramlık ve nişan pastası siparişi" to "İkram",
+            "Dijital davetiye ve LCV takibi" to "Davetiye",
+            "Aile oturma düzeni ve masa planı" to "Misafirler"
+        )
+        "kına gecesi" -> listOf(
+            "Kına mekânı ve geleneksel ışıklandırma" to "Mekân",
+            "Kına tepsisi, mumlar ve bindallı/kaftan" to "Hazırlık",
+            "Davul şov, DJ ve oyun ekibi" to "Eğlence",
+            "Misafir hediyelik çerez & kına keseleri" to "İkram",
+            "Kına davetiyesi ve QR albüm paylaşımı" to "Davetiye"
+        )
+        "doğum günü", "çocuk doğum günü" -> listOf(
+            "Parti mekânı ve tema süslemeleri" to "Mekân",
+            "Özel tasarım doğum günü pastası & mumlar" to "İkram",
+            "Müzik listesi / animasyon planlaması" to "Eğlence",
+            "Parti davetiyesi ve LCV onayı" to "Davetiye",
+            "Anı köşesi ve QR fotoğraf kartları" to "Medya"
+        )
+        "baby shower", "cinsiyet partisi" -> listOf(
+            "Pastel balon kemeri ve masa dekoru" to "Mekân",
+            "Sürpriz konsept pasta ve kurabiyeler" to "İkram",
+            "Oyun kartları ve hatıra köşesi" to "Eğlence",
+            "Sesli anı defteri ve QR albüm duyurusu" to "Medya",
+            "Dijital davetiye gönderimi" to "Davetiye"
+        )
+        "mezuniyet" -> listOf(
+            "Balo / yemek mekânı rezervasyonu" to "Mekân",
+            "Kep, cübbe ve fotoğraf çekimi saati" to "Hazırlık",
+            "Mezuniyet müzik ve sahne akışı" to "Eğlence",
+            "Sınıf arkadaşlarına QR albüm bağlantısı" to "Davetiye",
+            "Masa ve grup yerleşim planı" to "Misafirler"
+        )
+        "bekârlığa veda" -> listOf(
+            "Mekân / kulüp veya villa rezervasyonu" to "Mekân",
+            "Dress code ve parti aksesuarları" to "Hazırlık",
+            "DJ, ışık ve sürpriz playlist" to "Eğlence",
+            "Ekip içi gizli QR albüm bağlantısı" to "Medya",
+            "Katılımcı listesi ve ulaşım planı" to "Misafirler"
+        )
+        "yıl dönümü" -> listOf(
+            "Özel akşam yemeği masa rezervasyonu" to "Mekân",
+            "Mum ışığı ve çiçek masa düzeni" to "Hazırlık",
+            "Hatıra fotoğrafı ve müzik seçimi" to "Medya",
+            "Yakın dostlara dijital davetiye gönderimi" to "Davetiye"
+        )
+        "evlilik teklifi" -> listOf(
+            "Gün batımı terası / özel alan kurgusu" to "Mekân",
+            "Yüzük, gül yaprakları ve mum dekoru" to "Hazırlık",
+            "Gizli fotoğraf & video çekim koordinasyonu" to "Medya",
+            "Sürpriz sonrası kutlama daveti" to "Davetiye"
+        )
+        "kurumsal etkinlik", "açılış" -> listOf(
+            "Salon / fuaye teknik ses-görüntü kontrolü" to "Mekân",
+            "Karşılama bankosu ve yaka kartı masası" to "Misafirler",
+            "Konuşmacı ve kurdele kesim programı" to "Program",
+            "Protokol davetiyesi ve QR medya paylaşımı" to "Davetiye",
+            "Catering ve ikram akışı onayı" to "İkram",
+            "Etkinlik fotoğrafçısı ve basın kiti" to "Medya"
+        )
+        else -> listOf(
+            "Mekân seçimi ve tarih onayı" to "Mekân",
+            "Dijital davetiye tasarımı ve paylaşımı" to "Davetiye",
+            "Misafir listesi ve LCV takibi" to "Misafirler",
+            "İkram, müzik ve akış planlaması" to "Program",
+            "QR fotoğraf albümü hazırlığı" to "Medya"
+        )
+    }
+
     val defaultPackages = listOf(
         SubscriptionPackage(
             id = "starter",
             code = "starter",
-            name = "BAŞLANGIÇ",
-            priceLabel = "Ücretsiz",
+            name = "ÜCRETSİZ DEMO / BAŞLANGIÇ",
+            summary = "İlk davetiyenizi ücretsiz oluşturmak, LCV takibini deneyimlemek ve temel QR anı albümünü test etmek için süresiz demo ve başlangıç paketi.",
+            priceLabel = "Ücretsiz • Süresiz Demo",
             features = listOf(
-                "1 aktif organizasyon ve dijital davetiye",
-                "Temel misafir yönetimi ve katılım takibi",
-                "Benzersiz QR kod ve basılı kart indirme",
-                "Albüm başına sınırlı fotoğraf ve video yükleme",
-                "Temel fotoğraf ve video galerisi"
+                "Etkinlik Limiti: 1 aktif organizasyon ve tüm temel tema taslakları",
+                "Misafir & Masa: 75 kişiye kadar LCV (Katılıyor / Katılmıyor) ve masa yerleşimi",
+                "QR & Paylaşım: Benzersiz davet QR kodu, WhatsApp ve kısa link paylaşımı",
+                "Depolama Kotası: Albüm başına 100 medya (dosya başı maks. 100 MB) • 90 gün saklama",
+                "Ek Ücret / İptal: Gizli ücret yoktur; dilediğiniz an tek dokunuşla verilerinizi silebilirsiniz"
             ),
             sortOrder = 1L
         ),
@@ -315,13 +529,14 @@ object DavetimCatalog {
             id = "premium",
             code = "premium",
             name = "PREMIUM",
-            priceLabel = "Yakında / Planlanan",
+            summary = "Düğün, nişan ve özel kutlamalarda gelişmiş tema koleksiyonu, kişiye özel davetli QR kartları, toplu ZIP arşivi ve Gemini AI tasarım desteği için planlanan paket.",
+            priceLabel = "Yönetim Panelinden Belirlenir",
             features = listOf(
-                "Genişletilmiş fotoğraf ve video arşivi",
-                "Tüm lüks ve çiçekli davetiye şablonları",
-                "Tek dokunuşla ZIP toplu albüm indirme",
-                "Gemini AI akıllı fotoğraf sınıflandırma",
-                "Sesli anı defteri ve AI organizasyon asistanı"
+                "Etkinlik & Misafir: 5 aktif organizasyon, sınırsız davetli ve CSV içe/dışa aktarım",
+                "Kişiye Özel QR Kartlar: Her davetli için isim ve masa tanımlı indirilebilir QR davetiye kartı",
+                "Depolama & Süre: Orijinal çözünürlükte 2.500 medya kotası ve 2 yıl arşiv saklama",
+                "Gemini AI Stüdyo: Kota kontrollü özel kapak üretimi, sahne sınıflandırma ve harita keşfi",
+                "Şeffaf Koşullar: Etkinlik bazlı tek seferlik kullanım, ek ücret yok; satın alımda 14 gün cayma hakkı planlanır"
             ),
             sortOrder = 2L
         ),
@@ -329,13 +544,14 @@ object DavetimCatalog {
             id = "enterprise",
             code = "enterprise",
             name = "ÖZEL ORGANİZASYON",
-            priceLabel = "Yakında / Özel Teklif",
+            summary = "Söz, Nişan, Kına, Düğün gibi çoklu etkinlikleri veya kurumsal açılışları aynı hesapta yönetenler için tam kapsamlı profesyonel arşiv paketi.",
+            priceLabel = "Özel Teklif / Panel",
             features = listOf(
-                "Sınırsız organizasyon (Söz, Nişan, Kına, Düğün)",
-                "Genişletilmiş bulut depolama ve uzun süreli arşiv",
-                "Özel tasarım davetiye danışmanlığı",
-                "Gelişmiş AI davetiye tasarımcısı & akıllı raporlar",
-                "Öncelikli organizatör desteği"
+                "Çoklu Organizasyon: Sınırsız bağımsız etkinlik (her biri ayrı QR, galeri ve masa planı)",
+                "Genişletilmiş Anı Deposu: Orijinal kalitede yüksek kota, ZIP arşiv ve slayt gösterisi sunum modu",
+                "Protokol & Kurumsal Tasarım: Modern Business teması, tam metin/font yerleşimi ve sesli anı defteri",
+                "AI & Maliyet Kontrolü: Açık rızalı akıllı anı özeti ve kontrol edilebilir kullanım kotası",
+                "Arşiv & Destek: 10 yıla kadar saklama seçeneği, sözleşmeli iade koşulları ve öncelikli destek"
             ),
             sortOrder = 3L
         )

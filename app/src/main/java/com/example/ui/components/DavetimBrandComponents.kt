@@ -1,19 +1,27 @@
 package com.example.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,6 +35,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.outlined.Celebration
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.AlertDialog
@@ -36,19 +45,25 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -56,7 +71,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,38 +78,32 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
-import com.example.ui.theme.AlabasterSurface
-import com.example.ui.theme.BrightGold
-import com.example.ui.theme.ChampagneBorder
-import com.example.ui.theme.CormorantGaramondFamily
 import com.example.ui.theme.DavetimThemeCatalog
-import com.example.ui.theme.DeepGold
-import com.example.ui.theme.EspressoDark
+import com.example.ui.theme.DavetimThemeExtras
+import com.example.ui.theme.EditorialCoralAccent
+import com.example.ui.theme.EditorialCoralPressed
+import com.example.ui.theme.GreatVibesFamily
 import com.example.ui.theme.InvitationThemePreset
 import com.example.ui.theme.PlayfairDisplayFamily
-import com.example.ui.theme.TaupeMuted
-import com.example.ui.theme.WarmGold
 
 /**
  * DAVETİM Brand Emblem:
  * Two interlocking union rings cradling a refined central heart crest,
  * representing invitation, togetherness, and shared memories.
- * Cleanly legible from 20.dp badges up to 64.dp splash/header marks.
  */
 @Composable
 fun DavetimHeartsLogo(
     modifier: Modifier = Modifier,
     size: Dp = 56.dp,
-    tint: Color = WarmGold,
-    secondaryTint: Color = tint.copy(alpha = 0.72f)
+    tint: Color = EditorialCoralAccent,
+    secondaryTint: Color = tint.copy(alpha = 0.65f)
 ) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        val strokeWidth = (w * 0.068f).coerceAtLeast(1.8f)
+        val strokeWidth = (w * 0.064f).coerceAtLeast(1.8f)
 
-        // Two interlocking rings representing union & celebration
-        val ringRadius = w * 0.25f
+        val ringRadius = w * 0.24f
         val leftCenter = Offset(w * 0.37f, h * 0.56f)
         val rightCenter = Offset(w * 0.63f, h * 0.56f)
 
@@ -112,7 +120,6 @@ fun DavetimHeartsLogo(
             style = Stroke(width = strokeWidth * 0.92f)
         )
 
-        // Delicate crown heart formed above the union of the rings
         val s = w / 36f
         val hx = w * 0.5f
         val hy = h * 0.34f
@@ -138,62 +145,270 @@ fun DavetimBrandHeader(
     showSubtitle: Boolean = true,
     darkSurface: Boolean = false
 ) {
-    val titleColor = if (darkSurface) Color(0xFFFDF8F0) else EspressoDark
-    val sloganColor = if (darkSurface) Color(0xFFE7D3B7) else TaupeMuted
-    val emblemTint = if (darkSurface) BrightGold else WarmGold
+    val extras = DavetimThemeExtras.colors
+    val titleColor = if (darkSurface) Color(0xFFFDF8F0) else MaterialTheme.colorScheme.onBackground
+    val sloganColor = if (darkSurface) Color(0xFFEBD6CE) else MaterialTheme.colorScheme.onSurfaceVariant
+    val emblemTint = if (darkSurface) Color(0xFFF47D67) else extras.coralAccent
 
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        DavetimHeartsLogo(size = 56.dp, tint = emblemTint)
+        DavetimHeartsLogo(size = 52.dp, tint = emblemTint)
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = "DAVETİM",
             style = MaterialTheme.typography.displayMedium.copy(
                 fontFamily = PlayfairDisplayFamily,
-                letterSpacing = 4.sp,
+                letterSpacing = 5.sp,
                 fontWeight = FontWeight.Bold
             ),
             color = titleColor
         )
         if (showSubtitle) {
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
                 HorizontalDivider(
-                    modifier = Modifier.width(24.dp),
-                    thickness = 1.dp,
-                    color = emblemTint.copy(alpha = 0.6f)
+                    modifier = Modifier.width(22.dp),
+                    thickness = 0.8.dp,
+                    color = emblemTint.copy(alpha = 0.55f)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = "Davet et, anılarını biriktir.",
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = CormorantGaramondFamily,
-                        fontStyle = FontStyle.Italic,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 17.sp
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = GreatVibesFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 22.sp
                     ),
                     color = sloganColor
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(10.dp))
                 HorizontalDivider(
-                    modifier = Modifier.width(24.dp),
-                    thickness = 1.dp,
-                    color = emblemTint.copy(alpha = 0.6f)
+                    modifier = Modifier.width(22.dp),
+                    thickness = 0.8.dp,
+                    color = emblemTint.copy(alpha = 0.55f)
                 )
             }
         }
     }
 }
 
-/**
- * Renders an event cover background using either a bundled curated photographic preset,
- * a user-picked/AI URI with a luxury gradient fallback if loading fails, or the theme's gradient.
- */
+@Composable
+fun EditorialCard(
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    borderColor: Color = DavetimThemeExtras.colors.cardBorder,
+    shape: Shape = RoundedCornerShape(22.dp),
+    elevationDp: Dp = 2.dp,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Card(
+        modifier = modifier,
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = BorderStroke(0.9.dp, borderColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = elevationDp),
+        content = content
+    )
+}
+
+@Composable
+fun EditorialPrimaryButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    containerColor: Color = MaterialTheme.colorScheme.primary,
+    contentColor: Color = Color.White,
+    shape: Shape = RoundedCornerShape(18.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+    content: @Composable RowScope.() -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.975f else 1f,
+        animationSpec = spring(stiffness = 600f),
+        label = "editorialBtnScale"
+    )
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interactionSource,
+        shape = shape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = containerColor,
+            contentColor = contentColor
+        ),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp, pressedElevation = 0.dp),
+        contentPadding = contentPadding,
+        modifier = modifier
+            .scale(scale)
+            .height(48.dp),
+        content = content
+    )
+}
+
+@Composable
+fun EditorialSecondaryButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = RoundedCornerShape(18.dp),
+    content: @Composable RowScope.() -> Unit
+) {
+    val extras = DavetimThemeExtras.colors
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = shape,
+        border = BorderStroke(1.dp, extras.cardBorder),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        modifier = modifier.height(48.dp),
+        content = content
+    )
+}
+
+@Composable
+fun EditorialSectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    scriptEyebrow: String? = null,
+    subtitle: String? = null,
+    actionLabel: String? = null,
+    onActionClick: (() -> Unit)? = null
+) {
+    val extras = DavetimThemeExtras.colors
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Bottom
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            if (!scriptEyebrow.isNullOrBlank()) {
+                Text(
+                    text = scriptEyebrow,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = GreatVibesFamily,
+                        fontSize = 20.sp
+                    ),
+                    color = extras.coralAccent
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontFamily = PlayfairDisplayFamily,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        if (!actionLabel.isNullOrBlank() && onActionClick != null) {
+            TextButton(onClick = onActionClick) {
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = extras.coralAccent
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun DavetimUtilityBarActions(
+    onOpenProfile: () -> Unit,
+    onOpenSettings: () -> Unit,
+    avatarInitial: String = "D",
+    unreadAlertCount: Int = 0,
+    onOpenNotifications: (() -> Unit)? = null
+) {
+    val extras = DavetimThemeExtras.colors
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, extras.cardBorder)
+            ) {
+                IconButton(
+                    onClick = { onOpenNotifications?.invoke() ?: onOpenSettings() },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("top_settings_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Notifications,
+                        contentDescription = "Bildirimler ve Ayarlar",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
+            }
+            if (unreadAlertCount > 0) {
+                Surface(
+                    shape = CircleShape,
+                    color = extras.coralAccent,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 4.dp, end = 4.dp)
+                        .size(if (unreadAlertCount > 9) 18.dp else 16.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = if (unreadAlertCount > 9) "9+" else unreadAlertCount.toString(),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = Color.White
+                        )
+                    }
+                }
+            }
+        }
+        Surface(
+            shape = CircleShape,
+            color = extras.blushAccent,
+            border = BorderStroke(1.dp, extras.coralAccent.copy(alpha = 0.35f)),
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onOpenProfile)
+                .testTag("top_profile_button")
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = avatarInitial.take(1).uppercase().ifBlank { "D" },
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = PlayfairDisplayFamily,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun EventCoverImage(
     coverImageUri: String?,
@@ -234,6 +449,10 @@ fun EventCoverImage(
     }
 }
 
+/**
+ * Section 11 Bottom Navigation:
+ * Ana Sayfa | Etkinliklerim | [Oluştur (+)] | Anılar | Profil
+ */
 enum class DavetimTab(
     val route: String,
     val label: String,
@@ -241,7 +460,7 @@ enum class DavetimTab(
     val unselectedIcon: ImageVector
 ) {
     HOME("home", "Ana Sayfa", Icons.Filled.Home, Icons.Outlined.Home),
-    EVENTS("events", "Etkinlikler", Icons.Filled.Celebration, Icons.Outlined.Celebration),
+    EVENTS("events", "Etkinliklerim", Icons.Filled.Celebration, Icons.Outlined.Celebration),
     MEMORIES("memories", "Anılar", Icons.Filled.PhotoLibrary, Icons.Outlined.PhotoLibrary),
     PROFILE("profile", "Profil", Icons.Filled.Person, Icons.Outlined.Person)
 }
@@ -252,16 +471,18 @@ fun DavetimBottomBar(
     onSelectTab: (DavetimTab) -> Unit,
     onCreateClick: () -> Unit
 ) {
+    val extras = DavetimThemeExtras.colors
+    val memoriesActive = currentRoute == DavetimTab.MEMORIES.route || currentRoute == "photos"
     Surface(
-        color = AlabasterSurface,
-        shadowElevation = 12.dp,
-        border = BorderStroke(0.5.dp, ChampagneBorder)
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 10.dp,
+        border = BorderStroke(0.8.dp, extras.cardBorder)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .padding(horizontal = 6.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceAround
         ) {
@@ -278,28 +499,46 @@ fun DavetimBottomBar(
                 modifier = Modifier.weight(1f)
             )
 
-            Box(
+            // Prominent center "Oluştur" button
+            Column(
                 modifier = Modifier
-                    .padding(horizontal = 6.dp)
-                    .size(52.dp)
-                    .shadow(8.dp, CircleShape)
-                    .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(BrightGold, DeepGold)))
+                    .weight(0.95f)
+                    .clip(RoundedCornerShape(16.dp))
                     .clickable(onClick = onCreateClick)
+                    .padding(vertical = 2.dp)
                     .testTag("bottom_create_fab"),
-                contentAlignment = Alignment.Center
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = "Yeni Organizasyon Oluştur",
-                    tint = Color.White,
-                    modifier = Modifier.size(28.dp)
+                Box(
+                    modifier = Modifier
+                        .offset(y = (-2).dp)
+                        .size(46.dp)
+                        .shadow(6.dp, CircleShape)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(EditorialCoralAccent, EditorialCoralPressed))),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = "Etkinlik Oluştur",
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                Text(
+                    text = "Oluştur",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.5.sp
+                    ),
+                    color = extras.coralAccent,
+                    maxLines = 1
                 )
             }
 
             BottomNavTabItem(
                 tab = DavetimTab.MEMORIES,
-                selected = currentRoute == DavetimTab.MEMORIES.route,
+                selected = memoriesActive,
                 onClick = { onSelectTab(DavetimTab.MEMORIES) },
                 modifier = Modifier.weight(1f)
             )
@@ -320,7 +559,8 @@ private fun BottomNavTabItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val tint = if (selected) DeepGold else TaupeMuted
+    val extras = DavetimThemeExtras.colors
+    val tint = if (selected) extras.coralAccent else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
@@ -332,21 +572,22 @@ private fun BottomNavTabItem(
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(10.dp))
-                .background(if (selected) WarmGold.copy(alpha = 0.14f) else Color.Transparent)
-                .padding(horizontal = 10.dp, vertical = 2.dp)
+                .background(if (selected) extras.coralAccent.copy(alpha = 0.13f) else Color.Transparent)
+                .padding(horizontal = 10.dp, vertical = 3.dp)
         ) {
             Icon(
                 imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                 contentDescription = tab.label,
                 tint = tint,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(21.dp)
             )
         }
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = tab.label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                fontSize = 10.5.sp
             ),
             color = tint,
             maxLines = 1,
@@ -363,11 +604,11 @@ fun EmptyStateCard(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null
 ) {
-    Card(
+    val extras = DavetimThemeExtras.colors
+    EditorialCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = AlabasterSurface),
-        border = BorderStroke(1.dp, ChampagneBorder)
+        shape = RoundedCornerShape(24.dp),
+        borderColor = extras.cardBorder
     ) {
         Column(
             modifier = Modifier
@@ -377,41 +618,39 @@ fun EmptyStateCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(60.dp)
+                    .size(58.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = DeepGold,
-                    modifier = Modifier.size(30.dp)
+                    tint = extras.coralAccent,
+                    modifier = Modifier.size(28.dp)
                 )
             }
             Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = EspressoDark,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontFamily = PlayfairDisplayFamily,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = TaupeMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
             if (actionLabel != null && onAction != null) {
                 Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = onAction,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Text(actionLabel)
+                EditorialPrimaryButton(onClick = onAction) {
+                    Text(actionLabel, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -425,6 +664,7 @@ fun KvkkAiConsentDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
                 text = "KVKK ve AI Fotoğraf Analizi İzni",
@@ -444,7 +684,7 @@ fun KvkkAiConsentDialog(
         confirmButton = {
             Button(
                 onClick = onAccept,
-                colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.White),
                 modifier = Modifier.testTag("kvkk_accept_button")
             ) {
                 Text("Onaylıyorum ve Analiz Et")
