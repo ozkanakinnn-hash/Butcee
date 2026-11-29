@@ -260,7 +260,11 @@ async function ingestSource(db, sourceDoc, categories, { fetchImpl, now = new Da
     // Deneme modundaki kaynak boş dönüyorsa hata gibi sayılır (bozuk/yanlış adres)
     if (source.probation && items.length === 0) throw new Error('Akış boş (deneme modu)');
 
-    const built = dedupeWithinBatch(items.map((it) => buildArticle(it, ctx)).filter(Boolean));
+    const builtAll = dedupeWithinBatch(items.map((it) => buildArticle(it, ctx)).filter(Boolean));
+    // Konu kategorisi süzgeci: genel beslemeden konu kategorisine yalnızca konuyla eşleşen haberler (src/topic-filter.js)
+    const { matchesTopic } = require('./topic-filter');
+    const built = categoryRef ? builtAll.filter((a) => matchesTopic(categoryRef.id, a.data.title, a.data.summary)) : builtAll;
+    if (built.length !== builtAll.length) result.topicFiltered = builtAll.length - built.length;
     const lastSeenMs = source.last_seen_published_at ? source.last_seen_published_at.toMillis() : 0;
     const candidates = built.filter((a) => a.data.published_at.toMillis() > lastSeenMs - SEEN_WINDOW_MS);
     result.skippedSeen = built.length - candidates.length;

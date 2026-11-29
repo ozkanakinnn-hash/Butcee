@@ -160,6 +160,9 @@ function assessmentPrompt(summary, weekTitles = null) {
     'GÖREV: PATRONA TEKNİK DURUM RAPORU. Haber değil; uygulama, X otomasyonu, Make senaryosu, webhook, RSS, Firestore,',
     'Gemini ve bildirim altyapısının durumu. Aşağıdaki ölçümleri değerlendir.',
     '- Çözülmesi gereken sorunları önceliğe göre yaz; her biri için patronun yapacağı somut adımı ver.',
+    '- kategori_ornekleri: her kategoriye giren kaynak ve örnek başlıklar. Başlıkları kategorisiyle AÇIKÇA uyuşmayan',
+    '  kaynakları (ör. "Elektrikli Araçlar" kategorisinde savunma haberi) sorun olarak yaz; çözüm: kaynağın RSS adresini/',
+    '  kategorisini değiştirmek ya da kaynağı kapatmak. Tek tük sapmaları yazma.',
     '- 1–3 teknik geliştirme önerisi ver (verilerden çıkar: zayıf kaynaklar, kredi gidişatı, kota, hatalar, kanal dengesi).',
     '- Sorun yoksa uydurma; "sorun yok" de. Kısa ve net yaz, Türkçe.',
     '',
@@ -250,7 +253,7 @@ async function collectState(db, now, config) {
   };
   const empty = { docs: [] };
   const [artSnap, notifSnap, catSnap, logSnap, edSnap, srcSnap, newest, aiUsage, aiCfg, health, football, trends] = await Promise.all([
-    safe('articles', () => db.collection('articles').where('created_at', '>=', since).select('category_id').limit(5000).get(), empty),
+    safe('articles', () => db.collection('articles').where('created_at', '>=', since).select('category_id', 'title', 'source_name').limit(5000).get(), empty),
     safe('notifications', () => db.collection('notifications').where('sent_at', '>=', since).select('type', 'topics').limit(5000).get(), empty),
     safe('categories', () => db.collection('categories').get(), empty),
     safe('social_log', () => db.collection('social_log').where('at', '>=', since).limit(500).get(), empty),
@@ -266,10 +269,14 @@ async function collectState(db, now, config) {
   const verifySnap = await safe('verify_queue', () => db.collection('verify_queue').where('at', '>=', since).limit(50).get(), empty);
   const names = Object.fromEntries(catSnap.docs.map((d) => [d.id, d.get('name') || d.id]));
   const catCount = {};
+  const catSamples = {};
   for (const d of artSnap.docs) {
     const c = d.get('category_id');
     const id = c && c.id ? c.id : String(c || 'diger');
     catCount[id] = (catCount[id] || 0) + 1;
+    // Kategori eşleşme denetimi için kategori başına kaynak ve örnek başlık (en fazla 3)
+    const smp = catSamples[id] || (catSamples[id] = []);
+    if (smp.length < 3 && id !== 'son-dakika') smp.push(`${d.get('source_name') || '?'}: ${require('./guard').sanitize(d.get('title'), 80)}`);
   }
   const logs = logSnap.docs.map((d) => d.data()).filter((x) => !x.dry_run);
   const mk = logs.filter((x) => x.make);
@@ -279,6 +286,7 @@ async function collectState(db, now, config) {
   const newestDoc = newest.docs[0];
   return {
     articles24h: artSnap.docs.length,
+    catSamples: Object.fromEntries(Object.entries(catSamples).map(([id, v]) => [names[id] || id, v])),
     topCats: Object.entries(catCount).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, count]) => ({ name: names[id] || id, count })),
     notif: countNotifications(notifSnap.docs.map((d) => ({ type: d.get('type'), topics: d.get('topics') }))),
     xPosts24h: mk.filter((x) => !x.errors).length,
@@ -328,6 +336,7 @@ async function runRapor(db, { now = Date.now(), token = '', fetchImpl = fetch, g
     istatistik: { haber: s.articles24h, bildirim: s.notif, x: s.xPosts24h, x_akis: s.xAkis24h, telegram: s.tgPosts24h, make_kredi: s.budget, gemini: { bugun: s.aiCount, sinir: s.aiLimit } },
     kontroller: checks,
     editor: note,
+    kategori_ornekleri: s.catSamples,
   };
   const gem = require('./gemini');
   const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), fetchImpl, maxOutputTokens: 4096, timeoutMs: 60_000, json: true, db, role: 'rapor', now }));

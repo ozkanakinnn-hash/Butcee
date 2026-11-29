@@ -165,6 +165,14 @@ project_id haber-68a3c) → `scripts/durum-raporu.js`: Make/AI durumu, son payla
 4. Sonraki sürüm 1.0.5 (Android 201 / iOS 1.0.5) — `sonraki-surum.md`'den.
 5. İsteğe bağlı: iOS AdMob kimlikleri; `haberIsleVePaylas`/`notifyBreakingNews` silinmesi (gözlemden sonra).
 
+### Kategori düzeltmesi (29 Kasım 2026) — DEPLOY BEKLİYOR
+- Kategori denetimi (`scripts/kategori-denetim.js`, Actions → Firebase'e Kur → kategori_denetim): konu kategorilerine
+  genel site beslemeleri bağlıydı (shiftdelete-elektrikli, donanimhaber/webtekno-yapay-zeka, haberturk/aa-muzik,
+  cnn-moda, cnn/trt-sinema, evrimagaci-cevre). Çözüm `src/topic-filter.js`: bu kategorilere yalnızca konuyla eşleşen
+  haber yazılır (ingest). Mevcut yanlış haberler 30 gün içinde silinir.
+- Patron raporuna kategori örnekleri eklendi; Gemini uyuşmayan kaynakları "sorun" olarak yazar.
+- Not: Ekonomi payı yüksek (Ekonomim 247, Dünya 142 / 48 saat; genel site beslemeleri) — izlenecek.
+
 ### Faz 3 — erişim (29 Kasım 2026) — DEPLOY BEKLİYOR
 - `src/kart.js`: telifsiz görsel kart (SVG→PNG, @resvg/resvg-js + DejaVu Sans), 1200×675, Storage `cards/<gün>/`,
   indirme bağlantısı Make'e `gorsel_kart` (7–10 gün sonra silinir; hata → kartsız). Kapatmak: social.x_kart=false.
