@@ -190,15 +190,23 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
     else next.last_at = now;
   };
 
-  // 1) Son dakika
+  // 1) Son dakika. Aynı son dakikayı en az `breaking_instant_sources` (vars. 3) farklı yayıncı verdiyse ANINDA gider:
+  //    aralık beklenmez (yapay zekâ da zamanlama yüzünden bekletmez). Günlük hak/kredi sınırı yine geçerlidir.
+  const instantMin = Math.max(2, Number(config.breaking_instant_sources) || 3);
+  const breakingPool = base
+    .filter((s) => s.br && now - s.last_ms <= BREAKING_MAX_AGE_MS && !alreadyPosted(s, next))
+    .filter((s) => !quiet || isCritical(s.title));
+  const instant = breakingPool
+    .filter((s) => s.srcs.length >= instantMin)
+    .sort((a, b) => b.srcs.length - a.srcs.length || b.last_ms - a.last_ms);
   if (config.send_breaking === false) reasons.son_dakika = 'kapalı';
   else if (count >= config.make_daily_cap) reasons.son_dakika = 'günlük sınır';
-  else if (now - next.last_breaking_at < gapMinutes(config, now, 'breaking') * 60_000) reasons.son_dakika = 'aralık';
+  else if (instant.length) {
+    take('son_dakika', instant[0]);
+    picks[picks.length - 1].instant = true;
+  } else if (now - next.last_breaking_at < gapMinutes(config, now, 'breaking') * 60_000) reasons.son_dakika = 'aralık';
   else {
-    const c = base
-      .filter((s) => s.br && now - s.last_ms <= BREAKING_MAX_AGE_MS && !alreadyPosted(s, next))
-      .filter((s) => !quiet || isCritical(s.title))
-      .sort((a, b) => b.last_ms - a.last_ms || b.srcs.length - a.srcs.length);
+    const c = [...breakingPool].sort((a, b) => b.last_ms - a.last_ms || b.srcs.length - a.srcs.length);
     if (c.length) take('son_dakika', c[0]);
     else reasons.son_dakika = 'aday yok';
   }

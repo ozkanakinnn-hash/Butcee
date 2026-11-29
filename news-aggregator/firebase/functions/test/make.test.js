@@ -203,3 +203,15 @@ test('gapMinutes: yapay zekâ açıkken 20 dk (Gemini karar verir); yedek planda
   assert.equal(gapMinutes({}, at('09:00'), 'breaking'), 45);
   assert.equal(gapMinutes({ make_gap_min: 60, make_gap_peak_min: 25 }, at('13:00')), 25);
 });
+
+test('son dakika birden çok yayıncıdan gelirse aralık beklenmeden anında seçilir', () => {
+  const last = NOW - 5 * 60_000; // 5 dk önce paylaşım yapıldı
+  const st = { day: '2026-11-06', count: 1, last_breaking_at: last, last_at: last };
+  const one = pickStories({ stories: [story('s1', 'Ankara’da patlama sesi duyuldu', 1, { br: true })], state: st, config, now: NOW });
+  assert.equal(one.reasons.son_dakika, 'aralık', 'tek kaynak aralığı bekler');
+  const multi = pickStories({ stories: [story('s3', 'Ankara’da patlama sesi duyuldu', 3, { br: true })], state: st, config, now: NOW });
+  assert.equal(multi.picks[0].tur, 'son_dakika');
+  assert.equal(multi.picks[0].instant, true);
+  const capped = pickStories({ stories: [story('s4', 'Ankara’da patlama sesi duyuldu', 4, { br: true })], state: { ...st, count: 99 }, config, now: NOW });
+  assert.equal(capped.picks.length, 0, 'günlük hak/kredi sınırı yine geçerli');
+});

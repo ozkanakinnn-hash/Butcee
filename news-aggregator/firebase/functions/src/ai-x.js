@@ -25,6 +25,8 @@ function buildXPrompt(picks, sentToday, budget, { now = Date.now() } = {}) {
     'Okurun en yoğun olduğu 12:00–18:00 arası daha sık (≈30 dk), diğer saatler daha seyrek (≈45 dk+) paylaşılabilir.',
     'Son paylaşım çok yeniyse ve haber acil değilse ok=false ver (bekletmek sonradan daha önemli habere yer açar);',
     'gerçekten acil/büyük haber ise aralığa bakmadan gönder.',
+    '"anlik": true olan aday birden çok yayıncının aynı anda verdiği son dakikadır: zamanlama/aralık nedeniyle ASLA',
+    'bekletme; yalnızca içerik açıkça önemsizse (magazin, sıradan spor, belirsiz başlık) ok=false ver.',
     '',
     'GÖNDER (ok=true): ülke gündemini değiştiren karar/olay, can güvenliği (gerçekleşmiş deprem, büyük kaza, saldırı),',
     'milyonları etkileyen ekonomik karar, çok kaynaklı büyük gelişme.',
@@ -36,7 +38,7 @@ function buildXPrompt(picks, sentToday, budget, { now = Date.now() } = {}) {
     sentToday.length ? sentToday.map((t) => `- ${t}`).join('\n') : '(yok)',
     '',
     'ADAYLAR (JSON):',
-    JSON.stringify(picks.map(({ tur, story }) => ({ id: story.id, tur, baslik: story.title, kaynak_sayisi: (story.srcs || []).length, kategori: story.cat || '' }))),
+    JSON.stringify(picks.map(({ tur, story, instant }) => ({ id: story.id, tur, baslik: story.title, kaynak_sayisi: (story.srcs || []).length, kategori: story.cat || '', ...(instant ? { anlik: true } : {}) }))),
     '',
     'Yalnızca JSON döndür: {"kararlar":[{"id":"...","ok":true,"neden":"kısa gerekçe"}]}',
   ].join('\n');
