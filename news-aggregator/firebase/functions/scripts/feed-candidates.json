@@ -1,80 +1,140 @@
 {
-  "_not": "Aday RSS adresleri. scripts/check-feeds.js bunları dener; çalışanlar seed-data.json'a eklenir.",
+  "_not": "Resmi kurum adayları (FSEK md. 31: resmi duyurular serbest). check-feeds.js dener; çalışanlar onaydan sonra seed-data.json'a eklenir. Google Trends yalnızca sinyal, kaynak olarak eklenmez.",
   "candidates": [
     {
-      "category": "futbol",
-      "source_name": "Habertürk",
-      "rss_url": "https://www.haberturk.com/rss/kategori/spor/futbol.xml"
-    },
-    {
-      "category": "futbol",
-      "source_name": "Habertürk",
-      "rss_url": "https://www.haberturk.com/rss/kategori/spor.xml"
-    },
-    {
-      "category": "futbol",
-      "source_name": "CNN Türk",
-      "rss_url": "https://www.cnnturk.com/feed/rss/spor/futbol/news"
-    },
-    {
-      "category": "futbol",
-      "source_name": "CNN Türk",
-      "rss_url": "https://www.cnnturk.com/feed/rss/spor/news"
-    },
-    {
-      "category": "futbol",
-      "source_name": "Anadolu Ajansı",
-      "rss_url": "https://www.aa.com.tr/tr/rss/default?cat=spor"
-    },
-    {
-      "category": "futbol",
-      "source_name": "TRT Haber",
-      "rss_url": "https://www.trthaber.com/spor_articles.rss"
-    },
-    {
-      "category": "futbol",
-      "source_name": "TRT Haber",
-      "rss_url": "https://www.trthaber.com/futbol_articles.rss"
-    },
-    {
-      "category": "futbol",
-      "source_name": "NTV",
-      "rss_url": "https://www.ntv.com.tr/futbol.rss"
-    },
-    {
-      "category": "futbol",
-      "source_name": "Hürriyet",
-      "rss_url": "https://www.hurriyet.com.tr/rss/sporarena"
-    },
-    {
-      "category": "futbol",
-      "source_name": "Fanatik",
-      "rss_url": "https://www.fanatik.com.tr/rss/futbol"
-    },
-    {
-      "category": "futbol",
-      "source_name": "Fotomaç",
-      "rss_url": "https://www.fotomac.com.tr/rss/futbol.xml"
-    },
-    {
-      "category": "futbol",
-      "source_name": "A Spor",
-      "rss_url": "https://www.aspor.com.tr/rss/futbol.xml"
+      "category": "ekonomi",
+      "source_name": "TCMB",
+      "rss_url": "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Duyurular/Basin/rss"
     },
     {
       "category": "ekonomi",
-      "source_name": "Investing.com",
-      "rss_url": "https://tr.investing.com/rss/news_14.rss"
+      "source_name": "TCMB",
+      "rss_url": "https://www.tcmb.gov.tr/rss/basin-duyurulari"
     },
     {
       "category": "ekonomi",
-      "source_name": "Investing.com",
-      "rss_url": "https://tr.investing.com/rss/news_25.rss"
+      "source_name": "TÜİK",
+      "rss_url": "https://data.tuik.gov.tr/Bulten/RssFeed"
     },
     {
       "category": "ekonomi",
-      "source_name": "Investing.com",
-      "rss_url": "https://tr.investing.com/rss/news_1.rss"
+      "source_name": "TÜİK",
+      "rss_url": "https://www.tuik.gov.tr/rss"
+    },
+    {
+      "category": "ekonomi",
+      "source_name": "SPK",
+      "rss_url": "https://spk.gov.tr/rss/bultenler"
+    },
+    {
+      "category": "ekonomi",
+      "source_name": "SPK",
+      "rss_url": "https://www.spk.gov.tr/rss"
+    },
+    {
+      "category": "ekonomi",
+      "source_name": "Hazine ve Maliye Bakanlığı",
+      "rss_url": "https://www.hmb.gov.tr/rss"
+    },
+    {
+      "category": "ekonomi",
+      "source_name": "Ticaret Bakanlığı",
+      "rss_url": "https://ticaret.gov.tr/rss"
+    },
+    {
+      "category": "ekonomi",
+      "source_name": "Ticaret Bakanlığı",
+      "rss_url": "https://ticaret.gov.tr/rss/haberler"
+    },
+    {
+      "category": "ekonomi",
+      "source_name": "Çalışma ve Sosyal Güvenlik Bakanlığı",
+      "rss_url": "https://www.csgb.gov.tr/rss"
+    },
+    {
+      "category": "ekonomi",
+      "source_name": "SGK",
+      "rss_url": "https://www.sgk.gov.tr/Rss"
+    },
+    {
+      "category": "ekonomi",
+      "source_name": "SGK",
+      "rss_url": "https://www.sgk.gov.tr/rss/haberler"
+    },
+    {
+      "category": "gundem",
+      "source_name": "AFAD",
+      "rss_url": "https://www.afad.gov.tr/rss"
+    },
+    {
+      "category": "gundem",
+      "source_name": "AFAD",
+      "rss_url": "https://www.afad.gov.tr/rss.xml"
+    },
+    {
+      "category": "gundem",
+      "source_name": "TBMM",
+      "rss_url": "https://www.tbmm.gov.tr/rss"
+    },
+    {
+      "category": "gundem",
+      "source_name": "TBMM",
+      "rss_url": "https://www.tbmm.gov.tr/rss/haberler"
+    },
+    {
+      "category": "gundem",
+      "source_name": "Cumhurbaşkanlığı",
+      "rss_url": "https://www.tccb.gov.tr/rss/"
+    },
+    {
+      "category": "gundem",
+      "source_name": "Cumhurbaşkanlığı",
+      "rss_url": "https://www.tccb.gov.tr/rss/haberler/"
+    },
+    {
+      "category": "gundem",
+      "source_name": "İletişim Başkanlığı",
+      "rss_url": "https://www.iletisim.gov.tr/turkce/rss"
+    },
+    {
+      "category": "dunya",
+      "source_name": "Dışişleri Bakanlığı",
+      "rss_url": "https://www.mfa.gov.tr/rss.tr.mfa"
+    },
+    {
+      "category": "egitim",
+      "source_name": "MEB",
+      "rss_url": "https://www.meb.gov.tr/rss/haberler.xml"
+    },
+    {
+      "category": "egitim",
+      "source_name": "MEB",
+      "rss_url": "https://www.meb.gov.tr/meb_rss.php"
+    },
+    {
+      "category": "saglik",
+      "source_name": "Sağlık Bakanlığı",
+      "rss_url": "https://www.saglik.gov.tr/TR,0/rss.html"
+    },
+    {
+      "category": "gundem",
+      "source_name": "İçişleri Bakanlığı",
+      "rss_url": "https://www.icisleri.gov.tr/rss"
+    },
+    {
+      "category": "yasam",
+      "source_name": "MeteoAlarm Türkiye",
+      "rss_url": "https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-turkey"
+    },
+    {
+      "category": "yasam",
+      "source_name": "MGM",
+      "rss_url": "https://www.mgm.gov.tr/rss/meteouyari.xml"
+    },
+    {
+      "category": "gundem",
+      "source_name": "Google Trends TR (yalnızca sinyal)",
+      "rss_url": "https://trends.google.com/trending/rss?geo=TR"
     }
   ]
 }
