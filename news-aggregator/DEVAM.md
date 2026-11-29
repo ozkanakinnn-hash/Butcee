@@ -165,6 +165,22 @@ project_id haber-68a3c) → `scripts/durum-raporu.js`: Make/AI durumu, son payla
 4. Sonraki sürüm 1.0.5 (Android 201 / iOS 1.0.5) — `sonraki-surum.md`'den.
 5. İsteğe bağlı: iOS AdMob kimlikleri; `haberIsleVePaylas`/`notifyBreakingNews` silinmesi (gözlemden sonra).
 
+### Yapay zekâ yayın yönetmeni + patron raporu (29 Kasım 2026) — DEPLOY BEKLİYOR
+- `src/editor.js`: ortak kimlik ("haber editörü ve yayın yönetmeni", patron Özkan Akın, inisiyatif + gerekçe), yayın
+  ilkeleri, resmi üslup (X/akış: emoji/ifade yok, haber ajansı dili), kanal stratejileri, kanallar arası brifing,
+  Google Trends sinyali (yalnız sinyal), editör günlüğü (`editor_log`, 7 gün).
+- Ücretsiz Gemini koruması (gemini.generate `role`+`db`): günlük sayaç `notify_state/ai_usage`, sınır
+  `app_meta/ai.daily_limit` (vars. 400), görev öncelik payları (bildirim > rapor > x > akış/bülten > kanal > sondakika > özet),
+  devre kesici (3 kota/sunucu hatası → 1 saat kurallar). Sıcaklık 0.2.
+- Görevler: bildirim (ai-notify), X (ai-x, ekonomi/çok konuşulan stratejisi + Trends), akış (resmi dil, yedek: o akış atlanır),
+  Telegram kanalı (ai-kanal; `app_meta/ai.kanal_ai`), Son Dakika sekmesi (sondakika.js; `sondakika_ai`; olmayanın
+  `breaking_at`'i silinir).
+- Patron raporu (rapor.js, 12:00, owner_chat_id): istatistik + 🛠 teknik kontroller (🟢🟡🔴) + Gemini değerlendirme/öneri
+  (yedek: kural listesi) + editör notu; acil uyarılar her tur (6 saatte bir). Test: `sosyal_ayar: patron_rapor_test=true`.
+- Kaynak çeşitlendirme: resmi kurum RSS adayları (TCMB, TÜİK, SPK, AFAD, TBMM, bakanlıklar, MGM) GitHub'dan test edildi,
+  HİÇBİRİ çalışmadı (adres yok / yabancı IP engeli). Eklenmedi. Google Trends çalışıyor (sinyal).
+- Ertelenen (uygulama güncellemesi): Gündem sekmesinin editör seçimiyle dolması → `docs/play-store/sonraki-surum.md`.
+
 ### Bildirimleri yapay zekâ seçiyor (28 Kasım 2026) — DEPLOY BEKLİYOR
 - Sorun: "Dengeli" kullanıcıya sabah 12 bildirim. Neden: seviye 1 (kritik) günlük sınırsızdı ve anahtar kelimeyle
   belirleniyordu ("deprem enkazı tozları araştırması", "taht savaşı", "Kızılay Kanunu: afet alımları" → kritik).

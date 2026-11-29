@@ -53,7 +53,8 @@ const dayKey = (ms) =>
 
 const fit = (text, room) => (text.length <= room ? text : `${text.slice(0, Math.max(0, room - 1)).trimEnd()}…`);
 
-const PREFIX = { son_dakika: '🔴 SON DAKİKA: ', gundem: '📌 ', bulten: '' };
+// Resmi haber kanalı üslubu (emoji yok)
+const PREFIX = { son_dakika: 'SON DAKİKA | ', gundem: '', bulten: '' };
 
 /** X için hazır metin: bağlantı dahil en fazla 280 karakter. */
 function xText(story, tur = 'gundem') {
@@ -148,6 +149,10 @@ function gapMinutes(config, now, kind = 'gundem') {
   return Number(off) || 45;
 }
 
+/** Geniş kesimi ilgilendiren ekonomi başlığı (X yedek planı: 2 kaynak yeter). */
+const WIDE_ECONOMY = /emekli|memur|asgari [uü]cret|zam\b|zamm|akaryak[iı]t|benzin|motorin|do[gğ]algaz|elektri[gğ]e|faiz|vergi|kira |enflasyon|maa[sş]|bayram ikramiyesi|[oö]tv|harç/i;
+const isWideEconomy = (title) => WIDE_ECONOMY.test(String(title || ''));
+
 const tokenKey = (title) => storyTokens(title || '').join(' ');
 
 /** Daha önce (başka kimlikle bile) paylaşılmış hikâye mi? */
@@ -218,7 +223,8 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
   else if (now - next.last_at < gapMinutes(config, now, 'gundem') * 60_000) reasons.gundem = 'aralık';
   else {
     const c = base
-      .filter((s) => s.srcs.length >= minSources && now - s.last_ms <= MAX_AGE_MS && !alreadyPosted(s, next))
+      .filter((s) => (s.srcs.length >= minSources || (s.srcs.length >= 2 && isWideEconomy(s.title)))
+        && now - s.last_ms <= MAX_AGE_MS && !alreadyPosted(s, next))
       .filter((s) => !skip.has(norm(s.cat)) || s.br)
       .filter((s) => !quiet || (s.br && isCritical(s.title)))
       .sort((a, b) => b.srcs.length - a.srcs.length || b.last_ms - a.last_ms);

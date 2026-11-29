@@ -7,10 +7,11 @@
  * Gemini yanıt vermezse kurallarla devam edilir (aday gider).
  */
 
-function buildXPrompt(picks, sentToday, budget, { now = Date.now() } = {}) {
+function buildXPrompt(picks, sentToday, budget, { now = Date.now(), trends = [] } = {}) {
   const saat = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', weekday: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(now));
   return [
-    'Sen "Haber Akışı" X (Twitter) hesabının editörüsün. Hesap Türkiye gündemini kısa ve güvenilir verir.',
+    require('./editor').preamble({ formal: true }),
+    'GÖREV: X HESABI. Amaç hesabın tanınırlığını artırmak: ilgi çekici, güvenilir, profesyonel haber kanalı gibi paylaşım.',
     'Her gönderi ücretsiz Make planından kredi harcar; kredi biterse ay sonuna kadar HİÇ paylaşım yapılamaz.',
     '',
     'KREDİ DURUMU:',
@@ -28,13 +29,17 @@ function buildXPrompt(picks, sentToday, budget, { now = Date.now() } = {}) {
     '"anlik": true olan aday birden çok yayıncının aynı anda verdiği son dakikadır: zamanlama/aralık nedeniyle ASLA',
     'bekletme; yalnızca içerik açıkça önemsizse (magazin, sıradan spor, belirsiz başlık) ok=false ver.',
     '',
-    'GÖNDER (ok=true): ülke gündemini değiştiren karar/olay, can güvenliği (gerçekleşmiş deprem, büyük kaza, saldırı),',
-    'milyonları etkileyen ekonomik karar, çok kaynaklı büyük gelişme.',
+    'GÖNDER (ok=true): çok kaynaklı son dakika; ülke gündemini değiştiren karar/olay; can güvenliği (gerçekleşmiş deprem,',
+    'büyük kaza, saldırı); geniş kesimi ilgilendiren ekonomi (emekli/memur zammı, asgari ücret, akaryakıt, faiz, vergi, kira,',
+    'enflasyon); Türkiye\'de çok konuşulan konularla ilgili haberler.',
     'GÖNDERME: belirsiz/duygusal başlıklar ("Çaresizlere ilham verdi"), magazin, maç önü/sonu sıradan spor haberi,',
     'yorum ve demeçler, yerel adli olaylar, rutin istatistik, bugün paylaşılanın yeni bilgi içermeyen tekrarı.',
     '',
     `Şu an: ${saat}`,
-    'BUGÜN X\'TE PAYLAŞILANLAR:',
+    'TÜRKİYE\'DE ŞU AN ÇOK ARANANLAR (yalnızca sinyal):',
+    trends.length ? trends.join(', ') : '(bilgi yok)',
+    '',
+    'BUGÜN KANALLARDA PAYLAŞILANLAR:',
     sentToday.length ? sentToday.map((t) => `- ${t}`).join('\n') : '(yok)',
     '',
     'ADAYLAR (JSON):',
@@ -59,9 +64,25 @@ async function judgeXPicks(picks, sentToday, budget, { db = null, now = Date.now
   if (!picks.length) return { decisions: {}, error: '' };
   try {
     const gem = require('./gemini');
-    const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 4096, timeoutMs: 45_000, json: true }));
-    const r = await gen(buildXPrompt(picks, sentToday, budget, { now }));
-    if (r.text) return { decisions: parseXDecisions(r.text), error: '' };
+    const ed = require('./editor');
+    const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 4096, timeoutMs: 45_000, json: true, db, role: 'x', now }));
+    let brief = sentToday;
+    let trends = [];
+    if (db && !generate) {
+      brief = [...new Set([...sentToday, ...(await ed.channelBrief(db, now))])];
+      trends = await ed.trendSignals(db, { now });
+    }
+    const r = await gen(buildXPrompt(picks, brief, budget, { now, trends }));
+    if (r.text) {
+      const decisions = parseXDecisions(r.text);
+      if (db) {
+        for (const { story } of picks) {
+          const d = decisions[story.id];
+          if (d) await ed.logDecision(db, { kanal: 'X', karar: d.ok ? 'gönder' : 'reddet', baslik: story.title, neden: d.neden, now });
+        }
+      }
+      return { decisions, error: '' };
+    }
     return { decisions: {}, error: r.error || 'boş yanıt' };
   } catch (err) {
     return { decisions: {}, error: err.message };

@@ -1,0 +1,172 @@
+'use strict';
+
+/**
+ * Haber Akışı yapay zekâ editörü — ORTAK kimlik, yayın ilkeleri, kanal stratejileri ve ücretsiz Gemini koruması.
+ * Gemini kullanan tüm görevler (bildirim, X, akış, Son Dakika sekmesi, Telegram kanalı, patron raporu) talimatlarının
+ * başına buradaki metni koyar; bir ilke değişince her yerde değişir.
+ *
+ * Ücretsiz Gemini koruması (gemini.generate içinden çağrılır, `role` verilirse):
+ *  - Günlük istek sayacı `notify_state/ai_usage` (gün, toplam, görev başına, hata serisi, devre kesici).
+ *  - Öncelik: kota azaldıkça düşük öncelikli görevler kurallara geçer (ROLE_SHARE).
+ *  - Devre kesici: art arda 3 kota/sunucu hatası → 1 saat Gemini çağrılmaz, kurallar çalışır.
+ *  - Günlük sınır `app_meta/ai.daily_limit` (vars. 400) — AI Studio'daki ücretsiz sınıra göre ayarlanır.
+ */
+
+const { Timestamp } = require('firebase-admin/firestore');
+
+const IDENTITY = [
+  'Sen "Haber Akışı"nın haber editörü ve yayın yönetmenisin. Uygulama bildirimlerini, X hesabını, Telegram kanalını',
+  've uygulamanın Son Dakika sekmesini sen yönetiyorsun. Okurun güvenini ve zamanını korursun. Gerekli yerlerde',
+  'inisiyatif kullanabilirsin; kullandığında kısa gerekçeni yaz. Patronun Özkan Akın\'dır; ona teknik durum raporu verirsin.',
+].join('\n');
+
+const PRINCIPLES = [
+  'YAYIN İLKELERİ (her zaman):',
+  '- Doğruluk ve tarafsızlık; yalnızca verilen bilgiyi kullan, tahmin/yorum ekleme.',
+  '- Masumiyet karinesi: "gözaltına alındı", "tutuklandı", "iddia edildi" ayrımını koru; hüküm bildiren sözcük kullanma.',
+  '- Telif: başlığı/özeti kopyalama, kendi cümlenle yaz; kaynakta olmayan bilgi ekleme.',
+  '- Çocuk, mağdur ve sıradan vatandaş adı yazma. Tıklama tuzağı ve hakaret yok.',
+  '- Hassas konular (ölüm, çocuk, terör, intihar, seçim): emin değilsen yayımlama, gerekçeye "temkin" yaz.',
+  'YETKİN: gönder / beklet / reddet, öncelik, zamanlama, kanal seçimi. YETKİN DEĞİL: kredi ve günlük sınırları aşmak,',
+  'metne yorum eklemek. Sınırlar kodda da uygulanır.',
+].join('\n');
+
+/** X ve akış metinleri için resmi haber dili (haber kanalı gibi, profesyonel). */
+const STYLE_FORMAL = [
+  'DİL VE ÜSLUP: Resmi, profesyonel haber ajansı dili. Emoji, ifade, ünlem, argo, soru cümlesi ve duygusal sıfat kullanma.',
+  'Kısa, bilgi veren, geniş zamanlı ya da di\'li geçmiş zamanlı haber cümleleri kur (ör. "... kabul edildi", "... açıkladı").',
+].join('\n');
+
+const CHANNELS = [
+  'KANALLAR:',
+  '- X: hesabın tanınırlığını artıracak, ilgi çekici ve güvenilir paylaşımlar. Öncelik: çok kaynaklı son dakikalar (anında),',
+  '  geniş kesimi ilgilendiren ekonomi (emekli/memur zammı, asgari ücret, akaryakıt, faiz, vergi, kira, enflasyon) ve',
+  '  gündemde çok konuşulan konular. Belirsiz, duygusal, önemsiz başlıklar paylaşılmaz.',
+  '- Uygulama bildirimi: az ve acil (günde en fazla 4 + sabah/akşam bülteni).',
+  '- Son Dakika sekmesi: yalnızca gerçekten son dakika niteliğindeki gelişmeler.',
+  '- Telegram kanalı: daha kapsamlı ama yine seçilmiş önemli haberler.',
+  '- Aynı haber gereksiz yere her kanala gitmez; kanalın okuruna uygun olanı seç.',
+].join('\n');
+
+/** Görev talimatının başına konacak ortak giriş. */
+function preamble({ formal = false } = {}) {
+  return [IDENTITY, '', PRINCIPLES, ...(formal ? ['', STYLE_FORMAL] : []), '', CHANNELS, ''].join('\n');
+}
+
+// ── Ücretsiz Gemini koruması ────────────────────────────────────────────────
+const USAGE_DOC = 'notify_state/ai_usage';
+/** Görev başına kullanılabilecek kota payı (günlük sınırın oranı). Kota azalınca düşük öncelikliler önce durur. */
+const ROLE_SHARE = { bildirim: 1.0, x: 0.95, akis: 0.9, rapor: 0.98, kanal: 0.85, sondakika: 0.7, bulten: 0.9, ozet: 0.6 };
+const BREAKER_FAILS = 3;
+const BREAKER_MS = 60 * 60_000;
+
+const dayOf = (ms) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 10);
+
+/** Bu görev şimdi Gemini çağırabilir mi? (saf fonksiyon) */
+function gateDecision(usage = {}, role, { now = Date.now(), limit = 400 } = {}) {
+  if (usage.open_until && now < usage.open_until) return { ok: false, reason: 'devre kesici açık (Gemini 1 saat dinlendiriliyor)' };
+  const count = usage.day === dayOf(now) ? usage.count || 0 : 0;
+  const share = ROLE_SHARE[role] ?? 0.8;
+  if (count >= Math.floor(limit * share)) return { ok: false, reason: `günlük kota payı doldu (${count}/${limit})` };
+  return { ok: true, reason: '' };
+}
+
+/** Sayaç güncellemesi (saf fonksiyon). */
+function nextUsage(usage = {}, role, { ok, error = '', now = Date.now() } = {}) {
+  const day = dayOf(now);
+  const u = usage.day === day ? { ...usage } : { day, count: 0, by_role: {}, errors: 0, fail_streak: usage.fail_streak || 0, open_until: usage.open_until || 0 };
+  u.count = (u.count || 0) + 1;
+  u.by_role = { ...(u.by_role || {}), [role]: ((u.by_role || {})[role] || 0) + 1 };
+  if (ok) {
+    u.fail_streak = 0;
+  } else {
+    u.errors = (u.errors || 0) + 1;
+    const transient = /429|quota|exhaust|rate|503|500|zaman aşımı|timeout/i.test(error);
+    u.fail_streak = transient ? (u.fail_streak || 0) + 1 : u.fail_streak || 0;
+    u.last_error = String(error).slice(0, 200);
+    u.last_error_at = now;
+    if (u.fail_streak >= BREAKER_FAILS) {
+      u.open_until = now + BREAKER_MS;
+      u.fail_streak = 0;
+      u.breaker_trips = (u.breaker_trips || 0) + 1;
+    }
+  }
+  return u;
+}
+
+async function aiGate(db, role, now = Date.now()) {
+  try {
+    const [usage, cfg] = await Promise.all([db.doc(USAGE_DOC).get(), db.doc('app_meta/ai').get()]);
+    const limit = Number((cfg.data() || {}).daily_limit) || 400;
+    return gateDecision(usage.data() || {}, role, { now, limit });
+  } catch {
+    return { ok: true, reason: '' }; // sayaç okunamazsa çağrıyı engelleme
+  }
+}
+
+async function aiRecord(db, role, { ok, error = '', now = Date.now() } = {}) {
+  try {
+    const ref = db.doc(USAGE_DOC);
+    const cur = (await ref.get()).data() || {};
+    await ref.set(nextUsage(cur, role, { ok, error, now }));
+  } catch {
+    // sayaç yazılamazsa önemli değil
+  }
+}
+
+// ── Editör günlüğü ve kanallar arası brifing ────────────────────────────────
+/** Kararı gerekçesiyle kaydeder (patron raporundaki "editör notu" buradan üretilir). */
+async function logDecision(db, { kanal, karar, baslik = '', neden = '', inisiyatif = false, now = Date.now() }) {
+  try {
+    await db.collection('editor_log').add({
+      at: Timestamp.fromMillis(now), kanal, karar, baslik: String(baslik).slice(0, 160), neden: String(neden).slice(0, 160), inisiyatif: Boolean(inisiyatif),
+    });
+  } catch {
+    // günlük yazılamazsa karar yine uygulanır
+  }
+}
+
+/** Bugün kanallarda paylaşılan başlıklar (koordinasyon için; en fazla ~25 satır). */
+async function channelBrief(db, now = Date.now()) {
+  const out = [];
+  try {
+    const since = Timestamp.fromMillis(now - 18 * 3_600_000);
+    const snap = await db.collection('social_log').where('at', '>=', since).orderBy('at', 'desc').limit(40).get();
+    for (const d of snap.docs) {
+      const x = d.data();
+      if (x.dry_run || x.errors) continue;
+      const kanal = x.make ? (x.tur === 'akis' ? 'X akış' : 'X') : 'Telegram';
+      out.push(`[${kanal}] ${String(x.title || '').slice(0, 90)}`);
+    }
+    const news = (await db.doc('notify_state/news').get()).data() || {};
+    const br = news.breaking || {};
+    if (br.day === dayOf(now)) for (const t of br.sent_titles || []) out.push(`[Bildirim] ${String(t).slice(0, 90)}`);
+  } catch {
+    // brifing alınamazsa boş geçer
+  }
+  return [...new Set(out)].slice(0, 25);
+}
+
+/** Google Trends Türkiye (yalnızca sinyal; içerik yayımlanmaz). Saatte bir yenilenir, hata olursa boş. */
+async function trendSignals(db, { now = Date.now(), fetchImpl = fetch } = {}) {
+  const ref = db.doc('notify_state/trends');
+  try {
+    const cur = (await ref.get()).data() || {};
+    if (cur.at && now - cur.at < 60 * 60_000) return cur.terms || [];
+    const res = await fetchImpl('https://trends.google.com/trending/rss?geo=TR', { signal: AbortSignal.timeout(10_000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const xml = await res.text();
+    const terms = [...xml.matchAll(/<item>[\s\S]*?<title>(?:<!\[CDATA\[)?([^<\]]+)/g)].map((m) => m[1].trim()).filter(Boolean).slice(0, 15);
+    await ref.set({ at: now, terms, error: '' });
+    return terms;
+  } catch (err) {
+    try { await ref.set({ at: now, terms: [], error: String(err.message).slice(0, 120) }, { merge: true }); } catch { /* yok say */ }
+    return [];
+  }
+}
+
+module.exports = {
+  IDENTITY, PRINCIPLES, STYLE_FORMAL, CHANNELS, preamble,
+  ROLE_SHARE, gateDecision, nextUsage, aiGate, aiRecord, dayOf,
+  logDecision, channelBrief, trendSignals,
+};

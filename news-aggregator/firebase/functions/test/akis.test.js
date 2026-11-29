@@ -49,12 +49,13 @@ test('groupEvents aynı olayı birleştirir, son dakika ve çok kaynaklı önce 
 test('composeText 280 sınırına sığar, sığmayan madde atlanır', () => {
   const info = { emoji: '🌅', label: 'Sabah Akışı', date: '27 Kasım' };
   const m = Array.from({ length: 6 }, (_, i) => ({ metin: `Madde ${i} ${'a'.repeat(70)}`, konu_anahtari: `k${i}` }));
-  m[2].metin = '🔄 Gelişme var';
+  m[2].metin = '🔄 Gelişme var!';
   const { metin, used } = a.composeText(info, m);
   const counted = metin.replace('https://haber-68a3c.web.app', 'x'.repeat(23));
   assert.ok(counted.length <= 280, `uzunluk ${counted.length}`);
-  assert.ok(metin.startsWith('🌅 Sabah Akışı | 27 Kasım\n🔸 Madde 0'));
-  assert.ok(metin.includes('\n🔄 Gelişme var'));
+  assert.ok(metin.startsWith('Sabah Akışı | 27 Kasım\n- Madde 0'), metin);
+  assert.ok(metin.includes('\n- Gelişme: Gelişme var.'), 'emoji ve ünlem temizlenir');
+  assert.ok(!/\p{Extended_Pictographic}/u.test(metin), 'resmi üslup: emoji yok');
   assert.ok(used.length >= 2 && used.length < 6);
 });
 
@@ -153,7 +154,7 @@ test('runAkis: yazar, Make\'e mevcut alanlarla gönderir, hafızaya kaydeder, ik
   for (const k of ['tur', 'zaman', 'baslik', 'kaynak', 'kaynak_sayisi', 'link', 'metin', 'haber_id', 'deneme']) assert.ok(k in p, k);
   assert.equal(p.tur, 'akis');
   assert.equal(p.deneme, false);
-  assert.match(p.metin, /^🌆 Akşam Akışı \| 27 Kasım/);
+  assert.match(p.metin, /^Akşam Akışı \| 27 Kasım/);
   assert.equal(db.docs.get('bulletin_topics/karadag-vize').son_durum, 'Vizesiz giriş askıda');
   assert.equal(db.docs.get('notify_state/akis').last_id, '2026-11-27-aksam');
   assert.match(db.docs.get('app_meta/social').akis_status, /gönderildi/);
@@ -216,5 +217,5 @@ test('runAkis elle: send_akis kapalı ve akis_dry_run açık olsa da gönderir (
   });
   assert.match(r.status, /^gönderildi/);
   assert.equal(sent, 1);
-  assert.match(r.metin, /^🌙 Gece Akışı \| 27 Kasım/);
+  assert.match(r.metin, /^Gece Akışı \| 27 Kasım/);
 });

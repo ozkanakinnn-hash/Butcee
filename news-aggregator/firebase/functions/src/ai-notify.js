@@ -23,7 +23,8 @@ const MAX_CANDIDATES = 4;
 function buildJudgePrompt(candidates, sentToday, { now = Date.now() } = {}) {
   const saat = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }).format(new Date(now));
   return [
-    'Sen bir Türkçe haber uygulamasının bildirim editörüsün. Kullanıcılar "az ama önemli" bildirim istiyor:',
+    require('./editor').preamble(),
+    'GÖREV: UYGULAMA BİLDİRİMİ ("Sadece önemli" ve "Dengeli" okurları). Okurlar "az ama önemli" bildirim istiyor:',
     'günde en fazla 4 son dakika/önemli gelişme bildirimi. Her bildirim telefonu titretir; gereksiz olanı GÖNDERME.',
     '',
     'GÖNDER (ok=true) yalnızca şunlar: ülke gündemini değiştiren karar ve olaylar (seçim, kabine, faiz/asgari ücret/zam',
@@ -37,7 +38,7 @@ function buildJudgePrompt(candidates, sentToday, { now = Date.now() } = {}) {
     'olayı (deprem, büyük patlama/kaza, saldırı, savaş, afet) — insanları gece uyandırmaya değer.',
     '',
     `Saat (TSİ): ${saat}`,
-    'BUGÜN ZATEN GÖNDERİLEN BİLDİRİMLER:',
+    'BUGÜN KANALLARDA PAYLAŞILANLAR (koordinasyon için):',
     sentToday.length ? sentToday.map((t) => `- ${t}`).join('\n') : '(yok)',
     '',
     'ADAYLAR (JSON):',
@@ -81,12 +82,19 @@ async function judgeCandidates(pending, sentToday, { db = null, now = Date.now()
   let error = '';
   try {
     const gem = require('./gemini');
-    const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 4096, timeoutMs: 45_000, json: true }));
-    const r = await gen(buildJudgePrompt(list.map((x) => x.story), sentToday, { now }));
+    const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 4096, timeoutMs: 45_000, json: true, db, role: 'bildirim', now }));
+    let brief = sentToday;
+    if (db && !generate) brief = [...new Set([...sentToday, ...(await require('./editor').channelBrief(db, now))])];
+    const r = await gen(buildJudgePrompt(list.map((x) => x.story), brief, { now }));
     if (r.text) {
       const parsed = parseDecisions(r.text, now);
       const decisions = {};
-      for (const { story, score } of list) decisions[story.id] = parsed[story.id] || fallbackDecision(score, now);
+      for (const { story, score } of list) {
+        decisions[story.id] = parsed[story.id] || fallbackDecision(score, now);
+        if (db && parsed[story.id]) {
+          await require('./editor').logDecision(db, { kanal: 'bildirim', karar: parsed[story.id].ok ? 'gönder' : 'reddet', baslik: story.title, neden: parsed[story.id].neden, now });
+        }
+      }
       return { decisions, error: '' };
     }
     error = r.error || 'boş yanıt';

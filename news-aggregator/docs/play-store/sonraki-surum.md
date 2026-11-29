@@ -24,3 +24,9 @@ Bu dosya, son yayınlanan sürümden (Android 1.0.4 kod 200, iOS 1.0.4 yapı 12 
 ## Yayınlananlar
 - **1.0.4** (Android 200 · iOS 12, 27 Kas 2026): gazete düzeninde gündem, bülten güvencesi, uzaktan ayar
   (`app_config/main`), bayat canlı skoru gizleme, birikmiş haber bildirimlerini tek bildirimde toplama, Türkçe büyük harf.
+
+
+## Bekleyen (uygulama güncellemesi gerektirir) — 29 Kasım 2026, hatırlatılacak
+- **Gündem sekmesini editör (Gemini) doldursun:** Sunucu ilgi çekici ekonomi/bilim/sanat/sosyal medya haberlerini
+  "gündem" olarak işaretleyecek (ör. `gundem_ai: true` + `gundem_at`); uygulamadaki Gündem sekmesi sorgusu
+  `category_id == gundem` YERİNE/YANINDA bu alanı kullanmalı. Sunucu tarafı bu sürümle birlikte yazılacak.

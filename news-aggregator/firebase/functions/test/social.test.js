@@ -189,3 +189,34 @@ test("X (Make): Telegram turu Make'e göndermez (make.js ayrı çalışır); tes
   assert.ok(calls6.every((c) => c.url === hook && c.body.deneme === true));
   assert.equal(ping.written[0][1].test_result, 'başarılı');
 });
+
+test('Telegram kanal editörü reddederse kanala gitmez, sayaç geri alınır', async () => {
+  const { runSocial } = require('../src/social');
+  const docs = {
+    'app_meta/social': { enabled: true, dry_run: false, channel: '@k', daily_cap: 8, min_gap_min: 0 },
+    'app_meta/ai': { enabled: true },
+    'notify_state/news': { stories: [{ id: 's1', title: 'Merkez Bankası faiz kararını açıkladı', url: 'https://o.com/1', source: 'AA', srcs: ['AA', 'NTV', 'TRT'], last_ms: Date.now() - 60_000, first_ms: Date.now() - 120_000, cat: 'ekonomi' }] },
+    'notify_state/social': {},
+    'articles/s1': { title: 'x' },
+  };
+  const db = {
+    doc: (p) => ({ get: async () => ({ exists: p in docs, data: () => docs[p], get: (k) => (docs[p] || {})[k] }), set: async (v) => { docs[p] = v; } }),
+    collection: () => ({ add: async () => {} }),
+  };
+  let sent = 0;
+  const fetchImpl = async () => { sent += 1; return { ok: true, json: async () => ({ ok: true }) }; };
+  const prevKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = 'test';
+  const gemini = require('../src/gemini');
+  const orig = gemini.generate;
+  gemini.generate = async () => ({ text: '{"ok":false,"neden":"tekrar"}' });
+  try {
+    const r = await runSocial(db, { token: 't', fetchImpl });
+    assert.equal(r.status, 'editör reddetti');
+    assert.equal(sent, 0);
+    assert.equal(docs['notify_state/social'].count, 0);
+  } finally {
+    gemini.generate = orig;
+    if (prevKey === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = prevKey;
+  }
+});

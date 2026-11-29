@@ -596,6 +596,14 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
     await ref.set(nextState);
     await require('./notification-log').logSentMessages(db, messages, res.responses, { now });
     const failed = res.responses.filter((r) => !r.success).map((r) => r.error && r.error.message);
+    if (res.failureCount > 0) {
+      // Patron raporu için gönderim hatası sayacı (gün bazında)
+      try {
+        const { day } = istanbulClock(now);
+        const h = (await db.doc('notify_state/health').get()).data() || {};
+        await db.doc('notify_state/health').set({ notify_failed_day: day, notify_failed: (h.notify_failed_day === day ? h.notify_failed || 0 : 0) + res.failureCount, notify_last_error: String(failed[0] || '').slice(0, 160) }, { merge: true });
+      } catch { /* önemli değil */ }
+    }
     logger.info('Haber bildirimleri gönderildi', {
       sent: res.successCount,
       failed: res.failureCount,

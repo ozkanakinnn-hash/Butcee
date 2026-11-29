@@ -54,7 +54,15 @@ exports.fetchRssFeeds = onSchedule(
   },
   async () => {
     const db = getFirestore();
-    await ingestAllSources(db);
+    const ingest = await ingestAllSources(db);
+    try {
+      // Son Dakika sekmesi editörü (Gemini): son dakika niteliği olmayanları sekmeden çıkarır; yedek: değişiklik yok
+      const { curateBreaking } = require('./src/sondakika');
+      const sd = await curateBreaking(db, (ingest && ingest.results) || []);
+      if (sd.status !== 'aday yok') logger.info('Son Dakika sekmesi', sd);
+    } catch (err) {
+      logger.warn('Son Dakika sekmesi hatası', { error: err.message });
+    }
     // Ek işler: hata verirlerse haber çekimi başarısız sayılmasın.
     try {
       logger.info('Bakım', await runMaintenance(db));
@@ -96,6 +104,15 @@ exports.fetchRssFeeds = onSchedule(
       if (r.status !== 'bekle') logger.info('Günlük rapor', { status: r.status });
     } catch (err) {
       logger.warn('Günlük rapor hatası', { error: err.message });
+    }
+    try {
+      // Acil teknik uyarılar (patrona, 6 saatte bir aynı sorun)
+      const { runAlerts } = require('./src/rapor');
+      const token = TELEGRAM_BOT_TOKEN.value();
+      const a = await runAlerts(db, { token: usable(token) ? token.trim() : '' });
+      if (a.status === 'uyarı') logger.info('Acil uyarı', a);
+    } catch (err) {
+      logger.warn('Acil uyarı hatası', { error: err.message });
     }
   }
 );

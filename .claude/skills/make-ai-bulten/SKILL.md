@@ -43,3 +43,13 @@ Referans: `news-aggregator/firebase/functions/src/akis.js`, `test/akis.test.js`,
 
 ## Kullanıcı tercihleri
 - Ücretsiz seçenekler; hafta sonu günde tek "Hafta Sonu Akışı"; büyük değişiklikte önce ne yapılacağını anlat.
+
+## Yayın yönetmeni yapısı (29 Kasım 2026)
+- Tüm Gemini görevleri tek kimlik + ilkeler (`src/editor.js` preamble) ile; X/akış için resmi haber dili (emoji yok).
+- Ücretsiz Gemini: merkezi kota sayacı + öncelik payları + devre kesici; her görevin kural tabanlı yedeği olmalı
+  (akışta yedek = atla; ham başlık yayımlama).
+- Patron (sahip) Telegram'da haber değil teknik durum ister: istatistik, 🟢🟡🔴 kontroller, çözüm adımı, öneri; acil uyarı
+  throttle'lı. Gemini'ye giden teknik veride webhook/jeton maskele.
+- Türk resmi kurum siteleri (gov.tr) çoğunlukla RSS sunmuyor ya da yurt dışı IP'leri engelliyor; GitHub runner'dan test
+  başarısız olur. Kaynak eklemeden önce mutlaka test et.
+- Test dosyalarına gerçek webhook adresi YAZMA (güvenlik denetimi engeller); örnek alan adı kullan.

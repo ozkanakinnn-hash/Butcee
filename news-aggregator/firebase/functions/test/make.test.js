@@ -64,7 +64,7 @@ test('ayar: gündem eşiği ve türler uzaktan değiştirilebilir; tıklama tuza
 
 test('X metni 280 karakteri aşmaz, son dakika öneki taşır', () => {
   const t = xText(story('a', 'A'.repeat(400), 6), 'son_dakika');
-  assert.ok(t.startsWith('🔴 SON DAKİKA: '));
+  assert.ok(t.startsWith('SON DAKİKA | '));
   assert.ok(t.length - 'https://ornek.com/a'.length + 23 <= 280);
 });
 
@@ -214,4 +214,12 @@ test('son dakika birden çok yayıncıdan gelirse aralık beklenmeden anında se
   assert.equal(multi.picks[0].instant, true);
   const capped = pickStories({ stories: [story('s4', 'Ankara’da patlama sesi duyuldu', 4, { br: true })], state: { ...st, count: 99 }, config, now: NOW });
   assert.equal(capped.picks.length, 0, 'günlük hak/kredi sınırı yine geçerli');
+});
+
+test('X yedek planı: geniş kesimi ilgilendiren ekonomi haberi 2 kaynakla gündem adayı olur; metin emojisiz', () => {
+  const r = pickStories({ stories: [story('e', 'Emekli maaşı zammı belli oldu', 2)], config, now: NOW });
+  assert.deepEqual(r.picks.map((p) => p.tur), ['gundem']);
+  assert.ok(!/\p{Extended_Pictographic}/u.test(xText(story('e', 'Emekli maaşı zammı belli oldu', 2), 'gundem')));
+  const other = pickStories({ stories: [story('o', 'Belediye parkında yeni düzenleme', 2)], config, now: NOW });
+  assert.equal(other.picks.length, 0);
 });

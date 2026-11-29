@@ -115,24 +115,21 @@ function plain(doc) {
   };
 }
 
-const PROMPT = `Sen tarafsız bir Türkçe haber editörüsün. Verilen haber listesinden X (Twitter) için kısa bir akış özeti hazırlarsın.
+const PROMPT = `GÖREV: X HESABI İÇİN AKIŞ ÖZETİ. Verilen haber listesinden profesyonel bir haber kanalı gibi kısa akış özeti hazırla.
 
-TELİF (kesin): Başlığı veya özeti KOPYALAMA; her maddeyi kendi cümlenle baştan yaz. Kaynaktan art arda 5 kelimeden uzun
-dizi alma (özel adlar, kurum adları, sayılar hariç). Doğrudan alıntı, yorum, ünlem yok. Listede olmayan bilgi EKLEME.
-HUKUK: "gözaltına alındı / tutuklandı / iddia edildi" ayrımını koru, hüküm bildiren sözcük kullanma. Çocuk, mağdur ve
-sıradan vatandaş adı yazma. Hakaret/küfür/şiddet ayrıntısını aktarma.
 TEKRAR: "DAHA ÖNCE PAYLAŞILAN KONULAR" listesindeki bir konuda YENİ gelişme (karar, sonuç, sayı, tutuklama/tahliye,
-açıklama, kabul/ret) varsa maddeyi "🔄 " ile başlatıp yalnızca yeni bilgiyi yaz ve durum "gelisme" ver. Gelişme YOKSA o
-konuyu YAZMA, "atlananlar"a ekle. Aynı olayı anlatan haberleri tek maddede birleştir.
+açıklama, kabul/ret) varsa maddeyi "Gelişme: " ile başlatıp yalnızca yeni bilgiyi yaz ve durum "gelisme" ver. Gelişme
+YOKSA o konuyu YAZMA, "atlananlar"a ekle. Aynı olayı anlatan haberleri tek maddede birleştir.
 konu_anahtari: küçük harf, Türkçe karaktersiz, tireli, 3–6 kelime; önceki listede aynı konu varsa AYNI anahtarı kullan.
-SEÇİM: Önem sırasıyla en fazla 6 madde (son dakika ve çok kaynaklı olanlar önce; magazin en fazla 1).
-Her "metin" en fazla 90 karakter, tek cümle, emoji yok (gelişmede yalnızca başta "🔄 ").
+SEÇİM: Önem sırasıyla en fazla 6 madde (son dakika, geniş kesimi ilgilendiren ekonomi, çok konuşulan gündem önce;
+magazin yok). Her "metin" en fazla 90 karakter, tek cümle, resmi haber dili; emoji, ünlem ve süsleme işareti YOK.
 ÇIKTI yalnızca JSON:
 {"maddeler":[{"metin":"...","konu_anahtari":"...","durum":"yeni","son_durum":"tek cümle güncel durum"}],"atlananlar":["..."]}
 Paylaşılacak yeni haber veya gelişme yoksa: {"maddeler":[],"atlananlar":[...]}`;
 
 function buildPrompt({ label, date, dense, events, history }) {
   return [
+    require('./editor').preamble({ formal: true }),
     PROMPT, '',
     `AKIŞ: ${label} — ${date}${dense ? ' (yoğun gün: en önemli maddeleri seç)' : ''}`, '',
     'DAHA ÖNCE PAYLAŞILAN KONULAR:',
@@ -154,19 +151,29 @@ function parseJson(text) {
 /** Konu anahtarını belge kimliğine çevirir. */
 const topicId = (k) => fold(k).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120);
 
+/** Resmi üslup: emoji/süsleme karakterlerini ve ünlemi temizler; eski "🔄" gelişme işaretini "Gelişme:" yapar. */
+function cleanLine(text) {
+  return String(text || '')
+    .replace(/^\s*🔄\s*(GELİŞME:)?\s*/u, 'Gelişme: ')
+    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '')
+    .replace(/!+/g, '.')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 /**
  * X metni: başlık + sığdığı kadar madde + uygulama bağlantısı (≤ 280; bağlantı 23 sayılır).
  * @returns {{metin: string, used: object[]}}
  */
-function composeText({ emoji, label, date }, maddeler, link = APP_URL) {
-  const head = `${emoji} ${label} | ${date}`;
+function composeText({ label, date }, maddeler, link = APP_URL) {
+  const head = `${label} | ${date}`;
   const room = X_LIMIT - X_URL_LENGTH - 2; // "\n\n" + bağlantı
   let body = head;
   const used = [];
   for (const m of maddeler) {
-    const t = String(m.metin || '').trim();
+    const t = cleanLine(m.metin);
     if (!t) continue;
-    const line = t.startsWith('🔄') ? t : `🔸 ${t}`;
+    const line = `- ${t}`;
     if ((`${body}\n${line}`).length > room) continue; // sığmayan atlanır, daha kısası sığabilir
     body = `${body}\n${line}`;
     used.push(m);
@@ -191,7 +198,7 @@ function akisPayload({ slot, id, label, emoji, date }, maddeler, metin, now) {
   return {
     tur: 'akis',
     zaman: zaman(now),
-    baslik: `${emoji} ${label} | ${date}`,
+    baslik: `${label} | ${date}`,
     ozet: maddeler.map((m) => m.metin).join(' '),
     kaynak: '',
     kaynak_sayisi: maddeler.length,
@@ -204,7 +211,7 @@ function akisPayload({ slot, id, label, emoji, date }, maddeler, metin, now) {
     maddeler: maddeler.map((m) => ({ baslik: m.metin, link: APP_URL, kaynak: '', kaynak_sayisi: 0 })),
     deneme: false,
     akis: slot,
-    uzun_metin: [`${emoji} ${label} | ${date}`, ...maddeler.map((m) => (m.metin.startsWith('🔄') ? m.metin : `🔸 ${m.metin}`))].join('\n'),
+    uzun_metin: [`${label} | ${date}`, ...maddeler.map((m) => `- ${cleanLine(m.metin)}`)].join('\n'),
   };
 }
 
@@ -278,11 +285,12 @@ async function runAkis(db, { now = Date.now(), fetchImpl = fetch, generate, conf
 
   const gem = require('./gemini');
   const aiConfig = await gem.loadAiConfig(db);
-  const gen = generate || ((prompt) => gem.generate(prompt, { config: aiConfig, fetchImpl, maxOutputTokens: 8192, timeoutMs: 60_000, json: true }));
+  const gen = generate || ((prompt) => gem.generate(prompt, { config: aiConfig, fetchImpl, maxOutputTokens: 8192, timeoutMs: 60_000, json: true, db, role: 'akis', now }));
   const r = await gen(buildPrompt({ label: s.label, date: due.date, dense, events: events.slice(0, MAX_EVENTS), history }));
   if (!generate) await gem.recordStatus(db, r);
   if (!r.text) {
-    // Saat penceresi içinde bir sonraki turda yeniden denenir (durum kaydı yazılır ama last_id ilerlemez).
+    // YEDEK PLAN: Gemini yoksa akış YAYIMLANMAZ (ham başlık listesi telif/üslup riski taşır). Saat penceresi (100 dk)
+    // içinde her turda yeniden denenir; pencere kapanırsa atlanır ve patron raporunda görünür.
     await cfgRef.set({ akis_status: `${due.id}: yapay zekâ hatası — ${r.error}`, akis_run_at: Timestamp.fromMillis(now) }, { merge: true });
     return { status: 'ai hata', error: r.error };
   }
@@ -328,5 +336,5 @@ async function runAkis(db, { now = Date.now(), fetchImpl = fetch, generate, conf
 
 module.exports = {
   SLOTS, dueSlot, forcedSlot, slotWindow, groupEvents, buildPrompt, parseJson, composeText, copiedPhrases, akisPayload,
-  topicId, runAkis, DUE_WINDOW_MS,
+  topicId, runAkis, DUE_WINDOW_MS, cleanLine,
 };

@@ -50,9 +50,23 @@ function extractText(json) {
  * Bir istem için özet üretir; model hatasında sıradaki modeli dener.
  * @returns {Promise<{text: string, model: string, error: string}>}
  */
-async function generate(prompt, {
+async function generate(prompt, opts = {}) {
+  const { db = null, role = null, now = Date.now() } = opts;
+  // Ücretsiz Gemini koruması (src/editor.js): görev (role) ve db verilirse kota/devre kesici kontrolü + sayaç.
+  if (db && role && opts.apiKey !== '' && (opts.apiKey || process.env.GEMINI_API_KEY) && (opts.config || AI_DEFAULTS).enabled !== false) {
+    const ed = require('./editor');
+    const gate = await ed.aiGate(db, role, now);
+    if (!gate.ok) return { text: '', model: '', error: `kota koruması: ${gate.reason}` };
+    const r = await generateRaw(prompt, opts);
+    await ed.aiRecord(db, role, { ok: Boolean(r.text), error: r.error, now });
+    return r;
+  }
+  return generateRaw(prompt, opts);
+}
+
+async function generateRaw(prompt, {
   config = AI_DEFAULTS, fetchImpl = fetch, apiKey = process.env.GEMINI_API_KEY,
-  maxOutputTokens = 2048, timeoutMs = TIMEOUT_MS, json = false,
+  maxOutputTokens = 2048, timeoutMs = TIMEOUT_MS, json = false, temperature = 0.2,
 } = {}) {
   if (!apiKey) return { text: '', model: '', error: 'GEMINI_API_KEY yok' };
   if (config.enabled === false) return { text: '', model: '', error: 'kapalı' };
@@ -66,7 +80,7 @@ async function generate(prompt, {
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           // Düşünen modeller düşünme jetonlarını da bu sınırdan harcar; kısa sınır boş yanıt döndürür.
           generationConfig: {
-            maxOutputTokens, temperature: 0.3,
+            maxOutputTokens, temperature,
             ...(json ? { responseMimeType: 'application/json' } : {}),
           },
         }),
@@ -144,7 +158,7 @@ function storyPrompt(story) {
 async function summarizeBriefing(stories, { db = null, fetchImpl, apiKey } = {}) {
   if (!stories || !stories.length) return '';
   const config = await loadAiConfig(db);
-  const r = await generate(briefingPrompt(stories), { config, fetchImpl, apiKey });
+  const r = await generate(briefingPrompt(stories), { config, fetchImpl, apiKey, db, role: 'bulten' });
   await recordStatus(db, r);
   return clean(r.text, 600);
 }
@@ -153,7 +167,7 @@ async function summarizeBriefing(stories, { db = null, fetchImpl, apiKey } = {})
 async function summarizeStory(story, { db = null, fetchImpl, apiKey } = {}) {
   const config = await loadAiConfig(db);
   if (config.story_summary === false) return '';
-  const r = await generate(storyPrompt(story), { config, fetchImpl, apiKey });
+  const r = await generate(storyPrompt(story), { config, fetchImpl, apiKey, db, role: 'ozet' });
   await recordStatus(db, r);
   return clean(r.text, 240);
 }

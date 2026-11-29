@@ -142,7 +142,7 @@ async function webhookSend(fetchImpl, url, payload) {
  * Bir tur: ayarları ve hikâyeleri okur, uygunsa bir haber paylaşır.
  * @returns {Promise<{status: string, ...}>}
  */
-async function runSocial(db, { token, fetchImpl = fetch, now = Date.now() } = {}) {
+async function runSocial(db, { token, fetchImpl = fetch, now = Date.now(), judgeChannelFn } = {}) {
   const config = { ...DEFAULTS, ...((await db.doc('app_meta/social').get()).data() || {}) };
 
   // Bağlantı testi: jeton, kanal adı ve botun yöneticiliği haber çıkmasını beklemeden doğrulanır.
@@ -201,6 +201,16 @@ async function runSocial(db, { token, fetchImpl = fetch, now = Date.now() } = {}
   if (!(await db.doc(`articles/${story.id}`).get()).exists) {
     await db.doc('notify_state/social').set({ ...nextState, count: nextState.count - 1, last_at: stateSnap.get('last_at') || 0 });
     return { status: 'haber kaldırılmış', id: story.id };
+  }
+
+  // Kanal editörü (Gemini): reddederse paylaşılmaz, hikâye "paylaşıldı" listesinde kalır (tekrar sorulmaz),
+  // sayaç ve aralık geri alınır. Karar yoksa (Gemini yok/kota) kurallarla devam.
+  if (!config.dry_run) {
+    const verdict = await require('./ai-kanal').judgeChannel(db, story, { now, generate: judgeChannelFn });
+    if (verdict && !verdict.ok) {
+      await db.doc('notify_state/social').set({ ...nextState, count: Math.max(0, nextState.count - 1), last_at: stateSnap.get('last_at') || 0 });
+      return { status: 'editör reddetti', title: story.title, neden: verdict.neden };
+    }
   }
 
   const entry = { at: Timestamp.fromMillis(now), story_id: story.id, title: story.title, url: story.url, source: story.source || '', sources: story.srcs.length };
