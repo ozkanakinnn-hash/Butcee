@@ -39,7 +39,15 @@ async function main() {
     line(`  channel (Telegram): ${social.channel ? 'var' : 'yok'} | test_at: ${when(social.test_at)}`);
     line(`  Make son tur: ${social.make_status || '(henüz yok)'} | ${when(social.make_run_at)}`);
     if (social.rapor_status) line(`  Patron raporu: ${social.rapor_status} | ${when(social.rapor_run_at)}`);
-    if (social.panel_status) line(`  Telegram paneli: ${social.panel_status} | ${when(social.panel_at)}`);
+    if (social.panel_status) {
+      line(`  Telegram paneli: ${social.panel_status} | ${when(social.panel_at)}`);
+      try {
+        const st = (await db.doc('notify_state/panel').get()).data() || {};
+        line(`  Panel son güncelleme: ${st.last_update_id ? `#${st.last_update_id} ${new Date(st.last_at).toISOString().slice(0, 16)} UTC` : '(henüz komut gelmedi)'}`);
+        const logs = await db.collection('admin_log').orderBy('at', 'desc').limit(5).get();
+        for (const d of logs.docs) line(`   - ${when(d.get('at'))} /${d.get('komut')} → ${String(d.get('sonuc') || '').slice(0, 70)}`);
+      } catch (err) { line(`  Panel kaydı okunamadı: ${err.message}`); }
+    }
     if (social.performans_status) line(`  Haftalık performans: ${social.performans_status} | ${when(social.performans_run_at)}`);
     const problems = [];
     if (social.enabled !== true) problems.push('enabled true değil');
