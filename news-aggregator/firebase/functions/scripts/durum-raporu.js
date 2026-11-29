@@ -117,6 +117,15 @@ async function main() {
   if (last && !last.empty) line(`  son çekilen haber: ${when(last.docs[0].data().fetched_at)}`);
   const pub = await db.collection('articles').orderBy('published_at', 'desc').limit(1).get();
   if (!pub.empty) line(`  en yeni haber yayın zamanı: ${when(pub.docs[0].data().published_at)}`);
+
+  line('\n══ Hatalı RSS kaynakları (aktif) ══');
+  const srcs = await db.collection('sources').get();
+  const bad = srcs.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => x.is_active !== false && x.last_error);
+  for (const x of bad) {
+    const cat = x.category_id && x.category_id.id ? x.category_id.id : String(x.category_id || '-');
+    line(`  ${x.id} | ${x.source_name} | ${cat} | ${x.rss_url} | ${String(x.last_error).slice(0, 60)} | seri ${x.error_streak || 0}`);
+  }
+  line(`  toplam: ${bad.length}`);
 }
 
 main().then(() => process.exit(0)).catch((err) => {
