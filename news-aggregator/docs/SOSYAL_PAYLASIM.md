@@ -71,6 +71,21 @@ bildirim sayısı (haber / son dakika / bülten / maç türleri). Ayarlar (`app_
 `rapor_saat` (vars. 12), `rapor_simdi: true` → bir sonraki turda hemen gönderir (12:00 raporunu etkilemez).
 Durum: `rapor_status`, `rapor_run_at`. Elle ayar: Actions → Firebase'e Kur → `sosyal_ayar: rapor_simdi=true`.
 
+## X gönderimi: Buffer API + Make yedeği (Aşama 5) — `src/x-gonder.js`
+- Tüm X gönderileri (son dakika, gündem, akış, analiz, onaylananlar) önce Buffer API `createPost` (shareNow, görsel kart,
+  büyük son dakikada 3 öğelik dizi). Hata olursa AYNI gönderi otomatik Make webhook'una gider (eski senaryo).
+- Durum: `buffer_status` (durum raporunda). social_log'da `via: buffer|make`, `buffer_error`. Make kredisi yalnız Make yolunda.
+- Panel: /gonderici_buffer, /gonderici_make. Şema keşfi: `sosyal_ayar: buffer_kesif=true` → `buffer_kesif_sonuc`.
+
+## Günlük gündem raporu (Aşama 6) — `src/gundem-rapor.js`
+- 19:00 TSİ sonrası sahibe: Top 10 (önem/doğruluk), yükselenler, takip edilecekler, çelişkiler, X önerisi. Panel /gundem_rapor.
+- Her turda uygulama için `app_config/gundem` (önem ≥75 olanlar Gündem sekmesinin üstünde; uygulama 1.0.5 ile).
+
+## Kontrollü otonomi ve strateji (Aşama 9)
+- Haftalık rapora Gemini'nin 3 strateji önerisi (yoksa kural tabanlı). Editör karnesinde 14 günde ≥5 onay ve 0 ret alan
+  gerekçe için "otomatiğe al" önerisi; /otomatik <gerekçe> ve /otomatik_iptal <gerekçe>. Doğruluk < 50 ve yayın yasağı
+  hiçbir zaman otomatiğe alınamaz.
+
 ## X onayı (Aşama 4) ve editörün öğrenmesi (Paket 3) — `src/onay.js`, `src/ornek.js`
 - Seviye 2 X adayı (siyaset, büyük ekonomi kararı, kamu güvenliği, rakam çelişkisi, doğruluk < 50) Make'e doğrudan gitmez:
   sahibin Telegram'ına taslak + ✅ Onayla / ❌ Reddet düğmeleri gelir; 60 dk cevap yoksa düşer. `x_onay/{haber_id}`

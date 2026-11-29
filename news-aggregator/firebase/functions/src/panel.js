@@ -17,6 +17,7 @@ const TG_LIMIT = 3900;
 const COMMANDS = [
   ['durum', 'Teknik durum (🟢🟡🔴)'],
   ['gundem', 'Şu an en önemli 10 haber (önem / doğruluk puanı)'],
+  ['gundem_rapor', 'Günlük gündem raporunu şimdi gönder (Top 10, yükselenler, çelişkiler, X önerisi)'],
   ['kaynaklar', 'Hata veren / çekilmeyen RSS kaynakları'],
   ['kuyruk', 'Doğrulama bekleyen haberler (24 saat)'],
   ['rapor', 'Patron raporunu şimdi gönder (≤20 dk)'],
@@ -136,9 +137,12 @@ async function handleUpdate(db, update, { now = Date.now() } = {}) {
       case 'kaynaklar': reply = await cmdKaynaklar(db); break;
       case 'kuyruk': reply = await cmdKuyruk(db, now); break;
       case 'rapor': reply = await setFlag(db, { rapor_simdi: true }, '📊 Patron raporu bir sonraki turda (en geç 20 dk) gelecek.'); break;
+      case 'gundem_rapor': reply = await setFlag(db, { gundem_rapor_simdi: true }, '🗞 Günlük gündem raporu bir sonraki turda (en geç 20 dk) gelecek.'); break;
       case 'performans': reply = await setFlag(db, { performans_test: true }, '📈 Haftalık X performansı bir sonraki turda (en geç 20 dk) gelecek.'); break;
       case 'hata': reply = await require('./ornek').hataKomut(db, c.arg, now); break;
       case 'ornekler': reply = await require('./ornek').orneklerText(db, now); break;
+      case 'otomatik': reply = await require('./onay').otomatikKomut(db, c.arg); break;
+      case 'otomatik_iptal': reply = await require('./onay').otomatikKomut(db, c.arg, { iptal: true }); break;
       case 'onaylar': reply = await require('./onay').pendingText(db, now); break;
       case 'onay_kapat': reply = await setFlag(db, { onay_seviyesi: 'kapali' }, '⏸ X onay sistemi KAPATILDI: hassas haberler de kurallarla otomatik gider. Açmak: /onay_ac'); break;
       case 'onay_ac': reply = await setFlag(db, { onay_seviyesi: 'seviye2' }, '✅ X onay sistemi AÇIK: hassas (Seviye 2) haberler önce size gelir.'); break;

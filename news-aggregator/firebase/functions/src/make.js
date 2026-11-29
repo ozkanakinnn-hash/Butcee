@@ -401,6 +401,10 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       gorselKart = await (cardFn || k.cardUrl)({ id: story.id, title: shown.title, kategori: k.categoryLabel(story.cat), kaynak: story.source, kaynakSayisi: story.srcs.length, breaking: tur === 'son_dakika', now });
     }
     const payload = xPayload(shown, now, { tur, ozet, baslik: story.title, gorsel_kart: gorselKart });
+    // Aşama 7: çok önemli ve çok kaynaklı son dakikada 3 öğelik haber dizisi (yalnız Buffer yolunda)
+    if (config.x_dizi !== false && tur === 'son_dakika' && ozet && story.srcs.length >= 5 && require('./puan').onemPuani(story, { now }).puan >= 90) {
+      payload.dizi = [payload.metin, `Ayrıntılar: ${fit(ozet, 260)}`, fit(`Haberi veren yayıncılar: ${story.srcs.slice(0, 8).join(', ')} (${story.srcs.length} kaynak).`, 270)];
+    }
     const logEntry = { at: Timestamp.fromMillis(now), tur, story_id: story.id,
       title: story.title, url: story.url, source: story.source || '', sources: story.srcs.length, cat: story.cat || '' };
     // Aşama 4: Seviye 2 (hassas) haber doğrudan gitmez → sahibin Telegram onayına (60 dk)

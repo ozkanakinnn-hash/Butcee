@@ -10,8 +10,13 @@ Bu dosya, son yayınlanan sürümden (Android 1.0.4 kod 200, iOS 1.0.4 yapı 12 
   API'leri kullanılmıyor. Gündem ve maç ayrıntısı listelerine alt sistem çubuğu boşluğu eklendi.
   → Play Console'daki "Uçtan uca ekran tüm kullanıcılara gösterilmeyebilir" uyarısı bu sürümle kapanmalı.
 
+- **Gündem'de editör seçimi (Aşama 8):** Gündem sekmesinin ilk sayfasında, sunucunun önem puanı 75 ve üstü
+  verdiği en fazla 10 haber (`app_config/gundem`, her 20 dk güncellenir) en üstte; ardından normal akış (tekrarsız).
+  Belge yoksa sekme eskisi gibi çalışır. Kod: `news_repository.dart` `_editorPicks()`.
+
 ## Mağaza sürüm notu taslağı (tr-TR)
 ```
+• Gündem sekmesinde günün en önemli haberleri en üstte
 • Ekran artık telefonun tamamını kullanıyor (Android 15 uyumlu)
 • Küçük düzeltmeler ve iyileştirmeler
 ```
@@ -27,6 +32,6 @@ Bu dosya, son yayınlanan sürümden (Android 1.0.4 kod 200, iOS 1.0.4 yapı 12 
 
 
 ## Bekleyen (uygulama güncellemesi gerektirir) — 29 Kasım 2026, hatırlatılacak
-- **Gündem sekmesini editör (Gemini) doldursun:** Sunucu ilgi çekici ekonomi/bilim/sanat/sosyal medya haberlerini
+- ✅ (Aşama 8 ile yapıldı, yukarıda) **Gündem sekmesini editör (Gemini) doldursun:** Sunucu ilgi çekici ekonomi/bilim/sanat/sosyal medya haberlerini
   "gündem" olarak işaretleyecek (ör. `gundem_ai: true` + `gundem_at`); uygulamadaki Gündem sekmesi sorgusu
   `category_id == gundem` YERİNE/YANINDA bu alanı kullanmalı. Sunucu tarafı bu sürümle birlikte yazılacak.

@@ -132,6 +132,14 @@ exports.fetchRssFeeds = onSchedule(
       logger.warn('Günlük rapor hatası', { error: err.message });
     }
     try {
+      // Aşama 6: günlük gündem raporu (19:00 TSİ sonrası, sahibe) + uygulama için editör seçimi (app_config/gundem)
+      const token = TELEGRAM_BOT_TOKEN.value();
+      const g = await require('./src/gundem-rapor').runGundemRapor(db, { token: usable(token) ? token.trim() : '' });
+      if (g.status !== 'bekle') logger.info('Gündem raporu', g);
+    } catch (err) {
+      logger.warn('Gündem raporu hatası', { error: err.message });
+    }
+    try {
       // Haftalık X performansı (pazartesi 12:00 TSİ sonrası; Buffer metrikleri) + sınırlı öğrenme ipucu
       const { runPerformans } = require('./src/performans');
       const token = TELEGRAM_BOT_TOKEN.value();

@@ -31,11 +31,41 @@ function seviye2(story, { now = Date.now() } = {}) {
   return out.join(', ');
 }
 
+/** Otomatiğe alınabilecek gerekçeler (Aşama 9). Doğruluk < 50 hiçbir zaman muaf tutulamaz. */
+const MUAF_ADAY = ['siyaset', 'büyük ekonomi kararı', 'kamu güvenliği', 'rakam çelişkisi'];
+
 function needsApproval(story, config = {}, opts = {}) {
   const mode = config.onay_seviyesi || 'seviye2';
   if (mode === 'kapali') return '';
-  if (mode === 'tumu') return seviye2(story, opts) || 'tüm paylaşımlar onaylı';
-  return seviye2(story, opts);
+  const muaf = new Set((Array.isArray(config.onay_muaf) ? config.onay_muaf : []).filter((x) => MUAF_ADAY.includes(x)));
+  const reasons = seviye2(story, opts).split(', ').filter(Boolean).filter((r) => !muaf.has(r));
+  if (mode === 'tumu') return reasons.join(', ') || 'tüm paylaşımlar onaylı';
+  return reasons.join(', ');
+}
+
+/** Son 14 günün onay geçmişinden otomatiğe alma önerileri (saf: kayıt listesi verilir). */
+function otomatikOnerileri(records = [], muaf = []) {
+  const by = {};
+  for (const r of records) {
+    for (const k of String(r.reason || '').split(', ')) {
+      if (!MUAF_ADAY.includes(k) || muaf.includes(k)) continue;
+      by[k] = by[k] || { ok: 0, ret: 0 };
+      if (r.status === 'gönderildi') by[k].ok += 1;
+      else if (r.status === 'reddedildi') by[k].ret += 1;
+    }
+  }
+  return Object.entries(by).filter(([, v]) => v.ok + v.ret >= 5 && v.ret === 0 && v.ok / (v.ok + v.ret) >= 0.9)
+    .map(([k, v]) => ({ neden: k, onay: v.ok }));
+}
+
+async function otomatikKomut(db, arg, { iptal = false } = {}) {
+  const a = String(arg || '').trim();
+  if (!MUAF_ADAY.includes(a)) return `Geçerli seçenekler: ${MUAF_ADAY.join(', ')}. Örnek: /otomatik büyük ekonomi kararı`;
+  const ref = db.doc('app_meta/social');
+  const cur = ((await ref.get()).data() || {}).onay_muaf || [];
+  const next = iptal ? cur.filter((x) => x !== a) : [...new Set([...cur, a])];
+  await ref.set({ onay_muaf: next }, { merge: true });
+  return iptal ? `🔒 "${a}" yeniden onaya bağlandı.` : `🤖 "${a}" haberleri artık onaysız (editör kurallarıyla) gidecek. Geri almak: /otomatik_iptal ${a}`;
 }
 
 const keyboard = (id) => ({ inline_keyboard: [[{ text: '✅ Onayla', callback_data: `onay:${id}` }, { text: '❌ Reddet', callback_data: `ret:${id}` }]] });
@@ -142,4 +172,4 @@ async function pendingText(db, now = Date.now()) {
   return ['📝 Onay bekleyen X taslakları:', ...live.map((d) => `• ${String(d.get('title')).slice(0, 80)} — ${Math.max(0, Math.round((d.get('expires_at') - now) / 60_000))} dk kaldı`)].join('\n');
 }
 
-module.exports = { seviye2, needsApproval, draftText, requestApproval, handleCallback, expireOld, pendingText, TTL_MS };
+module.exports = { MUAF_ADAY, otomatikOnerileri, otomatikKomut, seviye2, needsApproval, draftText, requestApproval, handleCallback, expireOld, pendingText, TTL_MS };

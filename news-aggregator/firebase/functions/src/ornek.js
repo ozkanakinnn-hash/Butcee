@@ -89,9 +89,13 @@ async function orneklerText(db, now = Date.now()) {
 async function karneText(db, { start, end }) {
   const lines = ['', '🧑‍⚖️ Editör karnesi'];
   try {
-    const onay = await db.collection('x_onay').where('at', '>=', start).limit(300).get();
+    const onay = await db.collection('x_onay').where('at', '>=', start - 7 * 86_400_000).limit(500).get();
+    // Aşama 9: 14 günlük onay geçmişinden "otomatiğe al" önerisi (karar her zaman sahibinde)
+    const cfg = (await db.doc('app_meta/social').get()).data() || {};
+    const oner = require('./onay').otomatikOnerileri(onay.docs.map((d) => d.data()), cfg.onay_muaf || []);
+    for (const o of oner) lines.push(`🤖 Öneri: "${o.neden}" haberlerini 2 haftada ${o.onay} kez hiç değiştirmeden onayladınız. Otomatiğe almak için: /otomatik ${o.neden}`);
     const c = {};
-    for (const d of onay.docs) { if ((d.get('at') || 0) < end) c[d.get('status')] = (c[d.get('status')] || 0) + 1; }
+    for (const d of onay.docs) { if ((d.get('at') || 0) >= start && (d.get('at') || 0) < end) c[d.get('status')] = (c[d.get('status')] || 0) + 1; }
     const total = Object.values(c).reduce((a, b) => a + b, 0);
     lines.push(total ? `X onayına gelen: ${total} (gönderildi ${c['gönderildi'] || 0}, reddedildi ${c.reddedildi || 0}, süresi doldu ${c['süresi doldu'] || 0}${c.hata ? `, hata ${c.hata}` : ''})` : 'X onayına gelen taslak yok.');
   } catch { lines.push('Onay kaydı okunamadı.'); }

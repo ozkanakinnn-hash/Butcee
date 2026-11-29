@@ -269,6 +269,7 @@ async function runPerformans(db, { now = Date.now(), token = '', bufferKey = '',
   const sum = summarize(posts, logs);
   let text = performansText(sum, week);
   try { text = `${text}\n${await require('./ornek').karneText(db, week)}`.slice(0, 3950); } catch { /* karne olmadan da gider */ }
+  try { text = `${text}\n${await stratejiText(db, sum, { now, fetchImpl })}`.slice(0, 3990); } catch { /* strateji olmadan da gider */ }
   const { telegramSend } = require('./social');
   try {
     await telegramSend(fetchImpl, token, config.owner_chat_id, text, { html: false });
@@ -282,6 +283,42 @@ async function runPerformans(db, { now = Date.now(), token = '', bufferKey = '',
   }
   const r = await done(`gönderildi (${sum.n} gönderi, ${fmt(sum.total.gosterim)} gösterim)${test ? ' [deneme]' : ''}`);
   return { ...r, text };
+}
+
+/** Aşama 9: gelecek hafta için 3 strateji önerisi (Gemini; yoksa kural). Doğruluk/tarafsızlık ilkesi sabittir. */
+async function stratejiText(db, sum, { now = Date.now(), fetchImpl = fetch, generate } = {}) {
+  if (!sum.n) return '';
+  const veri = {
+    gonderi: sum.n, ort_gosterim: Math.round(sum.total.gosterim / sum.n),
+    tur: Object.fromEntries(Object.entries(sum.byTur).map(([k, v]) => [k, Math.round(v.ort)])),
+    dilim: Object.fromEntries(Object.entries(sum.byDilim).map(([k, v]) => [k, Math.round(v.ort)])),
+    kategori: Object.fromEntries(Object.entries(sum.byKategori).map(([k, v]) => [k, Math.round(v.ort)])),
+    kart: Object.fromEntries(Object.entries(sum.byKart).map(([k, v]) => [k, Math.round(v.ort)])),
+  };
+  const prompt = [require('./editor').preamble(),
+    'GÖREV: Geçen haftanın X ölçümlerine (ortalama gösterim) bakarak gelecek hafta için EN FAZLA 3 kısa, uygulanabilir içerik',
+    'stratejisi öner (saat dilimi, tür, kategori, görsel kart). Yalnızca verilen sayılara dayan; sayı uydurma. Doğruluk ve',
+    'tarafsızlıktan ödün veren, tık tuzağı ya da kışkırtıcı öneri YAZMA. Veri az ise bunu söyle.',
+    `VERİ: ${JSON.stringify(veri)}`,
+    'Yalnızca JSON: {"oneriler":["...","...","..."]}'].join('\n');
+  let oneriler = [];
+  try {
+    const gem = require('./gemini');
+    const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), fetchImpl, maxOutputTokens: 2048, timeoutMs: 45_000, json: true, db, role: 'rapor', now }));
+    const r = await gen(prompt);
+    if (r.text) {
+      const s = String(r.text).replace(/```(?:json)?/gi, '');
+      const o = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
+      oneriler = (Array.isArray(o.oneriler) ? o.oneriler : []).map((x) => String(x).slice(0, 200)).slice(0, 3);
+    }
+  } catch { oneriler = []; }
+  if (!oneriler.length) {
+    const o = learning(sum, '-');
+    if (o && o.en_iyi_dilim) oneriler.push(`En iyi saat dilimi ${DILIM_AD[o.en_iyi_dilim.ad] || o.en_iyi_dilim.ad}: önemli haberleri bu dilimde önceliklendirin.`);
+    if (o && o.en_iyi_kategori) oneriler.push(`En çok gösterim alan kategori ${o.en_iyi_kategori.ad}: bu kategoride haber değeri yüksek gelişmeleri kaçırmayın.`);
+    if (!oneriler.length) oneriler.push('Veri az: en az 2 hafta ölçüm biriktikten sonra strateji önerilecek.');
+  }
+  return ['', '📌 Gelecek hafta stratejisi (öneri)', ...oneriler.map((x) => `• ${x}`)].join('\n');
 }
 
 /** ai-x için: ipucu açıksa ve 14 günden yeni ise metni döndürür. */
@@ -299,5 +336,5 @@ async function loadLearningHint(db, now = Date.now()) {
 
 module.exports = {
   lastWeek, dilim, performansDue, fetchPosts, classify, summarize, learning, learningHint, performansText,
-  runPerformans, loadLearningHint, POSTS_QUERY,
+  runPerformans, loadLearningHint, POSTS_QUERY, stratejiText,
 };

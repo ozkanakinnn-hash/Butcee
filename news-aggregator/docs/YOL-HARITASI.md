@@ -81,31 +81,31 @@ Maliyet sütunu: **₺0** = mevcut ücretsiz kotalar içinde. Gemini ücretsiz s
 - Dosyalar: `make.js` (yönlendirme), yeni `src/onay.js`, `panel.js`. Koleksiyon: `x_onay`.
 - Maliyet: ₺0. Ayar: `onay_seviyesi` (kapalı / yalnız Seviye 2 / tümü).
 
-### Aşama 5 — Buffer API ile doğrudan paylaşım (Make yedekte)
+### Aşama 5 — Buffer API ile doğrudan paylaşım (Make yedekte) ✅ kod hazır (`src/x-gonder.js`)
 - Ne: X gönderisini Make yerine Buffer API ile oluştur (önce deneme modunda paralel). Make kredisi sorunu biter;
   hata/tekrar kontrolü bizim kodda olur. Önce Buffer'ın gönderi oluşturma ve dizi (thread) desteği doğrulanır.
 - Dosyalar: yeni `src/buffer.js`, `make.js`/`akis.js` (gönderici seçimi). Ayar: `gonderici=make|buffer`.
 - Maliyet: ₺0 (Buffer ücretsiz: ayda 1.000 API isteği, kuyrukta en fazla 10 gönderi — "hemen paylaş" kullanılır).
 
-### Aşama 6 — Günlük gündem raporu (Top 10)
+### Aşama 6 — Günlük gündem raporu (Top 10) ✅ kod hazır (`src/gundem-rapor.js`)
 - Ne: günde 1 (ör. 19:00) Telegram'a: günün en önemli 10 gelişmesi (önem puanı), en hızlı yükselenler, takip edilecekler
   (gelişme bekleyen hikâyeler), kaynak çelişkileri, X için önerilen 3 içerik. Gerçek veri yoksa "veri yok" yazar.
 - Dosyalar: `analiz.js` genişletme veya yeni `src/gundem-rapor.js`. Gemini: günde 1 çağrı.
 - Maliyet: ₺0.
 
-### Aşama 7 — İçerik çeşitliliği (X)
+### Aşama 7 — İçerik çeşitliliği (X) ✅ kod hazır (dizi: make.js/x-gonder.js, kategori etiketi: akis.js)
 - Haber dizisi: önemli + çok kaynaklı gelişmede 3–4 paylaşımlık dizi (Aşama 5'te dizi desteği doğrulanırsa; yoksa
   Telegram'a "elle paylaş" taslağı).
 - Akışlarda kategori başlıkları (Türkiye, Dünya, Ekonomi, Spor, Teknoloji…).
 - Anket ve "günün 3 gelişmesi" taslakları Telegram onayına.
 - Maliyet: Gemini günde +2–5 çağrı; Buffer istekleri kota içinde.
 
-### Aşama 8 — Uygulama tarafı (uygulama güncellemesi: 1.0.5)
+### Aşama 8 — Uygulama tarafı (uygulama güncellemesi: 1.0.5) ✅ kod hazır (sunucu app_config/gundem + news_repository.dart; mağaza sürümü bekliyor)
 - Gündem sekmesini editör seçimi doldurur, önem puanına göre sıralama, "Takip edilen gelişme" etiketi.
 - Sunucu tarafı (bozuk kaynak, kategori, tekrar) zaten var; burada yalnızca ekran.
 - Maliyet: ₺0; mağaza incelemesi süresi (App Store 1–3 gün).
 
-### Aşama 9 — Haftalık strateji + kontrollü otonomi
+### Aşama 9 — Haftalık strateji + kontrollü otonomi ✅ kod hazır (performans.js stratejiText, onay.js otomatik)
 - Haftalık performans raporuna Gemini "gelecek hafta stratejisi" (veriye dayalı 3 öneri; doğruluk/tarafsızlık kuralı sabit).
 - Onay geçmişi: bir kategori 2 hafta boyunca %90+ değiştirilmeden onaylandıysa Telegram'da "Bu türü otomatiğe al?" sorusu;
   karar her zaman sizde. Seviye 3 (engel) kuralları hiçbir zaman otomatiğe alınmaz.

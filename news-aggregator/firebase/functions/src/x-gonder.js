@@ -45,6 +45,10 @@ async function bufferPost(payload, { key = bufferKey, channelId = DEFAULT_CHANNE
   if (!text) throw new Error('boş metin');
   const input = { channelId, text, schedulingType: 'automatic', mode: 'shareNow' };
   if (payload.gorsel_kart) input.assets = { images: [{ url: payload.gorsel_kart }] };
+  // Aşama 7: haber dizisi (thread) — ilk öğe ana metindir; Make yedeğinde yalnız ana metin gider
+  if (Array.isArray(payload.dizi) && payload.dizi.length > 1) {
+    input.metadata = { twitter: { thread: payload.dizi.map((t, i) => ({ text: String(t).slice(0, 280), ...(i === 0 && input.assets ? { assets: input.assets } : {}) })) } };
+  }
   const d = await gql(fetchImpl, key, CREATE, { input });
   const r = d.createPost || {};
   if (!r.post || /error/i.test(r.__typename || '')) throw new Error(`Buffer: ${r.message || r.__typename || 'yanıt yok'}`);

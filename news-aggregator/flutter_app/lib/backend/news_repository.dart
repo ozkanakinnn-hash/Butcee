@@ -79,6 +79,14 @@ class NewsRepository {
     final allFeed = category == null;
     final filtering = hideBreaking || allFeed;
     final items = <ArticlesRecord>[];
+    // Aşama 8: Gündem'in ilk sayfasında editörün seçtiği haberler (sunucu: app_config/gundem, önem puanı ≥ 75) en üstte.
+    final picked = <String>{};
+    if (hideBreaking && startAfter == null && !fromCache) {
+      for (final a in await _editorPicks()) {
+        if (a.isBreaking || !picked.add(a.id)) continue;
+        items.add(a);
+      }
+    }
     var cursor = startAfter;
     var hasMore = true;
     for (var round = 0; round < 3 && hasMore && items.length < pageSize; round++) {
@@ -88,7 +96,7 @@ class NewsRepository {
       final page = snap.docs.map(ArticlesRecord.fromSnapshot);
       items.addAll(
         hideBreaking
-            ? page.where((a) => !a.isBreaking)
+            ? page.where((a) => !a.isBreaking && !picked.contains(a.id))
             : allFeed
             ? page.where((a) => a.showInAllFeed)
             : breakingTab
@@ -100,6 +108,25 @@ class NewsRepository {
       if (!filtering) break;
     }
     return ArticlePage(items, cursor, hasMore);
+  }
+
+  /// Editör seçimi (app_config/gundem): önem puanı 75 ve üstü, en fazla 10 haber, sunucudaki sırayla.
+  /// Belge yoksa ya da okunamazsa boş liste (Gündem eskisi gibi çalışır).
+  Future<List<ArticlesRecord>> _editorPicks() async {
+    try {
+      final doc = await _db.doc('app_config/gundem').get();
+      final raw = (doc.data()?['items'] as List?) ?? const [];
+      final ids = <String>[];
+      for (final e in raw) {
+        if (e is Map && e['id'] is String && ((e['onem'] as num?) ?? 0) >= 75) ids.add(e['id'] as String);
+      }
+      if (ids.isEmpty) return const [];
+      final snap = await _db.collection('articles').where(FieldPath.documentId, whereIn: ids.take(10).toList()).get();
+      final byId = {for (final d in snap.docs) d.id: ArticlesRecord.fromSnapshot(d)};
+      return [for (final id in ids) if (byId[id] != null) byId[id]!];
+    } catch (_) {
+      return const [];
+    }
   }
 
   /// Süper Lig takımları (bu sezon ligde olanlar, Türkçe alfabeye göre).

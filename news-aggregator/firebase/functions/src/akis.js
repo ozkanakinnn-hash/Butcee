@@ -126,7 +126,8 @@ konu_anahtari: küçük harf, Türkçe karaktersiz, tireli, 3–6 kelime; öncek
 SEÇİM: Önem sırasıyla en fazla 6 madde (son dakika, geniş kesimi ilgilendiren ekonomi, çok konuşulan gündem önce;
 magazin yok). Her "metin" en fazla 90 karakter, tek cümle, resmi haber dili; emoji, ünlem ve süsleme işareti YOK.
 ÇIKTI yalnızca JSON:
-{"maddeler":[{"metin":"...","konu_anahtari":"...","durum":"yeni","son_durum":"tek cümle güncel durum"}],"atlananlar":["..."]}
+{"maddeler":[{"metin":"...","kategori":"Ekonomi","konu_anahtari":"...","durum":"yeni","son_durum":"tek cümle güncel durum"}],"atlananlar":["..."]}
+kategori: yalnızca şunlardan biri: Türkiye, Dünya, Ekonomi, Siyaset, Spor, Teknoloji, Bilim, Sağlık, Yaşam.
 Paylaşılacak yeni haber veya gelişme yoksa: {"maddeler":[],"atlananlar":[...]}`;
 
 function buildPrompt({ label, date, dense, events, history }) {
@@ -167,6 +168,7 @@ function cleanLine(text) {
  * X metni: başlık + sığdığı kadar madde + uygulama bağlantısı (≤ 280; bağlantı 23 sayılır).
  * @returns {{metin: string, used: object[]}}
  */
+const KATEGORILER = ['Türkiye', 'Dünya', 'Ekonomi', 'Siyaset', 'Spor', 'Teknoloji', 'Bilim', 'Sağlık', 'Yaşam'];
 function composeText({ label, date }, maddeler, link = APP_URL) {
   const head = `${label} | ${date}`;
   const room = X_LIMIT - X_URL_LENGTH - 2; // "\n\n" + bağlantı
@@ -175,7 +177,10 @@ function composeText({ label, date }, maddeler, link = APP_URL) {
   for (const m of maddeler) {
     const t = cleanLine(m.metin);
     if (!t) continue;
-    const line = `- ${t}`;
+    // Aşama 7: kategori etiketi sığarsa ("- Ekonomi: ..."), sığmazsa etiketsiz
+    const tag = KATEGORILER.includes(m.kategori) ? `${m.kategori}: ` : '';
+    let line = `- ${tag}${t}`;
+    if (tag && (`${body}\n${line}`).length > room) line = `- ${t}`;
     if ((`${body}\n${line}`).length > room) continue; // sığmayan atlanır, daha kısası sığabilir
     body = `${body}\n${line}`;
     used.push(m);
