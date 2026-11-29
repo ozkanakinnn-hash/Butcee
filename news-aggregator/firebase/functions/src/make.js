@@ -275,7 +275,7 @@ function makeSamples(now = Date.now()) {
  * Bir tur: ayarları ve hikâyeleri okur, uygun kayıtları Make webhook'una gönderir.
  * @returns {Promise<{status: string, sent?: string[], ...}>}
  */
-async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, judgeX, cardFn } = {}) {
+async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, judgeX, cardFn, token = '' } = {}) {
   const cfgRef = db.doc('app_meta/social');
   const config = { ...DEFAULTS, ...((await cfgRef.get()).data() || {}) };
   const url = webhookUrl(config);
@@ -293,6 +293,8 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
   let state = stateSnap.data() || {};
   const sent = [];
   const errors = [];
+  const onaya = [];
+  try { await require('./onay').expireOld(db, now); } catch { /* önemli değil */ }
 
   const deliver = async (payload, logEntry) => {
     if (config.dry_run) {
@@ -399,17 +401,29 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       const k = require('./kart');
       gorselKart = await (cardFn || k.cardUrl)({ id: story.id, title: shown.title, kategori: k.categoryLabel(story.cat), kaynak: story.source, kaynakSayisi: story.srcs.length, breaking: tur === 'son_dakika', now });
     }
-    await deliver(xPayload(shown, now, { tur, ozet, baslik: story.title, gorsel_kart: gorselKart }), {
-      at: Timestamp.fromMillis(now), tur, story_id: story.id,
-      title: story.title, url: story.url, source: story.source || '', sources: story.srcs.length, cat: story.cat || '',
-    });
+    const payload = xPayload(shown, now, { tur, ozet, baslik: story.title, gorsel_kart: gorselKart });
+    const logEntry = { at: Timestamp.fromMillis(now), tur, story_id: story.id,
+      title: story.title, url: story.url, source: story.source || '', sources: story.srcs.length, cat: story.cat || '' };
+    // Aşama 4: Seviye 2 (hassas) haber doğrudan gitmez → sahibin Telegram onayına (60 dk)
+    const onayNedeni = config.dry_run ? '' : require('./onay').needsApproval(story, config, { now });
+    if (onayNedeni) {
+      try {
+        const r = await require('./onay').requestApproval(db, { story, payload, logEntry, reason: onayNedeni, token, ownerChatId: config.owner_chat_id, fetchImpl, now });
+        reasons[tur] = `onaya gönderildi (${onayNedeni})`;
+        onaya.push(`${tur}: ${r.status}`);
+      } catch (err) {
+        errors.push(`onay: ${err.message}`);
+      }
+      continue;
+    }
+    await deliver(payload, logEntry);
   }
 
   await db.doc('notify_state/make').set(finalState);
   const status = errors.length ? 'hata' : sent.length ? (config.dry_run ? 'deneme' : 'gönderildi') : 'bekle';
   await cfgRef.set(
     {
-      make_status: [status, sent.length ? `gönderilen: ${sent.join(', ')}` : '', errors.join(' | '),
+      make_status: [status, sent.length ? `gönderilen: ${sent.join(', ')}` : '', onaya.length ? `onay: ${onaya.join(', ')}` : '', errors.join(' | '),
         Object.entries(reasons).map(([k, v]) => `${k}: ${v}`).join(', '), aiNote,
         budget ? `kredi: ${budget.used}/${budget.limit}, bugün hak ${effCap}, sıfırlanma ${budget.resetDate}` : ''].filter(Boolean).join(' — '),
       make_run_at: Timestamp.fromMillis(now),
@@ -420,5 +434,5 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
 }
 
 module.exports = {
-  validXTitle, gapMinutes, pickStories, bulletinDue, xText, bulletinXText, xPayload, bulletinPayload, runMake, makeSamples, webhookSend, DEFAULTS,
+  validXTitle, gapMinutes, pickStories, bulletinDue, xText, bulletinXText, xPayload, bulletinPayload, runMake, makeSamples, webhookSend, webhookUrl, DEFAULTS,
 };

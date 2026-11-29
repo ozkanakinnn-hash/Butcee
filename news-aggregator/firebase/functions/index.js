@@ -97,7 +97,8 @@ exports.fetchRssFeeds = onSchedule(
     }
     try {
       const { runMake } = require('./src/make');
-      const m = await runMake(db);
+      const token = TELEGRAM_BOT_TOKEN.value();
+      const m = await runMake(db, { token: usable(token) ? token.trim() : '' });
       if (!['kapalı', 'bekle', 'make kapalı'].includes(m.status)) logger.info('Make', m);
     } catch (err) {
       logger.warn('Make hatası', { error: err.message });

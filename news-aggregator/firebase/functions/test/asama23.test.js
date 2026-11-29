@@ -150,7 +150,7 @@ test('panel kurulumu: setWebhook gizli başlıkla, komut listesi, bayrak sıfır
   assert.match(calls[0].url, /setWebhook$/);
   assert.equal(calls[0].body.url, 'https://europe-west1-haber-68a3c.cloudfunctions.net/telegramWebhook');
   assert.equal(calls[0].body.secret_token, panel.secretFor('T'));
-  assert.deepEqual(calls[0].body.allowed_updates, ['message']);
+  assert.deepEqual(calls[0].body.allowed_updates, ['message', 'callback_query']);
   assert.match(calls[1].url, /setMyCommands$/);
   assert.equal(db.docs['app_meta/social'].panel_kur, false);
   assert.equal((await panel.setupPanel(db, { token: 'T', fetchImpl })).status, 'bekle');
