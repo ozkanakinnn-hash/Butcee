@@ -16,7 +16,7 @@ function buildPrompt(story, brief) {
     'BUGÜN KANALLARDA PAYLAŞILANLAR:',
     brief.length ? brief.map((t) => `- ${t}`).join('\n') : '(yok)',
     '',
-    `ADAY: ${JSON.stringify({ baslik: story.title, kaynak_sayisi: (story.srcs || []).length, kategori: story.cat || '' })}`,
+    `ADAY: ${JSON.stringify({ baslik: require('./guard').sanitize(story.title, 200), kaynak_sayisi: (story.srcs || []).length, kategori: story.cat || '' })}`,
     '',
     'Yalnızca JSON: {"ok":true,"neden":"kısa gerekçe"}',
   ].join('\n');

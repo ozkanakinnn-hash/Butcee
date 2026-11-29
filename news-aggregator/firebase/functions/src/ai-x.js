@@ -43,7 +43,7 @@ function buildXPrompt(picks, sentToday, budget, { now = Date.now(), trends = [] 
     sentToday.length ? sentToday.map((t) => `- ${t}`).join('\n') : '(yok)',
     '',
     'ADAYLAR (JSON):',
-    JSON.stringify(picks.map(({ tur, story, instant }) => ({ id: story.id, tur, baslik: story.title, kaynak_sayisi: (story.srcs || []).length, kategori: story.cat || '', ...(instant ? { anlik: true } : {}) }))),
+    JSON.stringify(picks.map(({ tur, story, instant }) => ({ id: story.id, tur, baslik: require('./guard').sanitize(story.title, 200), kaynak_sayisi: (story.srcs || []).length, kategori: story.cat || '', ...(instant ? { anlik: true } : {}) }))),
     '',
     'Yalnızca JSON döndür: {"kararlar":[{"id":"...","ok":true,"neden":"kısa gerekçe"}]}',
   ].join('\n');

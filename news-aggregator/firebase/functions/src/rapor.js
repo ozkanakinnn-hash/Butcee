@@ -141,7 +141,7 @@ function editorNote(logs) {
     const k = l.kanal || '?';
     by[k] = by[k] || { gönder: 0, reddet: 0, diğer: 0 };
     if (l.karar === 'gönder') by[k].gönder += 1;
-    else if (l.karar === 'reddet') { by[k].reddet += 1; if (rejected.length < 3) rejected.push(`${k}: "${String(l.baslik).slice(0, 50)}" — ${l.neden}`); } else by[k].diğer += 1;
+    else if (l.karar === 'reddet') { by[k].reddet += 1; if (rejected.length < 3) rejected.push(`${k}: "${require('./guard').sanitize(l.baslik, 50)}" — ${require('./guard').sanitize(l.neden, 80)}`); } else by[k].diğer += 1;
     if (l.inisiyatif) initiative += 1;
   }
   return { by, initiative, rejected };
@@ -209,6 +209,9 @@ function reportText({ now, stats, checks, assessment, note, aiError = '' }) {
     if (fixes.length) for (const c of fixes) lines.push(`• ${c.alan} → ${c.cozum}`);
     else lines.push('• Çözülmesi gereken sorun görünmüyor.');
   }
+  const v = stats.verify || [];
+  lines.push('', `🔎 Doğrulama bekleyen / yayımlanmayan (24 saat): ${v.length}`);
+  for (const x of v.slice(0, 3)) lines.push(`• ${require('./guard').sanitize(x.title, 70)} (${x.source}) — ${x.reason}`);
   lines.push('', '📝 Editör notu');
   const kanallar = Object.entries(note.by);
   if (kanallar.length) {
@@ -243,6 +246,7 @@ async function collectState(db, now, config) {
     safe('football', async () => (await db.doc('football_meta/state').get()).data() || {}, {}),
     safe('trends', async () => (await db.doc('notify_state/trends').get()).data() || {}, {}),
   ]);
+  const verifySnap = await safe('verify_queue', () => db.collection('verify_queue').where('at', '>=', since).limit(50).get(), empty);
   const names = Object.fromEntries(catSnap.docs.map((d) => [d.id, d.get('name') || d.id]));
   const catCount = {};
   for (const d of artSnap.docs) {
@@ -283,6 +287,7 @@ async function collectState(db, now, config) {
     footballError: football.last_error || '',
     trendsError: trends.error || '',
     editorLogs: edSnap.docs.map((d) => d.data()),
+    verify: verifySnap.docs.map((d) => ({ title: d.get('title') || '', source: d.get('source') || '', reason: d.get('reason') || '' })),
     readErrors,
   };
 }

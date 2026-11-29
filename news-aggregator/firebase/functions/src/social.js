@@ -87,6 +87,7 @@ function pickStory({ stories = [], state = {}, config = DEFAULTS, now = Date.now
     .filter((s) => s.url && s.title && Array.isArray(s.srcs) && s.srcs.length >= MIN_SOURCES)
     .filter((s) => now - s.last_ms <= MAX_AGE_MS && !posted.includes(s.id))
     .filter((s) => !isClickbait(s.title) && (s.br || !SKIP_CATEGORIES.has(s.cat)))
+    .filter((s) => !require('./guard').blockReason(s, now))
     .filter((s) => !allowed.length || allowed.includes(norm(s.source)))
     .filter((s) => !isQuietHour(new Date(now)) || (s.br && isCritical(s.title)))
     .sort((a, b) => b.srcs.length - a.srcs.length || b.last_ms - a.last_ms);

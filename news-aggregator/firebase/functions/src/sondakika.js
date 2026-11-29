@@ -21,7 +21,7 @@ function buildPrompt(items) {
     'kabul edilen kanun, gözaltı/tutuklama gibi yeni olay). Son dakika DEĞİL: araştırma, röportaj, analiz, köşe yazısı,',
     'magazin, belirsiz/duygusal başlık ("Çaresizlere ilham verdi"), maç önü yazısı, tarihçe, servis haberi, yorum.',
     '',
-    JSON.stringify(items.map((a) => ({ id: a.id, baslik: a.data.title, ozet: String(a.data.summary || '').slice(0, 160) }))),
+    JSON.stringify(items.map((a) => ({ id: a.id, baslik: require('./guard').sanitize(a.data.title, 200), ozet: require('./guard').sanitize(a.data.summary || '', 160) }))),
     '',
     'Yalnızca JSON: {"kararlar":[{"id":"...","son_dakika":true}]}',
   ].join('\n');
@@ -39,8 +39,17 @@ function parse(text) {
  */
 async function curateBreaking(db, results, { now = Date.now(), generate } = {}) {
   const items = (results || []).flatMap((r) => r.breakingArticles || []).filter((a) => a && a.id && a.data && a.data.title);
-  const unique = [...new Map(items.map((a) => [a.id, a])).values()].slice(0, MAX_PER_CALL);
-  if (!unique.length) return { status: 'aday yok' };
+  const all = [...new Map(items.map((a) => [a.id, a])).values()];
+  if (!all.length) return { status: 'aday yok' };
+  // Faz 1: eski tarihli, talimat benzeri ya da tek kaynaklı iddia içeren haber Son Dakika sekmesinde kalmaz (yapay zekâsız).
+  const g = require('./guard');
+  let blocked = 0;
+  for (const a of all) {
+    if (!g.blockReason({ title: a.data.title, summary: a.data.summary, sources: 1 }, now)) continue;
+    try { await db.doc(`articles/${a.id}`).update({ breaking_at: FieldValue.delete(), breaking_ai: false }); blocked += 1; } catch { /* silinmiş olabilir */ }
+  }
+  const unique = all.filter((a) => !g.blockReason({ title: a.data.title, summary: a.data.summary, sources: 1 }, now)).slice(0, MAX_PER_CALL);
+  if (!unique.length) return { status: 'tamam', kept: 0, removed: blocked };
   const ai = (await db.doc('app_meta/ai').get()).data() || {};
   if (ai.enabled === false || ai.sondakika_ai === false) return { status: 'kapalı' };
   const gem = require('./gemini');
@@ -70,7 +79,7 @@ async function curateBreaking(db, results, { now = Date.now(), generate } = {}) 
     }
   }
   if (removed) await require('./editor').logDecision(db, { kanal: 'Son Dakika sekmesi', karar: `${removed} haber sekmeden çıkarıldı`, neden: 'son dakika niteliği yok', now });
-  return { status: 'tamam', kept, removed };
+  return { status: 'tamam', kept, removed: removed + blocked };
 }
 
 module.exports = { curateBreaking, buildPrompt, parse };

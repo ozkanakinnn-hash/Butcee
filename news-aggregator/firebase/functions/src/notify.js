@@ -300,7 +300,7 @@ function bulletinSlot(now) {
 /** Bülten için haberler: son 14 saatte en çok yayıncının verdiği (tıklama tuzağı hariç). */
 function pickBriefingStories(stories, now) {
   const since = now - 14 * 3_600_000;
-  const fresh = stories.filter((x) => x.last_ms > since && !isClickbait(x.title));
+  const fresh = stories.filter((x) => x.last_ms > since && !isClickbait(x.title) && !require('./guard').blockReason(x, now));
   const picks = [...fresh].sort((a, b) => b.srcs.length - a.srcs.length || b.last_ms - a.last_ms).slice(0, BRIEFING_ITEMS);
   return { picks, fresh };
 }
@@ -400,6 +400,7 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
   const ranked = stories
     .map((s) => ({ s, score: scoreStory(s, { now, maxAgeMs: MAJOR_MAX_AGE_MS }) }))
     .filter(({ score }) => score.level <= LEVEL.IMPORTANT)
+    .filter(({ s }) => !require('./guard').blockReason(s, now)) // Faz 1 yayın güvenliği
     .filter(({ score }) => !night || score.night)
     .map((e) => ({ ...e, gate: shouldRenotify(e.s, e.score, { now }) }))
     .filter((e) => e.gate.ok)
@@ -448,7 +449,8 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
   const minor = results
     .flatMap((r) => r.breakingArticles || [])
     .filter((a) => now - a.data.published_at.toMillis() < MAX_BREAKING_AGE_MS)
-    .filter((a) => a.id !== br.last_minor_id && !isClickbait(a.data.title || '') && !isRoutine(a.data.title || ''));
+    .filter((a) => a.id !== br.last_minor_id && !isClickbait(a.data.title || '') && !isRoutine(a.data.title || ''))
+    .filter((a) => !require('./guard').blockReason({ title: a.data.title, summary: a.data.summary, sources: 1 }, now));
   if (!night && minor.length && now - (br.last_minor_at || 0) >= BREAKING_COOLDOWN_MS) {
     const msg = buildNewsMessage({ categoryId: BREAKING_CATEGORY_ID, categoryName: 'Son Dakika', articles: minor, breaking: true, now: new Date(now) });
     delete msg.topic;
@@ -583,6 +585,18 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
       logger.info('AI bildirim kararları', { decisions: Object.entries(decisions).map(([id, d]) => `${id.slice(0, 6)}:${d.ok ? 'GÖNDER' : 'hayır'}${d.kritik ? '/kritik' : ''} ${d.neden}`) });
     }
     delete planned.nextState.aiPending;
+    // Doğrulama kuyruğu: tek kaynaklı iddialar otomatik yayımlanmaz, patron raporunda listelenir.
+    try {
+      const g = require('./guard');
+      const claims = (planned.nextState.stories || []).filter((s) => !s.vq && now - (s.last_ms || 0) < 3 * 3_600_000
+        && g.isUnverifiedClaim(s.title, s.sum, (s.srcs || []).length));
+      if (claims.length) {
+        await g.queueForVerification(db, claims, now);
+        for (const s of claims.slice(0, 5)) s.vq = true;
+      }
+    } catch (err) {
+      logger.warn('Doğrulama kuyruğu yazılamadı', { error: err.message });
+    }
     const { nextState, briefing, sourceUpdates } = planned;
     const hasBulletin = planned.messages.some((m) => m.topic === BULLETIN_TOPIC);
     const aiSummary = await writeExtras(db, briefing, sourceUpdates, { notified: hasBulletin, summarize });

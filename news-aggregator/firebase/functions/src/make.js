@@ -183,6 +183,7 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
   const base = stories
     .filter((s) => s.url && s.title && Array.isArray(s.srcs) && s.srcs.length)
     .filter((s) => !isClickbait(s.title))
+    .filter((s) => !require('./guard').blockReason(s, now)) // eski tarih, talimat benzeri içerik, tek kaynaklı iddia
     .filter((s) => !allowed.length || allowed.includes(norm(s.source)));
 
   const take = (tur, story) => {

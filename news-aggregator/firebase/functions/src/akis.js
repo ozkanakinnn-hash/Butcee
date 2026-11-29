@@ -90,6 +90,8 @@ function groupEvents(articles) {
   const events = [];
   for (const a of articles) {
     if (!a.title || isClickbait(a.title)) continue;
+    const g = require('./guard');
+    if (g.isInjection(`${a.title} ${a.summary || ''}`) || g.isStaleByText(a.title, a.summary)) continue;
     const t = storyTokens(a.title);
     const e = events.find((x) => sameStory(x.t, t));
     if (e) {
@@ -97,7 +99,7 @@ function groupEvents(articles) {
       if (!e.ozet && a.summary) e.ozet = a.summary;
       e.son_dakika = e.son_dakika || a.breaking;
     } else {
-      events.push({ baslik: a.title, ozet: a.summary || '', kaynaklar: a.source ? [a.source] : [], kategori: a.category || '', son_dakika: a.breaking, t });
+      events.push({ baslik: require('./guard').sanitize(a.title, 200), ozet: require('./guard').sanitize(a.summary || '', 200), kaynaklar: a.source ? [a.source] : [], kategori: a.category || '', son_dakika: a.breaking, t });
     }
   }
   return events

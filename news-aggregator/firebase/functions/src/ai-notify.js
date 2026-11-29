@@ -43,7 +43,7 @@ function buildJudgePrompt(candidates, sentToday, { now = Date.now() } = {}) {
     '',
     'ADAYLAR (JSON):',
     JSON.stringify(candidates.map((c) => ({
-      id: c.id, baslik: c.title, ozet: String(c.sum || '').slice(0, 200), kaynak_sayisi: (c.srcs || []).length,
+      id: c.id, baslik: require('./guard').sanitize(c.title, 200), ozet: require('./guard').sanitize(c.sum || '', 200), kaynak_sayisi: (c.srcs || []).length,
       son_dakika_kaynagi: c.br === true,
     }))),
     '',

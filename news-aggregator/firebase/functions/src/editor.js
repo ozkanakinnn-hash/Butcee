@@ -50,7 +50,7 @@ const CHANNELS = [
 
 /** Görev talimatının başına konacak ortak giriş. */
 function preamble({ formal = false } = {}) {
-  return [IDENTITY, '', PRINCIPLES, ...(formal ? ['', STYLE_FORMAL] : []), '', CHANNELS, ''].join('\n');
+  return [IDENTITY, '', PRINCIPLES, ...(formal ? ['', STYLE_FORMAL] : []), '', CHANNELS, '', require('./guard').DATA_RULE, ''].join('\n');
 }
 
 // ── Ücretsiz Gemini koruması ────────────────────────────────────────────────
