@@ -648,7 +648,8 @@
       "category": "galatasaray",
       "domain": "fanatik.com.tr",
       "topic_only": true,
-      "probation": true
+      "probation": true,
+      "is_active": false
     },
     {
       "id": "aspor-fenerbahce",
@@ -666,7 +667,8 @@
       "category": "fenerbahce",
       "domain": "fanatik.com.tr",
       "topic_only": true,
-      "probation": true
+      "probation": true,
+      "is_active": false
     },
     {
       "id": "aspor-besiktas",
@@ -684,7 +686,8 @@
       "category": "besiktas",
       "domain": "fanatik.com.tr",
       "topic_only": true,
-      "probation": true
+      "probation": true,
+      "is_active": false
     },
     {
       "id": "aspor-trabzonspor",
@@ -702,7 +705,8 @@
       "category": "trabzonspor",
       "domain": "fanatik.com.tr",
       "topic_only": true,
-      "probation": true
+      "probation": true,
+      "is_active": false
     },
     {
       "id": "aspor-basketbol",
@@ -738,7 +742,8 @@
       "category": "formula1",
       "domain": "aspor.com.tr",
       "topic_only": true,
-      "probation": true
+      "probation": true,
+      "is_active": false
     },
     {
       "id": "btchaber-kripto",
@@ -754,7 +759,8 @@
       "rss_url": "https://kriptokoin.com/feed/",
       "category": "kripto",
       "domain": "kriptokoin.com",
-      "probation": true
+      "probation": true,
+      "is_active": false
     },
     {
       "id": "webrazzi-girisim",
@@ -770,7 +776,8 @@
       "rss_url": "https://www.memurlar.net/haber/rss.aspx",
       "category": "kamu-personeli",
       "domain": "memurlar.net",
-      "probation": true
+      "probation": true,
+      "is_active": false
     },
     {
       "id": "oyungezer-gaming",
@@ -778,7 +785,8 @@
       "rss_url": "https://www.oyungezer.com.tr/feed",
       "category": "oyun-gaming",
       "domain": "oyungezer.com.tr",
-      "probation": true
+      "probation": true,
+      "is_active": false
     },
     {
       "id": "savunma-sanayii",
@@ -786,7 +794,8 @@
       "rss_url": "https://www.savunmasanayii.com/feed/",
       "category": "savunma",
       "domain": "savunmasanayii.com",
-      "probation": true
+      "probation": true,
+      "is_active": false
     },
     {
       "id": "defenceturkey-savunma",
@@ -794,7 +803,8 @@
       "rss_url": "https://www.defenceturkey.com/tr/rss",
       "category": "savunma",
       "domain": "defenceturkey.com",
-      "probation": true
+      "probation": true,
+      "is_active": false
     },
     {
       "id": "trt-havacilik",
@@ -802,7 +812,8 @@
       "rss_url": "https://www.trthaber.com/havacilik_articles.rss",
       "category": "havacilik",
       "domain": "trthaber.com",
-      "probation": true
+      "probation": true,
+      "is_active": false
     },
     {
       "id": "aa-havacilik",
@@ -811,7 +822,8 @@
       "category": "havacilik",
       "domain": "aa.com.tr",
       "allow_images": false,
-      "probation": true
+      "probation": true,
+      "is_active": false
     },
     {
       "id": "hurriyet-moda",
@@ -827,7 +839,8 @@
       "rss_url": "https://www.ntv.com.tr/seyahat.rss",
       "category": "seyahat",
       "domain": "ntv.com.tr",
-      "probation": true
+      "probation": true,
+      "is_active": false
     },
     {
       "id": "aa-cevre",
@@ -836,7 +849,8 @@
       "category": "cevre-iklim",
       "domain": "aa.com.tr",
       "allow_images": false,
-      "probation": true
+      "probation": true,
+      "is_active": false
     },
     {
       "id": "resmigazete",
@@ -845,7 +859,102 @@
       "category": "resmi-gazete",
       "domain": "resmigazete.gov.tr",
       "allow_images": false,
-      "probation": true
+      "probation": true,
+      "is_active": false
+    },
+    {
+      "id": "sabahspor-besiktas",
+      "source_name": "Sabah Spor",
+      "rss_url": "https://www.sabah.com.tr/rss/besiktas.xml",
+      "category": "besiktas",
+      "domain": "sabah.com.tr",
+      "topic_only": true,
+      "probation": true,
+      "added_by": "kaynak-duzelt-2026-11-29"
+    },
+    {
+      "id": "sabahspor-fenerbahce",
+      "source_name": "Sabah Spor",
+      "rss_url": "https://www.sabah.com.tr/rss/fenerbahce.xml",
+      "category": "fenerbahce",
+      "domain": "sabah.com.tr",
+      "topic_only": true,
+      "probation": true,
+      "added_by": "kaynak-duzelt-2026-11-29"
+    },
+    {
+      "id": "sabahspor-galatasaray",
+      "source_name": "Sabah Spor",
+      "rss_url": "https://www.sabah.com.tr/rss/galatasaray.xml",
+      "category": "galatasaray",
+      "domain": "sabah.com.tr",
+      "topic_only": true,
+      "probation": true,
+      "added_by": "kaynak-duzelt-2026-11-29"
+    },
+    {
+      "id": "sabahspor-trabzonspor",
+      "source_name": "Sabah Spor",
+      "rss_url": "https://www.sabah.com.tr/rss/trabzonspor.xml",
+      "category": "trabzonspor",
+      "domain": "sabah.com.tr",
+      "topic_only": true,
+      "probation": true,
+      "added_by": "kaynak-duzelt-2026-11-29"
+    },
+    {
+      "id": "savunmasanayist-savunma",
+      "source_name": "SavunmaSanayiST",
+      "rss_url": "https://www.savunmasanayist.com/feed/",
+      "category": "savunma",
+      "domain": "savunmasanayist.com",
+      "probation": true,
+      "added_by": "kaynak-duzelt-2026-11-29"
+    },
+    {
+      "id": "defenceturk-savunma",
+      "source_name": "DefenceTurk",
+      "rss_url": "https://www.defenceturk.net/feed",
+      "category": "savunma",
+      "domain": "defenceturk.net",
+      "probation": true,
+      "added_by": "kaynak-duzelt-2026-11-29"
+    },
+    {
+      "id": "havayolu101-havacilik",
+      "source_name": "Havayolu 101",
+      "rss_url": "https://www.havayolu101.com/feed/",
+      "category": "havacilik",
+      "domain": "havayolu101.com",
+      "probation": true,
+      "added_by": "kaynak-duzelt-2026-11-29"
+    },
+    {
+      "id": "koinbulteni-kripto",
+      "source_name": "Koin Bülteni",
+      "rss_url": "https://koinbulteni.com/feed",
+      "category": "kripto",
+      "domain": "koinbulteni.com",
+      "probation": true,
+      "added_by": "kaynak-duzelt-2026-11-29"
+    },
+    {
+      "id": "merlin-gaming",
+      "source_name": "Merlin'in Kazanı",
+      "rss_url": "https://www.merlininkazani.com/feed",
+      "category": "oyun-gaming",
+      "domain": "merlininkazani.com",
+      "probation": true,
+      "added_by": "kaynak-duzelt-2026-11-29"
+    },
+    {
+      "id": "yesilgazete-cevre",
+      "source_name": "Yeşil Gazete",
+      "rss_url": "https://yesilgazete.org/feed/",
+      "category": "cevre-iklim",
+      "domain": "yesilgazete.org",
+      "probation": true,
+      "added_by": "kaynak-duzelt-2026-11-29"
     }
   ],
   "retired": {
@@ -868,7 +977,22 @@
       "haberturk-muzik",
       "cnn-moda",
       "aa-seyahat",
-      "evrimagaci-cevre"
+      "evrimagaci-cevre",
+      "aa-cevre",
+      "aa-havacilik",
+      "trt-havacilik",
+      "aspor-formula1",
+      "defenceturkey-savunma",
+      "savunma-sanayii",
+      "fanatik-besiktas",
+      "fanatik-fenerbahce",
+      "fanatik-galatasaray",
+      "fanatik-trabzonspor",
+      "kriptokoin-kripto",
+      "memurlar-kamu",
+      "ntv-seyahat",
+      "oyungezer-gaming",
+      "resmigazete"
     ]
   }
 }

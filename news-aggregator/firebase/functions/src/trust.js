@@ -15,6 +15,8 @@ const BASE = {
   milliyet: 2, 'evrim agaci': 2, 'savunma sanayii': 2, 'defence turkey': 2, 'motorsport.com': 2, webrazzi: 2,
   fanatik: 1, 'a spor': 1, 'para analiz': 1, 'memurlar.net': 1, 'btc haber': 1, kriptokoin: 1, 'shiftdelete.net': 1,
   webtekno: 1, donanimhaber: 1, oyungezer: 1,
+  // 29 Kasım 2026 yeni (niş) kaynaklar
+  'koin bulteni': 1, "merlin'in kazani": 1, 'yesil gazete': 1, 'havayolu 101': 1,
 };
 
 let overrides = {};
