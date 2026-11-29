@@ -14,6 +14,7 @@ const ALLOWED = {
   send_akis: 'boolean', akis_dry_run: 'boolean', akis_bulten_birlikte: 'boolean',
   send_breaking: 'boolean', send_gundem: 'boolean', send_bulletin: 'boolean', test_ping: 'boolean',
   rapor_enabled: 'boolean', rapor_simdi: 'boolean', rapor_saat: 'number',
+  make_ops_sync: 'number', make_ops_limit: 'number', make_reset_day: 'number', make_ops_per_post: 'number',
 };
 
 function parse(input) {
@@ -24,7 +25,7 @@ function parse(input) {
     if (!type) throw new Error(`izin verilmeyen ayar: ${k}`);
     if (type === 'number') {
       const n = Number(v);
-      if (!Number.isFinite(n) || n < 0 || n > 1000) throw new Error(`${k} sayı olmalı`);
+      if (!Number.isFinite(n) || n < 0 || n > 100000) throw new Error(`${k} sayı olmalı`);
       out[k] = n;
     } else {
       if (!['true', 'false'].includes(v)) throw new Error(`${k} true/false olmalı`);

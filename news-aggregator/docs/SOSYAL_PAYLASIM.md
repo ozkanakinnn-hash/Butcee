@@ -49,6 +49,17 @@ Daha önce paylaşılan konu (`bulletin_topics`, 96 saat) gelişme yoksa yazılm
   `make_daily_cap` (vars. 12 → ayda en fazla ~1.080 işlem) **7'ye** indirilirse toplam ~920'de kalır.
 - Akışları Make'te ayrı yönetmek isterseniz (isteğe bağlı): Router'a `tur = akis` filtresiyle yeni dal.
 
+## X'e gidenleri Gemini seçiyor + Make kredi bütçesi — `src/ai-x.js`, `src/make-budget.js`
+- Kurallar (make.js) son dakika/gündem adayını seçer, Gemini "X'e gitsin mi" der (belirsiz/duygusal başlık, sıradan spor,
+  magazin, demeç, tekrar elenir). Reddedilen aday tekrar sorulmaz. Kapatmak: `app_meta/ai.notify_ai = false` (ortak).
+- Gemini'ye kredi durumu verilir: aylık limit (`make_ops_limit`, vars. 1000), kullanılan, kalan, yenilenme
+  (`make_reset_day`, vars. 18), akışlara ayrılan pay, bugünkü hak. Kredi azaldıkça daha seçici olur.
+- Kesin sınır kodda: günlük hak = (kalan − kalan akışlar × 3) / 3 / kalan gün, gün başında hesaplanır; `make_daily_cap`
+  bunun üstüne çıkamaz. Sayaç `notify_state/make_budget` (her başarılı gönderi 3 işlem; `make_ops_per_post`).
+- Make'teki gerçek kullanımla eşitlemek: Actions → Firebase'e Kur → `sosyal_ayar: make_ops_sync=<işlem>`.
+- Durum `make_status` sonunda: "kredi: 320/1000, bugün hak 7, sıfırlanma 2026-12-18".
+- Gönderi aralığı: `make_gap_min` ve `breaking_gap_min` = 90 dk (sabah yığılmasın).
+
 ## Günlük Telegram raporu (yalnızca size) — `src/rapor.js`
 Her gün **12:00 TSİ** sonrasındaki ilk turda (≤20 dk) `owner_chat_id` özel sohbetine (kanala DEĞİL) gider; son 24 saat:
 yapay zekâ ile her kategorinin tek cümlelik özeti, sisteme giren haber sayısı (kategorilere göre), uygulamada giden

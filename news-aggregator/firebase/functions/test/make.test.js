@@ -161,3 +161,34 @@ test('akışlar açıkken bülten Make\'e ayrıca gitmez (akis_bulten_birlikte i
   await runMake(mk(), { now: NOW, fetchImpl, summarize: async () => '' });
   assert.equal(sent, 1);
 });
+
+test('runMake: yapay zekâ reddederse X\'e gitmez, sayaç geri alınır; onaylarsa gider ve kredi sayılır', async () => {
+  const mk = (aiOk) => {
+    const d = {
+      'app_meta/social': { ...config, make_daily_cap: 7, send_bulletin: false },
+      'app_meta/ai': { enabled: true },
+      'notify_state/news': { stories: [story('g', 'Çaresizlere ilham verdi', 6)] },
+      'notify_state/make': {},
+      'articles/g': { title: 'x' },
+    };
+    return {
+      d,
+      doc: (p) => ({ get: async () => ({ exists: p in d, data: () => d[p] }), set: async (v) => { d[p] = { ...(d[p] || {}), ...v }; } }),
+      collection: () => ({ add: async () => {} }),
+      judgeX: async () => ({ text: JSON.stringify({ kararlar: [{ id: 'g', ok: aiOk, neden: aiOk ? 'önemli' : 'belirsiz başlık' }] }), error: '' }),
+    };
+  };
+  let sent = 0;
+  const fetchImpl = async () => { sent += 1; return { ok: true }; };
+  const no = mk(false);
+  const r1 = await runMake(no, { now: NOW, fetchImpl, summarize: async () => '', judgeX: no.judgeX });
+  assert.equal(sent, 0);
+  assert.match(r1.reasons.gundem, /AI reddetti: belirsiz başlık/);
+  assert.equal(no.d['notify_state/make'].count, 0, 'sayaç geri alındı');
+  assert.ok(no.d['notify_state/make'].posted.includes('g'), 'tekrar sorulmaz');
+  const yes = mk(true);
+  await runMake(yes, { now: NOW, fetchImpl, summarize: async () => '', judgeX: yes.judgeX });
+  assert.equal(sent, 1);
+  assert.equal(yes.d['notify_state/make_budget'].used, 3, 'kredi sayacı');
+  assert.match(yes.d['app_meta/social'].make_status, /kredi: 0\/1000/);
+});

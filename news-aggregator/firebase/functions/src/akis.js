@@ -321,6 +321,7 @@ async function runAkis(db, { now = Date.now(), fetchImpl = fetch, generate, conf
     return finish(`hata: ${err.message}`);
   }
   await db.collection('social_log').add({ ...log, dry_run: false });
+  await require('./make-budget').addOps(db, config, now).catch(() => {});
   const saved = await saveTopics(db, used, due.slot, now);
   return finish(`gönderildi (${used.length} madde, atlanan ${atlanan}, hafıza ${saved})`, { metin });
 }

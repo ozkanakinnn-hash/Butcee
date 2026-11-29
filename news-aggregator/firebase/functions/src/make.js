@@ -236,7 +236,7 @@ function makeSamples(now = Date.now()) {
  * Bir tur: ayarları ve hikâyeleri okur, uygun kayıtları Make webhook'una gönderir.
  * @returns {Promise<{status: string, sent?: string[], ...}>}
  */
-async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize } = {}) {
+async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, judgeX } = {}) {
   const cfgRef = db.doc('app_meta/social');
   const config = { ...DEFAULTS, ...((await cfgRef.get()).data() || {}) };
   const url = webhookUrl(config);
@@ -265,6 +265,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize } = 
       await send(payload);
       await db.collection('social_log').add({ ...logEntry, make: true, dry_run: false });
       sent.push(payload.tur);
+      await require('./make-budget').addOps(db, config, now).catch(() => {});
       return true;
     } catch (err) {
       await db.collection('social_log').add({ ...logEntry, make: true, dry_run: false, errors: [err.message] });
@@ -286,10 +287,43 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize } = 
   }
 
   // 2) Son dakika + gündem
-  const { picks, nextState, reasons } = pickStories({
-    stories: (newsSnap.data() || {}).stories || [], state, config, now,
+  let aiNote = '';
+  // Make kredi bütçesi: günlük hak gün başında hesaplanır (aylık limit, sıfırlanma, akışlara ayrılan pay).
+  const { loadBudget, addOps } = require('./make-budget');
+  let budget = null;
+  try {
+    budget = await loadBudget(db, config, now);
+  } catch (err) {
+    aiNote = `bütçe okunamadı: ${err.message}`;
+  }
+  const today = dayKey(now);
+  if (budget && state.allow_day !== today) state = { ...state, allow_day: today, allow: budget.dailyPosts, sent_titles: [] };
+  const baseCap = Number(config.make_daily_cap) || DEFAULTS.make_daily_cap;
+  const effCap = budget ? Math.min(baseCap, Number.isFinite(state.allow) ? state.allow : baseCap) : baseCap;
+  const { picks: rulePicks, nextState, reasons } = pickStories({
+    stories: (newsSnap.data() || {}).stories || [], state, config: { ...config, make_daily_cap: effCap }, now,
   });
   let finalState = nextState;
+  // Yapay zekâ editörü (app_meta/ai.notify_ai ile ortak anahtar): kuralların seçtiği adayı X'e göndermeye değer mi?
+  // Reddedilen aday "paylaşıldı" listesinde kalır (tekrar sorulmaz), sayaç ve aralık geri alınır.
+  let picks = rulePicks;
+  const aiCfg = (await db.doc('app_meta/ai').get()).data() || {};
+  const aiOn = aiCfg.enabled !== false && aiCfg.notify_ai !== false && (Boolean(process.env.GEMINI_API_KEY) || Boolean(judgeX));
+  if (aiOn && picks.length) {
+    const { judgeXPicks } = require('./ai-x');
+    const sentToday = finalState.allow_day === today ? list(finalState.sent_titles) : [];
+    const b = { ...(budget || { limit: 1000, used: 0, remaining: 1000, perPost: 3, resetDate: '-', daysLeft: 1, akisReserve: 0 }), todayLeft: Math.max(0, effCap - (state.day === today ? state.count || 0 : 0)) };
+    const { decisions, error } = await judgeXPicks(picks, sentToday, b, { db, now, generate: judgeX });
+    if (error) aiNote = `AI yanıt vermedi (${error.slice(0, 60)}), kurallarla devam`;
+    picks = picks.filter(({ tur, story }) => {
+      const d = decisions[story.id];
+      if (!d || d.ok) return true;
+      reasons[tur] = `AI reddetti: ${d.neden}`;
+      finalState = { ...finalState, count: Math.max(0, finalState.count - 1),
+        ...(tur === 'son_dakika' ? { last_breaking_at: state.last_breaking_at || 0 } : { last_at: state.last_at || 0 }) };
+      return false;
+    });
+  }
   for (const { tur, story } of picks) {
     // Haber hâlâ kayıtlı mı? (telif kaldırma talebiyle silinmiş olabilir)
     if (!(await db.doc(`articles/${story.id}`).get()).exists) {
@@ -303,6 +337,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize } = 
     } catch {
       // özet olmadan da gönderilir
     }
+    finalState = { ...finalState, sent_titles: [...list(finalState.sent_titles), story.title].slice(-15) };
     await deliver(xPayload(story, now, { tur, ozet }), {
       at: Timestamp.fromMillis(now), tur, story_id: story.id,
       title: story.title, url: story.url, source: story.source || '', sources: story.srcs.length,
@@ -314,7 +349,8 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize } = 
   await cfgRef.set(
     {
       make_status: [status, sent.length ? `gönderilen: ${sent.join(', ')}` : '', errors.join(' | '),
-        Object.entries(reasons).map(([k, v]) => `${k}: ${v}`).join(', ')].filter(Boolean).join(' — '),
+        Object.entries(reasons).map(([k, v]) => `${k}: ${v}`).join(', '), aiNote,
+        budget ? `kredi: ${budget.used}/${budget.limit}, bugün hak ${effCap}, sıfırlanma ${budget.resetDate}` : ''].filter(Boolean).join(' — '),
       make_run_at: Timestamp.fromMillis(now),
     },
     { merge: true },

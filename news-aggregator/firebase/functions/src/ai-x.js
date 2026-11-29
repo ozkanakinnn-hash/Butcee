@@ -1,0 +1,64 @@
+'use strict';
+
+/**
+ * X (Make → Buffer) için yapay zekâ editörü: kurallar (make.js pickStories) aday seçer, Gemini "X'e gitsin mi"
+ * kararını verir. Gemini'ye Make kredi durumu da söylenir (aylık limit, kalan, sıfırlanma tarihi, bugünkü hak),
+ * böylece kredi azaldıkça daha seçici olur. Bütçe sınırını kod ayrıca kesin olarak uygular.
+ * Gemini yanıt vermezse kurallarla devam edilir (aday gider).
+ */
+
+function buildXPrompt(picks, sentToday, budget, { now = Date.now() } = {}) {
+  const saat = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', weekday: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(now));
+  return [
+    'Sen "Haber Akışı" X (Twitter) hesabının editörüsün. Hesap Türkiye gündemini kısa ve güvenilir verir.',
+    'Her gönderi ücretsiz Make planından kredi harcar; kredi biterse ay sonuna kadar HİÇ paylaşım yapılamaz.',
+    '',
+    'KREDİ DURUMU:',
+    `- Aylık limit: ${budget.limit} işlem (her gönderi ${budget.perPost} işlem)`,
+    `- Kullanılan: ${budget.used}, kalan: ${budget.remaining} işlem`,
+    `- Yenilenme: ${budget.resetDate} (${budget.daysLeft} gün sonra)`,
+    `- Günlük akış özetleri için ayrılan: ${budget.akisReserve} işlem`,
+    `- Bugün son dakika/gündem için hak: ${budget.todayLeft} gönderi`,
+    'Kredi azsa yalnızca gerçekten önemli olanı seç. Hak 1 ise yalnızca günün en önemli haberini gönder.',
+    '',
+    'GÖNDER (ok=true): ülke gündemini değiştiren karar/olay, can güvenliği (gerçekleşmiş deprem, büyük kaza, saldırı),',
+    'milyonları etkileyen ekonomik karar, çok kaynaklı büyük gelişme.',
+    'GÖNDERME: belirsiz/duygusal başlıklar ("Çaresizlere ilham verdi"), magazin, maç önü/sonu sıradan spor haberi,',
+    'yorum ve demeçler, yerel adli olaylar, rutin istatistik, bugün paylaşılanın yeni bilgi içermeyen tekrarı.',
+    '',
+    `Şu an: ${saat}`,
+    'BUGÜN X\'TE PAYLAŞILANLAR:',
+    sentToday.length ? sentToday.map((t) => `- ${t}`).join('\n') : '(yok)',
+    '',
+    'ADAYLAR (JSON):',
+    JSON.stringify(picks.map(({ tur, story }) => ({ id: story.id, tur, baslik: story.title, kaynak_sayisi: (story.srcs || []).length, kategori: story.cat || '' }))),
+    '',
+    'Yalnızca JSON döndür: {"kararlar":[{"id":"...","ok":true,"neden":"kısa gerekçe"}]}',
+  ].join('\n');
+}
+
+function parseXDecisions(text) {
+  const s = String(text || '').replace(/```(?:json)?/gi, '');
+  const o = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
+  const out = {};
+  for (const k of Array.isArray(o.kararlar) ? o.kararlar : []) {
+    if (k && k.id) out[String(k.id)] = { ok: k.ok === true, neden: String(k.neden || '').slice(0, 120) };
+  }
+  return out;
+}
+
+/** @returns {Promise<{decisions: object, error: string}>} Hata durumunda boş karar (çağıran kurallarla devam eder). */
+async function judgeXPicks(picks, sentToday, budget, { db = null, now = Date.now(), generate } = {}) {
+  if (!picks.length) return { decisions: {}, error: '' };
+  try {
+    const gem = require('./gemini');
+    const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 4096, timeoutMs: 45_000, json: true }));
+    const r = await gen(buildXPrompt(picks, sentToday, budget, { now }));
+    if (r.text) return { decisions: parseXDecisions(r.text), error: '' };
+    return { decisions: {}, error: r.error || 'boş yanıt' };
+  } catch (err) {
+    return { decisions: {}, error: err.message };
+  }
+}
+
+module.exports = { buildXPrompt, parseXDecisions, judgeXPicks };
