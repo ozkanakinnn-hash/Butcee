@@ -148,6 +148,8 @@ async function handleUpdate(db, update, { now = Date.now() } = {}) {
       case 'unvan': case 'unvanlar': reply = await require('./baglam').unvanKomut(db, c.arg); break;
       case 'yasaklar': reply = await require('./yasak').listText(db, now); break;
       case 'yasak_kaldir': reply = await require('./yasak').removeByIndex(db, c.arg, now); break;
+      case 'gonderici_buffer': reply = await setFlag(db, { gonderici: 'buffer' }, '✅ X gönderimi: Buffer API (hata olursa Make yedeği).'); break;
+      case 'gonderici_make': reply = await setFlag(db, { gonderici: 'make' }, '✅ X gönderimi: yalnız Make senaryosu.'); break;
       case 'x_ac': reply = await setFlag(db, { x_enabled: true }, '✅ X otomatik paylaşımı AÇILDI.'); break;
       case 'x_kapat': reply = await setFlag(db, { x_enabled: false }, '⏸ X otomatik paylaşımı KAPATILDI (akışlar ve analiz dahil). Açmak: /x_ac'); break;
       case 'akis_ac': reply = await setFlag(db, { send_akis: true }, '✅ X akışları AÇILDI.'); break;

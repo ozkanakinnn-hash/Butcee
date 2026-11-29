@@ -57,6 +57,9 @@ exports.fetchRssFeeds = onSchedule(
   },
   async () => {
     const db = getFirestore();
+    // Aşama 5: X gönderimi önce Buffer API (anahtar varsa), hata olursa Make
+    { const k = BUFFER_API_KEY.value(); require('./src/x-gonder').setKey(usable(k) ? k : ''); }
+    try { await require('./src/x-gonder').kesif(db); } catch (err) { logger.warn('Buffer keşif hatası', { error: err.message }); }
     // Etkin yayın yasakları önce yüklenir: bu turdaki bildirim/paylaşım kararları yasaklı olayı atlar
     try { await require('./src/yasak').loadActive(db); } catch (err) { logger.warn('Yasak listesi okunamadı', { error: err.message }); }
     const ingest = await ingestAllSources(db);
@@ -226,9 +229,10 @@ exports.footballTick = onSchedule(
 
 // Aşama 3: Telegram yönetim paneli (yalnızca sahibin özel sohbeti; gizli başlıkla doğrulanır). Kurulum: sosyal_ayar panel_kur=true
 exports.telegramWebhook = onRequest(
-  { timeoutSeconds: 60, memory: '512MiB', secrets: [TELEGRAM_BOT_TOKEN], invoker: 'public', maxInstances: 2 },
+  { timeoutSeconds: 60, memory: '512MiB', secrets: [TELEGRAM_BOT_TOKEN, BUFFER_API_KEY], invoker: 'public', maxInstances: 2 },
   async (req, res) => {
     const token = TELEGRAM_BOT_TOKEN.value();
+    { const k = BUFFER_API_KEY.value(); require('./src/x-gonder').setKey(usable(k) ? k : ''); }
     await require('./src/panel').handleRequest(getFirestore(), req, res, { token: usable(token) ? token.trim() : '' });
   }
 );

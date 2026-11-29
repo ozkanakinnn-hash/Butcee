@@ -39,6 +39,8 @@ async function main() {
     line(`  channel (Telegram): ${social.channel ? 'var' : 'yok'} | test_at: ${when(social.test_at)}`);
     line(`  Make son tur: ${social.make_status || '(henüz yok)'} | ${when(social.make_run_at)}`);
     if (social.rapor_status) line(`  Patron raporu: ${social.rapor_status} | ${when(social.rapor_run_at)}`);
+    if (social.buffer_status) line(`  Buffer API (X): ${social.buffer_status}`);
+    if (social.buffer_kesif_sonuc) line(`  Buffer keşif: ${String(social.buffer_kesif_sonuc).slice(0, 1500)}`);
     if (social.panel_status) {
       line(`  Telegram paneli: ${social.panel_status} | ${when(social.panel_at)}`);
       try {

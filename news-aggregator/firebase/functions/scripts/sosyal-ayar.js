@@ -14,7 +14,7 @@ const ALLOWED = {
   send_akis: 'boolean', akis_dry_run: 'boolean', akis_bulten_birlikte: 'boolean',
   send_breaking: 'boolean', send_gundem: 'boolean', send_bulletin: 'boolean', test_ping: 'boolean',
   rapor_enabled: 'boolean', rapor_simdi: 'boolean', rapor_saat: 'number', patron_rapor_test: 'boolean', uyari_enabled: 'boolean',
-  performans_enabled: 'boolean', panel_kur: 'boolean', performans_test: 'boolean', ogrenme: 'boolean', x_kart: 'boolean',
+  performans_enabled: 'boolean', panel_kur: 'boolean', buffer_kesif: 'boolean', performans_test: 'boolean', ogrenme: 'boolean', x_kart: 'boolean',
   make_ops_sync: 'number', make_ops_limit: 'number', make_reset_day: 'number', make_ops_per_post: 'number',
 };
 

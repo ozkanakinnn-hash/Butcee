@@ -102,12 +102,10 @@ async function handleCallback(db, cq, { token, fetchImpl = fetch, now = Date.now
       await require('./editor').logDecision(db, { kanal: 'X onay', karar: 'reddet', baslik: d.title, neden: 'patron reddetti', now });
       await require('./ornek').addExample(db, { kanal: 'x', karar: 'reddet', baslik: d.title, neden: `patron reddetti (${d.reason})`, kaynak: 'patron', now });
     } else {
-      const mk = require('./make');
       try {
         if (config.enabled !== true || config.x_enabled !== true) throw new Error('X paylaşımı kapalı');
-        await mk.webhookSend(mk.webhookUrl(config), d.payload, fetchImpl);
-        await db.collection('social_log').add({ ...d.log, at: Timestamp.fromMillis(now), make: true, dry_run: false, onay: true });
-        await require('./make-budget').addOps(db, config, now).catch(() => {});
+        const sx = await require('./x-gonder').sendX(db, config, d.payload, { fetchImpl, now }); // Buffer → Make yedeği
+        await db.collection('social_log').add({ ...d.log, at: Timestamp.fromMillis(now), make: true, dry_run: false, onay: true, via: sx.via });
         await ref.set({ status: 'gönderildi', sent_at: now }, { merge: true });
         await require('./editor').logDecision(db, { kanal: 'X onay', karar: 'gönder', baslik: d.title, neden: 'patron onayladı', now });
         await require('./ornek').addExample(db, { kanal: 'x', karar: 'gönder', baslik: d.title, neden: `patron onayladı (${d.reason})`, kaynak: 'patron', now });

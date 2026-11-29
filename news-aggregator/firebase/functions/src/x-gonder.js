@@ -1,0 +1,104 @@
+'use strict';
+
+/**
+ * Aşama 5 — X gönderimi: önce Buffer API (kişisel anahtar BUFFER_API_KEY, Make kredisi harcamaz), hata olursa
+ * OTOMATİK olarak mevcut Make senaryosu (Webhook → Google Tablolar → Buffer) yedek olarak kullanılır.
+ *  - Ayar: app_meta/social.gonderici = "buffer" (varsayılan, anahtar varsa) | "make" (yalnız Make).
+ *  - Kanal: app_meta/social.buffer_channel_id (varsayılan: bağlı X kanalı).
+ *  - Durum: app_meta/social.buffer_status (son sonuç), social_log kayıtlarında `via: buffer|make`.
+ *  - Keşif: sosyal_ayar buffer_kesif=true → bir sonraki turda createPost şeması okunur, buffer_kesif_sonuc'a yazılır.
+ * Make kredisi yalnızca Make yolu kullanıldığında sayılır.
+ */
+
+const API = 'https://api.buffer.com/graphql';
+const DEFAULT_CHANNEL = '6afdb499ece6dfde5f0bbec6'; // Buffer'daki X kanalı (Make senaryosundaki profileIds ile aynı)
+
+let bufferKey = '';
+function setKey(k) { bufferKey = String(k || '').trim(); }
+
+const CREATE = `mutation CreatePost($input: CreatePostInput!) {
+  createPost(input: $input) {
+    __typename
+    ... on PostActionSuccess { post { id } }
+    ... on MutationError { message }
+  }
+}`;
+
+async function gql(fetchImpl, key, query, variables = {}) {
+  const res = await fetchImpl(API, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query, variables }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || (body.errors && body.errors.length)) {
+    throw new Error(`Buffer ${res.status}: ${String((body.errors && body.errors[0] && body.errors[0].message) || 'hata').slice(0, 160)}`);
+  }
+  return body.data || {};
+}
+
+/** Buffer'da hemen paylaşım oluşturur. Başarısızsa hata fırlatır. */
+async function bufferPost(payload, { key = bufferKey, channelId = DEFAULT_CHANNEL, fetchImpl = fetch } = {}) {
+  if (!key) throw new Error('Buffer anahtarı yok');
+  const text = String(payload.metin || '').trim();
+  if (!text) throw new Error('boş metin');
+  const input = { channelId, text, schedulingType: 'automatic', mode: 'shareNow' };
+  if (payload.gorsel_kart) input.assets = { images: [{ url: payload.gorsel_kart }] };
+  const d = await gql(fetchImpl, key, CREATE, { input });
+  const r = d.createPost || {};
+  if (!r.post || /error/i.test(r.__typename || '')) throw new Error(`Buffer: ${r.message || r.__typename || 'yanıt yok'}`);
+  return { id: r.post.id };
+}
+
+/**
+ * X'e gönderir: Buffer → (hata) → Make. Make de başarısızsa hata fırlatır.
+ * @returns {Promise<{via: 'buffer'|'make', id?: string, bufferError?: string}>}
+ */
+async function sendX(db, config, payload, { fetchImpl = fetch, now = Date.now(), key = bufferKey } = {}) {
+  let bufferError = '';
+  if (key && config.gonderici !== 'make') {
+    try {
+      const r = await bufferPost(payload, { key, channelId: config.buffer_channel_id || DEFAULT_CHANNEL, fetchImpl });
+      await status(db, `ok (${new Date(now).toISOString().slice(0, 16)} UTC)`);
+      return { via: 'buffer', id: r.id };
+    } catch (err) {
+      bufferError = err.message;
+      await status(db, `hata → Make yedeği: ${bufferError} (${new Date(now).toISOString().slice(0, 16)} UTC)`);
+    }
+  }
+  const mk = require('./make');
+  await mk.webhookSend(mk.webhookUrl(config), payload, fetchImpl);
+  await require('./make-budget').addOps(db, config, now).catch(() => {});
+  return { via: 'make', ...(bufferError ? { bufferError } : {}) };
+}
+
+async function status(db, text) {
+  try { await db.doc('app_meta/social').set({ buffer_status: String(text).slice(0, 240) }, { merge: true }); } catch { /* izleme */ }
+}
+
+/** Keşif: createPost girdi şemasını okur (yalnız okuma; paylaşım yapmaz). */
+async function kesif(db, { key = bufferKey, fetchImpl = fetch } = {}) {
+  const ref = db.doc('app_meta/social');
+  const cfg = (await ref.get()).data() || {};
+  if (cfg.buffer_kesif !== true) return { status: 'bekle' };
+  let out;
+  try {
+    const q = (name) => `{ __type(name:"${name}"){ name kind inputFields { name type { name kind ofType { name kind ofType { name } } } } possibleTypes { name } fields { name } } }`;
+    const parts = [];
+    for (const n of ['CreatePostInput', 'AssetsInput', 'CreatePostPayload', 'PostActionPayload']) {
+      const d = await gql(fetchImpl, key, q(n));
+      if (d.__type) parts.push(JSON.stringify(d.__type));
+    }
+    const m = await gql(fetchImpl, key, '{ __type(name:"Mutation"){ fields { name args { name type { name kind ofType { name } } } type { name kind } } } }');
+    const cp = ((m.__type || {}).fields || []).find((f) => f.name === 'createPost');
+    parts.unshift(JSON.stringify(cp || 'createPost yok'));
+    out = parts.join(' || ').slice(0, 3500);
+  } catch (err) {
+    out = `hata: ${err.message}`;
+  }
+  await ref.set({ buffer_kesif: false, buffer_kesif_sonuc: out }, { merge: true });
+  return { status: 'tamam' };
+}
+
+module.exports = { setKey, bufferPost, sendX, kesif, DEFAULT_CHANNEL, CREATE };

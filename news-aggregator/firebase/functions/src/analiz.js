@@ -132,15 +132,14 @@ async function runAnaliz(db, { now = Date.now(), fetchImpl = fetch, generate, ca
     await db.collection('social_log').add({ ...log, dry_run: true });
     return finish('deneme');
   }
+  let via = 'make';
   try {
-    const res = await fetchImpl(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(15_000) });
-    if (!res.ok) throw new Error(`webhook HTTP ${res.status}`);
+    via = (await require('./x-gonder').sendX(db, config, payload, { fetchImpl, now })).via; // Buffer → (hata) → Make
   } catch (err) {
     await db.collection('social_log').add({ ...log, dry_run: false, errors: [err.message] });
     return finish(`hata: ${err.message}`);
   }
-  await db.collection('social_log').add({ ...log, dry_run: false });
-  await require('./make-budget').addOps(db, config, now).catch(() => {});
+  await db.collection('social_log').add({ ...log, dry_run: false, via });
   await ed.logDecision(db, { kanal: 'X analiz', karar: 'gönder', baslik: payload.baslik, neden: `${count} madde`, now });
   return finish(`gönderildi (${count} madde)`);
 }

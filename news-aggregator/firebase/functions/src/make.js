@@ -279,7 +279,6 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
   const cfgRef = db.doc('app_meta/social');
   const config = { ...DEFAULTS, ...((await cfgRef.get()).data() || {}) };
   const url = webhookUrl(config);
-  const send = (payload) => webhookSend(url, payload, fetchImpl);
   const summarizeStory = summarize || ((story) => require('./gemini').summarizeStory(story, { db }));
 
   if (!config.enabled) return { status: 'kapalı' };
@@ -303,10 +302,10 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       return true;
     }
     try {
-      await send(payload);
-      await db.collection('social_log').add({ ...logEntry, make: true, dry_run: false });
-      sent.push(payload.tur);
-      await require('./make-budget').addOps(db, config, now).catch(() => {});
+      // Aşama 5: Buffer API önce, hata olursa Make senaryosu (yedek)
+      const r = await require('./x-gonder').sendX(db, config, payload, { fetchImpl, now });
+      await db.collection('social_log').add({ ...logEntry, make: true, dry_run: false, via: r.via, ...(r.bufferError ? { buffer_error: r.bufferError } : {}) });
+      sent.push(r.bufferError ? `${payload.tur} (Make yedeği)` : payload.tur);
       return true;
     } catch (err) {
       await db.collection('social_log').add({ ...logEntry, make: true, dry_run: false, errors: [err.message] });
