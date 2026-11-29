@@ -181,7 +181,13 @@ project_id haber-68a3c) → `scripts/durum-raporu.js`: Make/AI durumu, son payla
   responseSchema (+ şema 400 → şemasız tekrar) ve "olcut" alanı. **Yayın yasağı otomasyonu** `src/yasak.js` (kullanıcı
   talimatı: yasak gelince ilgili haber/paylaşım silinsin + bildirim). social.js Telegram mesaj kimliğini saklıyor.
   Testler 206 (social testi saate bağlıydı, sabitlendi).
-- Sonraki: 1–2 hafta gözlem → Aşama 4 (Seviye 2 için Telegram onayı). Akşam 20:30 ilk kartlı X akışı kontrol edilecek.
+- Paket 1 deploy edildi (29 Kasım ~21:10 UTC), rapor temiz. İlk kartlı X akışı 20:46 TSİ'de görselle gitti (Buffer assets).
+- **Editör Paket 2 (DEPLOY BEKLİYOR):** `src/baglam.js` (hikâye geçmişi, takvim, unvanlar; panel /takvim /unvan),
+  "Tümü" son dakika tekrar başlık süzgeci (notify.js similarToRecent). Deploy sonrası panel_kur=true (komut menüsü yenilenir).
+- Aşama 4 (Telegram onayı) TASLAK dalda: `claude/asama4-onay-taslak` (kullanıcı önce Paket 2'yi istedi; ana dala alınmadı).
+  Not: taslakta make.js/panel.js değişiklikleri var — Paket 2 ile birleştirirken çakışmaya dikkat.
+- Gözlem: "Tümü" akışına "F.Bahçe'de Greenwood yıldızlaştı!" gibi spor başlıkları SON DAKİKA olarak düşüyor (kaynak br bayrağı).
+- Sonraki: Paket 3 (öğrenme) Aşama 4 ile birlikte. (Seviye 2 için Telegram onayı). Akşam 20:30 ilk kartlı X akışı kontrol edilecek.
 
 ### ▶ ÖNCEKİ DURUM — 29 Kasım 2026 ~17:40 TSİ (oturum session_01Q1LBDmhKMzavhRnuEuhwVP)
 - Firebase Storage açıldı (us-east1, "no cost location"; kova `haber-68a3c.firebasestorage.app`). kart_test BAŞARILI.
@@ -220,7 +226,7 @@ okuma için kullanılabiliyor. Bu ortamdan Make webhook/Gemini/Telegram'a doğru
 **Kullanıcı kuralları (ek):** ücretsiz seçenekler; X/akış resmi haber dili, emojisiz; hafta sonu tek akış; patron raporu
 yalnız teknik/istatistik; büyük değişiklikte önce liste + onay; deploy'u kullanıcı Cloud Shell'den yapar (zip + komut ver):
 `cd ~ && Z=$(ls -t ~/Butcee*.zip | head -1) && rm -rf ~/haber && unzip -oq "$Z" -d ~/haber && cd ~/haber/*/news-aggregator/firebase && (cd functions && npm ci --omit=dev) && npx -y firebase-tools@15 deploy --only functions,firestore --project haber-68a3c`
-Zip: `git archive --format=zip --prefix=Butcee-haber-akisi/ -o <ad>.zip HEAD news-aggregator/firebase`. Testler: 199.
+Zip: `git archive --format=zip --prefix=Butcee-haber-akisi/ -o <ad>.zip HEAD news-aggregator/firebase`. Testler: 212.
 
 ### Kategori düzeltmesi (29 Kasım 2026) — DEPLOY BEKLİYOR
 - Kategori denetimi (`scripts/kategori-denetim.js`, Actions → Firebase'e Kur → kategori_denetim): konu kategorilerine

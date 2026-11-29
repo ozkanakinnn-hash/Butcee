@@ -21,6 +21,8 @@ const COMMANDS = [
   ['kuyruk', 'Doğrulama bekleyen haberler (24 saat)'],
   ['rapor', 'Patron raporunu şimdi gönder (≤20 dk)'],
   ['performans', 'Haftalık X performansını şimdi gönder (≤20 dk)'],
+  ['takvim', 'Gündem takvimi (ekle: /takvim_ekle 2026-12-11 14:00 Olay)'],
+  ['unvan', 'Doğrulanmış unvanlar (ekle: /unvan Ad Soyad = Unvan)'],
   ['yasaklar', 'Etkin yayın yasakları (otomatik paylaşım durdurulan olaylar)'],
   ['x_ac', 'X otomatik paylaşımını aç'],
   ['x_kapat', 'X otomatik paylaşımını kapat'],
@@ -132,6 +134,10 @@ async function handleUpdate(db, update, { now = Date.now() } = {}) {
       case 'kuyruk': reply = await cmdKuyruk(db, now); break;
       case 'rapor': reply = await setFlag(db, { rapor_simdi: true }, '📊 Patron raporu bir sonraki turda (en geç 20 dk) gelecek.'); break;
       case 'performans': reply = await setFlag(db, { performans_test: true }, '📈 Haftalık X performansı bir sonraki turda (en geç 20 dk) gelecek.'); break;
+      case 'takvim': reply = await require('./baglam').takvimText(db, now); break;
+      case 'takvim_ekle': reply = await require('./baglam').takvimEkle(db, c.arg); break;
+      case 'takvim_sil': reply = await require('./baglam').takvimSil(db, c.arg); break;
+      case 'unvan': case 'unvanlar': reply = await require('./baglam').unvanKomut(db, c.arg); break;
       case 'yasaklar': reply = await require('./yasak').listText(db, now); break;
       case 'yasak_kaldir': reply = await require('./yasak').removeByIndex(db, c.arg, now); break;
       case 'x_ac': reply = await setFlag(db, { x_enabled: true }, '✅ X otomatik paylaşımı AÇILDI.'); break;

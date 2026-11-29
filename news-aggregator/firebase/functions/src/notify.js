@@ -27,7 +27,20 @@ const { scoreStory, developmentKeys, shouldRenotify, LEVEL } = require('./scorin
 const CATEGORY_COOLDOWN_MS = 2 * 60 * 60 * 1000;
 const BREAKING_COOLDOWN_MS = 10 * 60 * 1000;
 const BREAKING_CATEGORY_ID = 'son-dakika';
-const MAX_BREAKING_AGE_MS = 3 * 60 * 60 * 1000; // eski haberi "son dakika" diye gönderme
+const MAX_BREAKING_AGE_MS = 3 * 60 * 60 * 1000;
+const MINOR_DUP_MS = 6 * 3_600_000;
+const titleTokens = (t) => new Set(require('./quiet-hours').fold(t || '').split(/[^a-z0-9]+/).filter((w) => w.length >= 3));
+/** Başlık son 6 saatte gönderilenlerden birine çok benziyor mu? (ortak kelime / uzun başlık ≥ %70; yeni ayrıntı içeren gelişme geçer) */
+function similarToRecent(title, recent = [], now = Date.now()) {
+  const a = titleTokens(title);
+  if (!a.size) return false;
+  return (recent || []).some((x) => {
+    if (now - (x.at || 0) >= MINOR_DUP_MS) return false;
+    const b = titleTokens(x.t);
+    const inter = [...a].filter((w) => b.has(w)).length;
+    return inter / Math.max(a.size, b.size) >= 0.7;
+  });
+} // eski haberi "son dakika" diye gönderme
 
 const topicFor = (categoryId) => `news_${categoryId}`;
 
@@ -453,7 +466,9 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
     .flatMap((r) => r.breakingArticles || [])
     .filter((a) => now - a.data.published_at.toMillis() < MAX_BREAKING_AGE_MS)
     .filter((a) => a.id !== br.last_minor_id && !isClickbait(a.data.title || '') && !isRoutine(a.data.title || ''))
-    .filter((a) => !require('./guard').blockReason({ title: a.data.title, summary: a.data.summary, sources: 1 }, now));
+    .filter((a) => !require('./guard').blockReason({ title: a.data.title, summary: a.data.summary, sources: 1 }, now))
+    // Paket 2: son 6 saatte "Tümü"ne giden başlığın aynısı/çok benzeri (başka yayıncıdan) tekrar gönderilmez
+    .filter((a) => !similarToRecent(a.data.title, br.minor_recent, now));
   if (!night && minor.length && now - (br.last_minor_at || 0) >= BREAKING_COOLDOWN_MS) {
     const msg = buildNewsMessage({ categoryId: BREAKING_CATEGORY_ID, categoryName: 'Son Dakika', articles: minor, breaking: true, now: new Date(now) });
     delete msg.topic;
@@ -461,6 +476,7 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
     messages.push(msg);
     br.last_minor_at = now;
     br.last_minor_id = msg.data.article_id;
+    br.minor_recent = [...(br.minor_recent || []).filter((x) => now - x.at < MINOR_DUP_MS), { t: String(minor[0].data.title || '').slice(0, 160), at: now }].slice(-30);
   }
   next.breaking = br;
 
@@ -636,6 +652,7 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
 }
 
 module.exports = {
+  similarToRecent,
   BREAKING_TITLE,
   BULLETIN_SLOTS,
   BULLETIN_ITEMS,

@@ -20,7 +20,7 @@
 const DECISION_TTL_MS = 24 * 3_600_000;
 const MAX_CANDIDATES = 4;
 
-function buildJudgePrompt(candidates, sentToday, { now = Date.now() } = {}) {
+function buildJudgePrompt(candidates, sentToday, { now = Date.now(), baglam = '' } = {}) {
   const saat = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }).format(new Date(now));
   return [
     require('./editor').preamble(),
@@ -41,8 +41,10 @@ function buildJudgePrompt(candidates, sentToday, { now = Date.now() } = {}) {
     'BUGÜN KANALLARDA PAYLAŞILANLAR (koordinasyon için):',
     sentToday.length ? sentToday.map((t) => `- ${t}`).join('\n') : '(yok)',
     '',
+    ...(baglam ? [baglam, ''] : []),
     'ADAYLAR (JSON):',
     JSON.stringify(candidates.map((c) => ({
+      gecmis: require('./baglam').gecmis(c, now),
       id: c.id, baslik: require('./guard').sanitize(c.title, 200), ozet: require('./guard').sanitize(c.sum || '', 200), kaynak_sayisi: (c.srcs || []).length,
       kaynak_guveni: require('./trust').storyTrust(c).max, hiz_60dk: require('./trust').velocity(c, now),
       ...(Object.keys(require('./trust').conflicts(c.nums)).length ? { celiski: require('./trust').conflicts(c.nums) } : {}),
@@ -51,6 +53,8 @@ function buildJudgePrompt(candidates, sentToday, { now = Date.now() } = {}) {
     '',
     'kaynak_guveni: 3 ajans/kamu, 2 ulusal, 1 niş. hiz_60dk: son 60 dakikada habere katılan yayıncı (gündem hızı).',
     'celiski: aynı birim için farklı rakamlar; emin değilsen bildirme.',
+    'gecmis: hikâye ne zamandır sürüyor, daha önce bildirildi mi, yeni gelişme var mı. Daha önce bildirilen konuda yeni',
+    'gelişme yoksa GÖNDERME (olcut: "tekrar").',
     '"olcut": kararı belirleyen haber değeri ölçütü (etki, can güvenliği, güç, büyüklük, takip; ret için "düşük değer",',
     '"teyit bekle", "temkin", "tekrar").',
     'Yalnızca JSON döndür: {"kararlar":[{"id":"...","ok":true,"kritik":false,"gece":false,"olcut":"etki","neden":"kısa gerekçe"}]}',
@@ -105,8 +109,12 @@ async function judgeCandidates(pending, sentToday, { db = null, now = Date.now()
     const gem = require('./gemini');
     const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 4096, timeoutMs: 45_000, json: true, schema: NOTIFY_SCHEMA, db, role: 'bildirim', now }));
     let brief = sentToday;
-    if (db && !generate) brief = [...new Set([...sentToday, ...(await require('./editor').channelBrief(db, now))])];
-    const r = await gen(buildJudgePrompt(list.map((x) => x.story), brief, { now }));
+    let baglam = '';
+    if (db && !generate) {
+      brief = [...new Set([...sentToday, ...(await require('./editor').channelBrief(db, now))])];
+      baglam = await require('./baglam').contextBlock(db, now);
+    }
+    const r = await gen(buildJudgePrompt(list.map((x) => x.story), brief, { now, baglam }));
     if (r.text) {
       const parsed = parseDecisions(r.text, now);
       const decisions = {};

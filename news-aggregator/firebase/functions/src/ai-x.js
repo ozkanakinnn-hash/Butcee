@@ -7,7 +7,7 @@
  * Gemini yanıt vermezse kurallarla devam edilir (aday gider).
  */
 
-function buildXPrompt(picks, sentToday, budget, { now = Date.now(), trends = [], hint = '' } = {}) {
+function buildXPrompt(picks, sentToday, budget, { now = Date.now(), trends = [], hint = '', baglam = '' } = {}) {
   const saat = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', weekday: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(now));
   return [
     require('./editor').preamble({ formal: true }),
@@ -39,6 +39,7 @@ function buildXPrompt(picks, sentToday, budget, { now = Date.now(), trends = [],
     'TÜRKİYE\'DE ŞU AN ÇOK ARANANLAR (yalnızca sinyal):',
     trends.length ? trends.join(', ') : '(bilgi yok)',
     ...(hint ? ['', hint] : []),
+    ...(baglam ? ['', baglam] : []),
     '',
     'BUGÜN KANALLARDA PAYLAŞILANLAR:',
     sentToday.length ? sentToday.map((t) => `- ${t}`).join('\n') : '(yok)',
@@ -51,11 +52,14 @@ function buildXPrompt(picks, sentToday, budget, { now = Date.now(), trends = [],
         id: story.id, tur, baslik: require('./guard').sanitize(story.title, 200), kaynak_sayisi: (story.srcs || []).length,
         kaynak_guveni: tr.storyTrust(story).max, hiz_60dk: tr.velocity(story, now), kategori: story.cat || '',
         onem_puani: require('./puan').onemPuani(story, { now }).puan, dogruluk_puani: require('./puan').dogrulukPuani(story, { now }).puan,
+        gecmis: require('./baglam').gecmis(story, now),
         ...(Object.keys(c).length ? { celiski: c } : {}), ...(instant ? { anlik: true } : {}),
       };
     })),
     '',
     'kaynak_guveni: 3 ajans/kamu, 2 ulusal, 1 niş. hiz_60dk: son 60 dakikada habere katılan yayıncı (gündem hızı).',
+    'gecmis: ilk_haber_dk_once (hikâye ne zamandır sürüyor), daha_once_bildirildi_dk_once, gelismeler/yeni_gelisme',
+    '(ölüm, gözaltı, istifa gibi ilerleme anahtarları). Yeni gelişme yoksa ve konu bugün paylaşıldıysa "tekrar" say.',
     'onem_puani (0–100, önceliklendirme) ve dogruluk_puani (0–100, kaynak güveni/teyit) AYRI ölçülerdir: önemli ama',
     'dogruluk_puani 50\'nin altındaysa kesinlik bildiren başlık yazma ya da ok=false ver.',
     'celiski: aynı birim için farklı rakamlar (ör. ölü sayısı). Güncelleme olabilir; emin değilsen ok=false, gönderirsen',
@@ -104,12 +108,14 @@ async function judgeXPicks(picks, sentToday, budget, { db = null, now = Date.now
     let brief = sentToday;
     let trends = [];
     let hint = '';
+    let baglam = '';
     if (db && !generate) {
       brief = [...new Set([...sentToday, ...(await ed.channelBrief(db, now))])];
       trends = await ed.trendSignals(db, { now });
       hint = await require('./performans').loadLearningHint(db, now);
+      baglam = await require('./baglam').contextBlock(db, now);
     }
-    const r = await gen(buildXPrompt(picks, brief, budget, { now, trends, hint }));
+    const r = await gen(buildXPrompt(picks, brief, budget, { now, trends, hint, baglam }));
     if (r.text) {
       const decisions = parseXDecisions(r.text);
       if (db) {

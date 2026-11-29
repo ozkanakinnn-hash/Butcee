@@ -71,6 +71,14 @@ bildirim sayısı (haber / son dakika / bülten / maç türleri). Ayarlar (`app_
 `rapor_saat` (vars. 12), `rapor_simdi: true` → bir sonraki turda hemen gönderir (12:00 raporunu etkilemez).
 Durum: `rapor_status`, `rapor_run_at`. Elle ayar: Actions → Firebase'e Kur → `sosyal_ayar: rapor_simdi=true`.
 
+## Editör bağlamı (Paket 2) — `src/baglam.js`
+- Hikâye geçmişi: X ve bildirim editörüne her aday için ne zamandır sürdüğü, daha önce bildirilip bildirilmediği, gelişmeler.
+- Gündem takvimi `app_meta/takvim`: panelden `/takvim`, `/takvim_ekle 2026-12-11 14:00 PPK faiz kararı`, `/takvim_sil <no>`.
+  Varsayılan aylık tekrar: TÜİK TÜFE her ayın 3'ü 10:00.
+- Doğrulanmış unvanlar `app_meta/ai.unvanlar`: `/unvan Ad Soyad = Unvan`, `/unvan Ad Soyad = sil`, `/unvan` (liste).
+  Listede olmayan kişide editör yalnızca haberdeki unvanı kullanır.
+- "Tümü" son dakika bildirimi: son 6 saatte giden başlığın aynısı/çok benzeri (≥%70 ortak kelime) tekrar gönderilmez.
+
 ## Yayın yasağı (otomatik) — `src/yasak.js`
 - Haberlerde "… yayın yasağı (getirildi)" duyurusu görüldüğü turda: olay terimleri çıkarılır (özgü yer/kurum + olay kelimesi),
   7 gün boyunca olay hakkında hiçbir kanalda otomatik paylaşım yapılmaz (guard: `yayın yasağı`).

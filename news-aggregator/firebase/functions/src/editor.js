@@ -30,6 +30,8 @@ const PRINCIPLES = [
   '- Telif: başlığı/özeti kopyalama, kendi cümlenle yaz; kaynakta olmayan bilgi ekleme.',
   '- Tıklama tuzağı, abartı, korku/öfke uyandırmaya yönelik dil yok. Etkileşim için doğruluktan ödün verilmez.',
   '- Yayın yasağı: mahkeme veya RTÜK yayın yasağı bulunan olay hakkında paylaşım yapma (kod da engeller).',
+  '- Unvan: kişinin unvanını yalnızca haber metnindeki ya da DOĞRULANMIŞ UNVANLAR listesindeki gibi yaz; kendi bilginden',
+  '  unvan ekleme veya değiştirme (bilgin güncel olmayabilir).',
   'YETKİN: gönder / beklet / reddet, öncelik, zamanlama, kanal seçimi. YETKİN DEĞİL: kredi ve günlük sınırları aşmak,',
   'metne yorum eklemek. Sınırlar kodda da uygulanır.',
 ].join('\n');
