@@ -39,6 +39,7 @@ async function main() {
     line(`  channel (Telegram): ${social.channel ? 'var' : 'yok'} | test_at: ${when(social.test_at)}`);
     line(`  Make son tur: ${social.make_status || '(henüz yok)'} | ${when(social.make_run_at)}`);
     if (social.rapor_status) line(`  Patron raporu: ${social.rapor_status} | ${when(social.rapor_run_at)}`);
+    if (social.panel_status) line(`  Telegram paneli: ${social.panel_status} | ${when(social.panel_at)}`);
     if (social.performans_status) line(`  Haftalık performans: ${social.performans_status} | ${when(social.performans_run_at)}`);
     const problems = [];
     if (social.enabled !== true) problems.push('enabled true değil');

@@ -71,6 +71,19 @@ bildirim sayısı (haber / son dakika / bülten / maç türleri). Ayarlar (`app_
 `rapor_saat` (vars. 12), `rapor_simdi: true` → bir sonraki turda hemen gönderir (12:00 raporunu etkilemez).
 Durum: `rapor_status`, `rapor_run_at`. Elle ayar: Actions → Firebase'e Kur → `sosyal_ayar: rapor_simdi=true`.
 
+## Telegram yönetim paneli (Aşama 3) — `src/panel.js`
+- Bot, yalnızca `owner_chat_id` özel sohbetindeki komutlara cevap verir; diğer herkes sessizce yok sayılır. Webhook isteği
+  gizli başlıkla doğrulanır (bot jetonundan türetilir). Komutlar `admin_log`'a yazılır (30 gün).
+- Komutlar: /durum, /gundem (önem/doğruluk puanlı ilk 10), /kaynaklar, /kuyruk, /rapor, /performans, /x_ac, /x_kapat,
+  /akis_ac, /akis_kapat, /yardim.
+- Kurulum (bir kez): Actions → Firebase'e Kur → `sosyal_ayar: panel_kur=true` → ≤20 dk sonra `panel_status: kuruldu`.
+- Webhook açıkken Bot API `getUpdates` çalışmaz. Kaldırmak: `https://api.telegram.org/bot<jeton>/deleteWebhook`.
+
+## Önem ve doğruluk puanı (Aşama 2) — `src/puan.js`
+- Önem 0–100 (90+ kritik, 75–89 çok önemli, 50–74 normal, 25–49 düşük, <25 yayınlanmaz) — seviye, kaynak sayısı, hız, güven.
+- Doğruluk 0–100 AYRI: kaynak güveni, bağımsız güvenilir (güven ≥2) yayıncı sayısı (katkı en fazla 30), çelişki, guard.
+- Hikâyelere `onem` / `dogruluk` alanı yazılır; X editörüne verilir; /gundem'de görünür. Karar mantığı değişmedi.
+
 ## Haftalık X performansı + sınırlı öğrenme (Faz 4) — `src/performans.js`
 - Pazartesi 12:00 TSİ sonrası ilk turda geçen haftanın (Pzt–Paz) X gönderileri Buffer API'den okunur; sahibin Telegram sohbetine
   yalnızca istatistik: toplamlar, türe / saat dilimine / görsel karta / kategoriye göre ortalama gösterim ve tıklama, en iyi ve en kötü 3.

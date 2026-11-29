@@ -17,6 +17,7 @@ const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { onRequest } = require('firebase-functions/v2/https');
 const { runSocial } = require('./src/social');
 const { setGlobalOptions } = require('firebase-functions/v2');
 const { defineSecret } = require('firebase-functions/params');
@@ -126,6 +127,16 @@ exports.fetchRssFeeds = onSchedule(
       logger.warn('Haftalık performans hatası', { error: err.message });
     }
     try {
+      // Telegram yönetim paneli kurulumu (panel_kur=true iken bir kez) + 30 günden eski komut kayıtları
+      const panel = require('./src/panel');
+      const token = TELEGRAM_BOT_TOKEN.value();
+      const k = await panel.setupPanel(db, { token: usable(token) ? token.trim() : '' });
+      if (k.status !== 'bekle') logger.info('Telegram paneli', k);
+      await panel.cleanupAdminLog(db);
+    } catch (err) {
+      logger.warn('Telegram paneli hatası', { error: err.message });
+    }
+    try {
       // Acil teknik uyarılar (patrona, 6 saatte bir aynı sorun)
       const { runAlerts } = require('./src/rapor');
       const token = TELEGRAM_BOT_TOKEN.value();
@@ -196,5 +207,14 @@ exports.footballTick = onSchedule(
     const result = await tick(getFirestore(), makeApi, getMessaging(), Date.now(), { fast: true });
     // Maç günü teşhisi: yalnızca hiç maç yokken sessiz (bekleme/kısıtlama nedenleri de günlükte görünsün)
     if (result !== 'idle') console.log(`Futbol turu: ${result}`);
+  }
+);
+
+// Aşama 3: Telegram yönetim paneli (yalnızca sahibin özel sohbeti; gizli başlıkla doğrulanır). Kurulum: sosyal_ayar panel_kur=true
+exports.telegramWebhook = onRequest(
+  { timeoutSeconds: 60, memory: '512MiB', secrets: [TELEGRAM_BOT_TOKEN], invoker: 'public', maxInstances: 2 },
+  async (req, res) => {
+    const token = TELEGRAM_BOT_TOKEN.value();
+    await require('./src/panel').handleRequest(getFirestore(), req, res, { token: usable(token) ? token.trim() : '' });
   }
 );

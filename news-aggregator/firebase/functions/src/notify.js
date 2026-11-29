@@ -378,6 +378,8 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
   }
   // 2) Hikâyeler (önem) — aynı haber farklı akışlarda tekrar gelirse yayıncı bir kez sayılır
   const { stories } = mergeStories(state.stories || [], forStories, { now, devKeys: developmentKeys });
+  // Aşama 2: önem (0–100) ve ayrı doğruluk (0–100) puanı hikâyeye yazılır (bilgi; karar mantığı değişmez)
+  { const { puanla } = require('./puan'); for (const x of stories) { try { puanla(x, { now }); } catch { /* puan yazılamazsa önemli değil */ } } }
   for (const [key, profile] of Object.entries(PROFILES)) {
     const { messages: m, state: s } = planDigest(profile, state[key] || {}, byCategory, now, stories);
     messages.push(...m);

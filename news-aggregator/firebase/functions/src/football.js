@@ -167,6 +167,8 @@ function diffMatch(prev, next) {
   const now = next.status.short;
   if (was === 'NS' && LIVE.has(now)) events.push({ type: 'kickoff' });
 
+  // Aynı turda birden çok gol: her gol kendi ara skoruyla yazılır (1-3 → 1-4, 1-5; ikisi de "1-5" görünmesin)
+  const running = { home: prev ? prev.goals.home : 0, away: prev ? prev.goals.away : 0 };
   for (const side of ['home', 'away']) {
     const before = prev ? prev.goals[side] : 0;
     const after = next.goals[side];
@@ -174,7 +176,8 @@ function diffMatch(prev, next) {
     if (after > before) {
       const scorers = next.goal_events.filter((g) => g.team_id === teamId);
       for (let i = before; i < after; i++) {
-        events.push({ type: 'goal', side, scorer: scorers[i] || null });
+        running[side] = i + 1;
+        events.push({ type: 'goal', side, scorer: scorers[i] || null, score: { ...running } });
       }
     } else if (after < before) {
       events.push({ type: 'goal_cancelled', side });
@@ -286,7 +289,7 @@ function buildMatchMessage(event, match, now = new Date(), { ignoreQuiet = false
       const s = event.scorer;
       const minute = s ? `${s.minute}${s.extra ? '+' + s.extra : ''}'` : '';
       const who = s && s.player ? ` ${s.player}${s.detail === 'Own Goal' ? ' (k.k.)' : s.detail === 'Penalty' ? ' (pen.)' : ''}` : '';
-      title = `⚽ GOL! ${scoreLine(match)}`;
+      title = `⚽ GOL! ${scoreLine(event.score ? { ...match, goals: event.score } : match)}`;
       body = `${minute}${who} — ${team}`.trim();
       channelId = 'goal_alert';
       break;

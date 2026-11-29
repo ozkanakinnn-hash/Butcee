@@ -420,5 +420,5 @@ async function runAlerts(db, { now = Date.now(), token = '', fetchImpl = fetch }
 
 module.exports = {
   mask, reportDue, countNotifications, technicalChecks, editorNote, assessmentPrompt, parseAssessment, reportText,
-  runRapor, pickAlerts, runAlerts,
+  runRapor, pickAlerts, runAlerts, collectState,
 };

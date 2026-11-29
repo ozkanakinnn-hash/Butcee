@@ -57,7 +57,7 @@ Maliyet sütunu: **₺0** = mevcut ücretsiz kotalar içinde. Gemini ücretsiz s
 - Faz 4 performans raporunun ilk gerçek çalışması, 2–3 hafta veri birikmesi. Diğer kararlar bu veriye dayanacak.
 - Maliyet: ₺0 (Buffer API ayda ~10 istek).
 
-### Aşama 2 — Önem puanı 0–100 ve ayrı doğruluk puanı
+### Aşama 2 — Önem puanı 0–100 ve ayrı doğruluk puanı ✅ kod hazır (29 Kasım, `src/puan.js`)
 - Ne: mevcut seviye (1–4), kaynak sayısı, güven, gündem hızı ve AI kararından **önem puanı** (0–100); kaynak güveni,
   bağımsız yayıncı sayısı, çelişki ve eski tarih denetiminden **doğruluk/güven puanı** (0–100). İkisi ayrı tutulur
   ("çok sitede çıktı = doğru" sayılmaz: aynı ajansı kopyalayan siteler tek kaynak sayılır).
@@ -65,7 +65,7 @@ Maliyet sütunu: **₺0** = mevcut ücretsiz kotalar içinde. Gemini ücretsiz s
 - Dosyalar: `scoring.js`, `trust.js`, `notify.js` (hikâye alanları), `rapor.js`. Koleksiyon: `notify_state/news.stories`.
 - Maliyet: ₺0. Risk: düşük (yalnız ek alan; karar mantığı değişmez, önce gözlem).
 
-### Aşama 3 — Telegram yönetim paneli (komutlar)
+### Aşama 3 — Telegram yönetim paneli (komutlar) ✅ kod hazır (29 Kasım, `src/panel.js`, kurulum `panel_kur=true`)
 - Ne: Telegram botuna komutlar: `/durum` (teknik kontroller), `/rapor`, `/gundem`, `/kaynaklar` (bozuk RSS),
   `/performans`, `/x_ac` `/x_kapat`, `/akis_ac` `/akis_kapat`, `/kuyruk` (doğrulama bekleyenler).
 - Güvenlik: yalnızca `owner_chat_id` + Telegram webhook gizli başlığı (`secret_token`); diğer herkes yok sayılır;

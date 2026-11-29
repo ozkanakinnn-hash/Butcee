@@ -165,7 +165,16 @@ project_id haber-68a3c) → `scripts/durum-raporu.js`: Make/AI durumu, son payla
 4. Sonraki sürüm 1.0.5 (Android 201 / iOS 1.0.5) — `sonraki-surum.md`'den.
 5. İsteğe bağlı: iOS AdMob kimlikleri; `haberIsleVePaylas`/`notifyBreakingNews` silinmesi (gözlemden sonra).
 
-### ▶ GÜNCEL DURUM — 29 Kasım 2026 ~17:40 TSİ (oturum session_01Q1LBDmhKMzavhRnuEuhwVP)
+### ▶ GÜNCEL DURUM — 29 Kasım 2026 ~18:30 TSİ (oturum session_01Q1LBDmhKMzavhRnuEuhwVP)
+- Faz 4 canlıda; performans denemesi Telegram'a gitti (16–22 Kasım: 18 gönderi, 63 gösterim). İlk gerçek rapor 30 Kasım 12:00+.
+- Kullanıcı yol haritasını (`docs/YOL-HARITASI.md`) ve iki önerimi onayladı (yalnız Seviye 2 onaya; X API yerine Buffer API).
+- **DEPLOY BEKLİYOR:** Aşama 2 (`src/puan.js`, önem/doğruluk 0–100, hikâyeye yazılır, ai-x'e verilir), Aşama 3
+  (`src/panel.js`, yeni HTTPS fonksiyon `telegramWebhook`, invoker public; kurulum `sosyal_ayar: panel_kur=true`),
+  gol başlığı ara skor düzeltmesi (aynı turda 2 gol ikisi de "1-5" görünüyordu; çift gönderim DEĞİLDİ). Testler 199.
+- Deploy sonrası: panel_kur=true → only_report'ta panel_status; kullanıcı Telegram'da /yardim, /durum, /gundem dener.
+- Sonraki: 1–2 hafta gözlem → Aşama 4 (Seviye 2 için Telegram onayı). Akşam 20:30 ilk kartlı X akışı kontrol edilecek.
+
+### ▶ ÖNCEKİ DURUM — 29 Kasım 2026 ~17:40 TSİ (oturum session_01Q1LBDmhKMzavhRnuEuhwVP)
 - Firebase Storage açıldı (us-east1, "no cost location"; kova `haber-68a3c.firebasestorage.app`). kart_test BAŞARILI.
 - `fb23552` (akış kartı) deploy edildi; deploy sonrası only_report temiz. Make kredisi 302/1000 = sayaç (eşitleme gerekmedi).
 - İlk kartlı X gönderisi: 29 Kasım 20:30 hafta sonu akışı (günlük hak dolmuştu) → Make yürütmesini ve Buffer `assets`'i kontrol et.
@@ -202,7 +211,7 @@ okuma için kullanılabiliyor. Bu ortamdan Make webhook/Gemini/Telegram'a doğru
 **Kullanıcı kuralları (ek):** ücretsiz seçenekler; X/akış resmi haber dili, emojisiz; hafta sonu tek akış; patron raporu
 yalnız teknik/istatistik; büyük değişiklikte önce liste + onay; deploy'u kullanıcı Cloud Shell'den yapar (zip + komut ver):
 `cd ~ && Z=$(ls -t ~/Butcee*.zip | head -1) && rm -rf ~/haber && unzip -oq "$Z" -d ~/haber && cd ~/haber/*/news-aggregator/firebase && (cd functions && npm ci --omit=dev) && npx -y firebase-tools@15 deploy --only functions,firestore --project haber-68a3c`
-Zip: `git archive --format=zip --prefix=Butcee-haber-akisi/ -o <ad>.zip HEAD news-aggregator/firebase`. Testler: 190.
+Zip: `git archive --format=zip --prefix=Butcee-haber-akisi/ -o <ad>.zip HEAD news-aggregator/firebase`. Testler: 199.
 
 ### Kategori düzeltmesi (29 Kasım 2026) — DEPLOY BEKLİYOR
 - Kategori denetimi (`scripts/kategori-denetim.js`, Actions → Firebase'e Kur → kategori_denetim): konu kategorilerine
