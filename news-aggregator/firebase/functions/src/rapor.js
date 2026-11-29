@@ -147,7 +147,14 @@ function editorNote(logs) {
   return { by, initiative, rejected };
 }
 
-function assessmentPrompt(summary) {
+function assessmentPrompt(summary, weekTitles = null) {
+  const poll = Array.isArray(weekTitles) && weekTitles.length ? [
+    '',
+    'HAFTALIK ANKET ÖNERİSİ: Aşağıdaki, geçen hafta kanallarda paylaşılan başlıklardan X hesabı için 2 anket öner.',
+    'Tarafsız, siyasi kutuplaştırmayan, geniş kesimi ilgilendiren (ekonomi, yaşam, teknoloji, spor) sorular; 2–4 seçenek,',
+    'her seçenek en fazla 25 karakter. Patron anketi elle paylaşacak.',
+    JSON.stringify(weekTitles.slice(0, 40)),
+  ] : [];
   return [
     require('./editor').preamble(),
     'GÖREV: PATRONA TEKNİK DURUM RAPORU. Haber değil; uygulama, X otomasyonu, Make senaryosu, webhook, RSS, Firestore,',
@@ -159,7 +166,10 @@ function assessmentPrompt(summary) {
     'ÖLÇÜMLER (JSON):',
     mask(JSON.stringify(summary)),
     '',
-    'Yalnızca JSON: {"degerlendirme":"tek cümle genel durum","sorunlar":[{"oncelik":"yüksek|orta|düşük","sorun":"...","cozum":"..."}],"oneriler":["..."]}',
+    ...poll,
+    '',
+    'Yalnızca JSON: {"degerlendirme":"tek cümle genel durum","sorunlar":[{"oncelik":"yüksek|orta|düşük","sorun":"...","cozum":"..."}],"oneriler":["..."]'
+      + (poll.length ? ',"anketler":[{"soru":"...","secenekler":["...","..."]}]' : '') + '}',
   ].join('\n');
 }
 
@@ -171,6 +181,9 @@ function parseAssessment(text) {
       degerlendirme: String(o.degerlendirme || '').slice(0, 300),
       sorunlar: (Array.isArray(o.sorunlar) ? o.sorunlar : []).slice(0, 6),
       oneriler: (Array.isArray(o.oneriler) ? o.oneriler : []).slice(0, 3).map(String),
+      anketler: (Array.isArray(o.anketler) ? o.anketler : []).slice(0, 2)
+        .filter((a) => a && a.soru && Array.isArray(a.secenekler) && a.secenekler.length >= 2)
+        .map((a) => ({ soru: String(a.soru).slice(0, 200), secenekler: a.secenekler.slice(0, 4).map((x) => String(x).slice(0, 25)) })),
     };
   } catch {
     return null;
@@ -203,6 +216,10 @@ function reportText({ now, stats, checks, assessment, note, aiError = '' }) {
     if (assessment.oneriler.length) {
       lines.push('', '💡 Geliştirme önerileri');
       for (const o of assessment.oneriler) lines.push(`• ${o}`);
+    }
+    if ((assessment.anketler || []).length) {
+      lines.push('', '🗳 Haftalık X anket önerileri (elle paylaşın)');
+      for (const a of assessment.anketler) lines.push(`• ${a.soru} — ${a.secenekler.join(' / ')}`);
     }
   } else {
     lines.push(`(Gemini yanıt vermedi${aiError ? `: ${mask(aiError).slice(0, 80)}` : ''} — kural tabanlı liste)`);
@@ -314,7 +331,15 @@ async function runRapor(db, { now = Date.now(), token = '', fetchImpl = fetch, g
   };
   const gem = require('./gemini');
   const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), fetchImpl, maxOutputTokens: 4096, timeoutMs: 60_000, json: true, db, role: 'rapor', now }));
-  const r = await gen(assessmentPrompt(summary));
+  // Pazartesi: geçen haftanın paylaşılan başlıklarından anket önerisi
+  let weekTitles = null;
+  if (new Date(now + TZ_OFFSET_MS).getUTCDay() === 1) {
+    try {
+      const wk = await db.collection('editor_log').where('at', '>=', Timestamp.fromMillis(now - 7 * 86_400_000)).limit(300).get();
+      weekTitles = [...new Set(wk.docs.map((d) => d.data()).filter((l) => l.karar === 'gönder' && l.baslik).map((l) => require('./guard').sanitize(l.baslik, 120)))];
+    } catch { weekTitles = null; }
+  }
+  const r = await gen(assessmentPrompt(summary, weekTitles));
   const assessment = r.text ? parseAssessment(r.text) : null;
   const text = reportText({ now, stats: s, checks, assessment, note, aiError: r.error || '' });
 

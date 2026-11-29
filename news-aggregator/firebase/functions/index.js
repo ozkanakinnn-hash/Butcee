@@ -97,6 +97,14 @@ exports.fetchRssFeeds = onSchedule(
       logger.warn('Akış hatası', { error: err.message });
     }
     try {
+      // Günlük Gündem Analizi (hafta içi 16:00 TSİ, X)
+      const { runAnaliz } = require('./src/analiz');
+      const an = await runAnaliz(db);
+      if (!['kapalı', 'bekle', 'make kapalı'].includes(an.status)) logger.info('Gündem Analizi', an);
+    } catch (err) {
+      logger.warn('Gündem Analizi hatası', { error: err.message });
+    }
+    try {
       // Günlük Telegram raporu (yalnızca sahibin özel sohbetine): her gün 12:00 TSİ sonrası ilk turda
       const { runRapor } = require('./src/rapor');
       const token = TELEGRAM_BOT_TOKEN.value();

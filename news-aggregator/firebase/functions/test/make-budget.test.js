@@ -15,11 +15,12 @@ test('make-budget: dönem, kalan gün, akış payı ve günlük hak', () => {
   assert.equal(b.period(T('2026-12-18T07:00:00Z'), 18).key, '2026-12-18', 'sıfırlama günü yeni dönem');
   // 29 Kas Paz .. 17 Ara Per: 19 gün; hafta sonu 29 Kas, 5-6 Ara, 12-13 Ara = 5 gün (×1), hafta içi 14 gün (×4)
   assert.equal(b.akisPostsLeft(now, 18, true), 5 + 14 * 4);
+  assert.equal(b.akisPostsLeft(now, 18, true, true), 5 + 14 * 5, 'Gündem Analizi hafta içi +1');
   assert.equal(b.akisPostsLeft(now, 18, false), 0);
   const s = b.budgetSummary({ used: 320, now, config: { send_akis: true } });
   assert.equal(s.remaining, 680);
-  assert.equal(s.akisReserve, 61 * 3);
-  assert.equal(s.dailyPosts, Math.floor((680 - 183) / 3 / 19)); // 8
+  assert.equal(s.akisReserve, 75 * 3, 'akış + Gündem Analizi payı');
+  assert.equal(s.dailyPosts, Math.floor((680 - 225) / 3 / 19)); // 7
   const tight = b.budgetSummary({ used: 900, now, config: { send_akis: true } });
   assert.equal(tight.dailyPosts, 0, 'kredi akışlara bile yetmiyorsa son dakika/gündem durur');
 });

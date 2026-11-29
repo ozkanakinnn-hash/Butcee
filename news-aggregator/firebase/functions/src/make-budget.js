@@ -37,13 +37,13 @@ function period(now, resetDay = 18) {
 }
 
 /** Sıfırlamaya kadar akışlara ayrılacak gönderi sayısı (bugün dahil; hafta içi 4, hafta sonu 1). */
-function akisPostsLeft(now, resetDay = 18, akisOn = true) {
+function akisPostsLeft(now, resetDay = 18, akisOn = true, analizOn = false) {
   if (!akisOn) return 0;
   const p = period(now, resetDay);
   let n = 0;
   for (let i = 0; i < p.daysLeft; i += 1) {
     const dow = new Date(p.today + i * 86_400_000).getUTCDay();
-    n += dow === 0 || dow === 6 ? 1 : 4;
+    n += dow === 0 || dow === 6 ? 1 : 4 + (analizOn ? 1 : 0); // hafta içi 4 akış (+ Gündem Analizi)
   }
   return n;
 }
@@ -55,7 +55,7 @@ function budgetSummary({ used = 0, now, config = {} }) {
   const resetDay = Number(config.make_reset_day) || 18;
   const p = period(now, resetDay);
   const remaining = Math.max(0, limit - used);
-  const akisReserve = akisPostsLeft(now, resetDay, config.send_akis === true) * perPost;
+  const akisReserve = akisPostsLeft(now, resetDay, config.send_akis === true, config.send_analiz !== false) * perPost;
   const forNews = Math.max(0, remaining - akisReserve);
   const dailyPosts = Math.floor(forNews / perPost / p.daysLeft);
   return { limit, used, remaining, perPost, resetDate: p.resetDate, daysLeft: p.daysLeft, akisReserve, dailyPosts, periodKey: p.key };

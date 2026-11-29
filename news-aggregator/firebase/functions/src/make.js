@@ -275,7 +275,7 @@ function makeSamples(now = Date.now()) {
  * Bir tur: ayarları ve hikâyeleri okur, uygun kayıtları Make webhook'una gönderir.
  * @returns {Promise<{status: string, sent?: string[], ...}>}
  */
-async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, judgeX } = {}) {
+async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, judgeX, cardFn } = {}) {
   const cfgRef = db.doc('app_meta/social');
   const config = { ...DEFAULTS, ...((await cfgRef.get()).data() || {}) };
   const url = webhookUrl(config);
@@ -393,7 +393,13 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     // Faz 2: editörün özgün başlığı (geçerliyse) — yayıncı başlığı yerine
     const xb = (xDecisions[story.id] || {}).x_baslik;
     const shown = validXTitle(xb, story.title) ? { ...story, title: xb } : story;
-    await deliver(xPayload(shown, now, { tur, ozet, baslik: story.title }), {
+    // Faz 3: telifsiz görsel kart (kendi tasarımımız) → Make'e `gorsel_kart`; hata olursa kartsız gider
+    let gorselKart = '';
+    if (!config.dry_run && config.x_kart !== false) {
+      const k = require('./kart');
+      gorselKart = await (cardFn || k.cardUrl)({ id: story.id, title: shown.title, kategori: k.categoryLabel(story.cat), kaynak: story.source, kaynakSayisi: story.srcs.length, breaking: tur === 'son_dakika', now });
+    }
+    await deliver(xPayload(shown, now, { tur, ozet, baslik: story.title, gorsel_kart: gorselKart }), {
       at: Timestamp.fromMillis(now), tur, story_id: story.id,
       title: story.title, url: story.url, source: story.source || '', sources: story.srcs.length,
     });

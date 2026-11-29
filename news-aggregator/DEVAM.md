@@ -165,6 +165,15 @@ project_id haber-68a3c) → `scripts/durum-raporu.js`: Make/AI durumu, son payla
 4. Sonraki sürüm 1.0.5 (Android 201 / iOS 1.0.5) — `sonraki-surum.md`'den.
 5. İsteğe bağlı: iOS AdMob kimlikleri; `haberIsleVePaylas`/`notifyBreakingNews` silinmesi (gözlemden sonra).
 
+### Faz 3 — erişim (29 Kasım 2026) — DEPLOY BEKLİYOR
+- `src/kart.js`: telifsiz görsel kart (SVG→PNG, @resvg/resvg-js + DejaVu Sans), 1200×675, Storage `cards/<gün>/`,
+  indirme bağlantısı Make'e `gorsel_kart` (7–10 gün sonra silinir; hata → kartsız). Kapatmak: social.x_kart=false.
+  Make'te Buffer modülü: useMedia = gorsel_kart doluysa, media.picture/thumbnail = gorsel_kart (yapılacak).
+  Firebase Storage varsayılan kovası yoksa Console → Storage → Başlayın.
+- `src/analiz.js`: hafta içi 16:00 "Gündem Analizi" (Gemini, 3 madde + yayıncı sayısı), tur=analiz, yedek: atla;
+  kapatmak social.send_analiz=false; kredi payı make-budget'te (hafta içi +1).
+- Patron raporu pazartesi: geçen haftanın gönderilen başlıklarından 2 X anket önerisi (elle paylaşılır).
+
 ### Faz 2 — kalite (29 Kasım 2026) — DEPLOY BEKLİYOR
 - `src/trust.js`: kaynak güven puanı (3 ajans/kamu, 2 ulusal, 1 niş; `app_meta/ai.guven` ile uzaktan), gündem hızı
   (`stories[].seen`, son 60 dk'da katılan yayıncı), çelişki (`stories[].nums`: aynı birimde farklı rakam).

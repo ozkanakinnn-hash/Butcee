@@ -1,0 +1,148 @@
+'use strict';
+
+/**
+ * Faz 3 — günlük "Gündem Analizi" X gönderisi (hafta içi 16:00 TSİ, bir kez). Haber özeti değil, ANALİZ:
+ * günün en çok yayıncıya yayılan ve en hızlı yayılan 3 konusu, kaç yayıncının verdiği ve neden öne çıktığı.
+ * Gemini yazar (resmi haber dili, emojisiz); yedek plan: Gemini yoksa o gün atlanır (ham başlık yayımlanmaz).
+ * Mevcut Make webhook'una `tur: "analiz"` ile gider (aynı alanlar). Görsel kart eklenir.
+ * Kapatmak: app_meta/social.send_analiz = false. Kredi: make-budget akış payına dahil (hafta içi +1).
+ */
+
+const { Timestamp } = require('firebase-admin/firestore');
+
+const SLOT_MIN = 16 * 60;
+const WINDOW_MIN = 100;
+const APP_URL = 'https://haber-68a3c.web.app';
+const X_LIMIT = 280;
+const X_URL_LENGTH = 23;
+
+const local = (ms) => {
+  const d = new Date(ms + 3 * 3_600_000);
+  return { day: d.toISOString().slice(0, 10), dow: d.getUTCDay(), min: d.getUTCHours() * 60 + d.getUTCMinutes() };
+};
+
+/** Şimdi analiz zamanı mı? (hafta içi 16:00–17:40, günde bir) */
+function analizDue(now, state = {}) {
+  const L = local(now);
+  if (L.dow === 0 || L.dow === 6) return null;
+  if (L.min < SLOT_MIN || L.min > SLOT_MIN + WINDOW_MIN) return null;
+  if (state.last_day === L.day) return null;
+  return { day: L.day };
+}
+
+/** En çok yayılan ve en hızlı yayılan konular (saf fonksiyon). */
+function topStories(stories, now) {
+  const tr = require('./trust');
+  const g = require('./guard');
+  const { isClickbait } = require('./importance');
+  return stories
+    .filter((s) => s.title && Array.isArray(s.srcs) && s.srcs.length >= 3 && now - (s.last_ms || 0) < 12 * 3_600_000)
+    .filter((s) => !isClickbait(s.title) && !g.blockReason(s, now))
+    .map((s) => ({ s, v: tr.velocity(s, now, 3 * 3_600_000) }))
+    .sort((a, b) => b.s.srcs.length - a.s.srcs.length || b.v - a.v)
+    .slice(0, 6)
+    .map(({ s, v }) => ({
+      id: s.id, baslik: g.sanitize(s.title, 200), yayinci: s.srcs.length, hiz_3saat: v, kategori: s.cat || '',
+      ...(Object.keys(tr.conflicts(s.nums)).length ? { celiski: tr.conflicts(s.nums) } : {}),
+    }));
+}
+
+function buildPrompt(items, date, trends) {
+  return [
+    require('./editor').preamble({ formal: true }),
+    'GÖREV: X İÇİN GÜNLÜK "GÜNDEM ANALİZİ". Bu bir haber listesi değil, gündemin analizi: bugün en çok konuşulan 3 konuyu',
+    'seç, her biri için tek cümlede neyin yaşandığını ve neden gündemde olduğunu (kaç yayıncının verdiği, ne hızla yayıldığı)',
+    'yaz. Yorum ve tahmin yok; yalnızca verilen bilgi. Her madde en fazla 85 karakter. Emoji, ünlem yok.',
+    '',
+    `TARİH: ${date}`,
+    `TÜRKİYE'DE ÇOK ARANANLAR (sinyal): ${trends.length ? trends.join(', ') : '(yok)'}`,
+    'ADAYLAR (yayinci = haberi veren yayıncı sayısı, hiz_3saat = son 3 saatte katılan):',
+    JSON.stringify(items),
+    '',
+    'Yalnızca JSON: {"maddeler":[{"id":"...","metin":"..."}]} (tam 3 madde; uygun aday yoksa boş liste)',
+  ].join('\n');
+}
+
+/** X metni: başlık + numaralı maddeler (yayıncı sayısıyla) + bağlantı (≤280; bağlantı 23 sayılır). */
+function composeAnaliz(date, maddeler, items) {
+  const room = X_LIMIT - X_URL_LENGTH - 2;
+  let body = `Gündem Analizi | ${date}`;
+  let n = 0;
+  for (const m of maddeler) {
+    const it = items.find((x) => x.id === m.id);
+    const t = require('./akis').cleanLine(m.metin);
+    if (!t) continue;
+    const line = `${n + 1}. ${t}${it ? ` (${it.yayinci} yayıncı)` : ''}`;
+    if (`${body}\n${line}`.length > room) continue;
+    body = `${body}\n${line}`;
+    n += 1;
+  }
+  return { metin: `${body}\n\n${APP_URL}`, count: n };
+}
+
+async function runAnaliz(db, { now = Date.now(), fetchImpl = fetch, generate, cardFn } = {}) {
+  const cfgRef = db.doc('app_meta/social');
+  const config = (await cfgRef.get()).data() || {};
+  if (config.send_analiz === false || config.send_akis !== true) return { status: 'kapalı' };
+  const url = String(config.webhook || config.x_webhook || '').trim();
+  if (config.enabled !== true || config.x_enabled !== true || !/^https:\/\/\S+$/.test(url)) return { status: 'make kapalı' };
+  const stateRef = db.doc('notify_state/analiz');
+  const state = (await stateRef.get()).data() || {};
+  const due = analizDue(now, state);
+  if (!due) return { status: 'bekle' };
+
+  const stories = ((await db.doc('notify_state/news').get()).data() || {}).stories || [];
+  const items = topStories(stories, now);
+  const date = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long' }).format(new Date(now));
+  const finish = async (status) => {
+    await stateRef.set({ last_day: due.day, last_status: status, last_at: now }, { merge: true });
+    await cfgRef.set({ analiz_status: `${due.day}: ${status}` }, { merge: true });
+    return { status };
+  };
+  if (items.length < 3) return finish('yeterli gündem yok');
+
+  const ed = require('./editor');
+  const trends = generate ? [] : await ed.trendSignals(db, { now });
+  const gem = require('./gemini');
+  const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 4096, timeoutMs: 45_000, json: true, db, role: 'akis', now }));
+  const r = await gen(buildPrompt(items, date, trends));
+  if (!r.text) {
+    await cfgRef.set({ analiz_status: `${due.day}: yapay zekâ yanıt vermedi (${String(r.error).slice(0, 60)}) — yeniden denenecek` }, { merge: true });
+    return { status: 'ai hata' };
+  }
+  let maddeler = [];
+  try {
+    const s = String(r.text).replace(/```(?:json)?/gi, '');
+    maddeler = (JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1)).maddeler || []).filter((m) => m && m.metin);
+  } catch {
+    return finish('yanıt okunamadı');
+  }
+  const { metin, count } = composeAnaliz(date, maddeler, items);
+  if (count < 2) return finish('yeterli madde yok');
+
+  const k = require('./kart');
+  const gorselKart = config.dry_run || config.x_kart === false ? '' : await (cardFn || k.cardUrl)({ id: `analiz-${due.day}`, title: `Gündem Analizi: ${require('./akis').cleanLine(maddeler[0].metin)}`, kategori: 'Analiz', kaynak: '', kaynakSayisi: 0, breaking: false, now });
+  const payload = {
+    tur: 'analiz', zaman: new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }).format(new Date(now)),
+    baslik: `Gündem Analizi | ${date}`, ozet: maddeler.map((m) => m.metin).join(' '), kaynak: '', kaynak_sayisi: count, kaynaklar: '',
+    link: APP_URL, gorsel: '', gorsel_kart: gorselKart, kategori: 'analiz', metin, haber_id: `analiz-${due.day}`, maddeler: [], deneme: false,
+  };
+  const log = { at: Timestamp.fromMillis(now), tur: 'analiz', story_id: payload.haber_id, title: payload.baslik, url: APP_URL, source: '', sources: count, make: true, x: metin };
+  if (config.dry_run) {
+    await db.collection('social_log').add({ ...log, dry_run: true });
+    return finish('deneme');
+  }
+  try {
+    const res = await fetchImpl(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(15_000) });
+    if (!res.ok) throw new Error(`webhook HTTP ${res.status}`);
+  } catch (err) {
+    await db.collection('social_log').add({ ...log, dry_run: false, errors: [err.message] });
+    return finish(`hata: ${err.message}`);
+  }
+  await db.collection('social_log').add({ ...log, dry_run: false });
+  await require('./make-budget').addOps(db, config, now).catch(() => {});
+  await ed.logDecision(db, { kanal: 'X analiz', karar: 'gönder', baslik: payload.baslik, neden: `${count} madde`, now });
+  return finish(`gönderildi (${count} madde)`);
+}
+
+module.exports = { analizDue, topStories, buildPrompt, composeAnaliz, runAnaliz };
