@@ -58,7 +58,9 @@ Daha önce paylaşılan konu (`bulletin_topics`, 96 saat) gelişme yoksa yazılm
   bunun üstüne çıkamaz. Sayaç `notify_state/make_budget` (her başarılı gönderi 3 işlem; `make_ops_per_post`).
 - Make'teki gerçek kullanımla eşitlemek: Actions → Firebase'e Kur → `sosyal_ayar: make_ops_sync=<işlem>`.
 - Durum `make_status` sonunda: "kredi: 320/1000, bugün hak 7, sıfırlanma 2026-12-18".
-- Gönderi aralığı: `make_gap_min` ve `breaking_gap_min` = 90 dk (sabah yığılmasın).
+- Gönderi aralığı: Gemini açıkken zamanlamayı Gemini belirler (kod yalnız `ai_gap_min`, vars. 20 dk = her tur; istemde
+  son paylaşımdan beri geçen süre ve 12–18 yoğun saat yönergesi var). Yedek plan (Gemini yok): 12:00–18:00
+  `make_gap_peak_min` = 30 dk, diğer saatler `make_gap_min` / `breaking_gap_min` = 45 dk.
 
 ## Günlük Telegram raporu (yalnızca size) — `src/rapor.js`
 Her gün **12:00 TSİ** sonrasındaki ilk turda (≤20 dk) `owner_chat_id` özel sohbetine (kanala DEĞİL) gider; son 24 saat:

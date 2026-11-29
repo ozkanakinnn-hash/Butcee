@@ -38,7 +38,7 @@ const APP_URL = 'https://haber-68a3c.web.app';
 const DEFAULTS = {
   enabled: false, dry_run: true, x_enabled: false, x_webhook: '',
   send_breaking: true, send_gundem: true, send_bulletin: true,
-  gundem_min_sources: 5, make_daily_cap: 12, make_gap_min: 30, breaking_gap_min: 10,
+  gundem_min_sources: 5, make_daily_cap: 12, make_gap_min: 45, make_gap_peak_min: 30, breaking_gap_min: 45,
   skip_categories: ['magazin'], allowed_sources: [],
 };
 
@@ -134,6 +134,20 @@ async function webhookSend(url, payload, fetchImpl = fetch) {
   if (!res.ok) throw new Error(`webhook HTTP ${res.status}`);
 }
 
+/**
+ * İki X paylaşımı arasındaki en kısa süre (dk).
+ * - Yapay zekâ açıksa (config.ai_on): aralığı Gemini belirler; kod yalnızca `ai_gap_min` (vars. 20 = her tur) uygular.
+ * - Yedek plan (Gemini yok): 12:00–18:00 TSİ `make_gap_peak_min` (vars. 30), diğer saatler `make_gap_min` (vars. 45).
+ *   Son dakika için aynı kural; `breaking_gap_min` verilmişse yoğun olmayan saatlerde onu kullanır.
+ */
+function gapMinutes(config, now, kind = 'gundem') {
+  if (config.ai_on) return Number(config.ai_gap_min) || 20;
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(new Date(now)));
+  if (hour >= 12 && hour < 18) return Number(config.make_gap_peak_min) || 30;
+  const off = kind === 'breaking' ? config.breaking_gap_min ?? config.make_gap_min : config.make_gap_min;
+  return Number(off) || 45;
+}
+
 const tokenKey = (title) => storyTokens(title || '').join(' ');
 
 /** Daha önce (başka kimlikle bile) paylaşılmış hikâye mi? */
@@ -179,7 +193,7 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
   // 1) Son dakika
   if (config.send_breaking === false) reasons.son_dakika = 'kapalı';
   else if (count >= config.make_daily_cap) reasons.son_dakika = 'günlük sınır';
-  else if (now - next.last_breaking_at < config.breaking_gap_min * 60_000) reasons.son_dakika = 'aralık';
+  else if (now - next.last_breaking_at < gapMinutes(config, now, 'breaking') * 60_000) reasons.son_dakika = 'aralık';
   else {
     const c = base
       .filter((s) => s.br && now - s.last_ms <= BREAKING_MAX_AGE_MS && !alreadyPosted(s, next))
@@ -193,7 +207,7 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
   const minSources = Math.max(2, Number(config.gundem_min_sources) || DEFAULTS.gundem_min_sources);
   if (config.send_gundem === false) reasons.gundem = 'kapalı';
   else if (count >= config.make_daily_cap) reasons.gundem = 'günlük sınır';
-  else if (now - next.last_at < config.make_gap_min * 60_000) reasons.gundem = 'aralık';
+  else if (now - next.last_at < gapMinutes(config, now, 'gundem') * 60_000) reasons.gundem = 'aralık';
   else {
     const c = base
       .filter((s) => s.srcs.length >= minSources && now - s.last_ms <= MAX_AGE_MS && !alreadyPosted(s, next))
@@ -300,19 +314,22 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
   if (budget && state.allow_day !== today) state = { ...state, allow_day: today, allow: budget.dailyPosts, sent_titles: [] };
   const baseCap = Number(config.make_daily_cap) || DEFAULTS.make_daily_cap;
   const effCap = budget ? Math.min(baseCap, Number.isFinite(state.allow) ? state.allow : baseCap) : baseCap;
+  const aiCfg = (await db.doc('app_meta/ai').get()).data() || {};
+  const aiOn = aiCfg.enabled !== false && aiCfg.notify_ai !== false && (Boolean(process.env.GEMINI_API_KEY) || Boolean(judgeX));
   const { picks: rulePicks, nextState, reasons } = pickStories({
-    stories: (newsSnap.data() || {}).stories || [], state, config: { ...config, make_daily_cap: effCap }, now,
+    stories: (newsSnap.data() || {}).stories || [], state, config: { ...config, make_daily_cap: effCap, ai_on: aiOn }, now,
   });
   let finalState = nextState;
   // Yapay zekâ editörü (app_meta/ai.notify_ai ile ortak anahtar): kuralların seçtiği adayı X'e göndermeye değer mi?
   // Reddedilen aday "paylaşıldı" listesinde kalır (tekrar sorulmaz), sayaç ve aralık geri alınır.
   let picks = rulePicks;
-  const aiCfg = (await db.doc('app_meta/ai').get()).data() || {};
-  const aiOn = aiCfg.enabled !== false && aiCfg.notify_ai !== false && (Boolean(process.env.GEMINI_API_KEY) || Boolean(judgeX));
   if (aiOn && picks.length) {
     const { judgeXPicks } = require('./ai-x');
     const sentToday = finalState.allow_day === today ? list(finalState.sent_titles) : [];
-    const b = { ...(budget || { limit: 1000, used: 0, remaining: 1000, perPost: 3, resetDate: '-', daysLeft: 1, akisReserve: 0 }), todayLeft: Math.max(0, effCap - (state.day === today ? state.count || 0 : 0)) };
+    const lastPost = Math.max(state.last_at || 0, state.last_breaking_at || 0);
+    const b = { ...(budget || { limit: 1000, used: 0, remaining: 1000, perPost: 3, resetDate: '-', daysLeft: 1, akisReserve: 0 }),
+      todayLeft: Math.max(0, effCap - (state.day === today ? state.count || 0 : 0)),
+      minutesSinceLast: lastPost ? Math.round((now - lastPost) / 60_000) : null };
     const { decisions, error } = await judgeXPicks(picks, sentToday, b, { db, now, generate: judgeX });
     if (error) aiNote = `AI yanıt vermedi (${error.slice(0, 60)}), kurallarla devam`;
     picks = picks.filter(({ tur, story }) => {
@@ -359,5 +376,5 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
 }
 
 module.exports = {
-  pickStories, bulletinDue, xText, bulletinXText, xPayload, bulletinPayload, runMake, makeSamples, webhookSend, DEFAULTS,
+  gapMinutes, pickStories, bulletinDue, xText, bulletinXText, xPayload, bulletinPayload, runMake, makeSamples, webhookSend, DEFAULTS,
 };

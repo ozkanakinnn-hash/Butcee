@@ -192,3 +192,14 @@ test('runMake: yapay zekâ reddederse X\'e gitmez, sayaç geri alınır; onaylar
   assert.equal(yes.d['notify_state/make_budget'].used, 3, 'kredi sayacı');
   assert.match(yes.d['app_meta/social'].make_status, /kredi: 0\/1000/);
 });
+
+test('gapMinutes: yapay zekâ açıkken 20 dk (Gemini karar verir); yedek planda 12–18 arası 30, diğer saatler 45 dk', () => {
+  const { gapMinutes } = require('../src/make');
+  const at = (hhmm) => Date.parse(`2026-11-30T${hhmm}:00+03:00`);
+  assert.equal(gapMinutes({ ai_on: true }, at('10:00')), 20);
+  assert.equal(gapMinutes({}, at('12:00')), 30);
+  assert.equal(gapMinutes({}, at('17:59')), 30);
+  assert.equal(gapMinutes({}, at('18:00')), 45);
+  assert.equal(gapMinutes({}, at('09:00'), 'breaking'), 45);
+  assert.equal(gapMinutes({ make_gap_min: 60, make_gap_peak_min: 25 }, at('13:00')), 25);
+});
