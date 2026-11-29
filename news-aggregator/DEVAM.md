@@ -174,8 +174,9 @@ project_id haber-68a3c) → `scripts/durum-raporu.js`: Make/AI durumu, son payla
   social_log'a `cat` ekler. sosyal_ayar yeni anahtarlar: performans_enabled, performans_test, ogrenme, x_kart. Testler 190.
   Deploy sonrası: `sosyal_ayar: performans_test=true` → ~20 dk sonra only_report'ta "Haftalık performans:" satırına bak.
   Filtreli sorgu şeması tahmin; reddedilirse kod filtresiz okur (en fazla 8 sayfa).
-- Faz 5 içeriği notlarda yok — kullanıcıya soruldu.
-- Gözlem: SON DAKİKA bildirimleri aynı dakikada 2'li gidebiliyor (12:13, 12:55) — izlenecek.
+- Faz 5: tanımsız (kullanıcı hatırlamıyor) → yapılacak faz işi yok.
+- SON DAKİKA "aynı dakikada 2" gözlemi SORUN DEĞİL: biri calm (önemli/dengeli, AI seçimi), diğeri lvl_all ("Tümü") kitlesine;
+  uygulamada bir kullanıcı tek seviyeye abone (app_settings.dart: important/balanced → +calm, all → lvl_all). Sınır eklenmedi.
 
 ### ▶ ÖNCEKİ DURUM — 29 Kasım 2026 ~17:00 TSİ (oturum session_01Q1LBDnEdHeeDbHVqq6jpJY devri)
 **Canlıda (kullanıcı deploy etti):** X akışları, patron raporu, Gemini yayın yönetmeni (bildirim/X/kanal/Son Dakika sekmesi),
