@@ -10,7 +10,7 @@ const story = (id, title, n, extra = {}) => ({
   id, title, url: `https://ornek.com/${id}`, source: 'AA', srcs: Array.from({ length: n }, (_, i) => `Y${i}`),
   last_ms: NOW - 10 * 60_000, cat: 'gundem', br: false, ...extra,
 });
-const config = { ...DEFAULTS, enabled: true, x_enabled: true, x_webhook: 'https://hook.eu1.make.com/abc', dry_run: false };
+const config = { ...DEFAULTS, enabled: true, x_enabled: true, x_webhook: 'https://hook.eu1.make.com/abc', dry_run: false, onay_seviyesi: 'kapali' }; // onay akışı test/paket1+onay testlerinde
 
 test('gündem: en az 5 kaynaklı haber seçilir, 4 kaynaklı seçilmez', () => {
   const r = pickStories({

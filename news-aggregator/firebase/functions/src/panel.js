@@ -21,6 +21,7 @@ const COMMANDS = [
   ['kuyruk', 'Doğrulama bekleyen haberler (24 saat)'],
   ['rapor', 'Patron raporunu şimdi gönder (≤20 dk)'],
   ['performans', 'Haftalık X performansını şimdi gönder (≤20 dk)'],
+  ['onaylar', 'Onay bekleyen X taslakları'],
   ['yasaklar', 'Etkin yayın yasakları (otomatik paylaşım durdurulan olaylar)'],
   ['x_ac', 'X otomatik paylaşımını aç'],
   ['x_kapat', 'X otomatik paylaşımını kapat'],
@@ -132,6 +133,9 @@ async function handleUpdate(db, update, { now = Date.now() } = {}) {
       case 'kuyruk': reply = await cmdKuyruk(db, now); break;
       case 'rapor': reply = await setFlag(db, { rapor_simdi: true }, '📊 Patron raporu bir sonraki turda (en geç 20 dk) gelecek.'); break;
       case 'performans': reply = await setFlag(db, { performans_test: true }, '📈 Haftalık X performansı bir sonraki turda (en geç 20 dk) gelecek.'); break;
+      case 'onaylar': reply = await require('./onay').pendingText(db, now); break;
+      case 'onay_kapat': reply = await setFlag(db, { onay_seviyesi: 'kapali' }, '⏸ X onay sistemi KAPATILDI: hassas haberler de kurallarla otomatik gider. Açmak: /onay_ac'); break;
+      case 'onay_ac': reply = await setFlag(db, { onay_seviyesi: 'seviye2' }, '✅ X onay sistemi AÇIK: hassas (Seviye 2) haberler önce size gelir.'); break;
       case 'yasaklar': reply = await require('./yasak').listText(db, now); break;
       case 'yasak_kaldir': reply = await require('./yasak').removeByIndex(db, c.arg, now); break;
       case 'x_ac': reply = await setFlag(db, { x_enabled: true }, '✅ X otomatik paylaşımı AÇILDI.'); break;
@@ -155,6 +159,12 @@ async function handleRequest(db, req, res, { token, fetchImpl = fetch } = {}) {
   if (req.method !== 'POST' || !token) { res.status(404).send(''); return; }
   if (req.get('X-Telegram-Bot-Api-Secret-Token') !== secretFor(token)) { res.status(403).send(''); return; }
   try {
+    // Aşama 4: X onay düğmeleri
+    if (req.body && req.body.callback_query) {
+      await require('./onay').handleCallback(db, req.body.callback_query, { token, fetchImpl });
+      res.status(200).send('ok');
+      return;
+    }
     const r = await handleUpdate(db, req.body || {});
     if (r.reply) await require('./social').telegramSend(fetchImpl, token, r.chatId, r.reply, { html: false });
   } catch (err) {
@@ -179,7 +189,7 @@ async function setupPanel(db, { token, projectId = process.env.GCLOUD_PROJECT, r
       const b = await r.json().catch(() => ({}));
       if (!r.ok || b.ok === false) throw new Error(`${method}: ${b.description || r.status}`);
     };
-    await call('setWebhook', { url, secret_token: secretFor(token), allowed_updates: ['message'], drop_pending_updates: true });
+    await call('setWebhook', { url, secret_token: secretFor(token), allowed_updates: ['message', 'callback_query'], drop_pending_updates: true });
     await call('setMyCommands', { commands: COMMANDS.map(([command, description]) => ({ command, description })), scope: { type: 'all_private_chats' } });
     status = 'kuruldu';
   } catch (err) {
