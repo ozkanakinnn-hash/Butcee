@@ -63,3 +63,13 @@ Referans: `news-aggregator/firebase/functions/src/akis.js`, `test/akis.test.js`,
   çalıştırtıp ekran görüntüsünden alan adlarını çıkar (anahtarı sohbete yazdırma). Filtre şeması tutmazsa filtresiz okuyup kodda süz.
 - Gönderi türü Buffer'da yok → `social_log` (zaman ±3 dk + bağlantı; Buffer bağlantı kısaltabilir) ile eşleştir.
 - Öğrenme yalnızca ipucu (en iyi kategori/saat/tür, grupta ≥3 gönderi), kapatma anahtarı şart.
+
+## Buffer ile doğrudan X paylaşımı (Aşama 5, 29 Kasım 2026)
+- `createPost(input: CreatePostInput!)`: channelId, text, schedulingType "automatic", mode "shareNow", needsApproval false
+  (ZORUNLU), assets ZORUNLU liste `[{ image: { url, metadata: { altText } } }]` (görsel yoksa `[]`), dizi için
+  `metadata.twitter.thread [{text, assets}]`. Yanıt: `... on PostActionSuccess { post { id } } ... on MutationError { message }`.
+- Her zaman Make'i yedek tut: Buffer hatasında aynı yükü Make webhook'una gönder; hatayı durum alanına yaz.
+- Şemayı tahmin etme: `__type(name:"CreatePostInput"){inputFields{...}}` introspection'ı fonksiyon içinden bir bayrakla
+  çalıştırıp sonucu Firestore'a yaz (anahtar Secret Manager'da kalır, sohbete gelmez).
+- Firebase deploy sonrası Cloud Scheduler "every N minutes" yeniden çapalanır, tur atlanabilir: deploy komutunun sonuna
+  `gcloud scheduler jobs run firebase-schedule-<fonksiyon>-<bölge>` ekle. Cloud Shell npm 12: `npm ci --ignore-scripts`.

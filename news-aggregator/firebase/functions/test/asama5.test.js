@@ -18,7 +18,8 @@ test('Buffer başarılı: Make çağrılmaz, kart görseli eklenir', async () =>
   assert.equal(calls.length, 1);
   assert.equal(calls[0].body.variables.input.text, 'METİN');
   assert.equal(calls[0].body.variables.input.mode, 'shareNow');
-  assert.deepEqual(calls[0].body.variables.input.assets, { images: [{ url: 'https://k/1.png' }] });
+  assert.deepEqual(calls[0].body.variables.input.assets, [{ image: { url: 'https://k/1.png', metadata: { altText: 'METİN' } } }]);
+  assert.equal(calls[0].body.variables.input.needsApproval, false);
   assert.match(d.docs['app_meta/social'].buffer_status, /^ok/);
 });
 
@@ -38,6 +39,15 @@ test('Buffer hata verirse otomatik Make yedeği; ikisi de hata verirse hata fır
   const r2 = await xg.sendX(d, cfg, { metin: 'M' }, { fetchImpl: async (u) => (u.includes('buffer') ? { ok: true, json: async () => ({ data: { createPost: { __typename: 'MutationError', message: 'limit' } } }) } : new Response('Accepted')), key: 'K' });
   assert.match(r2.bufferError, /limit/);
   await assert.rejects(xg.sendX(d, cfg, { metin: 'M' }, { fetchImpl: async () => new Response('x', { status: 500 }), key: 'K' }), /webhook HTTP 500/);
+});
+
+test('kart yoksa assets boş liste; dizi metadata.twitter.thread olarak gider', async () => {
+  const bodies = [];
+  const fetchImpl = async (u, o) => { bodies.push(JSON.parse(o.body)); return { ok: true, json: async () => ({ data: { createPost: { __typename: 'PostActionSuccess', post: { id: 'p' } } } }) }; };
+  await xg.sendX(db(), cfg, { metin: 'A', dizi: ['A', 'B', 'C'] }, { fetchImpl, key: 'K' });
+  const inp = bodies[0].variables.input;
+  assert.deepEqual(inp.assets, []);
+  assert.deepEqual(inp.metadata.twitter.thread.map((t) => t.text), ['A', 'B', 'C']);
 });
 
 test('anahtar yoksa ya da gonderici=make ise doğrudan Make', async () => {

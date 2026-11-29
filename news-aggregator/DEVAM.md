@@ -231,9 +231,14 @@ media.picture/thumbnail = gorsel_kart. Yedek/eski hal: useMedia=false, media yok
 **Araçlar:** Actions "Haber Akışı - Firebase'e Kur" girdileri: only_report, akis_now/akis_onizle/akis_liste/akis_maddeler,
 sosyal_ayar ("k=v, …", izinli anahtarlar scripts/sosyal-ayar.js), kategori_denetim, kart_test. Make/Buffer MCP bağlantıları
 okuma için kullanılabiliyor. Bu ortamdan Make webhook/Gemini/Telegram'a doğrudan ağ erişimi YOK.
+**Deploy dersleri (29 Kasım gece):** Cloud Shell'de node 26/npm 12 kurulum betiklerini engelleyip `npm ci`'yi hata koduyla
+bitirebiliyor → `npm ci --omit=dev --ignore-scripts`. Deploy zamanlayıcıyı yeniden kurar ve 1–2 tur atlanabilir →
+deploy sonrası `gcloud scheduler jobs run firebase-schedule-fetchRssFeeds-europe-west1 --location europe-west1 --project haber-68a3c`.
+Buffer createPost şeması (keşif): assets ZORUNLU liste [{image:{url,metadata:{altText}}}], needsApproval ZORUNLU.
 **Kullanıcı kuralları (ek):** ücretsiz seçenekler; X/akış resmi haber dili, emojisiz; hafta sonu tek akış; patron raporu
 yalnız teknik/istatistik; büyük değişiklikte önce liste + onay; deploy'u kullanıcı Cloud Shell'den yapar (zip + komut ver):
 `cd ~ && Z=$(ls -t ~/Butcee*.zip | head -1) && rm -rf ~/haber && unzip -oq "$Z" -d ~/haber && cd ~/haber/*/news-aggregator/firebase && (cd functions && npm ci --omit=dev) && npx -y firebase-tools@15 deploy --only functions,firestore --project haber-68a3c`
+Önerilen deploy: `cd ~ && Z=$(ls -t ~/Butcee*.zip | head -1) && rm -rf ~/haber && unzip -oq "$Z" -d ~/haber && cd ~/haber/*/news-aggregator/firebase && (cd functions && npm ci --omit=dev --ignore-scripts) && npx -y firebase-tools@15 deploy --only functions,firestore --project haber-68a3c && gcloud scheduler jobs run firebase-schedule-fetchRssFeeds-europe-west1 --location europe-west1 --project haber-68a3c`
 Zip: `git archive --format=zip --prefix=Butcee-haber-akisi/ -o <ad>.zip HEAD news-aggregator/firebase`. Testler: 226.
 
 ### Kategori düzeltmesi (29 Kasım 2026) — DEPLOY BEKLİYOR

@@ -43,11 +43,12 @@ async function bufferPost(payload, { key = bufferKey, channelId = DEFAULT_CHANNE
   if (!key) throw new Error('Buffer anahtarı yok');
   const text = String(payload.metin || '').trim();
   if (!text) throw new Error('boş metin');
-  const input = { channelId, text, schedulingType: 'automatic', mode: 'shareNow' };
-  if (payload.gorsel_kart) input.assets = { images: [{ url: payload.gorsel_kart }] };
+  // Şema (buffer_kesif, 29 Kasım): assets ZORUNLU liste, needsApproval ZORUNLU; görsel öğesi { image: { url, metadata: { altText } } }
+  const assets = payload.gorsel_kart ? [{ image: { url: payload.gorsel_kart, metadata: { altText: String(payload.baslik || text).slice(0, 400) } } }] : [];
+  const input = { channelId, text, schedulingType: 'automatic', mode: 'shareNow', needsApproval: false, assets };
   // Aşama 7: haber dizisi (thread) — ilk öğe ana metindir; Make yedeğinde yalnız ana metin gider
   if (Array.isArray(payload.dizi) && payload.dizi.length > 1) {
-    input.metadata = { twitter: { thread: payload.dizi.map((t, i) => ({ text: String(t).slice(0, 280), ...(i === 0 && input.assets ? { assets: input.assets } : {}) })) } };
+    input.metadata = { twitter: { thread: payload.dizi.map((t, i) => ({ text: String(t).slice(0, 280), assets: i === 0 ? assets : [] })) } };
   }
   const d = await gql(fetchImpl, key, CREATE, { input });
   const r = d.createPost || {};
@@ -88,9 +89,9 @@ async function kesif(db, { key = bufferKey, fetchImpl = fetch } = {}) {
   if (cfg.buffer_kesif !== true) return { status: 'bekle' };
   let out;
   try {
-    const q = (name) => `{ __type(name:"${name}"){ name kind inputFields { name type { name kind ofType { name kind ofType { name } } } } possibleTypes { name } fields { name } } }`;
+    const q = (name) => `{ __type(name:"${name}"){ name kind inputFields { name type { name kind ofType { name kind ofType { name kind ofType { name } } } } } possibleTypes { name } fields { name } } }`;
     const parts = [];
-    for (const n of ['CreatePostInput', 'AssetsInput', 'CreatePostPayload', 'PostActionPayload']) {
+    for (const n of ['AssetInput', 'ImageAssetInput', 'PostInputMetaData', 'TwitterPostMetadataInput', 'CreatePostPayload']) {
       const d = await gql(fetchImpl, key, q(n));
       if (d.__type) parts.push(JSON.stringify(d.__type));
     }
