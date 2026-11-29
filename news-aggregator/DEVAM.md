@@ -172,6 +172,10 @@ project_id haber-68a3c) → `scripts/durum-raporu.js`: Make/AI durumu, son payla
   (`src/panel.js`, yeni HTTPS fonksiyon `telegramWebhook`, invoker public; kurulum `sosyal_ayar: panel_kur=true`),
   gol başlığı ara skor düzeltmesi (aynı turda 2 gol ikisi de "1-5" görünüyordu; çift gönderim DEĞİLDİ). Testler 199.
 - Deploy sonrası: panel_kur=true → only_report'ta panel_status; kullanıcı Telegram'da /yardim, /durum, /gundem dener.
+- Aşama 2–3 deploy edildi; panel kuruldu ve çalışıyor (/durum, /gundem denendi).
+- RSS düzeltmesi UYGULANDI (Actions kaynak_duzelt=uygula): 15 bozuk kaynak pasif (kapatma_nedeni alanı), 10 yeni (probation)
+  eklendi — Sabah Spor ×4, SavunmaSanayiST, DefenceTurk, Havayolu 101, Koin Bülteni, Merlin'in Kazanı, Yeşil Gazete.
+  Niş kaynak güven=1 (trust.js) sonraki deploy'da devreye girer. Yeni kaynakların ilk çekimini durum raporunda kontrol et.
 - Sonraki: 1–2 hafta gözlem → Aşama 4 (Seviye 2 için Telegram onayı). Akşam 20:30 ilk kartlı X akışı kontrol edilecek.
 
 ### ▶ ÖNCEKİ DURUM — 29 Kasım 2026 ~17:40 TSİ (oturum session_01Q1LBDmhKMzavhRnuEuhwVP)
