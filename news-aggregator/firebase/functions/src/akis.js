@@ -256,7 +256,7 @@ async function saveTopics(db, maddeler, slot, now) {
  * Bir tur: sırası gelen akış varsa yazar ve Make'e gönderir.
  * @returns {Promise<{status: string, ...}>}
  */
-async function runAkis(db, { now = Date.now(), fetchImpl = fetch, generate, config: cfgIn, slot: forced = null, ignoreDryRun = false } = {}) {
+async function runAkis(db, { now = Date.now(), fetchImpl = fetch, generate, config: cfgIn, slot: forced = null, ignoreDryRun = false, cardFn } = {}) {
   const cfgRef = db.doc('app_meta/social');
   const config = cfgIn || (await cfgRef.get()).data() || {};
   if (config.send_akis !== true && !forced) return { status: 'kapalı' };
@@ -315,6 +315,11 @@ async function runAkis(db, { now = Date.now(), fetchImpl = fetch, generate, conf
     sources: used.length, make: true, x: metin, ...(copied.length ? { kopya_uyari: copied } : {}),
   };
 
+  // Faz 3: akışa da telifsiz görsel kart (rozet: akış adı, başlık: ilk madde); hata → kartsız
+  if (!config.dry_run && !(config.akis_dry_run === true && !ignoreDryRun) && config.x_kart !== false && used.length) {
+    const k = require('./kart');
+    payload.gorsel_kart = await (cardFn || k.cardUrl)({ id: due.id, title: cleanLine(used[0].metin), kategori: s.label, kaynak: '', kaynakSayisi: 0, breaking: false, now });
+  }
   if (config.dry_run || (config.akis_dry_run === true && !ignoreDryRun)) {
     await db.collection('social_log').add({ ...log, dry_run: true, uzun_metin: payload.uzun_metin });
     return finish(`deneme (${used.length} madde, atlanan ${atlanan})`, { metin });
