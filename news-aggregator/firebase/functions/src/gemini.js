@@ -66,9 +66,12 @@ async function generate(prompt, opts = {}) {
 
 async function generateRaw(prompt, {
   config = AI_DEFAULTS, fetchImpl = fetch, apiKey = process.env.GEMINI_API_KEY,
-  maxOutputTokens = 2048, timeoutMs = TIMEOUT_MS, json = false, temperature = 0.2,
+  maxOutputTokens = 2048, timeoutMs = TIMEOUT_MS, json = false, temperature = 0.2, schema = null,
 } = {}) {
   if (!apiKey) return { text: '', model: '', error: 'GEMINI_API_KEY yok' };
+  // Editör kimliği/ilkeleri (editor.preamble, SYSTEM_MARK'a kadar) → systemInstruction; görev metni → kullanıcı mesajı
+  const { system, task } = splitPrompt(prompt);
+  let useSchema = Boolean(json && schema);
   if (config.enabled === false) return { text: '', model: '', error: 'kapalı' };
   let lastError = '';
   for (const model of modelOrder(config)) {
@@ -77,11 +80,13 @@ async function generateRaw(prompt, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+          contents: [{ role: 'user', parts: [{ text: task }] }],
           // Düşünen modeller düşünme jetonlarını da bu sınırdan harcar; kısa sınır boş yanıt döndürür.
           generationConfig: {
             maxOutputTokens, temperature,
             ...(json ? { responseMimeType: 'application/json' } : {}),
+            ...(useSchema ? { responseSchema: schema } : {}),
           },
         }),
         signal: AbortSignal.timeout(timeoutMs),
@@ -89,6 +94,8 @@ async function generateRaw(prompt, {
       if (!res.ok) {
         const body = (await res.text().catch(() => '')).slice(0, 160).replace(/\s+/g, ' ');
         lastError = `${model}: HTTP ${res.status} ${body}`.trim();
+        // Model şemayı desteklemiyorsa aynı modelde şemasız bir kez daha dene
+        if (res.status === 400 && useSchema && /schema/i.test(body)) { useSchema = false; return generateRaw(prompt, { config, fetchImpl, apiKey, maxOutputTokens, timeoutMs, json, temperature }); }
         // Anahtar hatası (400/401/403) diğer modellerde de aynıdır; boşuna deneme.
         if ([400, 401, 403].includes(res.status) && !/model/i.test(body)) break;
         continue;
@@ -101,6 +108,15 @@ async function generateRaw(prompt, {
     }
   }
   return { text: '', model: '', error: lastError };
+}
+
+/** editor.preamble ile başlayan istemi sistem talimatı + görev olarak ikiye ayırır (saf fonksiyon). */
+function splitPrompt(prompt) {
+  const mark = '=== GÖREV ===';
+  const text = String(prompt || '');
+  const i = text.indexOf(mark);
+  if (i < 0) return { system: '', task: text };
+  return { system: text.slice(0, i).trim(), task: text.slice(i + mark.length).trim() };
 }
 
 /** Sonucu ayar belgesine işler (izleme için); hata çekimi bozmaz. */
@@ -173,6 +189,7 @@ async function summarizeStory(story, { db = null, fetchImpl, apiKey } = {}) {
 }
 
 module.exports = {
+  splitPrompt,
   loadAiConfig, recordStatus,
   summarizeBriefing, summarizeStory, generate, extractText, modelOrder, briefingPrompt, storyPrompt,
   AI_DEFAULTS, FALLBACK_MODELS,

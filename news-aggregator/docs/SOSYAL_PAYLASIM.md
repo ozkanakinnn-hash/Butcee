@@ -71,6 +71,16 @@ bildirim sayısı (haber / son dakika / bülten / maç türleri). Ayarlar (`app_
 `rapor_saat` (vars. 12), `rapor_simdi: true` → bir sonraki turda hemen gönderir (12:00 raporunu etkilemez).
 Durum: `rapor_status`, `rapor_run_at`. Elle ayar: Actions → Firebase'e Kur → `sosyal_ayar: rapor_simdi=true`.
 
+## Yayın yasağı (otomatik) — `src/yasak.js`
+- Haberlerde "… yayın yasağı (getirildi)" duyurusu görüldüğü turda: olay terimleri çıkarılır (özgü yer/kurum + olay kelimesi),
+  7 gün boyunca olay hakkında hiçbir kanalda otomatik paylaşım yapılmaz (guard: `yayın yasağı`).
+- Son 48 saatte yayımlanan ilgili haberler uygulamadan, bildirim geçmişinden ve bültenden SİLİNİR; Telegram kanal mesajları
+  silinir (mesaj kimliği 29 Kasım'dan itibaren kaydediliyor). Yasak duyurusunun kendisi silinmez.
+- X gönderileri Buffer/X API ile silinemez: bağlantıları sahibin Telegram'ına "elle sil" listesi olarak gelir.
+- Özgü kelime çıkarılamayan duyuruda otomatik silme yapılmaz; sahibe "elle kontrol" bildirimi gider.
+- Panel: /yasaklar (liste), /yasak_kaldir <no>. Kayıt: `yayin_yasagi`, `takedowns` (type: yayin_yasagi).
+- Telefonlara ulaşmış bildirimler geri alınamaz.
+
 ## Telegram yönetim paneli (Aşama 3) — `src/panel.js`
 - Bot, yalnızca `owner_chat_id` özel sohbetindeki komutlara cevap verir; diğer herkes sessizce yok sayılır. Webhook isteği
   gizli başlıkla doğrulanır (bot jetonundan türetilir). Komutlar `admin_log`'a yazılır (30 gün).

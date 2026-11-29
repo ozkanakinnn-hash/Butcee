@@ -52,7 +52,7 @@ function performansDue({ now, state = {}, config = {} }) {
 
 const POSTS_QUERY = `query Posts($input: PostsInput!, $first: Int, $after: String) {
   posts(input: $input, first: $first, after: $after) {
-    edges { node { id status text sentAt dueAt channelService assets { __typename } metrics { type value } } }
+    edges { node { id status text sentAt dueAt channelService externalLink assets { __typename } metrics { type value } } }
     pageInfo { hasNextPage endCursor }
   }
 }`;

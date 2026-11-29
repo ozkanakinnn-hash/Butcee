@@ -57,7 +57,18 @@ exports.fetchRssFeeds = onSchedule(
   },
   async () => {
     const db = getFirestore();
+    // Etkin yayın yasakları önce yüklenir: bu turdaki bildirim/paylaşım kararları yasaklı olayı atlar
+    try { await require('./src/yasak').loadActive(db); } catch (err) { logger.warn('Yasak listesi okunamadı', { error: err.message }); }
     const ingest = await ingestAllSources(db);
+    try {
+      // Yeni yayın yasağı duyurusu → ilgili haber/bildirim/Telegram silinir, sahibe bildirim (src/yasak.js)
+      const token = TELEGRAM_BOT_TOKEN.value();
+      const key = BUFFER_API_KEY.value();
+      const y = await require('./src/yasak').runYasak(db, { token: usable(token) ? token.trim() : '', bufferKey: usable(key) ? key.trim() : '' });
+      if (y.status !== 'yok') logger.warn('Yayın yasağı', y);
+    } catch (err) {
+      logger.warn('Yayın yasağı denetimi hatası', { error: err.message });
+    }
     try {
       // Son Dakika sekmesi editörü (Gemini): son dakika niteliği olmayanları sekmeden çıkarır; yedek: değişiklik yok
       const { curateBreaking } = require('./src/sondakika');
@@ -167,6 +178,7 @@ exports.briefingTickLate = onSchedule(
 );
 async function runBriefingTick() {
   const { ensureBriefing } = require('./src/briefing-job');
+  try { await require('./src/yasak').loadActive(getFirestore()); } catch { /* yasak listesi okunamazsa bülten yine üretilir */ }
   const r = await ensureBriefing(getFirestore(), { messaging: getMessaging() });
   if (r.status !== 'güncel') logger.info('Bülten güvencesi', r);
 }

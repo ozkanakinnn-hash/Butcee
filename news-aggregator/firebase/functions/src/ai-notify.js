@@ -51,9 +51,26 @@ function buildJudgePrompt(candidates, sentToday, { now = Date.now() } = {}) {
     '',
     'kaynak_guveni: 3 ajans/kamu, 2 ulusal, 1 niş. hiz_60dk: son 60 dakikada habere katılan yayıncı (gündem hızı).',
     'celiski: aynı birim için farklı rakamlar; emin değilsen bildirme.',
-    'Yalnızca JSON döndür: {"kararlar":[{"id":"...","ok":true,"kritik":false,"gece":false,"neden":"kısa gerekçe"}]}',
+    '"olcut": kararı belirleyen haber değeri ölçütü (etki, can güvenliği, güç, büyüklük, takip; ret için "düşük değer",',
+    '"teyit bekle", "temkin", "tekrar").',
+    'Yalnızca JSON döndür: {"kararlar":[{"id":"...","ok":true,"kritik":false,"gece":false,"olcut":"etki","neden":"kısa gerekçe"}]}',
   ].join('\n');
 }
+
+const NOTIFY_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    kararlar: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: { id: { type: 'STRING' }, ok: { type: 'BOOLEAN' }, kritik: { type: 'BOOLEAN' }, gece: { type: 'BOOLEAN' }, olcut: { type: 'STRING' }, neden: { type: 'STRING' } },
+        required: ['id', 'ok', 'neden'],
+      },
+    },
+  },
+  required: ['kararlar'],
+};
 
 function parseDecisions(text, now = Date.now()) {
   const s = String(text || '').replace(/```(?:json)?/gi, '');
@@ -61,7 +78,7 @@ function parseDecisions(text, now = Date.now()) {
   const out = {};
   for (const k of Array.isArray(o.kararlar) ? o.kararlar : []) {
     if (!k || !k.id) continue;
-    out[String(k.id)] = { ok: k.ok === true, kritik: k.kritik === true && k.ok === true, gece: k.gece === true && k.ok === true, neden: String(k.neden || '').slice(0, 120), at: now };
+    out[String(k.id)] = { ok: k.ok === true, kritik: k.kritik === true && k.ok === true, gece: k.gece === true && k.ok === true, neden: [k.olcut, k.neden].filter(Boolean).map(String).join(': ').slice(0, 120), at: now };
   }
   return out;
 }
@@ -86,7 +103,7 @@ async function judgeCandidates(pending, sentToday, { db = null, now = Date.now()
   let error = '';
   try {
     const gem = require('./gemini');
-    const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 4096, timeoutMs: 45_000, json: true, db, role: 'bildirim', now }));
+    const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 4096, timeoutMs: 45_000, json: true, schema: NOTIFY_SCHEMA, db, role: 'bildirim', now }));
     let brief = sentToday;
     if (db && !generate) brief = [...new Set([...sentToday, ...(await require('./editor').channelBrief(db, now))])];
     const r = await gen(buildJudgePrompt(list.map((x) => x.story), brief, { now }));
@@ -108,4 +125,4 @@ async function judgeCandidates(pending, sentToday, { db = null, now = Date.now()
   return { decisions: Object.fromEntries(list.map(({ story, score }) => [story.id, fallbackDecision(score, now)])), error };
 }
 
-module.exports = { buildJudgePrompt, parseDecisions, fallbackDecision, pruneDecisions, judgeCandidates, MAX_CANDIDATES };
+module.exports = { buildJudgePrompt, parseDecisions, fallbackDecision, pruneDecisions, judgeCandidates, MAX_CANDIDATES, NOTIFY_SCHEMA };

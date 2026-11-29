@@ -84,6 +84,9 @@ function blockReason(story, now = Date.now()) {
   const title = story.title || '';
   const sum = story.sum || story.summary || '';
   const n = Array.isArray(story.srcs) ? story.srcs.length : Number(story.sources || 1);
+  // Mahkeme/RTÜK yayın yasağı bulunan olay (src/yasak.js) → hiçbir kanalda otomatik paylaşım yok
+  const ban = require('./yasak').bannedReason(story, now);
+  if (ban) return ban;
   if (isInjection(`${title} ${sum}`)) return 'şüpheli içerik (talimat benzeri ifade)';
   if (isStaleByText(title, sum, now)) return 'eski tarih (içerikte geçmiş tarih)';
   if (isUnverifiedClaim(title, sum, n)) return 'doğrulama bekliyor (tek kaynaklı iddia)';

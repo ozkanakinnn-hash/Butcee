@@ -21,6 +21,7 @@ const COMMANDS = [
   ['kuyruk', 'Doğrulama bekleyen haberler (24 saat)'],
   ['rapor', 'Patron raporunu şimdi gönder (≤20 dk)'],
   ['performans', 'Haftalık X performansını şimdi gönder (≤20 dk)'],
+  ['yasaklar', 'Etkin yayın yasakları (otomatik paylaşım durdurulan olaylar)'],
   ['x_ac', 'X otomatik paylaşımını aç'],
   ['x_kapat', 'X otomatik paylaşımını kapat'],
   ['akis_ac', 'X akışlarını aç'],
@@ -131,6 +132,8 @@ async function handleUpdate(db, update, { now = Date.now() } = {}) {
       case 'kuyruk': reply = await cmdKuyruk(db, now); break;
       case 'rapor': reply = await setFlag(db, { rapor_simdi: true }, '📊 Patron raporu bir sonraki turda (en geç 20 dk) gelecek.'); break;
       case 'performans': reply = await setFlag(db, { performans_test: true }, '📈 Haftalık X performansı bir sonraki turda (en geç 20 dk) gelecek.'); break;
+      case 'yasaklar': reply = await require('./yasak').listText(db, now); break;
+      case 'yasak_kaldir': reply = await require('./yasak').removeByIndex(db, c.arg, now); break;
       case 'x_ac': reply = await setFlag(db, { x_enabled: true }, '✅ X otomatik paylaşımı AÇILDI.'); break;
       case 'x_kapat': reply = await setFlag(db, { x_enabled: false }, '⏸ X otomatik paylaşımı KAPATILDI (akışlar ve analiz dahil). Açmak: /x_ac'); break;
       case 'akis_ac': reply = await setFlag(db, { send_akis: true }, '✅ X akışları AÇILDI.'); break;

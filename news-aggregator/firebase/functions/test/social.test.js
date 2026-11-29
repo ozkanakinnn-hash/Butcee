@@ -192,10 +192,11 @@ test("X (Make): Telegram turu Make'e göndermez (make.js ayrı çalışır); tes
 
 test('Telegram kanal editörü reddederse kanala gitmez, sayaç geri alınır', async () => {
   const { runSocial } = require('../src/social');
+  const T0 = Date.parse('2026-11-30T09:00:00Z'); // 12:00 TSİ (gece sessizliği dışında; test saatten bağımsız)
   const docs = {
     'app_meta/social': { enabled: true, dry_run: false, channel: '@k', daily_cap: 8, min_gap_min: 0 },
     'app_meta/ai': { enabled: true },
-    'notify_state/news': { stories: [{ id: 's1', title: 'Merkez Bankası faiz kararını açıkladı', url: 'https://o.com/1', source: 'AA', srcs: ['AA', 'NTV', 'TRT'], last_ms: Date.now() - 60_000, first_ms: Date.now() - 120_000, cat: 'ekonomi' }] },
+    'notify_state/news': { stories: [{ id: 's1', title: 'Merkez Bankası faiz kararını açıkladı', url: 'https://o.com/1', source: 'AA', srcs: ['AA', 'NTV', 'TRT'], last_ms: T0 - 60_000, first_ms: T0 - 120_000, cat: 'ekonomi' }] },
     'notify_state/social': {},
     'articles/s1': { title: 'x' },
   };
@@ -211,7 +212,7 @@ test('Telegram kanal editörü reddederse kanala gitmez, sayaç geri alınır', 
   const orig = gemini.generate;
   gemini.generate = async () => ({ text: '{"ok":false,"neden":"tekrar"}' });
   try {
-    const r = await runSocial(db, { token: 't', fetchImpl });
+    const r = await runSocial(db, { token: 't', fetchImpl, now: T0 });
     assert.equal(r.status, 'editör reddetti');
     assert.equal(sent, 0);
     assert.equal(docs['notify_state/social'].count, 0);

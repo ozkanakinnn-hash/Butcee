@@ -118,6 +118,11 @@ async function main() {
   const pub = await db.collection('articles').orderBy('published_at', 'desc').limit(1).get();
   if (!pub.empty) line(`  en yeni haber yayın zamanı: ${when(pub.docs[0].data().published_at)}`);
 
+  line('\n══ Yayın yasakları (etkin) ══');
+  const bans = await db.collection('yayin_yasagi').where('until', '>', Date.now()).get().catch(() => ({ docs: [] }));
+  for (const d of bans.docs) line(`  ${d.id} | ${String(d.get('title')).slice(0, 80)} | sonuç ${JSON.stringify(d.get('sonuc') || {}).slice(0, 120)}`);
+  line(`  toplam: ${bans.docs.length}`);
+
   line('\n══ Hatalı RSS kaynakları (aktif) ══');
   const srcs = await db.collection('sources').get();
   const bad = srcs.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => x.is_active !== false && x.last_error);

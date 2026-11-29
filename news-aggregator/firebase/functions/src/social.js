@@ -225,7 +225,9 @@ async function runSocial(db, { token, fetchImpl = fetch, now = Date.now(), judge
   let delivered = 0;
   if (telegramReady(config, token)) {
     try {
-      await telegramSend(fetchImpl, token, config.channel, telegramText(story), { preview: config.link_preview === true });
+      const resp = await telegramSend(fetchImpl, token, config.channel, telegramText(story), { preview: config.link_preview === true });
+      // Yayın yasağında geri silinebilsin diye mesaj kimliği saklanır
+      if (resp && resp.result && resp.result.message_id) Object.assign(entry, { tg_chat: config.channel, tg_message_id: resp.result.message_id });
       delivered++;
     } catch (err) {
       errors.push(err.message);

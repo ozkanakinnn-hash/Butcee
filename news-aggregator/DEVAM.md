@@ -176,6 +176,11 @@ project_id haber-68a3c) → `scripts/durum-raporu.js`: Make/AI durumu, son payla
 - RSS düzeltmesi UYGULANDI (Actions kaynak_duzelt=uygula): 15 bozuk kaynak pasif (kapatma_nedeni alanı), 10 yeni (probation)
   eklendi — Sabah Spor ×4, SavunmaSanayiST, DefenceTurk, Havayolu 101, Koin Bülteni, Merlin'in Kazanı, Yeşil Gazete.
   Niş kaynak güven=1 (trust.js) sonraki deploy'da devreye girer. Yeni kaynakların ilk çekimini durum raporunda kontrol et.
+- **Editör Paket 1 (DEPLOY BEKLİYOR):** editor.js genişletildi (haber değeri ölçütleri, kaynak/teyit, hassas konular,
+  başlık kılavuzu, Basın Meslek İlkeleri); preamble SYSTEM_MARK ile Gemini systemInstruction'a gidiyor; ai-x/ai-notify
+  responseSchema (+ şema 400 → şemasız tekrar) ve "olcut" alanı. **Yayın yasağı otomasyonu** `src/yasak.js` (kullanıcı
+  talimatı: yasak gelince ilgili haber/paylaşım silinsin + bildirim). social.js Telegram mesaj kimliğini saklıyor.
+  Testler 206 (social testi saate bağlıydı, sabitlendi).
 - Sonraki: 1–2 hafta gözlem → Aşama 4 (Seviye 2 için Telegram onayı). Akşam 20:30 ilk kartlı X akışı kontrol edilecek.
 
 ### ▶ ÖNCEKİ DURUM — 29 Kasım 2026 ~17:40 TSİ (oturum session_01Q1LBDmhKMzavhRnuEuhwVP)

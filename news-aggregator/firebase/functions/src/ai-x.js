@@ -62,16 +62,34 @@ function buildXPrompt(picks, sentToday, budget, { now = Date.now(), trends = [],
     'başlıkta kesinlik bildirme ("en az", "ilk belirlemelere göre").',
     'ok=true verdiğin her aday için "x_baslik" yaz: ÖZGÜN, resmi haber dili, en fazla 110 karakter, emoji/ünlem yok,',
     'yayıncı başlığını kopyalama (art arda 5+ kelime alma), yalnızca verilen bilgiyi kullan, iddiaysa "iddia edildi" de.',
-    'Yalnızca JSON döndür: {"kararlar":[{"id":"...","ok":true,"neden":"kısa gerekçe","x_baslik":"..."}]}',
+    'neden: kısa gerekçe; "olcut" alanına kararı belirleyen haber değeri ölçütünü yaz (ör. etki, can güvenliği, güç, takip;',
+    'reddediyorsan "düşük değer", "teyit bekle", "temkin" ya da "tekrar").',
+    'Yalnızca JSON döndür: {"kararlar":[{"id":"...","ok":true,"olcut":"etki","neden":"kısa gerekçe","x_baslik":"..."}]}',
   ].join('\n');
 }
+
+/** Gemini yapılandırılmış çıktı şeması (OpenAPI alt kümesi). */
+const X_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    kararlar: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: { id: { type: 'STRING' }, ok: { type: 'BOOLEAN' }, olcut: { type: 'STRING' }, neden: { type: 'STRING' }, x_baslik: { type: 'STRING' } },
+        required: ['id', 'ok', 'neden'],
+      },
+    },
+  },
+  required: ['kararlar'],
+};
 
 function parseXDecisions(text) {
   const s = String(text || '').replace(/```(?:json)?/gi, '');
   const o = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
   const out = {};
   for (const k of Array.isArray(o.kararlar) ? o.kararlar : []) {
-    if (k && k.id) out[String(k.id)] = { ok: k.ok === true, neden: String(k.neden || '').slice(0, 120), ...(k.ok === true && k.x_baslik ? { x_baslik: String(k.x_baslik).slice(0, 140) } : {}) };
+    if (k && k.id) out[String(k.id)] = { ok: k.ok === true, neden: [k.olcut, k.neden].filter(Boolean).map(String).join(': ').slice(0, 120), ...(k.ok === true && k.x_baslik ? { x_baslik: String(k.x_baslik).slice(0, 140) } : {}) };
   }
   return out;
 }
@@ -82,7 +100,7 @@ async function judgeXPicks(picks, sentToday, budget, { db = null, now = Date.now
   try {
     const gem = require('./gemini');
     const ed = require('./editor');
-    const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 4096, timeoutMs: 45_000, json: true, db, role: 'x', now }));
+    const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 4096, timeoutMs: 45_000, json: true, schema: X_SCHEMA, db, role: 'x', now }));
     let brief = sentToday;
     let trends = [];
     let hint = '';
@@ -108,4 +126,4 @@ async function judgeXPicks(picks, sentToday, budget, { db = null, now = Date.now
   }
 }
 
-module.exports = { buildXPrompt, parseXDecisions, judgeXPicks };
+module.exports = { buildXPrompt, parseXDecisions, judgeXPicks, X_SCHEMA };
