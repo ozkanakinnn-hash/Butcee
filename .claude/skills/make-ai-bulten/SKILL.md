@@ -53,3 +53,13 @@ Referans: `news-aggregator/firebase/functions/src/akis.js`, `test/akis.test.js`,
 - Türk resmi kurum siteleri (gov.tr) çoğunlukla RSS sunmuyor ya da yurt dışı IP'leri engelliyor; GitHub runner'dan test
   başarısız olur. Kaynak eklemeden önce mutlaka test et.
 - Test dosyalarına gerçek webhook adresi YAZMA (güvenlik denetimi engeller); örnek alan adı kullan.
+
+## Ölçüm: Buffer kişisel API (Faz 4, 29 Kasım 2026)
+- Buffer ücretsiz planda **kişisel anahtar** var: publish.buffer.com → Settings → API → "Create a Personal Key" (OAuth "New Client" DEĞİL). Ayda 1.000 istek.
+- GraphQL `https://api.buffer.com/graphql`, `Authorization: Bearer <anahtar>`. `posts(input: PostsInput!, first, after)` Relay bağlantısı
+  (`edges{node}` + `pageInfo`); `PostsInput{organizationId!, filter, sort}`; `Post.metrics: [PostMetric{type,value,unit}]`,
+  tipler: impressions, clicks, reactions, reposts, comments, engagementRate. `assets` dolu → görselli. Metrikler ~günde bir güncellenir.
+- Anahtar Secret Manager'da (`firebase functions:secrets:set BUFFER_API_KEY`); şema bilinmiyorsa Cloud Shell'de `__type` introspection
+  çalıştırtıp ekran görüntüsünden alan adlarını çıkar (anahtarı sohbete yazdırma). Filtre şeması tutmazsa filtresiz okuyup kodda süz.
+- Gönderi türü Buffer'da yok → `social_log` (zaman ±3 dk + bağlantı; Buffer bağlantı kısaltabilir) ile eşleştir.
+- Öğrenme yalnızca ipucu (en iyi kategori/saat/tür, grupta ≥3 gönderi), kapatma anahtarı şart.

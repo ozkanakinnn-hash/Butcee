@@ -71,6 +71,15 @@ bildirim sayısı (haber / son dakika / bülten / maç türleri). Ayarlar (`app_
 `rapor_saat` (vars. 12), `rapor_simdi: true` → bir sonraki turda hemen gönderir (12:00 raporunu etkilemez).
 Durum: `rapor_status`, `rapor_run_at`. Elle ayar: Actions → Firebase'e Kur → `sosyal_ayar: rapor_simdi=true`.
 
+## Haftalık X performansı + sınırlı öğrenme (Faz 4) — `src/performans.js`
+- Pazartesi 12:00 TSİ sonrası ilk turda geçen haftanın (Pzt–Paz) X gönderileri Buffer API'den okunur; sahibin Telegram sohbetine
+  yalnızca istatistik: toplamlar, türe / saat dilimine / görsel karta / kategoriye göre ortalama gösterim ve tıklama, en iyi ve en kötü 3.
+- Anahtar: Buffer → Settings → API → Personal Key (yalnız okuma) → `firebase functions:secrets:set BUFFER_API_KEY`. Yoksa `-`.
+- Öğrenme: en iyi kategori/saat dilimi/tür (grupta ≥3 gönderi) `app_meta/ai.ogrenme`'ye yazılır, 14 gün geçerli; X editörüne
+  yalnızca İPUCU olarak verilir (yayın ilkeleri ve güvenlik önce). Kapatmak: `sosyal_ayar: ogrenme=false`.
+- Rapor kapatmak: `performans_enabled=false`. Elle deneme: `sosyal_ayar: performans_test=true` (sonraki turda gelir, öğrenme yazılmaz).
+- Durum: `app_meta/social.performans_status` (durum raporunda görünür).
+
 ## Kurulum
 1. **Bot:** Telegram → @BotFather → `/newbot` → ad "Haber Akışı", kullanıcı adı `...bot` ile bitmeli → **jeton** (GİZLİ).
 2. **Kanal:** Yeni kanal (herkese açık) → bağlantı adı ör. `haberakisi` → Yöneticiler → botu ekle, yetki: **Mesaj gönder**.

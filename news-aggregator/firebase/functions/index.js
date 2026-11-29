@@ -41,6 +41,8 @@ const HIGHLIGHTLY_API_KEY = defineSecret('HIGHLIGHTLY_API_KEY');
 const TELEGRAM_BOT_TOKEN = defineSecret('TELEGRAM_BOT_TOKEN');
 // Bülten AI özeti (Gemini). Model `app_meta/ai.model` belgesinden değiştirilir; anahtar yoksa özet atlanır.
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
+// Faz 4: X performans ölçümü (Buffer kişisel API anahtarı, yalnız okuma). Yoksa "-" girilir; haftalık rapor atlanır.
+const BUFFER_API_KEY = defineSecret('BUFFER_API_KEY');
 const usable = (k) => Boolean(k && k.trim() && k.trim() !== '-');
 
 exports.fetchRssFeeds = onSchedule(
@@ -50,7 +52,7 @@ exports.fetchRssFeeds = onSchedule(
     timeoutSeconds: 300,
     memory: '512MiB',
     retryCount: 0, // bir sonraki çalışma zaten 20 dk sonra
-    secrets: [TELEGRAM_BOT_TOKEN, GEMINI_API_KEY],
+    secrets: [TELEGRAM_BOT_TOKEN, GEMINI_API_KEY, BUFFER_API_KEY],
   },
   async () => {
     const db = getFirestore();
@@ -112,6 +114,16 @@ exports.fetchRssFeeds = onSchedule(
       if (r.status !== 'bekle') logger.info('Günlük rapor', { status: r.status });
     } catch (err) {
       logger.warn('Günlük rapor hatası', { error: err.message });
+    }
+    try {
+      // Haftalık X performansı (pazartesi 12:00 TSİ sonrası; Buffer metrikleri) + sınırlı öğrenme ipucu
+      const { runPerformans } = require('./src/performans');
+      const token = TELEGRAM_BOT_TOKEN.value();
+      const key = BUFFER_API_KEY.value();
+      const p = await runPerformans(db, { token: usable(token) ? token.trim() : '', bufferKey: usable(key) ? key.trim() : '' });
+      if (p.status !== 'bekle') logger.info('Haftalık performans', { status: p.status });
+    } catch (err) {
+      logger.warn('Haftalık performans hatası', { error: err.message });
     }
     try {
       // Acil teknik uyarılar (patrona, 6 saatte bir aynı sorun)

@@ -7,7 +7,7 @@
  * Gemini yanıt vermezse kurallarla devam edilir (aday gider).
  */
 
-function buildXPrompt(picks, sentToday, budget, { now = Date.now(), trends = [] } = {}) {
+function buildXPrompt(picks, sentToday, budget, { now = Date.now(), trends = [], hint = '' } = {}) {
   const saat = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', weekday: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(now));
   return [
     require('./editor').preamble({ formal: true }),
@@ -38,6 +38,7 @@ function buildXPrompt(picks, sentToday, budget, { now = Date.now(), trends = [] 
     `Şu an: ${saat}`,
     'TÜRKİYE\'DE ŞU AN ÇOK ARANANLAR (yalnızca sinyal):',
     trends.length ? trends.join(', ') : '(bilgi yok)',
+    ...(hint ? ['', hint] : []),
     '',
     'BUGÜN KANALLARDA PAYLAŞILANLAR:',
     sentToday.length ? sentToday.map((t) => `- ${t}`).join('\n') : '(yok)',
@@ -81,11 +82,13 @@ async function judgeXPicks(picks, sentToday, budget, { db = null, now = Date.now
     const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 4096, timeoutMs: 45_000, json: true, db, role: 'x', now }));
     let brief = sentToday;
     let trends = [];
+    let hint = '';
     if (db && !generate) {
       brief = [...new Set([...sentToday, ...(await ed.channelBrief(db, now))])];
       trends = await ed.trendSignals(db, { now });
+      hint = await require('./performans').loadLearningHint(db, now);
     }
-    const r = await gen(buildXPrompt(picks, brief, budget, { now, trends }));
+    const r = await gen(buildXPrompt(picks, brief, budget, { now, trends, hint }));
     if (r.text) {
       const decisions = parseXDecisions(r.text);
       if (db) {

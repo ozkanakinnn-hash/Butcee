@@ -401,7 +401,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     }
     await deliver(xPayload(shown, now, { tur, ozet, baslik: story.title, gorsel_kart: gorselKart }), {
       at: Timestamp.fromMillis(now), tur, story_id: story.id,
-      title: story.title, url: story.url, source: story.source || '', sources: story.srcs.length,
+      title: story.title, url: story.url, source: story.source || '', sources: story.srcs.length, cat: story.cat || '',
     });
   }
 
