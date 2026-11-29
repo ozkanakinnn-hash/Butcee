@@ -407,6 +407,7 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
     .sort((a, b) => a.score.level - b.score.level
       || Number(b.score.night) - Number(a.score.night)
       || b.s.srcs.length - a.s.srcs.length
+      || require('./trust').velocity(b.s, now) - require('./trust').velocity(a.s, now)
       || b.s.last_ms - a.s.last_ms);
   // Karar: yapay zekâ açıksa (ai.enabled) calm bildirimini Gemini seçer (src/ai-notify.js); kararı olmayan adaylar
   // aiPending ile döner, çağıran Gemini'ye sorup planı yeniden kurar. Kapalıysa eski kurallar.
@@ -561,6 +562,7 @@ async function writeExtras(db, briefing, sourceUpdates = [], { notified = false,
 async function aiNotifyEnabled(db) {
   try {
     const d = (await db.doc('app_meta/ai').get()).data() || {};
+    require('./trust').setOverrides(d.guven);
     return d.enabled !== false && d.notify_ai !== false;
   } catch {
     return false;

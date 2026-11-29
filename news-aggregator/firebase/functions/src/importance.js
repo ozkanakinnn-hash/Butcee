@@ -84,7 +84,19 @@ function mergeStories(stories, articles, { now = Date.now(), devKeys = null } = 
       s = { t, srcs: [], first_ms: ms, last_ms: ms, br: false, ...rep };
       list.push(s);
     }
-    if (!s.srcs.includes(src)) s.srcs.push(src);
+    if (!s.srcs.includes(src)) {
+      s.srcs.push(src);
+      // Faz 2 — gündem hızı: yayıncının habere katıldığı an (en fazla 12; belge boyutu için)
+      s.seen = [...(s.seen || []), Math.min(ms, now)].slice(-12);
+      // Faz 2 — çelişki: "sayı + birim" değerleri (birim başına en fazla 3 farklı değer)
+      const { extractNums } = require('./trust');
+      const nums = { ...(s.nums || {}) };
+      for (const [unit, val] of extractNums(`${d.title || ''} ${d.summary || ''}`)) {
+        const vals = nums[unit] || [];
+        if (!vals.includes(val) && vals.length < 3) nums[unit] = [...vals, val];
+      }
+      if (Object.keys(nums).length) s.nums = Object.fromEntries(Object.entries(nums).slice(0, 6));
+    }
     s.last_ms = Math.max(s.last_ms, ms);
     s.first_ms = Math.min(s.first_ms, ms);
     if (a.breaking && !s.br) Object.assign(s, rep, { br: true });

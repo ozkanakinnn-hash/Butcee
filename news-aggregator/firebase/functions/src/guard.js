@@ -87,6 +87,8 @@ function blockReason(story, now = Date.now()) {
   if (isInjection(`${title} ${sum}`)) return 'şüpheli içerik (talimat benzeri ifade)';
   if (isStaleByText(title, sum, now)) return 'eski tarih (içerikte geçmiş tarih)';
   if (isUnverifiedClaim(title, sum, n)) return 'doğrulama bekliyor (tek kaynaklı iddia)';
+  // Faz 2: tek kaynaklı ve güveni düşük (niş/tık odaklı) yayıncı → otomatik yayın yok
+  if (Array.isArray(story.srcs) && story.srcs.length === 1 && require('./trust').trustOf(story.srcs[0]) <= 1) return 'düşük güvenli tek kaynak';
   return '';
 }
 

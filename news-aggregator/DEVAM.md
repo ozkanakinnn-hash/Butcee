@@ -165,6 +165,15 @@ project_id haber-68a3c) → `scripts/durum-raporu.js`: Make/AI durumu, son payla
 4. Sonraki sürüm 1.0.5 (Android 201 / iOS 1.0.5) — `sonraki-surum.md`'den.
 5. İsteğe bağlı: iOS AdMob kimlikleri; `haberIsleVePaylas`/`notifyBreakingNews` silinmesi (gözlemden sonra).
 
+### Faz 2 — kalite (29 Kasım 2026) — DEPLOY BEKLİYOR
+- `src/trust.js`: kaynak güven puanı (3 ajans/kamu, 2 ulusal, 1 niş; `app_meta/ai.guven` ile uzaktan), gündem hızı
+  (`stories[].seen`, son 60 dk'da katılan yayıncı), çelişki (`stories[].nums`: aynı birimde farklı rakam).
+- Tek kaynaklı + güven 1 → otomatik yayın yok (guard). Sıralamada hız ve güven eşitlik bozucu. Gemini'ye
+  kaynak_guveni / hiz_60dk / celiski veriliyor. Çelişkili haber AI onayı yoksa X'e gitmez.
+- X tekil gönderide editörün özgün başlığı (`x_baslik`, ≤120, emojisiz, yayıncı başlığından 6+ kelime kopya yok);
+  geçersizse yayıncı başlığı. Make tablosunda `baslik` yayıncı başlığı olarak kalır.
+- Bilinen sınır: başlık kümeleme kök kelimeye dayalı ("selde"/"selinde" farklı) → ileride anlamsal benzerlik.
+
 ### Faz 1 — yayın güvenliği (29 Kasım 2026) — DEPLOY BEKLİYOR
 - `src/guard.js`: otomatik yayından önce (X, Telegram kanalı, bildirim, bülten, akış, Son Dakika sekmesi)
   1) eski tarih (içerikte ≥2 gün eski tarih; yıl dönümü/anma hariç; yılsız yakın gelecek tarih bu yıl sayılır),

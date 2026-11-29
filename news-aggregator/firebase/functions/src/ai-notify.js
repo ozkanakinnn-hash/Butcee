@@ -44,9 +44,13 @@ function buildJudgePrompt(candidates, sentToday, { now = Date.now() } = {}) {
     'ADAYLAR (JSON):',
     JSON.stringify(candidates.map((c) => ({
       id: c.id, baslik: require('./guard').sanitize(c.title, 200), ozet: require('./guard').sanitize(c.sum || '', 200), kaynak_sayisi: (c.srcs || []).length,
+      kaynak_guveni: require('./trust').storyTrust(c).max, hiz_60dk: require('./trust').velocity(c, now),
+      ...(Object.keys(require('./trust').conflicts(c.nums)).length ? { celiski: require('./trust').conflicts(c.nums) } : {}),
       son_dakika_kaynagi: c.br === true,
     }))),
     '',
+    'kaynak_guveni: 3 ajans/kamu, 2 ulusal, 1 niş. hiz_60dk: son 60 dakikada habere katılan yayıncı (gündem hızı).',
+    'celiski: aynı birim için farklı rakamlar; emin değilsen bildirme.',
     'Yalnızca JSON döndür: {"kararlar":[{"id":"...","ok":true,"kritik":false,"gece":false,"neden":"kısa gerekçe"}]}',
   ].join('\n');
 }

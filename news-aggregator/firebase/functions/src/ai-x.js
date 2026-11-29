@@ -43,9 +43,22 @@ function buildXPrompt(picks, sentToday, budget, { now = Date.now(), trends = [] 
     sentToday.length ? sentToday.map((t) => `- ${t}`).join('\n') : '(yok)',
     '',
     'ADAYLAR (JSON):',
-    JSON.stringify(picks.map(({ tur, story, instant }) => ({ id: story.id, tur, baslik: require('./guard').sanitize(story.title, 200), kaynak_sayisi: (story.srcs || []).length, kategori: story.cat || '', ...(instant ? { anlik: true } : {}) }))),
+    JSON.stringify(picks.map(({ tur, story, instant }) => {
+      const tr = require('./trust');
+      const c = tr.conflicts(story.nums);
+      return {
+        id: story.id, tur, baslik: require('./guard').sanitize(story.title, 200), kaynak_sayisi: (story.srcs || []).length,
+        kaynak_guveni: tr.storyTrust(story).max, hiz_60dk: tr.velocity(story, now), kategori: story.cat || '',
+        ...(Object.keys(c).length ? { celiski: c } : {}), ...(instant ? { anlik: true } : {}),
+      };
+    })),
     '',
-    'Yalnızca JSON döndür: {"kararlar":[{"id":"...","ok":true,"neden":"kısa gerekçe"}]}',
+    'kaynak_guveni: 3 ajans/kamu, 2 ulusal, 1 niş. hiz_60dk: son 60 dakikada habere katılan yayıncı (gündem hızı).',
+    'celiski: aynı birim için farklı rakamlar (ör. ölü sayısı). Güncelleme olabilir; emin değilsen ok=false, gönderirsen',
+    'başlıkta kesinlik bildirme ("en az", "ilk belirlemelere göre").',
+    'ok=true verdiğin her aday için "x_baslik" yaz: ÖZGÜN, resmi haber dili, en fazla 110 karakter, emoji/ünlem yok,',
+    'yayıncı başlığını kopyalama (art arda 5+ kelime alma), yalnızca verilen bilgiyi kullan, iddiaysa "iddia edildi" de.',
+    'Yalnızca JSON döndür: {"kararlar":[{"id":"...","ok":true,"neden":"kısa gerekçe","x_baslik":"..."}]}',
   ].join('\n');
 }
 
@@ -54,7 +67,7 @@ function parseXDecisions(text) {
   const o = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
   const out = {};
   for (const k of Array.isArray(o.kararlar) ? o.kararlar : []) {
-    if (k && k.id) out[String(k.id)] = { ok: k.ok === true, neden: String(k.neden || '').slice(0, 120) };
+    if (k && k.id) out[String(k.id)] = { ok: k.ok === true, neden: String(k.neden || '').slice(0, 120), ...(k.ok === true && k.x_baslik ? { x_baslik: String(k.x_baslik).slice(0, 140) } : {}) };
   }
   return out;
 }

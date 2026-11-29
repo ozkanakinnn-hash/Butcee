@@ -153,6 +153,15 @@ function gapMinutes(config, now, kind = 'gundem') {
 const WIDE_ECONOMY = /emekli|memur|asgari [uü]cret|zam\b|zamm|akaryak[iı]t|benzin|motorin|do[gğ]algaz|elektri[gğ]e|faiz|vergi|kira |enflasyon|maa[sş]|bayram ikramiyesi|[oö]tv|harç/i;
 const isWideEconomy = (title) => WIDE_ECONOMY.test(String(title || ''));
 
+const { velocity, storyTrust, conflicts } = require('./trust');
+
+/** Özgün X başlığı geçerli mi? (uzunluk, emoji yok, yayıncı başlığından 6+ kelime kopya yok) */
+function validXTitle(x, original) {
+  const t = String(x || '').trim();
+  if (t.length < 15 || t.length > 120 || /\p{Extended_Pictographic}|!/u.test(t)) return false;
+  return require('./akis').copiedPhrases([t], [original]).length === 0;
+}
+
 const tokenKey = (title) => storyTokens(title || '').join(' ');
 
 /** Daha önce (başka kimlikle bile) paylaşılmış hikâye mi? */
@@ -204,7 +213,8 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
     .filter((s) => !quiet || isCritical(s.title));
   const instant = breakingPool
     .filter((s) => s.srcs.length >= instantMin)
-    .sort((a, b) => b.srcs.length - a.srcs.length || b.last_ms - a.last_ms);
+    .sort((a, b) => b.srcs.length - a.srcs.length || velocity(b, now) - velocity(a, now)
+      || storyTrust(b).sum - storyTrust(a).sum || b.last_ms - a.last_ms);
   if (config.send_breaking === false) reasons.son_dakika = 'kapalı';
   else if (count >= config.make_daily_cap) reasons.son_dakika = 'günlük sınır';
   else if (instant.length) {
@@ -228,7 +238,7 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
         && now - s.last_ms <= MAX_AGE_MS && !alreadyPosted(s, next))
       .filter((s) => !skip.has(norm(s.cat)) || s.br)
       .filter((s) => !quiet || (s.br && isCritical(s.title)))
-      .sort((a, b) => b.srcs.length - a.srcs.length || b.last_ms - a.last_ms);
+      .sort((a, b) => b.srcs.length - a.srcs.length || velocity(b, now) - velocity(a, now) || b.last_ms - a.last_ms);
     if (c.length) take('gundem', c[0]);
     else reasons.gundem = 'aday yok';
   }
@@ -330,6 +340,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
   const baseCap = Number(config.make_daily_cap) || DEFAULTS.make_daily_cap;
   const effCap = budget ? Math.min(baseCap, Number.isFinite(state.allow) ? state.allow : baseCap) : baseCap;
   const aiCfg = (await db.doc('app_meta/ai').get()).data() || {};
+  require('./trust').setOverrides(aiCfg.guven);
   const aiOn = aiCfg.enabled !== false && aiCfg.notify_ai !== false && (Boolean(process.env.GEMINI_API_KEY) || Boolean(judgeX));
   const { picks: rulePicks, nextState, reasons } = pickStories({
     stories: (newsSnap.data() || {}).stories || [], state, config: { ...config, make_daily_cap: effCap, ai_on: aiOn }, now,
@@ -338,6 +349,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
   // Yapay zekâ editörü (app_meta/ai.notify_ai ile ortak anahtar): kuralların seçtiği adayı X'e göndermeye değer mi?
   // Reddedilen aday "paylaşıldı" listesinde kalır (tekrar sorulmaz), sayaç ve aralık geri alınır.
   let picks = rulePicks;
+  let xDecisions = {};
   if (aiOn && picks.length) {
     const { judgeXPicks } = require('./ai-x');
     const sentToday = finalState.allow_day === today ? list(finalState.sent_titles) : [];
@@ -346,6 +358,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       todayLeft: Math.max(0, effCap - (state.day === today ? state.count || 0 : 0)),
       minutesSinceLast: lastPost ? Math.round((now - lastPost) / 60_000) : null };
     const { decisions, error } = await judgeXPicks(picks, sentToday, b, { db, now, generate: judgeX });
+    xDecisions = decisions;
     if (error) aiNote = `AI yanıt vermedi (${error.slice(0, 60)}), kurallarla devam`;
     picks = picks.filter(({ tur, story }) => {
       const d = decisions[story.id];
@@ -356,6 +369,13 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       return false;
     });
   }
+  // Faz 2: çelişkili rakam içeren haber, yapay zekâ onayı olmadan X'e gitmez (yedek planda atlanır).
+  picks = picks.filter(({ tur, story }) => {
+    if (xDecisions[story.id] || !Object.keys(conflicts(story.nums)).length) return true;
+    reasons[tur] = 'çelişkili bilgi (AI onayı yok)';
+    finalState = { ...finalState, count: Math.max(0, finalState.count - 1) };
+    return false;
+  });
   for (const { tur, story } of picks) {
     // Haber hâlâ kayıtlı mı? (telif kaldırma talebiyle silinmiş olabilir)
     if (!(await db.doc(`articles/${story.id}`).get()).exists) {
@@ -370,7 +390,10 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       // özet olmadan da gönderilir
     }
     finalState = { ...finalState, sent_titles: [...list(finalState.sent_titles), story.title].slice(-15) };
-    await deliver(xPayload(story, now, { tur, ozet }), {
+    // Faz 2: editörün özgün başlığı (geçerliyse) — yayıncı başlığı yerine
+    const xb = (xDecisions[story.id] || {}).x_baslik;
+    const shown = validXTitle(xb, story.title) ? { ...story, title: xb } : story;
+    await deliver(xPayload(shown, now, { tur, ozet, baslik: story.title }), {
       at: Timestamp.fromMillis(now), tur, story_id: story.id,
       title: story.title, url: story.url, source: story.source || '', sources: story.srcs.length,
     });
@@ -391,5 +414,5 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
 }
 
 module.exports = {
-  gapMinutes, pickStories, bulletinDue, xText, bulletinXText, xPayload, bulletinPayload, runMake, makeSamples, webhookSend, DEFAULTS,
+  validXTitle, gapMinutes, pickStories, bulletinDue, xText, bulletinXText, xPayload, bulletinPayload, runMake, makeSamples, webhookSend, DEFAULTS,
 };

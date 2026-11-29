@@ -223,3 +223,24 @@ test('X yedek planı: geniş kesimi ilgilendiren ekonomi haberi 2 kaynakla günd
   const other = pickStories({ stories: [story('o', 'Belediye parkında yeni düzenleme', 2)], config, now: NOW });
   assert.equal(other.picks.length, 0);
 });
+
+test('runMake: editörün özgün başlığı X metninde kullanılır; çelişkili haber AI onayı yoksa gitmez', async () => {
+  const mk = (st, judge) => {
+    const d = { 'app_meta/social': { ...config, make_daily_cap: 7, send_bulletin: false }, 'app_meta/ai': { enabled: true }, 'notify_state/news': { stories: [st] }, 'notify_state/make': {}, [`articles/${st.id}`]: { title: 'x' } };
+    return { d, doc: (p) => ({ get: async () => ({ exists: p in d, data: () => d[p] }), set: async (v) => { d[p] = { ...(d[p] || {}), ...v }; } }), collection: () => ({ add: async () => {}, where: () => ({ orderBy: () => ({ limit: () => ({ get: async () => ({ docs: [] }) }) }) }) }), judge };
+  };
+  const bodies = [];
+  const fetchImpl = async (u, o) => { bodies.push(JSON.parse(o.body)); return { ok: true }; };
+  const st = story('g', 'Merkez Bankası politika faizini yüzde 35 seviyesinde sabit tuttu', 6);
+  const a = mk(st, async () => ({ text: JSON.stringify({ kararlar: [{ id: 'g', ok: true, neden: 'ekonomi', x_baslik: 'TCMB faiz oranını değiştirmedi, politika faizi yüzde 35 oldu.' }] }) }));
+  await runMake(a, { now: NOW, fetchImpl, summarize: async () => '', judgeX: a.judge });
+  assert.match(bodies[0].metin, /^TCMB faiz oranını değiştirmedi/);
+  assert.equal(bodies[0].baslik, st.title, 'tabloda yayıncı başlığı kalır');
+  const prevKey = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  const c = mk({ ...story('h', 'Selde 3 kişi hayatını kaybetti', 6), nums: { kisi: ['3', '5'] } });
+  const r = await runMake(c, { now: NOW, fetchImpl, summarize: async () => '' });
+  if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
+  assert.equal(bodies.length, 1, 'çelişkili haber AI onayı olmadan gitmedi');
+  assert.match(r.reasons.gundem, /çelişkili/);
+});

@@ -1,0 +1,58 @@
+'use strict';
+
+/**
+ * Kaynak güven puanı (Faz 2): 3 = ajans / kamu yayıncısı / uluslararası kamu yayıncısı / resmi,
+ * 2 = ulusal ana akım ve ekonomi yayınları (varsayılan), 1 = niş, tık odaklı ya da tek konu siteleri.
+ * Firestore'a yazılmaz; `app_meta/ai.guven` ({ "Kaynak Adı": 1|2|3 }) ile uzaktan değiştirilebilir.
+ * Kullanım: tek kaynaklı + güveni 1 olan haber otomatik yayımlanmaz; sıralamada eşitlik bozucu; Gemini'ye bilgi.
+ */
+
+const { fold } = require('./quiet-hours');
+
+const BASE = {
+  'anadolu ajansi': 3, 'trt haber': 3, 'bbc turkce': 3, 'resmi gazete': 3, 'dw turkce': 3, 'euronews': 3,
+  ntv: 2, 'ntv spor': 2, hurriyet: 2, haberturk: 2, 'cnn turk': 2, 'bloomberg ht': 2, dunya: 2, ekonomim: 2, sabah: 2,
+  milliyet: 2, 'evrim agaci': 2, 'savunma sanayii': 2, 'defence turkey': 2, 'motorsport.com': 2, webrazzi: 2,
+  fanatik: 1, 'a spor': 1, 'para analiz': 1, 'memurlar.net': 1, 'btc haber': 1, kriptokoin: 1, 'shiftdelete.net': 1,
+  webtekno: 1, donanimhaber: 1, oyungezer: 1,
+};
+
+let overrides = {};
+/** app_meta/ai.guven ile gelen uzaktan ayarları uygular (çağıran okur ve verir). */
+function setOverrides(map) {
+  overrides = Object.fromEntries(Object.entries(map || {}).map(([k, v]) => [fold(k), Number(v)]));
+}
+
+function trustOf(name) {
+  const k = fold(name || '');
+  if (k in overrides) return overrides[k];
+  return BASE[k] ?? 2;
+}
+
+/** Hikâyenin güveni: en yüksek kaynak ve toplam (saf fonksiyon). */
+function storyTrust(story) {
+  const vals = (story.srcs || []).map(trustOf);
+  return { max: vals.length ? Math.max(...vals) : 0, sum: vals.reduce((a, b) => a + b, 0) };
+}
+
+/** Gündem hızı: son `windowMs` içinde habere katılan yayıncı sayısı (seen = yayın zamanları). */
+function velocity(story, now = Date.now(), windowMs = 60 * 60_000) {
+  return (story.seen || []).filter((t) => now - t <= windowMs).length;
+}
+
+const NUM_NOUNS = 'kisi|olu|yarali|supheli|gozalti|tutuklama|arac|bina|ev|asker|polis|milyon|milyar|bin|yuzde|puan|buyuklugunde|derece|gol|yil|ay|gun';
+const NUM_RE = new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(${NUM_NOUNS})`, 'g');
+
+/** Başlık/özetteki "sayı + birim" çiftleri (çelişki tespiti için). */
+function extractNums(text) {
+  const out = [];
+  for (const m of fold(text || '').matchAll(NUM_RE)) out.push([m[2], m[1].replace(',', '.')]);
+  return out;
+}
+
+/** Aynı birim için farklı sayılar → çelişki (ya da güncelleme). { birim: [değerler] } (saf fonksiyon) */
+function conflicts(nums = {}) {
+  return Object.fromEntries(Object.entries(nums).filter(([, v]) => Array.isArray(v) && v.length > 1));
+}
+
+module.exports = { trustOf, storyTrust, velocity, extractNums, conflicts, setOverrides, BASE };
