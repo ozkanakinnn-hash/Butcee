@@ -165,6 +165,32 @@ project_id haber-68a3c) → `scripts/durum-raporu.js`: Make/AI durumu, son payla
 4. Sonraki sürüm 1.0.5 (Android 201 / iOS 1.0.5) — `sonraki-surum.md`'den.
 5. İsteğe bağlı: iOS AdMob kimlikleri; `haberIsleVePaylas`/`notifyBreakingNews` silinmesi (gözlemden sonra).
 
+### ▶ GÜNCEL DURUM — 29 Kasım 2026 ~17:00 TSİ (oturum session_01Q1LBDnEdHeeDbHVqq6jpJY devri)
+**Canlıda (kullanıcı deploy etti):** X akışları, patron raporu, Gemini yayın yönetmeni (bildirim/X/kanal/Son Dakika sekmesi),
+Faz 1 (guard: eski tarih, talimat enjeksiyonu, doğrulama kuyruğu; eski `notifyBreakingNews`/`haberIsleVePaylas` SİLİNDİ),
+Faz 2 (trust: güven puanı, gündem hızı, çelişki, X özgün başlık), Faz 3 (görsel kart, Gündem Analizi 16:00, pazartesi anket),
+kategori konu süzgeci (topic-filter). Son push: `fb23552` (akış gönderilerine kart) — **bu son küçük paket henüz deploy edilmedi**.
+**Make:** senaryo 8711611 güncellendi (13:52 UTC): webhook'a `gorsel_kart`, Buffer `useMedia = {{if(1.gorsel_kart; true; false)}}`,
+media.picture/thumbnail = gorsel_kart. Yedek/eski hal: useMedia=false, media yok (Make → Previous versions 21 Kasım).
+**Bekleyen / ilk iş:**
+1. **Firebase Storage açık DEĞİL** (kart testi: `haber-68a3c.firebasestorage.app` ve `.appspot.com` yok). Kullanıcı Console →
+   Storage → Başlayın (production mode, europe-west1) yapacak. Sonra Actions → Firebase'e Kur → `kart_test: true` ile doğrula.
+2. Kullanıcıya `Butcee-haber-akisi-kart-akis.zip` (fb23552) deploy ettirilecek (akış kartı).
+3. İlk kartlı X gönderisini Make yürütme kayıtlarından kontrol et (Buffer görseli reddederse useMedia'yı false yap; Make 3
+   ardışık hatada senaryoyu durdurur).
+4. Deploy sonrası genel kontrol: only_report → bildirimler 20 dk'da bir SON DAKİKA kesildi mi, make_status "kredi:", hatalar.
+5. Kredi sayacı: Make gerçek kullanımı (organizations_get → operations) ile `sosyal_ayar: make_ops_sync=<n>` eşitle.
+6. Faz 4 (ölçüm: haftalık performans raporu Buffer metrikleri, sınırlı öğrenme) ve Faz 5 kullanıcı onayı bekliyor.
+   Ekonomi kategorisi payı yüksek (Ekonomim/Dünya genel beslemeler) — süzgeç önerilebilir.
+7. Hatırlat: Gündem sekmesi editör seçimi (uygulama 1.0.5, sonraki-surum.md) ve 🔔 Yerel haberler.
+**Araçlar:** Actions "Haber Akışı - Firebase'e Kur" girdileri: only_report, akis_now/akis_onizle/akis_liste/akis_maddeler,
+sosyal_ayar ("k=v, …", izinli anahtarlar scripts/sosyal-ayar.js), kategori_denetim, kart_test. Make/Buffer MCP bağlantıları
+okuma için kullanılabiliyor. Bu ortamdan Make webhook/Gemini/Telegram'a doğrudan ağ erişimi YOK.
+**Kullanıcı kuralları (ek):** ücretsiz seçenekler; X/akış resmi haber dili, emojisiz; hafta sonu tek akış; patron raporu
+yalnız teknik/istatistik; büyük değişiklikte önce liste + onay; deploy'u kullanıcı Cloud Shell'den yapar (zip + komut ver):
+`cd ~ && Z=$(ls -t ~/Butcee*.zip | head -1) && rm -rf ~/haber && unzip -oq "$Z" -d ~/haber && cd ~/haber/*/news-aggregator/firebase && (cd functions && npm ci --omit=dev) && npx -y firebase-tools@15 deploy --only functions,firestore --project haber-68a3c`
+Zip: `git archive --format=zip --prefix=Butcee-haber-akisi/ -o <ad>.zip HEAD news-aggregator/firebase`. Testler: 182.
+
 ### Kategori düzeltmesi (29 Kasım 2026) — DEPLOY BEKLİYOR
 - Kategori denetimi (`scripts/kategori-denetim.js`, Actions → Firebase'e Kur → kategori_denetim): konu kategorilerine
   genel site beslemeleri bağlıydı (shiftdelete-elektrikli, donanimhaber/webtekno-yapay-zeka, haberturk/aa-muzik,
