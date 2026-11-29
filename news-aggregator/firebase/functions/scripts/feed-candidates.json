@@ -1,6 +1,6 @@
 {
-  "_not": "Resmi kurum adayları (FSEK md. 31: resmi duyurular serbest). check-feeds.js dener; çalışanlar onaydan sonra seed-data.json'a eklenir. Google Trends yalnızca sinyal, kaynak olarak eklenmez.",
-  "candidates": [
+  "_not": "Bozuk kaynaklar için aday adresler (29 Kasım 2026). check-feeds.js dener; çalışanlar onaydan sonra sources'a yazılır.",
+  "_resmi_kurum_denendi": [
     {
       "category": "ekonomi",
       "source_name": "TCMB",
@@ -135,6 +135,208 @@
       "category": "gundem",
       "source_name": "Google Trends TR (yalnızca sinyal)",
       "rss_url": "https://trends.google.com/trending/rss?geo=TR"
+    }
+  ],
+  "candidates": [
+    {
+      "category": "cevre-iklim",
+      "source_name": "Anadolu Ajansı",
+      "rss_url": "https://www.aa.com.tr/tr/rss/default?cat=cevre-ve-iklim"
+    },
+    {
+      "category": "cevre-iklim",
+      "source_name": "Anadolu Ajansı",
+      "rss_url": "https://www.aa.com.tr/tr/rss/default?cat=iklim"
+    },
+    {
+      "category": "cevre-iklim",
+      "source_name": "Yeşil Gazete",
+      "rss_url": "https://yesilgazete.org/feed/"
+    },
+    {
+      "category": "cevre-iklim",
+      "source_name": "TRT Haber",
+      "rss_url": "https://www.trthaber.com/cevre_articles.rss"
+    },
+    {
+      "category": "havacilik",
+      "source_name": "Anadolu Ajansı",
+      "rss_url": "https://www.aa.com.tr/tr/rss/default?cat=havacilik-ve-uzay"
+    },
+    {
+      "category": "havacilik",
+      "source_name": "AirportHaber",
+      "rss_url": "https://www.airporthaber.com/rss/"
+    },
+    {
+      "category": "havacilik",
+      "source_name": "AirportHaber",
+      "rss_url": "https://www.airporthaber.com/rss.xml"
+    },
+    {
+      "category": "havacilik",
+      "source_name": "Havayolu 101",
+      "rss_url": "https://www.havayolu101.com/feed/"
+    },
+    {
+      "category": "havacilik",
+      "source_name": "TRT Haber",
+      "rss_url": "https://www.trthaber.com/havacilik.rss"
+    },
+    {
+      "category": "formula1",
+      "source_name": "A Spor",
+      "rss_url": "https://www.aspor.com.tr/rss/formula-1.xml"
+    },
+    {
+      "category": "formula1",
+      "source_name": "A Spor",
+      "rss_url": "https://www.aspor.com.tr/rss/anasayfa.xml"
+    },
+    {
+      "category": "savunma",
+      "source_name": "Defence Turkey",
+      "rss_url": "https://www.defenceturkey.com/rss"
+    },
+    {
+      "category": "savunma",
+      "source_name": "Defence Turkey",
+      "rss_url": "https://www.defenceturkey.com/tr/rss.xml"
+    },
+    {
+      "category": "savunma",
+      "source_name": "Savunma Sanayii",
+      "rss_url": "https://www.savunmasanayii.com/feed"
+    },
+    {
+      "category": "savunma",
+      "source_name": "Savunma Sanayii",
+      "rss_url": "https://www.savunmasanayii.com/rss"
+    },
+    {
+      "category": "savunma",
+      "source_name": "SavunmaSanayiST",
+      "rss_url": "https://www.savunmasanayist.com/feed/"
+    },
+    {
+      "category": "savunma",
+      "source_name": "DefenceTurk",
+      "rss_url": "https://www.defenceturk.net/feed"
+    },
+    {
+      "category": "besiktas",
+      "source_name": "Fanatik",
+      "rss_url": "https://www.fanatik.com.tr/rss/besiktas"
+    },
+    {
+      "category": "besiktas",
+      "source_name": "Fanatik",
+      "rss_url": "https://www.fanatik.com.tr/rss/besiktas.xml"
+    },
+    {
+      "category": "fenerbahce",
+      "source_name": "Fanatik",
+      "rss_url": "https://www.fanatik.com.tr/rss/fenerbahce"
+    },
+    {
+      "category": "galatasaray",
+      "source_name": "Fanatik",
+      "rss_url": "https://www.fanatik.com.tr/rss/galatasaray"
+    },
+    {
+      "category": "trabzonspor",
+      "source_name": "Fanatik",
+      "rss_url": "https://www.fanatik.com.tr/rss/trabzonspor"
+    },
+    {
+      "category": "besiktas",
+      "source_name": "NTV Spor",
+      "rss_url": "https://www.ntvspor.net/rss/besiktas"
+    },
+    {
+      "category": "besiktas",
+      "source_name": "Sabah Spor",
+      "rss_url": "https://www.sabah.com.tr/rss/besiktas.xml"
+    },
+    {
+      "category": "fenerbahce",
+      "source_name": "Sabah Spor",
+      "rss_url": "https://www.sabah.com.tr/rss/fenerbahce.xml"
+    },
+    {
+      "category": "galatasaray",
+      "source_name": "Sabah Spor",
+      "rss_url": "https://www.sabah.com.tr/rss/galatasaray.xml"
+    },
+    {
+      "category": "trabzonspor",
+      "source_name": "Sabah Spor",
+      "rss_url": "https://www.sabah.com.tr/rss/trabzonspor.xml"
+    },
+    {
+      "category": "kripto",
+      "source_name": "KriptoKoin",
+      "rss_url": "https://kriptokoin.com/feed/"
+    },
+    {
+      "category": "kripto",
+      "source_name": "Koin Bülteni",
+      "rss_url": "https://koinbulteni.com/feed"
+    },
+    {
+      "category": "kamu-personeli",
+      "source_name": "Memurlar.net",
+      "rss_url": "https://www.memurlar.net/rss/"
+    },
+    {
+      "category": "kamu-personeli",
+      "source_name": "Memurlar.net",
+      "rss_url": "https://www.memurlar.net/rss.aspx"
+    },
+    {
+      "category": "kamu-personeli",
+      "source_name": "Memurlar.net",
+      "rss_url": "https://www.memurlar.net/haber/rss/"
+    },
+    {
+      "category": "seyahat",
+      "source_name": "NTV",
+      "rss_url": "https://www.ntv.com.tr/seyahat.rss"
+    },
+    {
+      "category": "seyahat",
+      "source_name": "NTV",
+      "rss_url": "https://www.ntv.com.tr/turizm.rss"
+    },
+    {
+      "category": "seyahat",
+      "source_name": "Habertürk",
+      "rss_url": "https://www.haberturk.com/rss/kategori/seyahat.xml"
+    },
+    {
+      "category": "oyun-gaming",
+      "source_name": "Oyungezer",
+      "rss_url": "https://oyungezer.com.tr/feed"
+    },
+    {
+      "category": "oyun-gaming",
+      "source_name": "Oyungezer",
+      "rss_url": "https://www.oyungezer.com.tr/rss"
+    },
+    {
+      "category": "oyun-gaming",
+      "source_name": "Merlin'in Kazanı",
+      "rss_url": "https://www.merlininkazani.com/feed"
+    },
+    {
+      "category": "resmi-gazete",
+      "source_name": "Resmî Gazete",
+      "rss_url": "https://www.resmigazete.gov.tr/rss/eskiler"
+    },
+    {
+      "category": "resmi-gazete",
+      "source_name": "Resmî Gazete",
+      "rss_url": "https://www.resmigazete.gov.tr/rss.xml"
     }
   ]
 }
