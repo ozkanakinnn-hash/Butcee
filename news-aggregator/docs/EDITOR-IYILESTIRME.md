@@ -66,7 +66,7 @@ Eksikler:
 ## 4. Önerilen sıra
 1. **Paket 1 ✅ kod hazır (29 Kasım):** A1, A2, A3, A4, A5, D1, D2, D3 ve B1 (yayın yasağı dedektörü). Testli, tek deploy.
 2. **Paket 2 ✅ kod hazır (29 Kasım):** B2, B3, B4. 1 hafta gözlemden sonra.
-3. **Paket 3 (öğrenme):** C1, C2, C3. Aşama 4 (Telegram onayı) ile birlikte, çünkü örnekler sizin kararlarınızdan beslenecek.
+3. **Paket 3 ✅ kod hazır (29 Kasım, Aşama 4 ile):** C1, C2, C3. Aşama 4 (Telegram onayı) ile birlikte, çünkü örnekler sizin kararlarınızdan beslenecek.
 
 ## Kaynaklar
 - Harcup, T. & O'Neill, D. (2016), *What is news? News values revisited (again)*, Journalism Studies — https://eprints.whiterose.ac.uk/id/eprint/95423/

@@ -100,6 +100,7 @@ async function handleCallback(db, cq, { token, fetchImpl = fetch, now = Date.now
     if (!decided.go) {
       msg = '❌ Reddedildi, X\'e gönderilmedi.';
       await require('./editor').logDecision(db, { kanal: 'X onay', karar: 'reddet', baslik: d.title, neden: 'patron reddetti', now });
+      await require('./ornek').addExample(db, { kanal: 'x', karar: 'reddet', baslik: d.title, neden: `patron reddetti (${d.reason})`, kaynak: 'patron', now });
     } else {
       const mk = require('./make');
       try {
@@ -109,6 +110,7 @@ async function handleCallback(db, cq, { token, fetchImpl = fetch, now = Date.now
         await require('./make-budget').addOps(db, config, now).catch(() => {});
         await ref.set({ status: 'gönderildi', sent_at: now }, { merge: true });
         await require('./editor').logDecision(db, { kanal: 'X onay', karar: 'gönder', baslik: d.title, neden: 'patron onayladı', now });
+        await require('./ornek').addExample(db, { kanal: 'x', karar: 'gönder', baslik: d.title, neden: `patron onayladı (${d.reason})`, kaynak: 'patron', now });
         msg = '✅ Onaylandı ve X\'e gönderildi.';
       } catch (err) {
         await ref.set({ status: 'hata', error: err.message }, { merge: true });

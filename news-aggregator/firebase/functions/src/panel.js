@@ -22,6 +22,8 @@ const COMMANDS = [
   ['rapor', 'Patron raporunu şimdi gönder (≤20 dk)'],
   ['performans', 'Haftalık X performansını şimdi gönder (≤20 dk)'],
   ['onaylar', 'Onay bekleyen X taslakları'],
+  ['hata', 'Editör hatasını deftere yaz: /hata başlık | ne yanlıştı'],
+  ['ornekler', 'Editörün sizden öğrendikleri'],
   ['takvim', 'Gündem takvimi (ekle: /takvim_ekle 2026-12-11 14:00 Olay)'],
   ['unvan', 'Doğrulanmış unvanlar (ekle: /unvan Ad Soyad = Unvan)'],
   ['yasaklar', 'Etkin yayın yasakları (otomatik paylaşım durdurulan olaylar)'],
@@ -135,6 +137,8 @@ async function handleUpdate(db, update, { now = Date.now() } = {}) {
       case 'kuyruk': reply = await cmdKuyruk(db, now); break;
       case 'rapor': reply = await setFlag(db, { rapor_simdi: true }, '📊 Patron raporu bir sonraki turda (en geç 20 dk) gelecek.'); break;
       case 'performans': reply = await setFlag(db, { performans_test: true }, '📈 Haftalık X performansı bir sonraki turda (en geç 20 dk) gelecek.'); break;
+      case 'hata': reply = await require('./ornek').hataKomut(db, c.arg, now); break;
+      case 'ornekler': reply = await require('./ornek').orneklerText(db, now); break;
       case 'onaylar': reply = await require('./onay').pendingText(db, now); break;
       case 'onay_kapat': reply = await setFlag(db, { onay_seviyesi: 'kapali' }, '⏸ X onay sistemi KAPATILDI: hassas haberler de kurallarla otomatik gider. Açmak: /onay_ac'); break;
       case 'onay_ac': reply = await setFlag(db, { onay_seviyesi: 'seviye2' }, '✅ X onay sistemi AÇIK: hassas (Seviye 2) haberler önce size gelir.'); break;

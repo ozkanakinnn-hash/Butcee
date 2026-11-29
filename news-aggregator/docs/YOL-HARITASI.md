@@ -73,7 +73,7 @@ Maliyet sütunu: **₺0** = mevcut ücretsiz kotalar içinde. Gemini ücretsiz s
 - Dosyalar: yeni `src/panel.js`, `index.js` (yeni HTTPS fonksiyonu `telegramWebhook`), kurulumda bir kez `setWebhook`.
 - Maliyet: ₺0 (Cloud Functions ücretsiz çağrı kotası). Kanal botu ile aynı bot; kanal paylaşımı etkilenmez.
 
-### Aşama 4 — Seviye 2 haberler için Telegram onayı
+### Aşama 4 — Seviye 2 haberler için Telegram onayı ✅ kod hazır (29 Kasım, `src/onay.js`)
 - Ne: X adayı Seviye 2 ise doğrudan gitmez; Telegram'a taslak gelir: metin + kart önizleme + kaynaklar + puanlar,
   düğmeler **Onayla / Reddet / Başlığı düzelt**. 60 dk içinde cevap yoksa düşer (haber bayatlamasın).
 - Idempotency: `x_onay/{haber_id}` belgesi, durum geçişi transaction ile (bekliyor → onaylandı → gönderildi); aynı düğmeye

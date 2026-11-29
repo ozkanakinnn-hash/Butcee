@@ -113,7 +113,7 @@ async function judgeXPicks(picks, sentToday, budget, { db = null, now = Date.now
       brief = [...new Set([...sentToday, ...(await ed.channelBrief(db, now))])];
       trends = await ed.trendSignals(db, { now });
       hint = await require('./performans').loadLearningHint(db, now);
-      baglam = await require('./baglam').contextBlock(db, now);
+      baglam = [await require('./baglam').contextBlock(db, now), await require('./ornek').fewShotBlock(db, 'x', now)].filter(Boolean).join('\n\n');
     }
     const r = await gen(buildXPrompt(picks, brief, budget, { now, trends, hint, baglam }));
     if (r.text) {

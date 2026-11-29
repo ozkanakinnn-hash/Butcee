@@ -267,7 +267,8 @@ async function runPerformans(db, { now = Date.now(), token = '', bufferKey = '',
   let logs = [];
   try { logs = await readLogs(db, week.start, week.end); } catch { logs = []; }
   const sum = summarize(posts, logs);
-  const text = performansText(sum, week);
+  let text = performansText(sum, week);
+  try { text = `${text}\n${await require('./ornek').karneText(db, week)}`.slice(0, 3950); } catch { /* karne olmadan da gider */ }
   const { telegramSend } = require('./social');
   try {
     await telegramSend(fetchImpl, token, config.owner_chat_id, text, { html: false });

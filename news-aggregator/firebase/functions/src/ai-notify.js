@@ -112,7 +112,7 @@ async function judgeCandidates(pending, sentToday, { db = null, now = Date.now()
     let baglam = '';
     if (db && !generate) {
       brief = [...new Set([...sentToday, ...(await require('./editor').channelBrief(db, now))])];
-      baglam = await require('./baglam').contextBlock(db, now);
+      baglam = [await require('./baglam').contextBlock(db, now), await require('./ornek').fewShotBlock(db, 'bildirim', now)].filter(Boolean).join('\n\n');
     }
     const r = await gen(buildJudgePrompt(list.map((x) => x.story), brief, { now, baglam }));
     if (r.text) {

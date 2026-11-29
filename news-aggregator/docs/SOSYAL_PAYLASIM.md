@@ -71,6 +71,14 @@ bildirim sayısı (haber / son dakika / bülten / maç türleri). Ayarlar (`app_
 `rapor_saat` (vars. 12), `rapor_simdi: true` → bir sonraki turda hemen gönderir (12:00 raporunu etkilemez).
 Durum: `rapor_status`, `rapor_run_at`. Elle ayar: Actions → Firebase'e Kur → `sosyal_ayar: rapor_simdi=true`.
 
+## X onayı (Aşama 4) ve editörün öğrenmesi (Paket 3) — `src/onay.js`, `src/ornek.js`
+- Seviye 2 X adayı (siyaset, büyük ekonomi kararı, kamu güvenliği, rakam çelişkisi, doğruluk < 50) Make'e doğrudan gitmez:
+  sahibin Telegram'ına taslak + ✅ Onayla / ❌ Reddet düğmeleri gelir; 60 dk cevap yoksa düşer. `x_onay/{haber_id}`
+  transaction ile tek gönderi. Panel: /onaylar, /onay_kapat, /onay_ac. Webhook `callback_query` için panel_kur gerekir.
+- Onay/ret kararlarınız `editor_ornek`'e "patron" örneği olarak yazılır; X ve bildirim editörü istemde 8 örnek görür
+  (eksik kalan temsilî varsayılan örneklerle tamamlanır). /hata başlık | neden → hata defteri. /ornekler → liste.
+- Haftalık X performansı mesajına "Editör karnesi" eklenir (onay/ret/süre dolan, kanal bazında gönder/reddet, hata sayısı).
+
 ## Editör bağlamı (Paket 2) — `src/baglam.js`
 - Hikâye geçmişi: X ve bildirim editörüne her aday için ne zamandır sürdüğü, daha önce bildirilip bildirilmediği, gelişmeler.
 - Gündem takvimi `app_meta/takvim`: panelden `/takvim`, `/takvim_ekle 2026-12-11 14:00 PPK faiz kararı`, `/takvim_sil <no>`.

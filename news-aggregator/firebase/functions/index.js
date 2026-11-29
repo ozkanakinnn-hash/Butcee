@@ -145,6 +145,7 @@ exports.fetchRssFeeds = onSchedule(
       const k = await panel.setupPanel(db, { token: usable(token) ? token.trim() : '' });
       if (k.status !== 'bekle') logger.info('Telegram paneli', k);
       await panel.cleanupAdminLog(db);
+      await require('./src/ornek').cleanup(db);
     } catch (err) {
       logger.warn('Telegram paneli hatası', { error: err.message });
     }
