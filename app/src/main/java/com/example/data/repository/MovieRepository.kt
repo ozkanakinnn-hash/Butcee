@@ -899,7 +899,7 @@ object MovieRepository {
         ),
         Movie(
             id = "m46",
-            title = "Yan Yana",
+            title = "Soyut Dışavurumcu Bir Dostluğun Anatomisi Veyahut Yan Yana",
             originalTitle = "Yan Yana",
             year = 2025,
             durationMins = 118,
