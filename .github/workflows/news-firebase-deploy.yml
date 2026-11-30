@@ -39,6 +39,11 @@ on:
         type: choice
         options: [yok, deneme, uygula]
         default: yok
+      bulten_yenile:
+        description: "Mevcut bülteni düzeltilmiş kuralla yeniden oluştur (bildirim yok): deneme | uygula"
+        type: choice
+        options: [yok, deneme, uygula]
+        default: yok
       kategori_denetim:
         description: "Yalnızca kategori/kaynak eşleşme denetimi (okur, kurulum yapılmaz)"
         type: boolean
@@ -100,12 +105,12 @@ jobs:
           node -e "const f=process.env.GOOGLE_APPLICATION_CREDENTIALS; const {readServiceAccount}=require('./scripts/init-admin'); require('fs').writeFileSync(f, JSON.stringify(readServiceAccount(f)));"
 
       - name: Testler
-        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') }}
+        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') }}
         working-directory: news-aggregator/firebase/functions
         run: npm test
 
       - name: Firestore veritabanı (yoksa oluştur)
-        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') }}
+        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') }}
         run: |
           if npx -y firebase-tools@15 firestore:databases:get "(default)" --project "$PROJECT_ID" --non-interactive >/dev/null 2>&1; then
             echo "Firestore veritabanı zaten var."
@@ -114,16 +119,16 @@ jobs:
           fi
 
       - name: Kurallar, dizinler ve Cloud Functions'ı yayınla
-        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') }}
+        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') }}
         run: npx -y firebase-tools@15 deploy --only firestore,functions --project "$PROJECT_ID" --non-interactive --force
 
       - name: Örnek kategori ve kaynakları yükle
-        if: ${{ inputs.seed && !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') }}
+        if: ${{ inputs.seed && !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') }}
         working-directory: news-aggregator/firebase/functions
         run: npm run seed
 
       - name: İlk haber çekimi
-        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') }}
+        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') }}
         working-directory: news-aggregator/firebase/functions
         run: npm run fetch:once
 
@@ -136,6 +141,11 @@ jobs:
         if: ${{ inputs.kaynak_duzelt == 'deneme' || inputs.kaynak_duzelt == 'uygula' }}
         working-directory: news-aggregator/firebase/functions
         run: node scripts/kaynak-duzelt.js ${{ inputs.kaynak_duzelt == 'uygula' && '--uygula' || '' }}
+
+      - name: Bülteni yenile (bildirim yok)
+        if: ${{ inputs.bulten_yenile == 'deneme' || inputs.bulten_yenile == 'uygula' }}
+        working-directory: news-aggregator/firebase/functions
+        run: node scripts/bulten-yenile.js ${{ inputs.bulten_yenile == 'uygula' && '--uygula' || '' }}
 
       - name: Kategori denetimi (yalnızca okur)
         if: ${{ inputs.kategori_denetim }}
