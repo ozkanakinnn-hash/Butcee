@@ -107,6 +107,7 @@ const PROFILES = {
 };
 /** Özete girmek için bir hikâyeyi en az kaç farklı yayıncı vermiş olmalı (tek kaynaklı rutin haber akışta kalır). */
 const DIGEST_MIN_SOURCES = 3;
+const DIGEST_STORY_MAX_AGE_MS = 12 * 3_600_000; // özet: ilk haberi 12 saatten eski hikâye gönderilmez
 /** Tek kategori gönderilebilmesi için gereken minimum yayıncı sayısı. */
 const DIGEST_SINGLE_MIN_SOURCES = 3;
 /** Gece özet gönderilmez (23:00–08:00); biriken önemli haberleri sabah bülteni toplar. */
@@ -215,6 +216,8 @@ const digestNight = (minute) => minute >= DIGEST_NIGHT_START_MIN || minute < DIG
 function planDigest(profile, st, categoryAdds, now, stories = []) {
   const lastSent = { ...(st.last_sent || {}) };
   const pending = { ...(st.pending || {}) };
+  const sentList = (st.sent_ids || []).filter((x) => now - (x.at || 0) < 36 * 3_600_000);
+  const sentIds = new Set(sentList.map((x) => x.id));
   const { day, minute } = istanbulClock(now);
   let count = st.day === day ? st.count || 0 : 0;
   for (const [categoryId, { name, articles }] of categoryAdds) {
@@ -224,7 +227,7 @@ function planDigest(profile, st, categoryAdds, now, stories = []) {
   let lastDigestAt = st.last_digest_at || 0;
   // Gece: kuyruk boşaltılır (sabah bülteni gündemi toplar; sabah eski haber özeti gitmesin).
   if (digestNight(minute)) {
-    return { messages, state: { last_sent: lastSent, pending: {}, last_digest_at: lastDigestAt, day, count } };
+    return { messages, state: { last_sent: lastSent, pending: {}, last_digest_at: lastDigestAt, day, count, sent_ids: sentList.slice(-60) } };
   }
   if (now - lastDigestAt >= profile.gapMs && count < profile.dailyCap && !inBulletinMargin(minute)) {
     const ready = Object.values(pending)
@@ -233,6 +236,9 @@ function planDigest(profile, st, categoryAdds, now, stories = []) {
         const best = stories
           .filter((x) => x.cat === e.category_id && x.srcs.length >= DIGEST_MIN_SOURCES)
           .filter((x) => x.last_ms > (lastSent[e.category_id] || 0) && !isClickbait(x.title))
+          // Hikâye eskiyse (ilk haber 12 saatten eski) ya da daha önce özette gittiyse tekrar gönderilmez:
+          // eski hikâyeye yeni haber eklenince last_ms tazelenir ama başlık eski kalır ("maç hazırlıkları başladı").
+          .filter((x) => now - (x.first_ms || x.last_ms) <= DIGEST_STORY_MAX_AGE_MS && !sentIds.has(x.id))
           .sort((a, b) => b.srcs.length - a.srcs.length || b.last_ms - a.last_ms)[0];
         return best
           ? { ...e, article_id: best.id, title: best.title, url: best.url, source: best.source || e.source,
@@ -262,13 +268,14 @@ function planDigest(profile, st, categoryAdds, now, stories = []) {
     for (const e of ready) {
       lastSent[e.category_id] = now;
       delete pending[e.category_id];
+      sentList.push({ id: e.article_id, at: now });
     }
     if (ready.length) {
       lastDigestAt = now;
       count += 1;
     }
   }
-  return { messages, state: { last_sent: lastSent, pending, last_digest_at: lastDigestAt, day, count } };
+  return { messages, state: { last_sent: lastSent, pending, last_digest_at: lastDigestAt, day, count, sent_ids: sentList.slice(-60) } };
 }
 
 /** Önemli son dakika mesajı (hikâyeden). */
@@ -652,6 +659,7 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
 }
 
 module.exports = {
+  planDigest,
   similarToRecent,
   BREAKING_TITLE,
   BULLETIN_SLOTS,

@@ -72,3 +72,18 @@ test('"Tümü" son dakika: aynı başlık 6 saat içinde tekrar gitmez, yeni ayr
   assert.equal(similarToRecent('Hürmüz Boğazı\'nda bugün 3 petrol tankeri mayına çarptı', r, NOW), false);
   assert.equal(similarToRecent('Hürmüz Boğazı\'nda petrol tankeri patladı', r, NOW + 7 * 3_600_000), false);
 });
+
+test('özet bildirimi: dünkü hikâye yeni haber eklense de tekrar gitmez; aynı hikâye ikinci kez gitmez', () => {
+  const { planDigest } = require('../src/notify');
+  const T = Date.parse('2026-11-30T07:09:00Z'); // 10:09 TSİ
+  const profile = { level: 'lvl_all', gapMs: 0, cooldownMs: 0, dailyCap: 10 };
+  const cat = new Map([['fenerbahce', { name: 'Fenerbahçe', articles: [{ id: 'x', data: { title: 'Yeni', original_url: 'u', source_name: 'A', published_at: { toMillis: () => T } } }] }]]);
+  const eski = { id: 'eski', cat: 'fenerbahce', title: 'Fenerbahçe\'de Erzurumspor FK maçının hazırlıkları başladı', srcs: ['A', 'B', 'C', 'D'], first_ms: T - 25 * 3_600_000, last_ms: T - 60_000 };
+  const r1 = planDigest(profile, {}, cat, T, [eski]);
+  assert.equal(r1.messages.length, 0, 'ilk haberi 25 saat önce olan hikâye özete girmez');
+  const yeni = { ...eski, id: 'yeni', title: 'Fenerbahçe yeni transferini açıkladı', first_ms: T - 3_600_000 };
+  const r2 = planDigest(profile, {}, cat, T, [yeni]);
+  assert.equal(r2.messages.length, 1);
+  const r3 = planDigest(profile, { ...r2.state, last_sent: {} }, cat, T + 3_600_000, [{ ...yeni, last_ms: T + 3_000_000 }]);
+  assert.equal(r3.messages.length, 0, 'aynı hikâye ikinci kez gitmez');
+});
