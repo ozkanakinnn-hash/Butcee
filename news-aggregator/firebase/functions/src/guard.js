@@ -80,10 +80,14 @@ function isUnverifiedClaim(title, summary = '', sourceCount = 1) {
 /**
  * Otomatik yayını engelleyen neden ('' = engel yok). Hikâye ({title, sum, srcs}) ya da düz nesne alır.
  */
+const STORY_MAX_AGE_MS = 24 * 3_600_000;
 function blockReason(story, now = Date.now()) {
   const title = story.title || '';
   const sum = story.sum || story.summary || '';
   const n = Array.isArray(story.srcs) ? story.srcs.length : Number(story.sources || 1);
+  // Eski hikâye: ilk haberi 24 saatten eski hikâye hiçbir kanalda yeniden "güncel" diye sunulmaz (sonradan eklenen
+  // haberler son zamanı tazeler ama başlık ilk haberin başlığıdır: "maç hazırlıkları başladı" ertesi gün gitmesin)
+  if (Number.isFinite(story.first_ms) && story.first_ms > 0 && now - story.first_ms > STORY_MAX_AGE_MS) return 'eski hikâye (ilk haber 24 saatten eski)';
   // Mahkeme/RTÜK yayın yasağı bulunan olay (src/yasak.js) → hiçbir kanalda otomatik paylaşım yok
   const ban = require('./yasak').bannedReason(story, now);
   if (ban) return ban;

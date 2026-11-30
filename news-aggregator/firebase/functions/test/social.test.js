@@ -44,7 +44,7 @@ test('seçim: gece sessiz saatte paylaşılmaz; yalnızca son dakika kaynağınd
   const night = Date.parse('2026-11-17T23:30:00Z'); // İstanbul 02:30
   const normal = story('n', { last_ms: night - 60_000 });
   assert.equal(pickStory({ stories: [normal], config: cfg, now: night }).reason, 'aday yok');
-  const quake = story('q', { title: "Malatya'da 6,1 büyüklüğünde deprem", br: true, last_ms: night - 60_000 });
+  const quake = story('q', { title: "Malatya'da 6,1 büyüklüğünde deprem", br: true, first_ms: night - 120_000, last_ms: night - 60_000 });
   assert.equal(pickStory({ stories: [quake], config: cfg, now: night }).story.id, 'q');
 });
 

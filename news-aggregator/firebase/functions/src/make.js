@@ -209,7 +209,7 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
   //    aralık beklenmez (yapay zekâ da zamanlama yüzünden bekletmez). Günlük hak/kredi sınırı yine geçerlidir.
   const instantMin = Math.max(2, Number(config.breaking_instant_sources) || 3);
   const breakingPool = base
-    .filter((s) => s.br && now - s.last_ms <= BREAKING_MAX_AGE_MS && !alreadyPosted(s, next))
+    .filter((s) => s.br && now - s.last_ms <= BREAKING_MAX_AGE_MS && now - (s.first_ms || s.last_ms) <= 6 * 3_600_000 && !alreadyPosted(s, next))
     .filter((s) => !quiet || isCritical(s.title));
   const instant = breakingPool
     .filter((s) => s.srcs.length >= instantMin)
@@ -235,7 +235,7 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
   else {
     const c = base
       .filter((s) => (s.srcs.length >= minSources || (s.srcs.length >= 2 && isWideEconomy(s.title)))
-        && now - s.last_ms <= MAX_AGE_MS && !alreadyPosted(s, next))
+        && now - s.last_ms <= MAX_AGE_MS && now - (s.first_ms || s.last_ms) <= 12 * 3_600_000 && !alreadyPosted(s, next))
       .filter((s) => !skip.has(norm(s.cat)) || s.br)
       .filter((s) => !quiet || (s.br && isCritical(s.title)))
       .sort((a, b) => b.srcs.length - a.srcs.length || velocity(b, now) - velocity(a, now) || b.last_ms - a.last_ms);

@@ -320,7 +320,9 @@ function bulletinSlot(now) {
 /** Bülten için haberler: son 14 saatte en çok yayıncının verdiği (tıklama tuzağı hariç). */
 function pickBriefingStories(stories, now) {
   const since = now - 14 * 3_600_000;
-  const fresh = stories.filter((x) => x.last_ms > since && !isClickbait(x.title) && !require('./guard').blockReason(x, now));
+  // Hikâye bülten penceresinde BAŞLAMIŞ olmalı (ilk haber ≤ 16 saat): eski hikâyeye eklenen yeni haber onu güncel yapmaz
+  const fresh = stories.filter((x) => x.last_ms > since && now - (x.first_ms || x.last_ms) <= 16 * 3_600_000
+    && !isClickbait(x.title) && !require('./guard').blockReason(x, now));
   const picks = [...fresh].sort((a, b) => b.srcs.length - a.srcs.length || b.last_ms - a.last_ms).slice(0, BRIEFING_ITEMS);
   return { picks, fresh };
 }

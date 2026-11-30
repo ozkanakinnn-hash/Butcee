@@ -87,3 +87,15 @@ test('özet bildirimi: dünkü hikâye yeni haber eklense de tekrar gitmez; ayn�
   const r3 = planDigest(profile, { ...r2.state, last_sent: {} }, cat, T + 3_600_000, [{ ...yeni, last_ms: T + 3_000_000 }]);
   assert.equal(r3.messages.length, 0, 'aynı hikâye ikinci kez gitmez');
 });
+
+test('eski hikâye: ilk haberi eskiyse sonradan haber eklense de bülten/X/Telegram\'a girmez', () => {
+  const T = Date.parse('2026-11-30T16:30:00Z'); // 19:30 TSİ
+  const eski = { id: 'e', title: 'Beşiktaş-Galatasaray derbisinde gözler kalecilerde olacak', srcs: ['AA', 'NTV', 'TRT Haber', 'Sabah'], first_ms: T - 36 * 3_600_000, last_ms: T - 600_000, nums: {} };
+  assert.match(require('../src/guard').blockReason(eski, T), /eski hikâye/);
+  const { pickBriefingStories } = require('../src/notify');
+  if (pickBriefingStories) {
+    const yeni = { ...eski, id: 'y', title: 'Meclis yeni bütçeyi kabul etti', first_ms: T - 3_600_000 };
+    const ara = { ...eski, id: 'a', title: 'Sabah açıklanan karar', first_ms: T - 18 * 3_600_000 };
+    assert.deepEqual(pickBriefingStories([eski, ara, yeni], T).picks.map((s) => s.id), ['y']);
+  }
+});
