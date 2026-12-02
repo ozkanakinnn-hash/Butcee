@@ -1,0 +1,24 @@
+=== App Store Connect → Uygulama İnceleme → mesaja "Reply" (İngilizce gönderilir) ===
+
+Hello,
+
+Thank you for the review. We have addressed Guideline 4.2.2 in version 1.0.5 (build attached to this submission). Haber Akisi now provides a native, app-specific experience instead of opening web content:
+
+- Native article screen: tapping a headline opens an in-app screen with the summary, publication time, an editor assessment (importance and reliability scores from our editorial system), "Who reported this?" listing every publisher that covered the same event, and related stories from our own index. Opening the publisher's site is optional.
+- Editor's picks: our server-side AI editor ranks hundreds of stories by importance and cross-source confirmation; the home screen shows the top stories, personalised by the reader's interests.
+- 5-minute briefing: a morning and evening digest built by our service, available in the app and as a notification.
+- Smart notifications: only important breaking news (confirmed by multiple publishers), three intensity levels, quiet hours.
+- Earthquake alerts and list, market and weather panel, live football score panel and goal alerts for followed teams.
+- Library: saved articles, reading history and hidden sources stored on device; offline reading of cached headlines.
+- iPad: side navigation rail and readable-width layouts.
+
+Details and review steps are in the App Review Information notes. No account is required.
+
+Best regards,
+Özkan Akın
+
+=== Türkçe karşılığı (bilgin için) ===
+4.2.2 maddesini 1.0.5 sürümünde giderdik: haber artık uygulama içi detay ekranında açılıyor (özet, saat, editör
+puanları, "Bu haberi kimler verdi?", benzer haberler; yayıncı sitesi isteğe bağlı). Ana ekranda yapay zekâ editörünün
+seçimi (ilgi alanına göre), 5 dakikada gündem bülteni, akıllı bildirimler, deprem, piyasa/hava, canlı skor, kitaplık,
+çevrimdışı okuma ve iPad düzeni var.

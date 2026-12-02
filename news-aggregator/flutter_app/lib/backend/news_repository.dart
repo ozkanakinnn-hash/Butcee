@@ -43,11 +43,14 @@ class NewsRepository {
   Stream<Map<String, dynamic>?> watchQuakes() => _db.doc('quakes/latest').snapshots().map((d) => d.data());
 
   /// Kategori sekmeleri: order_index'e göre sıralı, canlı dinlenir.
-  Stream<List<CategoriesRecord>> watchCategories() => _db
-      .collection('categories')
-      .orderBy('order_index')
-      .snapshots()
-      .map((qs) => qs.docs.map(CategoriesRecord.fromSnapshot).toList());
+  Stream<List<CategoriesRecord>> watchCategories() =>
+      _db.collection('categories').orderBy('order_index').snapshots().map((qs) {
+        final list = qs.docs.map(CategoriesRecord.fromSnapshot).toList();
+        CategoriesRecord.known
+          ..clear()
+          ..addAll({for (final c in list) c.id: c});
+        return list;
+      });
 
   /// Haber akışı: en yeni önce, sayfa sayfa (sonsuz kaydırma).
   /// [category] null ise "Tümü" sekmesi. Kategori filtresi için
@@ -123,10 +126,45 @@ class NewsRepository {
       if (ids.isEmpty) return const [];
       final snap = await _db.collection('articles').where(FieldPath.documentId, whereIn: ids.take(10).toList()).get();
       final byId = {for (final d in snap.docs) d.id: ArticlesRecord.fromSnapshot(d)};
-      return [for (final id in ids) if (byId[id] != null) byId[id]!];
+      return [
+        for (final id in ids)
+          if (byId[id] != null) byId[id]!,
+      ];
     } catch (_) {
       return const [];
     }
+  }
+
+  /// Yapay zekâ editörünün seçimi (app_config/gundem), sunucudaki önem sırasıyla.
+  Stream<List<EditorPick>> watchEditorPicks() => _db.doc('app_config/gundem').snapshots().map((d) {
+    final raw = (d.data()?['items'] as List?) ?? const [];
+    return [
+      for (final e in raw)
+        if (e is Map && e['id'] is String && '${e['title'] ?? ''}'.isNotEmpty) EditorPick.fromMap(e),
+    ];
+  });
+
+  /// Tek haber (editör seçiminden açılınca). Bulunamazsa null.
+  Future<ArticlesRecord?> fetchArticle(String id) async {
+    if (id.isEmpty) return null;
+    final d = await _db.collection('articles').doc(id).get();
+    return d.exists ? ArticlesRecord.fromSnapshot(d) : null;
+  }
+
+  /// Bildirimden açılan haberin tam kaydı (özet, görsel, kaynaklar). Bulunamazsa null.
+  Future<ArticlesRecord?> fetchArticleByUrl(String url) async {
+    if (url.isEmpty) return null;
+    final snap = await _db.collection('articles').where('original_url', isEqualTo: url).limit(1).get();
+    return snap.docs.isEmpty ? null : ArticlesRecord.fromSnapshot(snap.docs.first);
+  }
+
+  /// Haber detayındaki "Aynı konuda diğer haberler": başlığın en ayırt edici kelimesiyle arama.
+  Future<List<ArticlesRecord>> relatedArticles(ArticlesRecord a, {int limit = 4}) async {
+    final word = relatedKeyword(a.title);
+    if (word == null) return const [];
+    final found = await searchArticles(word, limit: 20);
+    final seen = <String>{a.title.trim().toLowerCase()};
+    return found.where((x) => x.id != a.id && seen.add(x.title.trim().toLowerCase())).take(limit).toList();
   }
 
   /// Süper Lig takımları (bu sezon ligde olanlar, Türkçe alfabeye göre).

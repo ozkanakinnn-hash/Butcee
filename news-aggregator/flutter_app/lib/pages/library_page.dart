@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/responsive.dart';
+
 import '../l10n/app_strings.dart';
 import '../services/library_store.dart';
 import '../widgets/article_actions.dart';
@@ -15,7 +17,7 @@ class SavedPage extends StatelessWidget {
     final library = LibraryStore.instance;
     return Scaffold(
       appBar: AppBar(title: Text(s.savedArticles)),
-      body: ListenableBuilder(
+      body: ReadableWidth(child: ListenableBuilder(
         listenable: library,
         builder: (context, _) {
           final list = library.saved;
@@ -51,7 +53,7 @@ class SavedPage extends StatelessWidget {
             },
           );
         },
-      ),
+      )),
     );
   }
 }
@@ -81,7 +83,7 @@ class HistoryPage extends StatelessWidget {
           ),
         ],
       ),
-      body: ListenableBuilder(
+      body: ReadableWidth(child: ListenableBuilder(
         listenable: library,
         builder: (context, _) {
           final list = library.history;
@@ -103,7 +105,7 @@ class HistoryPage extends StatelessWidget {
             rows.add(ArticleCard(article: a, dimWhenRead: false, onTap: () => openArticle(context, a)));
           }
           return ListView(padding: const EdgeInsets.only(bottom: 24), children: rows);
-        },
+        }),
       ),
     );
   }
@@ -143,7 +145,7 @@ class MutedSourcesPage extends StatelessWidget {
     final library = LibraryStore.instance;
     return Scaffold(
       appBar: AppBar(title: Text(s.mutedSources)),
-      body: ListenableBuilder(
+      body: ReadableWidth(child: ListenableBuilder(
         listenable: library,
         builder: (context, _) {
           final list = library.mutedSources;
@@ -169,7 +171,7 @@ class MutedSourcesPage extends StatelessWidget {
             ],
           );
         },
-      ),
+      )),
     );
   }
 }

@@ -14,6 +14,9 @@ class S {
 
   String _t(String tr, String en) => isEnglish ? en : tr;
 
+  /// Dile uygun büyük harf (Türkçede i → İ).
+  String upper(String v) => isEnglish ? v.toUpperCase() : v.replaceAll('i', 'İ').toUpperCase();
+
   // Genel
   String get appName => _t('Haber Akışı', 'News Feed');
   String get all => _t('Tümü', 'All');
@@ -111,17 +114,23 @@ class S {
   );
   String get notifLevel => _t('Bildirim yoğunluğu', 'Notification frequency');
   String get notifLevelImportant => _t('Sadece önemli', 'Important only');
-  String get notifLevelImportantDesc =>
-      _t('Birçok kaynağın doğruladığı son dakikalar + sabah/akşam gündemi · günde ~3–6', 'Major breaking news confirmed by several sources + morning/evening briefing · ~3–6/day');
+  String get notifLevelImportantDesc => _t(
+    'Birçok kaynağın doğruladığı son dakikalar + sabah/akşam gündemi · günde ~3–6',
+    'Major breaking news confirmed by several sources + morning/evening briefing · ~3–6/day',
+  );
   String get notifLevelBalanced => _t('Dengeli (önerilen)', 'Balanced (recommended)');
-  String get notifLevelBalancedDesc =>
-      _t('Önemli son dakikalar + ilgi alanlarından en çok 3 saatte bir özet · günde ~5–8', 'Major breaking + a digest at most every 3 hours · ~5–8/day');
+  String get notifLevelBalancedDesc => _t(
+    'Önemli son dakikalar + ilgi alanlarından en çok 3 saatte bir özet · günde ~5–8',
+    'Major breaking + a digest at most every 3 hours · ~5–8/day',
+  );
   String get notifLevelAll => _t('Tümü', 'Everything');
   String get notifLevelAllDesc =>
       _t('Her son dakika ve daha sık özetler · günde ~15', 'Every breaking story and more frequent digests · ~15/day');
   String get bulletins => _t('5 dakikada gündem', 'The day in 5 minutes');
-  String get bulletinsDesc =>
-      _t('Sabah 08:30 ve akşam 19:00: en çok kaynağın verdiği haberler', 'At 08:30 and 19:00: the most widely reported stories');
+  String get bulletinsDesc => _t(
+    'Sabah 08:30 ve akşam 19:00: en çok kaynağın verdiği haberler',
+    'At 08:30 and 19:00: the most widely reported stories',
+  );
   String get matchNotifications => _t('Maç ve gol bildirimleri', 'Match & goal alerts');
   String get matchNotificationsDesc => _t(
     'Takımlarının golleri (sesli), maç başlangıcı, devre ve sonuç.',
@@ -152,7 +161,9 @@ class S {
   String get briefingInterests => _t('İlgi alanların', 'Your interests');
   String get briefingMatches => _t('Bugünün maçları', "Today's matches");
   String get briefingNoMatches => _t('Takip ettiğin takımların bugün maçı yok.', 'Your teams have no matches today.');
-  String briefingEdition(bool evening) => evening ? _t('Akşam baskısı · 19:00', 'Evening edition · 19:00') : _t('Sabah baskısı · 08:30', 'Morning edition · 08:30');
+  String briefingEdition(bool evening) => evening
+      ? _t('Akşam baskısı · 19:00', 'Evening edition · 19:00')
+      : _t('Sabah baskısı · 08:30', 'Morning edition · 08:30');
   String get briefingReadTime => _t('5 dk okuma', '5 min read');
   String get briefingLead => _t('Manşet', 'Lead');
   String get briefingDaySummary => _t('Günün özeti', 'Summary of the day');
@@ -165,20 +176,50 @@ class S {
   String get briefingShowPrevious => _t('Önceki baskıyı göster', 'Show previous edition');
   String newsCount(int n) => _t('$n haber', '$n stories');
   String longDate(DateTime d) {
-    const tr = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+    const tr = [
+      'Ocak',
+      'Şubat',
+      'Mart',
+      'Nisan',
+      'Mayıs',
+      'Haziran',
+      'Temmuz',
+      'Ağustos',
+      'Eylül',
+      'Ekim',
+      'Kasım',
+      'Aralık',
+    ];
     const trDays = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
-    const en = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const en = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
     const enDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     return isEnglish
         ? '${enDays[d.weekday - 1]}, ${en[d.month - 1]} ${d.day}, ${d.year}'
         : '${d.day} ${tr[d.month - 1]} ${d.year}, ${trDays[d.weekday - 1]}';
   }
-  String get briefingEmpty => _t('Gündem özeti 08:30 ve 19:00\'da hazırlanır.', 'Briefings are prepared at 08:30 and 19:00.');
+
+  String get briefingEmpty =>
+      _t('Gündem özeti 08:30 ve 19:00\'da hazırlanır.', 'Briefings are prepared at 08:30 and 19:00.');
 
   // Deprem
   String get earthquakeAlerts => _t('Deprem uyarıları', 'Earthquake alerts');
-  String get earthquakeAlertsDesc =>
-      _t('4,5 ve üzeri depremler anında (gece de). Kaynak: AFAD', 'Magnitude 4.5+ instantly (also at night). Source: AFAD');
+  String get earthquakeAlertsDesc => _t(
+    '4,5 ve üzeri depremler anında (gece de). Kaynak: AFAD',
+    'Magnitude 4.5+ instantly (also at night). Source: AFAD',
+  );
   String get recentQuakes => _t('Son depremler', 'Recent earthquakes');
   String get quakesEmpty => _t('Son 6 saatte 3,0 ve üzeri deprem yok.', 'No 3.0+ earthquakes in the last 6 hours.');
   String get moreCategories => _t('Diğer kategoriler', 'More categories');
@@ -186,8 +227,10 @@ class S {
   String sharedVia(String link) => _t('Haber Akışı ile paylaşıldı: $link', 'Shared via Haber Akışı: $link');
 
   String get notifDiagnostics => _t('Bildirim tanılama', 'Notification diagnostics');
-  String get notifDiagnosticsDesc =>
-      _t('Bildirim gelmiyorsa: durum, jeton ve abonelikler', 'If notifications do not arrive: status, token and topics');
+  String get notifDiagnosticsDesc => _t(
+    'Bildirim gelmiyorsa: durum, jeton ve abonelikler',
+    'If notifications do not arrive: status, token and topics',
+  );
   String get copy => _t('Kopyala', 'Copy');
   String get copied => _t('Kopyalandı', 'Copied');
   String get resubscribe => _t('Yeniden abone ol', 'Resubscribe');
@@ -236,8 +279,9 @@ class S {
   String get markets => _t('Piyasalar', 'Markets');
   String marketUpdated(String t) => _t('Güncelleme: $t', 'Updated: $t');
   String get marketDisclaimer => _t(
-      'Bilgi amaçlıdır, yatırım tavsiyesi değildir. Döviz: TCMB gösterge kurları (günde bir kez).',
-      'For information only, not investment advice. FX: CBRT indicative rates (daily).');
+    'Bilgi amaçlıdır, yatırım tavsiyesi değildir. Döviz: TCMB gösterge kurları (günde bir kez).',
+    'For information only, not investment advice. FX: CBRT indicative rates (daily).',
+  );
   String get marketUnavailable => _t('Piyasa verileri henüz yok.', 'Market data not available yet.');
   String get weather => _t('Hava Durumu', 'Weather');
   String get showWeather => _t('Konumundaki hava durumunu göster', 'Show weather for your location');
@@ -332,6 +376,56 @@ class S {
   String get offlineBody => _t('Son yüklenen haberler gösteriliyor', 'Showing the last loaded stories');
 
   // Uzaktan ayar
-  String get updateAvailable => _t('Yeni sürüm hazır. Lütfen uygulamayı güncelleyin.', 'A new version is available. Please update.');
+  String get updateAvailable =>
+      _t('Yeni sürüm hazır. Lütfen uygulamayı güncelleyin.', 'A new version is available. Please update.');
   String get updateNow => _t('Güncelle', 'Update');
+
+  // Haber detayı (uygulama içi okuma ekranı)
+  String readFullAt(String source) => source.isEmpty
+      ? _t('Haberin tamamını yayıncıda oku', 'Read the full story at the publisher')
+      : _t('Haberin tamamını $source sitesinde oku', 'Read the full story at $source');
+  String get summaryLabel => _t('Özet', 'Summary');
+  String get noSummary => _t(
+    'Bu haber için yayıncı özet paylaşmadı. Haberin tamamını aşağıdaki düğmeyle yayıncının sitesinde okuyabilirsiniz.',
+    'The publisher did not provide a summary. Use the button below to read the full story on the publisher\'s site.',
+  );
+  String get singleSource =>
+      _t('Bu haberi şimdilik tek yayıncı verdi.', 'Only one publisher has reported this so far.');
+  String get relatedNews => _t('Aynı konuda diğer haberler', 'More on this story');
+  String get textSize => _t('Yazı boyutu', 'Text size');
+  String get contentNotice => _t(
+    'Başlık ve özet yayıncının herkese açık RSS yayınından alınmıştır; tüm hakları yayıncıya aittir.',
+    'Headline and summary come from the publisher\'s public RSS feed; all rights belong to the publisher.',
+  );
+  String publishedOn(String date) => _t('Yayın: $date', 'Published: $date');
+
+  // Ana ekran öne çıkanlar
+  String get todayInApp => _t('Bugün', 'Today');
+  String get briefingCardTitleMorning => _t('Sabah gündemi · 5 dakikada', 'Morning briefing · 5 minutes');
+  String get briefingCardTitleEvening => _t('Akşam gündemi · 5 dakikada', 'Evening briefing · 5 minutes');
+  String get briefingCardDesc => _t(
+    'Günün en çok konuşulan haberleri, kaç yayıncının verdiğiyle birlikte tek ekranda.',
+    'The day\'s most-reported stories on one screen, with how many publishers covered each.',
+  );
+  String get quakesTileDesc => _t('Türkiye ve çevresi', 'Türkiye and region');
+  String get marketsTileDesc => _t('Döviz · altın · hava', 'FX · gold · weather');
+  String get liveScoresTile => _t('Canlı skor', 'Live scores');
+  String get liveScoresTileDesc => _t('Takımını seç, golleri kaçırma', 'Pick your team, never miss a goal');
+  String get libraryTileDesc => _t('Kaydedilenler ve geçmiş', 'Saved and history');
+
+  // Yapay zekâ editörü
+  String get editorPicksTitle => _t('Editörün seçimi', "Editor's picks");
+  String get editorPicksDesc => _t(
+    'Yapay zekâ editörümüz yüzlerce haberi önem ve kaynaklar arası teyide göre puanlar; ilgi alanlarına uyanlar önce.',
+    'Our AI editor scores hundreds of stories by importance and cross-source confirmation; your interests come first.',
+  );
+  String get forYou => _t('Senin için', 'For you');
+  String get importance => _t('Önem', 'Importance');
+  String get reliability => _t('Doğruluk', 'Reliability');
+  String get editorAssessment => _t('Editör değerlendirmesi', 'Editor assessment');
+  String get editorAssessmentHint => _t(
+    'Puanlar otomatik hesaplanır: önem, haberi veren yayıncı sayısı ve gündemdeki hızıyla; doğruluk, kaynakların birbirini teyit etmesiyle.',
+    'Scores are automatic: importance from publisher count and momentum; reliability from sources confirming each other.',
+  );
+  String get seeAll => _t('Tümünü gör', 'See all');
 }

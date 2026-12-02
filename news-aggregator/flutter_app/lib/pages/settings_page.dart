@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../widgets/responsive.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -158,7 +160,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
 
     return Scaffold(
       appBar: AppBar(title: Text(s.settings)),
-      body: ListenableBuilder(
+      body: ReadableWidth(child: ListenableBuilder(
         listenable: settings,
         builder: (context, _) => ListView(
           children: [
@@ -435,7 +437,7 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 

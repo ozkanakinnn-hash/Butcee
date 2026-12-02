@@ -1,2 +1,5 @@
-• Ekran artık telefonun tamamını daha iyi kullanıyor.
-• Küçük düzeltmeler ve iyileştirmeler.
+• Yeni haber detay ekranı: özet, yayın saati, "Bu haberi kimler verdi?" ve aynı konudaki diğer haberler uygulamanın içinde; yazı boyutu ayarı.
+• Yapay zekâ editörünün seçimi: önem ve kaynaklar arası teyit puanıyla günün öne çıkan haberleri, ilgi alanlarınıza uyanlar önce.
+• Ana ekranda 5 dakikada gündem bülteni, son depremler, piyasalar ve kitaplığınız tek dokunuşla.
+• Sekme sırası: Son Dakika, Gündem ve ilgi alanlarınız önde; "Tümü" en sonda.
+• iPad için yeni düzen: kenar menüsü ve okunabilir genişlikte içerik.

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/responsive.dart';
+
 import '../backend/news_repository.dart';
 import '../l10n/app_strings.dart';
 
@@ -17,7 +19,7 @@ class QuakesPage extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.recentQuakes)),
-      body: StreamBuilder<Map<String, dynamic>?>(
+      body: ReadableWidth(child: StreamBuilder<Map<String, dynamic>?>(
         stream: repository.watchQuakes(),
         builder: (context, snap) {
           final data = snap.data;
@@ -58,7 +60,7 @@ class QuakesPage extends StatelessWidget {
             },
           );
         },
-      ),
+      )),
     );
   }
 }

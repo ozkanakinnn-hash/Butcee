@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../widgets/responsive.dart';
+
 import '../app_settings.dart';
 import '../backend/news_repository.dart';
 import '../backend/schema/articles_record.dart';
@@ -56,7 +58,7 @@ class _SearchPageState extends State<SearchPage> {
 
     return Scaffold(
       appBar: AppBar(title: Text(s.search)),
-      body: Column(
+      body: ReadableWidth(child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -85,7 +87,7 @@ class _SearchPageState extends State<SearchPage> {
           ),
           Expanded(child: _body(s, muted)),
         ],
-      ),
+      )),
     );
   }
 

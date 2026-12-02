@@ -14,7 +14,9 @@ import 'backend/remote_config.dart';
 import 'utils/storage.dart';
 import 'l10n/app_strings.dart';
 import 'pages/root_shell.dart';
-import 'pages/article_webview_page.dart';
+import 'backend/news_repository.dart';
+import 'backend/schema/articles_record.dart';
+import 'pages/article_detail_page.dart';
 import 'pages/briefing_page.dart';
 import 'pages/quakes_page.dart';
 import 'pages/interests_page.dart';
@@ -79,7 +81,9 @@ Future<void> main() async {
     FirebaseAppCheck.instance
         .activate(
           providerAndroid: kReleaseMode ? const AndroidPlayIntegrityProvider() : const AndroidDebugProvider(),
-          providerApple: kReleaseMode ? const AppleAppAttestWithDeviceCheckFallbackProvider() : const AppleDebugProvider(),
+          providerApple: kReleaseMode
+              ? const AppleAppAttestWithDeviceCheckFallbackProvider()
+              : const AppleDebugProvider(),
         )
         .catchError((Object e) => debugPrint('App Check başlatılamadı: $e'));
   } catch (e) {
@@ -116,7 +120,13 @@ void _openTarget(NotificationTarget target) {
   if (nav == null) return;
   switch (target) {
     case ArticleTarget(:final url, :final title, :final source):
-      nav.push(ArticleWebViewPage.route(url: url, sourceName: source, articleTitle: title));
+      // Haber detayı açılır; özet/görsel/kaynaklar sunucudaki kayıttan tamamlanır.
+      nav.push(
+        ArticleDetailPage.route(
+          ArticlesRecord.local(id: url, title: title, originalUrl: url, sourceName: source),
+          repository: const NewsRepository(),
+        ),
+      );
     case MatchTarget(:final fixtureId):
       nav.push(MaterialPageRoute<void>(builder: (_) => MatchDetailPage(fixtureId: fixtureId)));
     case BriefingTarget(:final id):

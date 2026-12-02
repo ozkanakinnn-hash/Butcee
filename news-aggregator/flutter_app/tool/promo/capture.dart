@@ -26,7 +26,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haber_akisi/app_settings.dart';
 import 'package:haber_akisi/backend/news_repository.dart';
+import 'package:haber_akisi/backend/schema/articles_record.dart';
 import 'package:haber_akisi/backend/schema/categories_record.dart';
+import 'package:haber_akisi/backend/schema/extra_records.dart';
+import 'package:haber_akisi/pages/article_detail_page.dart';
 import 'package:haber_akisi/pages/interests_page.dart';
 import 'package:haber_akisi/pages/library_page.dart';
 import 'package:haber_akisi/pages/match_detail_page.dart';
@@ -143,6 +146,28 @@ void main() {
           await t.drag(find.byType(Scrollable).last, const Offset(0, -600));
           await _settle(t);
         });
+      // ── 1.0.5: haber detayı, editör seçimi, iPad ──
+      case '17-haber-detayi':
+        await repo.watchCategories().first;
+        final a1 = ArticlesRecord.fromSnapshot(await db.doc('articles/a1').get());
+        await _shot(tester, only, _app(ArticleDetailPage(article: a1, repository: repo)));
+      case '18-editor-secimi':
+        await repo.watchCategories().first;
+        final a7 = ArticlesRecord.fromSnapshot(await db.doc('articles/a7').get());
+        await _shot(
+          tester,
+          only,
+          _app(
+            ArticleDetailPage(
+              article: a7,
+              repository: repo,
+              pick: const EditorPick(id: 'a7', title: '', sources: 3, categoryId: 'ekonomi', onem: 81, dogruluk: 74),
+            ),
+          ),
+        );
+      case '19-ipad':
+        // PROMO_W=1180 PROMO_H=820 ile (iPad Air yatay)
+        await _shot(tester, only, _app(RootShell(settings: settings, repository: repo)));
       default:
         throw ArgumentError('Bilinmeyen ekran: $only');
     }
@@ -461,8 +486,20 @@ Future<void> _seed(FakeFirebaseFirestore db) async {
       'content_hash': id,
       'search_keywords': _keywords('$title $source'),
       if (breaking) 'breaking_at': Timestamp.fromDate(at),
+      if (id == 'a1') 'also_by': ['Haber Ajansı', 'Şehir Gazetesi', 'Ulusal TV', 'Yerel Haber'],
+      if (id == 'a7') 'also_by': ['Ekonomi Gazetesi', 'Finans Servisi', 'Haber Ajansı'],
     });
   }
+
+  // 1.0.5: yapay zekâ editörünün seçimi (sunucu: gundem-rapor.js → app_config/gundem)
+  await db.doc('app_config/gundem').set({
+    'updated_ms': now.millisecondsSinceEpoch,
+    'items': [
+      {'id': 'a1', 'title': articles[0].$2, 'url': 'https://ornek.local/a1', 'source': 'Haber Ajansı', 'sources': 4, 'category_id': 'gundem', 'onem': 86, 'dogruluk': 78},
+      {'id': 'a7', 'title': articles[5].$2, 'url': 'https://ornek.local/a7', 'source': 'Ekonomi Gazetesi', 'sources': 3, 'category_id': 'ekonomi', 'onem': 81, 'dogruluk': 74},
+      {'id': 'a4', 'title': articles[3].$2, 'url': 'https://ornek.local/a4', 'source': 'Teknoloji Masası', 'sources': 2, 'category_id': 'teknoloji', 'onem': 76, 'dogruluk': 70},
+    ],
+  });
 
   for (final (id, name, short, colors) in const [
     ('yesil-fk', 'Yeşil FK', 'YFK', ['#1b8f4a', '#ffffff']),

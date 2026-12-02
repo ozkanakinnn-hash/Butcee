@@ -26,17 +26,18 @@ class InfoStrip extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
         children: [
-          if (showBriefing) _Chip(
-            icon: evening ? Icons.nights_stay_outlined : Icons.wb_twilight_outlined,
-            label: evening ? s.briefingEvening : s.briefingMorning,
-            onTap: () => Navigator.of(context).push(BriefingPage.route()),
-          ),
+          if (showBriefing)
+            _Chip(
+              icon: evening ? Icons.nights_stay_outlined : Icons.wb_twilight_outlined,
+              label: evening ? s.briefingEvening : s.briefingMorning,
+              onTap: () => Navigator.of(context).push(BriefingPage.route()),
+            ),
           _Chip(
             icon: Icons.crisis_alert_outlined,
             label: s.recentQuakes,
             onTap: () => Navigator.of(context).push(QuakesPage.route()),
           ),
-          if (showWeather) const _WeatherChip(),
+          if (showWeather) const WeatherChip(),
         ],
       ),
     );
@@ -62,14 +63,14 @@ class _Chip extends StatelessWidget {
   );
 }
 
-class _WeatherChip extends StatefulWidget {
-  const _WeatherChip();
+class WeatherChip extends StatefulWidget {
+  const WeatherChip({super.key});
 
   @override
-  State<_WeatherChip> createState() => _WeatherChipState();
+  State<WeatherChip> createState() => _WeatherChipState();
 }
 
-class _WeatherChipState extends State<_WeatherChip> {
+class _WeatherChipState extends State<WeatherChip> {
   Future<Weather?>? _future;
 
   @override

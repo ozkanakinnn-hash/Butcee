@@ -69,3 +69,45 @@ class MarketSnapshot {
   final String source;
   final DateTime? updatedAt;
 }
+
+/// `app_config/gundem.items[]` — yapay zekâ editörünün seçtiği haber (sunucu: gundem-rapor.js, her turda yazılır).
+/// [onem] ve [dogruluk] 0–100 puan; [sources] aynı olayı veren yayıncı sayısı.
+class EditorPick {
+  const EditorPick({
+    required this.id,
+    required this.title,
+    this.url = '',
+    this.source = '',
+    this.sources = 0,
+    this.categoryId = '',
+    this.onem = 0,
+    this.dogruluk = 0,
+  });
+
+  factory EditorPick.fromMap(Map m) => EditorPick(
+    id: '${m['id'] ?? ''}',
+    title: '${m['title'] ?? ''}',
+    url: '${m['url'] ?? ''}',
+    source: '${m['source'] ?? ''}',
+    sources: (m['sources'] as num?)?.toInt() ?? 0,
+    categoryId: '${m['category_id'] ?? ''}',
+    onem: (m['onem'] as num?)?.toInt() ?? 0,
+    dogruluk: (m['dogruluk'] as num?)?.toInt() ?? 0,
+  );
+
+  final String id;
+  final String title;
+  final String url;
+  final String source;
+  final int sources;
+  final String categoryId;
+  final int onem;
+  final int dogruluk;
+
+  /// Kullanıcının ilgi alanlarına uyanlar önce (sunucu sırası korunur), en fazla [max].
+  static List<EditorPick> forInterests(List<EditorPick> all, List<String> interests, {int max = 5}) {
+    final mine = all.where((p) => p.categoryId.isNotEmpty && interests.contains(p.categoryId));
+    final rest = all.where((p) => !(p.categoryId.isNotEmpty && interests.contains(p.categoryId)));
+    return [...mine, ...rest].take(max).toList();
+  }
+}

@@ -17,6 +17,8 @@ import '../widgets/live_matches.dart';
 import '../widgets/observance_banner.dart';
 import '../widgets/market_panel.dart';
 import '../widgets/info_strip.dart';
+import '../widgets/home_highlights.dart';
+import '../widgets/responsive.dart';
 import '../widgets/remote_banner.dart';
 import '../l10n/app_strings.dart';
 import '../widgets/article_actions.dart';
@@ -43,11 +45,7 @@ class HomePage extends StatelessWidget {
         return ListenableBuilder(
           listenable: settings,
           builder: (context, _) {
-            final byId = {for (final c in all) c.id: c};
-            final tabs = [
-              for (final id in settings.interests)
-                if (byId[id] != null) byId[id]!,
-            ];
+            final tabs = orderTabs(all, settings.interests);
             // Sekme listesi değişirse TabController yeniden kurulsun.
             return DefaultTabController(
               key: ValueKey(tabs.map((c) => c.id).join(',')),
@@ -77,7 +75,6 @@ class HomePage extends StatelessWidget {
                           tabAlignment: TabAlignment.start,
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           tabs: [
-                            Tab(text: s.all),
                             for (final c in tabs)
                               Tab(
                                 child: Row(
@@ -91,6 +88,7 @@ class HomePage extends StatelessWidget {
                                   ],
                                 ),
                               ),
+                            Tab(text: s.all),
                           ],
                         ),
                       ),
@@ -99,22 +97,22 @@ class HomePage extends StatelessWidget {
                 ),
                 body: TabBarView(
                   children: [
-                    ArticleFeed(
-                      key: const PageStorageKey('feed-all'),
-                      repository: repository,
-                      layout: settings.feedLayout,
-                      header: _AllHeader(settings: settings, repository: repository),
-                    ),
-                    for (final c in tabs)
+                    for (final (i, c) in tabs.indexed)
                       ArticleFeed(
                         key: PageStorageKey('feed-${c.id}'),
                         repository: repository,
                         layout: settings.feedLayout,
                         category: c,
-                        header: c.id == AppSettings.footballCategoryId
-                            ? _FootballHeader(settings: settings, repository: repository)
-                            : null,
+                        header: _tabHeader(first: i == 0, football: c.id == AppSettings.footballCategoryId),
                       ),
+                    ArticleFeed(
+                      key: const PageStorageKey('feed-all'),
+                      repository: repository,
+                      layout: settings.feedLayout,
+                      header: tabs.isEmpty
+                          ? _tabHeader(first: true, football: false)
+                          : _AllHeader(settings: settings, repository: repository, highlights: false),
+                    ),
                   ],
                 ),
               ),
@@ -124,14 +122,47 @@ class HomePage extends StatelessWidget {
       },
     );
   }
+
+  /// İlk sekmenin üstü: duyurular + öne çıkanlar (bülten, editörün seçimi, kısayollar).
+  Widget? _tabHeader({required bool first, required bool football}) {
+    if (!first) return football ? _FootballHeader(settings: settings, repository: repository) : null;
+    final top = _AllHeader(settings: settings, repository: repository, highlights: true);
+    if (!football) return top;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        top,
+        _FootballHeader(settings: settings, repository: repository),
+      ],
+    );
+  }
 }
 
-/// "Tümü" sekmesinin üstü: tek satır bilgi şeridi (gündem · depremler · hava) + takip edilen takımların canlı maçları.
+/// Sekme sırası: Son Dakika, Gündem, sonra kullanıcının seçtiği ilgi alanları (seçtiği sırayla). "Tümü" en sonda eklenir.
+List<CategoriesRecord> orderTabs(List<CategoriesRecord> all, List<String> interests) {
+  final byId = {for (final c in all) c.id: c};
+  final chosen = [
+    for (final id in interests)
+      if (byId[id] != null) byId[id]!,
+  ];
+  int rank(CategoriesRecord c) => c.isBreaking ? 0 : (c.id == 'gundem' ? 1 : 2);
+  final indexed = chosen.indexed.toList()
+    ..sort((a, b) {
+      final r = rank(a.$2).compareTo(rank(b.$2));
+      return r != 0 ? r : a.$1.compareTo(b.$1);
+    });
+  return [for (final e in indexed) e.$2];
+}
+
+/// Öne çıkanlar (ilk sekmenin üstü) ya da "Tümü" sekmesinin üstü: duyurular + takip edilen takımların canlı maçları.
 class _AllHeader extends StatelessWidget {
-  const _AllHeader({required this.settings, required this.repository});
+  const _AllHeader({required this.settings, required this.repository, this.highlights = true});
 
   final AppSettings settings;
   final NewsRepository repository;
+
+  /// true: bülten kartı + editörün seçimi + kısayollar; false: yalnızca bilgi şeridi ve maçlar.
+  final bool highlights;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<RemoteConfig>(
@@ -142,8 +173,21 @@ class _AllHeader extends StatelessWidget {
       children: [
         const RemoteBanner(),
         const ObservanceBanner(),
-        InfoStrip(showWeather: settings.weatherEnabled, showBriefing: config.showBriefing),
-        if (config.showLiveScores && settings.followsFootball && settings.followedTeams.isNotEmpty)
+        if (highlights)
+          ReadableWidth(
+            maxWidth: 1100,
+            child: HomeHighlights(
+              showBriefing: config.showBriefing,
+              showWeather: settings.weatherEnabled,
+              repository: repository,
+              interests: settings.interests,
+              onOpenMarkets: () => Scaffold.of(context).openEndDrawer(),
+            ),
+          )
+        else
+          InfoStrip(showWeather: settings.weatherEnabled, showBriefing: config.showBriefing),
+        // Canlı maçlar yalnızca "Tümü" ve Futbol sekmesinde (ön planda haberler kalsın).
+        if (!highlights && config.showLiveScores && settings.followsFootball && settings.followedTeams.isNotEmpty)
           _MatchesStream(
             settings: settings,
             repository: repository,
@@ -396,10 +440,7 @@ class _ArticleFeedState extends State<ArticleFeed> with AutomaticKeepAliveClient
       );
     }
 
-    return ListenableBuilder(
-      listenable: LibraryStore.instance,
-      builder: (context, _) => _list(context, s, icon),
-    );
+    return ListenableBuilder(listenable: LibraryStore.instance, builder: (context, _) => _list(context, s, icon));
   }
 
   Widget _list(BuildContext context, S s, IconData icon) {
@@ -407,10 +448,13 @@ class _ArticleFeedState extends State<ArticleFeed> with AutomaticKeepAliveClient
     final items = _items.where(LibraryStore.instance.isVisible).toList();
     // İnternet yokken önbellekteki haberler gösteriliyorsa üstte bilgi şeridi.
     final offline = _error != null;
+    // iPad / geniş ekran: satırlar ekran boyu uzamasın, akış ortada okunabilir genişlikte.
+    final gutter = readableGutter(MediaQuery.sizeOf(context).width);
     return RefreshIndicator(
       onRefresh: _refresh,
       child: ListView.separated(
         controller: _scroll,
+        padding: EdgeInsets.symmetric(horizontal: gutter),
         physics: const AlwaysScrollableScrollPhysics(),
         itemCount: items.length + 2,
         separatorBuilder: (_, i) => i <= 1 ? const SizedBox.shrink() : const Divider(indent: 20, endIndent: 20),
@@ -419,7 +463,10 @@ class _ArticleFeedState extends State<ArticleFeed> with AutomaticKeepAliveClient
             if (!offline) return widget.header ?? const SizedBox.shrink();
             return Column(
               mainAxisSize: MainAxisSize.min,
-              children: [OfflineBanner(onRetry: _refresh), ?widget.header],
+              children: [
+                OfflineBanner(onRetry: _refresh),
+                ?widget.header,
+              ],
             );
           }
           final i = index - 1;

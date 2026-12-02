@@ -14,9 +14,20 @@ Bu dosya, son yayınlanan sürümden (Android 1.0.4 kod 200, iOS 1.0.4 yapı 12 
   verdiği en fazla 10 haber (`app_config/gundem`, her 20 dk güncellenir) en üstte; ardından normal akış (tekrarsız).
   Belge yoksa sekme eskisi gibi çalışır. Kod: `news_repository.dart` `_editorPicks()`.
 
+- **Apple 4.2.2 düzeltmesi (2 Ara 2026):** uygulama içi haber detay ekranı (`article_detail_page.dart`: özet, saat,
+  editör puanları, "Bu haberi kimler verdi?", benzer haberler, yazı boyutu; "Haberin tamamını yayıncıda oku" → WebView),
+  bildirimden açılan haber de detayda (sunucudan özet tamamlanır).
+- **Ana ekran öne çıkanlar** (`home_highlights.dart`): 5 dakikada gündem kartı, kısayollar (deprem, piyasa, kitaplık),
+  **Editörün seçimi** (`app_config/gundem`, önem/doğruluk puanı, ilgi alanına uyanlar önce "SENİN İÇİN · EKONOMİ").
+  Canlı skor öne çıkarılmıyor (yalnız Tümü ve Futbol sekmesinde).
+- **Sekme sırası:** Son Dakika, Gündem, ilgi alanları (seçilen sırayla), **Tümü en sonda** (`orderTabs`).
+- **iPad:** NavigationRail (genişlik ≥ 840), içerik okunabilir genişlikte (`responsive.dart`).
+
 ## Mağaza sürüm notu taslağı (tr-TR)
 ```
-• Gündem sekmesinde günün en önemli haberleri en üstte
+• Yeni haber detay ekranı: özet, "Bu haberi kimler verdi?", benzer haberler
+• Yapay zekâ editörünün seçimi: ilgi alanlarınıza göre günün öne çıkanları
+• Son Dakika ve Gündem önde, "Tümü" en sonda
 • Ekran artık telefonun tamamını kullanıyor (Android 15 uyumlu)
 • Küçük düzeltmeler ve iyileştirmeler
 ```

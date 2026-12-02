@@ -44,3 +44,43 @@ const searchPrefixMax = 10;
   final key = longest.length > searchPrefixMax ? longest.substring(0, searchPrefixMax) : longest;
   return (key: key, words: words);
 }
+
+/// Benzer haber aramak için başlığın en ayırt edici kelimesi: önce özel isimler (büyük harfle başlayan,
+/// ilk kelime olmayan; kesme işaretinden sonrası atılır: "İzmir'de" → "izmir"), yoksa en uzun kelime.
+/// Uygun kelime yoksa null.
+String? relatedKeyword(String title) {
+  const stop = {
+    'son',
+    'dakika',
+    'flas',
+    'gelisme',
+    'aciklama',
+    'acikladi',
+    'icin',
+    'olarak',
+    'sonra',
+    'kadar',
+    'ilgili',
+  };
+  final tokens = title.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+  String clean(String t) => foldForSearch(t.split(RegExp("['’]")).first);
+  bool ok(String w) => w.length >= 4 && !stop.contains(w) && !RegExp(r'^\d+$').hasMatch(w) && !w.contains(' ');
+  final proper = <String>[];
+  for (var i = 1; i < tokens.length; i++) {
+    final t = tokens[i];
+    final first = t.characters0;
+    if (first.isNotEmpty && first.toUpperCase() == first && first.toLowerCase() != first) {
+      final w = clean(t);
+      if (ok(w)) proper.add(w);
+    }
+  }
+  if (proper.isNotEmpty) return proper.reduce((a, b) => b.length > a.length ? b : a);
+  final words = tokens.map(clean).where(ok).toList();
+  if (words.isEmpty) return null;
+  final best = words.reduce((a, b) => b.length > a.length ? b : a);
+  return best.length >= 5 ? best : null;
+}
+
+extension on String {
+  String get characters0 => isEmpty ? '' : substring(0, 1);
+}

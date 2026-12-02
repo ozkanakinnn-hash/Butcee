@@ -27,6 +27,9 @@ class CategoriesRecord {
   final String special;
 
   String get id => reference.id;
+
+  /// Uygulamanın gördüğü son kategori listesi (haber detayında kategori adını göstermek için).
+  static final Map<String, CategoriesRecord> known = {};
   bool get isBreaking => special == 'breaking';
 
   String localizedName(bool english) => english && nameEn.isNotEmpty ? nameEn : name;

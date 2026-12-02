@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/responsive.dart';
+
 import '../app_settings.dart';
 import '../backend/news_repository.dart';
 import '../backend/schema/categories_record.dart';
@@ -7,7 +9,8 @@ import '../backend/schema/extra_records.dart';
 import '../l10n/app_strings.dart';
 import '../utils/time_ago.dart';
 import '../theme.dart';
-import 'article_webview_page.dart';
+import '../backend/schema/articles_record.dart';
+import 'article_detail_page.dart';
 import 'match_detail_page.dart';
 import 'settings_page.dart';
 
@@ -58,7 +61,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
         ),
       );
     } else if (n.url.isNotEmpty) {
-      nav.push(ArticleWebViewPage.route(url: n.url, sourceName: n.source, articleTitle: n.headline));
+      nav.push(
+        ArticleDetailPage.route(
+          ArticlesRecord.local(id: n.url, title: n.headline, originalUrl: n.url, sourceName: n.source),
+          repository: widget.repository,
+        ),
+      );
     }
   }
 
@@ -82,7 +90,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           ),
         ],
       ),
-      body: StreamBuilder<List<CategoriesRecord>>(
+      body: ReadableWidth(child: StreamBuilder<List<CategoriesRecord>>(
         stream: _categories,
         builder: (context, catSnap) {
           final names = {
@@ -169,7 +177,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
               );
             },
           );
-        },
+        }),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../app_settings.dart';
+import '../widgets/responsive.dart';
 import '../backend/news_repository.dart';
 import '../backend/schema/categories_record.dart';
 import '../backend/schema/football_records.dart';
@@ -64,7 +65,8 @@ class _BriefingPageState extends State<BriefingPage> {
     final now = widget.now ?? DateTime.now();
     return Scaffold(
       appBar: AppBar(toolbarHeight: 44),
-      body: StreamBuilder<Map<String, dynamic>?>(
+      body: ReadableWidth(
+        child: StreamBuilder<Map<String, dynamic>?>(
         stream: _briefing,
         builder: (context, snap) {
           final raw = snap.data;
@@ -129,6 +131,7 @@ class _BriefingPageState extends State<BriefingPage> {
             },
           );
         },
+        ),
       ),
     );
   }

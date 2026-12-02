@@ -4,15 +4,20 @@ import 'package:share_plus/share_plus.dart';
 import '../ads/ads_service.dart';
 import '../backend/schema/articles_record.dart';
 import '../l10n/app_strings.dart';
-import '../pages/article_webview_page.dart';
+import '../backend/news_repository.dart';
+import '../pages/article_detail_page.dart';
 import '../services/library_store.dart';
 
-/// Haberi açar: okuma geçmişine ekler, uygulama içi tarayıcıda gösterir; kapanınca (aralıklı) geçiş reklamı.
-Future<void> openArticle(BuildContext context, ArticlesRecord a) async {
+/// Haberi açar: okuma geçmişine ekler, uygulama içi haber detayını gösterir (özet, kaynaklar, benzer haberler;
+/// "Haberin tamamını yayıncıda oku" → uygulama içi tarayıcı); kapanınca (aralıklı) geçiş reklamı.
+/// [repository] null ise (testler) sunucudan ek bilgi okunmaz.
+Future<void> openArticle(
+  BuildContext context,
+  ArticlesRecord a, {
+  NewsRepository? repository = const NewsRepository(),
+}) async {
   LibraryStore.instance.markRead(a).ignore();
-  await Navigator.of(context).push(
-    ArticleWebViewPage.route(url: a.originalUrl, sourceName: a.sourceName, articleTitle: a.title, article: a),
-  );
+  await Navigator.of(context).push(ArticleDetailPage.route(a, repository: repository));
   AdsService.instance.onArticleClosed();
 }
 

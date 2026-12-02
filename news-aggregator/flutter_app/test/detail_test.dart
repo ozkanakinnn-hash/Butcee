@@ -1,0 +1,179 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:haber_akisi/app_settings.dart';
+import 'package:haber_akisi/backend/news_repository.dart';
+import 'package:haber_akisi/backend/schema/articles_record.dart';
+import 'package:haber_akisi/backend/schema/categories_record.dart';
+import 'package:haber_akisi/backend/schema/extra_records.dart';
+import 'package:haber_akisi/pages/article_detail_page.dart';
+import 'package:haber_akisi/pages/home_page.dart';
+import 'package:haber_akisi/services/library_store.dart';
+import 'package:haber_akisi/theme.dart';
+import 'package:haber_akisi/utils/search_text.dart';
+import 'package:haber_akisi/widgets/home_highlights.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Widget _app(Widget home) => MaterialApp(
+  theme: AppTheme.light(),
+  locale: const Locale('tr'),
+  supportedLocales: AppSettings.supportedLocales,
+  localizationsDelegates: const [
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ],
+  home: home,
+);
+
+Future<List<CategoriesRecord>> _categories(FakeFirebaseFirestore db, List<(String, String, String)> rows) async {
+  for (final (i, r) in rows.indexed) {
+    await db.doc('categories/${r.$1}').set({'name': r.$2, 'order_index': i, 'special': r.$3});
+  }
+  return (await db.collection('categories').orderBy('order_index').get()).docs.map(CategoriesRecord.fromSnapshot).toList();
+}
+
+void main() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await LibraryStore.load();
+  });
+
+  testWidgets('haber detayı: başlık, özet, kaynaklar, kaydet ve "tamamını oku"', (tester) async {
+    final a = ArticlesRecord.local(
+      id: 'a1',
+      title: 'Merkez Bankası faizi sabit tuttu',
+      summary: 'Para Politikası Kurulu politika faizini yüzde 40 seviyesinde sabit bıraktı.',
+      originalUrl: 'https://ornek.com/haber',
+      sourceName: 'AA',
+      publishedAt: DateTime(2026, 12, 2, 14, 0),
+    );
+    await tester.pumpWidget(_app(ArticleDetailPage(article: a, now: DateTime(2026, 12, 2, 14, 30))));
+    await tester.pump();
+
+    expect(find.text('Merkez Bankası faizi sabit tuttu'), findsOneWidget);
+    expect(find.byKey(const ValueKey('detail-summary')), findsOneWidget);
+    expect(find.textContaining('yüzde 40'), findsOneWidget);
+    expect(find.textContaining('30 dk önce'), findsOneWidget);
+    expect(find.text('Haberin tamamını AA sitesinde oku'), findsOneWidget);
+    expect(find.text('Bu haberi şimdilik tek yayıncı verdi.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('detail-save')));
+    await tester.pump();
+    expect(LibraryStore.instance.isSaved(a), isTrue);
+
+    // Yazı boyutu düğmesi çalışır (hata vermez)
+    await tester.tap(find.byKey(const ValueKey('detail-text-size')));
+    await tester.pump();
+  });
+
+  testWidgets('haber detayı: editör puanları görünür', (tester) async {
+    final a = ArticlesRecord.local(id: 'p1', title: 'Deprem', originalUrl: 'https://x/p1', sourceName: 'NTV');
+    const pick = EditorPick(id: 'p1', title: 'Deprem', onem: 88, dogruluk: 72, sources: 6);
+    await tester.pumpWidget(_app(ArticleDetailPage(article: a, pick: pick)));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('detail-editor-score')), findsOneWidget);
+    expect(find.text('Önem  88/100'), findsOneWidget);
+    expect(find.text('Doğruluk  72/100'), findsOneWidget);
+  });
+
+  test('sekme sırası: Son Dakika, Gündem, sonra seçilen sırayla', () async {
+    final db = FakeFirebaseFirestore();
+    final all = await _categories(db, [
+      ('ekonomi', 'Ekonomi', ''),
+      ('son-dakika', 'Son Dakika', 'breaking'),
+      ('spor', 'Spor', ''),
+      ('gundem', 'Gündem', ''),
+    ]);
+    final tabs = orderTabs(all, ['spor', 'gundem', 'ekonomi', 'son-dakika', 'yok']);
+    expect(tabs.map((c) => c.id), ['son-dakika', 'gundem', 'spor', 'ekonomi']);
+  });
+
+  test('editör seçimi: ilgi alanına uyanlar önce', () {
+    const picks = [
+      EditorPick(id: '1', title: 'a', categoryId: 'gundem'),
+      EditorPick(id: '2', title: 'b', categoryId: 'ekonomi'),
+      EditorPick(id: '3', title: 'c', categoryId: 'spor'),
+    ];
+    expect(EditorPick.forInterests(picks, ['spor', 'ekonomi'], max: 2).map((p) => p.id), ['2', '3']);
+  });
+
+  test('benzer haber anahtar kelimesi: özel isim önce, ekler atılır', () {
+    expect(relatedKeyword("Fırtına İzmir'de çatıları uçurdu"), 'izmir');
+    expect(relatedKeyword('enflasyon rakamları açıklandı'), 'enflasyon');
+    expect(relatedKeyword('son dakika'), isNull);
+  });
+
+  testWidgets('ana ekran öne çıkanlar: bülten kartı + editörün seçimi (ilgi alanı etiketli)', (tester) async {
+    final db = FakeFirebaseFirestore();
+    await _categories(db, [('ekonomi', 'Ekonomi', '')]);
+    await db.doc('app_config/gundem').set({
+      'items': [
+        {'id': 'x1', 'title': 'Genel haber', 'source': 'AA', 'sources': 4, 'category_id': 'gundem', 'onem': 80},
+        {'id': 'x2', 'title': 'Borsa rekor kırdı', 'source': 'BloombergHT', 'sources': 5, 'category_id': 'ekonomi', 'onem': 77},
+      ],
+    });
+    final repo = NewsRepository(firestore: db);
+    await repo.watchCategories().first; // kategori adları önbelleğe
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: SingleChildScrollView(
+            child: HomeHighlights(
+              showBriefing: true,
+              showWeather: false,
+              repository: repo,
+              interests: const ['ekonomi'],
+              onOpenMarkets: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('highlight-briefing')), findsOneWidget);
+    expect(find.byKey(const ValueKey('editor-picks')), findsOneWidget);
+    expect(find.text('EDİTÖRÜN SEÇİMİ'), findsOneWidget);
+    expect(find.text('SENİN İÇİN · EKONOMİ'), findsOneWidget);
+    // İlgi alanına uyan önce
+    final y1 = tester.getTopLeft(find.text('Borsa rekor kırdı')).dy;
+    final y2 = tester.getTopLeft(find.text('Genel haber')).dy;
+    expect(y1, lessThan(y2));
+    expect(find.byKey(const ValueKey('tile-live')), findsNothing);
+  });
+
+  testWidgets('iPad genişliğinde öne çıkanlar taşmadan çizilir', (tester) async {
+    tester.view.physicalSize = const Size(2360, 1640);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final db = FakeFirebaseFirestore();
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: SingleChildScrollView(
+            child: HomeHighlights(
+              showBriefing: true,
+              showWeather: false,
+              repository: NewsRepository(firestore: db),
+              interests: const [],
+              onOpenMarkets: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('tile-markets')), findsOneWidget);
+  });
+
+  test('fake firestore: haber kimlikle okunur', () async {
+    final db = FakeFirebaseFirestore();
+    await db.doc('articles/k1').set({'title': 'T', 'original_url': 'https://u', 'published_at': Timestamp.now()});
+    final repo = NewsRepository(firestore: db);
+    expect((await repo.fetchArticle('k1'))?.title, 'T');
+    expect((await repo.fetchArticleByUrl('https://u'))?.id, 'k1');
+  });
+}
