@@ -17,7 +17,6 @@ import '../widgets/live_matches.dart';
 import '../widgets/observance_banner.dart';
 import '../widgets/market_panel.dart';
 import '../widgets/info_strip.dart';
-import '../widgets/home_highlights.dart';
 import '../widgets/responsive.dart';
 import '../widgets/remote_banner.dart';
 import '../l10n/app_strings.dart';
@@ -26,6 +25,7 @@ import '../widgets/article_card.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/category_icons.dart';
 import 'match_detail_page.dart';
+import 'today_page.dart';
 import 'team_picker_page.dart';
 
 /// Ana ekran: üstte "Tümü" + kullanıcının ilgi alanları (seçtiği sırayla), altında haber akışı.
@@ -49,7 +49,7 @@ class HomePage extends StatelessWidget {
             // Sekme listesi değişirse TabController yeniden kurulsun.
             return DefaultTabController(
               key: ValueKey(tabs.map((c) => c.id).join(',')),
-              length: tabs.length + 1,
+              length: tabs.length + 2,
               child: Scaffold(
                 endDrawer: MarketPanel(settings: settings, repository: repository, weather: WeatherService.shared),
                 appBar: AppBar(
@@ -75,6 +75,7 @@ class HomePage extends StatelessWidget {
                           tabAlignment: TabAlignment.start,
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           tabs: [
+                            Tab(key: const ValueKey('tab-today'), text: s.todayTab),
                             for (final c in tabs)
                               Tab(
                                 child: Row(
@@ -97,21 +98,29 @@ class HomePage extends StatelessWidget {
                 ),
                 body: TabBarView(
                   children: [
-                    for (final (i, c) in tabs.indexed)
+                    Builder(
+                      builder: (context) => TodayPage(
+                        key: const PageStorageKey('today'),
+                        settings: settings,
+                        repository: repository,
+                        onOpenMarkets: () => Scaffold.of(context).openEndDrawer(),
+                      ),
+                    ),
+                    for (final c in tabs)
                       ArticleFeed(
                         key: PageStorageKey('feed-${c.id}'),
                         repository: repository,
                         layout: settings.feedLayout,
                         category: c,
-                        header: _tabHeader(first: i == 0, football: c.id == AppSettings.footballCategoryId),
+                        header: c.id == AppSettings.footballCategoryId
+                            ? _FootballHeader(settings: settings, repository: repository)
+                            : null,
                       ),
                     ArticleFeed(
                       key: const PageStorageKey('feed-all'),
                       repository: repository,
                       layout: settings.feedLayout,
-                      header: tabs.isEmpty
-                          ? _tabHeader(first: true, football: false)
-                          : _AllHeader(settings: settings, repository: repository, highlights: false),
+                      header: _AllHeader(settings: settings, repository: repository),
                     ),
                   ],
                 ),
@@ -120,20 +129,6 @@ class HomePage extends StatelessWidget {
           },
         );
       },
-    );
-  }
-
-  /// İlk sekmenin üstü: duyurular + öne çıkanlar (bülten, editörün seçimi, kısayollar).
-  Widget? _tabHeader({required bool first, required bool football}) {
-    if (!first) return football ? _FootballHeader(settings: settings, repository: repository) : null;
-    final top = _AllHeader(settings: settings, repository: repository, highlights: true);
-    if (!football) return top;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        top,
-        _FootballHeader(settings: settings, repository: repository),
-      ],
     );
   }
 }
@@ -156,13 +151,11 @@ List<CategoriesRecord> orderTabs(List<CategoriesRecord> all, List<String> intere
 
 /// Öne çıkanlar (ilk sekmenin üstü) ya da "Tümü" sekmesinin üstü: duyurular + takip edilen takımların canlı maçları.
 class _AllHeader extends StatelessWidget {
-  const _AllHeader({required this.settings, required this.repository, this.highlights = true});
+  const _AllHeader({required this.settings, required this.repository});
 
   final AppSettings settings;
   final NewsRepository repository;
 
-  /// true: bülten kartı + editörün seçimi + kısayollar; false: yalnızca bilgi şeridi ve maçlar.
-  final bool highlights;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<RemoteConfig>(
@@ -173,21 +166,9 @@ class _AllHeader extends StatelessWidget {
       children: [
         const RemoteBanner(),
         const ObservanceBanner(),
-        if (highlights)
-          ReadableWidth(
-            maxWidth: 1100,
-            child: HomeHighlights(
-              showBriefing: config.showBriefing,
-              showWeather: settings.weatherEnabled,
-              repository: repository,
-              interests: settings.interests,
-              onOpenMarkets: () => Scaffold.of(context).openEndDrawer(),
-            ),
-          )
-        else
-          InfoStrip(showWeather: settings.weatherEnabled, showBriefing: config.showBriefing),
+        InfoStrip(showWeather: settings.weatherEnabled, showBriefing: config.showBriefing),
         // Canlı maçlar yalnızca "Tümü" ve Futbol sekmesinde (ön planda haberler kalsın).
-        if (!highlights && config.showLiveScores && settings.followsFootball && settings.followedTeams.isNotEmpty)
+        if (config.showLiveScores && settings.followsFootball && settings.followedTeams.isNotEmpty)
           _MatchesStream(
             settings: settings,
             repository: repository,

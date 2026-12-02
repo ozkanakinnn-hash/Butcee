@@ -18,6 +18,9 @@ import 'package:flutter/foundation.dart';
 ///   min_build: 0,               // bu derleme numarasından eskiler "güncelle" uyarısı görür
 ///   update_url: "",             // güncelleme bağlantısı (Play Store sayfası)
 ///   live_stale_minutes: 20,     // skoru bu kadar dakikadır güncellenmeyen canlı maç gizlenir
+///   home_sections: [...],       // "Bugün" panosunun varsayılan bölüm sırası (briefing, picks, interests,
+///                               //   stories, local, continue, saved, shortcuts) — kullanıcı kendi sırasını seçebilir
+///   home_hidden_sections: [...],// herkes için gizlenecek bölümler (ör. sorunlu bir bölümü geçici kapatmak)
 /// }
 /// ```
 @immutable
@@ -33,6 +36,8 @@ class RemoteConfig {
     this.minBuild = 0,
     this.updateUrl = '',
     this.liveStaleMinutes = 20,
+    this.homeSections = const [],
+    this.hiddenSections = const {},
   });
 
   factory RemoteConfig.fromMap(Map<String, dynamic>? d) {
@@ -51,6 +56,8 @@ class RemoteConfig {
       minBuild: number('min_build', 0),
       updateUrl: text('update_url'),
       liveStaleMinutes: number('live_stale_minutes', 20).clamp(5, 240),
+      homeSections: [for (final e in (d['home_sections'] as List?) ?? const []) if (e is String) e],
+      hiddenSections: {for (final e in (d['home_hidden_sections'] as List?) ?? const []) if (e is String) e},
     );
   }
 
@@ -64,6 +71,8 @@ class RemoteConfig {
   final int minBuild;
   final String updateUrl;
   final int liveStaleMinutes;
+  final List<String> homeSections;
+  final Set<String> hiddenSections;
 
   /// Bu derleme güncellenmeli mi?
   bool needsUpdate(int build) => minBuild > 0 && build > 0 && build < minBuild;

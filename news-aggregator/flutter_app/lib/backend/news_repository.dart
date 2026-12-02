@@ -144,11 +144,54 @@ class NewsRepository {
     ];
   });
 
+  /// Editörün seçimi, tek sefer okuma (pano).
+  Future<List<EditorPick>> fetchEditorPicks() async {
+    final d = await _db.doc('app_config/gundem').get();
+    final raw = (d.data()?['items'] as List?) ?? const [];
+    return [
+      for (final e in raw)
+        if (e is Map && e['id'] is String && '${e['title'] ?? ''}'.isNotEmpty) EditorPick.fromMap(e),
+    ];
+  }
+
   /// Tek haber (editör seçiminden açılınca). Bulunamazsa null.
   Future<ArticlesRecord?> fetchArticle(String id) async {
     if (id.isEmpty) return null;
     final d = await _db.collection('articles').doc(id).get();
     return d.exists ? ArticlesRecord.fromSnapshot(d) : null;
+  }
+
+  /// Birden çok haberi kimlikle okur (en fazla 30; sırayı korur).
+  Future<List<ArticlesRecord>> fetchArticlesByIds(List<String> ids) async {
+    final list = ids.where((e) => e.isNotEmpty).toSet().take(30).toList();
+    if (list.isEmpty) return const [];
+    final out = <String, ArticlesRecord>{};
+    for (var i = 0; i < list.length; i += 10) {
+      final part = list.sublist(i, (i + 10).clamp(0, list.length));
+      final snap = await _db.collection('articles').where(FieldPath.documentId, whereIn: part).get();
+      for (final d in snap.docs) {
+        out[d.id] = ArticlesRecord.fromSnapshot(d);
+      }
+    }
+    return [for (final id in list) if (out[id] != null) out[id]!];
+  }
+
+  /// Yerel haberler: bir ilde geçen son haberler (dizin: cities array-contains + published_at desc).
+  Future<List<ArticlesRecord>> fetchCityArticles(String city, {int limit = 10}) async {
+    if (city.isEmpty) return const [];
+    final snap = await _db
+        .collection('articles')
+        .where('cities', arrayContains: city)
+        .orderBy('published_at', descending: true)
+        .limit(limit)
+        .get();
+    return snap.docs.map(ArticlesRecord.fromSnapshot).toList();
+  }
+
+  /// Bir kategorinin son haberleri ("Takip ettiğin alanlar" bölümü).
+  Future<List<ArticlesRecord>> latestInCategory(CategoriesRecord c, {int limit = 3}) async {
+    final page = await fetchArticles(category: c, pageSize: limit);
+    return page.items.take(limit).toList();
   }
 
   /// Bildirimden açılan haberin tam kaydı (özet, görsel, kaynaklar). Bulunamazsa null.

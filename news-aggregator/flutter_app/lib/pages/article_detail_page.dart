@@ -12,6 +12,7 @@ import '../utils/time_ago.dart';
 import '../widgets/article_actions.dart';
 import '../widgets/responsive.dart';
 import 'article_webview_page.dart';
+import 'story_page.dart';
 
 /// Uygulama içi haber detayı: kapak görseli, kategori, başlık, kaynak ve saat, yayıncının özeti,
 /// "Bu haberi kimler verdi?" (aynı olayı veren yayıncılar), aynı konudaki diğer haberler,
@@ -221,7 +222,10 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                       onPressed: _openFull,
                     ),
                     const SizedBox(height: 28),
-                    _WhoReported(article: a),
+                    if (a.storyItems.where((i) => !i.weak).length >= 2)
+                      StoryPreview(article: a, repository: widget.repository)
+                    else
+                      _WhoReported(article: a),
                     if (_related.isNotEmpty) ...[
                       const SizedBox(height: 28),
                       Text(s.relatedNews, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),

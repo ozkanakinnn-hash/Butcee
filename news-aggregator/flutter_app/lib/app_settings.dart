@@ -35,6 +35,12 @@ class AppSettings extends ChangeNotifier {
   // Android tarafı (LiveScoreNotifier.kt) aynı anahtarı "flutter.liveScorePanel" olarak okur — adı değiştirme.
   static const _liveScoreKey = 'liveScorePanel';
   static const _recentSearchKey = 'recent_searches';
+  static const _cityKey = 'home_city';
+  static const _sectionsKey = 'home_sections';
+  static const _hiddenSectionsKey = 'home_hidden_sections';
+
+  /// "Bugün" panosunun bölümleri (varsayılan sıra). Uzaktan ayar (`app_config/main.home_sections`) değiştirebilir.
+  static const homeSectionIds = ['briefing', 'picks', 'interests', 'stories', 'local', 'continue', 'saved', 'shortcuts'];
 
   /// Futbol takım seçimi bu ilgi alanına bağlıdır.
   static const footballCategoryId = 'futbol';
@@ -145,6 +151,35 @@ class AppSettings extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ── Yerel haberler ───────────────────────────────────────────────────────
+  /// Kullanıcının ili (kimlik: "izmir"); boşsa yerel bölüm il seçimi ister.
+  String get city => _prefs.getString(_cityKey) ?? '';
+  Future<void> setCity(String id) async {
+    if (id.isEmpty) {
+      await _prefs.remove(_cityKey);
+    } else {
+      await _prefs.setString(_cityKey, id);
+    }
+    notifyListeners();
+  }
+
+  // ── Ana sayfa düzeni ("Bugün" panosu) ───────────────────────────────────
+  /// Kullanıcının bölüm sırası; hiç düzenlemediyse null (uzaktan/varsayılan sıra geçerli).
+  List<String>? get homeSectionOrder => _prefs.getStringList(_sectionsKey);
+  Set<String> get hiddenHomeSections => (_prefs.getStringList(_hiddenSectionsKey) ?? const []).toSet();
+
+  Future<void> setHomeSections(List<String> order, Set<String> hidden) async {
+    await _prefs.setStringList(_sectionsKey, order);
+    await _prefs.setStringList(_hiddenSectionsKey, hidden.toList());
+    notifyListeners();
+  }
+
+  Future<void> resetHomeSections() async {
+    await _prefs.remove(_sectionsKey);
+    await _prefs.remove(_hiddenSectionsKey);
+    notifyListeners();
+  }
+
   // ── Futbol ───────────────────────────────────────────────────────────────
   bool get followsFootball => interests.contains(footballCategoryId);
 
@@ -223,4 +258,26 @@ enum NotifLevel {
 
   const NotifLevel(this.topics);
   final List<String> topics;
+}
+
+/// Panoda gösterilecek bölümler, sırasıyla. Kullanıcının sırası önce; bilinmeyen kimlikler atılır,
+/// yeni eklenen bölümler (uzaktan ya da varsayılan sıradaki) sona eklenir. Kullanıcının ve uzaktan gizlenenler çıkar.
+List<String> resolveHomeSections({
+  List<String>? userOrder,
+  Set<String> userHidden = const {},
+  List<String> remoteOrder = const [],
+  Set<String> remoteHidden = const {},
+}) {
+  const known = AppSettings.homeSectionIds;
+  final base = [
+    for (final id in remoteOrder) if (known.contains(id)) id,
+    for (final id in known) if (!remoteOrder.contains(id)) id,
+  ];
+  final order = userOrder == null
+      ? base
+      : [
+          for (final id in userOrder) if (known.contains(id)) id,
+          for (final id in base) if (!userOrder.contains(id)) id,
+        ];
+  return [for (final id in order) if (!userHidden.contains(id) && !remoteHidden.contains(id)) id];
 }

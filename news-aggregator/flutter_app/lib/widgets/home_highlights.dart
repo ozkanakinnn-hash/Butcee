@@ -42,21 +42,21 @@ class HomeHighlights extends StatelessWidget {
     final s = S.of(context);
     final evening = isEveningSlot(now ?? DateTime.now());
     final tiles = <Widget>[
-      _Tile(
+      ShortcutTile(
         key: const ValueKey('tile-quakes'),
         icon: Icons.crisis_alert_outlined,
         title: s.recentQuakes,
         subtitle: s.quakesTileDesc,
         onTap: () => Navigator.of(context).push(QuakesPage.route()),
       ),
-      _Tile(
+      ShortcutTile(
         key: const ValueKey('tile-markets'),
         icon: Icons.currency_exchange_rounded,
         title: s.markets,
         subtitle: s.marketsTileDesc,
         onTap: onOpenMarkets,
       ),
-      _Tile(
+      ShortcutTile(
         key: const ValueKey('tile-library'),
         icon: Icons.bookmarks_outlined,
         title: s.myLibrary,
@@ -79,14 +79,14 @@ class HomeHighlights extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(child: _BriefingCard(evening: evening)),
+                      Expanded(child: BriefingCard(evening: evening)),
                       const SizedBox(width: 12),
                       Expanded(child: _grid(tiles)),
                     ],
                   ),
                 )
               else ...[
-                if (showBriefing) ...[_BriefingCard(evening: evening), const SizedBox(height: 10)],
+                if (showBriefing) ...[BriefingCard(evening: evening), const SizedBox(height: 10)],
                 wide
                     ? _grid(tiles)
                     : SizedBox(
@@ -123,8 +123,8 @@ class HomeHighlights extends StatelessWidget {
   );
 }
 
-class _BriefingCard extends StatelessWidget {
-  const _BriefingCard({required this.evening});
+class BriefingCard extends StatelessWidget {
+  const BriefingCard({super.key, required this.evening});
 
   final bool evening;
 
@@ -173,8 +173,8 @@ class _BriefingCard extends StatelessWidget {
   }
 }
 
-class _Tile extends StatelessWidget {
-  const _Tile({super.key, required this.icon, required this.title, required this.subtitle, required this.onTap});
+class ShortcutTile extends StatelessWidget {
+  const ShortcutTile({super.key, required this.icon, required this.title, required this.subtitle, required this.onTap});
 
   final IconData icon;
   final String title;

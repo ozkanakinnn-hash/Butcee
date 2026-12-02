@@ -14,13 +14,23 @@ class AppTheme {
   /// Son dakika, canlı maç ve "yeni" göstergeleri.
   static const breaking = Color(0xFFD62828);
 
+  /// Başlık yazı tipi (haber başlıkları, sayfa başlıkları): gazete güvenilirliği. Gövde ve arayüz Roboto.
+  static const serif = 'Newsreader';
+
+  /// Açık modda kâğıt tonu zemin; kartlar beyaz (karma tasarım: A "Gazete" + B "Modern pano").
+  static const paper = Color(0xFFFAF8F3);
+
+  /// Kart yüzeyi (pano kartları).
+  static Color card(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? const Color(0xFF121214) : Colors.white;
+
   static ThemeData light() => _build(
     brightness: Brightness.light,
-    background: Colors.white,
-    surfaceHigh: const Color(0xFFF2F2F7),
-    onSurface: const Color(0xFF0B0B0C),
+    background: paper,
+    surfaceHigh: const Color(0xFFF0EDE6),
+    onSurface: const Color(0xFF14171C),
     muted: const Color(0xFF6B7280),
-    divider: const Color(0xFFE5E5EA),
+    divider: const Color(0xFFE5E1D8),
     accentColor: accent,
   );
 
@@ -61,7 +71,19 @@ class AppTheme {
     );
 
     final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: brightness);
-    final text = base.textTheme.apply(bodyColor: onSurface, displayColor: onSurface);
+    final plain = base.textTheme.apply(bodyColor: onSurface, displayColor: onSurface);
+    TextStyle? serif(TextStyle? t) => t?.copyWith(fontFamily: AppTheme.serif, letterSpacing: -0.2);
+    // Haber başlıkları serif (Newsreader); arayüz metinleri (etiket, gövde, küçük başlık) sans.
+    final text = plain.copyWith(
+      displayLarge: serif(plain.displayLarge),
+      displayMedium: serif(plain.displayMedium),
+      displaySmall: serif(plain.displaySmall),
+      headlineLarge: serif(plain.headlineLarge),
+      headlineMedium: serif(plain.headlineMedium),
+      headlineSmall: serif(plain.headlineSmall),
+      titleLarge: serif(plain.titleLarge),
+      titleMedium: serif(plain.titleMedium)?.copyWith(fontSize: 17.5, height: 1.25),
+    );
 
     return base.copyWith(
       scaffoldBackgroundColor: background,

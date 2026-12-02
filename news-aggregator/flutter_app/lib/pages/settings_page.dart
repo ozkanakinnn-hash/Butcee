@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/responsive.dart';
+import '../data/cities.dart';
+import 'city_picker_page.dart';
+import 'home_layout_page.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -171,6 +174,22 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
               onTap: () =>
                   Navigator.of(context)
                       .push(MaterialPageRoute<void>(builder: (_) => InterestsPage(settings: settings))),
+            ),
+            ListTile(
+              key: const ValueKey('settings-home-layout'),
+              leading: const Icon(Icons.dashboard_customize_outlined),
+              title: Text(s.editHome),
+              subtitle: Text(s.editHomeDesc),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(HomeLayoutPage.route(settings)),
+            ),
+            ListTile(
+              key: const ValueKey('settings-city'),
+              leading: const Icon(Icons.location_city_rounded),
+              title: Text(s.localNews),
+              subtitle: Text(settings.city.isEmpty ? s.chooseCityDesc : cityName(settings.city)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(CityPickerPage.route(settings)),
             ),
             const Divider(),
             _Header(s.myLibrary),

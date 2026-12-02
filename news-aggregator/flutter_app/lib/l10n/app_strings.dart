@@ -462,4 +462,75 @@ class S {
   );
   String get noResultsFiltered => _t('Seçtiğiniz süzgeçlere uyan haber yok.', 'No stories match your filters.');
   String get searchErrorTitle => _t('Arama şu an yapılamadı', 'Search is unavailable right now');
+
+  // Olay dosyası / kaynak karşılaştırması
+  String get storyFile => _t('Olay dosyası', 'Story file');
+  String storyFileKicker(int n) => _t('Olay dosyası · $n yayıncı', 'Story file · $n publishers');
+  String get storyFileDesc => _t(
+    'Aynı olayı veren yayıncıların başlıkları. Eşleştirme yalnızca başlık benzerliğine değil, zamana ve ortak kelimelere de bakar; emin olunamayanlar ayrı gösterilir.',
+    'Headlines from publishers covering the same event. Matching uses timing and shared terms, not just similar titles; uncertain matches are shown separately.',
+  );
+  String get possiblyRelated => _t('Olası ilgili haberler', 'Possibly related');
+  String get possiblyRelatedDesc => _t('Aynı olay olduğu kesin değil.', 'Not certain to be the same event.');
+  String get conflictTitle => _t('Kaynaklar arasında farklı rakamlar', 'Publishers report different figures');
+  String get conflictHint => _t('Resmî açıklamayı bekleyin.', 'Wait for an official statement.');
+  String get firstReport => _t('ilk haber', 'first report');
+  String sourceComparison(int n) => _t('Kaynak karşılaştırması · $n yayıncı', 'Source comparison · $n publishers');
+  String openStoryFile(int n) => _t('Olay dosyasını aç ($n yayıncı)', 'Open story file ($n publishers)');
+  String unitName(String k) => isEnglish
+      ? k
+      : const {
+          'kisi': 'kişi', 'olu': 'ölü', 'yarali': 'yaralı', 'supheli': 'şüpheli', 'gozalti': 'gözaltı',
+          'arac': 'araç', 'yuzde': 'yüzde', 'buyuklugunde': 'büyüklük', 'gun': 'gün', 'yil': 'yıl',
+        }[k] ?? k;
+
+  // Bugün panosu
+  String get todayTab => _t('Bugün', 'Today');
+  String get goodMorning => _t('Günaydın', 'Good morning');
+  String get goodAfternoon => _t('İyi günler', 'Good afternoon');
+  String get goodEvening => _t('İyi akşamlar', 'Good evening');
+  String get goodNight => _t('İyi geceler', 'Good night');
+  String get inYourInterests => _t('Takip ettiğin alanlarda', 'In your interests');
+  String get storyFiles => _t('Olay dosyaları', 'Story files');
+  String get storyFilesDesc => _t('Aynı olayı veren yayıncıları karşılaştır.', 'Compare how publishers report the same event.');
+  String get compare => _t('karşılaştır', 'compare');
+  String get localNews => _t('Yerel haberler', 'Local news');
+  String fromCity(String c) => _t("${ablative(c)} haberler", 'News from $c');
+
+  /// Türkçe ayrılma eki: "İzmir'den", "Ankara'dan", "Kars'tan", "Van'dan".
+  static String ablative(String name) {
+    final lower = name.replaceAll('I', 'ı').replaceAll('İ', 'i').toLowerCase();
+    final vowels = RegExp('[aeıioöuü]');
+    final lastVowel = vowels.allMatches(lower).isEmpty ? 'e' : vowels.allMatches(lower).last.group(0)!;
+    final back = 'aıou'.contains(lastVowel);
+    final hard = 'çfhkpsşt'.contains(lower.isEmpty ? '' : lower[lower.length - 1]);
+    return "$name'${hard ? 't' : 'd'}${back ? 'an' : 'en'}";
+  }
+  String get chooseCityTitle => _t('İlini seç', 'Choose your province');
+  String get chooseCityDesc => _t('İlindeki haberler panoda görünsün.', 'See news from your province on the dashboard.');
+  String get noLocalNews => _t('Bu ilde son günlerde haber yok.', 'No recent news from this province.');
+  String get change => _t('Değiştir', 'Change');
+  String get continueReading => _t('Kaldığın yer', 'Continue reading');
+  String get editHome => _t('Panoyu düzenle', 'Edit dashboard');
+  String get editHomeDesc => _t(
+    'Bölümleri açıp kapatın, tutup sürükleyerek sıralayın. Tercihler yalnızca bu cihazda saklanır.',
+    'Turn sections on or off and drag to reorder. Preferences stay on this device.',
+  );
+  String get reset => _t('Sıfırla', 'Reset');
+  String get sectionPaused => _t('Şu an geçici olarak kapalı', 'Temporarily unavailable');
+  String sectionName(String id) => switch (id) {
+    'briefing' => _t('5 dakikada gündem', '5-minute briefing'),
+    'picks' => _t('Editörün seçimi', "Editor's picks"),
+    'interests' => _t('Takip ettiğin alanlar', 'Your interests'),
+    'stories' => _t('Olay dosyaları', 'Story files'),
+    'local' => _t('Yerel haberler', 'Local news'),
+    'continue' => _t('Kaldığın yer', 'Continue reading'),
+    'saved' => _t('Kaydedilenler', 'Saved'),
+    'shortcuts' => _t('Deprem ve piyasa kısayolları', 'Earthquake and market shortcuts'),
+    _ => id,
+  };
+  String get searchCity => _t('İl ara', 'Search province');
+  String get cityPrivacy => _t('Seçtiğiniz il yalnızca bu cihazda saklanır.', 'Your province is stored on this device only.');
+  String get fromYourLocation => _t('Konumunuza göre', 'From your location');
+  String get clearCity => _t('İl seçimini kaldır', 'Clear province');
 }

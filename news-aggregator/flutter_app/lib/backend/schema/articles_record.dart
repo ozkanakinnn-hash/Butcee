@@ -15,7 +15,17 @@ class ArticlesRecord {
       contentHash = data['content_hash'] as String? ?? '',
       breakingAt = (data['breaking_at'] as Timestamp?)?.toDate(),
       topicOnly = data['topic_only'] as bool? ?? false,
-      alsoBy = ((data['also_by'] as List?) ?? const []).whereType<String>().toList();
+      alsoBy = ((data['also_by'] as List?) ?? const []).whereType<String>().toList(),
+      storyId = data['story_id'] as String? ?? '',
+      storyItems = [
+        for (final e in (data['story_items'] as List?) ?? const [])
+          if (e is Map) StoryItem.fromMap(e),
+      ],
+      storyConflict = {
+        for (final e in ((data['story_conflict'] as Map?) ?? const {}).entries)
+          if (e.value is List) '${e.key}': [for (final v in e.value as List) '$v'],
+      },
+      cities = ((data['cities'] as List?) ?? const []).whereType<String>().toList();
 
   static CollectionReference<Map<String, dynamic>> get collection => FirebaseFirestore.instance.collection('articles');
 
@@ -67,6 +77,37 @@ class ArticlesRecord {
   /// "Bu haberi kimler verdi?": aynı olayı veren yayıncılar (sunucu 2+ kaynakta yazar). Boşsa tek kaynak.
   final List<String> alsoBy;
 
+  /// Olay dosyası (sunucu 2+ yayıncıda yazar): aynı olayı veren yayıncıların başlıkları. Boşsa karşılaştırma yok.
+  final String storyId;
+  final List<StoryItem> storyItems;
+
+  /// Kaynaklar arasında farklı verilen sayılar: birim → değerler (ör. "yarali": ["12", "14"]).
+  final Map<String, List<String>> storyConflict;
+
+  /// Haberde geçen iller (yerel haberler).
+  final List<String> cities;
+
   /// "Tümü" akışında görünür mü?
   bool get showInAllFeed => !topicOnly || isBreaking;
+}
+
+/// Olay dosyasındaki tek yayıncının haberi.
+class StoryItem {
+  const StoryItem({required this.id, required this.source, required this.title, this.at, this.weak = false});
+
+  factory StoryItem.fromMap(Map m) => StoryItem(
+    id: '${m['id'] ?? ''}',
+    source: '${m['s'] ?? ''}',
+    title: '${m['t'] ?? ''}',
+    at: m['ms'] is num ? DateTime.fromMillisecondsSinceEpoch((m['ms'] as num).toInt()) : null,
+    weak: m['w'] == 1 || m['w'] == true,
+  );
+
+  final String id;
+  final String source;
+  final String title;
+  final DateTime? at;
+
+  /// Başlık örtüşmesi zayıf: "olası ilgili" olarak ayrı gösterilir.
+  final bool weak;
 }
