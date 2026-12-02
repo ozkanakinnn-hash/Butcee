@@ -156,6 +156,30 @@ def main():
 
     # 4) İncelemeye gönder
     step("İncelemeye gönderiliyor")
+    # Reddedilen sürüm eski gönderimde (UNRESOLVED_ISSUES) kalır; yeni gönderime eklenemez (ITEM_PART_OF_ANOTHER_SUBMISSION).
+    # Önce o gönderimi yeniden göndermeyi dene; olmazsa iptal edip aşağıda yenisini aç.
+    for s in call("GET", f"/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&filter[state]=UNRESOLVED_ISSUES&limit=5")["data"]:
+        try:
+            call("PATCH", f"/reviewSubmissions/{s['id']}", {"data": {"type": "reviewSubmissions", "id": s["id"],
+                 "attributes": {"submitted": True}}})
+            time.sleep(5)
+            v = call("GET", f"/appStoreVersions/{ver['id']}")["data"]
+            print(f"\n✔ {version} ({build['attributes']['version']}) eski gönderim üzerinden yeniden incelemeye gönderildi. "
+                  f"Sürüm durumu: {state(v)}")
+            return
+        except ApiError as e:
+            print(f"  eski gönderim {s['id']} yeniden gönderilemedi ({e.code}); iptal ediliyor")
+            try:
+                call("PATCH", f"/reviewSubmissions/{s['id']}", {"data": {"type": "reviewSubmissions", "id": s["id"],
+                     "attributes": {"canceled": True}}})
+            except ApiError as e2:
+                print(f"  iptal edilemedi: {e2}")
+            for _ in range(20):
+                time.sleep(15)
+                st = call("GET", f"/reviewSubmissions/{s['id']}")["data"]["attributes"].get("state")
+                print(f"  eski gönderim durumu: {st}")
+                if st in ("CANCELED", "COMPLETE"):
+                    break
     subs = call("GET", f"/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW&limit=5")["data"]
     sub = subs[0] if subs else call("POST", "/reviewSubmissions", {"data": {"type": "reviewSubmissions",
           "attributes": {"platform": "IOS"}, "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}})["data"]
