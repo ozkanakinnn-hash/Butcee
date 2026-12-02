@@ -124,4 +124,35 @@ void main() {
     expect(LibraryStore.instance.saved, isEmpty);
     expect(find.text('Geri al'), findsOneWidget);
   });
+
+  test('favoriler ve elle okunmadı işaretleme kalıcı', () async {
+    final lib = LibraryStore.instance;
+    final a = _article('f1');
+    expect(await lib.toggleFavorite(a), isTrue);
+    await lib.markRead(a);
+    expect(lib.isRead(a), isTrue);
+    await lib.markUnread(a);
+    expect(lib.isRead(a), isFalse);
+    final again = await LibraryStore.load();
+    expect(again.isFavorite(a), isTrue);
+    expect(again.history, isEmpty);
+  });
+
+  testWidgets('Kitaplık: Düzenle ile toplu silme', (tester) async {
+    final lib = LibraryStore.instance;
+    for (final id in ['s1', 's2', 's3']) {
+      await lib.toggleSaved(_article(id));
+    }
+    await tester.pumpWidget(_app(const LibraryPage()));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('lib-edit')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('lib-check-s1')));
+    await tester.tap(find.byKey(const ValueKey('lib-check-s3')));
+    await tester.pump();
+    expect(find.text('Seçilenleri sil (2)'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('lib-delete')));
+    await tester.pump();
+    expect(lib.saved.map((e) => e.id), ['s2']);
+  });
 }

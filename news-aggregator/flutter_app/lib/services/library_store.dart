@@ -8,11 +8,13 @@ import '../backend/schema/articles_record.dart';
 /// Kullanıcının kişisel haber kitaplığı — yalnızca cihazda (SharedPreferences) saklanır, sunucuya gitmez:
 ///  - Kaydedilenler (sonra oku)
 ///  - Okuma geçmişi (okunan haberler akışta soluk görünür)
+///  - Favoriler (kalıcı arşiv; kaydedilenlerden ayrı)
 ///  - Gizlenen kaynaklar (akışta ve aramada gösterilmez)
 class LibraryStore extends ChangeNotifier {
   LibraryStore._(this._prefs) {
     _saved = _readList(_savedKey);
     _history = _readList(_historyKey);
+    _favorites = _readList(_favoritesKey);
     _muted = (_prefs?.getStringList(_mutedKey) ?? const []).toList();
     _readIds = {for (final e in _history) e.id};
   }
@@ -20,6 +22,7 @@ class LibraryStore extends ChangeNotifier {
   static const _savedKey = 'library_saved';
   static const _historyKey = 'library_history';
   static const _mutedKey = 'library_muted_sources';
+  static const _favoritesKey = 'library_favorites';
 
   /// Saklanan en fazla kayıt (eskiler düşer).
   static const maxSaved = 300;
@@ -33,6 +36,7 @@ class LibraryStore extends ChangeNotifier {
   final SharedPreferences? _prefs;
   late List<LibraryEntry> _saved;
   late List<LibraryEntry> _history;
+  late List<LibraryEntry> _favorites;
   late List<String> _muted;
   late Set<String> _readIds;
 
@@ -83,6 +87,38 @@ class LibraryStore extends ChangeNotifier {
     await _write(_savedKey, _saved);
   }
 
+  /// Toplu silme (Kitaplık → Düzenle).
+  Future<void> removeSavedMany(Set<String> ids) async {
+    _saved.removeWhere((x) => ids.contains(x.id));
+    notifyListeners();
+    await _write(_savedKey, _saved);
+  }
+
+  // ── Favoriler ────────────────────────────────────────────────────────────
+  List<LibraryEntry> get favorites => List.unmodifiable(_favorites);
+
+  bool isFavorite(ArticlesRecord a) => _favorites.any((e) => e.matches(a));
+
+  /// Sonuç: artık favori mi?
+  Future<bool> toggleFavorite(ArticlesRecord a) async {
+    final had = isFavorite(a);
+    if (had) {
+      _favorites.removeWhere((e) => e.matches(a));
+    } else {
+      _favorites.insert(0, LibraryEntry.from(a));
+      if (_favorites.length > maxSaved) _favorites.removeRange(maxSaved, _favorites.length);
+    }
+    notifyListeners();
+    await _write(_favoritesKey, _favorites);
+    return !had;
+  }
+
+  Future<void> removeFavoritesMany(Set<String> ids) async {
+    _favorites.removeWhere((x) => ids.contains(x.id));
+    notifyListeners();
+    await _write(_favoritesKey, _favorites);
+  }
+
   // ── Okuma geçmişi ────────────────────────────────────────────────────────
   /// En son okunan önce.
   List<LibraryEntry> get history => List.unmodifiable(_history);
@@ -94,6 +130,15 @@ class LibraryStore extends ChangeNotifier {
     _history.removeWhere((e) => e.id == entry.id);
     _history.insert(0, entry);
     if (_history.length > maxHistory) _history.removeRange(maxHistory, _history.length);
+    _readIds = {for (final e in _history) e.id};
+    notifyListeners();
+    await _write(_historyKey, _history);
+  }
+
+  /// "Okunmadı olarak işaretle": geçmişten çıkarır (akışta yeniden koyu görünür).
+  Future<void> markUnread(ArticlesRecord a) async {
+    final id = LibraryEntry.idOf(a);
+    _history.removeWhere((e) => e.id == id || (e.url.isNotEmpty && e.url == a.originalUrl));
     _readIds = {for (final e in _history) e.id};
     notifyListeners();
     await _write(_historyKey, _history);

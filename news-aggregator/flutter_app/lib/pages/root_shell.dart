@@ -7,10 +7,11 @@ import '../l10n/app_strings.dart';
 import '../widgets/responsive.dart';
 import 'home_page.dart';
 import 'interests_page.dart';
+import 'library_page.dart';
 import 'notifications_page.dart';
 import 'search_page.dart';
 
-/// Alt menü: Ana Sayfa · Ara · Bildirimler · İlgi Alanları. Sekmeler durumunu korur (IndexedStack).
+/// Alt menü: Ana Sayfa · Ara · Kitaplık · Bildirimler · İlgi Alanları. Sekmeler durumunu korur (IndexedStack).
 class RootShell extends StatefulWidget {
   const RootShell({super.key, required this.settings, this.repository = const NewsRepository()});
 
@@ -30,6 +31,7 @@ class _RootShellState extends State<RootShell> {
     final pages = [
       HomePage(settings: widget.settings, repository: widget.repository),
       SearchPage(settings: widget.settings, repository: widget.repository),
+      const LibraryPage(embedded: true),
       NotificationsPage(settings: widget.settings, repository: widget.repository),
       InterestsPage(settings: widget.settings, repository: widget.repository, embedded: true),
     ];
@@ -56,6 +58,11 @@ class _RootShellState extends State<RootShell> {
                     icon: const Icon(Icons.search_rounded),
                     selectedIcon: const Icon(Icons.saved_search_rounded),
                     label: Text(s.search),
+                  ),
+                  NavigationRailDestination(
+                    icon: const Icon(Icons.bookmarks_outlined),
+                    selectedIcon: const Icon(Icons.bookmarks_rounded),
+                    label: Text(s.myLibrary),
                   ),
                   NavigationRailDestination(
                     icon: const Icon(Icons.notifications_none_rounded),
@@ -98,6 +105,12 @@ class _RootShellState extends State<RootShell> {
                 icon: const Icon(Icons.search_rounded),
                 selectedIcon: const Icon(Icons.saved_search_rounded),
                 label: s.search,
+              ),
+              NavigationDestination(
+                key: const ValueKey('nav-library'),
+                icon: const Icon(Icons.bookmarks_outlined),
+                selectedIcon: const Icon(Icons.bookmarks_rounded),
+                label: s.myLibrary,
               ),
               NavigationDestination(
                 icon: const Icon(Icons.notifications_none_rounded),

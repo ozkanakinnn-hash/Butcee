@@ -428,4 +428,22 @@ class S {
     'Scores are automatic: importance from publisher count and momentum; reliability from sources confirming each other.',
   );
   String get seeAll => _t('Tümünü gör', 'See all');
+
+  // Kitaplık 1.0.5
+  String get favorites => _t('Favoriler', 'Favorites');
+  String get addFavorite => _t('Favorilere ekle', 'Add to favorites');
+  String get removeFavorite => _t('Favorilerden çıkar', 'Remove from favorites');
+  String get favoriteAdded => _t('Favorilere eklendi', 'Added to favorites');
+  String get favoriteRemoved => _t('Favorilerden çıkarıldı', 'Removed from favorites');
+  String get favoritesEmptyTitle => _t('Henüz favori yok', 'No favorites yet');
+  String get favoritesEmptyBody => _t(
+    'Saklamak istediğiniz haberleri ☆ simgesiyle favorilere ekleyin. Favoriler kaydedilenlerden ayrı, kalıcı arşivinizdir.',
+    'Star stories you want to keep. Favorites are your permanent archive, separate from Saved.',
+  );
+  String get markRead => _t('Okundu olarak işaretle', 'Mark as read');
+  String get markUnread => _t('Okunmadı olarak işaretle', 'Mark as unread');
+  String get edit => _t('Düzenle', 'Edit');
+  String deleteSelected(int n) => _t('Seçilenleri sil ($n)', 'Delete selected ($n)');
+  String get selectAll => _t('Tümünü seç', 'Select all');
+  String get offlineCopy => _t('Başlık ve özet cihazınızda saklanır; internetsiz de açılır.', 'Headline and summary are stored on your device and open offline.');
 }

@@ -262,3 +262,258 @@ class _Empty extends StatelessWidget {
     );
   }
 }
+
+/// Kitaplık (alt menü): Kaydedilenler · Favoriler · Geçmiş · Gizlenen kaynaklar — hepsi cihazda, hesap gerekmez.
+class LibraryPage extends StatelessWidget {
+  const LibraryPage({super.key, this.embedded = false});
+
+  /// Alt menüde sekme olarak (geri düğmesi yok).
+  final bool embedded;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final library = LibraryStore.instance;
+    return DefaultTabController(
+      length: 4,
+      child: Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: !embedded,
+          title: Text(s.myLibrary),
+          bottom: TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              Tab(text: s.savedArticles),
+              Tab(text: s.favorites),
+              Tab(text: s.readingHistory),
+              Tab(text: s.mutedSources),
+            ],
+          ),
+        ),
+        body: ReadableWidth(
+          child: TabBarView(
+            children: [
+              EditableEntryList(
+                key: const ValueKey('lib-saved'),
+                entries: () => library.saved,
+                onDelete: library.removeSavedMany,
+                emptyIcon: Icons.bookmark_border_rounded,
+                emptyTitle: s.savedEmptyTitle,
+                emptyBody: s.savedEmptyBody,
+                hint: (n) => '${s.savedHint(n)} ${s.offlineCopy}',
+              ),
+              EditableEntryList(
+                key: const ValueKey('lib-favorites'),
+                entries: () => library.favorites,
+                onDelete: library.removeFavoritesMany,
+                emptyIcon: Icons.star_border_rounded,
+                emptyTitle: s.favoritesEmptyTitle,
+                emptyBody: s.favoritesEmptyBody,
+              ),
+              const _HistoryBody(),
+              const _MutedBody(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Kaydedilenler / Favoriler listesi: "Düzenle" ile çoklu seçim ve toplu silme.
+class EditableEntryList extends StatefulWidget {
+  const EditableEntryList({
+    super.key,
+    required this.entries,
+    required this.onDelete,
+    required this.emptyIcon,
+    required this.emptyTitle,
+    required this.emptyBody,
+    this.hint,
+  });
+
+  final List<LibraryEntry> Function() entries;
+  final Future<void> Function(Set<String> ids) onDelete;
+  final IconData emptyIcon;
+  final String emptyTitle;
+  final String emptyBody;
+  final String Function(int n)? hint;
+
+  @override
+  State<EditableEntryList> createState() => _EditableEntryListState();
+}
+
+class _EditableEntryListState extends State<EditableEntryList> {
+  bool _editing = false;
+  final _selected = <String>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return ListenableBuilder(
+      listenable: LibraryStore.instance,
+      builder: (context, _) {
+        final list = widget.entries();
+        if (list.isEmpty) return _Empty(icon: widget.emptyIcon, title: widget.emptyTitle, body: widget.emptyBody);
+        _selected.removeWhere((id) => !list.any((e) => e.id == id));
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.hint?.call(list.length) ?? '${list.length}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                  if (_editing)
+                    TextButton(
+                      onPressed: () => setState(() => _selected.addAll(list.map((e) => e.id))),
+                      child: Text(s.selectAll),
+                    ),
+                  TextButton(
+                    key: const ValueKey('lib-edit'),
+                    onPressed: () => setState(() {
+                      _editing = !_editing;
+                      _selected.clear();
+                    }),
+                    child: Text(_editing ? s.done : s.edit),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView.separated(
+                padding: const EdgeInsets.only(bottom: 24),
+                itemCount: list.length,
+                separatorBuilder: (_, _) => const Divider(indent: 20, endIndent: 20),
+                itemBuilder: (context, i) {
+                  final e = list[i];
+                  final a = e.toRecord();
+                  final card = ArticleCard(
+                    article: a,
+                    dimWhenRead: false,
+                    showActions: !_editing,
+                    onTap: _editing ? () => _toggle(e.id) : () => openArticle(context, a),
+                  );
+                  if (!_editing) return card;
+                  return Row(
+                    children: [
+                      Checkbox(
+                        key: ValueKey('lib-check-${e.id}'),
+                        value: _selected.contains(e.id),
+                        onChanged: (_) => _toggle(e.id),
+                      ),
+                      Expanded(child: card),
+                    ],
+                  );
+                },
+              ),
+            ),
+            if (_editing)
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: FilledButton.icon(
+                    key: const ValueKey('lib-delete'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                      backgroundColor: Theme.of(context).colorScheme.error,
+                      foregroundColor: Theme.of(context).colorScheme.onError,
+                    ),
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    label: Text(s.deleteSelected(_selected.length)),
+                    onPressed: _selected.isEmpty
+                        ? null
+                        : () async {
+                            await widget.onDelete({..._selected});
+                            if (mounted) setState(() => _selected.clear());
+                          },
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _toggle(String id) => setState(() => _selected.contains(id) ? _selected.remove(id) : _selected.add(id));
+}
+
+class _HistoryBody extends StatelessWidget {
+  const _HistoryBody();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final library = LibraryStore.instance;
+    return ListenableBuilder(
+      listenable: library,
+      builder: (context, _) {
+        final list = library.history;
+        if (list.isEmpty) return _Empty(icon: Icons.history_rounded, title: s.historyEmptyTitle, body: s.historyEmptyBody);
+        final now = DateTime.now();
+        final rows = <Widget>[
+          Row(
+            children: [
+              Expanded(child: _Hint(text: s.historyHint)),
+              TextButton(
+                onPressed: () => const HistoryPage()._confirmClear(context),
+                child: Text(s.clearHistory),
+              ),
+            ],
+          ),
+        ];
+        String? lastGroup;
+        for (final e in list) {
+          final group = HistoryPage._groupLabel(s, e.at, now);
+          if (group != lastGroup) {
+            rows.add(_GroupTitle(group));
+            lastGroup = group;
+          } else {
+            rows.add(const Divider(indent: 20, endIndent: 20));
+          }
+          final a = e.toRecord();
+          rows.add(ArticleCard(article: a, dimWhenRead: false, onTap: () => openArticle(context, a)));
+        }
+        return ListView(padding: const EdgeInsets.only(bottom: 24), children: rows);
+      },
+    );
+  }
+}
+
+class _MutedBody extends StatelessWidget {
+  const _MutedBody();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final library = LibraryStore.instance;
+    return ListenableBuilder(
+      listenable: library,
+      builder: (context, _) {
+        final list = library.mutedSources;
+        if (list.isEmpty) return _Empty(icon: Icons.visibility_outlined, title: s.mutedEmptyTitle, body: s.mutedEmptyBody);
+        return ListView(
+          children: [
+            _Hint(text: s.mutedHint),
+            for (final name in list)
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  child: Text(name.characters.first.toUpperCase()),
+                ),
+                title: Text(name),
+                trailing: TextButton(onPressed: () => library.unmuteSource(name), child: Text(s.show)),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}

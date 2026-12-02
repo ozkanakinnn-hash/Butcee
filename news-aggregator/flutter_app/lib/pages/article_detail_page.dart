@@ -119,6 +119,18 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
               );
             },
           ),
+          ListenableBuilder(
+            listenable: LibraryStore.instance,
+            builder: (context, _) {
+              final fav = LibraryStore.instance.isFavorite(a);
+              return IconButton(
+                key: const ValueKey('detail-favorite'),
+                icon: Icon(fav ? Icons.star_rounded : Icons.star_border_rounded),
+                tooltip: fav ? s.removeFavorite : s.addFavorite,
+                onPressed: () => toggleFavoriteWithFeedback(context, a),
+              );
+            },
+          ),
           Builder(
             builder: (context) => IconButton(
               icon: const Icon(Icons.ios_share_rounded),

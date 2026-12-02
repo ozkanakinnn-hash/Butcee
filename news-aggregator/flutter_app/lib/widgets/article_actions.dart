@@ -38,6 +38,21 @@ Future<void> toggleSavedWithFeedback(BuildContext context, ArticlesRecord a) asy
     );
 }
 
+Future<void> toggleFavoriteWithFeedback(BuildContext context, ArticlesRecord a) async {
+  final s = S.of(context);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final now = await LibraryStore.instance.toggleFavorite(a);
+  messenger
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(now ? s.favoriteAdded : s.favoriteRemoved),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+}
+
 Future<void> shareArticle(BuildContext context, ArticlesRecord a) async {
   final box = context.findRenderObject() as RenderBox?;
   await SharePlus.instance.share(
@@ -57,10 +72,12 @@ Future<void> showArticleOptions(BuildContext context, ArticlesRecord a) {
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (sheet) {
       final saved = library.isSaved(a);
       return SafeArea(
-        child: Column(
+        child: SingleChildScrollView(
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -80,6 +97,24 @@ Future<void> showArticleOptions(BuildContext context, ArticlesRecord a) {
               onTap: () {
                 Navigator.of(sheet).pop();
                 toggleSavedWithFeedback(context, a);
+              },
+            ),
+            ListTile(
+              key: const ValueKey('option-favorite'),
+              leading: Icon(library.isFavorite(a) ? Icons.star_rounded : Icons.star_border_rounded),
+              title: Text(library.isFavorite(a) ? s.removeFavorite : s.addFavorite),
+              onTap: () {
+                Navigator.of(sheet).pop();
+                toggleFavoriteWithFeedback(context, a);
+              },
+            ),
+            ListTile(
+              key: const ValueKey('option-read'),
+              leading: Icon(library.isRead(a) ? Icons.mark_email_unread_outlined : Icons.done_all_rounded),
+              title: Text(library.isRead(a) ? s.markUnread : s.markRead),
+              onTap: () {
+                Navigator.of(sheet).pop();
+                library.isRead(a) ? library.markUnread(a) : library.markRead(a);
               },
             ),
             ListTile(
@@ -112,6 +147,7 @@ Future<void> showArticleOptions(BuildContext context, ArticlesRecord a) {
               ),
             const SizedBox(height: 8),
           ],
+        ),
         ),
       );
     },
