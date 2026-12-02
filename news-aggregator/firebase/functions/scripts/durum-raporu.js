@@ -133,6 +133,19 @@ async function main() {
     line(`  ${x.id} | ${x.source_name} | ${cat} | ${x.rss_url} | ${String(x.last_error).slice(0, 60)} | seri ${x.error_streak || 0}`);
   }
   line(`  toplam: ${bad.length}`);
+
+  line('\n══ 1.0.5: yerel haber (cities) ve olay dosyası (story_items) — son 150 haber ══');
+  const { Timestamp } = require('firebase-admin/firestore');
+  const son150 = await db.collection('articles').where('published_at', '>=', Timestamp.fromMillis(Date.now() - 6 * 3_600_000))
+    .orderBy('published_at', 'desc').limit(150).get().catch(() => ({ docs: [] }));
+  const withCity = son150.docs.filter((d) => (d.get('cities') || []).length);
+  const withStory = son150.docs.filter((d) => (d.get('story_items') || []).length);
+  line(`  haber: ${son150.docs.length} | ilde geçen: ${withCity.length} | olay dosyalı: ${withStory.length}`);
+  for (const d of withCity.slice(0, 3)) line(`  il ${JSON.stringify(d.get('cities'))} | ${String(d.get('title')).slice(0, 70)}`);
+  for (const d of withStory.slice(0, 3)) {
+    const it = d.get('story_items') || [];
+    line(`  olay ${it.length} yayıncı (${it.filter((x) => x.w).length} zayıf) | çelişki ${JSON.stringify(d.get('story_conflict') || {})} | ${String(d.get('title')).slice(0, 60)}`);
+  }
 }
 
 main().then(() => process.exit(0)).catch((err) => {
