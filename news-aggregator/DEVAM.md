@@ -165,7 +165,49 @@ project_id haber-68a3c) → `scripts/durum-raporu.js`: Make/AI durumu, son payla
 4. Sonraki sürüm 1.0.5 (Android 201 / iOS 1.0.5) — `sonraki-surum.md`'den.
 5. İsteğe bağlı: iOS AdMob kimlikleri; `haberIsleVePaylas`/`notifyBreakingNews` silinmesi (gözlemden sonra).
 
-### ▶ GÜNCEL DURUM — 29 Kasım 2026 ~18:30 TSİ (oturum session_01Q1LBDmhKMzavhRnuEuhwVP)
+### ▶ GÜNCEL DURUM — 2 Aralık 2026 ~18:30 TSİ (oturum session_01Q1LBDmhKMzavhRnuEuhwVP devri) — İLK BUNU OKU
+**SIRADAKİ İŞ (kullanıcı onayladı: "2'yi düzelt yükle" + "mesaja cevap ver ve incelemeye de gönder"):**
+Apple 1.0.4 (yapı 12) reddi — **4.2.2 Design: Minimum Functionality** (2 Ara, iPad Air 11" M3): "yalnızca internetten
+toplanmış bağlantı/içerik, web gezinmesinden yeterince farklı değil". Seçenek 2 = uygulama 1.0.5:
+ 1. **Yerel haber detay ekranı** (en önemli): `lib/widgets/article_actions.dart` → `openArticle()` şu an doğrudan
+    `ArticleWebViewPage.route(...)` açıyor. Yeni `ArticleDetailPage`: başlık, kategori, saat, özet (`summary`), görsel
+    (`imageUrl`), "Bu haberi kimler verdi" (`alsoBy`), Kaydet/Paylaş/Kaynağı gizle (`toggleSavedWithFeedback`,
+    `shareArticle`, `showArticleOptions` mevcut), en altta "Haberin tamamını yayıncıda oku" → mevcut WebView sayfası.
+    (`ArticlesRecord` alanları: id,title,summary,imageUrl,originalUrl,sourceName,sourceLogoUrl,categoryId,publishedAt,
+    breakingAt,topicOnly,alsoBy.) Önem/doğruluk puanı istemci tarafında yok (notify_state uygulamaya kapalı).
+ 2. **Ana ekranda uygulamaya özgü özellikler öne**: Gündem üstünde bülten kartı + editör seçimi (Aşama 8 zaten
+    `_editorPicks()` ile ilk sayfaya ekliyor) + canlı skor + deprem + piyasa (home_page.dart'ta InfoStrip,
+    LiveMatchesStrip, MarketPanel var).
+ 3. **iPad düzeni**: geniş ekranda (shortestSide ≥ 600) içerik ortalanmış/max genişlik ya da iki sütun; şu an hiç yok.
+ 4. (İsteğe bağlı) ilk açılış tanıtımı — interests/team picker mevcut.
+ 5. Sürüm: `pubspec.yaml` 1.0.4+200 → **1.0.5+201** (Android kodu 201 — sonraki-surum.md). iOS: `ios/RELEASE_VERSION`
+    1.0.4 → **1.0.5** (push → `news-ios-release.yml` yükler, yapı = run_number). Yapı TestFlight'a düşünce
+    `ios/SUBMIT_VERSION` → `1.0.5 <yapı>` (push → `news-ios-submit.yml` incelemeye gönderir; CANCEL_PENDING=1).
+    "Yenilikler": `docs/ios/yenilikler.txt` güncelle.
+ 6. **Apple'a cevap**: `docs/ios/inceleme-video/notes.txt` güncelle (push → `news-ios-review-reply.yml` notu/eki
+    günceller; `resubmit=1` workflow_dispatch). DİKKAT notes.txt "No AI services" diyor → ARTIK YANLIŞ (Gemini: bülten
+    özeti, bildirim/X editörü) — düzelt. Cevapta yerel özellikleri madde madde yaz: yerel haber detay ekranı, canlı
+    skor paneli + gol bildirimleri, deprem uyarıları/listesi, piyasa+hava paneli, sabah/akşam "5 dakikada gündem"
+    bülteni, kişiye göre bildirim seviyeleri, kitaplık (kaydedilen/geçmiş/gizlenen kaynak), çevrimdışı okuma, çok
+    kaynaklı haber karşılaştırması, iPad düzeni. Video (`haber-akisi-review.mp4`) eski (1.0.0) — yeni video
+    `news-ios-review-video.yml` ile üretilebiliyor mu bak.
+ 7. Flutter araç zinciri bu kapta YOK: doğrulama GitHub CI `news-aggregator.yml` (flutter analyze + test; APK adımı AGP
+    9.1.0<9.1.1 yüzünden eskiden beri düşüyor — sorun değil, kullanıcı APK istemedi; "gönder" demeden APK/AAB yok).
+**Araçlar:** GitHub MCP kapatıldı → `gh api` kullan (REST). İş akışı başlatma:
+`gh api -X POST repos/ozkanakinnn-hash/Butcee/actions/workflows/<dosya>.yml/dispatches -f ref=claude/haber-akisi-2026-11 -f 'inputs[project_id]=haber-68a3c' ...`
+Sonuç okuma: son run → jobs → `actions/jobs/<id>/logs`. Canlı Firestore'a yazan işler (bulten_yenile=uygula vb.)
+otomatik izin denetimine takılabilir → kullanıcıdan açık onay al.
+**Sunucu tarafı bekleyen deploy:** son paket `Butcee-haber-akisi-eski-hikaye.zip` (a265cd4) — kullanıcı deploy etti mi
+teyit et (eski hikâye süzgeci + özet tekrar düzeltmesi + Buffer şema düzeltmesi). Deploy komutu (zamanlayıcı tetikli):
+`cd ~ && Z=$(ls -t ~/Butcee*.zip | head -1) && echo "Paket: $Z" && rm -rf ~/haber && unzip -oq "$Z" -d ~/haber && cd ~/haber/*/news-aggregator/firebase && (cd functions && npm ci --omit=dev --ignore-scripts) && npx -y firebase-tools@15 deploy --only functions,firestore --project haber-68a3c && gcloud scheduler jobs run firebase-schedule-fetchRssFeeds-europe-west1 --location europe-west1 --project haber-68a3c`
+Deploy sonrası: `buffer_status` (ilk X gönderisi Buffer'dan mı gitti) durum raporunda kontrol.
+**30 Kasım–2 Aralık yapılanlar:** Aşama 4–9 + editör Paket 1–3 canlıda (paket2-3/asama5-9 deploy edildi), panel
+callback_query ile kuruldu. Akşam bülteni 30 Kas `bulten_yenile` aracıyla yeniden oluşturuldu (scripts/bulten-yenile.js,
+workflow girdisi bulten_yenile). Testler 229.
+**Bekleyen kullanıcı kararları:** uzaktan tasarım/düzen altyapısı (Seçenek 3) — hangi ayarlar, yönetim yeri (Telegram /
+web panel), hangi sürüm; "Crystal Palace 2-3 Hull City (Premier Lig)" başlık sorunu (kaynak A Spor) bakılacak mı.
+
+### ▶ ÖNCEKİ DURUM — 29 Kasım 2026 ~18:30 TSİ (oturum session_01Q1LBDmhKMzavhRnuEuhwVP)
 - Faz 4 canlıda; performans denemesi Telegram'a gitti (16–22 Kasım: 18 gönderi, 63 gösterim). İlk gerçek rapor 30 Kasım 12:00+.
 - Kullanıcı yol haritasını (`docs/YOL-HARITASI.md`) ve iki önerimi onayladı (yalnız Seviye 2 onaya; X API yerine Buffer API).
 - **DEPLOY BEKLİYOR:** Aşama 2 (`src/puan.js`, önem/doğruluk 0–100, hikâyeye yazılır, ai-x'e verilir), Aşama 3
