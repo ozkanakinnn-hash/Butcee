@@ -412,7 +412,18 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
   const before = new Map((state.stories || []).map((x) => [x.id, x.srcs.length]));
   const sourceUpdates = stories
     .filter((x) => x.srcs.length >= 2 && x.srcs.length !== before.get(x.id))
-    .map((x) => ({ id: x.id, srcs: x.srcs.slice(0, 12) }));
+    .map((x) => {
+      const items = require('./importance').storyItems(x);
+      const conflict = require('./trust').conflicts(x.nums);
+      return {
+        id: x.id,
+        srcs: x.srcs.slice(0, 12),
+        // Olay dosyası: aynı olaydaki her haber belgesine aynı karşılaştırma yazılır (zayıf eşleşmeler hariç)
+        ids: items.filter((i) => !i.w).map((i) => i.id),
+        items,
+        ...(Object.keys(conflict).length ? { conflict } : {}),
+      };
+    });
 
   // 3) Puanlanmış bildirim (src/scoring.js): seviye 1 beklemeden ve sınırsız, seviye 2 aralık + günlük sınırla.
   //    Gece 23:59–08:00: yalnızca can güvenliği (deprem/savaş/saldırı/afet) gönderilir, diğerleri sabahı bekler.
@@ -576,7 +587,11 @@ async function writeExtras(db, briefing, sourceUpdates = [], { notified = false,
       await db.doc('briefings/latest').set(doc);
     }
     await Promise.allSettled(
-      sourceUpdates.map((u) => db.doc(`articles/${u.id}`).update({ also_by: u.srcs, source_count: u.srcs.length })),
+      sourceUpdates.flatMap((u) => [...new Set([u.id, ...(u.ids || [])])].map((id) => db.doc(`articles/${id}`).update({
+        also_by: u.srcs,
+        source_count: u.srcs.length,
+        ...(u.items ? { story_id: u.id, story_items: u.items, story_conflict: u.conflict || {} } : {}),
+      }))),
     );
   } catch (err) {
     logger.warn('Gündem/kaynak listesi yazılamadı', { error: err.message });

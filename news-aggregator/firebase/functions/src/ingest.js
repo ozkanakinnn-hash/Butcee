@@ -75,6 +75,11 @@ function buildArticle(item, { source, categoryRef, placeholderImageUrl, feedLink
       published_at: Timestamp.fromDate(publishedAt),
       content_hash: contentHash(title, publishedAt),
       search_keywords: searchKeywords(title, source.source_name || ''),
+      // Yerel haberler: başlık/özette geçen iller (yoksa alan yazılmaz)
+      ...(() => {
+        const cities = require('./cities').citiesFor({ title, summary, sourceCity: source.city || '' });
+        return cities.length ? { cities } : {};
+      })(),
       // "Son Dakika" kaynaklarından gelen haberler işaretlenir; uygulamadaki Son Dakika sekmesi
       // orderBy('breaking_at') ile yalnızca bu alana sahip haberleri listeler (ek dizin gerekmez).
       ...(source.is_breaking ? { breaking_at: Timestamp.fromDate(publishedAt) } : {}),

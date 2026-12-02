@@ -85,6 +85,15 @@ function mergeStories(stories, articles, { now = Date.now(), devKeys = null } = 
       list.push(s);
     }
     if (!s.srcs.includes(src)) {
+      // Kaynak karşılaştırması (uygulama: olay dosyası): ilk haber dışındaki yayıncıların başlığı.
+      // Yanlış eşleşmeye karşı: 36 saat penceresi; başlık örtüşmesi zayıfsa `w` (olası ilgili) işaretlenir.
+      if (s.srcs.length && a.id !== s.id && Math.abs(ms - s.first_ms) <= 36 * 3_600_000) {
+        const T = new Set(s.t);
+        const common = t.filter((x) => T.has(x)).length;
+        const strong = common >= 3 || common / Math.min(t.length, s.t.length) >= 0.67;
+        const item = { id: a.id, s: src, t: String(d.title || '').slice(0, 140), ms: Math.min(ms, now), ...(strong ? {} : { w: 1 }) };
+        s.more = [...(s.more || []).filter((x) => x.id !== a.id), item].slice(0, 7);
+      }
       s.srcs.push(src);
       // Faz 2 — gündem hızı: yayıncının habere katıldığı an (en fazla 12; belge boyutu için)
       s.seen = [...(s.seen || []), Math.min(ms, now)].slice(-12);
@@ -99,7 +108,14 @@ function mergeStories(stories, articles, { now = Date.now(), devKeys = null } = 
     }
     s.last_ms = Math.max(s.last_ms, ms);
     s.first_ms = Math.min(s.first_ms, ms);
-    if (a.breaking && !s.br) Object.assign(s, rep, { br: true });
+    if (a.breaking && !s.br) {
+      // Temsilci değişirse eski temsilci karşılaştırma listesinde kalsın
+      if (s.id && s.id !== rep.id && s.source) {
+        const prev = { id: s.id, s: s.source, t: String(s.title || '').slice(0, 140), ms: s.first_ms };
+        s.more = [prev, ...(s.more || []).filter((x) => x.id !== prev.id && x.id !== rep.id)].slice(0, 7);
+      }
+      Object.assign(s, rep, { br: true });
+    }
     // Olayın İLERLEMESİ (ölüm, gözaltı, istifa…): ilk kez görülen anahtarlar tekrar bildirimi için biriktirilir.
     if (devKeys) {
       const seen = new Set(s.dev || []);
@@ -114,6 +130,19 @@ function mergeStories(stories, articles, { now = Date.now(), devKeys = null } = 
   return { stories: list, touched: [...touched] };
 }
 
+/**
+ * Olay dosyası (uygulama): temsilci + diğer yayıncılar, en fazla 8; aynı yayıncı bir kez.
+ * Öğe: { id, s: yayıncı, t: başlık, ms, w?: 1 (zayıf eşleşme) }.
+ */
+function storyItems(story) {
+  const out = [{ id: story.id, s: story.source || (story.srcs || [])[0] || '', t: String(story.title || '').slice(0, 140), ms: story.first_ms }];
+  for (const m of story.more || []) {
+    if (out.some((x) => x.id === m.id || x.s === m.s)) continue;
+    out.push(m);
+  }
+  return out.slice(0, 8);
+}
+
 /** Eski/tek kaynaklı hikâyeleri budar; belge boyutu sınırlı kalsın. */
 function pruneStories(stories, { now = Date.now(), keepSinceMs = 0, max = 600 } = {}) {
   const cutoff = Math.min(now - 3 * 3_600_000, keepSinceMs || now);
@@ -124,4 +153,4 @@ function pruneStories(stories, { now = Date.now(), keepSinceMs = 0, max = 600 } 
   return kept;
 }
 
-module.exports = { storyTokens, sameStory, isClickbait, mergeStories, pruneStories, STOPWORDS };
+module.exports = { storyTokens, sameStory, isClickbait, mergeStories, pruneStories, storyItems, STOPWORDS };

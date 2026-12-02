@@ -98,7 +98,13 @@ test('"Dengeli" günde en fazla 3 özet; gün değişince sıfırlanır', () => 
 test('kimler verdi: yayıncı sayısı artan hikâye için kaynak listesi güncellenir', () => {
   const results = [{ addedArticles: multi('k', 'gundem', '2026-11-06T11:30:00Z', 'Valilik kar tatili kararını duyurdu', ['AA', 'NTV', 'CNN Türk']) }];
   const r = planNotifications({ results, categories: cats, state: {}, now: NOW });
-  assert.deepEqual(r.sourceUpdates, [{ id: 'k0', srcs: ['AA', 'NTV', 'CNN Türk'] }]);
+  assert.equal(r.sourceUpdates.length, 1);
+  const u = r.sourceUpdates[0];
+  assert.equal(u.id, 'k0');
+  assert.deepEqual(u.srcs, ['AA', 'NTV', 'CNN Türk']);
+  // Olay dosyası: her yayıncının başlığı ve kimliği (uygulamada kaynak karşılaştırması)
+  assert.deepEqual(u.items.map((i) => i.s), ['AA', 'NTV', 'CNN Türk']);
+  assert.deepEqual(u.ids, ['k0', 'k1', 'k2']);
   const again = planNotifications({ results: [], categories: cats, state: r.nextState, now: NOW + 60_000 });
   assert.deepEqual(again.sourceUpdates, [], 'değişmeyen hikâye yeniden yazılmaz');
 });
