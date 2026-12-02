@@ -181,7 +181,9 @@ Rapor: `docs/RAPOR-1.0.5-apple-4.2.2.md`, maketler `docs/tasarim/`.
   incelemeye gönder" dedi. Inceleme notu (`notes.txt`, App Review Information) güncel; Resolution Center'a cevap API ile
   yazılamıyor → eski gönderim kapandı, açıklama notta. İstenirse `cevap-4.2.2.txt` metni UI'dan da yapıştırılabilir.
   `asc_submit.py` artık reddedilen sürümün eski gönderimini (UNRESOLVED_ISSUES) iptal edip yenisini açıyor.
-- Android 1.0.5 (kod 201) AAB henüz ÜRETİLMEDİ (kullanıcı "gönder" demeden yok).
+- ✅ Android **1.0.5 (kod 201) AAB üretildi** (2 Ara, 68 MB, imza SHA-256 B6:1C:…:53:76, gerçek AdMob kimlikleri) → kullanıcıya
+  `Haber-Akisi-1.0.5-201-play.aab` gönderildi. Anahtar + google-services.json Drive'da: klasör `akinai.app1` (zip + jks + key.properties).
+  Sonraki Android kodu **202**. Sunucu 1.0.5 deploy'u yapıldı (2 Ara ~19:40 TSİ), cities/story_items yazılıyor.
 - ⚠️ SUNUCU DEPLOY'U Apple incelemesinden ÖNCE yapılmalı (olay dosyası + il haberleri için).
 - iOS reklam: kod/iş akışı hazır; GitHub sırları eksik: ADMOB_IOS_APP_ID, ADMOB_BANNER_ID_IOS, ADMOB_NATIVE_ID_IOS, ADMOB_INTERSTITIAL_ID_IOS.
 - "Crystal Palace 2-3 Hull City (Premier Lig)" = yayıncının (A Spor) başlık hatası; başlıklar değiştirilmeden gösterilir → işlem yok.
