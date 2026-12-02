@@ -90,17 +90,20 @@ Bu rapordan önce, Seçenek 2 onayıyla başlayan ilk paket yedek dalda (commit 
 
 Tahmini süre: 2–6 arası bu oturumda yapılabilir; sunucu kısmı senin deploy'unu bekler.
 
-## 8. App Store gönderim kontrol listesi (gönderimden önce doldurulacak)
-- [ ] Özgün yerel işlevler çalışıyor (detay, pano, olay dosyası, kitaplık, arama süzgeçleri)
-- [ ] Kişiselleştirme kalıcı (uygulama yeniden açılınca korunuyor)
-- [ ] Kaydedilenler ve geçmiş kalıcı
-- [ ] Arama ve süzgeçler doğru (testli)
-- [ ] Kaynaklar şeffaf (her başlıkta yayıncı + bağlantı)
-- [ ] Çevrimdışı: kaydedilen haberlerin başlık + özeti açılıyor (tam metin yayıncıda — notta açıkça yazılacak)
-- [ ] Bildirimler çalışıyor (sunucu testleri + cihaz denemesi)
-- [ ] iOS derlemesi TestFlight'a yüklendi
-- [ ] Gizlilik beyanı güncel (yeni veri toplanmıyor)
-- [ ] İnceleme notu yeni özellikleri adım adım anlatıyor; mümkünse yeni ekran kaydı
+## 8. App Store gönderim kontrol listesi (2 Aralık gece durumu)
+- [x] Özgün yerel işlevler: Bugün panosu, olay dosyası, haber detayı, Kitaplık, süzgeçli arama, yerel haberler (testli + ekran görüntüsü)
+- [x] Kişiselleştirme kalıcı: ilgi alanı, il, pano düzeni SharedPreferences'ta (test: uygulama yeniden yüklenince korunuyor)
+- [x] Kaydedilenler, favoriler, geçmiş kalıcı (test)
+- [x] Arama süzgeçleri doğru (test: kategori/kaynak/tarih)
+- [x] Kaynaklar şeffaf: her başlıkta yayıncı adı + "tamamını yayıncıda oku"; olay dosyasında her yayıncı ayrı
+- [x] Çevrimdışı: kaydedilen haberin başlık + özeti cihazda (tam metin yayıncıda — Apple notunda yazıyor)
+- [x] Bildirim altyapısına dokunulmadı; sunucu testleri 252/252
+- [x] Flutter analyze temiz, 64/64 test; GitHub CI analiz+test ✅ (APK adımı eski AGP sorunu)
+- [ ] **Sunucu deploy** (senin Cloud Shell'den) — olmadan olay dosyası ve il haberleri boş görünür
+- [ ] iOS derlemesi TestFlight'ta ve senin cihaz denemen
+- [x] Gizlilik: yeni veri toplanmıyor (her şey cihazda); notta Gemini'nin yalnız sunucuda kullanıldığı yazıyor
+- [x] İnceleme notu adım adım güncel (`notes.txt`), cevap taslağı (`cevap-4.2.2.txt`)
+- [ ] Yeni ekran kaydı yok (eski 1.0.0 videosu) — isteğe bağlı
 
 ## Tasarım önerileri
 `docs/tasarim/yon-A-gazete.png` — serif başlıklar (Newsreader), kâğıt zemin, ince çizgiler: gazete güvenilirliği.

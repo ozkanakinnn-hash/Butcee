@@ -411,3 +411,24 @@ Gerçek widget'ları `flutter test` içinde render edip PNG yaz (flutter_app/too
 - Dart `toUpperCase()` Türkçe değil: önce `i→İ`, `ı→I` çevir.
 - Tasarım isteği → önce HTML taslak (Playwright PNG), sonra uygulama; gerçek ekranı `RepaintBoundary.toImage` + gerçek
   Roboto (`flutter/bin/cache/artifacts/material_fonts`) ile test içinde çizip gönder.
+
+### Apple 4.2.2 (Minimum Functionality) — haber/RSS uygulaması reddi dersleri (Aralık 2026)
+- Reddin nedeni "linkleri WebView'da açan agregatör". Çözüm kalıbı: **uygulama içi haber detayı** (özet, saat, kaynaklar,
+  benzer haberler, yazı boyutu; yayıncı sitesi en sonda isteğe bağlı), **kişisel pano** ("Bugün": bülten, editör seçimi,
+  takip edilen alanlar, il haberleri, kaldığın yer, kaydedilenler; bölümler aç/kapat/sırala), **olay dosyası** (aynı olayın
+  yayıncı başlıkları yan yana + rakam farkı uyarısı; zayıf eşleşme "olası ilgili" ayrı), **Kitaplık** alt menüde, süzgeçli
+  arama, iPad NavigationRail. Hepsi cihazda, hesap yok. İnceleme notunda adım adım nereye dokunulacağını yaz.
+- Kullanıcı büyük kapsam verdiğinde: önce yedek dal + analiz/risk raporu (`docs/RAPOR-*.md`) + 2 tasarım maketi → kararları
+  AskUserQuestion ile al → sonra aşama aşama (her aşamada analyze + test + commit).
+- Not metinlerindeki iddiaları koda karşı doğrula ("No AI services" yanlıştı; deprem kaynağı AFAD/EMSC idi).
+- Sunucu kümeleme verisini uygulamaya taşırken notify_state belgesini şişirme (1 MB sınırı): yalnız 2+ kaynaklı hikâyelere
+  ≤7 öğe; haber belgelerine ek alan yaz (mevcut alanlar değişmez → eski sürümler etkilenmez).
+- **fake_cloud_firestore + testWidgets:** `snapshots().first` bazen gelmez (zaman aşımına düşer) → tek seferlik okumalarda
+  `get()` kullanan repository metodu yaz. Ağaç güncellemesi için `pump(Duration(seconds: 1))` döngüsü.
+- Bottom sheet'e seçenek ekleyince test ekranına sığmayabilir → `isScrollControlled: true` + `SingleChildScrollView`.
+- `dart format lib` TÜM dosyaları yeniden biçimler (ilgisiz diff) → yalnız değiştirdiğin dosyaları biçimle ya da hiç.
+- Python ile Dart bloğu sarmalarken `<...>` generic virgülleri ifadeyi böler → elle ya da indeks tabanlı değiştir.
+- Özel yazı tipi: TTF'yi `assets/fonts` + pubspec `fonts:`; OFL lisansını `LicenseRegistry.addLicense` ile ekle; test/ekran
+  görüntüsünde `FontLoader` ile ayrıca yükle. Google Fonts CSS'i UA'sız istenirse `.ttf` adresi verir.
+- Türkçe ayrılma eki (İzmir'den/Ankara'dan/Kars'tan): son ünlü (kalın/ince) + sert ünsüz (çfhkpsşt → t).
+- iOS iş akışlarında `RELEASE_VERSION` push'u dal süzgeçsiz tetikleniyor → yedek dalda değiştirme (istenmeden TestFlight).
