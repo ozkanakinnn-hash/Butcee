@@ -50,3 +50,26 @@ Kıble modülü sıfırdan (Diyanet yöntemi, 141° birebir), vakitler Diyanet i
 - **iOS vakit sapması düzeltildi** (dal `ccr-220041a8-fdjzbw`): Diyanet tablosu yeniden çekilir, Aladhan ±1 dk değerleri kalıcı olmaz.
 - **Android'e dokunulmadı** (kapalı test sürüyor). İlk üretim AAB'sine girecekler: `docs/ANDROID-ILK-AAB-NOTLARI.md`.
 - **28 Kasım gece — iOS 4.3(a) değişiklikleri yapıldı** (commit 53ae629): takip, otomatik kaza, Canlı Etkinlik, Kıldım widget'ı, Siri, bildirim eylemleri; iOS'tan tebrik kartları, esma, kandil modülü, camiler çıkarıldı. Vakitler Diyanet resmi yıllık tablosundan. Mağaza metinleri ve App Review yanıtı: `docs/appstore/app-store-metni.md` §2, §3, §5b. Sıradaki: CI yeşil → sürüm numarası artır → ios-release.yml ile TestFlight → kullanıcı gerçek cihazda dener → ekran görüntüleri → Reply + Resubmit.
+
+## ⏩ YENİ SOHBET BURADAN BAŞLASIN (28 Kasım 2026 sonu — devir)
+**Dal:** `ccr-220041a8-fdjzbw` (asıl dal `claude/taslak-uygulamasi-vn0y2s`'e HENÜZ birleştirilmedi). Son durum: iOS Build
+(run 46093849973) **yeşil** — iphoneos derleme + 20/20 birim testi geçti; simülatör ekran görüntüleri `docs/screenshots-ios/`.
+(Ekran görüntüsü betiği her ekrana "CRASH" yazıyor; görüntüler sağlam, büyük olasılıkla betiğin `launchctl` kontrolü hatalı — doğrulanmadı.)
+
+**Bu oturumda yapılanlar (yalnız iOS; Android'e dokunulmadı):**
+1. Vakit sapması kesin çözüm: Diyanet resmi yıllık tablosu `namazvakitleri.diyanet.gov.tr/tr-TR/<IlceID>` (365 gün) birincil,
+   emushaf ikincil, Aladhan yalnız hiç veri yokken + ana sayfada "Yaklaşık vakit" uyarısı. Her günün kaynağı önbellekte (`source`).
+2. App Store 4.3(a) için: takip (Kıldım işaretleri, Bugün halkası, seri), Takip sekmesi (hafta/ay, oranlar), otomatik kaza
+   (yalnız işaretli günler; imsaktan önce dün işlenmez), Canlı Etkinlik + Dynamic Island, Kıldım widget'ı (iOS 17 düğme),
+   Siri/Kestirmeler, ezan bildiriminde Kıldım / 20 dk sonra hatırlat. İmsaktan önce Kıldım → dünün yatsısı.
+3. iOS'tan çıkarılanlar: tebrik kartları, Esmaül Hüsna, Kandil modülü, Yakındaki camiler. Sekmeler: Ana Sayfa, Kur'an, Takip, Kıble, Dahası.
+   Dağıtım hedefi iOS 16.1. Tema ve ad ("Ezan & Vakit") aynı.
+4. Mağaza metinleri + Apple'a İngilizce Reply metni: `docs/appstore/app-store-metni.md` (§2, §3, §5b).
+5. Android için yapılacaklar notu: `docs/ANDROID-ILK-AAB-NOTLARI.md` (vakit kaynağı + aynı takip özellikleri, kapalı test bitince ilk AAB).
+6. Drive: "Uygulama Anahtarları (PAYLAŞMAYIN)" klasörü — Ezan & Vakit ve Haber Akışı anahtarları tam; **Minik Gurme yükleme
+   anahtarı eksik** (kullanıcının cihazında zip olarak; bulunamazsa Play'den yükleme anahtarı sıfırlama).
+
+**Sıradaki (kullanıcı onayı bekliyor):**
+1. Dalı asıl dala birleştir → `ios/RELEASE_VERSION` / MARKETING_VERSION 1.0.1, yapı numarası artır → `ios-release.yml` ile TestFlight.
+2. Kullanıcı gerçek iPhone'da dener: kilit ekranı geri sayımı, Kıldım widget'ı, Siri ("Ezan & Vakit kıldım"), bildirime basılı tut.
+3. Gerçek cihazdan ekran görüntüleri → App Store Connect: yeni metinler + görüntüler → App Review mesajına Reply (§5b) → Resubmit.
