@@ -73,3 +73,15 @@ Kıble modülü sıfırdan (Diyanet yöntemi, 141° birebir), vakitler Diyanet i
 1. Dalı asıl dala birleştir → `ios/RELEASE_VERSION` / MARKETING_VERSION 1.0.1, yapı numarası artır → `ios-release.yml` ile TestFlight.
 2. Kullanıcı gerçek iPhone'da dener: kilit ekranı geri sayımı, Kıldım widget'ı, Siri ("Ezan & Vakit kıldım"), bildirime basılı tut.
 3. Gerçek cihazdan ekran görüntüleri → App Store Connect: yeni metinler + görüntüler → App Review mesajına Reply (§5b) → Resubmit.
+
+## ⏩ 2 Aralık 2026 — iOS "MIDNIGHT BLUE" tasarım yenilemesi (dal `ccr-220041a8-fdjzbw`)
+- Tüm iOS ekranları tek gece mavisi paletinde (`Core/Theme.swift` → `enum Midnight`, `Palette.midnight`, cam kart `card()`,
+  `MidnightBackdrop`, `MidnightChrome`). Eski Saray/İznik/Zümrüt + açık tema seçimi kaldırıldı (kayıtlı değerler silinmedi).
+- Ana sayfa referansa göre: sağ üstte cami görseli (`Resources/Images/home_mosque_night.webp`, 77 KB), Bugün halkası + geri
+  sayım tek kart (`PrayerHeroCard`), Kaza • Dua Et (→ Ayet & Dua) • Zikirmatik (`QuickActionsRow`), yeni vakit kartı.
+- Özel alt menü (`MidnightTabBar`, RootView): yalnız seçili sekme çizilir, sekme başına ayrı gezinme yolu.
+- Kıble kadranı, Zikirmatik (hedef halkalı büyük düğme), Kaza (ilerleme), widget + Canlı Etkinlik renkleri maviye çevrildi.
+- `sim_screenshots.sh`: CRASH kontrolü DiagnosticReports ile (eski yanlış uyarı giderildi), boş ekran tanısı + tekrar çekim, JPEG.
+- CI (run 46990821492): derleme + birim testleri yeşil, 19 ekran görüntüsü `docs/screenshots-ios/*.jpg`, çökme yok.
+- Yeni beceri: `.claude/skills/premium-tasarim-yenileme/SKILL.md`.
+**Sıradaki:** kullanıcı onayıyla asıl dala birleştir → 1.0.1 TestFlight; istenirse aynı tasarımı Android'e (Compose) taşı.
