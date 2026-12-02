@@ -446,4 +446,20 @@ class S {
   String deleteSelected(int n) => _t('Seçilenleri sil ($n)', 'Delete selected ($n)');
   String get selectAll => _t('Tümünü seç', 'Select all');
   String get offlineCopy => _t('Başlık ve özet cihazınızda saklanır; internetsiz de açılır.', 'Headline and summary are stored on your device and open offline.');
+
+  // Arama süzgeçleri
+  String get categoryFilter => _t('Kategori', 'Category');
+  String get sourceFilter => _t('Kaynak', 'Source');
+  String get dateFilter => _t('Tarih', 'Date');
+  String get anyTime => _t('Her zaman', 'Any time');
+  String get last3Days => _t('Son 3 gün', 'Last 3 days');
+  String get last7Days => _t('Son 7 gün', 'Last 7 days');
+  String get clearFilters => _t('Süzgeçleri temizle', 'Clear filters');
+  String noResultsTitle(String q) => _t('"$q" için sonuç yok', 'No results for "$q"');
+  String get noResultsHint => _t(
+    'Daha kısa ya da farklı bir kelime deneyin. Arama son 30 günün haber başlıklarında ve kaynak adlarında yapılır.',
+    'Try a shorter or different word. Search covers headlines and source names from the last 30 days.',
+  );
+  String get noResultsFiltered => _t('Seçtiğiniz süzgeçlere uyan haber yok.', 'No stories match your filters.');
+  String get searchErrorTitle => _t('Arama şu an yapılamadı', 'Search is unavailable right now');
 }

@@ -10,6 +10,7 @@ import 'package:haber_akisi/backend/schema/categories_record.dart';
 import 'package:haber_akisi/backend/schema/extra_records.dart';
 import 'package:haber_akisi/pages/article_detail_page.dart';
 import 'package:haber_akisi/pages/home_page.dart';
+import 'package:haber_akisi/pages/search_page.dart';
 import 'package:haber_akisi/services/library_store.dart';
 import 'package:haber_akisi/theme.dart';
 import 'package:haber_akisi/utils/search_text.dart';
@@ -175,5 +176,30 @@ void main() {
     final repo = NewsRepository(firestore: db);
     expect((await repo.fetchArticle('k1'))?.title, 'T');
     expect((await repo.fetchArticleByUrl('https://u'))?.id, 'k1');
+  });
+
+  test('arama süzgeçleri: kategori, kaynak, tarih', () async {
+    final db = FakeFirebaseFirestore();
+    final now = DateTime(2026, 12, 2, 12);
+    Future<ArticlesRecord> art(String id, String cat, String src, DateTime at) async {
+      await db.doc('articles/$id').set({
+        'title': id,
+        'source_name': src,
+        'category_id': db.doc('categories/$cat'),
+        'published_at': Timestamp.fromDate(at),
+      });
+      return ArticlesRecord.fromSnapshot(await db.doc('articles/$id').get());
+    }
+
+    final list = [
+      await art('a', 'ekonomi', 'AA', now.subtract(const Duration(hours: 1))),
+      await art('b', 'spor', 'NTV', now.subtract(const Duration(days: 2))),
+      await art('c', 'ekonomi', 'NTV', now.subtract(const Duration(days: 5))),
+    ];
+    expect(filterSearchResults(list, categoryId: 'ekonomi', now: now).map((a) => a.id), ['a', 'c']);
+    expect(filterSearchResults(list, source: 'NTV', now: now).map((a) => a.id), ['b', 'c']);
+    expect(filterSearchResults(list, range: SearchRange.today, now: now).map((a) => a.id), ['a']);
+    expect(filterSearchResults(list, range: SearchRange.days3, now: now).map((a) => a.id), ['a', 'b']);
+    expect(filterSearchResults(list, categoryId: 'spor', range: SearchRange.today, now: now), isEmpty);
   });
 }
