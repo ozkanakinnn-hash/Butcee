@@ -9,18 +9,22 @@ xcrun simctl status_bar "$DEV" override --time "14:00" --batteryState charged --
 xcrun simctl install "$DEV" "$APP"
 xcrun simctl privacy "$DEV" grant location "$BID" || true
 TODAY=$(date +%Y-%m-%d)
+crash_count () { ls "$HOME/Library/Logs/DiagnosticReports" 2>/dev/null | grep -c "RamazanRehberi" || true; }
+CRASHES=$(crash_count)
 shot () { # ad, argümanlar...
   local name=$1; shift
   xcrun simctl terminate "$DEV" $BID 2>/dev/null
   xcrun simctl launch "$DEV" $BID -debug_no_ads YES -qiblaCalibrationIntro NO -key_auto_location NO -key_language "${SHOT_LANG:-tr}" -key_onboarding_completed YES -key_user_name "Özkan" -key_province Manisa -key_district Saruhanlı -debug_seed_log YES "$@"
   sleep 14
   xcrun simctl io "$DEV" screenshot "$OUT/$name.png"
-  # Çökme kontrolü
-  if ! xcrun simctl spawn "$DEV" launchctl list | grep -q "$BID"; then echo "CRASH: $name" >> "$OUT/crash_log.txt"; fi
+  # Çökme kontrolü: simülatördeki çökmeler Mac'te DiagnosticReports'a .ips raporu yazar.
+  # (Eski `launchctl list | grep` kontrolü simülatörde uygulamayı bulamadığı için her ekrana yanlışlıkla CRASH yazıyordu.)
+  local after; after=$(crash_count)
+  if [ "$after" -gt "$CRASHES" ]; then echo "CRASH: $name" >> "$OUT/crash_log.txt"; CRASHES=$after; fi
 }
 shot 01_ana_sayfa -key_theme_mode DARK
 shot 02_ana_sayfa_oruc -key_theme_mode DARK -key_fasting_dates "(\"$TODAY\")"
-shot 03_ana_sayfa_aydinlik -key_theme_mode LIGHT -key_color_theme ZUMRUT
+shot 03_ana_sayfa_isimsiz -key_user_name ""
 shot 04_kuran -key_theme_mode DARK -debug_start_tab 1
 shot 05_okuyucu -key_theme_mode DARK -debug_route reader
 shot 06_takip -key_theme_mode DARK -debug_start_tab 2
@@ -31,7 +35,7 @@ shot 10_zikirmatik -key_theme_mode DARK -debug_route zikirmatik
 shot 11_takvim -key_theme_mode DARK -debug_route calendar
 shot 12_rehber -key_theme_mode DARK -debug_route guide -key_fasting_dates "(\"$TODAY\")"
 shot 13_hatim -key_theme_mode DARK -debug_route hatim
-shot 14_kaza -key_theme_mode LIGHT -debug_route kaza
+shot 14_kaza -debug_route kaza
 shot 15_ayarlar -key_theme_mode DARK -debug_route settings
 SHOT_LANG=en shot 16_english -key_theme_mode DARK
 shot 19_sihirbaz -key_theme_mode DARK -debug_route wizard

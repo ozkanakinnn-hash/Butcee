@@ -61,7 +61,7 @@ struct NotificationWizardView: View {
   private func step(_ n: Int, _ title: String, _ detail: String, ok: Bool?, action: String?, perform: @escaping () -> Void) -> some View {
     HStack(alignment: .top, spacing: 12) {
       Text(ok == true ? "✓" : "\(n)").font(.system(size: 14, weight: .bold)).foregroundStyle(p.onPrimary)
-        .frame(width: 28, height: 28).background(Circle().fill(ok == true ? Color(hex: 0x4E9A68) : (ok == false ? p.tertiary : p.primary)))
+        .frame(width: 28, height: 28).background(Circle().fill(ok == true ? Midnight.bright : (ok == false ? p.tertiary : p.primary)))
       VStack(alignment: .leading, spacing: 4) {
         Text(title).font(.system(size: 15, weight: .bold))
         Text(detail).font(.system(size: 13)).foregroundStyle(p.onSurfaceVariant)
@@ -95,7 +95,7 @@ struct PremiumView: View {
           feature("✨", tr("Gelecek özelliklere öncelikli erişim", "Early access to new features"))
         }.padding(16).frame(maxWidth: .infinity, alignment: .leading).card()
         if store.isPremium {
-          Text(tr("✅ Premium etkin. Teşekkürler!", "✅ Premium is active. Thank you!")).font(.system(size: 16, weight: .bold)).foregroundStyle(Color(hex: 0x4E9A68))
+          Text(tr("✅ Premium etkin. Teşekkürler!", "✅ Premium is active. Thank you!")).font(.system(size: 16, weight: .bold)).foregroundStyle(Midnight.bright)
         } else if premium.products.isEmpty {
           Text(tr("Ürünler App Store'dan yükleniyor… (Uygulama App Store'da yayınlandığında satın alma etkinleşir.)", "Loading products from the App Store… (Purchases activate once the app is published.)"))
             .font(.system(size: 13)).foregroundStyle(p.onSurfaceVariant).multilineTextAlignment(.center)
@@ -108,14 +108,14 @@ struct PremiumView: View {
                   Text(prod.description).font(.system(size: 12)).foregroundStyle(p.onSurfaceVariant)
                 }
                 Spacer()
-                Text(prod.displayPrice).font(.system(size: 16, weight: .bold)).foregroundStyle(p.primary)
+                Text(prod.displayPrice).font(.system(size: 16, weight: .bold)).foregroundStyle(Midnight.light)
               }
               .padding(16).card(radius: 18)
             }.buttonStyle(.plain).disabled(premium.purchasing)
           }
         }
         Button(t("Satın Alımları Geri Yükle")) { Task { await premium.restore() } }.font(.system(size: 14, weight: .semibold))
-        if let m = premium.message { Text(m).font(.system(size: 13)).foregroundStyle(p.primary) }
+        if let m = premium.message { Text(m).font(.system(size: 13)).foregroundStyle(Midnight.light) }
         Text(tr("Abonelikler, mevcut dönem bitmeden en az 24 saat önce iptal edilmezse otomatik yenilenir. Apple Kimliği ayarlarından yönetebilirsiniz.",
                 "Subscriptions renew automatically unless cancelled at least 24 hours before the end of the period. Manage them in your Apple ID settings."))
           .font(.system(size: 11)).foregroundStyle(p.onSurfaceVariant).multilineTextAlignment(.center)

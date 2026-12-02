@@ -15,7 +15,7 @@ struct FastingCalendarView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 14) {
         HStack(spacing: 10) {
-          Image(systemName: "calendar").font(.system(size: 22)).foregroundStyle(p.primary)
+          Image(systemName: "calendar").font(.system(size: 22)).foregroundStyle(Midnight.light)
           Text(t("Takvim")).font(.system(size: 26, weight: .bold))
         }
         Text(L10n.isEnglish ? "Tap a day to plan a fast or mark one you kept; follow kandils, Eids and religious days."
@@ -27,7 +27,7 @@ struct FastingCalendarView: View {
             Text("🤲").font(.system(size: 20))
             Text(L10n.isEnglish ? "Log Today's Fast / Qada Counter" : "Bugünkü Oruç Durumunu Kaydet / Kaza Sayacı").font(.system(size: 14, weight: .semibold))
             Spacer()
-            Text(L10n.isEnglish ? "Open ›" : "Aç ›").font(.system(size: 13, weight: .semibold)).foregroundStyle(p.primary)
+            Text(L10n.isEnglish ? "Open ›" : "Aç ›").font(.system(size: 13, weight: .semibold)).foregroundStyle(Midnight.light)
           }.padding(14).card(radius: 16)
         }.buttonStyle(.plain)
         monthGrid
@@ -137,9 +137,9 @@ struct FastingCalendarView: View {
 
   private func dotColor(_ category: String) -> Color {
     switch category {
-    case "Mübarek Gece": return Color(hex: 0xF0B04A)
-    case "Dini Bayram": return Color(hex: 0x4E9A68)
-    case "Resmi Tatil": return Color(hex: 0xD9534F)
+    case "Mübarek Gece": return Midnight.light
+    case "Dini Bayram": return Color(hex: 0x8C9BFF)
+    case "Resmi Tatil": return Midnight.danger
     default: return p.secondary
     }
   }
@@ -163,7 +163,7 @@ struct DayPlanSheet: View {
     VStack(spacing: 16) {
       Capsule().fill(p.outline).frame(width: 40, height: 4).padding(.top, 8)
       Text(title).font(.system(size: 20, weight: .bold))
-      if let s = special { Text("\(s.badgeEmoji) \(t(s.title))").font(.system(size: 14)).foregroundStyle(p.primary).multilineTextAlignment(.center) }
+      if let s = special { Text("\(s.badgeEmoji) \(t(s.title))").font(.system(size: 14)).foregroundStyle(Midnight.light).multilineTextAlignment(.center) }
       if RamadanCalendar.isRamadanDay(key) { Text("🌙 " + (L10n.isEnglish ? "Ramadan fast (obligatory)" : "Ramazan orucu (farz)")).font(.system(size: 14)) }
       if isPast {
         VStack(spacing: 10) {

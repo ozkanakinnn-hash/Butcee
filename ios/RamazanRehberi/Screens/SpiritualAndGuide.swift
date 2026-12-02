@@ -10,7 +10,7 @@ struct SpiritualView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 14) {
         HStack(spacing: 10) {
-          Image(systemName: "book").font(.system(size: 22)).foregroundStyle(p.primary)
+          Image(systemName: "book").font(.system(size: 22)).foregroundStyle(Midnight.light)
           Text(t("Günün Ayet & Hadisi")).font(.system(size: 26, weight: .bold))
         }
         Text(t("Gününüzü aydınlatacak ayet-i kerime, hadis-i şerif ve dua.")).font(.system(size: 14)).foregroundStyle(p.onSurfaceVariant)
@@ -26,8 +26,8 @@ struct SpiritualView: View {
         block(t("💬 GÜNÜN HADİSİ"), arabic: nil, text: item.hadithTurkish, source: item.hadithSource)
         block(t("🤲 GÜNÜN DUASI"), arabic: nil, text: item.prayerTurkish, source: item.prayerSource)
         VStack(spacing: 6) {
-          Text(L10n.isEnglish ? "✨ DIVINE NAME OF THE DAY" : "✨ GÜNÜN ESMASI").font(.system(size: 12, weight: .bold)).tracking(1).foregroundStyle(p.primary)
-          Text(item.esmaArabic).font(AppFont.amiri(30, bold: true)).foregroundStyle(p.primary)
+          Text(L10n.isEnglish ? "✨ DIVINE NAME OF THE DAY" : "✨ GÜNÜN ESMASI").font(.system(size: 12, weight: .bold)).tracking(1).foregroundStyle(Midnight.light)
+          Text(item.esmaArabic).font(AppFont.amiri(30, bold: true)).foregroundStyle(Midnight.light)
           Text(item.esmaTurkish).font(.system(size: 17, weight: .bold))
           Text(item.esmaMeaning).font(.system(size: 14)).multilineTextAlignment(.center).foregroundStyle(p.onSurfaceVariant)
         }
@@ -51,8 +51,8 @@ struct SpiritualView: View {
 
   private func block(_ title: String, arabic: String?, text: String, source: String) -> some View {
     VStack(spacing: 10) {
-      Text(title).font(.system(size: 12, weight: .bold)).tracking(1).foregroundStyle(p.primary)
-      if let a = arabic, !a.isEmpty { Text(a).font(AppFont.amiri(24)).foregroundStyle(p.primary).multilineTextAlignment(.center) }
+      Text(title).font(.system(size: 12, weight: .bold)).tracking(1).foregroundStyle(Midnight.light)
+      if let a = arabic, !a.isEmpty { Text(a).font(AppFont.amiri(24)).foregroundStyle(Midnight.light).multilineTextAlignment(.center) }
       Text("“\(text)”").font(.system(size: 16)).italic().multilineTextAlignment(.center)
       Text("— \(source)").font(.system(size: 12, weight: .semibold)).foregroundStyle(p.onSurfaceVariant)
     }
@@ -78,7 +78,7 @@ struct RamadanGuideView: View {
         if let d = ramadanDay {
           RamadanDayBadge(day: d)
           VStack(alignment: .leading, spacing: 6) {
-            Text(L10n.isEnglish ? "🌙 Today's Tip" : "🌙 Günün Bilgisi").font(.system(size: 13, weight: .bold)).foregroundStyle(p.primary)
+            Text(L10n.isEnglish ? "🌙 Today's Tip" : "🌙 Günün Bilgisi").font(.system(size: 13, weight: .bold)).foregroundStyle(Midnight.light)
             Text(AppContent.shared.tipForDay(d).text).font(.system(size: 15))
           }.padding(16).frame(maxWidth: .infinity, alignment: .leading).card()
         }
@@ -86,14 +86,14 @@ struct RamadanGuideView: View {
         PillTabs(items: [t("Dinî Faydalar"), t("Tıbbi Faydalar")], selection: $tab)
         ForEach(Array((tab == 0 ? AppContent.shared.religiousBenefits : AppContent.shared.medicalBenefits).enumerated()), id: \.offset) { _, b in
           VStack(alignment: .leading, spacing: 6) {
-            Text(b.title.text).font(.system(size: 15, weight: .bold)).foregroundStyle(p.primary)
+            Text(b.title.text).font(.system(size: 15, weight: .bold)).foregroundStyle(Midnight.light)
             Text(b.body.text).font(.system(size: 14))
             if !b.source.isEmpty { Text("— \(b.source)").font(.system(size: 11, weight: .semibold)).foregroundStyle(p.onSurfaceVariant) }
           }.padding(14).frame(maxWidth: .infinity, alignment: .leading).card(radius: 16)
         }
         if tab == 1 {
           Text("⚕️ " + AppContent.shared.medicalNote.text).font(.system(size: 12)).foregroundStyle(p.onSurfaceVariant)
-            .padding(12).background(RoundedRectangle(cornerRadius: 12).fill(p.tertiary.opacity(0.12)))
+            .padding(12).background(RoundedRectangle(cornerRadius: 12).fill(Midnight.well))
         }
         tips(t("İftar Önerileri"), "🍽️", AppContent.shared.iftarTips)
         tips(t("Sahur Önerileri"), "🌙", AppContent.shared.sahurTips)
@@ -166,7 +166,7 @@ struct MoreHubView: View {
                 Text(t("Reklamları kaldır, uygulamaya destek ol")).font(.system(size: 13)).foregroundStyle(p.onSurfaceVariant)
               }
               Spacer()
-              Image(systemName: "chevron.right").foregroundStyle(p.primary)
+              Image(systemName: "chevron.right").foregroundStyle(Midnight.light)
             }
             .padding(16)
             .background(RoundedRectangle(cornerRadius: 22).fill(p.surface))
@@ -189,7 +189,7 @@ struct MoreHubView: View {
       VStack(spacing: 10) {
         ZStack {
           EightPointStar(inner: 0.82).stroke(p.primary.opacity(0.8), lineWidth: 1).frame(width: 64, height: 64)
-          Image(it.icon).resizable().renderingMode(.template).scaledToFit().foregroundStyle(p.primary).frame(width: 28, height: 28)
+          Image(it.icon).resizable().renderingMode(.template).scaledToFit().foregroundStyle(Midnight.light).frame(width: 28, height: 28)
         }
         Text(it.title).font(.system(size: 16, weight: .bold)).multilineTextAlignment(.center).lineLimit(2)
         Text(it.sub).font(.system(size: 12)).foregroundStyle(p.onSurfaceVariant).multilineTextAlignment(.center).lineLimit(2)
@@ -208,6 +208,7 @@ struct NotesView: View {
 
   var body: some View {
     List {
+      Group {
       Section {
         TextField(L10n.isEnglish ? "Write a note, dua or intention…" : "Bir not, dua veya niyet yazın…", text: $draft, axis: .vertical)
         Button(t("Kaydet")) {
@@ -220,9 +221,11 @@ struct NotesView: View {
         ForEach(store.notes.indices, id: \.self) { i in Text(store.notes[i]) }
           .onDelete { store.notes.remove(atOffsets: $0) }
       }
+      }
+      .midnightRows()
     }
     .scrollContentBackground(.hidden)
-    .background(p.background.ignoresSafeArea())
+    .background(MidnightBackdrop())
     .navigationTitle(L10n.isEnglish ? "Spiritual Notes" : "Manevi Notlar")
   }
 }

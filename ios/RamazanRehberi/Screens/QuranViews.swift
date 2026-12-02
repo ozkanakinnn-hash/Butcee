@@ -21,7 +21,7 @@ struct QuranListView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 12) {
         HStack(spacing: 10) {
-          Image("ic_quran_tab").resizable().renderingMode(.template).foregroundStyle(p.primary).frame(width: 26, height: 26)
+          Image("ic_quran_tab").resizable().renderingMode(.template).foregroundStyle(Midnight.light).frame(width: 26, height: 26)
           VStack(alignment: .leading, spacing: 2) {
             Text(L10n.isEnglish ? "The Holy Quran" : "Kur'an-ı Kerîm").font(.system(size: 24, weight: .bold))
             Text(L10n.isEnglish ? "114 Surahs • 30 Juz • Original order" : "114 Sure • 30 Cüz • Orijinal Sıralama").font(.system(size: 13)).foregroundStyle(p.onSurfaceVariant)
@@ -38,11 +38,11 @@ struct QuranListView: View {
             NavigationLink(value: Route.quranReader(page: store.lastPage)) {
               Label((L10n.isEnglish ? "Continue reading • Page " : "Okumaya devam et • Sayfa ") + "\(store.lastPage)", systemImage: "book.fill")
                 .font(.system(size: 14, weight: .semibold)).foregroundStyle(p.onPrimary)
-                .frame(maxWidth: .infinity).padding(12).background(RoundedRectangle(cornerRadius: 14).fill(p.primary))
+                .frame(maxWidth: .infinity).padding(12).background(RoundedRectangle(cornerRadius: 14).fill(Midnight.selectedFill))
             }.buttonStyle(.plain)
           }
           Text(L10n.isEnglish ? "Surahs in Quran order (\(filtered.count))" : "Kur'an Sırasına Göre Sureler (\(filtered.count))")
-            .font(.system(size: 15, weight: .semibold)).foregroundStyle(p.primary)
+            .font(.system(size: 15, weight: .semibold)).foregroundStyle(Midnight.light)
           LazyVStack(spacing: 10) {
             ForEach(filtered) { s in
               NavigationLink(value: Route.surah(s.number)) { SurahRow(s: s) }.buttonStyle(.plain)
@@ -64,20 +64,20 @@ struct SurahRow: View {
   let s: SurahInfo
   var body: some View {
     HStack(spacing: 12) {
-      Text("\(s.number)").font(.system(size: 14, weight: .bold)).foregroundStyle(p.primary)
+      Text("\(s.number)").font(.system(size: 14, weight: .bold)).foregroundStyle(Midnight.light)
         .frame(width: 36, height: 36).background(Circle().fill(p.surfaceVariant))
       VStack(alignment: .leading, spacing: 4) {
         HStack(spacing: 8) {
           Text(s.nameTurkish).font(.system(size: 17, weight: .bold))
           Text(L10n.isEnglish ? s.juzRangeStr.replacingOccurrences(of: "Cüz", with: "Juz") : s.juzRangeStr)
-            .font(.system(size: 11, weight: .semibold)).foregroundStyle(p.primary)
+            .font(.system(size: 11, weight: .semibold)).foregroundStyle(Midnight.light)
             .padding(.horizontal, 6).padding(.vertical, 2).background(RoundedRectangle(cornerRadius: 6).fill(p.surfaceVariant))
         }
         Text("\(s.meaning) • \(s.totalVerses) \(L10n.isEnglish ? "verses" : "Ayet") • \(L10n.isEnglish ? (s.revelationType == "Mekkî" ? "Meccan" : "Medinan") : s.revelationType)")
           .font(.system(size: 12)).foregroundStyle(p.onSurfaceVariant)
       }
       Spacer()
-      Text(s.nameArabic).font(AppFont.amiri(24, bold: true)).foregroundStyle(p.primary)
+      Text(s.nameArabic).font(AppFont.amiri(24, bold: true)).foregroundStyle(Midnight.light)
     }
     .padding(14).card(radius: 18)
   }
@@ -105,7 +105,7 @@ struct HatimPanel: View {
           Text(L10n.isEnglish ? "Khatm #\(store.hatimCompleted + 1)" : "\(store.hatimCompleted + 1). Hatim").font(.system(size: 19, weight: .bold))
           Text(L10n.isEnglish ? "Next: Juz \(nextJuz)" : "Sıradaki: \(nextJuz). Cüz").font(.system(size: 13)).foregroundStyle(p.onSurfaceVariant)
           Text((L10n.isEnglish ? "🏆 Completed khatms: " : "🏆 Tamamlanan hatim: ") + "\(store.hatimCompleted)")
-            .font(.system(size: 12, weight: .semibold)).foregroundStyle(p.primary)
+            .font(.system(size: 12, weight: .semibold)).foregroundStyle(Midnight.light)
             .padding(.horizontal, 10).padding(.vertical, 5).background(Capsule().fill(p.surfaceVariant))
         }
         Spacer()
@@ -140,10 +140,10 @@ struct HatimPanel: View {
           ForEach(AppContent.shared.surahs) { s in
             Button { store.toggleSurah(s.number) } label: {
               HStack {
-                Image(systemName: store.readSurahs.contains(s.number) ? "checkmark.circle.fill" : "circle").foregroundStyle(p.primary)
+                Image(systemName: store.readSurahs.contains(s.number) ? "checkmark.circle.fill" : "circle").foregroundStyle(Midnight.light)
                 Text("\(s.number). \(s.nameTurkish)")
                 Spacer()
-                Text(s.nameArabic).font(AppFont.amiri(18)).foregroundStyle(p.primary)
+                Text(s.nameArabic).font(AppFont.amiri(18)).foregroundStyle(Midnight.light)
               }
               .padding(.horizontal, 14).padding(.vertical, 10).card(radius: 14)
             }.buttonStyle(.plain)
@@ -153,7 +153,7 @@ struct HatimPanel: View {
       HStack(spacing: 10) {
         NavigationLink(value: Route.quranReader(page: QuranText.shared.firstPage(ofJuz: nextJuz))) {
           Text(L10n.isEnglish ? "📖 Read Juz \(nextJuz)" : "📖 \(nextJuz). Cüzü Oku").font(.system(size: 15, weight: .bold))
-            .foregroundStyle(p.onPrimary).frame(maxWidth: .infinity).padding(14).background(RoundedRectangle(cornerRadius: 16).fill(p.primary))
+            .foregroundStyle(p.onPrimary).frame(maxWidth: .infinity).padding(14).background(RoundedRectangle(cornerRadius: 16).fill(Midnight.selectedFill))
         }.buttonStyle(.plain)
         Button { confirmComplete = true } label: {
           Text(L10n.isEnglish ? "Complete khatm" : "Hatmi Tamamla").font(.system(size: 15, weight: .bold))
@@ -257,7 +257,7 @@ struct QuranPageView: View {
             VStack(alignment: .leading, spacing: 12) {
               ForEach(items, id: \.ayah) { r in
                 HStack(alignment: .top, spacing: 10) {
-                  Text("\(r.ayah)").font(.system(size: 11, weight: .bold)).foregroundStyle(p.primary).frame(width: 24)
+                  Text("\(r.ayah)").font(.system(size: 11, weight: .bold)).foregroundStyle(Midnight.light).frame(width: 24)
                   Text(L10n.isEnglish ? r.english : r.pronunciation)
                     .font(.system(size: 17 * scale)).fixedSize(horizontal: false, vertical: true)
                 }
@@ -265,7 +265,7 @@ struct QuranPageView: View {
             }
           }
         }
-        Text("‹  \(QuranText.arabicDigits(page))  ›").font(AppFont.amiri(16)).foregroundStyle(p.primary).padding(.top, 6)
+        Text("‹  \(QuranText.arabicDigits(page))  ›").font(AppFont.amiri(16)).foregroundStyle(Midnight.light).padding(.top, 6)
       }
       .padding(18)
     }
@@ -288,12 +288,12 @@ struct QuranPageView: View {
   private func surahHeader(_ n: Int) -> some View {
     VStack(spacing: 8) {
       Text("سُورَةُ " + (AppContent.shared.surahs[safe: n - 1]?.nameArabic ?? ""))
-        .font(AppFont.amiri(20, bold: true)).foregroundStyle(p.primary)
+        .font(AppFont.amiri(20, bold: true)).foregroundStyle(Midnight.light)
         .frame(maxWidth: .infinity).padding(.vertical, 8)
         .background(Capsule().fill(p.surfaceVariant))
         .overlay(Capsule().stroke(p.primary, lineWidth: 1.5))
       if n != 1 && n != 9 {
-        Text(AppContent.shared.basmalaArabic).font(AppFont.amiri(24)).foregroundStyle(p.primary)
+        Text(AppContent.shared.basmalaArabic).font(AppFont.amiri(24)).foregroundStyle(Midnight.light)
       }
     }
   }
@@ -305,7 +305,7 @@ struct QuranPageView: View {
       a.foregroundColor = p.onBackground
       s += a
       var num = AttributedString("﴿\(QuranText.arabicDigits(r.ayah))﴾ ")
-      num.foregroundColor = p.primary
+      num.foregroundColor = Midnight.light
       s += num
     }
     return Text(s)

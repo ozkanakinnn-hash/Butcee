@@ -18,7 +18,9 @@ struct RootView: View {
   #else
   @State private var tab = 0
   #endif
-  @State private var debugPath: [Route] = RootView.debugRoute()
+  /// Her sekmenin gezinme yığını ayrı tutulur; sekme değişince açık alt ekran kaybolmaz.
+  @State private var paths: [[Route]] = [RootView.debugRoute(), [], [], [], []]
+  @State private var keyboardVisible = false
 
   static func debugRoute() -> [Route] {
     #if !DEBUG
@@ -42,32 +44,98 @@ struct RootView: View {
 
   var isRamadan: Bool { RamadanCalendar.isRamadanDay(date: Date()) }
 
-  var body: some View {
-    TabView(selection: $tab) {
-      NavigationStack(path: $debugPath) { HomeView(selectTab: { tab = $0 }).withRoutes() }
-        .tabItem { Label(t("Ana Sayfa"), systemImage: "house.fill") }.tag(0)
-      NavigationStack {
-        Group { if isRamadan { RamadanGuideView() } else { QuranListView(initialTab: 0) } }.withRoutes()
-      }
-      .tabItem {
-        if isRamadan { Label(t("Ramazan Rehberi"), image: "ic_ramadan_guide") } else { Label(t("Kur'an-ı Kerim"), image: "ic_quran_tab") }
-      }.tag(1)
-      NavigationStack { TrackingView().withRoutes() }
-        .tabItem { Label(t("Takip"), systemImage: "checkmark.circle") }.tag(2)
-      NavigationStack { QiblaView().withRoutes() }
-        .tabItem { Label(t("Kıble"), systemImage: "location.north.circle") }.tag(3)
-      NavigationStack { MoreHubView().withRoutes() }
-        .tabItem { Label(t("Dahası"), systemImage: "ellipsis") }.tag(4)
-    }
-    .onAppear { styleTabBar() }
+  private var tabs: [MidnightTabBar.Item] {
+    [
+      .init(title: t("Ana Sayfa"), icon: .system("house.fill")),
+      isRamadan ? .init(title: t("Ramazan Rehberi"), icon: .asset("ic_ramadan_guide")) : .init(title: t("Kur'an-ı Kerim"), icon: .asset("ic_quran_tab")),
+      .init(title: t("Takip"), icon: .system("checkmark.circle.fill")),
+      .init(title: t("Kıble"), icon: .system("location.north.circle.fill")),
+      .init(title: t("Dahası"), icon: .system("ellipsis.circle.fill")),
+    ]
   }
 
-  private func styleTabBar() {
-    let a = UITabBarAppearance()
-    a.configureWithOpaqueBackground()
-    a.backgroundColor = UIColor(p.surface)
-    UITabBar.appearance().standardAppearance = a
-    UITabBar.appearance().scrollEdgeAppearance = a
+  var body: some View {
+    // Yalnızca seçili sekme çizilir: Kıble pusulası gibi sensörler arka planda çalışmaz (onAppear/onDisappear doğru tetiklenir).
+    ZStack {
+      switch tab {
+      case 1:
+        NavigationStack(path: $paths[1]) {
+          Group { if isRamadan { RamadanGuideView() } else { QuranListView(initialTab: 0) } }.withRoutes()
+        }
+      case 2: NavigationStack(path: $paths[2]) { TrackingView().withRoutes() }
+      case 3: NavigationStack(path: $paths[3]) { QiblaView().withRoutes() }
+      case 4: NavigationStack(path: $paths[4]) { MoreHubView().withRoutes() }
+      default: NavigationStack(path: $paths[0]) { HomeView(selectTab: select).withRoutes() }
+      }
+    }
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      if !keyboardVisible {
+        MidnightTabBar(items: tabs, selection: tab, onSelect: select)
+      }
+    }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardVisible = true }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardVisible = false }
+  }
+
+  /// Seçili sekmeye tekrar dokunmak o sekmenin başına döner.
+  private func select(_ i: Int) {
+    guard (0..<5).contains(i) else { return }
+    if i == tab { paths[i] = [] } else { tab = i }
+    UISelectionFeedbackGenerator().selectionChanged()
+  }
+}
+
+/// Yuvarlatılmış, yarı saydam alt menü. Seçili sekme parlak mavi, diğerleri soluk mavi.
+struct MidnightTabBar: View {
+  enum Icon { case system(String), asset(String) }
+  struct Item { let title: String; let icon: Icon }
+
+  let items: [Item]
+  let selection: Int
+  let onSelect: (Int) -> Void
+
+  var body: some View {
+    HStack(spacing: 0) {
+      ForEach(items.indices, id: \.self) { i in
+        let sel = i == selection
+        Button { onSelect(i) } label: {
+          VStack(spacing: 4) {
+            icon(items[i].icon)
+              .frame(width: 26, height: 26)
+              .shadow(color: sel ? Midnight.bright.opacity(0.6) : .clear, radius: 8)
+            Text(items[i].title)
+              .font(.system(size: 11, weight: sel ? .bold : .medium))
+              .lineLimit(1).minimumScaleFactor(0.7)
+            Capsule().fill(sel ? Midnight.bright : .clear).frame(width: 22, height: 3)
+          }
+          .foregroundStyle(sel ? Midnight.bright : Midnight.text2.opacity(0.72))
+          .frame(maxWidth: .infinity)
+          .padding(.top, 9).padding(.bottom, 5)
+          .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(items[i].title))
+        .accessibilityAddTraits(sel ? [.isButton, .isSelected] : .isButton)
+      }
+    }
+    .padding(.horizontal, 6)
+    .background(
+      RoundedRectangle(cornerRadius: 26, style: .continuous)
+        .fill(.ultraThinMaterial)
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Midnight.bg2.opacity(0.78)))
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
+          .strokeBorder(LinearGradient(colors: [Midnight.light.opacity(0.35), Midnight.border.opacity(0.4)], startPoint: .top, endPoint: .bottom), lineWidth: 1))
+        .shadow(color: .black.opacity(0.45), radius: 18, y: 6)
+    )
+    .padding(.horizontal, 12)
+    .padding(.bottom, 2)
+  }
+
+  @ViewBuilder private func icon(_ i: Icon) -> some View {
+    switch i {
+    case .system(let n): Image(systemName: n).font(.system(size: 21, weight: .semibold))
+    case .asset(let n): Image(n).resizable().renderingMode(.template).scaledToFit().frame(width: 23, height: 23)
+    }
   }
 }
 
@@ -102,7 +170,7 @@ extension View {
 struct ScreenBackground: ViewModifier {
   @Environment(\.palette) var p
   func body(content: Content) -> some View {
-    content.background(p.background.ignoresSafeArea()).foregroundStyle(p.onBackground)
+    content.background(MidnightBackdrop()).foregroundStyle(p.onBackground)
   }
 }
 

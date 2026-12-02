@@ -206,7 +206,8 @@ struct QiblaView: View {
   private var en: Bool { L10n.isEnglish }
   private var coord: CLLocationCoordinate2D { compass.location?.coordinate ?? prayers.cityCoordinate }
   private let tolerance = 3.0
-  private let green = Color(hex: 0x2E7D57), gold = Color(hex: 0xC59B3C)
+  /// "Kıbleye döndünüz" vurgusu (parlak mavi) ve normal ibre rengi (ana vurgu)
+  private let green = Midnight.bright, gold = Midnight.accent
 
   /// iOS derece cinsinden belirsizlik verir; Android'deki 0–3 düzeyine çevrilir.
   private var accuracyLevel: Int {
@@ -228,7 +229,10 @@ struct QiblaView: View {
       ScrollView {
         VStack(spacing: 12) {
           Text(compass.location != nil ? (en ? "📍 Device location (GPS)" : "📍 Cihaz konumu (GPS)") : store.locationLabel)
-            .font(.system(size: 13, weight: .semibold)).foregroundStyle(p.primary)
+            .font(.system(size: 13, weight: .semibold)).foregroundStyle(Midnight.light)
+            .padding(.horizontal, 14).padding(.vertical, 7)
+            .background(Capsule().fill(Midnight.card.opacity(0.8)))
+            .overlay(Capsule().stroke(Midnight.border, lineWidth: 1))
 
           // Tek satır büyük durum
           VStack(spacing: 4) {
@@ -243,19 +247,22 @@ struct QiblaView: View {
           .frame(maxWidth: .infinity, minHeight: 72)
           .animation(.easeInOut(duration: 0.25), value: aligned)
 
-          dial(q: q, aligned: aligned).frame(width: 310, height: 310)
+          dial(q: q, aligned: aligned).frame(width: 330, height: 330)
 
           // En önemli tek uyarı
           ZStack {
             if let w = warning {
               Text(w).font(.system(size: 13)).multilineTextAlignment(.center)
                 .padding(.horizontal, 12).padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color.red.opacity(0.15)))
+                .background(RoundedRectangle(cornerRadius: 12).fill(Midnight.well))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Midnight.danger.opacity(0.5), lineWidth: 1))
             }
           }.frame(minHeight: 44)
 
-          Text(en ? "Qibla angle \(official)° • Qibla time \(qiblaTimeText)" : "Kıble açısı \(official)° • Kıble saati \(qiblaTimeText)")
-            .font(.system(size: 13)).foregroundStyle(p.onSurfaceVariant)
+          HStack(spacing: 10) {
+            infoChip(en ? "Qibla angle" : "Kıble açısı", "\(official)°")
+            infoChip(en ? "Qibla time" : "Kıble saati", qiblaTimeText)
+          }
           Button(showDetails ? (en ? "Hide details ▴" : "Ayrıntıları gizle ▴") : (en ? "Details ▾" : "Ayrıntılar ▾")) {
             withAnimation(.easeInOut(duration: 0.2)) { showDetails.toggle() }
           }.font(.system(size: 13, weight: .semibold))
@@ -325,41 +332,62 @@ struct QiblaView: View {
     HStack {
       Text(l).font(.system(size: 14)).foregroundStyle(p.onSurfaceVariant)
       Spacer()
-      Text(v).font(.system(size: 14, weight: bold ? .bold : .semibold)).foregroundStyle(p.primary)
+      Text(v).font(.system(size: 14, weight: bold ? .bold : .semibold)).foregroundStyle(Midnight.light)
     }
+  }
+
+  private func infoChip(_ label: String, _ value: String) -> some View {
+    VStack(spacing: 2) {
+      Text(label).font(.system(size: 11, weight: .medium)).foregroundStyle(p.onSurfaceVariant)
+      Text(value).font(.system(size: 17, weight: .bold).monospacedDigit()).foregroundStyle(p.onBackground)
+    }
+    .frame(maxWidth: .infinity).padding(.vertical, 10)
+    .card(radius: 16)
   }
 
   private func dial(q: Double, aligned: Bool) -> some View {
     let accent = aligned ? green : gold
     return ZStack {
+      // Dış ışıma (kıbleye dönünce belirginleşir)
+      Circle().fill(RadialGradient(colors: [accent.opacity(aligned ? 0.35 : 0.14), .clear], center: .center, startRadius: 120, endRadius: 170))
+        .frame(width: 340, height: 340)
       ZStack {
-        Circle().fill(p.surface)
-        Circle().stroke(accent, lineWidth: aligned ? 6 : 3)
-        // Yalnızca 30°'lik ana çizgiler
-        ForEach(0..<12, id: \.self) { i in
-          Capsule().fill(p.onSurfaceVariant.opacity(0.35)).frame(width: 2, height: 10)
-            .offset(y: -136).rotationEffect(.degrees(Double(i) * 30))
+        Circle().fill(RadialGradient(colors: [Midnight.card, Midnight.bg2], center: .center, startRadius: 10, endRadius: 160))
+        Circle().strokeBorder(LinearGradient(colors: [Midnight.light.opacity(0.6), Midnight.border.opacity(0.5)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+        Circle().stroke(accent, lineWidth: aligned ? 5 : 2.5).padding(8)
+          .shadow(color: accent.opacity(0.7), radius: aligned ? 10 : 4)
+        // 5°'lik ince, 30°'lik kalın çentikler
+        ForEach(0..<72, id: \.self) { i in
+          let major = i % 6 == 0
+          Capsule().fill(Midnight.text2.opacity(major ? 0.6 : 0.22)).frame(width: major ? 2 : 1, height: major ? 11 : 6)
+            .offset(y: major ? -132 : -134).rotationEffect(.degrees(Double(i) * 5))
         }
+        Circle().stroke(Midnight.border.opacity(0.45), lineWidth: 1).frame(width: 196, height: 196)
         ForEach(Array(zip(en ? ["N", "E", "S", "W"] : ["K", "D", "G", "B"], [0.0, 90, 180, 270])), id: \.0) { l, a in
           Text(l).font(.system(size: a == 0 ? 18 : 15, weight: a == 0 ? .bold : .semibold))
-            .foregroundStyle(a == 0 ? Color.red : p.onBackground.opacity(0.7))
+            .foregroundStyle(a == 0 ? Midnight.danger : p.onBackground.opacity(0.75))
             .rotationEffect(.degrees(-a + compass.continuousHeading))
-            .offset(y: -112).rotationEffect(.degrees(a))
+            .offset(y: -110).rotationEffect(.degrees(a))
         }
         // Büyük kıble ibresi + Kâbe rozeti
         ZStack {
-          QiblaArrow().fill(accent).frame(width: 32, height: 112).offset(y: -50)
+          QiblaArrow().fill(LinearGradient(colors: [accent.mix(.white, 0.25), accent], startPoint: .top, endPoint: .bottom))
+            .frame(width: 32, height: 112).offset(y: -50)
+            .shadow(color: accent.opacity(0.6), radius: 8)
           Image("ic_kaaba").resizable().scaledToFit().frame(width: 26, height: 26)
-            .padding(6).background(Circle().fill(accent))
+            .padding(6).background(Circle().fill(accent)).overlay(Circle().stroke(Color.white.opacity(0.6), lineWidth: 1))
             .rotationEffect(.degrees(-q + compass.continuousHeading))
             .offset(y: -140)
         }
         .rotationEffect(.degrees(q))
       }
+      .frame(width: 310, height: 310)
       .rotationEffect(.degrees(-compass.continuousHeading))
       .animation(.interpolatingSpring(stiffness: 120, damping: 22), value: compass.continuousHeading)
-      Circle().fill(accent).frame(width: 14, height: 14)
-      Capsule().fill(aligned ? green : .red).frame(width: 5, height: 22).offset(y: -147)
+      Circle().fill(accent).frame(width: 16, height: 16).overlay(Circle().stroke(Color.white.opacity(0.8), lineWidth: 2))
+      // Telefonun baktığı yön (sabit üst işaret)
+      Capsule().fill(aligned ? green : .white).frame(width: 5, height: 22).offset(y: -147)
+        .shadow(color: (aligned ? green : .white).opacity(0.6), radius: 4)
     }
   }
 }
@@ -385,16 +413,16 @@ struct CalibrationOverlay: View {
   let en: Bool
   let onDone: () -> Void
   let onNeverShow: () -> Void
-  private let gold = Color(hex: 0xC59B3C), green = Color(hex: 0x2E7D57)
+  private let gold = Midnight.light, green = Midnight.bright
 
   var body: some View {
     ZStack {
-      Color(hex: 0x12110E).ignoresSafeArea()
+      MidnightBackdrop()
       VStack(spacing: 16) {
         Text(en ? "Calibrate your compass" : "Pusulayı kalibre edin").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
         Text(en ? "For an accurate direction, slowly move the phone in a figure-8 two or three times."
                 : "Doğru yön için telefonu havada yavaşça 8 çizerek 2–3 kez çevirin.")
-          .font(.system(size: 15)).foregroundStyle(Color(hex: 0xE8DFC8)).multilineTextAlignment(.center)
+          .font(.system(size: 15)).foregroundStyle(Midnight.text2).multilineTextAlignment(.center)
         TimelineView(.animation) { tl in
           let t = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.2) / 3.2
           Canvas { ctx, size in FigureEight.draw(ctx, size: size, progress: t, gold: gold) }
@@ -413,10 +441,10 @@ struct CalibrationOverlay: View {
           Text(level >= 3 ? (en ? "Find the qibla" : "Kıbleyi bul") : (en ? "OK" : "Tamam"))
             .font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(RoundedRectangle(cornerRadius: 14).fill(level >= 3 ? green : gold))
+            .background(RoundedRectangle(cornerRadius: 14).fill(level >= 3 ? AnyShapeStyle(Midnight.selectedFill) : AnyShapeStyle(Midnight.accent)))
         }
         Button(action: onNeverShow) {
-          Text(en ? "Don't show on start again" : "Açılışta bir daha gösterme").font(.system(size: 13)).foregroundStyle(Color(hex: 0xBDBDBD))
+          Text(en ? "Don't show on start again" : "Açılışta bir daha gösterme").font(.system(size: 13)).foregroundStyle(Midnight.text2)
         }
       }
       .padding(24)
@@ -432,7 +460,7 @@ struct CalibrationOverlay: View {
     }
   }
   private var levelColor: Color {
-    switch level { case 3...: return green; case 2: return gold; case 0, 1: return Color(hex: 0xE57373); default: return Color(hex: 0xBDBDBD) }
+    switch level { case 3...: return green; case 2: return gold; case 0, 1: return Midnight.danger; default: return Midnight.text2 }
   }
 
   private func step(_ n: String, _ text: String) -> some View {
@@ -475,7 +503,7 @@ enum FigureEight {
     phone.translateBy(x: p.x, y: p.y)
     phone.rotate(by: .radians(tilt))
     let body = Path(roundedRect: CGRect(x: -21, y: -37, width: 42, height: 74), cornerRadius: 9)
-    phone.fill(body, with: .color(Color(hex: 0x2A2620)))
+    phone.fill(body, with: .color(Midnight.card))
     phone.stroke(body, with: .color(gold), lineWidth: 2.5)
     var needle = Path()
     needle.move(to: CGPoint(x: 0, y: -16)); needle.addLine(to: CGPoint(x: 6, y: 4)); needle.addLine(to: CGPoint(x: -6, y: 4)); needle.closeSubpath()

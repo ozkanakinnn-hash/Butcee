@@ -83,11 +83,11 @@ struct MarkPrayedWidget: Widget {
 // MARK: - Canlı Etkinlik: kilit ekranı ve Dynamic Island
 
 #if canImport(ActivityKit)
-private let liveGold = Color(.sRGB, red: 0xE5 / 255, green: 0xB8 / 255, blue: 0x69 / 255, opacity: 1)
-private let liveInk = Color(.sRGB, red: 0xF5 / 255, green: 0xEE / 255, blue: 0xDD / 255, opacity: 1)
-private let liveMuted = Color(.sRGB, red: 0xF5 / 255, green: 0xEE / 255, blue: 0xDD / 255, opacity: 0.62)
-private let liveTrack = Color(.sRGB, red: 0x3A / 255, green: 0x34 / 255, blue: 0x26 / 255, opacity: 1)
-private let liveBg = Color(.sRGB, red: 0x17 / 255, green: 0x15 / 255, blue: 0x0F / 255, opacity: 0.92)
+private let liveGold = Color(.sRGB, red: 0x16 / 255, green: 0xB9 / 255, blue: 0xFF / 255, opacity: 1)  // Midnight parlak mavi
+private let liveInk = Color(.sRGB, red: 0xF4 / 255, green: 0xF8 / 255, blue: 0xFF / 255, opacity: 1)
+private let liveMuted = Color(.sRGB, red: 0xA9 / 255, green: 0xC4 / 255, blue: 0xE5 / 255, opacity: 1)
+private let liveTrack = Color(.sRGB, red: 0x1B / 255, green: 0x57 / 255, blue: 0x92 / 255, opacity: 1)
+private let liveBg = Color(.sRGB, red: 0x06 / 255, green: 0x15 / 255, blue: 0x2F / 255, opacity: 0.94)
 
 @available(iOS 16.1, *)
 private func liveRing(_ s: PrayerActivityAttributes.ContentState, width: CGFloat) -> some View {

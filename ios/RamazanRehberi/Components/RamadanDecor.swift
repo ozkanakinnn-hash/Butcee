@@ -40,10 +40,10 @@ struct RamadanLanternGarland: View {
         ctx.stroke(c, with: .color(p.primary.opacity(0.8)), lineWidth: 1)
         let top = ropeY + chain
         let lw = 12 * s, lh = 22 * s
-        ctx.fill(Path(ellipseIn: CGRect(x: x - lw * 1.4, y: top - 4, width: lw * 2.8, height: lh * 1.6)), with: .color(Color(hex: 0xFFD56B).opacity(0.12)))
+        ctx.fill(Path(ellipseIn: CGRect(x: x - lw * 1.4, y: top - 4, width: lw * 2.8, height: lh * 1.6)), with: .color(Midnight.light.opacity(0.12)))
         ctx.fill(Path(CGRect(x: x - lw * 0.35, y: top, width: lw * 0.7, height: 3 * s)), with: .color(p.primary))
         let body = Path(roundedRect: CGRect(x: x - lw / 2, y: top + 3 * s, width: lw, height: lh), cornerRadius: lw / 2)
-        ctx.fill(body, with: .linearGradient(Gradient(colors: [Color(hex: 0xFFE9A8), Color(hex: 0xF0B04A)]), startPoint: CGPoint(x: x, y: top), endPoint: CGPoint(x: x, y: top + lh)))
+        ctx.fill(body, with: .linearGradient(Gradient(colors: [Color(hex: 0xCDEFFF), Midnight.bright]), startPoint: CGPoint(x: x, y: top), endPoint: CGPoint(x: x, y: top + lh)))
         ctx.stroke(body, with: .color(p.primary), lineWidth: 1)
         ctx.fill(Path(CGRect(x: x - lw * 0.3, y: top + 3 * s + lh, width: lw * 0.6, height: 3 * s)), with: .color(p.primary))
       }
@@ -98,8 +98,8 @@ struct RamadanMahyaBar: View {
       }.padding(.horizontal, 14).padding(.vertical, 2)
       Text(text)
         .font(.system(size: 16, weight: .heavy)).tracking(3)
-        .foregroundStyle(Color(hex: 0xFFE29A))
-        .shadow(color: Color(hex: 0xFFD56B).opacity(0.9), radius: 6)
+        .foregroundStyle(Color(hex: 0xCDEFFF))
+        .shadow(color: Midnight.light.opacity(0.9), radius: 6)
         .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 26)
     }
     .frame(height: 46)
@@ -161,7 +161,7 @@ struct FastingProgressCard: View {
           Text(en ? "Fast completed: \(pct)%" : "Orucun tamamlanan kısmı: %\(pct)").font(.system(size: 16, weight: .bold))
           Spacer()
           Text((en ? "Iftar in " : "İftara ") + "\(remain / 3600) \(en ? "h" : "sa") \((remain % 3600) / 60) \(en ? "min" : "dk")")
-            .font(.system(size: 13, weight: .bold)).foregroundStyle(p.primary)
+            .font(.system(size: 13, weight: .bold)).foregroundStyle(Midnight.light)
         }
         GeometryReader { g in
           let wd = g.size.width - 30
@@ -175,7 +175,7 @@ struct FastingProgressCard: View {
                 .padding(4).background(Circle().fill(p.primary))
             }
             .offset(x: max(0, wd * progress - 15))
-            Image(systemName: "lamp.ceiling.fill").font(.system(size: 18)).foregroundStyle(Color(hex: 0xF0B04A))
+            Image(systemName: "lamp.ceiling.fill").font(.system(size: 18)).foregroundStyle(Midnight.bright)
               .offset(x: wd + 6)
           }
           .frame(height: 30)
@@ -226,7 +226,7 @@ struct MenuMihrabCard: View {
     let skyTop = p.primary.mix(.black, p.dark ? 0.55 : 0.62)
     let skyBottom = p.primary.mix(.black, p.dark ? 0.78 : 0.82)
     let gold = p.dark ? p.primary : p.primary.mix(.white, 0.45)
-    let ink = Color(hex: 0xF3EEE2)
+    let ink = Midnight.text
     VStack(spacing: 0) {
       ZStack {
         Circle().fill(skyBottom.opacity(0.6)).frame(width: 124, height: 124)

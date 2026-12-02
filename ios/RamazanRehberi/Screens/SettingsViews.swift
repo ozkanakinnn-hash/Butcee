@@ -20,6 +20,7 @@ struct LocationPickerView: View {
   var body: some View {
     NavigationStack {
       List {
+        Group {
         Section {
           Button {
             store.autoLocation = true
@@ -51,7 +52,11 @@ struct LocationPickerView: View {
             }
           }
         }
+        }
+        .midnightRows()
       }
+      .scrollContentBackground(.hidden)
+      .background(MidnightBackdrop())
       .searchable(text: $search)
       .navigationTitle(t("Konum Seç"))
       .navigationBarTitleDisplayMode(.inline)
@@ -62,7 +67,7 @@ struct LocationPickerView: View {
   }
 
   private func row(_ s: String, selected: Bool) -> some View {
-    HStack { Text(s).foregroundStyle(p.onBackground); Spacer(); if selected { Image(systemName: "checkmark").foregroundStyle(p.primary) } }
+    HStack { Text(s).foregroundStyle(p.onBackground); Spacer(); if selected { Image(systemName: "checkmark").foregroundStyle(Midnight.light) } }
   }
 
   private func save(city: String, district: String) {
@@ -83,9 +88,10 @@ struct SettingsView: View {
 
   var body: some View {
     Form {
+      Group {
       Section(t("Kullanıcı Profili")) {
         HStack {
-          Image(systemName: "person.fill").foregroundStyle(p.primary)
+          Image(systemName: "person.fill").foregroundStyle(Midnight.light)
           if editingName {
             TextField(t("Hitap Edilecek İsim"), text: $nameDraft)
             Button(t("Kaydet")) { store.userName = nameDraft.trimmingCharacters(in: .whitespaces); editingName = false }
@@ -102,13 +108,13 @@ struct SettingsView: View {
       Section(t("Konum")) {
         Button { showLocation = true } label: {
           HStack {
-            Image(systemName: "mappin.and.ellipse").foregroundStyle(p.primary)
+            Image(systemName: "mappin.and.ellipse").foregroundStyle(Midnight.light)
             VStack(alignment: .leading) {
               Text(store.locationLabel).foregroundStyle(p.onBackground)
               Text(store.country).font(.caption).foregroundStyle(p.onSurfaceVariant)
             }
             Spacer()
-            Text(t("Değiştir ›")).foregroundStyle(p.primary)
+            Text(t("Değiştir ›")).foregroundStyle(Midnight.light)
           }
         }
         Toggle(isOn: $store.autoLocation) {
@@ -166,13 +172,12 @@ struct SettingsView: View {
         }.pickerStyle(.segmented)
       }
       Section(t("Görünüm & Tema")) {
-        Picker(t("Renk Teması"), selection: $store.colorTheme) {
-          ForEach(AppColorTheme.allCases, id: \.self) { Text($0.title).tag($0) }
-        }.pickerStyle(.segmented)
-        Picker(t("Tema"), selection: $store.themeMode) {
-          Text(t("☀️ Aydınlık")).tag(AppThemeMode.LIGHT)
-          Text(t("🌙 Koyu (Gece Siyahı)")).tag(AppThemeMode.DARK)
-          Text(t("📱 Sistem Teması")).tag(AppThemeMode.SYSTEM)
+        HStack(spacing: 12) {
+          Image(systemName: "moon.stars.fill").foregroundStyle(Midnight.light)
+          VStack(alignment: .leading) {
+            Text("Midnight Blue")
+            Text(t("Gece mavisi tema tüm ekranlarda kullanılır")).font(.caption).foregroundStyle(p.onSurfaceVariant)
+          }
         }
       }
       Section {
@@ -184,9 +189,11 @@ struct SettingsView: View {
       } footer: {
         Text(t("🔒 Verileriniz yalnızca cihazınızda yerel olarak saklanmaktadır.")).frame(maxWidth: .infinity).padding(.top, 8)
       }
+      }
+      .midnightRows()
     }
     .scrollContentBackground(.hidden)
-    .background(p.background.ignoresSafeArea())
+    .background(MidnightBackdrop())
     .navigationTitle(t("Ayarlar & Özelleştirme"))
     .navigationBarTitleDisplayMode(.inline)
     .sheet(isPresented: $showLocation) { LocationPickerView() }

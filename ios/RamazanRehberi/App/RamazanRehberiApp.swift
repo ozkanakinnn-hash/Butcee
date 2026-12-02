@@ -51,6 +51,7 @@ struct RamazanRehberiApp: App {
 
   init() {
     QuranText.shared.preload()
+    MidnightChrome.apply()
   }
 
   var body: some Scene {
@@ -91,21 +92,13 @@ struct RamazanRehberiApp: App {
   }
 }
 
-/// Seçilen tema (açık/koyu/sistem) ve renk paletini uygular; dil değişince arayüzü yeniden kurar.
+/// Midnight Blue paletini uygular; dil değişince arayüzü yeniden kurar.
+/// Uygulama her zaman koyu görünümde çalışır (eski açık/koyu/sistem seçimi kaldırıldı, kayıtlı değer silinmez).
 struct ThemedRoot: View {
   @EnvironmentObject var store: AppData
-  @Environment(\.colorScheme) var system
-
-  var isDark: Bool {
-    switch store.themeMode {
-    case .DARK: return true
-    case .LIGHT: return false
-    case .SYSTEM: return system == .dark
-    }
-  }
 
   var body: some View {
-    let palette = Palette.of(store.colorTheme, dark: isDark)
+    let palette = Palette.midnight
     Group {
       if store.onboardingCompleted {
         RootView()
@@ -116,6 +109,6 @@ struct ThemedRoot: View {
     .id(store.language)
     .environment(\.palette, palette)
     .tint(palette.primary)
-    .preferredColorScheme(store.themeMode == .SYSTEM ? nil : (isDark ? .dark : .light))
+    .preferredColorScheme(.dark)
   }
 }

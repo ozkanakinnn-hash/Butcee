@@ -26,7 +26,7 @@ struct SectionTitle: View {
   var trailing: AnyView? = nil
   var body: some View {
     HStack(spacing: 10) {
-      Image(systemName: icon).foregroundStyle(p.primary).font(.system(size: 18, weight: .semibold))
+      Image(systemName: icon).foregroundStyle(Midnight.light).font(.system(size: 18, weight: .semibold))
       Text(title).font(.system(size: 19, weight: .bold)).foregroundStyle(p.onBackground)
       Spacer()
       if let trailing { trailing }
@@ -47,12 +47,12 @@ struct PillTabs: View {
             .font(.system(size: 14, weight: .semibold))
             .frame(maxWidth: .infinity).padding(.vertical, 11)
             .foregroundStyle(selection == i ? p.onPrimary : p.onBackground.opacity(0.85))
-            .background(RoundedRectangle(cornerRadius: 12).fill(selection == i ? p.primary : Color.clear))
+            .background(RoundedRectangle(cornerRadius: 12).fill(selection == i ? AnyShapeStyle(Midnight.selectedFill) : AnyShapeStyle(Color.clear)))
         }.buttonStyle(.plain)
       }
     }
     .padding(4)
-    .background(RoundedRectangle(cornerRadius: 16).fill(p.surfaceVariant.opacity(p.dark ? 1 : 0.7)))
+    .background(RoundedRectangle(cornerRadius: 16).fill(Midnight.well.opacity(0.9))).overlay(RoundedRectangle(cornerRadius: 16).stroke(Midnight.border.opacity(0.6), lineWidth: 1))
   }
 }
 
@@ -86,11 +86,11 @@ struct PrivacyFooter: View {
   var body: some View {
     VStack(spacing: 8) {
       Label(t("Gizlilik & Güvenlik Güvencesi"), systemImage: "lock.fill")
-        .font(.system(size: 13, weight: .semibold)).foregroundStyle(p.primary)
+        .font(.system(size: 13, weight: .semibold)).foregroundStyle(Midnight.light)
       Text(t("🔒 Notlarınız ve kayıtlarınız cihazınızda kalır; hesap gerekmez. Reklam ve bildirim hizmetleri için Gizlilik Politikası'na bakın."))
         .font(.system(size: 11)).foregroundStyle(p.onSurfaceVariant).multilineTextAlignment(.center)
       Link(t("Gizlilik Politikası") + " ›", destination: URL(string: "https://ozkanakinnn-hash.github.io/Butcee/ezan-vakit/privacy-policy.html")!)
-        .font(.system(size: 12, weight: .semibold)).foregroundStyle(p.primary)
+        .font(.system(size: 12, weight: .semibold)).foregroundStyle(Midnight.light)
     }
     .padding(.horizontal, 24).padding(.vertical, 20)
   }

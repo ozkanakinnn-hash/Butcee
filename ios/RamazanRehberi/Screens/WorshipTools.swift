@@ -27,39 +27,47 @@ struct ZikirmatikView: View {
           Button {
             store.zikirMode = key; store.zikirCount = 0; store.zikirTesbihatStep = 0
           } label: {
-            Text(label).font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 12)
-              .foregroundStyle(store.zikirMode == key ? p.onPrimary : p.onBackground)
-              .background(store.zikirMode == key ? p.primary : Color.clear)
+            Text(label).font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 11)
+              .foregroundStyle(store.zikirMode == key ? Color.white : p.onSurfaceVariant)
+              .background(Capsule().fill(store.zikirMode == key ? AnyShapeStyle(Midnight.selectedFill) : AnyShapeStyle(Color.clear)))
           }.buttonStyle(.plain)
+          .accessibilityAddTraits(store.zikirMode == key ? .isSelected : [])
         }
       }
-      .clipShape(Capsule()).overlay(Capsule().stroke(p.outline))
+      .padding(4)
+      .background(Capsule().fill(Midnight.well.opacity(0.9)))
+      .overlay(Capsule().stroke(Midnight.border, lineWidth: 1))
+      Text(tr("Hedef seçin: serbest, 33, 99 veya tesbihat", "Choose a target: free, 33, 99 or tasbihat"))
+        .font(.system(size: 12)).foregroundStyle(p.onSurfaceVariant)
       ZStack(alignment: .topTrailing) {
         VStack(spacing: 10) {
           Spacer()
           if tesbihatDone {
-            Text("✓").font(.system(size: 64)).foregroundStyle(p.primary)
+            Image(systemName: "checkmark.circle.fill").font(.system(size: 72)).foregroundStyle(Midnight.bright)
+              .shadow(color: Midnight.bright.opacity(0.5), radius: 12)
             Text(tr("Tesbihat tamamlandı", "Tasbihat completed")).font(.system(size: 18, weight: .bold))
             Text(tr("Allah kabul etsin 🤲", "May Allah accept it 🤲")).font(.system(size: 13)).foregroundStyle(p.onSurfaceVariant)
           } else {
             if store.zikirMode == "tesbihat" {
               let s = tesbihat[store.zikirTesbihatStep]
-              Text(s.0).font(AppFont.amiri(30)).foregroundStyle(p.primary)
+              Text(s.0).font(AppFont.amiri(30)).foregroundStyle(Midnight.light)
               Text(L10n.isEnglish ? s.2 : s.1).font(.system(size: 16, weight: .semibold))
               Text("\(store.zikirTesbihatStep + 1) / \(tesbihat.count)").font(.system(size: 11)).foregroundStyle(p.onSurfaceVariant)
             }
-            Text("\(store.zikirCount)").font(.system(size: 110, weight: .bold, design: .serif)).scaleEffect(pulse ? 1.06 : 1)
-            Text(target.map { "/ \($0)" } ?? tr("Saymak için dokunun", "Tap anywhere to count")).font(.system(size: 18)).foregroundStyle(p.onSurfaceVariant)
+            counterButton
+            Text(target.map { tr("Hedef", "Target") + ": \($0)" } ?? tr("Saymak için dokunun", "Tap anywhere to count"))
+              .font(.system(size: 16, weight: .medium)).foregroundStyle(p.onSurfaceVariant)
           }
           Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: 28).fill(p.surface))
+        .card(radius: 30)
         .contentShape(Rectangle())
         .onTapGesture { tap() }
         Button { if store.zikirCount > 0 || store.zikirTesbihatStep > 0 { confirmReset = true } } label: {
-          Label(tr("Sıfırla", "Reset"), systemImage: "arrow.counterclockwise").font(.system(size: 14, weight: .bold)).foregroundStyle(p.primary)
-            .padding(.horizontal, 14).padding(.vertical, 9).background(Capsule().fill(p.surfaceVariant))
+          Label(tr("Sıfırla", "Reset"), systemImage: "arrow.counterclockwise").font(.system(size: 14, weight: .bold)).foregroundStyle(Midnight.light)
+            .padding(.horizontal, 14).padding(.vertical, 9).background(Capsule().fill(Midnight.well))
+            .overlay(Capsule().stroke(Midnight.border, lineWidth: 1))
         }.padding(14)
       }
       Text(tr("Toplam zikir: ", "Total dhikr: ") + "\(store.zikirTotal)").font(.system(size: 13)).foregroundStyle(p.onSurfaceVariant)
@@ -93,6 +101,36 @@ struct ZikirmatikView: View {
         Text(tr("Kaydedildi", "Saved")).padding(12).background(Capsule().fill(p.primary)).foregroundStyle(p.onPrimary).padding(.bottom, 40)
       }
     }
+  }
+
+  /// Büyük yuvarlak sayaç: hedef varsa ilerleme halkası gösterir. Kartın tamamı da dokunmaya açıktır.
+  private var counterButton: some View {
+    let progress = target.map { min(1, Double(store.zikirCount) / Double($0)) } ?? 0
+    return Button { tap() } label: {
+      ZStack {
+        Circle().fill(RadialGradient(colors: [Midnight.card, Midnight.bg2], center: UnitPoint(x: 0.5, y: 0.35), startRadius: 10, endRadius: 130))
+        Circle().stroke(Midnight.well, lineWidth: 12).padding(10)
+        Circle().trim(from: 0, to: progress)
+          .stroke(LinearGradient(colors: [Midnight.accent, Midnight.bright], startPoint: .top, endPoint: .bottom),
+                  style: StrokeStyle(lineWidth: 12, lineCap: .round))
+          .rotationEffect(.degrees(-90)).padding(10)
+          .shadow(color: Midnight.bright.opacity(0.5), radius: 6)
+          .animation(.easeOut(duration: 0.2), value: progress)
+        Circle().strokeBorder(LinearGradient(colors: [Midnight.light.opacity(0.55), Midnight.border.opacity(0.4)], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+        VStack(spacing: 2) {
+          Text("\(store.zikirCount)").font(.system(size: 76, weight: .bold, design: .rounded).monospacedDigit())
+            .lineLimit(1).minimumScaleFactor(0.4)
+          Image(systemName: "hand.tap.fill").font(.system(size: 18)).foregroundStyle(Midnight.light.opacity(0.8))
+        }
+        .padding(30)
+      }
+      .frame(width: 220, height: 220)
+      .scaleEffect(pulse ? 0.96 : 1)
+      .shadow(color: Midnight.accent.opacity(0.25), radius: 18)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(Text(tr("Zikir say", "Count dhikr")))
+    .accessibilityValue(Text("\(store.zikirCount)"))
   }
 
   private func tap() {
@@ -135,14 +173,12 @@ struct KazaView: View {
       VStack(spacing: 12) {
         Text(tr("Borcunu gir, kıldıkça işaretle", "Enter your debt, mark as you pray")).font(.system(size: 14)).foregroundStyle(p.onSurfaceVariant)
           .frame(maxWidth: .infinity, alignment: .leading)
-        HStack {
-          VStack { Text(tr("Kalan kaza", "Remaining")).font(.system(size: 12)).foregroundStyle(p.onSurfaceVariant); Text("\(store.kazaTotalRemaining)").font(.system(size: 30, weight: .heavy)).foregroundStyle(p.primary) }.frame(maxWidth: .infinity)
-          VStack { Text(tr("Kılınan", "Prayed")).font(.system(size: 12)).foregroundStyle(p.onSurfaceVariant); Text("\(store.kazaTotalPrayed)").font(.system(size: 30, weight: .heavy)) }.frame(maxWidth: .infinity)
-        }.padding(16).card()
+        kazaSummary
         HStack(spacing: 10) {
           Button { showCalc = true } label: {
             Text(tr("➕ Borç hesapla / ekle", "➕ Calculate / add")).font(.system(size: 14, weight: .bold)).foregroundStyle(p.onPrimary)
-              .frame(maxWidth: .infinity).padding(12).background(RoundedRectangle(cornerRadius: 14).fill(p.primary))
+              .frame(maxWidth: .infinity).padding(12).background(RoundedRectangle(cornerRadius: 14).fill(Midnight.selectedFill))
+              .shadow(color: Midnight.bright.opacity(0.3), radius: 8, y: 3)
           }
           Button { showReset = true } label: {
             Text(tr("↻ Sıfırla", "↻ Reset")).font(.system(size: 14, weight: .bold)).padding(12).card(radius: 14)
@@ -151,16 +187,18 @@ struct KazaView: View {
         ForEach(KazaVakit.allCases) { v in
           let r = store.kazaRemaining(v), pr = store.kazaPrayed(v)
           HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-              HStack { Text(v.name).font(.system(size: 16, weight: .bold)); Text(v.arabic).font(AppFont.amiri(16)).foregroundStyle(p.primary) }
+            VStack(alignment: .leading, spacing: 5) {
+              HStack { Text(v.name).font(.system(size: 16, weight: .bold)); Text(v.arabic).font(AppFont.amiri(16)).foregroundStyle(Midnight.light) }
               Text(tr("Kalan \(r) • Kılınan \(pr)", "Remaining \(r) • Prayed \(pr)")).font(.system(size: 12)).foregroundStyle(p.onSurfaceVariant)
+              progressBar(done: pr, left: r).frame(maxWidth: 150)
             }
             Spacer()
             roundBtn("−", enabled: r > 0) { store.kazaAdd(v, -1) }
             roundBtn("+", enabled: true) { store.kazaAdd(v, 1) }
             Button { store.kazaMarkPrayed(v); UINotificationFeedbackGenerator().notificationOccurred(.success) } label: {
               Text(tr("✓ Kıldım", "✓ Prayed")).font(.system(size: 12, weight: .bold)).foregroundStyle(p.onPrimary)
-                .padding(.horizontal, 10).padding(.vertical, 8).background(Capsule().fill(r > 0 ? p.primary : p.outline))
+                .padding(.horizontal, 10).padding(.vertical, 8)
+                .background(Capsule().fill(r > 0 ? AnyShapeStyle(Midnight.selectedFill) : AnyShapeStyle(Midnight.well)))
             }.disabled(r == 0)
           }
           .padding(14).card(radius: 18)
@@ -195,7 +233,54 @@ struct KazaView: View {
 
   private func roundBtn(_ s: String, enabled: Bool, action: @escaping () -> Void) -> some View {
     Button(action: action) {
-      Text(s).font(.system(size: 18, weight: .bold)).frame(width: 34, height: 34).background(Circle().fill(p.surfaceVariant))
+      Text(s).font(.system(size: 18, weight: .bold)).frame(width: 36, height: 36)
+        .background(Circle().fill(Midnight.well)).overlay(Circle().stroke(Midnight.border, lineWidth: 1))
     }.buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : 0.4)
+  }
+
+  /// Kılınan / toplam oranı (toplam 0 ise boş).
+  private func progressBar(done: Int, left: Int) -> some View {
+    let total = done + left
+    let ratio = total > 0 ? Double(done) / Double(total) : 0
+    return GeometryReader { g in
+      ZStack(alignment: .leading) {
+        Capsule().fill(Midnight.well)
+        Capsule().fill(LinearGradient(colors: [Midnight.accent, Midnight.bright], startPoint: .leading, endPoint: .trailing))
+          .frame(width: g.size.width * ratio)
+      }
+    }
+    .frame(height: 5)
+    .accessibilityHidden(true)
+  }
+
+  /// Üst özet: kalan ve kılınan toplamlar + genel ilerleme halkası.
+  private var kazaSummary: some View {
+    let total = store.kazaTotalRemaining + store.kazaTotalPrayed
+    let ratio = total > 0 ? Double(store.kazaTotalPrayed) / Double(total) : 0
+    return HStack(spacing: 16) {
+      ZStack {
+        Circle().stroke(Midnight.well, lineWidth: 10)
+        Circle().trim(from: 0, to: ratio)
+          .stroke(LinearGradient(colors: [Midnight.accent, Midnight.bright], startPoint: .top, endPoint: .bottom), style: StrokeStyle(lineWidth: 10, lineCap: .round))
+          .rotationEffect(.degrees(-90))
+          .shadow(color: Midnight.bright.opacity(0.4), radius: 5)
+        Text("%\(Int((ratio * 100).rounded()))").font(.system(size: 18, weight: .heavy))
+      }
+      .frame(width: 84, height: 84)
+      VStack(alignment: .leading, spacing: 10) {
+        HStack(alignment: .firstTextBaseline) {
+          Text(tr("Kalan kaza", "Remaining")).font(.system(size: 13)).foregroundStyle(p.onSurfaceVariant)
+          Spacer()
+          Text("\(store.kazaTotalRemaining)").font(.system(size: 26, weight: .heavy)).foregroundStyle(Midnight.light)
+        }
+        HStack(alignment: .firstTextBaseline) {
+          Text(tr("Kılınan", "Prayed")).font(.system(size: 13)).foregroundStyle(p.onSurfaceVariant)
+          Spacer()
+          Text("\(store.kazaTotalPrayed)").font(.system(size: 26, weight: .heavy))
+        }
+      }
+    }
+    .padding(18).card(radius: 26, glow: true)
+    .accessibilityElement(children: .combine)
   }
 }

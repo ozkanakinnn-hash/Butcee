@@ -1,45 +1,75 @@
 import SwiftUI
 
-// MARK: - Bugün: kılınan vakitler halkası (takip)
+// MARK: - Ana kart: Bugün halkası (kılınan vakitler + seri) | Geri sayım
 
-struct TodayTrackCard: View {
+/// Referans tasarımdaki büyük kart. Sol: bugün kılınan farz vakitler (PrayerLog) ve seri.
+/// Sağ: sıradaki vakte gerçek zamanlı geri sayım (PrayerTimeUtils.countdown, Diyanet vakitleri).
+struct PrayerHeroCard: View {
   @Environment(\.palette) var p
   @EnvironmentObject var store: AppData
   let times: PrayerTimes
   let now: Date
+  let countdown: CountdownResult
+  var ramadanWatermark = false
   /// Takip sekmesine geçer
-  var open: () -> Void = {}
+  var openTracking: () -> Void = {}
 
   var body: some View {
+    HStack(spacing: 0) {
+      ringSide
+        .frame(maxWidth: .infinity)
+      Rectangle().fill(LinearGradient(colors: [.clear, Midnight.border.opacity(0.8), .clear], startPoint: .top, endPoint: .bottom))
+        .frame(width: 1).padding(.vertical, 6)
+      CountdownPanel(result: countdown)
+        .frame(maxWidth: .infinity)
+    }
+    .padding(.vertical, 18).padding(.horizontal, 12)
+    .background(
+      ZStack {
+        GlassShape(radius: 30, glow: true)
+        if ramadanWatermark { CrescentWatermark().clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous)) }
+      }
+    )
+  }
+
+  private var ringSide: some View {
     let _ = store.prayerLogVersion
     let prayed = PrayerLog.prayed(on: DateUtil.dateKey(now))
     let current = PrayerLog.currentVakit(times, now: now)
     let streak = PrayerLog.streak(today: now)
-    Button(action: open) {
-      VStack(spacing: 8) {
-        HStack {
-          Text(t("Bugün")).font(.system(size: 14, weight: .bold)).foregroundStyle(p.onSurfaceVariant)
-          Spacer()
-          Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(p.primary)
-        }
+    return Button(action: openTracking) {
+      VStack(spacing: 12) {
         ZStack {
+          Circle().fill(RadialGradient(colors: [Midnight.accent.opacity(0.18), .clear], center: .center, startRadius: 4, endRadius: 80))
           PrayerRing(prayed: prayed, current: current.flatMap { prayed.contains($0) ? nil : $0 },
-                     color: p.primary, track: p.surfaceVariant, lineWidth: 11)
-          VStack(spacing: 0) {
-            (Text("\(prayed.count)").font(.system(size: 30, weight: .heavy)).foregroundColor(p.onBackground)
-              + Text("/5").font(.system(size: 16, weight: .bold)).foregroundColor(p.onSurfaceVariant))
-            Text(t("kılındı")).font(.system(size: 11, weight: .semibold)).foregroundStyle(p.onSurfaceVariant)
+                     color: Midnight.bright, track: Midnight.well, lineWidth: 12)
+            .shadow(color: Midnight.bright.opacity(0.45), radius: 6)
+          VStack(spacing: 2) {
+            Image(systemName: "moon.fill").font(.system(size: 16)).foregroundStyle(Midnight.light)
+            (Text("\(prayed.count)").font(.system(size: 40, weight: .heavy)).foregroundColor(p.onBackground)
+              + Text("/5").font(.system(size: 20, weight: .bold)).foregroundColor(p.onSurfaceVariant))
+              .minimumScaleFactor(0.7)
+            Text(t("kılındı")).font(.system(size: 13, weight: .semibold)).foregroundStyle(p.onSurfaceVariant)
           }
         }
-        .frame(maxWidth: 136, maxHeight: 136)
-        Text(streak > 0 ? "\(streak) \(t("gün seri"))" : t("Kıldıkça işaretleyin"))
-          .font(.system(size: 13, weight: .bold)).foregroundStyle(p.primary).lineLimit(1).minimumScaleFactor(0.7)
+        .frame(maxWidth: 150, maxHeight: 150)
+        .aspectRatio(1, contentMode: .fit)
+        HStack(spacing: 6) {
+          Image(systemName: streak > 0 ? "flame.fill" : "checkmark.circle").font(.system(size: 12, weight: .bold))
+            .foregroundStyle(streak > 0 ? Midnight.light : p.onSurfaceVariant)
+          Text(streak > 0 ? "\(streak) \(t("gün seri"))" : t("Kıldıkça işaretleyin"))
+            .font(.system(size: 13, weight: .bold)).foregroundStyle(p.onBackground).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .background(Capsule().fill(Midnight.well.opacity(0.9)))
+        .overlay(Capsule().stroke(Midnight.border, lineWidth: 1))
       }
-      .padding(14).frame(maxWidth: .infinity, maxHeight: .infinity).card()
+      .padding(.horizontal, 6)
+      .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityElement(children: .combine)
-    .accessibilityLabel(Text("\(t("Bugün")) \(prayed.count) / 5 \(t("kılındı"))"))
+    .accessibilityLabel(Text("\(t("Bugün")) \(prayed.count) / 5 \(t("kılındı"))" + (streak > 0 ? ", \(streak) \(t("gün seri"))" : "")))
   }
 }
 
@@ -59,10 +89,10 @@ struct KazaSummaryCard: View {
         }
         Spacer()
         VStack(alignment: .trailing, spacing: 0) {
-          Text("\(store.kazaTotalRemaining)").font(.system(size: 24, weight: .heavy)).foregroundStyle(p.primary)
+          Text("\(store.kazaTotalRemaining)").font(.system(size: 24, weight: .heavy)).foregroundStyle(Midnight.light)
           Text(t("kalan")).font(.system(size: 11)).foregroundStyle(p.onSurfaceVariant)
         }
-        Image(systemName: "chevron.right").foregroundStyle(p.primary)
+        Image(systemName: "chevron.right").foregroundStyle(Midnight.light)
       }
       .padding(16).card()
     }
@@ -70,63 +100,69 @@ struct KazaSummaryCard: View {
   }
 }
 
-// MARK: - Geri sayım kartı
+// MARK: - Geri sayım paneli (ana kartın sağ yarısı)
 
-struct CountdownCard: View {
+struct CountdownPanel: View {
   @Environment(\.palette) var p
   let result: CountdownResult
-  var ramadanWatermark = false
   @State private var showCannon = false
 
   var body: some View {
     VStack(spacing: 10) {
-      Text(result.title).font(.system(size: 15, weight: .bold)).foregroundStyle(p.onBackground).lineLimit(1).minimumScaleFactor(0.7)
-      HStack(spacing: 4) {
+      HStack(spacing: 6) {
+        Image(systemName: "alarm").font(.system(size: 15, weight: .semibold)).foregroundStyle(Midnight.light)
+        Text(result.title).font(.system(size: 14, weight: .bold)).foregroundStyle(p.onBackground).lineLimit(1).minimumScaleFactor(0.6)
+      }
+      HStack(spacing: 5) {
         unit(result.hours, t("Saat"))
-        Text(":").font(.system(size: 20, weight: .bold)).foregroundStyle(p.primary)
         unit(result.minutes, t("Dakika"))
-        Text(":").font(.system(size: 20, weight: .bold)).foregroundStyle(p.primary)
         unit(result.seconds, t("Saniye"))
       }
-      Text(result.targetTimeName).font(.system(size: 13)).foregroundStyle(p.onSurfaceVariant)
-      Text(result.targetTimeString).font(.system(size: 22, weight: .bold)).foregroundStyle(p.primary)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text("\(result.hours) \(t("Saat")) \(result.minutes) \(t("Dakika"))"))
+      HStack(spacing: 6) {
+        Image(systemName: "sunrise.fill").font(.system(size: 13)).foregroundStyle(Midnight.light)
+        Text(result.targetTimeName).font(.system(size: 13, weight: .medium)).foregroundStyle(p.onSurfaceVariant).lineLimit(1).minimumScaleFactor(0.7)
+      }
+      Text(result.targetTimeString).font(.system(size: 28, weight: .bold).monospacedDigit()).foregroundStyle(p.onBackground)
       GeometryReader { g in
         ZStack(alignment: .leading) {
-          Capsule().fill(p.surfaceVariant)
-          Capsule().fill(p.primary).frame(width: max(6, g.size.width * result.progress))
+          Capsule().fill(Midnight.well)
+          Capsule().fill(LinearGradient(colors: [Midnight.accent, Midnight.bright], startPoint: .leading, endPoint: .trailing))
+            .frame(width: max(6, g.size.width * min(1, max(0, result.progress))))
+            .shadow(color: Midnight.bright.opacity(0.5), radius: 4)
         }
       }.frame(height: 6)
       if result.mode == .iftar {
         Button { showCannon = true } label: {
-          Text(t("💥 Topu Test Et")).font(.system(size: 13, weight: .semibold)).foregroundStyle(p.primary)
-            .frame(maxWidth: .infinity).padding(.vertical, 9)
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(p.outline, lineWidth: 1))
+          Text(t("💥 Topu Test Et")).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Midnight.light)
+            .frame(maxWidth: .infinity).padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Midnight.well.opacity(0.9)))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Midnight.border, lineWidth: 1))
         }.buttonStyle(.plain)
       } else {
-        Text("\(t("Sonra")): \(result.nextLabel)").font(.system(size: 12.5, weight: .semibold))
-          .frame(maxWidth: .infinity).padding(.vertical, 9)
-          .background(RoundedRectangle(cornerRadius: 12).fill(p.surfaceVariant))
+        HStack(spacing: 5) {
+          Image(systemName: "calendar").font(.system(size: 11)).foregroundStyle(p.onSurfaceVariant)
+          Text("\(t("Sonra")): \(result.nextLabel)").font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity).padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Midnight.well.opacity(0.9)))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Midnight.border.opacity(0.7), lineWidth: 1))
       }
     }
-    .padding(12)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(
-      ZStack {
-        RoundedRectangle(cornerRadius: 22, style: .continuous).fill(p.surface)
-        if ramadanWatermark { CrescentWatermark().clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous)) }
-      }
-    )
-    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(p.outline.opacity(0.6), lineWidth: 1))
+    .padding(.horizontal, 8)
     .fullScreenCover(isPresented: $showCannon) { CannonView() }
   }
 
   private func unit(_ v: Int, _ label: String) -> some View {
-    VStack(spacing: 2) {
-      Text(String(format: "%02d", v)).font(.system(size: 22, weight: .bold).monospacedDigit()).foregroundStyle(p.primary)
-      Text(label).font(.system(size: 9)).foregroundStyle(p.onSurfaceVariant)
+    VStack(spacing: 1) {
+      Text(String(format: "%02d", v)).font(.system(size: 24, weight: .bold).monospacedDigit()).foregroundStyle(p.onBackground)
+        .lineLimit(1).minimumScaleFactor(0.6)
+      Text(label).font(.system(size: 10, weight: .medium)).foregroundStyle(p.onSurfaceVariant).lineLimit(1).minimumScaleFactor(0.7)
     }
-    .frame(maxWidth: .infinity).padding(.vertical, 7)
-    .background(RoundedRectangle(cornerRadius: 10).fill(p.surfaceVariant.opacity(0.8)))
+    .frame(maxWidth: .infinity).padding(.vertical, 8)
+    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Midnight.well))
+    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Midnight.border.opacity(0.8), lineWidth: 1))
   }
 }
 
@@ -136,10 +172,10 @@ struct CannonView: View {
   @State private var burst = false
   var body: some View {
     ZStack {
-      Color.black.opacity(0.85).ignoresSafeArea()
+      Midnight.bg.opacity(0.92).ignoresSafeArea()
       ForEach(0..<40, id: \.self) { i in
         Circle()
-          .fill([Color.yellow, .orange, .red, .white][i % 4])
+          .fill([Midnight.bright, Midnight.light, Midnight.accent, .white][i % 4])
           .frame(width: 8, height: 8)
           .offset(x: burst ? CGFloat.random(in: -180...180) : 0, y: burst ? CGFloat.random(in: -380...120) : 0)
           .opacity(burst ? 0 : 1)
@@ -158,62 +194,63 @@ struct CannonView: View {
   }
 }
 
-// MARK: - Kısayollar (Kaza • Kıble • Zikirmatik)
+// MARK: - Hızlı erişim (Kaza Namazı • Dua Et • Zikirmatik)
 
-struct ShortcutsRow: View {
+struct QuickActionsRow: View {
   @Environment(\.palette) var p
   @EnvironmentObject var store: AppData
 
   var body: some View {
     ZStack {
-      HStack(spacing: 0) {
+      HStack(spacing: 10) {
         NavigationLink(value: Route.kaza) {
-          VStack(alignment: .leading, spacing: 4) {
-            iconChip("ic_hub_kaza")
-            Spacer(minLength: 0)
-            Text(t("Kaza Namazı")).font(.system(size: 15, weight: .bold)).foregroundStyle(p.onBackground).lineLimit(2).minimumScaleFactor(0.7)
-            (Text(t("Kalan") + " ").foregroundColor(p.onSurfaceVariant) + Text("\(store.kazaTotalRemaining)").foregroundColor(p.primary).bold())
-              .font(.system(size: 12))
-          }
-          .padding(14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-          .padding(.trailing, 50)
-          .background(RoundedRectangle(cornerRadius: 22).fill(p.surface))
-          .overlay(RoundedRectangle(cornerRadius: 22).stroke(p.outline.opacity(0.6)))
+          sideCard(icon: "ic_hub_kaza", title: t("Kaza Namazı"), label: t("Kalan"), value: store.kazaTotalRemaining, inset: .trailing)
         }.buttonStyle(.plain)
-        Spacer().frame(width: 8)
         NavigationLink(value: Route.zikirmatik) {
-          VStack(alignment: .trailing, spacing: 4) {
-            iconChip("ic_hub_tasbih")
-            Spacer(minLength: 0)
-            Text(t("Zikirmatik")).font(.system(size: 15, weight: .bold)).foregroundStyle(p.onBackground).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.trailing)
-            (Text(t("Toplam") + " ").foregroundColor(p.onSurfaceVariant) + Text("\(store.zikirTotal)").foregroundColor(p.primary).bold())
-              .font(.system(size: 12))
-          }
-          .padding(14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-          .padding(.leading, 50)
-          .background(RoundedRectangle(cornerRadius: 22).fill(p.surface))
-          .overlay(RoundedRectangle(cornerRadius: 22).stroke(p.outline.opacity(0.6)))
+          sideCard(icon: "ic_hub_tasbih", title: t("Zikirmatik"), label: t("Toplam"), value: store.zikirTotal, inset: .leading)
         }.buttonStyle(.plain)
       }
-      NavigationLink(value: Route.qibla) {
-        ZStack {
-          Circle().fill(p.background).frame(width: 128, height: 128)
-          Circle().stroke(p.primary.opacity(0.8), style: StrokeStyle(lineWidth: 1.2, dash: [3, 4])).frame(width: 112, height: 112)
-          Circle().fill(RadialGradient(colors: [p.primary.mix(.white, 0.25), p.primary], center: .center, startRadius: 4, endRadius: 50)).frame(width: 96, height: 96)
-          VStack(spacing: 2) {
-            Image(systemName: "location.north.circle").font(.system(size: 34, weight: .light)).foregroundStyle(p.onPrimary)
-            Text(t("KIBLE")).font(.system(size: 12, weight: .heavy)).tracking(1.5).foregroundStyle(p.onPrimary)
-          }
-        }
-      }.buttonStyle(.plain)
+      NavigationLink(value: Route.spiritual) { duaButton }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(t("Dua Et")))
     }
-    .frame(height: 112)
+    .frame(height: 132)
   }
 
-  private func iconChip(_ name: String) -> some View {
-    Image(name).resizable().renderingMode(.template).foregroundStyle(p.secondary)
-      .frame(width: 22, height: 22).padding(8)
-      .background(RoundedRectangle(cornerRadius: 10).fill(p.surfaceVariant))
+  /// Ortadaki büyük düğme: günün ayeti, hadisi ve duası ekranını açar.
+  private var duaButton: some View {
+    ZStack {
+      Circle().fill(Midnight.bg).frame(width: 128, height: 128)
+      Circle().stroke(Midnight.accent.opacity(0.35), lineWidth: 1).frame(width: 124, height: 124)
+      Circle()
+        .fill(RadialGradient(colors: [Midnight.bright, Midnight.accent, Color(hex: 0x0B3D8C)], center: UnitPoint(x: 0.5, y: 0.3), startRadius: 4, endRadius: 64))
+        .frame(width: 108, height: 108)
+        .overlay(Circle().stroke(Midnight.light.opacity(0.7), lineWidth: 1.5))
+        .shadow(color: Midnight.bright.opacity(0.45), radius: 14)
+      VStack(spacing: 4) {
+        Image("ic_hub_mosque").resizable().renderingMode(.template).scaledToFit()
+          .foregroundStyle(Color.white.opacity(0.95)).frame(width: 40, height: 40)
+        Text(t("Dua Et")).font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
+      }
+    }
+  }
+
+  private func sideCard(icon: String, title: String, label: String, value: Int, inset: Edge) -> some View {
+    VStack(spacing: 6) {
+      Image(icon).resizable().renderingMode(.template).scaledToFit()
+        .foregroundStyle(Midnight.light).frame(width: 30, height: 30)
+      Text(title).font(.system(size: 15, weight: .bold)).foregroundStyle(p.onBackground).lineLimit(1).minimumScaleFactor(0.7)
+      HStack(spacing: 3) {
+        (Text(label + ": ").foregroundColor(p.onSurfaceVariant) + Text("\(value)").foregroundColor(Midnight.light).bold())
+          .font(.system(size: 13)).lineLimit(1).minimumScaleFactor(0.7)
+        Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(p.onSurfaceVariant)
+      }
+    }
+    .padding(.vertical, 14)
+    .padding(inset == .trailing ? .trailing : .leading, 44)   // ortadaki düğmeye yer
+    .padding(.horizontal, 8)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .card(radius: 26)
   }
 }
 
@@ -238,11 +275,18 @@ struct PrayerTimesCard: View {
 
   var body: some View {
     VStack(spacing: 14) {
-      HStack {
-        Image(systemName: "clock").foregroundStyle(p.primary)
-        Text(t("Günün Namaz Vakitleri")).font(.system(size: 18, weight: .bold))
-        Spacer()
-        Text(DateUtil.trDate(now)).font(.system(size: 13)).foregroundStyle(p.onSurfaceVariant)
+      HStack(spacing: 10) {
+        Image(systemName: "clock").font(.system(size: 20, weight: .semibold)).foregroundStyle(Midnight.light)
+        Text(t("Günün Namaz Vakitleri")).font(.system(size: 18, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+        Spacer(minLength: 4)
+        HStack(spacing: 5) {
+          Image(systemName: "calendar").font(.system(size: 12))
+          Text(DateUtil.trDate(now)).font(.system(size: 13, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .foregroundStyle(p.onSurfaceVariant)
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .background(Capsule().fill(Midnight.well.opacity(0.9)))
+        .overlay(Capsule().stroke(Midnight.border.opacity(0.7), lineWidth: 1))
       }
       let _ = store.prayerLogVersion
       let todayKey = DateUtil.dateKey(now)
@@ -251,7 +295,7 @@ struct PrayerTimesCard: View {
       // İmsaktan önce Yatsı kutusu dünün yatsısını işaretler (yatsı vakti imsaka kadar sürer)
       let yatsiKey = PrayerLog.dateKey(for: .yatsi, times: times, now: now)
       let lateYatsi = yatsiKey != todayKey
-      HStack(spacing: 6) {
+      HStack(spacing: 5) {
         ForEach(0..<6, id: \.self) { i in
           let sel = i == currentIndex
           let farz = FarzVakit.from(timeIndex: i)
@@ -264,43 +308,61 @@ struct PrayerTimesCard: View {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
           } label: {
             VStack(spacing: 7) {
-              Image(systemName: icons[i]).font(.system(size: 16))
-              Text(t(PrayerTimes.names[i])).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
-              Text(times.all[i]).font(.system(size: 14, weight: .bold).monospacedDigit())
+              Image(systemName: icons[i]).font(.system(size: 17, weight: .medium))
+                .foregroundStyle(sel ? Color.white : Midnight.light)
+              Text(t(PrayerTimes.names[i])).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+                .foregroundStyle(sel ? Color.white : p.onSurfaceVariant)
+              Text(times.all[i]).font(.system(size: 15, weight: .bold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
               if farz != nil {
                 Image(systemName: isPrayed ? "checkmark.circle.fill" : "circle")
-                  .font(.system(size: 19, weight: .semibold))
-                  .foregroundStyle(isPrayed ? (sel ? p.onPrimary : p.primary) : (sel ? p.onPrimary.opacity(0.8) : p.onSurfaceVariant.opacity(canMark ? 0.9 : 0.35)))
+                  .font(.system(size: 20, weight: .semibold))
+                  .foregroundStyle(isPrayed ? (sel ? Color.white : Midnight.accent) : (sel ? Color.white.opacity(0.85) : p.onSurfaceVariant.opacity(canMark ? 0.9 : 0.35)))
               } else {
-                Image(systemName: "circle").font(.system(size: 19)).hidden()
+                Image(systemName: "circle").font(.system(size: 20)).hidden()
               }
             }
-            .foregroundStyle(sel ? p.onPrimary : p.onBackground)
+            .foregroundStyle(sel ? Color.white : p.onBackground)
             .frame(maxWidth: .infinity).padding(.vertical, 12)
-            .background(RoundedRectangle(cornerRadius: 14).fill(sel ? p.primary : p.surfaceVariant.opacity(0.7)))
+            .background(
+              RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(sel ? AnyShapeStyle(Midnight.selectedFill) : AnyShapeStyle(Midnight.well.opacity(0.85)))
+                .shadow(color: sel ? Midnight.bright.opacity(0.45) : .clear, radius: 10, y: 2)
+            )
+            .overlay(
+              RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(sel ? Midnight.light.opacity(0.8) : Midnight.border.opacity(0.45), lineWidth: 1)
+            )
           }
           .buttonStyle(.plain)
           .disabled(!canMark)
           .accessibilityLabel(Text("\(t(PrayerTimes.names[i])) \(times.all[i])" + (isPrayed ? " ✓" : "")))
         }
       }
-      Text(t("Kıldığınız vakte dokunun"))
-        .font(.system(size: 11)).foregroundStyle(p.onSurfaceVariant)
+      Label(t("Kıldığınız vakte dokunun"), systemImage: "info.circle")
+        .font(.system(size: 12)).foregroundStyle(p.onSurfaceVariant)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12).padding(.vertical, 9)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Midnight.well.opacity(0.7)))
       // Vaktin kaynağı: resmi Diyanet tablosu değilse kullanıcı açıkça uyarılır (sessizce ±1 dk gösterilmez)
       if times.isOfficial || AppData.shared.useCoordinates {
         if times.isOfficial {
-          Label(t("Kaynak: Diyanet İşleri Başkanlığı"), systemImage: "checkmark.seal")
-            .font(.system(size: 11, weight: .medium)).foregroundStyle(p.onSurfaceVariant)
-            .frame(maxWidth: .infinity, alignment: .leading)
+          HStack(spacing: 8) {
+            Image(systemName: "checkmark.seal").foregroundStyle(Midnight.light)
+            (Text(L10n.isEnglish ? "Source: " : "Kaynak: ").foregroundColor(Midnight.light).bold()
+              + Text(t("Diyanet İşleri Başkanlığı")).foregroundColor(p.onBackground))
+              .lineLimit(1).minimumScaleFactor(0.7)
+          }
+          .font(.system(size: 13))
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .accessibilityElement(children: .combine)
         }
       } else {
         Label(t("Yaklaşık vakit: Diyanet tablosu indirilemedi, internete bağlanınca düzelir"), systemImage: "exclamationmark.triangle")
-          .font(.system(size: 11, weight: .semibold)).foregroundStyle(p.primary)
+          .font(.system(size: 11, weight: .semibold)).foregroundStyle(Midnight.light)
           .frame(maxWidth: .infinity, alignment: .leading)
       }
     }
-    .padding(16).card()
+    .padding(16).card(radius: 28)
   }
 }
 
@@ -314,19 +376,19 @@ struct DailySpiritualCard: View {
   var body: some View {
     VStack(spacing: 14) {
       HStack {
-        Image(systemName: "book").foregroundStyle(p.primary)
+        Image(systemName: "book").foregroundStyle(Midnight.light)
         Text(t("Günün Manevi İklimi")).font(.system(size: 18, weight: .bold))
         Spacer()
         Button { ShareHelper.share(items: [shareText]) } label: {
           Label(t("Paylaş"), systemImage: "square.and.arrow.up").font(.system(size: 13, weight: .semibold))
             .padding(.horizontal, 10).padding(.vertical, 6)
             .background(RoundedRectangle(cornerRadius: 10).fill(p.surfaceVariant))
-        }.buttonStyle(.plain).foregroundStyle(p.primary)
+        }.buttonStyle(.plain).foregroundStyle(Midnight.light)
       }
       PillTabs(items: [t("📖 Ayet"), t("💬 Hadis"), t("🤲 Dua")], selection: $tab)
       VStack(spacing: 10) {
         if tab == 0 && !item.verseArabic.isEmpty {
-          Text(item.verseArabic).font(AppFont.amiri(22)).foregroundStyle(p.primary).multilineTextAlignment(.center)
+          Text(item.verseArabic).font(AppFont.amiri(22)).foregroundStyle(Midnight.light).multilineTextAlignment(.center)
         }
         Text("“\(text.0)”").font(.system(size: 15)).italic().multilineTextAlignment(.center)
         Text("— \(text.1)").font(.system(size: 12, weight: .semibold)).foregroundStyle(p.onSurfaceVariant)
@@ -357,7 +419,7 @@ struct HolidayCountdownCard: View {
     let info = HolidayCountdown.calculate(now)
     VStack(alignment: .leading, spacing: 12) {
       HStack(spacing: 8) {
-        Image(systemName: "calendar").foregroundStyle(p.primary)
+        Image(systemName: "calendar").foregroundStyle(Midnight.light)
         Text(info.title).font(.system(size: 18, weight: .bold))
       }
       Text(info.subtitle).font(.system(size: 13)).foregroundStyle(p.onSurfaceVariant)
@@ -369,7 +431,7 @@ struct HolidayCountdownCard: View {
   }
   private func box(_ v: Int, _ l: String) -> some View {
     VStack(spacing: 4) {
-      Text("\(v)").font(.system(size: 22, weight: .bold).monospacedDigit()).foregroundStyle(p.primary)
+      Text("\(v)").font(.system(size: 22, weight: .bold).monospacedDigit()).foregroundStyle(Midnight.light)
       Text(l).font(.system(size: 11)).foregroundStyle(p.onSurfaceVariant)
     }
     .frame(maxWidth: .infinity).padding(.vertical, 12)
@@ -387,8 +449,8 @@ struct NameSuggestionsCard: View {
       Text(t("👶 Bugün Doğanlara İsim Önerileri")).font(.system(size: 18, weight: .bold))
       Text(t("Anlamı güzel, Kur'an ve İslam tarihinde geçen isimler")).font(.system(size: 13)).foregroundStyle(p.onSurfaceVariant)
       HStack(alignment: .top, spacing: 10) {
-        column(L10n.isEnglish ? "👧 Girl" : "👧 Kız", Color(hex: 0xE8789A), names.0, Color(hex: 0x3A2328))
-        column(L10n.isEnglish ? "👦 Boy" : "👦 Erkek", Color(hex: 0x6FA8E8), names.1, Color(hex: 0x1E2A3A))
+        column(L10n.isEnglish ? "👧 Girl" : "👧 Kız", Color(hex: 0xF29BB8), names.0, Midnight.well)
+        column(L10n.isEnglish ? "👦 Boy" : "👦 Erkek", Midnight.light, names.1, Midnight.well)
       }
     }
     .padding(16).card()

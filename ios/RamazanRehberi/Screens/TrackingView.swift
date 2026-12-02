@@ -88,7 +88,7 @@ struct TrackingView: View {
         Spacer()
         Button { monthOffset += 1 } label: { Image(systemName: "chevron.right") }.disabled(monthOffset >= 0)
       }
-      .foregroundStyle(p.primary)
+      .foregroundStyle(Midnight.light)
       LazyVGrid(columns: cols, spacing: 6) {
         ForEach(0..<7, id: \.self) { i in
           Text(heads[i]).font(.system(size: 10, weight: .bold)).foregroundStyle(p.onSurfaceVariant)
@@ -187,7 +187,7 @@ struct TrackingView: View {
       if tracked, let w = weakest, w.1 < 0.9 {
         NavigationLink(value: Route.notificationWizard) {
           HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "lightbulb").foregroundStyle(p.primary)
+            Image(systemName: "lightbulb").foregroundStyle(Midnight.light)
             Text(tr("En çok kaçırılan vakit: \(w.0.name). Bu vaktin ezan bildirimini açık tutmak yardımcı olur.",
                     "Most missed: \(w.0.name). Keeping its adhan notification on helps."))
               .font(.system(size: 12)).foregroundStyle(p.onBackground).multilineTextAlignment(.leading)

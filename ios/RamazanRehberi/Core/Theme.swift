@@ -16,7 +16,28 @@ extension Color {
   }
 }
 
-/// Android'deki Material renk şemalarının birebir karşılığı (Saray, İznik, Zümrüt × açık/koyu).
+/// MIDNIGHT BLUE tasarım sisteminin sabit renkleri (tek kaynak).
+enum Midnight {
+  static let bg = Color(hex: 0x06152F)          // Ana arka plan
+  static let bg2 = Color(hex: 0x081C3B)         // İkincil arka plan
+  static let card = Color(hex: 0x102D55)        // Kart arka planı
+  static let well = Color(hex: 0x0B2246)        // Kart içi gömme alanlar (sayaç kutuları, vakit hücreleri)
+  static let border = Color(hex: 0x1B5792)      // Kart kenarlıkları
+  static let accent = Color(hex: 0x168BFA)      // Ana vurgu
+  static let light = Color(hex: 0x55C8FF)       // Açık mavi
+  static let bright = Color(hex: 0x16B9FF)      // Parlak mavi
+  static let text = Color(hex: 0xF4F8FF)        // Ana metin
+  static let text2 = Color(hex: 0xA9C4E5)       // İkincil metin
+  static let danger = Color(hex: 0xFF8A80)      // Hata / uyarı (az kullanılır)
+
+  /// Seçili öğe dolgusu: parlak maviden ana vurguya.
+  static var selectedFill: LinearGradient {
+    LinearGradient(colors: [bright, accent], startPoint: .topLeading, endPoint: .bottomTrailing)
+  }
+}
+
+/// Uygulama paleti. Eski Saray/İznik/Zümrüt × açık/koyu şemaları kaldırıldı; tüm ekranlar
+/// tek MIDNIGHT BLUE paletini kullanır. (Kayıtlı tema tercihleri silinmez, yalnızca görünüm değişir.)
 struct Palette {
   let dark: Bool
   let primary: Color
@@ -30,38 +51,17 @@ struct Palette {
   let onSurfaceVariant: Color
   let outline: Color
 
-  static func of(_ theme: AppColorTheme, dark: Bool) -> Palette {
-    if dark {
-      let tint: Color, p: Color, s: Color, t3: Color
-      switch theme {
-      case .SARAY: p = Color(hex: 0xE5B869); s = Color(hex: 0x7CA885); t3 = Color(hex: 0xFFD56B); tint = Color(hex: 0x1A1712)
-      case .IZNIK: p = Color(hex: 0x8DB1EA); s = Color(hex: 0x55C6CF); t3 = Color(hex: 0xE8705F); tint = Color(hex: 0x10141C)
-      case .ZUMRUT: p = Color(hex: 0x6FD3A2); s = Color(hex: 0xE5B869); t3 = Color(hex: 0xE5C55A); tint = Color(hex: 0x0E1511)
-      }
-      return Palette(dark: true, primary: p, onPrimary: Color(hex: 0x050505), secondary: s, tertiary: t3,
-                     background: Color(hex: 0x050505), surface: Color(hex: 0x0E0E0E).mix(tint, 0.5),
-                     surfaceVariant: Color(hex: 0x181818).mix(tint, 0.4), onBackground: Color(hex: 0xEDEBE6),
-                     onSurfaceVariant: Color(hex: 0xA6A39C), outline: Color(hex: 0x2A2A2A))
-    }
-    switch theme {
-    case .SARAY:
-      return Palette(dark: false, primary: Color(hex: 0x9E6B20), onPrimary: Color(hex: 0xFDFBF7), secondary: Color(hex: 0x3F634B), tertiary: Color(hex: 0xC98A2C),
-                     background: Color(hex: 0xFDFBF7), surface: Color(hex: 0xF7F3E9), surfaceVariant: Color(hex: 0xEFE8D8),
-                     onBackground: Color(hex: 0x2B2823), onSurfaceVariant: Color(hex: 0x6B665D), outline: Color(hex: 0xE5DDD0))
-    case .IZNIK:
-      return Palette(dark: false, primary: Color(hex: 0x1A3F7A), onPrimary: Color(hex: 0xFAFAF6), secondary: Color(hex: 0x2A8C9C), tertiary: Color(hex: 0xC0392B),
-                     background: Color(hex: 0xFAFAF6), surface: Color(hex: 0xF2F5F8), surfaceVariant: Color(hex: 0xE3EAF2),
-                     onBackground: Color(hex: 0x1B2230), onSurfaceVariant: Color(hex: 0x55627A), outline: Color(hex: 0xCBD5E1))
-    case .ZUMRUT:
-      return Palette(dark: false, primary: Color(hex: 0x1E6B4F), onPrimary: Color(hex: 0xF5F8F3), secondary: Color(hex: 0xA9831B), tertiary: Color(hex: 0xC9A227),
-                     background: Color(hex: 0xF5F8F3), surface: Color(hex: 0xEDF3EE), surfaceVariant: Color(hex: 0xDFEAE2),
-                     onBackground: Color(hex: 0x1A241F), onSurfaceVariant: Color(hex: 0x52665A), outline: Color(hex: 0xC6D6CB))
-    }
-  }
+  static let midnight = Palette(
+    dark: true, primary: Midnight.accent, onPrimary: .white, secondary: Midnight.light, tertiary: Midnight.danger,
+    background: Midnight.bg, surface: Midnight.card, surfaceVariant: Midnight.well,
+    onBackground: Midnight.text, onSurfaceVariant: Midnight.text2, outline: Midnight.border)
+
+  /// Eski çağrılarla uyumluluk: tema ve mod ne olursa olsun Midnight Blue döner.
+  static func of(_ theme: AppColorTheme, dark: Bool) -> Palette { midnight }
 }
 
 private struct PaletteKey: EnvironmentKey {
-  static let defaultValue = Palette.of(.SARAY, dark: true)
+  static let defaultValue = Palette.midnight
 }
 
 extension EnvironmentValues {
@@ -83,19 +83,74 @@ enum AppFont {
   static func inter(_ size: CGFloat, bold: Bool = false) -> Font { .custom(bold ? "Inter-ExtraBold" : "Inter-Regular", size: size) }
 }
 
-/// Uygulamanın standart kart görünümü.
+/// Uygulamanın standart kart görünümü: hafif cam efekti (yarı saydam mavi gradyan),
+/// üstten vuran ince ışık kenarı ve yumuşak gölge. Arka plan şekline uygulanır; içerik yeniden çizilmez.
 struct CardBackground: ViewModifier {
-  @Environment(\.palette) var p
   var radius: CGFloat = 24
+  var glow: Bool = false
   func body(content: Content) -> some View {
-    content
-      .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(p.surface))
-      .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(p.outline.opacity(p.dark ? 0.6 : 1), lineWidth: 1))
+    content.background(GlassShape(radius: radius, glow: glow))
+  }
+}
+
+struct GlassShape: View {
+  var radius: CGFloat = 24
+  var glow: Bool = false
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+    shape
+      .fill(LinearGradient(colors: [Midnight.card.opacity(0.92), Midnight.bg2.opacity(0.88)], startPoint: .topLeading, endPoint: .bottomTrailing))
+      .overlay(
+        shape.strokeBorder(LinearGradient(colors: [Midnight.light.opacity(glow ? 0.55 : 0.32), Midnight.border.opacity(0.55), Midnight.border.opacity(0.25)],
+                                          startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+      )
+      .shadow(color: (glow ? Midnight.accent : Color.black).opacity(glow ? 0.28 : 0.30), radius: glow ? 16 : 12, x: 0, y: 6)
+  }
+}
+
+/// Ekranların ortak zemini: gece mavisi gradyan + üstte hafif mavi ışık.
+struct MidnightBackdrop: View {
+  var body: some View {
+    ZStack {
+      LinearGradient(colors: [Midnight.bg2, Midnight.bg, Midnight.bg], startPoint: .top, endPoint: .bottom)
+      RadialGradient(colors: [Midnight.accent.opacity(0.16), .clear], center: UnitPoint(x: 0.85, y: 0.0), startRadius: 10, endRadius: 420)
+      RadialGradient(colors: [Midnight.bright.opacity(0.06), .clear], center: UnitPoint(x: 0.0, y: 0.75), startRadius: 10, endRadius: 360)
+    }
+    .ignoresSafeArea()
+  }
+}
+
+/// UIKit tabanlı çubukların (gezinme, liste, segment) Midnight Blue görünümü. Uygulama açılışında bir kez çağrılır.
+enum MidnightChrome {
+  static func apply() {
+    let text = UIColor(Midnight.text)
+    let nav = UINavigationBarAppearance()
+    nav.configureWithDefaultBackground()
+    nav.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterialDark)
+    nav.backgroundColor = UIColor(Midnight.bg).withAlphaComponent(0.72)
+    nav.shadowColor = UIColor(Midnight.border).withAlphaComponent(0.35)
+    nav.titleTextAttributes = [.foregroundColor: text]
+    nav.largeTitleTextAttributes = [.foregroundColor: text]
+    let edge = UINavigationBarAppearance()
+    edge.configureWithTransparentBackground()
+    edge.titleTextAttributes = [.foregroundColor: text]
+    edge.largeTitleTextAttributes = [.foregroundColor: text]
+    UINavigationBar.appearance().standardAppearance = nav
+    UINavigationBar.appearance().compactAppearance = nav
+    UINavigationBar.appearance().scrollEdgeAppearance = edge
+    UINavigationBar.appearance().tintColor = UIColor(Midnight.light)
+    let seg = UISegmentedControl.appearance()
+    seg.selectedSegmentTintColor = UIColor(Midnight.accent)
+    seg.backgroundColor = UIColor(Midnight.well)
+    seg.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
+    seg.setTitleTextAttributes([.foregroundColor: UIColor(Midnight.text2)], for: .normal)
   }
 }
 
 extension View {
-  func card(radius: CGFloat = 24) -> some View { modifier(CardBackground(radius: radius)) }
+  func card(radius: CGFloat = 24, glow: Bool = false) -> some View { modifier(CardBackground(radius: radius, glow: glow)) }
+  /// Form / List satırlarını cam kart rengine çevirir (sistem grisi yerine).
+  func midnightRows() -> some View { listRowBackground(Midnight.card.opacity(0.78)) }
 }
 
 /// Sekiz köşeli yıldız (Dahası ikon çerçevesi, hatim rozetleri).
