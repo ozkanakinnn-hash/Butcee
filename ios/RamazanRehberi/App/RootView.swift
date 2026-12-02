@@ -118,17 +118,19 @@ struct MidnightTabBar: View {
         .accessibilityAddTraits(sel ? [.isButton, .isSelected] : .isButton)
       }
     }
-    .padding(.horizontal, 6)
-    .background(
-      RoundedRectangle(cornerRadius: 26, style: .continuous)
-        .fill(.ultraThinMaterial)
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Midnight.bg2.opacity(0.78)))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
-          .strokeBorder(LinearGradient(colors: [Midnight.light.opacity(0.35), Midnight.border.opacity(0.4)], startPoint: .top, endPoint: .bottom), lineWidth: 1))
-        .shadow(color: .black.opacity(0.45), radius: 18, y: 6)
-    )
-    .padding(.horizontal, 12)
+    .padding(.horizontal, 10)
     .padding(.bottom, 2)
+    // Tam genişlik, üst köşeler yuvarlak; zemin ana ekran çubuğunun altına kadar uzanır (altta içerik görünmez)
+    .background(
+      RoundedRectangle(cornerRadius: 28, style: .continuous)
+        .fill(.ultraThinMaterial)
+        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Midnight.bg2.opacity(0.86)))
+        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous)
+          .strokeBorder(LinearGradient(colors: [Midnight.light.opacity(0.35), Midnight.border.opacity(0.25), .clear], startPoint: .top, endPoint: .bottom), lineWidth: 1))
+        .shadow(color: .black.opacity(0.45), radius: 18, y: -2)
+        .padding(.bottom, -40)
+        .ignoresSafeArea(edges: .bottom)
+    )
   }
 
   @ViewBuilder private func icon(_ i: Icon) -> some View {

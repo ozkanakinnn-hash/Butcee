@@ -3,6 +3,7 @@
 set -x
 APP="$1"; OUT="$2"; BID=akin.ai2
 mkdir -p "$OUT"
+: > "$OUT/crash_log.txt"  # her çalıştırma temiz günlükle başlar
 DEV=$(xcrun simctl list devices available | grep -E "${SIM_DEVICE:-iPhone 16 \(|iPhone 16 Pro \(|iPhone 15 \(}" | head -1 | grep -oE "[0-9A-F-]{36}")
 xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
 xcrun simctl status_bar "$DEV" override --time "14:00" --batteryState charged --batteryLevel 100 --cellularBars 4 || true
@@ -17,6 +18,14 @@ shot () { # ad, argümanlar...
   xcrun simctl launch "$DEV" $BID -debug_no_ads YES -qiblaCalibrationIntro NO -key_auto_location NO -key_language "${SHOT_LANG:-tr}" -key_onboarding_completed YES -key_user_name "Özkan" -key_province Manisa -key_district Saruhanlı -debug_seed_log YES "$@"
   sleep 14
   xcrun simctl io "$DEV" screenshot "$OUT/$name.png"
+  # Boş ekran (yalnız açılış zemini, <200 KB) → ana iş parçacığı yığın örneği al, 15 sn sonra yeniden çek
+  if [ "$(stat -f%z "$OUT/$name.png" 2>/dev/null || echo 999999)" -lt 200000 ]; then
+    echo "BLANK: $name" >> "$OUT/crash_log.txt"
+    local pid; pid=$(pgrep -n -f "RamazanRehberi.app/RamazanRehberi" || true)
+    if [ -n "$pid" ]; then sample "$pid" 3 -file "$OUT/sample_$name.txt" >/dev/null 2>&1 || true; fi
+    sleep 15
+    xcrun simctl io "$DEV" screenshot "$OUT/${name}_tekrar.png"
+  fi
   # Çökme kontrolü: simülatördeki çökmeler Mac'te DiagnosticReports'a .ips raporu yazar.
   # (Eski `launchctl list | grep` kontrolü simülatörde uygulamayı bulamadığı için her ekrana yanlışlıkla CRASH yazıyordu.)
   local after; after=$(crash_count)
@@ -44,4 +53,8 @@ shot 20_premium -key_theme_mode DARK -debug_route premium
 xcrun simctl terminate "$DEV" $BID; xcrun simctl launch "$DEV" $BID -debug_no_ads YES -key_auto_location NO -key_language tr -key_theme_mode DARK; sleep 12
 xcrun simctl io "$DEV" screenshot "$OUT/00_ilk_acilis.png"
 xcrun simctl spawn "$DEV" log show --last 10m --predicate 'process == "RamazanRehberi" AND messageType == fault' --style compact 2>/dev/null | tail -40 >> "$OUT/crash_log.txt" || true
+# İnceleme görüntüleri: gradyanlı zeminde PNG ~3,6 MB → JPEG'e çevir (depo şişmesin). Mağaza görüntüleri ayrı iş akışında.
+for f in "$OUT"/*.png; do
+  sips -s format jpeg -s formatOptions 82 "$f" --out "${f%.png}.jpg" >/dev/null 2>&1 && rm -f "$f"
+done
 ls -la "$OUT"

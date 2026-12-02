@@ -128,9 +128,11 @@ struct HomeHeroBackdrop: View {
     GeometryReader { g in
       let h = min(430, g.size.width * 1.05)
       ZStack(alignment: .topTrailing) {
+        // Hilal durum çubuğu / Dynamic Island arkasında kalmasın diye görsel biraz aşağıdan başlar
         BundleImage.image("home_mosque_night").resizable().scaledToFill()
-          .frame(width: g.size.width * 0.86, height: h, alignment: .topTrailing)
+          .frame(width: g.size.width * 0.86, height: h - 26, alignment: .topTrailing)
           .clipped()
+          .padding(.top, 26)
           .frame(maxWidth: .infinity, alignment: .trailing)
         // Soldan koyu (metin okunur), alttan zemine yumuşak geçiş
         LinearGradient(colors: [Midnight.bg.opacity(0.92), Midnight.bg.opacity(0.35), .clear], startPoint: .leading, endPoint: UnitPoint(x: 0.75, y: 0.5))
