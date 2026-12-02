@@ -1,5 +1,7 @@
-• Yeni haber detay ekranı: özet, yayın saati, "Bu haberi kimler verdi?" ve aynı konudaki diğer haberler uygulamanın içinde; yazı boyutu ayarı.
-• Yapay zekâ editörünün seçimi: önem ve kaynaklar arası teyit puanıyla günün öne çıkan haberleri, ilgi alanlarınıza uyanlar önce.
-• Ana ekranda 5 dakikada gündem bülteni, son depremler, piyasalar ve kitaplığınız tek dokunuşla.
-• Sekme sırası: Son Dakika, Gündem ve ilgi alanlarınız önde; "Tümü" en sonda.
-• iPad için yeni düzen: kenar menüsü ve okunabilir genişlikte içerik.
+• Yeni "Bugün" panosu: 5 dakikada gündem, yapay zekâ editörünün seçimi, takip ettiğiniz alanlardaki gelişmeler, ilinizden haberler, kaldığınız yer ve kaydedilenler tek ekranda. Bölümleri açıp kapatabilir, sıralayabilirsiniz.
+• Olay dosyası: aynı olayı veren yayıncıların başlıklarını yan yana görün; kaynaklar farklı rakam verdiyse uyarı.
+• Yeni haber detay ekranı: özet, editör puanları, kaynak karşılaştırması, yazı boyutu ayarı.
+• Kitaplık: kaydedilenler, favoriler, okuma geçmişi ve gizlenen kaynaklar; okundu/okunmadı işaretleme ve toplu silme.
+• Aramada kategori, kaynak ve tarih süzgeçleri.
+• Yerel haberler: ilinizi seçin, ilinizdeki haberler panoda görünsün.
+• Yeni görünüm ve iPad düzeni.

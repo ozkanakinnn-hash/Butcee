@@ -23,11 +23,18 @@ Bu dosya, son yayınlanan sürümden (Android 1.0.4 kod 200, iOS 1.0.4 yapı 12 
 - **Sekme sırası:** Son Dakika, Gündem, ilgi alanları (seçilen sırayla), **Tümü en sonda** (`orderTabs`).
 - **iPad:** NavigationRail (genişlik ≥ 840), içerik okunabilir genişlikte (`responsive.dart`).
 
+- **Bugün panosu** (`today_page.dart`) ilk sekme; **olay dosyası** (`story_page.dart`, sunucu `story_items`);
+  **Kitaplık** alt menüde (favoriler, okundu/okunmadı, toplu silme); **arama süzgeçleri**; **yerel haberler**
+  (`city_picker_page.dart`, sunucu `cities`); **pano düzeni** (`home_layout_page.dart`, uzaktan `home_sections`);
+  **karma tasarım** (Newsreader başlıklar, kâğıt tonu zemin, beyaz kartlar); AI asistanı arayüzü (`ai_assistant.dart`).
+- ⚠️ Sunucu deploy gerekir (story_items, cities, yeni dizin) — yoksa olay dosyası ve yerel bölüm boş kalır.
+
 ## Mağaza sürüm notu taslağı (tr-TR)
 ```
-• Yeni haber detay ekranı: özet, "Bu haberi kimler verdi?", benzer haberler
-• Yapay zekâ editörünün seçimi: ilgi alanlarınıza göre günün öne çıkanları
-• Son Dakika ve Gündem önde, "Tümü" en sonda
+• Yeni "Bugün" panosu ve yapay zekâ editörünün seçimi
+• Olay dosyası: aynı haberi farklı yayıncılardan karşılaştırın
+• Kitaplık: favoriler, okuma geçmişi, toplu silme
+• Aramada kategori, kaynak ve tarih süzgeci; ilinizden haberler
 • Ekran artık telefonun tamamını kullanıyor (Android 15 uyumlu)
 • Küçük düzeltmeler ve iyileştirmeler
 ```

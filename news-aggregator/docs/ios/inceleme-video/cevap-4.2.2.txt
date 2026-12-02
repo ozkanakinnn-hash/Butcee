@@ -2,15 +2,15 @@
 
 Hello,
 
-Thank you for the review. We have addressed Guideline 4.2.2 in version 1.0.5 (build attached to this submission). Haber Akisi now provides a native, app-specific experience instead of opening web content:
+Thank you for the review. We have addressed Guideline 4.2.2 in version 1.0.5. Haber Akisi is now a personal news dashboard with app-specific functionality:
 
-- Native article screen: tapping a headline opens an in-app screen with the summary, publication time, an editor assessment (importance and reliability scores from our editorial system), "Who reported this?" listing every publisher that covered the same event, and related stories from our own index. Opening the publisher's site is optional.
-- Editor's picks: our server-side AI editor ranks hundreds of stories by importance and cross-source confirmation; the home screen shows the top stories, personalised by the reader's interests.
-- 5-minute briefing: a morning and evening digest built by our service, available in the app and as a notification.
-- Smart notifications: only important breaking news (confirmed by multiple publishers), three intensity levels, quiet hours.
-- Earthquake alerts and list, market and weather panel, live football score panel and goal alerts for followed teams.
-- Library: saved articles, reading history and hidden sources stored on device; offline reading of cached headlines.
-- iPad: side navigation rail and readable-width layouts.
+- "Today" dashboard: a 5-minute briefing, Editor's picks ranked by our editorial system and personalised by interests, updates from followed categories, news from the reader's province, continue reading and saved stories. Readers can show, hide and reorder sections.
+- Story files: for events covered by several publishers, the app compares each publisher's headline side by side and highlights differing figures. Uncertain matches are kept separate.
+- Native article screen with summary, editor scores, source comparison and text size; the publisher's site is an optional last step.
+- Library: saved stories, favorites, reading history and hidden sources, with read/unread marking and bulk delete. Stored on device, available offline, no account needed.
+- Search with category, source and date filters.
+- Smart notifications (important news only, three levels, quiet hours), earthquake alerts, market and weather panel, live scores for followed teams.
+- iPad layout with a side navigation rail.
 
 Details and review steps are in the App Review Information notes. No account is required.
 
@@ -18,7 +18,6 @@ Best regards,
 Özkan Akın
 
 === Türkçe karşılığı (bilgin için) ===
-4.2.2 maddesini 1.0.5 sürümünde giderdik: haber artık uygulama içi detay ekranında açılıyor (özet, saat, editör
-puanları, "Bu haberi kimler verdi?", benzer haberler; yayıncı sitesi isteğe bağlı). Ana ekranda yapay zekâ editörünün
-seçimi (ilgi alanına göre), 5 dakikada gündem bülteni, akıllı bildirimler, deprem, piyasa/hava, canlı skor, kitaplık,
-çevrimdışı okuma ve iPad düzeni var.
+4.2.2'yi 1.0.5'te giderdik: "Bugün" panosu (bülten, editörün seçimi, takip edilen alanlar, il haberleri, kaldığın yer;
+bölümler açılıp kapanır ve sıralanır), olay dosyası (yayıncı başlıkları yan yana, rakam farkı uyarısı), uygulama içi haber
+detayı, kitaplık (kaydedilen/favori/geçmiş/gizlenen, çevrimdışı), süzgeçli arama, akıllı bildirimler ve iPad düzeni.

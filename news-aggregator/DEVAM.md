@@ -2,7 +2,7 @@
 
 Yeni sohbete şunu yaz: **"news-aggregator/DEVAM.md dosyasını oku ve oradan devam edelim."**
 
-Son güncelleme: 27 Kasım 2026. ⚠️ §5 başındaki 🔔 HATIRLAT maddesini kullanıcıya hatırlat.
+Son güncelleme: 2 Aralık 2026. ⚠️ §5 başındaki 🔔 HATIRLAT maddesini kullanıcıya hatırlat.
 
 ---
 
@@ -164,6 +164,25 @@ project_id haber-68a3c) → `scripts/durum-raporu.js`: Make/AI durumu, son payla
 3. iOS inceleme sonucu; reddedilirse mesajı al.
 4. Sonraki sürüm 1.0.5 (Android 201 / iOS 1.0.5) — `sonraki-surum.md`'den.
 5. İsteğe bağlı: iOS AdMob kimlikleri; `haberIsleVePaylas`/`notifyBreakingNews` silinmesi (gözlemden sonra).
+
+### ▶▶ EN GÜNCEL — 2 Aralık 2026 gece (oturum session_01Q1LBDmhKMzavhRnuEuhwVP) — İLK BUNU OKU
+**Apple 4.2.2 için 1.0.5 (Android 201) yazıldı.** Kullanıcı kararları: tasarım = A (Gazete) + B (Modern pano) karışımı;
+sunucuya `story_items` eklensin; her şey 1.0.5'te; bekleyen işler (yerel haber, uzaktan düzen, küçük düzeltmeler, iOS reklam) dahil.
+Rapor: `docs/RAPOR-1.0.5-apple-4.2.2.md`, maketler `docs/tasarim/`.
+- Uygulama: Bugün panosu (ilk sekme; sekmeler Bugün → Son Dakika → Gündem → ilgi alanları → Tümü), olay dosyası/kaynak
+  karşılaştırma, haber detay ekranı, Kitaplık alt menüde (favori, okundu/okunmadı, toplu silme), arama süzgeçleri,
+  yerel haberler (il seçimi), pano düzeni (aç/kapat/sırala + `app_config/main.home_sections/home_hidden_sections`),
+  iPad NavigationRail, Newsreader başlık yazı tipi (OFL, assets/fonts), AI asistanı arayüzü (`ai_assistant.dart`, sahte sonuç yok).
+- Sunucu (DEPLOY BEKLİYOR): `importance.js` story `more` + `storyItems`, `notify.js` haberlere `story_id/story_items/story_conflict`,
+  `cities.js` + ingest `cities`, dizin `cities + published_at`. Deploy'da `firestore` dizinleri de gider (komutta zaten var).
+- Testler: sunucu 252, Flutter 64. Ekran görüntüsü aracı yeni ekranlar: 17–24, iPad `PROMO_W=1180 PROMO_H=820`.
+- Çalışma dalı `claude/haber-1.0.5-gelistirme` → ana dal `claude/haber-akisi-2026-11`'e alındı (ileri sarma).
+- iOS: `ios/RELEASE_VERSION` 1.0.5 → TestFlight. **Kullanıcı TestFlight'ta denedikten sonra**: `ios/SUBMIT_VERSION` = `1.0.5 <yapı>`
+  + App Store Connect'te mesaja `docs/ios/inceleme-video/cevap-4.2.2.txt` ile Reply. Not `notes.txt` güncel.
+- iOS reklam: kod/iş akışı hazır; GitHub sırları eksik: ADMOB_IOS_APP_ID, ADMOB_BANNER_ID_IOS, ADMOB_NATIVE_ID_IOS, ADMOB_INTERSTITIAL_ID_IOS.
+- "Crystal Palace 2-3 Hull City (Premier Lig)" = yayıncının (A Spor) başlık hatası; başlıklar değiştirilmeden gösterilir → işlem yok.
+- Tanılamadaki "Son hata" zaten başarılı abonelikte temizleniyor (notification_service.dart:463).
+- Yeni video yok (eski 1.0.0 kaydı). İstenirse `news-ios-review-video.yml` denenebilir.
 
 ### ▶ GÜNCEL DURUM — 2 Aralık 2026 ~18:30 TSİ (oturum session_01Q1LBDmhKMzavhRnuEuhwVP devri) — İLK BUNU OKU
 **SIRADAKİ İŞ (kullanıcı onayladı: "2'yi düzelt yükle" + "mesaja cevap ver ve incelemeye de gönder"):**
