@@ -104,11 +104,11 @@ struct HomeView: View {
         Text(t("Sağlıklı, huzurlu ve bereketli bir gün geçirmeniz dileğiyle…"))
           .font(AppFont.playfairItalic(16)).foregroundStyle(Midnight.text.opacity(0.88))
           .fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: 260, alignment: .leading)
+          .frame(maxWidth: 240, alignment: .leading)
         Capsule().fill(LinearGradient(colors: [Midnight.accent, .clear], startPoint: .leading, endPoint: .trailing))
           .frame(width: 140, height: 2).padding(.top, 6)
       }
-      .padding(.bottom, 52)  // Caminin görünmesi için başlık alanı
+      .padding(.bottom, 14)
     }
     .padding(.top, 8)
   }
@@ -121,27 +121,24 @@ struct HomeView: View {
   }
 }
 
-/// Ana sayfa üst bölümü: gece mavisi cami görseli + okunabilirlik için koyu mavi gradyan.
-/// İçerikle birlikte kayar; durum çubuğunun altına kadar uzanır.
+/// Ana sayfa üst bölümü: gece mavisi cami görseli referanstaki gibi sağ üstte (ekran genişliğinin ~%62'si),
+/// hilal zil/ayarlar hizasında, cami tabanı ana kartın hemen üstünde. Sol, üst ve alt kenarlar zemine yumuşakça karışır.
 struct HomeHeroBackdrop: View {
   var body: some View {
     GeometryReader { g in
-      let h = min(430, g.size.width * 1.05)
-      ZStack(alignment: .topTrailing) {
-        // Hilal durum çubuğu / Dynamic Island arkasında kalmasın diye görsel biraz aşağıdan başlar
-        BundleImage.image("home_mosque_night").resizable().scaledToFill()
-          .frame(width: g.size.width * 0.86, height: h - 26, alignment: .topTrailing)
-          .clipped()
-          .padding(.top, 26)
-          .frame(maxWidth: .infinity, alignment: .trailing)
-        // Soldan koyu (metin okunur), alttan zemine yumuşak geçiş
-        LinearGradient(colors: [Midnight.bg.opacity(0.92), Midnight.bg.opacity(0.35), .clear], startPoint: .leading, endPoint: UnitPoint(x: 0.75, y: 0.5))
-        LinearGradient(colors: [Midnight.bg.opacity(0.55), .clear, .clear, Midnight.bg.opacity(0.7), Midnight.bg], startPoint: .top, endPoint: .bottom)
-      }
-      .frame(width: g.size.width, height: h)
-      .ignoresSafeArea(edges: .top)
+      let w = g.size.width * 0.62
+      let h = w / 1.145   // görselin en-boy oranı (900×786)
+      BundleImage.image("home_mosque_night").resizable().aspectRatio(contentMode: .fill)
+        .frame(width: w, height: h)
+        .clipped()
+        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.3)],
+                             startPoint: .leading, endPoint: .trailing))
+        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.1),
+                                     .init(color: .black, location: 0.75), .init(color: .clear, location: 1)],
+                             startPoint: .top, endPoint: .bottom))
+        .frame(maxWidth: .infinity, alignment: .topTrailing)
     }
-    .frame(height: 430)
+    .frame(height: 280)
     .allowsHitTesting(false)
     .accessibilityHidden(true)
   }
