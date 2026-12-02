@@ -432,3 +432,7 @@ Gerçek widget'ları `flutter test` içinde render edip PNG yaz (flutter_app/too
   görüntüsünde `FontLoader` ile ayrıca yükle. Google Fonts CSS'i UA'sız istenirse `.ttf` adresi verir.
 - Türkçe ayrılma eki (İzmir'den/Ankara'dan/Kars'tan): son ünlü (kalın/ince) + sert ünsüz (çfhkpsşt → t).
 - iOS iş akışlarında `RELEASE_VERSION` push'u dal süzgeçsiz tetikleniyor → yedek dalda değiştirme (istenmeden TestFlight).
+- **Reddedilen sürümü API ile yeniden göndermek:** sürüm eski reviewSubmission'da (UNRESOLVED_ISSUES) kalır →
+  yeni gönderime eklenemez (ITEM_PART_OF_ANOTHER_SUBMISSION). Eskisine `submitted:true` 409 verir; `canceled:true`
+  ile kapat (COMPLETE olur), sonra yeni gönderim + item + `submitted:true` → WAITING_FOR_REVIEW. ios/scripts değişikliğini
+  `[skip ci]` ile gönder (yoksa release iş akışı yeni derleme yükler), gönderimi workflow_dispatch ile başlat.

@@ -177,8 +177,12 @@ Rapor: `docs/RAPOR-1.0.5-apple-4.2.2.md`, maketler `docs/tasarim/`.
   `cities.js` + ingest `cities`, dizin `cities + published_at`. Deploy'da `firestore` dizinleri de gider (komutta zaten var).
 - Testler: sunucu 252, Flutter 64. Ekran görüntüsü aracı yeni ekranlar: 17–24, iPad `PROMO_W=1180 PROMO_H=820`.
 - Çalışma dalı `claude/haber-1.0.5-gelistirme` → ana dal `claude/haber-akisi-2026-11`'e alındı (ileri sarma).
-- iOS: `ios/RELEASE_VERSION` 1.0.5 → TestFlight. **Kullanıcı TestFlight'ta denedikten sonra**: `ios/SUBMIT_VERSION` = `1.0.5 <yapı>`
-  + App Store Connect'te mesaja `docs/ios/inceleme-video/cevap-4.2.2.txt` ile Reply. Not `notes.txt` güncel.
+- ✅ iOS **1.0.5 (yapı 14) 2 Aralık ~19:45 TSİ incelemeye gönderildi (WAITING_FOR_REVIEW)** — kullanıcı "yükle, mesajla
+  incelemeye gönder" dedi. Inceleme notu (`notes.txt`, App Review Information) güncel; Resolution Center'a cevap API ile
+  yazılamıyor → eski gönderim kapandı, açıklama notta. İstenirse `cevap-4.2.2.txt` metni UI'dan da yapıştırılabilir.
+  `asc_submit.py` artık reddedilen sürümün eski gönderimini (UNRESOLVED_ISSUES) iptal edip yenisini açıyor.
+- Android 1.0.5 (kod 201) AAB henüz ÜRETİLMEDİ (kullanıcı "gönder" demeden yok).
+- ⚠️ SUNUCU DEPLOY'U Apple incelemesinden ÖNCE yapılmalı (olay dosyası + il haberleri için).
 - iOS reklam: kod/iş akışı hazır; GitHub sırları eksik: ADMOB_IOS_APP_ID, ADMOB_BANNER_ID_IOS, ADMOB_NATIVE_ID_IOS, ADMOB_INTERSTITIAL_ID_IOS.
 - "Crystal Palace 2-3 Hull City (Premier Lig)" = yayıncının (A Spor) başlık hatası; başlıklar değiştirilmeden gösterilir → işlem yok.
 - Tanılamadaki "Son hata" zaten başarılı abonelikte temizleniyor (notification_service.dart:463).
