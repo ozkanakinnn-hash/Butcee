@@ -30,6 +30,8 @@ import 'package:haber_akisi/backend/schema/articles_record.dart';
 import 'package:haber_akisi/backend/schema/categories_record.dart';
 import 'package:haber_akisi/backend/schema/extra_records.dart';
 import 'package:haber_akisi/pages/article_detail_page.dart';
+import 'package:haber_akisi/pages/home_layout_page.dart';
+import 'package:haber_akisi/pages/story_page.dart';
 import 'package:haber_akisi/pages/interests_page.dart';
 import 'package:haber_akisi/pages/library_page.dart';
 import 'package:haber_akisi/pages/match_detail_page.dart';
@@ -80,6 +82,7 @@ void main() {
       'flutter.liveScorePanel': true,
       'flutter.language': 'tr',
       'flutter.recent_searches': ['altın', 'derbi', 'ulaşım'],
+      'flutter.home_city': 'izmir',
       ..._libraryPrefs(),
     });
     _mockPlugins();
@@ -165,6 +168,25 @@ void main() {
             ),
           ),
         );
+      case '20-olay-dosyasi':
+        await repo.watchCategories().first;
+        final a1 = ArticlesRecord.fromSnapshot(await db.doc('articles/a1').get());
+        await _shot(tester, only, _app(StoryPage(article: a1, repository: repo)));
+      case '21-pano-alt':
+        await _shot(tester, only, _app(RootShell(settings: settings, repository: repo)), after: (t) async {
+          await t.drag(find.byKey(const ValueKey('today-page')), const Offset(0, -700));
+          await _settle(t);
+        });
+      case '22-kitaplik':
+        await _shot(tester, only, _app(const LibraryPage()));
+      case '23-pano-duzeni':
+        await _shot(tester, only, _app(HomeLayoutPage(settings: settings)));
+      case '24-arama-suzgec':
+        await _shot(tester, only, _app(SearchPage(settings: settings, repository: repo)), after: (t) async {
+          await t.enterText(find.byType(TextField), 'altın');
+          await t.pump(const Duration(milliseconds: 600));
+          await _settle(t);
+        });
       case '19-ipad':
         // PROMO_W=1180 PROMO_H=820 ile (iPad Air yatay)
         await _shot(tester, only, _app(RootShell(settings: settings, repository: repo)));
@@ -314,6 +336,13 @@ Future<void> _loadFonts() async {
     'Roboto-Italic.ttf',
   ]);
   await load('MaterialIcons', ['MaterialIcons-Regular.otf']);
+  // Uygulamanın başlık yazı tipi (pubspec fonts) — testte kendiliğinden yüklenmez
+  final serif = FontLoader('Newsreader');
+  for (final w in ['500', '600', '700']) {
+    final f = File('assets/fonts/Newsreader-$w.ttf');
+    if (f.existsSync()) serif.addFont(Future.value(f.readAsBytesSync().buffer.asByteData()));
+  }
+  await serif.load();
 }
 
 // ── Görseller ──────────────────────────────────────────────────────────────
@@ -487,6 +516,16 @@ Future<void> _seed(FakeFirebaseFirestore db) async {
       'search_keywords': _keywords('$title $source'),
       if (breaking) 'breaking_at': Timestamp.fromDate(at),
       if (id == 'a1') 'also_by': ['Haber Ajansı', 'Şehir Gazetesi', 'Ulusal TV', 'Yerel Haber'],
+      if (id == 'a1') 'cities': ['izmir'],
+      if (id == 'a1') 'story_id': 'a1',
+      if (id == 'a1')
+        'story_items': [
+          {'id': 'a1', 's': 'Haber Ajansı', 't': title, 'ms': at.millisecondsSinceEpoch},
+          {'id': 'a1b', 's': 'Ulusal TV', 't': 'Telefonla geçiş dönemi başladı: ilk gün 120 bin yolcu', 'ms': at.add(const Duration(minutes: 8)).millisecondsSinceEpoch},
+          {'id': 'a1c', 's': 'Şehir Gazetesi', 't': 'Kartsız ulaşım bugün başladı, ilk gün 135 bin yolcu kullandı', 'ms': at.add(const Duration(minutes: 15)).millisecondsSinceEpoch},
+          {'id': 'a1d', 's': 'Yerel Haber', 't': 'Ulaşımda yeni sistem: üç hatta telefonla geçiş', 'ms': at.add(const Duration(minutes: 21)).millisecondsSinceEpoch},
+        ],
+      if (id == 'a1') 'story_conflict': {'bin': ['120', '135']},
       if (id == 'a7') 'also_by': ['Ekonomi Gazetesi', 'Finans Servisi', 'Haber Ajansı'],
     });
   }

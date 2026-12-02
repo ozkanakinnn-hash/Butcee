@@ -10,6 +10,7 @@ import 'package:haber_akisi/l10n/app_strings.dart';
 import 'package:haber_akisi/pages/city_picker_page.dart';
 import 'package:haber_akisi/pages/story_page.dart';
 import 'package:haber_akisi/pages/today_page.dart';
+import 'package:haber_akisi/services/ai_assistant.dart';
 import 'package:haber_akisi/services/library_store.dart';
 import 'package:haber_akisi/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -101,7 +102,7 @@ void main() {
     await tester.pump();
     expect(find.text('OLAY DOSYASI · 2 YAYINCI'), findsOneWidget);
     expect(find.byKey(const ValueKey('story-conflict')), findsOneWidget);
-    expect(find.textContaining('yaralı 12 / 14'), findsOneWidget);
+    expect(find.textContaining('12 / 14 yaralı'), findsOneWidget);
     expect(find.text('Olası ilgili haberler'), findsOneWidget);
     expect(find.byKey(const ValueKey('story-item-s2')), findsOneWidget);
   });
@@ -124,5 +125,18 @@ void main() {
     expect(find.byKey(const ValueKey('today-local')), findsOneWidget);
     expect(find.text("İZMİR'DEN HABERLER"), findsOneWidget);
     expect(find.byKey(const ValueKey('edit-home')), findsOneWidget);
+  });
+
+  test('AI asistanı: sunucu özeti varsa onu döner, yoksa sahte sonuç üretmez', () async {
+    final db = FakeFirebaseFirestore();
+    final ai = ServerAiAssistant(NewsRepository(firestore: db));
+    expect(await ai.dailyDigest(), isA<AiUnavailable>());
+    await db.doc('briefings/latest').set({'ai_summary': 'Günün özeti.'});
+    final r = await ai.dailyDigest();
+    expect(r, isA<AiText>());
+    expect((r as AiText).text, 'Günün özeti.');
+    final a = ArticlesRecord.local(id: 'x', title: 't', originalUrl: 'u');
+    expect(await ai.summarize(a), isA<AiUnavailable>());
+    expect(await ai.ask(a, 'neden?'), isA<AiUnavailable>());
   });
 }

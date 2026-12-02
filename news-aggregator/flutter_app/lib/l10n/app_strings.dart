@@ -445,7 +445,7 @@ class S {
   String get edit => _t('Düzenle', 'Edit');
   String deleteSelected(int n) => _t('Seçilenleri sil ($n)', 'Delete selected ($n)');
   String get selectAll => _t('Tümünü seç', 'Select all');
-  String get offlineCopy => _t('Başlık ve özet cihazınızda saklanır; internetsiz de açılır.', 'Headline and summary are stored on your device and open offline.');
+  String get offlineCopy => _t('Yalnızca bu cihazda saklanır, internetsiz de açılır.', 'Stored on this device only, opens offline.');
 
   // Arama süzgeçleri
   String get categoryFilter => _t('Kategori', 'Category');

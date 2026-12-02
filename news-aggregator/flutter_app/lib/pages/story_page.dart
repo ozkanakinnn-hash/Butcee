@@ -120,7 +120,7 @@ class ConflictNote extends StatelessWidget {
     final s = S.of(context);
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final parts = [for (final e in conflict.entries) '${s.unitName(e.key)} ${e.value.join(' / ')}'];
+    final parts = [for (final e in conflict.entries) '${e.value.join(' / ')} ${s.unitName(e.key)}'];
     return Container(
       key: const ValueKey('story-conflict'),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),

@@ -133,10 +133,12 @@ class BriefingCard extends StatelessWidget {
     final s = S.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final fg = scheme.onPrimary;
+    final dark = theme.brightness == Brightness.dark;
+    // Koyu temada da lacivert kart + beyaz yazı (marka rengi)
+    final fg = dark ? Colors.white : scheme.onPrimary;
     return Material(
       key: const ValueKey('highlight-briefing'),
-      color: scheme.primary,
+      color: dark ? const Color(0xFF16345F) : scheme.primary,
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

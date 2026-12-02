@@ -301,7 +301,7 @@ class LibraryPage extends StatelessWidget {
                 emptyIcon: Icons.bookmark_border_rounded,
                 emptyTitle: s.savedEmptyTitle,
                 emptyBody: s.savedEmptyBody,
-                hint: (n) => '${s.savedHint(n)} ${s.offlineCopy}',
+                hint: (n) => '${s.newsCount(n)} · ${s.offlineCopy}',
               ),
               EditableEntryList(
                 key: const ValueKey('lib-favorites'),
