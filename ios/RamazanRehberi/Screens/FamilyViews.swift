@@ -41,7 +41,7 @@ struct FamilyView: View {
             Button { showMembers = true } label: { pill(tr("Üye ekle", "Add member"), icon: "person.badge.plus") }.buttonStyle(.plain)
           } else {
             ScrollView(.horizontal, showsIndicators: false) {
-              HStack(spacing: 12) {
+              HStack(alignment: .top, spacing: 12) {
                 ForEach(members) { m in
                   VStack(spacing: 4) {
                     Text(m.emoji).font(.system(size: 30)).frame(width: 54, height: 54).background(Circle().fill(Midnight.well))
@@ -73,28 +73,32 @@ struct FamilyView: View {
             ForEach(goals) { g in
               VStack(alignment: .leading, spacing: 8) {
                 Text("\(g.emoji) \(g.title)").font(.system(size: 15, weight: .semibold))
-                ScrollView(.horizontal, showsIndicators: false) {
-                  HStack(spacing: 8) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 62), spacing: 8)], spacing: 8) {
                     ForEach(members) { m in
                       let on = Family.done(g.id, member: m.id, on: key)
                       Button {
                         Family.toggle(g.id, member: m.id, on: key)
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
                       } label: {
-                        HStack(spacing: 5) {
-                          Text(m.emoji)
-                          Text(m.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                          if on { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)) }
+                        VStack(spacing: 3) {
+                          Text(m.emoji).font(.system(size: 22))
+                            .frame(width: 42, height: 42)
+                            .background(Circle().fill(on ? AnyShapeStyle(Midnight.selectedFill) : AnyShapeStyle(Midnight.well)))
+                            .overlay(alignment: .bottomTrailing) {
+                              if on {
+                                Image(systemName: "checkmark.circle.fill").font(.system(size: 15, weight: .bold))
+                                  .foregroundStyle(.white, Color.green).offset(x: 3, y: 3)
+                              }
+                            }
+                          Text(m.name).font(.system(size: 11, weight: .semibold)).lineLimit(1)
+                            .foregroundStyle(on ? Midnight.light : p.onSurfaceVariant)
                         }
-                        .foregroundStyle(on ? Color.white : p.onBackground)
-                        .padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(Capsule().fill(on ? AnyShapeStyle(Midnight.selectedFill) : AnyShapeStyle(Midnight.well)))
+                        .frame(maxWidth: .infinity)
                       }
                       .buttonStyle(.plain)
                       .accessibilityLabel(Text("\(g.title), \(m.name)"))
                       .accessibilityValue(Text(on ? tr("işaretli", "checked") : tr("işaretsiz", "unchecked")))
                     }
-                  }
                 }
               }
             }
