@@ -186,3 +186,28 @@ test('11) akış ve analiz metinleri: uygulama adresi varsayılan olarak yazılm
   const b = composeAnaliz('4 Aralık', [{ id: 'a', metin: 'Faiz kararı öne çıktı.' }], [{ id: 'a', yayinci: 7 }], '');
   assert.ok(!/web\.app/.test(b.metin));
 });
+
+test('12) kaynağın gürültülü "son dakika" işareti: kırmızı kart yalnız can güvenliği olayına', () => {
+  const s = [
+    story('konut', 'Kiralık sosyal konutta şartlar açıklandı', { br: true, srcs: ['AA', 'NTV', 'Sözcü'] }),
+    story('konut5', 'Emeklilere bayram ikramiyesi ödemesi başladı', { br: true, srcs: ['AA', 'NTV', 'Sözcü', 'CNN Türk', 'Habertürk'], cat: 'ekonomi' }),
+    story('dep', "Çorum'da 5,5 büyüklüğünde deprem", { br: true, srcs: ['AA', 'AFAD', 'NTV', 'CNN Türk', 'TRT Haber', 'Sözcü', 'Habertürk'] }),
+    story('gazze', "Gazze'de su baskını bölgesi afet bölgesi ilan edildi", { br: true, srcs: ['AA'] }),
+  ];
+  const topics = f.pickTopics(s, { now: NOW });
+  const by = Object.fromEntries(topics.map((t) => [t.id, t]));
+  assert.ok(!by.gazze, 'tek yayıncılı haber dizide olmaz (son dakika olsa da)');
+  assert.equal(by.konut.br, false, '3 yayıncılı, can güvenliği olmayan "son dakika" → son dakika sayılmaz');
+  assert.equal(by.konut5.br, true);
+  const ai = { giris: 'Günün gündemi.', gonderiler: [
+    { id: 'dep', metin: 'AFAD verilerine göre Çorum merkezli 5,5 büyüklüğünde sarsıntı kaydedildi; ekipler sahada.', etiketler: ['#deprem', '#Çorum'] },
+    { id: 'konut5', metin: 'Emeklilerin bayram ikramiyesi hesaplara yatırılmaya başlandı; ödemeler kademeli sürecek.', etiketler: ['#emekli'] },
+    { id: 'konut', metin: 'Kiralık sosyal konut başvurusu için gelir ve oturma şartları belli oldu.', etiketler: ['#konut'] },
+  ] };
+  const { tweets } = f.finalizeThread(ai, topics, { now: NOW });
+  assert.ok(!tweets.find((t) => t.id === 'konut').tags.includes('#sondakika'));
+  const cards = f.pickCards(tweets);
+  assert.equal(cards.find((c) => c.n === tweets.find((t) => t.id === 'dep').n).variant, 'sondakika');
+  const k5 = cards.find((c) => c.n === tweets.find((t) => t.id === 'konut5').n);
+  assert.ok(!k5 || k5.variant === 'onemli', 'can güvenliği olmayan haber kırmızı kart almaz');
+});

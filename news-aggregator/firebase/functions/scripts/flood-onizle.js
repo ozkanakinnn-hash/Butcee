@@ -14,7 +14,7 @@ const { getFirestore } = require('firebase-admin/firestore');
 const { initAdmin } = require('./init-admin');
 const f = require('../src/flood');
 
-const MODELS = (process.env.GITHUB_MODEL || 'openai/gpt-4.1-mini,openai/gpt-4o-mini').split(',');
+const MODELS = (process.env.GITHUB_MODEL || 'openai/gpt-4.1-mini,openai/gpt-4o-mini,meta/Llama-3.3-70B-Instruct').split(',');
 
 async function githubModels(prompt) {
   let lastError = '';
@@ -23,13 +23,15 @@ async function githubModels(prompt) {
       const res = await fetch('https://models.github.ai/inference/chat/completions', {
         method: 'POST',
         headers: { 'content-type': 'application/json', accept: 'application/vnd.github+json', authorization: `Bearer ${process.env.GITHUB_TOKEN}` },
-        body: JSON.stringify({ model, temperature: 0.3, max_tokens: 2500, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: prompt }] }),
+        body: JSON.stringify({ model, temperature: 0.3, max_tokens: 3000, messages: [{ role: 'user', content: prompt }] }),
         signal: AbortSignal.timeout(90_000),
       });
       const body = await res.json().catch(() => ({}));
       const text = body.choices && body.choices[0] && body.choices[0].message && body.choices[0].message.content;
       if (res.ok && text) return { text, model, error: '' };
-      lastError = `${model}: HTTP ${res.status}`;
+      const ch = body.choices && body.choices[0];
+      lastError = `${model}: HTTP ${res.status} finish=${ch && ch.finish_reason} ${JSON.stringify(body.error || (ch && ch.content_filter_results) || '').slice(0, 300)}`;
+      console.log(`Deneme başarısız → ${lastError}`);
     } catch (err) {
       lastError = `${model}: ${err.message}`;
     }
@@ -56,6 +58,8 @@ async function githubModels(prompt) {
     r = await githubModels(prompt);
   }
   console.log(`\n══ 2) Yapay zekâ: ${r.model || '-'} ${r.error ? `(hata: ${r.error})` : ''} ══`);
+  if (!r.text) console.log(`İstem uzunluğu: ${prompt.length} karakter`);
+  else console.log(`Ham yanıt (ilk 400): ${String(r.text).slice(0, 400).replace(/\s+/g, ' ')}`);
   let ai = null;
   try { ai = JSON.parse(String(r.text || '').replace(/```(?:json)?/gi, '').trim()); } catch { ai = null; }
   if (!ai) { console.log('Yapay zekâ geçerli JSON döndürmedi → sunucu bu durumda SAHTE dizi üretmez, sahibe "üretilemedi" yazar.'); process.exit(1); }

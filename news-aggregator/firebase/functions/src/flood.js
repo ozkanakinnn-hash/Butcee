@@ -54,13 +54,18 @@ function pickTopics(stories, { now = Date.now(), n = MAX_TOPICS } = {}) {
   for (const x of top) {
     const s = x.s;
     if (guard.blockReason(s, now) || isClickbait(s.title || '') || routine(s) || isQuestionTitle(s.title)) continue;
-    if ((s.srcs || []).length < 2 && !s.br) continue; // popüler = en az 2 yayıncı (son dakika kaynağı hariç)
+    if ((s.srcs || []).length < 2) continue; // popüler = en az 2 yayıncı
     if (out.some((o) => require('./importance').sameStory(o.s.t || [], s.t || []))) continue;
     out.push(x);
     if (out.length >= n) break;
   }
+  const { isCritical } = require('./quiet-hours');
   return out.map(({ s, o, d }) => ({
-    id: s.id, title: s.title, sum: s.sum || '', cat: s.cat || '', srcs: s.srcs || [], br: s.br === true,
+    id: s.id, title: s.title, sum: s.sum || '', cat: s.cat || '', srcs: s.srcs || [],
+    // Kaynağın "son dakika" işareti gürültülü ("Kiralık sosyal konutta şartlar açıklandı"). Dizide son dakika sayılması için
+    // ya can güvenliği olayı (deprem, kaza, saldırı…) ya da 5+ yayıncı gerekir. acil = kırmızı SON DAKİKA kartı.
+    br: s.br === true && (isCritical(s.title, s.sum) || (s.srcs || []).length >= 5),
+    acil: isCritical(s.title, s.sum),
     onem: o.puan, dogruluk: d.puan, first_ms: s.first_ms, last_ms: s.last_ms,
   }));
 }
@@ -237,14 +242,14 @@ function finalizeThread(ai, topics, { now = Date.now() } = {}) {
 // ── 4) Kartlar ─────────────────────────────────────────────────────────────
 /**
  * Kart yalnızca son dakika ve çok önemli (önem ≥ 85 ve 5+ yayıncı) haberlere; en fazla MAX_CARDS (önce son dakika, sonra önem).
- * Tür: 'sondakika' (kırmızı) | 'onemli' (lacivert + altın vurgu).
+ * Tür: 'sondakika' (kırmızı; yalnız can güvenliği olayı) | 'onemli' (lacivert + altın vurgu).
  */
 function pickCards(tweets) {
   return tweets
     .filter((t) => t.topic && (t.topic.br || (t.topic.onem >= CARD_MIN_ONEM && t.topic.srcs.length >= CARD_MIN_SOURCES)))
     .sort((a, b) => Number(b.topic.br) - Number(a.topic.br) || b.topic.onem - a.topic.onem)
     .slice(0, MAX_CARDS)
-    .map((t) => ({ n: t.n, variant: t.topic.br ? 'sondakika' : 'onemli' }));
+    .map((t) => ({ n: t.n, variant: t.topic.br && t.topic.acil ? 'sondakika' : 'onemli' }));
 }
 
 function renderThreadCard(tweet, variant, now) {
