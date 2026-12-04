@@ -1,0 +1,35 @@
+# Yalnız CI'da kullanılan widget önizleme uygulaması (mağazaya gitmez). Bkz. .github/workflows/ios-widget-preview.yml
+name: WidgetGallery
+options:
+  deploymentTarget:
+    iOS: "16.1"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  WidgetGallery:
+    type: application
+    platform: iOS
+    scheme: {}
+    sources:
+      - path: GalleryApp.swift
+      - path: Generated
+      - path: ../../ios/RamazanRehberi/Core/PrayerCore.swift
+      - path: ../../ios/RamazanRehberi/Core/LocalPrayerCalc.swift
+      - path: ../../ios/RamazanRehberi/Core/Calendars.swift
+      - path: ../../ios/RamazanRehberi/Core/Content.swift
+      - path: ../../ios/RamazanRehberi/Core/L10n.swift
+      - path: ../../ios/RamazanRehberi/Core/PrayerLog.swift
+      - path: ../../ios/RamazanRehberi/Core/PrayerRing.swift
+      - path: ../../ios/RamazanRehberi/Core/PrayerActivity.swift
+      - path: ../../ios/RamazanRehberi/Core/PrayerIntents.swift
+      - path: ../../ios/RamazanRehberi/Resources/Data/content.json
+        buildPhase: resources
+      - path: ../../ios/RamazanRehberi/Resources/Fonts
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: akin.ai2.gallery
+        INFOPLIST_FILE: Info.plist
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "WIDGET DEBUG"

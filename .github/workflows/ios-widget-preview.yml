@@ -1,0 +1,65 @@
+name: iOS Widget Önizleme
+
+# Gerçek widget görünümlerini (ios/RamazanWidget) örnek verilerle simülatörde çizer,
+# docs/widget-onizleme/ altına PNG olarak kaydeder. Mağazaya giden uygulamaya dokunmaz.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "**" ]
+    paths:
+      - "ios/RamazanWidget/**"
+      - "tools/ios-widget-gallery/**"
+      - ".github/workflows/ios-widget-preview.yml"
+
+concurrency:
+  group: ios-widget-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app || sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+      - name: Galeri uygulamasını derle
+        run: |
+          brew install xcodegen
+          cd tools/ios-widget-gallery
+          python3 prepare.py
+          xcodegen generate --spec gallery.yml
+          set -o pipefail
+          xcodebuild -project WidgetGallery.xcodeproj -scheme WidgetGallery -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|\*\* BUILD" || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Simülatörde çiz
+        run: |
+          APP=$(find tools/ios-widget-gallery/build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
+          DEV=$(xcrun simctl list devices available | grep -E "iPhone 16 \(|iPhone 16 Pro \(|iPhone 15 \(" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$DEV" || true
+          xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl status_bar "$DEV" override --time "9:41" || true
+          xcrun simctl install "$DEV" "$APP"
+          xcrun simctl launch "$DEV" akin.ai2.gallery
+          DATA=$(xcrun simctl get_app_container "$DEV" akin.ai2.gallery data)
+          for i in $(seq 1 60); do [ -f "$DATA/Documents/done" ] && break; sleep 2; done
+          ls -la "$DATA/Documents"
+          sleep 3
+          mkdir -p docs/widget-onizleme
+          xcrun simctl io "$DEV" screenshot docs/widget-onizleme/widget_galeri_ekran.png || true
+          cp "$DATA"/Documents/*.png docs/widget-onizleme/
+          test -f docs/widget-onizleme/widget_galeri_midnight.png
+      - name: Kaydet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/widget-onizleme
+          git commit -m "Widget önizleme görselleri [skip ci]" || exit 0
+          for i in 1 2 3; do git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0; git rebase --abort 2>/dev/null; sleep 5; done; exit 1
