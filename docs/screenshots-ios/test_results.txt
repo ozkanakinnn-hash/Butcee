@@ -1,24 +1,23 @@
-2026-12-04 10:36:00.118252+0000 RamazanRehberi[16408:51849] [Client] Synchronous remote object proxy returned error: Error Domain=NSCocoaErrorDomain Code=4099 "The connection to service named com.apple.commcenter.coretelephony.xpc was invalidated: failed at lookup with error 3 - No such process." UserInfo={NSDebugDescription=The connection to service named com.apple.commcenter.coretelephony.xpc was invalidated: failed at lookup with error 3 - No such process.}
-ject proxy returned error: Error Domain=NSCocoaErrorDomain Code=4099 "The connection to service named com.apple.commcenter.coretelephony.xpc was invalidated: failed at lookup with error 3 - No such process." UserInfo={NSDebugDescription=The connection to service named com.apple.commcenter.coretelephony.xpc was invalidated: failed at lookup with error 3 - No such process.}
-Test Case '-[RamazanRehberiTests.CoreTests testAutoLocationMatching]' passed (0.049 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testCleanTime]' passed (0.005 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testContentAndTranslations]' passed (0.011 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testCountdownModes]' passed (0.007 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testCurrentVakit]' passed (0.009 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testHeadingFilterStability]' passed (0.013 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testHolidayCountdown]' passed (0.055 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testIslamicDays2026]' passed (0.003 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testLegacyCacheDecodesAsUnofficial]' passed (0.005 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testMaghribRoundedUpLikeDiyanet]' passed (0.003 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testNotificationScheduling]' passed (2.128 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testOfficialRefreshDetection]' passed (0.030 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testOfflineCalcCloseToDiyanet]' passed (4.968 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testParseOfficialYearTable]' passed (0.004 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testPrayerLogStreakAndAutoKaza]' passed (0.058 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testQiblaDiyanetMethod]' passed (0.005 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testQiblaTimeSunPointsToKaaba]' passed (0.013 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testQuranText]' passed (1.490 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testRamadanCalendar]' passed (0.003 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testStores]' passed (0.045 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testSunsetCoordsRejectsBogusMeta]' passed (0.003 seconds).
+2026-12-04 11:09:24.998209+0000 RamazanRehberi[8126:30618] [Client] Synchronous remote object proxy returned error: Error Domain=NSCocoaErrorDomain Code=4099 "The connection to service named com.apple.commcenter.coretelephony.xpc was invalidated: failed at lookup with error 3 - No such process." UserInfo={NSDebugDescription=The connection to service named com.apple.commcenter.coretelephony.xpc was invalidated: failed at lookup with error 3 - No such process.}
+2026-12-04 11:09:27.360345+0000 RamazanRehberi[8126:30618] [Client] Synchronous remote object proxy returned error: Error Domain=NSCocoaErrorDomain Code=4099 "The connection to service named com.apple.commcenter.coretelephony.xpc was invalidated: failed at lookup with error 3 - No such process." UserInfo={NSDebugDescription=The connection to service named com.apple.commcenter.coretelephony.xpc was invalidated: failed at lookup with error 3 - No such process.}
+Test Case '-[RamazanRehberiTests.CoreTests testAutoLocationMatching]' passed (0.007 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testCleanTime]' passed (0.002 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testContentAndTranslations]' passed (0.003 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testCountdownModes]' passed (0.004 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testCurrentVakit]' passed (0.006 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testHeadingFilterStability]' passed (0.008 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testHolidayCountdown]' passed (0.025 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testIslamicDays2026]' passed (0.002 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testLegacyCacheDecodesAsUnofficial]' passed (0.003 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testMaghribRoundedUpLikeDiyanet]' passed (0.002 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testNotificationScheduling]' passed (2.224 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testOfficialRefreshDetection]' passed (0.039 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testOfflineCalcCloseToDiyanet]' passed (0.011 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testParseOfficialYearTable]' passed (0.003 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testPrayerLogStreakAndAutoKaza]' passed (0.046 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testQiblaDiyanetMethod]' passed (0.003 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testQuranText]' passed (0.002 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testRamadanCalendar]' passed (0.002 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testStores]' passed (0.032 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testSunsetCoordsRejectsBogusMeta]' passed (0.002 seconds).
 ** TEST SUCCEEDED **
