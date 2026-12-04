@@ -134,6 +134,15 @@ async function main() {
   }
   line(`  toplam: ${bad.length}`);
 
+  line('\n══ Gemini kullanımı (notify_state/ai_usage, bugün TSİ) ══');
+  const au = (await db.doc('notify_state/ai_usage').get()).data() || {};
+  const aic = (await db.doc('app_meta/ai').get()).data() || {};
+  line(`  gün: ${au.day || '-'} | toplam çağrı: ${au.count || 0} / iç sınır ${Number(aic.daily_limit) || 400} | hata: ${au.errors || 0} | devre kesici: ${au.open_until && au.open_until > Date.now() ? `AÇIK (${new Date(au.open_until).toISOString().slice(11, 16)} UTC'ye kadar)` : 'kapalı'} (bugüne dek ${au.breaker_trips || 0} kez)`);
+  line(`  görevlere göre: ${Object.entries(au.by_role || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}=${v}`).join(', ') || '-'}`);
+  if (au.by_model) line(`  modellere göre: ${Object.entries(au.by_model).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(', ')}`);
+  if (au.last_error) line(`  son hata: ${new Date(au.last_error_at || 0).toISOString().slice(11, 16)} UTC ${au.last_error}`);
+  line(`  ayar: model=${aic.model || '(varsayılan)'} yedekler=${JSON.stringify(aic.fallback_models || '(varsayılan)')} aktif=${aic.active_model || '-'}`);
+
   line('\n══ Günlük X dizisi taslağı (notify_state/flood) ══');
   const fl = (await db.doc('notify_state/flood').get()).data() || {};
   line(`  durum: ${fl.status || '-'} | son: ${fl.last_at ? new Date(fl.last_at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '-'} | gönderi: ${fl.count || 0} | görsel: ${fl.gorsel || '-'}${fl.gorsel_hata ? ` (${fl.gorsel_hata})` : ''} | model: ${fl.model || '-'}`);
