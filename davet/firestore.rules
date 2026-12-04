@@ -1,0 +1,390 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- VALIDATION HELPERS ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             data.selectedPlan is string && data.selectedPlan in ['starter', 'premium', 'enterprise'] &&
+             data.kvkkAiConsent is bool &&
+             data.dataRetentionDays is int && data.dataRetentionDays >= 30 && data.dataRetentionDays <= 3650 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidEvent(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.eventType is string && data.eventType.size() >= 1 && data.eventType.size() <= 40 &&
+             data.hostNames is string && data.hostNames.size() >= 1 && data.hostNames.size() <= 120 &&
+             data.eventDate is string && data.eventDate.size() >= 1 && data.eventDate.size() <= 40 &&
+             data.eventDateMillis is int && data.eventDateMillis >= 0 &&
+             data.startTime is string && data.startTime.size() >= 1 && data.startTime.size() <= 20 &&
+             data.venueName is string && data.venueName.size() >= 1 && data.venueName.size() <= 120 &&
+             data.templateCategory is string && data.templateCategory.size() >= 1 && data.templateCategory.size() <= 50 &&
+             data.accentColorHex is string && data.accentColorHex.size() >= 4 && data.accentColorHex.size() <= 20 &&
+             data.shareToken is string && data.shareToken.size() >= 8 && data.shareToken.size() <= 64 &&
+             data.albumOpen is bool &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 300)) &&
+             (!('mapsUrl' in data) || (data.mapsUrl is string && data.mapsUrl.size() <= 500)) &&
+             (!('invitationMessage' in data) || (data.invitationMessage is string && data.invitationMessage.size() <= 1000)) &&
+             (!('contactInfo' in data) || (data.contactInfo is string && data.contactInfo.size() <= 120)) &&
+             (!('rsvpDeadline' in data) || (data.rsvpDeadline is string && data.rsvpDeadline.size() <= 60)) &&
+             (!('coverImageUri' in data) || (data.coverImageUri is string && data.coverImageUri.size() <= 500)) &&
+             (!('fontStyleKey' in data) || (data.fontStyleKey is string && data.fontStyleKey.size() <= 40)) &&
+             (!('textPlacement' in data) || (data.textPlacement is string && data.textPlacement.size() <= 20)) &&
+             (!('eventProgram' in data) || (data.eventProgram is string && data.eventProgram.size() <= 600)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGuest(data, userId, eventId) {
+      return data.userId is string && data.userId == userId &&
+             data.eventId is string && data.eventId == eventId &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+             data.rsvpStatus is string && data.rsvpStatus in ['ATTENDING', 'DECLINED', 'PENDING'] &&
+             data.partySize is int && data.partySize >= 1 && data.partySize <= 20 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             (!('groupTag' in data) || (data.groupTag is string && data.groupTag.size() <= 40)) &&
+             (!('tableNumber' in data) || (data.tableNumber is string && data.tableNumber.size() <= 20)) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTask(data, userId, eventId) {
+      return data.userId is string && data.userId == userId &&
+             data.eventId is string && data.eventId == eventId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.completed is bool &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 400)) &&
+             (!('priority' in data) || (data.priority is string && data.priority in ['HIGH', 'MEDIUM', 'LOW'])) &&
+             (!('status' in data) || (data.status is string && data.status in ['PENDING', 'IN_PROGRESS', 'COMPLETED'])) &&
+             (!('dueDateLabel' in data) || (data.dueDateLabel is string && data.dueDateLabel.size() <= 40)) &&
+             (!('dueDateMillis' in data) || (data.dueDateMillis is int && data.dueDateMillis >= 0)) &&
+             (!('estimatedCostTl' in data) || (data.estimatedCostTl is int && data.estimatedCostTl >= 0 && data.estimatedCostTl <= 100000000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBudget(data, userId, eventId) {
+      return data.userId is string && data.userId == userId &&
+             data.eventId is string && data.eventId == eventId &&
+             data.totalBudgetTl is int && data.totalBudgetTl >= 0 && data.totalBudgetTl <= 1000000000 &&
+             data.warningThresholdPercent is int && data.warningThresholdPercent >= 10 && data.warningThresholdPercent <= 100 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidExpense(data, userId, eventId) {
+      return data.userId is string && data.userId == userId &&
+             data.eventId is string && data.eventId == eventId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.category is string && data.category in ['MEKAN', 'IKRAM', 'DEKOR', 'FOTOGRAF_VIDEO', 'MUZIK', 'KIYAFET', 'DAVETIYE', 'HEDIYE', 'DIGER'] &&
+             data.plannedAmountTl is int && data.plannedAmountTl >= 0 && data.plannedAmountTl <= 500000000 &&
+             data.actualAmountTl is int && data.actualAmountTl >= 0 && data.actualAmountTl <= 500000000 &&
+             data.paidAmountTl is int && data.paidAmountTl >= 0 && data.paidAmountTl <= 500000000 &&
+             data.paymentStatus is string && data.paymentStatus in ['PAID', 'PENDING'] &&
+             (!('vendorName' in data) || (data.vendorName is string && data.vendorName.size() <= 120)) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 400)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMemory(data, userId, eventId) {
+      return data.userId is string && data.userId == userId &&
+             data.eventId is string && data.eventId == eventId &&
+             data.mediaType is string && data.mediaType in ['PHOTO', 'VIDEO'] &&
+             data.localFileUri is string && data.localFileUri.size() >= 1 && data.localFileUri.size() <= 500 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 150 &&
+             data.fileSizeBytes is int && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 104857600 &&
+             data.aiCategory is string && data.aiCategory.size() >= 1 && data.aiCategory.size() <= 40 &&
+             data.blurryFlag is bool &&
+             data.bestShotFlag is bool &&
+             (!('guestName' in data) || (data.guestName is string && data.guestName.size() <= 80)) &&
+             (!('guestMessage' in data) || (data.guestMessage is string && data.guestMessage.size() <= 300)) &&
+             (!('sha256Hash' in data) || (data.sha256Hash is string && data.sha256Hash.size() <= 128)) &&
+             (!('aiSummary' in data) || (data.aiSummary is string && data.aiSummary.size() <= 250)) &&
+             (!('organizerApproved' in data) || data.organizerApproved is bool) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVoiceNote(data, userId, eventId) {
+      return data.userId is string && data.userId == userId &&
+             data.eventId is string && data.eventId == eventId &&
+             data.guestName is string && data.guestName.size() >= 1 && data.guestName.size() <= 80 &&
+             data.localAudioPath is string && data.localAudioPath.size() >= 1 && data.localAudioPath.size() <= 500 &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 600 &&
+             (!('noteText' in data) || (data.noteText is string && data.noteText.size() <= 300)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAiPreference(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.enabled is bool &&
+             data.preferredStyleTone is string && data.preferredStyleTone.size() >= 1 && data.preferredStyleTone.size() <= 80 &&
+             data.preferredBudgetTier is string && data.preferredBudgetTier in ['Ekonomik', 'Dengeli', 'Premium'] &&
+             data.guestCommunicationTone is string && data.guestCommunicationTone.size() >= 1 && data.guestCommunicationTone.size() <= 80 &&
+             data.customPreferenceNote is string && data.customPreferenceNote.size() <= 300 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- READ-ONLY PACKAGE DEFINITIONS ---
+    match /packages/{packageId} {
+      allow get: if isSignedIn() && isValidId(packageId);
+      allow list: if isSignedIn();
+      allow write: if false;
+    }
+
+    // --- USER PROFILE & EVENTS HIERARCHY ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'selectedPlan', 'kvkkAiConsent', 'dataRetentionDays', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'selectedPlan', 'kvkkAiConsent', 'dataRetentionDays', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'selectedPlan', 'kvkkAiConsent', 'dataRetentionDays', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // AI Personalization Preferences Subcollection
+      match /preferences/{prefId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(userId) && isValidId(prefId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(prefId) &&
+                         incoming().keys().hasAll(['userId', 'enabled', 'preferredStyleTone', 'preferredBudgetTier', 'guestCommunicationTone', 'customPreferenceNote', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'enabled', 'preferredStyleTone', 'preferredBudgetTier', 'guestCommunicationTone', 'customPreferenceNote', 'createdAt', 'updatedAt']) &&
+                         isValidAiPreference(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(prefId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidAiPreference(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'preferredStyleTone', 'preferredBudgetTier', 'guestCommunicationTone', 'customPreferenceNote', 'updatedAt']);
+      }
+
+      // Events Subcollection
+      match /events/{eventId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(userId) && isValidId(eventId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(eventId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'eventType', 'hostNames', 'eventDate', 'eventDateMillis', 'startTime', 'venueName', 'templateCategory', 'accentColorHex', 'shareToken', 'albumOpen', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'eventType', 'hostNames', 'eventDate', 'eventDateMillis', 'startTime', 'venueName', 'address', 'mapsUrl', 'invitationMessage', 'contactInfo', 'rsvpDeadline', 'templateCategory', 'accentColorHex', 'coverImageUri', 'fontStyleKey', 'textPlacement', 'eventProgram', 'shareToken', 'albumOpen', 'createdAt', 'updatedAt']) &&
+                         isValidEvent(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(eventId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().shareToken == existing().shareToken &&
+                         isValidEvent(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'eventType', 'hostNames', 'eventDate', 'eventDateMillis', 'startTime', 'venueName', 'address', 'mapsUrl', 'invitationMessage', 'contactInfo', 'rsvpDeadline', 'templateCategory', 'accentColorHex', 'coverImageUri', 'fontStyleKey', 'textPlacement', 'eventProgram', 'albumOpen', 'updatedAt']);
+
+        // Guests Subcollection
+        match /guests/{guestId} {
+          allow list: if isOwner(userId);
+          allow get, delete: if isOwner(userId) && isValidId(userId) && isValidId(eventId) && isValidId(guestId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(eventId) &&
+                           isValidId(guestId) &&
+                           incoming().keys().hasAll(['userId', 'eventId', 'fullName', 'rsvpStatus', 'partySize', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'eventId', 'fullName', 'phone', 'rsvpStatus', 'partySize', 'groupTag', 'tableNumber', 'note', 'createdAt', 'updatedAt']) &&
+                           isValidGuest(incoming(), userId, eventId) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/events/$(eventId));
+
+          allow update: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(eventId) &&
+                           isValidId(guestId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().eventId == existing().eventId &&
+                           incoming().createdAt == existing().createdAt &&
+                           isValidGuest(incoming(), userId, eventId) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'rsvpStatus', 'partySize', 'groupTag', 'tableNumber', 'note', 'updatedAt']);
+        }
+
+        // Prep Tasks Subcollection
+        match /tasks/{taskId} {
+          allow list: if isOwner(userId);
+          allow get, delete: if isOwner(userId) && isValidId(userId) && isValidId(eventId) && isValidId(taskId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(eventId) &&
+                           isValidId(taskId) &&
+                           incoming().keys().hasAll(['userId', 'eventId', 'title', 'category', 'completed', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'eventId', 'title', 'description', 'category', 'priority', 'status', 'completed', 'dueDateLabel', 'dueDateMillis', 'estimatedCostTl', 'createdAt', 'updatedAt']) &&
+                           isValidTask(incoming(), userId, eventId) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/events/$(eventId));
+
+          allow update: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(eventId) &&
+                           isValidId(taskId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().eventId == existing().eventId &&
+                           incoming().createdAt == existing().createdAt &&
+                           isValidTask(incoming(), userId, eventId) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'priority', 'status', 'completed', 'dueDateLabel', 'dueDateMillis', 'estimatedCostTl', 'updatedAt']);
+        }
+
+        // Budgets Subcollection
+        match /budgets/{budgetId} {
+          allow list: if isOwner(userId);
+          allow get, delete: if isOwner(userId) && isValidId(userId) && isValidId(eventId) && isValidId(budgetId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(eventId) &&
+                           isValidId(budgetId) &&
+                           incoming().keys().hasAll(['userId', 'eventId', 'totalBudgetTl', 'warningThresholdPercent', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'eventId', 'totalBudgetTl', 'warningThresholdPercent', 'notes', 'createdAt', 'updatedAt']) &&
+                           isValidBudget(incoming(), userId, eventId) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/events/$(eventId));
+
+          allow update: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(eventId) &&
+                           isValidId(budgetId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().eventId == existing().eventId &&
+                           incoming().createdAt == existing().createdAt &&
+                           isValidBudget(incoming(), userId, eventId) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['totalBudgetTl', 'warningThresholdPercent', 'notes', 'updatedAt']);
+        }
+
+        // Expenses Subcollection
+        match /expenses/{expenseId} {
+          allow list: if isOwner(userId);
+          allow get, delete: if isOwner(userId) && isValidId(userId) && isValidId(eventId) && isValidId(expenseId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(eventId) &&
+                           isValidId(expenseId) &&
+                           incoming().keys().hasAll(['userId', 'eventId', 'title', 'category', 'plannedAmountTl', 'actualAmountTl', 'paidAmountTl', 'paymentStatus', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'eventId', 'title', 'category', 'plannedAmountTl', 'actualAmountTl', 'paidAmountTl', 'paymentStatus', 'vendorName', 'note', 'createdAt', 'updatedAt']) &&
+                           isValidExpense(incoming(), userId, eventId) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/events/$(eventId));
+
+          allow update: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(eventId) &&
+                           isValidId(expenseId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().eventId == existing().eventId &&
+                           incoming().createdAt == existing().createdAt &&
+                           isValidExpense(incoming(), userId, eventId) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'plannedAmountTl', 'actualAmountTl', 'paidAmountTl', 'paymentStatus', 'vendorName', 'note', 'updatedAt']);
+        }
+
+        // Memories Subcollection
+        match /memories/{memoryId} {
+          allow list: if isOwner(userId);
+          allow get, delete: if isOwner(userId) && isValidId(userId) && isValidId(eventId) && isValidId(memoryId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(eventId) &&
+                           isValidId(memoryId) &&
+                           incoming().keys().hasAll(['userId', 'eventId', 'mediaType', 'localFileUri', 'fileName', 'fileSizeBytes', 'aiCategory', 'blurryFlag', 'bestShotFlag', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'eventId', 'guestName', 'guestMessage', 'mediaType', 'localFileUri', 'fileName', 'fileSizeBytes', 'sha256Hash', 'aiCategory', 'blurryFlag', 'bestShotFlag', 'aiSummary', 'organizerApproved', 'createdAt', 'updatedAt']) &&
+                           isValidMemory(incoming(), userId, eventId) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/events/$(eventId));
+
+          allow update: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(eventId) &&
+                           isValidId(memoryId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().eventId == existing().eventId &&
+                           incoming().createdAt == existing().createdAt &&
+                           isValidMemory(incoming(), userId, eventId) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['guestName', 'guestMessage', 'aiCategory', 'blurryFlag', 'bestShotFlag', 'aiSummary', 'organizerApproved', 'updatedAt']);
+        }
+
+        // Voice Notes Subcollection
+        match /voiceNotes/{noteId} {
+          allow list: if isOwner(userId);
+          allow get, delete: if isOwner(userId) && isValidId(userId) && isValidId(eventId) && isValidId(noteId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(eventId) &&
+                           isValidId(noteId) &&
+                           incoming().keys().hasAll(['userId', 'eventId', 'guestName', 'localAudioPath', 'durationSeconds', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'eventId', 'guestName', 'noteText', 'localAudioPath', 'durationSeconds', 'createdAt', 'updatedAt']) &&
+                           isValidVoiceNote(incoming(), userId, eventId) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/events/$(eventId));
+
+          allow update: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(eventId) &&
+                           isValidId(noteId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().eventId == existing().eventId &&
+                           incoming().createdAt == existing().createdAt &&
+                           isValidVoiceNote(incoming(), userId, eventId) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['guestName', 'noteText', 'updatedAt']);
+        }
+      }
+    }
+  }
+}

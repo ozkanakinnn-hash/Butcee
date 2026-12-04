@@ -1,0 +1,237 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated organizer profile and KVKK privacy preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the organizer." },
+        "displayName": { "type": "string", "description": "Display name of the organizer." },
+        "email": { "type": "string", "description": "Optional email address." },
+        "selectedPlan": { "type": "string", "enum": ["starter", "premium", "enterprise"] },
+        "kvkkAiConsent": { "type": "boolean", "description": "Explicit user consent for AI photo analysis." },
+        "dataRetentionDays": { "type": "integer", "description": "Configured data retention window in days." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "selectedPlan", "kvkkAiConsent", "dataRetentionDays", "createdAt", "updatedAt"]
+    },
+    "DavetimEvent": {
+      "title": "DavetimEvent",
+      "description": "Digital invitation and event workspace owned by an organizer.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "eventType": { "type": "string" },
+        "hostNames": { "type": "string" },
+        "eventDate": { "type": "string" },
+        "eventDateMillis": { "type": "integer" },
+        "startTime": { "type": "string" },
+        "venueName": { "type": "string" },
+        "address": { "type": "string" },
+        "mapsUrl": { "type": "string" },
+        "invitationMessage": { "type": "string" },
+        "contactInfo": { "type": "string" },
+        "rsvpDeadline": { "type": "string" },
+        "templateCategory": { "type": "string" },
+        "accentColorHex": { "type": "string" },
+        "coverImageUri": { "type": "string" },
+        "fontStyleKey": { "type": "string" },
+        "textPlacement": { "type": "string" },
+        "eventProgram": { "type": "string" },
+        "shareToken": { "type": "string" },
+        "albumOpen": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "eventType", "hostNames", "eventDate", "eventDateMillis", "startTime", "venueName", "templateCategory", "accentColorHex", "shareToken", "albumOpen", "createdAt", "updatedAt"]
+    },
+    "Guest": {
+      "title": "Guest",
+      "description": "Invited guest and RSVP tracking entry for an event.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "rsvpStatus": { "type": "string", "enum": ["ATTENDING", "DECLINED", "PENDING"] },
+        "partySize": { "type": "integer" },
+        "groupTag": { "type": "string" },
+        "tableNumber": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventId", "fullName", "rsvpStatus", "partySize", "createdAt", "updatedAt"]
+    },
+    "PrepTask": {
+      "title": "PrepTask",
+      "description": "Event preparation checklist item with priority, status, due date, and estimated cost.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "priority": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+        "status": { "type": "string", "enum": ["PENDING", "IN_PROGRESS", "COMPLETED"] },
+        "completed": { "type": "boolean" },
+        "dueDateLabel": { "type": "string" },
+        "dueDateMillis": { "type": "integer" },
+        "estimatedCostTl": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventId", "title", "category", "completed", "createdAt", "updatedAt"]
+    },
+    "BudgetConfig": {
+      "title": "BudgetConfig",
+      "description": "Event total budget target and warning threshold configuration.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventId": { "type": "string" },
+        "totalBudgetTl": { "type": "integer" },
+        "warningThresholdPercent": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventId", "totalBudgetTl", "warningThresholdPercent", "createdAt", "updatedAt"]
+    },
+    "ExpenseItem": {
+      "title": "ExpenseItem",
+      "description": "Categorized event expense item with planned, actual, and paid amounts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["MEKAN", "IKRAM", "DEKOR", "FOTOGRAF_VIDEO", "MUZIK", "KIYAFET", "DAVETIYE", "HEDIYE", "DIGER"] },
+        "plannedAmountTl": { "type": "integer" },
+        "actualAmountTl": { "type": "integer" },
+        "paidAmountTl": { "type": "integer" },
+        "paymentStatus": { "type": "string", "enum": ["PAID", "PENDING"] },
+        "vendorName": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventId", "title", "category", "plannedAmountTl", "actualAmountTl", "paidAmountTl", "paymentStatus", "createdAt", "updatedAt"]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "Photo or video memory metadata uploaded for an event.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventId": { "type": "string" },
+        "guestName": { "type": "string" },
+        "guestMessage": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["PHOTO", "VIDEO"] },
+        "localFileUri": { "type": "string" },
+        "fileName": { "type": "string" },
+        "fileSizeBytes": { "type": "integer" },
+        "sha256Hash": { "type": "string" },
+        "aiCategory": { "type": "string" },
+        "blurryFlag": { "type": "boolean" },
+        "bestShotFlag": { "type": "boolean" },
+        "aiSummary": { "type": "string" },
+        "organizerApproved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventId", "mediaType", "localFileUri", "fileName", "fileSizeBytes", "aiCategory", "blurryFlag", "bestShotFlag", "createdAt", "updatedAt"]
+    },
+    "VoiceMemory": {
+      "title": "VoiceMemory",
+      "description": "Voice guestbook message left for an event.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventId": { "type": "string" },
+        "guestName": { "type": "string" },
+        "noteText": { "type": "string" },
+        "localAudioPath": { "type": "string" },
+        "durationSeconds": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventId", "guestName", "localAudioPath", "durationSeconds", "createdAt", "updatedAt"]
+    },
+    "AiPersonalizationProfile": {
+      "title": "AiPersonalizationProfile",
+      "description": "User-scoped AI personalization preferences for tone, budget tier, and custom guidance.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "preferredStyleTone": { "type": "string" },
+        "preferredBudgetTier": { "type": "string", "enum": ["Ekonomik", "Dengeli", "Premium"] },
+        "guestCommunicationTone": { "type": "string" },
+        "customPreferenceNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "enabled", "preferredStyleTone", "preferredBudgetTier", "guestCommunicationTone", "customPreferenceNote", "createdAt", "updatedAt"]
+    },
+    "SubscriptionPackage": {
+      "title": "SubscriptionPackage",
+      "description": "Database-managed freemium package configuration.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "priceLabel": { "type": "string" },
+        "features": { "type": "array" },
+        "sortOrder": { "type": "integer" }
+      },
+      "required": ["code", "name", "priceLabel", "features", "sortOrder"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Organizer profile and privacy settings."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/AiPersonalizationProfile" },
+      "description": "Organizer AI personalization preferences."
+    },
+    "/users/{userId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/DavetimEvent" },
+      "description": "Events owned by the organizer."
+    },
+    "/users/{userId}/events/{eventId}/guests/{guestId}": {
+      "schema": { "$ref": "#/entities/Guest" },
+      "description": "Guests and RSVPs belonging to an event."
+    },
+    "/users/{userId}/events/{eventId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/PrepTask" },
+      "description": "Preparation checklist tasks belonging to an event."
+    },
+    "/users/{userId}/events/{eventId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/BudgetConfig" },
+      "description": "Budget configuration for an event."
+    },
+    "/users/{userId}/events/{eventId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseItem" },
+      "description": "Categorized expenses belonging to an event."
+    },
+    "/users/{userId}/events/{eventId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "Uploaded photos and videos belonging to an event."
+    },
+    "/users/{userId}/events/{eventId}/voiceNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/VoiceMemory" },
+      "description": "Recorded voice guestbook notes belonging to an event."
+    },
+    "/packages/{packageId}": {
+      "schema": { "$ref": "#/entities/SubscriptionPackage" },
+      "description": "Read-only subscription tier definitions."
+    }
+  }
+}
