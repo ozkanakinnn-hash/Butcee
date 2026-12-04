@@ -321,37 +321,6 @@ final class CoreTests: XCTestCase {
     XCTAssertNotEqual(c.spiritualForDay(11).day, c.spiritualForDay(12).day)
   }
 
-  /// Aile: üye ekle/kaldır, hedef işaretleme, çocuk yıldızları; tek cihaz, veri yalnız eklenir.
-  func testFamilyGoalsAndStars() {
-    let d = UserDefaults.standard
-    let keys = [Family.membersKey, Family.progressKey, Family.starsKey, Family.goalsKey]
-    let saved = keys.map { d.object(forKey: $0) }
-    defer { for (k, v) in zip(keys, saved) { d.set(v, forKey: k) } }
-    keys.forEach { d.removeObject(forKey: $0) }
-
-    Family.addMember(name: "  Elif ", emoji: "👧", isChild: true)
-    Family.addMember(name: "Anne", emoji: "👩", isChild: false)
-    Family.addMember(name: "   ", emoji: "👦", isChild: true)  // boş ad eklenmez
-    XCTAssertEqual(Family.members.map(\.name), ["Elif", "Anne"])
-    XCTAssertEqual(Family.children.count, 1)
-
-    let elif = Family.members[0].id, key = "2030-03-01"
-    XCTAssertEqual(Family.dayProgress(on: key).total, 2 * Family.presetGoals.count)
-    Family.toggle("iftar", member: elif, on: key)
-    XCTAssertTrue(Family.done("iftar", member: elif, on: key))
-    XCTAssertEqual(Family.dayProgress(on: key).done, 1)
-    Family.toggle("iftar", member: elif, on: key)
-    XCTAssertEqual(Family.dayProgress(on: key).done, 0)
-
-    Family.toggleStar(elif, on: "2030-03-01"); Family.toggleStar(elif, on: "2030-03-02")
-    XCTAssertEqual(Family.stars(elif), 2)
-    // Üye kaldırılınca yıldız kaydı silinmez
-    Family.removeMember(elif)
-    XCTAssertEqual(Family.stars(elif), 2)
-    XCTAssertEqual(Family.activity(day: 31).text, Family.activity(day: 1).text)
-    XCTAssertEqual(Family.kidsTR.count, 30); XCTAssertEqual(Family.kidsEN.count, 30)
-  }
-
   func testRecipeBook() {
     let all = RecipeBook.all
     XCTAssertGreaterThanOrEqual(all.count, 40)

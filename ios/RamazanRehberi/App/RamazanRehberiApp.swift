@@ -66,7 +66,6 @@ struct RamazanRehberiApp: App {
           #if DEBUG
           if UserDefaults.standard.bool(forKey: "debug_seed_log") {
             PrayerLog.seedSample()
-            if UserDefaults.standard.bool(forKey: "debug_seed_family") { Family.seedSample() }
             if store.kazaTotalRemaining == 0 { store.kazaAdd(.sabah, 14); store.kazaAdd(.yatsi, 9); store.kazaAdd(.ikindi, 6) }
           }
           #endif
