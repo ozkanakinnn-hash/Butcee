@@ -18,8 +18,9 @@
 const { logger } = require('firebase-functions');
 
 const DEFAULT_MODEL = 'gemini-flash-latest';
-// gemini-2.0-flash Aralık 2026'da kaldırıldı (404) → listede yok. Takma adlar (-latest) güncel modele gider.
-const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest'];
+// gemini-2.0-flash ve gemini-2.5-flash Aralık 2026'da kaldırıldı (404). Takma adlar (-latest) güncel modele gider.
+// Liste kod değişmeden `app_meta/ai.fallback_models` ile değiştirilebilir.
+const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
 const ENDPOINT = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 const TIMEOUT_MS = 20_000;
 const CONFIG_DOC = 'app_meta/ai';
@@ -38,7 +39,8 @@ async function loadAiConfig(db) {
 
 /** Denenecek modeller: önce ayardaki, sonra yedekler (tekrarsız). */
 function modelOrder(config) {
-  return [...new Set([String(config.model || DEFAULT_MODEL).trim(), ...FALLBACK_MODELS].filter(Boolean))];
+  const fb = Array.isArray(config.fallback_models) && config.fallback_models.length ? config.fallback_models.map(String) : FALLBACK_MODELS;
+  return [...new Set([String(config.model || DEFAULT_MODEL).trim(), ...fb].filter(Boolean))];
 }
 
 /** Gemini yanıtından metni çıkarır (saf fonksiyon). */

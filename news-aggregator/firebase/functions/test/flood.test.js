@@ -154,13 +154,37 @@ test('9) teslim: Telegram\'a YALNIZ dizi — 1. gönderi görselle, sonra sıray
   assert.equal(db.docs['app_meta/social'].flood_simdi, false);
 });
 
-test('10) yapay zekâ yanıt vermezse sahte dizi yok; elle istekte nedeni bildirilir', async () => {
-  const db = fakeDb({ 'app_meta/social': { owner_chat_id: '42', flood_simdi: true }, 'notify_state/news': { stories: STORIES } });
+test('10) /flood isteğinde yapay zekâ yanıt vermezse sahte dizi yok; 20 dk arayla 3 kez daha dener, 4. denemede bildirir', async () => {
+  // otomatik günlük dizi kapalı: yalnız elle isteğin denemeleri ölçülür
+  const db = fakeDb({ 'app_meta/social': { owner_chat_id: '42', flood_simdi: true, flood_enabled: false }, 'notify_state/news': { stories: STORIES } });
   const tg = fakeTelegram();
-  const r = await f.runFlood(db, { now: NOW, token: 'T', fetchImpl: tg.fetchImpl, generate: async () => ({ text: '', error: 'kota koruması' }), imageFn: img });
+  const fail = async () => ({ text: '', error: 'gemini-flash-latest: HTTP 429 | gemini-flash-lite-latest: HTTP 503' });
+  const r = await f.runFlood(db, { now: NOW, token: 'T', fetchImpl: tg.fetchImpl, generate: fail, imageFn: img });
   assert.equal(r.status, 'üretilemedi');
-  assert.equal(tg.calls.length, 1);
-  assert.match(tg.calls[0].body.text, /üretilemedi: kota koruması/);
+  assert.equal(r.retry, true);
+  assert.equal(tg.calls.length, 0, 'ilk başarısızlıkta mesaj yok');
+  assert.equal(db.docs['notify_state/flood'].manual_pending, true);
+  assert.equal((await f.runFlood(db, { now: NOW + 5 * 60_000, token: 'T', fetchImpl: tg.fetchImpl, generate: fail, imageFn: img })).status, 'bekle', '20 dk dolmadan tekrar yok');
+  // 2. deneme başarılı → dizi gider, bekleyen istek kapanır
+  const ok = await f.runFlood(db, { now: NOW + 21 * 60_000, token: 'T', fetchImpl: tg.fetchImpl, generate: async () => ({ text: JSON.stringify(AI) }), imageFn: img });
+  assert.equal(ok.status, 'gönderildi');
+  assert.equal(db.docs['notify_state/flood'].manual_pending, false);
+  // Hep başarısız: 4. denemede nedeni bildirilir
+  // (otomatik günlük dizi kapalı: yalnız elle isteğin denemeleri ölçülür)
+  const db2 = fakeDb({ 'app_meta/social': { owner_chat_id: '42', flood_simdi: true, flood_enabled: false }, 'notify_state/news': { stories: STORIES } });
+  const tg2 = fakeTelegram();
+  let t = NOW;
+  for (let k = 1; k <= 4; k++) { await f.runFlood(db2, { now: t, token: 'T', fetchImpl: tg2.fetchImpl, generate: fail, imageFn: img }); t += 21 * 60_000; }
+  assert.equal(tg2.calls.length, 1);
+  assert.match(tg2.calls[0].body.text, /üretilemedi: .*429.*503/);
+  assert.equal((await f.runFlood(db2, { now: t, token: 'T', fetchImpl: tg2.fetchImpl, generate: fail, imageFn: img })).status, 'bekle', '4 denemeden sonra durur');
+});
+
+test('10b) gönderi okura yazılır: patrona/editöre hitap ya da "taslak" geçen gönderi atılır', () => {
+  const ai = { ...AI, gonderiler: ['Özkan Bey, günlük X dizisi taslağı yayına hazırlandı. Haberler süzgeçten geçirildi.', ...AI.gonderiler] };
+  const r = f.finalizeThread(ai, f.pickTopics(STORIES, { now: NOW }));
+  assert.ok(r.dropped.some((d) => d.startsWith('iç yazışma')));
+  assert.ok(r.tweets.every((t) => !/Özkan|taslağı/.test(t.text)));
 });
 
 test('11) zamanlama: günde bir kez; önizleme Telegram\'a gitmez; başarısızlıkta aynı gün yeniden dener', async () => {
@@ -185,9 +209,12 @@ test('11) zamanlama: günde bir kez; önizleme Telegram\'a gitmez; başarısızl
   assert.match(tg2.calls[0].body.text, /HTTP 503 \| .*HTTP 429/);
 });
 
-test('12) yedek model listesinde kaldırılan gemini-2.0-flash yok; hata tüm denemeleri içerir', async () => {
+test('12) yedek model listesinde kaldırılan modeller yok; liste ayardan değişir; hata tüm denemeleri içerir', async () => {
   const gem = require('../src/gemini');
-  assert.ok(!gem.FALLBACK_MODELS.includes('gemini-2.0-flash'));
+  assert.ok(!gem.FALLBACK_MODELS.includes('gemini-2.0-flash') && !gem.FALLBACK_MODELS.includes('gemini-2.5-flash'));
+  const urls = [];
+  await gem.generate('x', { apiKey: 'k', config: { enabled: true, model: 'a-model', fallback_models: ['b-model'] }, fetchImpl: async (u) => { urls.push(u); return { ok: false, status: 503, text: async () => '' }; } });
+  assert.deepEqual(urls.map((u) => u.match(/models\/([^:]+)/)[1]), ['a-model', 'b-model']);
   let n = 0;
   const fetchImpl = async () => { n += 1; return { ok: false, status: n === 1 ? 503 : 429, text: async () => 'meşgul' }; };
   const r = await gem.generate('istem', { fetchImpl, apiKey: 'k', config: { enabled: true, model: 'gemini-flash-latest' } });

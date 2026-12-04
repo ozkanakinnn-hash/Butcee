@@ -105,6 +105,8 @@ function buildPrompt(topics, { now = Date.now() } = {}) {
     '     rakam, tarih, isim ya da iddia YAZMA. Spekülasyon yok.',
     '3) KAPANIŞ (kapanis): okuru yoruma ve beğeniye davet eden bir soru ya da cümle (ör. "Sizce …? Yorumlarda',
     '   buluşalım."). Kutuplaştırıcı, aşağılayıcı ya da oy toplayan siyasi soru sorma.',
+    '   Gönderiler X OKURUNA yazılır: patrona, editöre ya da kimseye hitap etme; "taslak", "dizi hazırlandı" gibi',
+    '   iç yazışma cümlesi kurma.',
     '4) DİL: akıcı, sade, merak uyandırıcı ama haber ciddiyetinde Türkçe. Emoji ve ünlem yok. Yayıncı başlığından art arda',
     '   6 kelime kopyalama, kendi cümlelerinle yaz. Bağlantı/adres YAZMA (uygulama henüz yayında değil).',
     '5) UZUNLUK: her gönderi ve kapanış en fazla 240 karakter (numara ve etiketler sonradan eklenecek; X sınırı 280).',
@@ -224,6 +226,8 @@ function finalizeThread(ai, topics) {
     const b = cleanText(g);
     if (b.length < 15) { dropped.push('boş gönderi'); continue; }
     if (sources.some((src) => copied(b, src))) { dropped.push(`kopya ifade: ${b.slice(0, 60)}`); continue; }
+    // Gönderi okura yazılır: patrona/editöre hitap ya da "taslak/dizi hazırlandı" gibi iç yazışma atılır
+    if (/\b(ozkan|patron|editor|taslak|yayina hazirla|dizi hazirla|bu diziyi hazirla)/.test(fold(b))) { dropped.push(`iç yazışma: ${b.slice(0, 60)}`); continue; }
     bodies.push(b);
   }
   if (bodies.length < MIN_TWEETS) return { tweets: [], topic, tags: [], image: '', dropped: [...dropped, `yetersiz gönderi (${bodies.length})`], checks: {} };
@@ -303,18 +307,25 @@ async function runFlood(db, { now = Date.now(), token = '', fetchImpl = fetch, g
   const config = (await cfgRef.get()).data() || {};
   const stateRef = db.doc('notify_state/flood');
   const state = (await stateRef.get()).data() || {};
-  const asked = config.flood_simdi === true || config.flood_onizle === true;
+  const gap = now - (state.last_at || 0) >= 20 * 60_000;
+  // Elle istek (/flood): yapay zekâ o an yanıt vermezse (kota 429, yoğunluk 503) sonraki turlarda en fazla 3 kez daha denenir
+  const manualRetry = state.manual_pending === true && (state.manual_fail || 0) < 4 && gap;
+  const asked = config.flood_simdi === true || config.flood_onizle === true || manualRetry;
   // Zamanlı taslak: günde bir kez; yapay zekâ o an yanıt vermezse sonraki turlarda en fazla 3 deneme daha (gün pas geçilmez)
-  const retry = state.fail_day === dayStr(now) && (state.fail_count || 0) < 4 && now - (state.last_at || 0) >= 20 * 60_000;
+  const retry = state.fail_day === dayStr(now) && (state.fail_count || 0) < 4 && gap;
   const due = force || asked || (config.flood_enabled !== false && hourOf(now) >= (Number(config.flood_saat) || 20)
     && state.last_day !== dayStr(now) && (state.fail_day !== dayStr(now) || retry));
   if (!due) return { status: 'bekle' };
-  const previewOnly = preview || (config.flood_onizle === true && config.flood_simdi !== true);
-  if (asked) await cfgRef.set({ flood_simdi: false, flood_onizle: false }, { merge: true });
+  const previewOnly = preview || (config.flood_onizle === true && config.flood_simdi !== true) || (manualRetry && state.manual_preview === true);
+  if (config.flood_simdi === true || config.flood_onizle === true) {
+    // Yeni elle istek: deneme sayacı sıfırlanır
+    await cfgRef.set({ flood_simdi: false, flood_onizle: false }, { merge: true });
+    Object.assign(state, { manual_fail: 0 });
+  }
 
   const st = (await db.doc('notify_state/news').get()).data() || {};
   const topics = pickTopics(st.stories || [], { now });
-  const save = (extra) => stateRef.set({ last_at: now, ...(force || asked ? {} : { last_day: dayStr(now) }), fail_count: 0, ...extra }, { merge: true });
+  const save = (extra) => stateRef.set({ last_at: now, ...(force || asked ? {} : { last_day: dayStr(now) }), fail_count: 0, manual_pending: false, manual_fail: 0, ...extra }, { merge: true });
   if (!topics.length) {
     await save({ status: 'konu yok', topics: 0 });
     if (token && config.owner_chat_id && !previewOnly) {
@@ -332,14 +343,16 @@ async function runFlood(db, { now = Date.now(), token = '', fetchImpl = fetch, g
   if (tweets.length < MIN_TWEETS) {
     // Sahte/kural tabanlı dizi ÜRETİLMEZ. Zamanlı çalışmada gün kapanmaz; sonraki turda yeniden denenir (en fazla 4 kez).
     const why = r.error || (ai ? `geçerli gönderi kalmadı (${dropped.join('; ') || 'boş'})` : 'yapay zekâ JSON döndürmedi');
-    const failCount = state.fail_day === dayStr(now) ? (state.fail_count || 0) + 1 : 1;
     const scheduled = !force && !asked;
+    const failCount = scheduled ? (state.fail_day === dayStr(now) ? (state.fail_count || 0) + 1 : 1) : (state.manual_fail || 0) + 1;
     await stateRef.set({
-      last_at: now, status: `üretilemedi: ${why}`.slice(0, 400), fail_day: dayStr(now), fail_count: failCount,
-      ...(scheduled && failCount >= 4 ? { last_day: dayStr(now) } : {}),
+      last_at: now, status: `üretilemedi: ${why}`.slice(0, 400),
+      ...(scheduled
+        ? { fail_day: dayStr(now), fail_count: failCount, ...(failCount >= 4 ? { last_day: dayStr(now) } : {}) }
+        : force ? {} : { manual_pending: failCount < 4, manual_fail: failCount, manual_preview: previewOnly }),
     }, { merge: true });
-    // Zamanlı denemede ilk başarısızlıklarda sahibi rahatsız etme; son denemede ya da elle istekte bildir
-    if (scheduled && failCount < 4) return { status: 'üretilemedi', reason: why, topics, dropped, retry: true };
+    // İlk başarısızlıklarda sahibi rahatsız etme (20 dk sonra yeniden denenir); 4. denemede nedeni bildir
+    if (!force && failCount < 4) return { status: 'üretilemedi', reason: why, topics, dropped, retry: true };
     if (token && config.owner_chat_id && !previewOnly) {
       await require('./social').telegramSend(fetchImpl, token, config.owner_chat_id, `X dizisi taslağı üretilemedi: ${why}`.slice(0, 900), { html: false });
     }
