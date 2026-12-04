@@ -117,7 +117,16 @@ const ROUTINE = [
   /^(?!.*\d+(?:[.,]\d)?\s*(?:buyuklugunde|siddetinde)).*(?:\bdeprem mi (?:oldu|var)|\bnerede deprem|\bson depremler\b|\bdeprem sorgula)/,
   // Dizi/film izleme linkleri ve TV rehberi
   /\bizleme linki|\bbolum izleme|\bizle(?:me)? link|\bdizi.*kac bolum|\byeni bolum ne zaman|\byayin tarihi belli mi|\bdizi baslangic tarihi/,
+  // Hava TAHMİNİ (servis haberi): "Hafta sonu hava nasıl olacak?", "yarın hava", "kar yağacak mı". Gerçek uyarılar
+  // (turuncu/kırmızı kod, okullar tatil, yol kapandı, can kaybı) bu kalıptan muaftır ve aday olabilir.
+  /^(?!.*\b(?:turuncu|kirmizi) (?:kod|alarm|uyari)|.*\bokullar? tatil|.*\bkapandi\b|.*\bhayatini kaybetti|.*\bmahsur).*(?:\bhava nasil olacak|\bhava durumu nasil|\bhafta ?sonu hava|\byarin hava|\bhava tahmini|\bhava raporu|\bkar yagacak mi|\byagmur yagacak mi|\bsicakliklar? (?:dusecek|artacak|kac derece)|\bhavalar (?:isiniyor|soguyor)|\bmeteorolojiden (?:yeni )?(?:tahmin|haftalik))/,
 ];
+
+/**
+ * Soru biçimindeki başlık ("… nasıl olacak?", "… ne olacak?", "… mi?"): bir olay değil merak/servis başlığıdır;
+ * "önemli gelişme" bildirimi olamaz (özet ve gündemde kalır). Can güvenliği (isCritical) bu kuraldan etkilenmez.
+ */
+const isQuestionTitle = (title) => /\?\s*$/.test(String(title || '').trim());
 
 /** Hikâye kaç farklı yayıncıda yer aldı? */
 const sourceCount = (s) => (Array.isArray(s.srcs) ? s.srcs.length : 0);
@@ -147,6 +156,9 @@ function scoreStory(story, { now = Date.now(), maxAgeMs = 3 * 3_600_000, maxTota
   // canlı kalır. Yine de bir üst sınır var: olayın başlangıcı 12 saati geçtiyse artık "son dakika" değildir.
   const last = story.last_ms || story.first_ms || now;
   const old = now - last > maxAgeMs || now - (story.first_ms || now) > maxTotalMs;
+
+  // Soru başlıkları bildirime girmez (seviye 3: özet ve gündemde görünür)
+  if (isQuestionTitle(story.title)) return { level: LEVEL.NORMAL, night: false, reason: 'soru başlığı' };
 
   // 1b — ülke gündemini değiştiren karar/olay (gündüz, beklemeden)
   if (anyMatch(MAJOR_EVENT, text) && (n >= 2 || breaking) && !old) {
@@ -227,6 +239,7 @@ function shouldRenotify(story, score, { now = Date.now() } = {}) {
 }
 
 module.exports = {
+  isQuestionTitle,
   LEVEL,
   scoreStory,
   developmentKeys,
