@@ -223,6 +223,59 @@ function renderSvg(svg) {
 /** Kapak PNG. */
 const renderCover = (opts) => renderSvg(coverSvg(opts));
 
+// ── Yazısız konu sahnesi (dizinin tek görseli; Gemini görsel üretemezse) ─────
+// Tema renkleri simgeye göre; arka planda konuya özgü desen (tohumla dağılan küçük simgeler), ortada büyük simge,
+// halkalar ve ışık. İçinde HİÇ yazı yok. Tohum (haber kimliği) → aynı konu aynı görsel, farklı konu farklı görsel.
+const SCENE_THEME = {
+  deprem: ['#2B1D14', '#7A3B1D', '#F2A65A'], hava: ['#0E2A47', '#3E6E99', '#DDEBFA'], deniz: ['#06243D', '#0E5C80', '#7FD1E8'],
+  siber: ['#071A1F', '#0F3D3E', '#4BE3B0'], konut: ['#1E1B2E', '#4A3F6B', '#F4C95D'], enerji: ['#14110A', '#4B3A12', '#F2B134'],
+  faiz: ['#0B1F3A', '#16345F', '#E9B949'], ekonomi: ['#0B1F3A', '#1D4D3A', '#7DDC9A'], dunya: ['#0A1E3A', '#1F4E8C', '#9CC9F5'],
+  guvenlik: ['#1A1D24', '#3A4254', '#C9D3E3'], saglik: ['#0F2A2E', '#1E5E66', '#F2F7F7'], teknoloji: ['#0D1430', '#2A3A8C', '#8FB3FF'],
+  spor: ['#0E2A16', '#1F6B35', '#E8F5E9'], adalet: ['#221A12', '#5A4630', '#E8D7B5'], siyaset: ['#1C1530', '#4A3B7A', '#E3DAF7'],
+  gundem: ['#0B1F3A', '#16345F', '#C9D6EA'],
+};
+
+function seeded(seed) {
+  let h = 2166136261;
+  for (const ch of String(seed || 'x')) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
+  return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+}
+
+function sceneSvg({ icon = 'gundem', seed = '', acil = false }) {
+  const [bg1, bg2, fg] = SCENE_THEME[icon] || SCENE_THEME.gundem;
+  const rnd = seeded(`${icon}:${seed}`);
+  const motif = [];
+  for (let i = 0; i < 26; i++) {
+    const size = 34 + Math.round(rnd() * 46);
+    const x = Math.round(rnd() * (W - size));
+    const y = Math.round(rnd() * (H - size));
+    if (Math.abs(x + size / 2 - W / 2) < 260 && Math.abs(y + size / 2 - H / 2) < 230) continue; // ortayı boş bırak
+    motif.push(`<g opacity="${(0.06 + rnd() * 0.1).toFixed(2)}" transform="rotate(${Math.round(rnd() * 40 - 20)} ${x + size / 2} ${y + size / 2})">${iconAt(icon, x, y, size, fg)}</g>`);
+  }
+  const accent = acil ? RED : fg;
+  const wave = icon === 'deprem' || icon === 'saglik'
+    ? `<polyline points="${Array.from({ length: 25 }, (_, i) => `${i * 50},${H / 2 + Math.round((rnd() - 0.5) * (i > 8 && i < 16 ? 260 : 60))}`).join(' ')}" fill="none" stroke="${accent}" stroke-width="5" opacity="0.35"/>`
+    : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${bg1}"/><stop offset="1" stop-color="${bg2}"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${fg}" stop-opacity="0.35"/><stop offset="1" stop-color="${fg}" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="${W}" height="${H}" fill="url(#bg)"/>
+  ${motif.join('\n  ')}
+  ${wave}
+  <circle cx="${W / 2}" cy="${H / 2}" r="300" fill="url(#glow)"/>
+  <circle cx="${W / 2}" cy="${H / 2}" r="230" fill="none" stroke="${fg}" stroke-opacity="0.18" stroke-width="2"/>
+  <circle cx="${W / 2}" cy="${H / 2}" r="185" fill="none" stroke="${accent}" stroke-opacity="0.45" stroke-width="4"/>
+  <circle cx="${W / 2}" cy="${H / 2}" r="160" fill="${bg1}" fill-opacity="0.55"/>
+  ${iconAt(icon, W / 2 - 110, H / 2 - 110, 220, fg)}
+  <rect x="0" y="${H - 8}" width="${W}" height="8" fill="${accent}" opacity="0.8"/>
+</svg>`;
+}
+
+/** Yazısız konu sahnesi PNG. */
+const renderScene = (opts) => renderSvg(sceneSvg(opts));
+
 const CAT_NAMES = {
   'son-dakika': 'Son Dakika', gundem: 'Gündem', ekonomi: 'Ekonomi', teknoloji: 'Teknoloji', spor: 'Spor', futbol: 'Futbol',
   dunya: 'Dünya', saglik: 'Sağlık', bilim: 'Bilim', 'kultur-sanat': 'Kültür Sanat', magazin: 'Magazin', otomobil: 'Otomobil',
@@ -263,5 +316,5 @@ async function cleanupCards(now = Date.now(), bucket) {
   }
 }
 
-module.exports = { ICONS, topicIcon, heroNumber, coverSvg, renderCover, iconAt,
+module.exports = { ICONS, topicIcon, heroNumber, coverSvg, renderCover, iconAt, sceneSvg, renderScene, SCENE_THEME,
   wrap, cardSvg, variantSvg, renderCard, cardUrl, cleanupCards, categoryLabel };

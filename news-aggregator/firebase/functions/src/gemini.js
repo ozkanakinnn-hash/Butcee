@@ -115,6 +115,46 @@ async function generateRaw(prompt, {
   return { text: '', model: '', error: errors.length > 1 ? errors.join(' | ') : lastError };
 }
 
+/**
+ * Görsel üretimi (dizinin tek görseli). Model `app_meta/ai.image_model` (vars. gemini-2.5-flash-image). Ücretsiz katmanda
+ * görsel modeli kapalı olabilir → hata döner, çağıran kendi çizimimize geçer. Kota koruması: görev "gorsel".
+ * @returns {Promise<{data: Buffer|null, mime: string, model: string, error: string}>}
+ */
+async function generateImage(prompt, { db = null, now = Date.now(), fetchImpl = fetch, apiKey = process.env.GEMINI_API_KEY, model, timeoutMs = 60_000 } = {}) {
+  if (!apiKey) return { data: null, mime: '', model: '', error: 'GEMINI_API_KEY yok' };
+  let m = model;
+  if (!m && db) {
+    try { m = ((await db.doc('app_meta/ai').get()).data() || {}).image_model; } catch { /* varsayılan */ }
+  }
+  m = String(m || 'gemini-2.5-flash-image').trim();
+  if (db) {
+    const ed = require('./editor');
+    const gate = await ed.aiGate(db, 'gorsel', now);
+    if (!gate.ok) return { data: null, mime: '', model: m, error: `kota koruması: ${gate.reason}` };
+  }
+  try {
+    const res = await fetchImpl(ENDPOINT(m), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseModalities: ['IMAGE', 'TEXT'] } }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) {
+      const body = (await res.text().catch(() => '')).slice(0, 160).replace(/\s+/g, ' ');
+      if (db) await require('./editor').aiRecord(db, 'gorsel', { ok: false, error: `HTTP ${res.status}`, now });
+      return { data: null, mime: '', model: m, error: `${m}: HTTP ${res.status} ${body}`.trim() };
+    }
+    const j = await res.json();
+    const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+    const img = parts.find((p) => p.inlineData && /^image\//.test(p.inlineData.mimeType || ''));
+    if (db) await require('./editor').aiRecord(db, 'gorsel', { ok: Boolean(img), now });
+    if (!img) return { data: null, mime: '', model: m, error: `${m}: görsel dönmedi` };
+    return { data: Buffer.from(img.inlineData.data, 'base64'), mime: img.inlineData.mimeType, model: m, error: '' };
+  } catch (err) {
+    return { data: null, mime: '', model: m, error: `${m}: ${err.name === 'TimeoutError' ? 'zaman aşımı' : err.message}` };
+  }
+}
+
 /** editor.preamble ile başlayan istemi sistem talimatı + görev olarak ikiye ayırır (saf fonksiyon). */
 function splitPrompt(prompt) {
   const mark = '=== GÖREV ===';
@@ -197,5 +237,5 @@ module.exports = {
   splitPrompt,
   loadAiConfig, recordStatus,
   summarizeBriefing, summarizeStory, generate, extractText, modelOrder, briefingPrompt, storyPrompt,
-  AI_DEFAULTS, FALLBACK_MODELS,
+  AI_DEFAULTS, FALLBACK_MODELS, generateImage,
 };

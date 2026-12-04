@@ -66,37 +66,31 @@ async function githubModels(prompt) {
   try { ai = JSON.parse(String(r.text || '').replace(/```(?:json)?/gi, '').trim()); } catch { ai = null; }
   if (!ai) { console.log('Yapay zekâ geçerli JSON döndürmedi → sunucu bu durumda SAHTE dizi üretmez, sahibe "üretilemedi" yazar.'); process.exit(1); }
 
-  const { tweets, dropped } = f.finalizeThread(ai, topics, { now });
-  const cards = f.pickCards(tweets);
-  console.log(`\n══ 3) Dizi (${tweets.length} gönderi) ══`);
-  for (const t of tweets) {
-    const c = cards.find((x) => x.n === t.n);
-    console.log(`\n── ${t.n}. gönderi · ${t.len}/280${t.shortened ? ' · kısaltıldı' : ''}${t.n === 1 ? ' · KAPAK GÖRSELİ' : ''}${c ? ` · KART: ${c.variant}` : ''} ──\n${t.text}`);
-  }
+  const r2 = f.finalizeThread(ai, topics);
+  const { tweets, topic, dropped } = r2;
+  if (!tweets.length) { console.log(`Dizi kurulamadı: ${dropped.join(' | ')}`); process.exit(1); }
+  console.log(`\n══ 3) Seçilen konu: ${topic.title} ══\nNeden: ${ai.neden || '-'}\nGörsel tarifi: ${r2.image}`);
+  for (const t of tweets) console.log(`\n── ${t.n}. gönderi · ${t.len}/280${t.shortened ? ' · kısaltıldı' : ''}${t.n === 1 ? ' · GÖRSEL' : ''} ──\n${t.text}`);
   if (dropped.length) console.log(`\nAtılanlar: ${dropped.join(' | ')}`);
 
   const out = path.join(process.cwd(), 'flood-onizle');
   fs.mkdirSync(out, { recursive: true });
-  fs.writeFileSync(path.join(out, 'kapak-1.png'), f.renderThreadCover(tweets, now));
-  for (const c of cards) fs.writeFileSync(path.join(out, `kart-${c.n}-${c.variant}.png`), f.renderThreadCard(tweets.find((t) => t.n === c.n), c.variant, now));
+  const img = await f.makeImage(topic, r2.image, { imageFn: process.env.GEMINI_API_KEY ? undefined : async () => ({ data: null, error: 'deneme ortamında görsel modeli yok' }) });
+  fs.writeFileSync(path.join(out, `gorsel-${img.kaynak}.png`), img.png);
   fs.writeFileSync(path.join(out, 'dizi.txt'), tweets.map((t) => t.text).join('\n\n────────\n\n'));
 
-  // ── 4) Kural denetimi ──
   const checks = [
-    ['En az 3 gönderi', tweets.length >= 3],
+    [`Gönderi sayısı ${f.MIN_TWEETS}-${f.MAX_TWEETS}`, tweets.length >= f.MIN_TWEETS && tweets.length <= f.MAX_TWEETS],
     ['Her gönderi ≤ 280 karakter (X ağırlıklı sayım)', tweets.every((t) => t.len <= 280)],
-    ['Bağlantı / uygulama adresi yok', tweets.every((t) => !/https?:|web\.app|www\.|\.com\b/i.test(t.text))],
-    ['Emoji yok', tweets.every((t) => !/\p{Extended_Pictographic}/u.test(t.text))],
-    ['Giriş gönderisinde #gündem', tweets[0].tags.some((x) => x.toLocaleLowerCase('tr-TR') === '#gündem')],
-    ['Son dakika haberinde #sondakika', tweets.filter((t) => t.topic && t.topic.br).every((t) => t.tags.includes('#sondakika'))],
-    ['Etiketler geçerli ve habere ait (≤3)', tweets.every((t) => t.tags.length <= 3 && t.tags.every((x) => /^#[\p{L}\p{N}_]+$/u.test(x)) && (!t.topic || t.tags.every((x) => f.tagRelevant(x, t.topic) || x === '#sondakika')))],
-    ['Kart ≤ 2 ve yalnız son dakika / çok önemli', cards.length <= 2 && cards.every((c) => { const t = tweets.find((x) => x.n === c.n); return t.topic.br || (t.topic.onem >= f.CARD_MIN_ONEM && t.topic.srcs.length >= f.CARD_MIN_SOURCES); })],
-    ['Kapak görseli: her konuya simge', f.coverItems(tweets).every((i) => require('../src/kart').ICONS[i.icon])],
+    ['Bağlantı / uygulama adresi yok', tweets.every((t) => !/https?:|web\.app|www\./i.test(t.text))],
+    ['Emoji ve ünlem yok', tweets.every((t) => !/\p{Extended_Pictographic}|!/u.test(t.text))],
+    ['Etiketler yalnız 1. gönderide ve konuya ait (≤3)', r2.tags.length <= 3 && r2.tags.every((x) => f.tagRelevant(x, topic) || x === '#sondakika') && tweets.slice(1).every((t) => !/#\p{L}/u.test(t.text))],
+    ['Kapanış yorum/beğeni daveti', r2.checks.kapanis_davet],
     ['Numaralandırma 1/N … N/N', tweets.every((t) => t.text.startsWith(`${t.n}/${tweets.length} `))],
+    ['Tek görsel üretildi', Boolean(img.png && img.png.length)],
   ];
   console.log('\n══ 4) Kural denetimi ══');
   for (const [name, ok] of checks) console.log(`${ok ? 'GEÇTİ ' : 'KALDI '} ${name}`);
-  console.log(`\nKapak simgeleri: ${f.coverItems(tweets).map((i) => i.icon).join(', ')}`);
-  console.log(`Kartlar: ${cards.length ? cards.map((c) => `${c.n}. gönderi (${c.variant})`).join(', ') : 'yok'} → ${out}`);
+  console.log(`\nGörsel: ${img.kaynak}${img.hata ? ` (${img.hata})` : ''} → ${out}`);
   if (checks.some(([, ok]) => !ok)) process.exit(1);
 })().catch((err) => { console.error(err.message || err); process.exit(1); });

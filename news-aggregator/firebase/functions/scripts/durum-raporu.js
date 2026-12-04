@@ -136,7 +136,9 @@ async function main() {
 
   line('\n══ Günlük X dizisi taslağı (notify_state/flood) ══');
   const fl = (await db.doc('notify_state/flood').get()).data() || {};
-  line(`  durum: ${fl.status || '-'} | son: ${fl.last_at ? new Date(fl.last_at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '-'} | gönderi: ${fl.count || 0} | kart: ${fl.cards || 0} | model: ${fl.model || '-'}`);
+  line(`  durum: ${fl.status || '-'} | son: ${fl.last_at ? new Date(fl.last_at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '-'} | gönderi: ${fl.count || 0} | görsel: ${fl.gorsel || '-'}${fl.gorsel_hata ? ` (${fl.gorsel_hata})` : ''} | model: ${fl.model || '-'}`);
+  if (fl.konu) line(`  konu: ${fl.konu} | neden: ${fl.neden || '-'}`);
+  if (fl.checks) line(`  kontroller: ${JSON.stringify(fl.checks)}`);
   for (const t of (fl.preview || []).slice(0, 8)) line(`  ─ ${String(t).replace(/\n+/g, ' ⏎ ').slice(0, 300)}`);
   if ((fl.dropped || []).length) line(`  atılan: ${fl.dropped.join(' | ').slice(0, 300)}`);
 
