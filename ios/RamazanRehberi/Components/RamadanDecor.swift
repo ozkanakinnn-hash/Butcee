@@ -23,6 +23,9 @@ enum FestiveColors {
   static let gold = Color(hex: 0xF5C451)
   static let warmLight = Color(hex: 0xFFE7A3)
   /// Bayram kartı başlığı: koyu modda sıcak ışık → pembe, açık modda koyu altın → koyu pembe (beyaz kartta okunur).
+  /// Hilal-yıldız: açık modda koyu altın (beyaz kartta görünür).
+  static let moonTop = Color.adaptive(dark: 0xFFE7A3, light: 0xE0A526)
+  static let moonBottom = Color.adaptive(dark: 0xF5C451, light: 0xA86F0C)
   static let titleA = Color.adaptive(dark: 0xFFE7A3, light: 0x9A6400)
   static let titleB = Color.adaptive(dark: 0xFFB8D9, light: 0xB3245F)
 

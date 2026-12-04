@@ -520,7 +520,7 @@ struct CrescentStar: View {
       let r = min(size.width, size.height) * 0.44
       let c = CGPoint(x: size.width * 0.44, y: size.height / 2)
       ctx.fillCrescent(center: c, radius: r, innerOffset: CGSize(width: r * 0.32, height: 0), innerRadius: r * 0.80,
-                       with: .linearGradient(Gradient(colors: [FestiveColors.warmLight, FestiveColors.gold]),
+                       with: .linearGradient(Gradient(colors: [FestiveColors.moonTop, FestiveColors.moonBottom]),
                                              startPoint: CGPoint(x: c.x, y: c.y - r), endPoint: CGPoint(x: c.x, y: c.y + r)))
       // beş köşeli yıldız
       let sc = CGPoint(x: c.x + r * 0.70, y: c.y), so = r * 0.27, si = so * 0.42   // yıldız hilalin açıklığında
@@ -532,7 +532,7 @@ struct CrescentStar: View {
         if k == 0 { star.move(to: q) } else { star.addLine(to: q) }
       }
       star.closeSubpath()
-      ctx.fill(star, with: .color(FestiveColors.warmLight))
+      ctx.fill(star, with: .color(FestiveColors.moonTop))
     }
     .allowsHitTesting(false)
   }
