@@ -140,6 +140,8 @@ async function main() {
   line(`  gün: ${au.day || '-'} | toplam çağrı: ${au.count || 0} / iç sınır ${Number(aic.daily_limit) || 400} | hata: ${au.errors || 0} | devre kesici: ${au.open_until && au.open_until > Date.now() ? `AÇIK (${new Date(au.open_until).toISOString().slice(11, 16)} UTC'ye kadar)` : 'kapalı'} (bugüne dek ${au.breaker_trips || 0} kez)`);
   line(`  görevlere göre: ${Object.entries(au.by_role || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}=${v}`).join(', ') || '-'}`);
   if (au.by_model) line(`  modellere göre: ${Object.entries(au.by_model).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(', ')}`);
+  const blocked = Object.entries(au.models || {}).filter(([, v]) => v && v.until > Date.now());
+  line(`  atlanan modeller: ${blocked.length ? blocked.map(([k, v]) => `${k} (${v.why}, ${new Date(v.until).toISOString().slice(5, 16).replace('T', ' ')} UTC'ye kadar)`).join(', ') : 'yok'}`);
   if (au.last_error) line(`  son hata: ${new Date(au.last_error_at || 0).toISOString().slice(11, 16)} UTC ${au.last_error}`);
   line(`  ayar: model=${aic.model || '(varsayılan)'} yedekler=${JSON.stringify(aic.fallback_models || '(varsayılan)')} aktif=${aic.active_model || '-'}`);
 

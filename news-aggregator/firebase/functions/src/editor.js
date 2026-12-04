@@ -156,11 +156,36 @@ async function aiGate(db, role, now = Date.now()) {
   }
 }
 
-async function aiRecord(db, role, { ok, error = '', now = Date.now() } = {}) {
+/** Şu an atlanacak modeller: { model: { until, why } } (kota dolan / kaldırılan). */
+async function blockedModels(db, now = Date.now()) {
+  try {
+    const m = ((await db.doc(USAGE_DOC).get()).data() || {}).models || {};
+    return Object.fromEntries(Object.entries(m).filter(([, v]) => v && v.until > now));
+  } catch {
+    return {};
+  }
+}
+
+/** Model olaylarını sayaca işler (saf fonksiyon): by_model {model: {ok, 429, 503, …}} + models (atlama listesi). */
+function applyModelEvents(u, events = [], now = Date.now()) {
+  const byModel = { ...(u.by_model || {}) };
+  const models = Object.fromEntries(Object.entries(u.models || {}).filter(([, v]) => v && v.until > now));
+  for (const e of events) {
+    const k = e.status === 200 ? 'ok' : String(e.status);
+    byModel[e.model] = { ...(byModel[e.model] || {}), [k]: ((byModel[e.model] || {})[k] || 0) + 1 };
+    if (e.block) models[e.model] = { until: e.block.until, why: e.block.why };
+    if (e.status === 200 && models[e.model] && models[e.model].why === 'dakikalık kota') delete models[e.model];
+  }
+  return { ...u, by_model: byModel, models };
+}
+
+async function aiRecord(db, role, { ok, error = '', now = Date.now(), events = [] } = {}) {
   try {
     const ref = db.doc(USAGE_DOC);
     const cur = (await ref.get()).data() || {};
-    await ref.set(nextUsage(cur, role, { ok, error, now }));
+    const next = nextUsage(cur, role, { ok, error, now });
+    if (next.day !== cur.day) next.by_model = {}; // yeni gün: model sayaçları sıfırlanır (atlama listesi korunur)
+    await ref.set(applyModelEvents({ ...next, models: cur.models || {} }, events, now));
   } catch {
     // sayaç yazılamazsa önemli değil
   }
@@ -219,6 +244,6 @@ async function trendSignals(db, { now = Date.now(), fetchImpl = fetch } = {}) {
 
 module.exports = {
   IDENTITY, PRINCIPLES, NEWS_VALUES, SOURCING, SENSITIVE, STYLE_FORMAL, CHANNELS, preamble, SYSTEM_MARK,
-  ROLE_SHARE, gateDecision, nextUsage, aiGate, aiRecord, dayOf,
+  ROLE_SHARE, gateDecision, nextUsage, aiGate, aiRecord, dayOf, blockedModels, applyModelEvents,
   logDecision, channelBrief, trendSignals,
 };

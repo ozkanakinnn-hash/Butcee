@@ -37,10 +37,48 @@ async function loadAiConfig(db) {
   }
 }
 
-/** Denenecek modeller: önce ayardaki, sonra yedekler (tekrarsız). */
-function modelOrder(config) {
-  const fb = Array.isArray(config.fallback_models) && config.fallback_models.length ? config.fallback_models.map(String) : FALLBACK_MODELS;
+// ── Model yönlendirme (ücretsiz kotalar model başına ayrıdır) ──────────────────
+// Yüksek hacimli hafif işler (Son Dakika sekmesi, özet, kanal) yüksek kotalı flash-lite'a; önemli işler flash'a; dizi için
+// pro (küçük kota, günde 1 çağrı yeter) ve Gemma (aynı anahtar, ayrı ve geniş kota) yedek. `app_meta/ai.role_models` ile
+// görev başına, `fallback_models` ile genel yedek sırası kod değişmeden ayarlanır.
+const LITE = 'gemini-flash-lite-latest';
+const FLASH = 'gemini-flash-latest';
+const PRO = 'gemini-pro-latest';
+const GEMMA = 'gemma-3-27b-it';
+const ROLE_MODELS = {
+  sondakika: [LITE, FLASH, GEMMA],
+  ozet: [LITE, FLASH, GEMMA],
+  kanal: [LITE, FLASH, GEMMA],
+  flood: [FLASH, PRO, LITE, GEMMA],
+};
+
+/** Denenecek modeller: görev sırası (ayar > varsayılan) ya da ayardaki model + yedekler; tekrarsız. */
+function modelOrder(config, role = null) {
+  const custom = role && config.role_models && Array.isArray(config.role_models[role]) && config.role_models[role].length
+    ? config.role_models[role].map(String) : null;
+  if (custom) return [...new Set(custom)];
+  if (role && ROLE_MODELS[role]) return [...ROLE_MODELS[role]];
+  const fb = Array.isArray(config.fallback_models) && config.fallback_models.length ? config.fallback_models.map(String) : [...FALLBACK_MODELS, GEMMA];
   return [...new Set([String(config.model || DEFAULT_MODEL).trim(), ...fb].filter(Boolean))];
+}
+
+/**
+ * Model hatasından ne kadar süre atlanacağı (saf fonksiyon):
+ *  429 günlük kota → Google kotası Pasifik gece yarısı yenilenir (≈ 08:00 UTC = 11:00 TSİ); dakikalık kota → 2 dk
+ *  404 (model kaldırıldı / yok) → 7 gün. Diğerleri (503 yoğunluk, zaman aşımı) → atlanmaz.
+ */
+function blockFor(status, body, now = Date.now()) {
+  if (status === 429) {
+    if (/per ?day|perday|daily|RequestsPerDay/i.test(body)) {
+      const d = new Date(now);
+      let until = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 8, 5);
+      if (until <= now) until += 86_400_000;
+      return { until, why: 'günlük kota' };
+    }
+    return { until: now + 2 * 60_000, why: 'dakikalık kota' };
+  }
+  if (status === 404) return { until: now + 7 * 86_400_000, why: 'model yok' };
+  return null;
 }
 
 /** Gemini yanıtından metni çıkarır (saf fonksiyon). */
@@ -60,16 +98,19 @@ async function generate(prompt, opts = {}) {
     const ed = require('./editor');
     const gate = await ed.aiGate(db, role, now);
     if (!gate.ok) return { text: '', model: '', error: `kota koruması: ${gate.reason}` };
-    const r = await generateRaw(prompt, opts);
-    await ed.aiRecord(db, role, { ok: Boolean(r.text), error: r.error, now });
+    const blocked = await ed.blockedModels(db, now); // kotası dolan / kaldırılan modeller atlanır
+    const events = [];
+    const r = await generateRaw(prompt, { ...opts, role, blocked, events, now });
+    await ed.aiRecord(db, role, { ok: Boolean(r.text), error: r.error, now, events });
     return r;
   }
-  return generateRaw(prompt, opts);
+  return generateRaw(prompt, { ...opts, role });
 }
 
 async function generateRaw(prompt, {
   config = AI_DEFAULTS, fetchImpl = fetch, apiKey = process.env.GEMINI_API_KEY,
   maxOutputTokens = 2048, timeoutMs = TIMEOUT_MS, json = false, temperature = 0.2, schema = null,
+  role = null, blocked = {}, events = [], now = Date.now(),
 } = {}) {
   if (!apiKey) return { text: '', model: '', error: 'GEMINI_API_KEY yok' };
   // Editör kimliği/ilkeleri (editor.preamble, SYSTEM_MARK'a kadar) → systemInstruction; görev metni → kullanıcı mesajı
@@ -78,40 +119,50 @@ async function generateRaw(prompt, {
   if (config.enabled === false) return { text: '', model: '', error: 'kapalı' };
   let lastError = '';
   const errors = []; // denenen her modelin hatası (yalnız sonuncusu değil → asıl neden görünür)
-  for (const model of modelOrder(config)) {
+  const order = modelOrder(config, role);
+  const usable = order.filter((m) => !(blocked[m] && blocked[m].until > now));
+  if (!usable.length) return { text: '', model: '', error: `tüm modeller geçici olarak atlandı (${order.map((m) => `${m}: ${(blocked[m] || {}).why || '-'}`).join(', ')})` };
+  for (const model of usable) {
+    // Gemma: sistem talimatı ve JSON kipi desteklenmez → talimat mesaja eklenir, JSON istemle istenir
+    const gemma = /^gemma/i.test(model);
     try {
       const res = await fetchImpl(ENDPOINT(model), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
-          ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
-          contents: [{ role: 'user', parts: [{ text: task }] }],
+          ...(system && !gemma ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+          contents: [{ role: 'user', parts: [{ text: gemma && system ? `${system}\n\n${task}` : task }] }],
           // Düşünen modeller düşünme jetonlarını da bu sınırdan harcar; kısa sınır boş yanıt döndürür.
           generationConfig: {
             maxOutputTokens, temperature,
-            ...(json ? { responseMimeType: 'application/json' } : {}),
-            ...(useSchema ? { responseSchema: schema } : {}),
+            ...(json && !gemma ? { responseMimeType: 'application/json' } : {}),
+            ...(useSchema && !gemma ? { responseSchema: schema } : {}),
           },
         }),
         signal: AbortSignal.timeout(timeoutMs),
       });
       if (!res.ok) {
-        const body = (await res.text().catch(() => '')).slice(0, 160).replace(/\s+/g, ' ');
+        const full = (await res.text().catch(() => '')).replace(/\s+/g, ' ');
+        const body = full.slice(0, 160);
         lastError = `${model}: HTTP ${res.status} ${body}`.trim();
         errors.push(lastError.slice(0, 110));
+        const block = blockFor(res.status, full, now);
+        events.push({ model, status: res.status, ...(block ? { block } : {}) });
         // Model şemayı desteklemiyorsa aynı modelde şemasız bir kez daha dene
-        if (res.status === 400 && useSchema && /schema/i.test(body)) { useSchema = false; return generateRaw(prompt, { config, fetchImpl, apiKey, maxOutputTokens, timeoutMs, json, temperature }); }
+        if (res.status === 400 && useSchema && /schema/i.test(body)) { useSchema = false; return generateRaw(prompt, { config, fetchImpl, apiKey, maxOutputTokens, timeoutMs, json, temperature, role, blocked, events, now }); }
         // Anahtar hatası (400/401/403) diğer modellerde de aynıdır; boşuna deneme.
         if ([400, 401, 403].includes(res.status) && !/model/i.test(body)) break;
         continue;
       }
       const text = extractText(await res.json());
+      events.push({ model, status: text ? 200 : 'boş' });
       if (text) return { text, model, error: '' };
       lastError = `${model}: boş yanıt`;
       errors.push(lastError);
     } catch (err) {
       lastError = `${model}: ${err.name === 'TimeoutError' || err.name === 'AbortError' ? 'zaman aşımı' : err.message}`;
       errors.push(lastError.slice(0, 110));
+      events.push({ model, status: 'hata' });
     }
   }
   return { text: '', model: '', error: errors.length > 1 ? errors.join(' | ') : lastError };
@@ -239,5 +290,5 @@ module.exports = {
   splitPrompt,
   loadAiConfig, recordStatus,
   summarizeBriefing, summarizeStory, generate, extractText, modelOrder, briefingPrompt, storyPrompt,
-  AI_DEFAULTS, FALLBACK_MODELS, generateImage,
+  AI_DEFAULTS, FALLBACK_MODELS, ROLE_MODELS, modelOrder, blockFor, generateImage,
 };

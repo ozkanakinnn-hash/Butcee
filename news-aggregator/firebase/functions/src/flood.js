@@ -338,7 +338,11 @@ async function runFlood(db, { now = Date.now(), token = '', fetchImpl = fetch, g
   const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 8192, timeoutMs: 60_000, json: true, schema: SCHEMA, temperature: 0.7, db, role: 'flood', now }));
   const r = await gen(buildPrompt(topics, { now }));
   let ai = null;
-  try { ai = JSON.parse(String(r.text || '').replace(/```(?:json)?/gi, '').trim()); } catch { ai = null; }
+  try {
+    // Gemma gibi JSON kipi olmayan modeller yanıtı açıklama/çitle sarabilir → ilk { ile son } arası
+    const raw = String(r.text || '').replace(/```(?:json)?/gi, '');
+    ai = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+  } catch { ai = null; }
   const { tweets, topic, image, dropped, checks } = finalizeThread(ai, topics);
   if (tweets.length < MIN_TWEETS) {
     // Sahte/kural tabanlı dizi ÜRETİLMEZ. Zamanlı çalışmada gün kapanmaz; sonraki turda yeniden denenir (en fazla 4 kez).
