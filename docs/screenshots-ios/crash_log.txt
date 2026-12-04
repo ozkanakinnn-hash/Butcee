@@ -1,42 +1,41 @@
-BLANK: 02_ana_sayfa_oruc
-BLANK: 11_takvim
-2026-12-04 10:19:44.979 F  RamazanRehberi[23627:11d2e] [com.apple.WebKit:Process] WebContent process (0x15f000d20) took 1.458900 seconds to launch
-2026-12-04 10:19:45.166 F  RamazanRehberi[23627:11d2e] [com.apple.WebKit:Process] GPU process (0x15f002400) took 1.570594 seconds to launch
-2026-12-04 10:19:45.375 F  RamazanRehberi[23627:11d2e] [com.apple.WebKit:Process] Networking process (0x15f006c50) took 1.678534 seconds to launch
-2026-12-04 10:20:23.811 F  RamazanRehberi[24633:12994] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
-2026-12-04 10:21:05.393 F  RamazanRehberi[26246:1367b] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
-2026-12-04 10:21:10.260 F  RamazanRehberi[26246:1365f] [com.apple.WebKit:Process] WebContent process (0x12e000d20) took 1.389196 seconds to launch
-2026-12-04 10:21:10.964 F  RamazanRehberi[26246:1365f] [com.apple.WebKit:Process] GPU process (0x12e002400) took 2.044770 seconds to launch
-2026-12-04 10:21:11.372 F  RamazanRehberi[26246:1365f] [com.apple.WebKit:Process] Networking process (0x12e006c50) took 2.182171 seconds to launch
-2026-12-04 10:21:41.708 F  RamazanRehberi[26959:13f91] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
-2026-12-04 10:22:11.552 F  RamazanRehberi[26959:13f39] [com.apple.WebKit:Process] WebContent process (0x134000d20) took 1.384387 seconds to launch
-2026-12-04 10:22:11.932 F  RamazanRehberi[26959:13f39] [com.apple.WebKit:Process] GPU process (0x134002400) took 1.738543 seconds to launch
-2026-12-04 10:22:12.247 F  RamazanRehberi[26959:13f39] [com.apple.WebKit:Process] Networking process (0x134006ca0) took 1.997892 seconds to launch
-2026-12-04 10:22:53.436 F  RamazanRehberi[29502:15682] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
-2026-12-04 10:22:58.309 F  RamazanRehberi[29502:1565c] [com.apple.WebKit:Process] WebContent process (0x12c000d20) took 1.037741 seconds to launch
-2026-12-04 10:22:59.156 F  RamazanRehberi[29502:1565c] [com.apple.WebKit:Process] GPU process (0x12c002400) took 1.860443 seconds to launch
-2026-12-04 10:22:59.333 F  RamazanRehberi[29502:1565c] [com.apple.WebKit:Process] Networking process (0x12c006c50) took 1.867682 seconds to launch
-2026-12-04 10:23:16.202 F  RamazanRehberi[29976:15c19] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
-2026-12-04 10:23:22.152 F  RamazanRehberi[29976:15be1] [com.apple.WebKit:Process] WebContent process (0x172000e40) took 1.587264 seconds to launch
-2026-12-04 10:23:22.395 F  RamazanRehberi[29976:15be1] [com.apple.WebKit:Process] GPU process (0x172002400) took 1.730589 seconds to launch
-2026-12-04 10:23:22.571 F  RamazanRehberi[29976:15be1] [com.apple.WebKit:Process] Networking process (0x172006ca0) took 1.772058 seconds to launch
-2026-12-04 10:23:50.600 F  RamazanRehberi[31149:167f6] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
-2026-12-04 10:23:55.097 F  RamazanRehberi[31149:167c2] [com.apple.WebKit:Process] WebContent process (0x131000e40) took 1.456026 seconds to launch
-2026-12-04 10:23:55.422 F  RamazanRehberi[31149:167c2] [com.apple.WebKit:Process] GPU process (0x131002400) took 1.715357 seconds to launch
-2026-12-04 10:23:55.896 F  RamazanRehberi[31149:167c2] [com.apple.WebKit:Process] Networking process (0x131006c50) took 2.039685 seconds to launch
-2026-12-04 10:24:16.611 F  RamazanRehberi[31945:17033] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
-2026-12-04 10:24:22.363 F  RamazanRehberi[31945:17005] [com.apple.WebKit:Process] GPU process (0x16c002400) took 1.582502 seconds to launch
-2026-12-04 10:24:22.627 F  RamazanRehberi[31945:17005] [com.apple.WebKit:Process] Networking process (0x16c006c50) took 1.806216 seconds to launch
-2026-12-04 10:24:39.018 F  RamazanRehberi[32595:176f0] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
-2026-12-04 10:24:43.219 F  RamazanRehberi[32595:1769d] [com.apple.WebKit:Process] WebContent process (0x169000d20) took 1.725329 seconds to launch
-2026-12-04 10:24:43.852 F  RamazanRehberi[32595:1769d] [com.apple.WebKit:Process] GPU process (0x169002400) took 2.065975 seconds to launch
-2026-12-04 10:24:44.118 F  RamazanRehberi[32595:1769d] [com.apple.WebKit:Process] Networking process (0x169006ca0) took 2.230216 seconds to launch
-2026-12-04 10:25:01.670 F  RamazanRehberi[33191:17d21] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
-2026-12-04 10:25:05.052 F  RamazanRehberi[33191:17cef] [com.apple.WebKit:Process] WebContent process (0x129000e40) took 1.191771 seconds to launch
-2026-12-04 10:25:05.278 F  RamazanRehberi[33191:17cef] [com.apple.WebKit:Process] GPU process (0x129002400) took 1.331391 seconds to launch
-2026-12-04 10:25:05.696 F  RamazanRehberi[33191:17cef] [com.apple.WebKit:Process] Networking process (0x129006c50) took 1.524780 seconds to launch
-2026-12-04 10:25:25.968 F  RamazanRehberi[34197:1875b] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
-2026-12-04 10:25:30.066 F  RamazanRehberi[34197:1870a] [com.apple.WebKit:Process] WebContent process (0x117000e40) took 1.271124 seconds to launch
-2026-12-04 10:25:30.721 F  RamazanRehberi[34197:1870a] [com.apple.WebKit:Process] GPU process (0x117002400) took 1.834639 seconds to launch
-2026-12-04 10:25:30.983 F  RamazanRehberi[34197:1870a] [com.apple.WebKit:Process] Networking process (0x117006d60) took 1.889727 seconds to launch
-2026-12-04 10:25:48.376 F  RamazanRehberi[34935:18ee1] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
+BLANK: 04_kuran
+2026-12-04 10:46:59.819 F  RamazanRehberi[29227:15a21] [com.apple.WebKit:Process] GPU process (0x166002220) took 2.104141 seconds to launch
+2026-12-04 10:47:00.158 F  RamazanRehberi[29227:15a21] [com.apple.WebKit:Process] Networking process (0x166006ba0) took 2.384336 seconds to launch
+2026-12-04 10:47:19.835 F  RamazanRehberi[29915:1619f] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
+2026-12-04 10:47:42.829 F  RamazanRehberi[30944:16b43] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
+2026-12-04 10:47:46.893 F  RamazanRehberi[30944:16b0c] [com.apple.WebKit:Process] WebContent process (0x169000d00) took 1.451149 seconds to launch
+2026-12-04 10:47:47.166 F  RamazanRehberi[30944:16b0c] [com.apple.WebKit:Process] GPU process (0x169002220) took 1.652099 seconds to launch
+2026-12-04 10:47:47.440 F  RamazanRehberi[30944:16b0c] [com.apple.WebKit:Process] Networking process (0x169006ba0) took 1.871466 seconds to launch
+2026-12-04 10:48:13.903 F  RamazanRehberi[31838:17445] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
+2026-12-04 10:48:18.817 F  RamazanRehberi[31838:17435] [com.apple.WebKit:Process] WebContent process (0x16e000e00) took 1.433841 seconds to launch
+2026-12-04 10:48:19.049 F  RamazanRehberi[31838:17435] [com.apple.WebKit:Process] GPU process (0x16e002220) took 1.620503 seconds to launch
+2026-12-04 10:48:19.250 F  RamazanRehberi[31838:17435] [com.apple.WebKit:Process] Networking process (0x16e006ba0) took 1.723923 seconds to launch
+2026-12-04 10:48:45.210 F  RamazanRehberi[32822:17df0] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
+2026-12-04 10:48:50.009 F  RamazanRehberi[32822:17d9b] [com.apple.WebKit:Process] WebContent process (0x12d000d00) took 1.501717 seconds to launch
+2026-12-04 10:48:50.338 F  RamazanRehberi[32822:17d9b] [com.apple.WebKit:Process] GPU process (0x12d002220) took 1.786452 seconds to launch
+2026-12-04 10:48:50.597 F  RamazanRehberi[32822:17d9b] [com.apple.WebKit:Process] Networking process (0x12d006ba0) took 1.988908 seconds to launch
+2026-12-04 10:49:17.656 F  RamazanRehberi[33922:188c2] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
+2026-12-04 10:49:23.137 F  RamazanRehberi[33922:18890] [com.apple.WebKit:Process] GPU process (0x113002220) took 1.409996 seconds to launch
+2026-12-04 10:49:23.143 F  RamazanRehberi[33922:18890] [com.apple.WebKit:Process] WebContent process (0x113000e20) took 1.632927 seconds to launch
+2026-12-04 10:49:23.355 F  RamazanRehberi[33922:18890] [com.apple.WebKit:Process] Networking process (0x113006ba0) took 1.565533 seconds to launch
+2026-12-04 10:49:38.855 F  RamazanRehberi[34512:18ec7] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
+2026-12-04 10:49:43.396 F  RamazanRehberi[34512:18e83] [com.apple.WebKit:Process] WebContent process (0x12b000d00) took 1.408046 seconds to launch
+2026-12-04 10:49:43.720 F  RamazanRehberi[34512:18e83] [com.apple.WebKit:Process] GPU process (0x12b002220) took 1.596861 seconds to launch
+2026-12-04 10:49:43.917 F  RamazanRehberi[34512:18e83] [com.apple.WebKit:Process] Networking process (0x12b006ba0) took 1.607249 seconds to launch
+2026-12-04 10:50:00.019 F  RamazanRehberi[35110:194d5] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
+2026-12-04 10:50:05.543 F  RamazanRehberi[35110:19483] [com.apple.WebKit:Process] WebContent process (0x135000d00) took 1.446893 seconds to launch
+2026-12-04 10:50:05.895 F  RamazanRehberi[35110:19483] [com.apple.WebKit:Process] GPU process (0x135002220) took 1.747757 seconds to launch
+2026-12-04 10:50:06.011 F  RamazanRehberi[35110:19483] [com.apple.WebKit:Process] Networking process (0x135006ba0) took 1.822635 seconds to launch
+2026-12-04 10:50:20.746 F  RamazanRehberi[35633:19a58] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
+2026-12-04 10:50:26.099 F  RamazanRehberi[35633:19a00] [com.apple.WebKit:Process] WebContent process (0x178000e00) took 2.236956 seconds to launch
+2026-12-04 10:50:26.363 F  RamazanRehberi[35633:19a00] [com.apple.WebKit:Process] GPU process (0x178002220) took 1.788531 seconds to launch
+2026-12-04 10:50:26.711 F  RamazanRehberi[35633:19a00] [com.apple.WebKit:Process] Networking process (0x178006ba0) took 2.055492 seconds to launch
+2026-12-04 10:50:44.347 F  RamazanRehberi[36451:1a265] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
+2026-12-04 10:50:48.716 F  RamazanRehberi[36451:1a208] [com.apple.WebKit:Process] WebContent process (0x174000e00) took 1.132373 seconds to launch
+2026-12-04 10:50:49.035 F  RamazanRehberi[36451:1a208] [com.apple.WebKit:Process] GPU process (0x174002220) took 1.418250 seconds to launch
+2026-12-04 10:50:49.359 F  RamazanRehberi[36451:1a208] [com.apple.WebKit:Process] Networking process (0x174006ba0) took 1.704932 seconds to launch
+2026-12-04 10:51:05.005 F  RamazanRehberi[37223:1a9cb] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
+2026-12-04 10:51:08.706 F  RamazanRehberi[37223:1a98d] [com.apple.WebKit:Process] WebContent process (0x12b000d00) took 1.077346 seconds to launch
+2026-12-04 10:51:08.710 F  RamazanRehberi[37223:1a98d] [com.apple.WebKit:Process] GPU process (0x12b002220) took 1.030955 seconds to launch
+2026-12-04 10:51:08.915 F  RamazanRehberi[37223:1a98d] [com.apple.WebKit:Process] Networking process (0x12b006ba0) took 1.182636 seconds to launch
+2026-12-04 10:51:25.253 F  RamazanRehberi[37823:1afcb] [com.apple.ManagedConfiguration:MC] Failed to get profile system group container path. Overriding with expected path: /Users/runner/Library/Developer/CoreSimulator/Devices/08AEF2F6-6BFD-48DC-9538-9B3FB7DE50B9/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
