@@ -109,6 +109,6 @@ struct ThemedRoot: View {
     .id(store.language)
     .environment(\.palette, palette)
     .tint(palette.primary)
-    .preferredColorScheme(.dark)
+    .preferredColorScheme(store.themeMode == .LIGHT ? .light : (store.themeMode == .DARK ? .dark : nil))
   }
 }

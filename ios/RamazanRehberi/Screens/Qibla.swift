@@ -386,8 +386,8 @@ struct QiblaView: View {
       .animation(.interpolatingSpring(stiffness: 120, damping: 22), value: compass.continuousHeading)
       Circle().fill(accent).frame(width: 16, height: 16).overlay(Circle().stroke(Color.white.opacity(0.8), lineWidth: 2))
       // Telefonun baktığı yön (sabit üst işaret)
-      Capsule().fill(aligned ? green : .white).frame(width: 5, height: 22).offset(y: -147)
-        .shadow(color: (aligned ? green : .white).opacity(0.6), radius: 4)
+      Capsule().fill(aligned ? green : Midnight.text).frame(width: 5, height: 22).offset(y: -147)
+        .shadow(color: (aligned ? green : Midnight.text).opacity(0.6), radius: 4)
     }
   }
 }
@@ -419,7 +419,7 @@ struct CalibrationOverlay: View {
     ZStack {
       MidnightBackdrop()
       VStack(spacing: 16) {
-        Text(en ? "Calibrate your compass" : "Pusulayı kalibre edin").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
+        Text(en ? "Calibrate your compass" : "Pusulayı kalibre edin").font(.system(size: 24, weight: .bold)).foregroundStyle(Midnight.text)
         Text(en ? "For an accurate direction, slowly move the phone in a figure-8 two or three times."
                 : "Doğru yön için telefonu havada yavaşça 8 çizerek 2–3 kez çevirin.")
           .font(.system(size: 15)).foregroundStyle(Midnight.text2).multilineTextAlignment(.center)
@@ -467,7 +467,7 @@ struct CalibrationOverlay: View {
     HStack(spacing: 10) {
       Text(n).font(.system(size: 13, weight: .bold)).foregroundStyle(gold)
         .frame(width: 24, height: 24).background(Circle().fill(gold.opacity(0.2)))
-      Text(text).font(.system(size: 14)).foregroundStyle(.white)
+      Text(text).font(.system(size: 14)).foregroundStyle(Midnight.text)
     }
   }
 }

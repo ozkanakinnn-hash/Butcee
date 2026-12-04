@@ -9,6 +9,7 @@ struct TrackingView: View {
   @EnvironmentObject var prayers: PrayerService
   @State private var mode = 1  // 0 hafta, 1 ay
   @State private var monthOffset = 0
+  @State private var markDay: DayRef?
 
   var body: some View {
     let _ = store.prayerLogVersion
@@ -31,6 +32,7 @@ struct TrackingView: View {
     }
     .screen()
     .toolbar(.hidden, for: .navigationBar)
+    .sheet(item: $markDay) { d in DayMarkSheet(dateKey: d.id).presentationDetents([.medium, .large]) }
   }
 
   // MARK: Hafta
@@ -47,6 +49,7 @@ struct TrackingView: View {
         ForEach(0..<7, id: \.self) { i in
           let k = DateUtil.dateKey(days[i])
           let prayed = PrayerLog.prayed(on: k)
+          Button { if k <= todayKey { markDay = DayRef(id: k) } } label: {
           VStack(spacing: 6) {
             PrayerRing(prayed: prayed, current: nil,
                        color: prayed.count == 5 ? p.primary : p.primary.opacity(0.75),
@@ -57,6 +60,10 @@ struct TrackingView: View {
               .foregroundStyle(k == todayKey ? p.primary : p.onSurfaceVariant)
           }
           .frame(maxWidth: .infinity)
+          .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .disabled(k > todayKey)
         }
       }
     }
@@ -101,12 +108,18 @@ struct TrackingView: View {
           let k = DateUtil.dateKey(date)
           let n = PrayerLog.count(on: k)
           let future = k > todayKey
+          Button { if !future { markDay = DayRef(id: k) } } label: {
           Text("\(d)")
             .font(.system(size: 12, weight: .bold))
             .foregroundStyle(future ? p.onSurfaceVariant.opacity(0.4) : (n == 5 ? p.onPrimary : p.onBackground))
             .frame(maxWidth: .infinity).frame(height: 34)
             .background(RoundedRectangle(cornerRadius: 9).fill(dayColor(n: n, future: future)))
             .overlay(RoundedRectangle(cornerRadius: 9).stroke(k == todayKey ? p.primary : .clear, lineWidth: 2))
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .disabled(future)
+          .accessibilityLabel(Text("\(d), \(n)/5"))
         }
       }
       HStack(spacing: 12) {
@@ -197,7 +210,7 @@ struct TrackingView: View {
         }.buttonStyle(.plain)
       }
       if !tracked {
-        Text(tr("Ana sayfadaki vakit kartında kıldığınız vakte dokunun; widget, bildirim ve Siri ile de işaretleyebilirsiniz.",
+        Text(tr("Takvimde bir güne dokunarak o günün vakitlerini sonradan da işaretleyebilirsiniz; widget, bildirim ve Siri ile de işaretlenir.",
                 "Tap a prayer on the home screen card; you can also mark from the widget, notifications or Siri."))
           .font(.system(size: 12)).foregroundStyle(p.onSurfaceVariant)
       }
@@ -236,3 +249,78 @@ struct TrackingView: View {
       .font(.system(size: 11, weight: .bold)).tracking(0.8).foregroundStyle(p.onSurfaceVariant)
   }
 }
+
+// MARK: - Gün işaretleme (bugün ve geçmiş günler)
+
+/// Bir günün beş vaktini işaretleme / geri alma. Bugün: yalnız vakti girenler; geçmiş günler: hepsi.
+/// Ana sayfadaki halkadan ve Takip takviminden açılır.
+struct DayMarkSheet: View {
+  @Environment(\.palette) var p
+  @Environment(\.dismiss) private var dismiss
+  @EnvironmentObject var store: AppData
+  let dateKey: String
+
+  var body: some View {
+    let _ = store.prayerLogVersion
+    let now = AppClock.now()
+    let todayKey = DateUtil.dateKey(now)
+    let date = DateUtil.date(fromKey: dateKey) ?? now
+    let times = PrayerCache.timesFor(date: date)
+    let isToday = dateKey == todayKey
+    let entered = Set(isToday ? PrayerLog.enteredVakits(times, now: now) : FarzVakit.allCases)
+    let prayed = PrayerLog.prayed(on: dateKey)
+    let reconciled = Shared.defaults.string(forKey: PrayerLog.reconciledKey) ?? ""
+    NavigationStack {
+      List {
+        Section {
+          ForEach(FarzVakit.allCases) { v in
+            let can = entered.contains(v)
+            let on = prayed.contains(v)
+            Button {
+              guard can else { return }
+              PrayerLog.toggle(v, on: dateKey)
+              UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            } label: {
+              HStack(spacing: 12) {
+                Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                  .font(.system(size: 24, weight: .semibold))
+                  .foregroundStyle(on ? Midnight.accent : p.onSurfaceVariant.opacity(can ? 0.9 : 0.35))
+                VStack(alignment: .leading, spacing: 2) {
+                  Text(v.name).font(.system(size: 17, weight: .bold)).foregroundStyle(p.onBackground)
+                  Text(can ? times.all[v.timeIndex] : (L10n.isEnglish ? "Not yet time (\(times.all[v.timeIndex]))" : "Vakti girmedi (\(times.all[v.timeIndex]))"))
+                    .font(.system(size: 13)).foregroundStyle(p.onSurfaceVariant)
+                }
+                Spacer()
+                Text(on ? t("Kılındı") : (can ? t("Kıldım") : ""))
+                  .font(.system(size: 13, weight: .bold)).foregroundStyle(on ? Midnight.light : p.onSurfaceVariant)
+              }
+              .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!can)
+            .accessibilityLabel(Text("\(v.name), " + (on ? t("Kılındı") : t("Kıldım"))))
+          }
+        } header: {
+          Text("\(prayed.count)/5 " + t("kılındı"))
+        } footer: {
+          // Otomatik kaza o günü işlediyse sonradan işaretleme kaza sayısını değiştirmez (çift sayım/eksiltme yapılmaz)
+          if !isToday && store.autoKaza && dateKey <= reconciled {
+            Text(L10n.isEnglish ? "This day was already counted for automatic qada. If needed, adjust the count on the Qada screen."
+                                : "Bu gün otomatik kaza için sayıldı. Gerekirse kaza sayısını Kaza ekranından düzeltin.")
+          }
+        }
+        .midnightRows()
+      }
+      .scrollContentBackground(.hidden)
+      .background(MidnightBackdrop())
+      .navigationTitle(isToday ? t("Bugün") : DateUtil.trDate(date))
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) { Button(L10n.isEnglish ? "Done" : "Tamam") { dismiss() } }
+      }
+    }
+  }
+}
+
+/// `.sheet(item:)` için gün anahtarı.
+struct DayRef: Identifiable { let id: String }

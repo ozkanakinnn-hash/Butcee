@@ -38,8 +38,8 @@ shot 04_kuran -key_theme_mode DARK -debug_start_tab 1
 shot 05_okuyucu -key_theme_mode DARK -debug_route reader
 shot 06_takip -key_theme_mode DARK -debug_start_tab 2
 shot 07_ayet_dua -key_theme_mode DARK -debug_route spiritual
-shot 08_dahasi -key_theme_mode DARK -debug_start_tab 4
-shot 09_kible -key_theme_mode DARK -debug_start_tab 3
+shot 08_dahasi -key_theme_mode DARK -debug_start_tab 3
+shot 09_kible -key_theme_mode DARK -debug_route qibla
 shot 10_zikirmatik -key_theme_mode DARK -debug_route zikirmatik
 shot 11_takvim -key_theme_mode DARK -debug_route calendar
 shot 12_rehber -key_theme_mode DARK -debug_route guide -key_fasting_dates "(\"$TODAY\")"
@@ -50,10 +50,16 @@ SHOT_LANG=en shot 16_english -key_theme_mode DARK
 shot 19_sihirbaz -key_theme_mode DARK -debug_route wizard
 shot 20_premium -key_theme_mode DARK -debug_route premium
 # Ramazan / bayram görünümü (DEBUG tarih taklidi)
-shot 21_ramazan_ana -debug_date 2027-02-22
-shot 22_ramazan_rehberi -debug_date 2027-02-22 -debug_start_tab 1
-shot 23_ramazan_bayrami -debug_date 2027-03-09
-shot 24_kurban_bayrami -debug_date 2027-05-17
+shot 21_ramazan_ana -key_theme_mode DARK -debug_date 2027-02-22
+shot 22_ramazan_rehberi -key_theme_mode DARK -debug_date 2027-02-22 -debug_start_tab 1
+shot 23_ramazan_bayrami -key_theme_mode DARK -debug_date 2027-03-09
+shot 24_kurban_bayrami -key_theme_mode DARK -debug_date 2027-05-17
+# Açık mod
+shot 25_ana_sayfa_acik -key_theme_mode LIGHT
+shot 26_takip_acik -key_theme_mode LIGHT -debug_start_tab 2
+shot 27_ayarlar_acik -key_theme_mode LIGHT -debug_route settings
+shot 28_bayram_acik -key_theme_mode LIGHT -debug_date 2027-03-09
+shot 29_dahasi_acik -key_theme_mode LIGHT -debug_start_tab 3
 # İlk açılış ekranı
 xcrun simctl terminate "$DEV" $BID; xcrun simctl launch "$DEV" $BID -debug_no_ads YES -key_auto_location NO -key_language tr -key_theme_mode DARK; sleep 12
 xcrun simctl io "$DEV" screenshot "$OUT/00_ilk_acilis.png"

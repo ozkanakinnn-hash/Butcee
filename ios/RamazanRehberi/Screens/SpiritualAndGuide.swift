@@ -134,8 +134,8 @@ struct MoreHubView: View {
   var items: [Item] {
     let en = L10n.isEnglish
     return [
-      Item(route: .ramadanGuide, icon: "ic_hub_ramadan", title: t("Ramazan Rehberi"), sub: en ? "Benefits of fasting\nIftar & Suhoor" : "Orucun Faydaları\nİftar & Sahur"),
       Item(route: .qibla, icon: "ic_hub_qibla", title: t("Kıble Bulucu"), sub: en ? "Compass\nKaaba direction" : "Pusula Sensörü\nKâbe İstikameti"),
+      Item(route: .ramadanGuide, icon: "ic_hub_ramadan", title: t("Ramazan Rehberi"), sub: en ? "Benefits of fasting\nIftar & Suhoor" : "Orucun Faydaları\nİftar & Sahur"),
       Item(route: .kaza, icon: "ic_hub_kaza", title: t("Kaza Namazı"), sub: en ? "Count your debt\nMark as you pray" : "Borç hesapla\nKıldıkça işaretle"),
       Item(route: .calendar, icon: "ic_hub_kandil", title: t("Takvim"), sub: en ? "Fasting calendar\nReligious days" : "Oruç takvimi\nDini günler"),
       Item(route: .spiritual, icon: "ic_hub_notes", title: t("Ayet & Dua"), sub: en ? "Verse, hadith\nand prayer of the day" : "Günün ayeti\nhadisi ve duası"),

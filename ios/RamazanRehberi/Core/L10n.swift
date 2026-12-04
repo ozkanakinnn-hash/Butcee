@@ -21,7 +21,8 @@ enum L10n {
   /// iOS sürümüne özgü ek metinler (Android sözlüğünde olmayanlar).
   static let extra: [String: String] = [
     // Midnight Blue tasarımı
-    "Dua Et": "Pray",
+    "Kıldım": "Prayed",
+    "Kılındı": "Prayed ✓",
     "Sağlıklı, huzurlu ve bereketli bir gün geçirmeniz dileğiyle…": "Wishing you a healthy, peaceful and blessed day…",
     "Diyanet İşleri Başkanlığı": "Presidency of Religious Affairs (Diyanet)",
     "Gece mavisi tema tüm ekranlarda kullanılır": "The midnight blue theme is used on every screen",

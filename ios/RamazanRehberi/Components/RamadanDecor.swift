@@ -22,6 +22,9 @@ enum FestiveColors {
   static let bayram: [Color] = [Color(hex: 0xFF7EB6), Color(hex: 0xFFD166), Color(hex: 0x5EEAD4), Color(hex: 0x55C8FF), Color(hex: 0xB794F6), Color(hex: 0xFF9F5A)]
   static let gold = Color(hex: 0xF5C451)
   static let warmLight = Color(hex: 0xFFE7A3)
+  /// Bayram kartı başlığı: koyu modda sıcak ışık → pembe, açık modda koyu altın → koyu pembe (beyaz kartta okunur).
+  static let titleA = Color.adaptive(dark: 0xFFE7A3, light: 0x9A6400)
+  static let titleB = Color.adaptive(dark: 0xFFB8D9, light: 0xB3245F)
 
   /// Açık ton (fener gövdesinin ışıklı üst kısmı için).
   static func light(_ c: Color) -> Color { c.opacity(0.55) }
@@ -142,7 +145,7 @@ struct RamadanMahyaBar: View {
   var body: some View {
     ZStack {
       RoundedRectangle(cornerRadius: 20)
-        .fill(LinearGradient(colors: [Midnight.bg2, Midnight.bg], startPoint: .top, endPoint: .bottom))
+        .fill(LinearGradient(colors: [Color(hex: 0x0B2449), Color(hex: 0x06152F)], startPoint: .top, endPoint: .bottom))  // mahya her modda gece
       RoundedRectangle(cornerRadius: 20).stroke(FestiveColors.gold.opacity(0.55), lineWidth: 1)
       // minareler arası mahya ipleri: üst ve altta renkli ampuller
       VStack(spacing: 0) {
@@ -173,11 +176,8 @@ struct CrescentWatermark: View {
     Canvas { ctx, size in
       let r = min(size.width, size.height) * 0.42
       let c = CGPoint(x: size.width - r * 0.55, y: size.height - r * 0.55)
-      var outer = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
-      let ic = CGPoint(x: c.x + r * 0.42, y: c.y - r * 0.24)
-      let ir = r * 0.86
-      outer.addPath(Path(ellipseIn: CGRect(x: ic.x - ir, y: ic.y - ir, width: 2 * ir, height: 2 * ir)))
-      ctx.fill(outer, with: .color(p.primary.opacity(0.08)), style: FillStyle(eoFill: true))
+      ctx.fillCrescent(center: c, radius: r, innerOffset: CGSize(width: r * 0.42, height: -r * 0.24), innerRadius: r * 0.86,
+                       with: .color(p.primary.opacity(0.08)))
     }
     .allowsHitTesting(false)
   }
@@ -286,7 +286,7 @@ struct MenuMihrabCard: View {
     let skyTop = p.primary.mix(.black, p.dark ? 0.55 : 0.62)
     let skyBottom = p.primary.mix(.black, p.dark ? 0.78 : 0.82)
     let gold = p.dark ? p.primary : p.primary.mix(.white, 0.45)
-    let ink = Midnight.text
+    let ink = Color(hex: 0xF4F8FF)   // sahne her modda gece: yazı açık renk kalır
     VStack(spacing: 0) {
       ZStack {
         Circle().fill(skyBottom.opacity(0.6)).frame(width: 124, height: 124)
@@ -324,10 +324,7 @@ struct MenuMihrabCard: View {
           }
           let c = CGPoint(x: size.width * 0.84, y: size.width * 0.36), r = size.width * 0.055
           ctx.fill(Path(ellipseIn: CGRect(x: c.x - r * 2.2, y: c.y - r * 2.2, width: r * 4.4, height: r * 4.4)), with: .color(gold.opacity(0.18)))
-          var moon = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
-          let ic = CGPoint(x: c.x + r * 0.42, y: c.y - r * 0.18), ir = r * 0.86
-          moon.addPath(Path(ellipseIn: CGRect(x: ic.x - ir, y: ic.y - ir, width: 2 * ir, height: 2 * ir)))
-          ctx.fill(moon, with: .color(gold), style: FillStyle(eoFill: true))
+          ctx.fillCrescent(center: c, radius: r, innerOffset: CGSize(width: r * 0.42, height: -r * 0.18), innerRadius: r * 0.86, with: .color(gold))
         }
       }
     )

@@ -37,7 +37,7 @@ for L in tr en; do
   shot $L 05_kaza       -key_theme_mode LIGHT -key_color_theme ZUMRUT -debug_route kaza
   shot $L 06_zikirmatik -key_theme_mode DARK  -key_color_theme IZNIK -debug_route zikirmatik
   shot $L 07_aydinlik   -key_theme_mode LIGHT -key_color_theme IZNIK
-  shot $L 08_dahasi     -key_theme_mode DARK  -key_color_theme ZUMRUT -debug_start_tab 4
+  shot $L 08_dahasi     -key_theme_mode DARK  -key_color_theme ZUMRUT -debug_start_tab 3
 done
 # Kıble açılışındaki kalibrasyon anlatımı (önizleme için)
 xcrun simctl terminate "$DEV" $BID; xcrun simctl launch "$DEV" $BID -debug_no_ads YES -qiblaCalibrationIntro YES -key_auto_location NO \

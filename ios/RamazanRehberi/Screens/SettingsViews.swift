@@ -176,9 +176,17 @@ struct SettingsView: View {
           Image(systemName: "moon.stars.fill").foregroundStyle(Midnight.light)
           VStack(alignment: .leading) {
             Text("Midnight Blue")
-            Text(t("Gece mavisi tema tüm ekranlarda kullanılır")).font(.caption).foregroundStyle(p.onSurfaceVariant)
+            Text(L10n.isEnglish ? "Night blue in dark mode, daylight blue in light mode" : "Koyu modda gece mavisi, açık modda gün ışığı mavisi")
+              .font(.caption).foregroundStyle(p.onSurfaceVariant)
           }
         }
+        Picker("", selection: $store.themeMode) {
+          Text(L10n.isEnglish ? "System" : "Sistem").tag(AppThemeMode.SYSTEM)
+          Text(L10n.isEnglish ? "Light" : "Açık").tag(AppThemeMode.LIGHT)
+          Text(L10n.isEnglish ? "Dark" : "Koyu").tag(AppThemeMode.DARK)
+        }
+        .pickerStyle(.segmented)
+        .accessibilityLabel(Text(L10n.isEnglish ? "Appearance" : "Görünüm"))
       }
       Section {
         NavigationLink(value: Route.widgets) { Label(t("Ana Ekran Widget'ları"), systemImage: "square.grid.2x2") }

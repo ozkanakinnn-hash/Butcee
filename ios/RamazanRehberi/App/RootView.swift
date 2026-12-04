@@ -19,7 +19,7 @@ struct RootView: View {
   @State private var tab = 0
   #endif
   /// Her sekmenin gezinme yığını ayrı tutulur; sekme değişince açık alt ekran kaybolmaz.
-  @State private var paths: [[Route]] = [RootView.debugRoute(), [], [], [], []]
+  @State private var paths: [[Route]] = [RootView.debugRoute(), [], [], []]
   @State private var keyboardVisible = false
 
   static func debugRoute() -> [Route] {
@@ -49,37 +49,38 @@ struct RootView: View {
       .init(title: t("Ana Sayfa"), icon: .system("house.fill")),
       isRamadan ? .init(title: t("Ramazan Rehberi"), icon: .asset("ic_ramadan_guide")) : .init(title: t("Kur'an-ı Kerim"), icon: .asset("ic_quran_tab")),
       .init(title: t("Takip"), icon: .system("checkmark.circle.fill")),
-      .init(title: t("Kıble"), icon: .system("location.north.circle.fill")),
       .init(title: t("Dahası"), icon: .system("ellipsis.circle.fill")),
     ]
   }
 
   var body: some View {
-    // Yalnızca seçili sekme çizilir: Kıble pusulası gibi sensörler arka planda çalışmaz (onAppear/onDisappear doğru tetiklenir).
-    ZStack {
-      switch tab {
-      case 1:
-        NavigationStack(path: $paths[1]) {
-          Group { if isRamadan { RamadanGuideView() } else { QuranListView(initialTab: 0) } }.withRoutes()
+    // Yalnızca seçili sekme çizilir: sensörler (Kıble pusulası) arka planda çalışmaz (onAppear/onDisappear doğru tetiklenir).
+    // Alt menü içeriğin ALTINDA durur (üstüne binmez): kaydırılan sayfanın son satırları her zaman görünür.
+    VStack(spacing: 0) {
+      ZStack {
+        switch tab {
+        case 1:
+          NavigationStack(path: $paths[1]) {
+            Group { if isRamadan { RamadanGuideView() } else { QuranListView(initialTab: 0) } }.withRoutes()
+          }
+        case 2: NavigationStack(path: $paths[2]) { TrackingView().withRoutes() }
+        case 3: NavigationStack(path: $paths[3]) { MoreHubView().withRoutes() }
+        default: NavigationStack(path: $paths[0]) { HomeView(selectTab: select).withRoutes() }
         }
-      case 2: NavigationStack(path: $paths[2]) { TrackingView().withRoutes() }
-      case 3: NavigationStack(path: $paths[3]) { QiblaView().withRoutes() }
-      case 4: NavigationStack(path: $paths[4]) { MoreHubView().withRoutes() }
-      default: NavigationStack(path: $paths[0]) { HomeView(selectTab: select).withRoutes() }
       }
-    }
-    .safeAreaInset(edge: .bottom, spacing: 0) {
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
       if !keyboardVisible {
         MidnightTabBar(items: tabs, selection: tab, onSelect: select)
       }
     }
+    .background(MidnightBackdrop())
     .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardVisible = true }
     .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardVisible = false }
   }
 
   /// Seçili sekmeye tekrar dokunmak o sekmenin başına döner.
   private func select(_ i: Int) {
-    guard (0..<5).contains(i) else { return }
+    guard paths.indices.contains(i) else { return }
     if i == tab { paths[i] = [] } else { tab = i }
     UISelectionFeedbackGenerator().selectionChanged()
   }
@@ -101,16 +102,15 @@ struct MidnightTabBar: View {
         Button { onSelect(i) } label: {
           VStack(spacing: 4) {
             icon(items[i].icon)
-              .frame(width: 26, height: 26)
-              .shadow(color: sel ? Midnight.bright.opacity(0.6) : .clear, radius: 8)
+              .frame(width: 22, height: 22)
+              .shadow(color: sel ? Midnight.bright.opacity(0.5) : .clear, radius: 6)
             Text(items[i].title)
-              .font(.system(size: 11, weight: sel ? .bold : .medium))
+              .font(.system(size: 10.5, weight: sel ? .bold : .medium))
               .lineLimit(1).minimumScaleFactor(0.7)
-            Capsule().fill(sel ? Midnight.bright : .clear).frame(width: 22, height: 3)
           }
-          .foregroundStyle(sel ? Midnight.bright : Midnight.text2.opacity(0.72))
+          .foregroundStyle(sel ? Midnight.bright : Midnight.text2.opacity(0.8))
           .frame(maxWidth: .infinity)
-          .padding(.top, 9).padding(.bottom, 5)
+          .padding(.top, 7).padding(.bottom, 2)
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -119,15 +119,13 @@ struct MidnightTabBar: View {
       }
     }
     .padding(.horizontal, 10)
-    .padding(.bottom, 2)
-    // Tam genişlik, üst köşeler yuvarlak; zemin ana ekran çubuğunun altına kadar uzanır (altta içerik görünmez)
+    // Tam genişlik, üst köşeler yuvarlak; zemin ana ekran çubuğunun altına kadar uzanır
     .background(
-      RoundedRectangle(cornerRadius: 28, style: .continuous)
-        .fill(.ultraThinMaterial)
-        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Midnight.bg2.opacity(0.86)))
-        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous)
+      RoundedRectangle(cornerRadius: 22, style: .continuous)
+        .fill(Midnight.bg2)
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
           .strokeBorder(LinearGradient(colors: [Midnight.light.opacity(0.35), Midnight.border.opacity(0.25), .clear], startPoint: .top, endPoint: .bottom), lineWidth: 1))
-        .shadow(color: .black.opacity(0.45), radius: 18, y: -2)
+        .shadow(color: Midnight.shadow, radius: 12, y: -2)
         .padding(.bottom, -40)
         .ignoresSafeArea(edges: .bottom)
     )
@@ -135,8 +133,8 @@ struct MidnightTabBar: View {
 
   @ViewBuilder private func icon(_ i: Icon) -> some View {
     switch i {
-    case .system(let n): Image(systemName: n).font(.system(size: 21, weight: .semibold))
-    case .asset(let n): Image(n).resizable().renderingMode(.template).scaledToFit().frame(width: 23, height: 23)
+    case .system(let n): Image(systemName: n).font(.system(size: 18, weight: .semibold))
+    case .asset(let n): Image(n).resizable().renderingMode(.template).scaledToFit().frame(width: 20, height: 20)
     }
   }
 }

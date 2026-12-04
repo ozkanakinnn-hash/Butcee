@@ -32,13 +32,16 @@ struct PrayerHeroCard: View {
     )
   }
 
+  @State private var showMarkSheet = false
+
   private var ringSide: some View {
     let _ = store.prayerLogVersion
     let prayed = PrayerLog.prayed(on: DateUtil.dateKey(now))
     let current = PrayerLog.currentVakit(times, now: now)
     let streak = PrayerLog.streak(today: now)
-    return Button(action: openTracking) {
-      VStack(spacing: 12) {
+    return VStack(spacing: 12) {
+      // Halkaya dokununca bugünün vakitleri işaretlenir / kaldırılır (vakti geçmiş olanlar dahil)
+      Button { showMarkSheet = true } label: {
         ZStack {
           Circle().fill(RadialGradient(colors: [Midnight.accent.opacity(0.18), .clear], center: .center, startRadius: 4, endRadius: 80))
           PrayerRing(prayed: prayed, current: current.flatMap { prayed.contains($0) ? nil : $0 },
@@ -54,6 +57,14 @@ struct PrayerHeroCard: View {
         }
         .frame(maxWidth: 150, maxHeight: 150)
         .aspectRatio(1, contentMode: .fit)
+        .contentShape(Circle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(Text("\(t("Bugün")) \(prayed.count) / 5 \(t("kılındı"))"))
+      .accessibilityHint(Text(L10n.isEnglish ? "Mark today's prayers" : "Bugünün vakitlerini işaretle"))
+      .accessibilityIdentifier("home_prayer_ring")
+
+      Button(action: openTracking) {
         HStack(spacing: 6) {
           Image(systemName: streak > 0 ? "flame.fill" : "checkmark.circle").font(.system(size: 12, weight: .bold))
             .foregroundStyle(streak > 0 ? Midnight.light : p.onSurfaceVariant)
@@ -64,12 +75,12 @@ struct PrayerHeroCard: View {
         .background(Capsule().fill(Midnight.well.opacity(0.9)))
         .overlay(Capsule().stroke(Midnight.border, lineWidth: 1))
       }
-      .padding(.horizontal, 6)
-      .contentShape(Rectangle())
+      .buttonStyle(.plain)
     }
-    .buttonStyle(.plain)
-    .accessibilityElement(children: .combine)
-    .accessibilityLabel(Text("\(t("Bugün")) \(prayed.count) / 5 \(t("kılındı"))" + (streak > 0 ? ", \(streak) \(t("gün seri"))" : "")))
+    .padding(.horizontal, 6)
+    .sheet(isPresented: $showMarkSheet) {
+      DayMarkSheet(dateKey: DateUtil.dateKey(now)).presentationDetents([.medium, .large])
+    }
   }
 }
 
@@ -199,6 +210,8 @@ struct CannonView: View {
 struct QuickActionsRow: View {
   @Environment(\.palette) var p
   @EnvironmentObject var store: AppData
+  let times: PrayerTimes
+  let now: Date
 
   var body: some View {
     ZStack {
@@ -210,29 +223,46 @@ struct QuickActionsRow: View {
           sideCard(icon: "ic_hub_tasbih", title: t("Zikirmatik"), label: t("Toplam"), value: store.zikirTotal, inset: .leading)
         }.buttonStyle(.plain)
       }
-      NavigationLink(value: Route.spiritual) { duaButton }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(t("Dua Et")))
+      vakitButton
     }
     .frame(height: 132)
   }
 
-  /// Ortadaki büyük düğme: günün ayeti, hadisi ve duası ekranını açar.
-  private var duaButton: some View {
-    ZStack {
-      Circle().fill(Midnight.bg).frame(width: 128, height: 128)
-      Circle().stroke(Midnight.accent.opacity(0.35), lineWidth: 1).frame(width: 124, height: 124)
-      Circle()
-        .fill(RadialGradient(colors: [Midnight.bright, Midnight.accent, Color(hex: 0x0B3D8C)], center: UnitPoint(x: 0.5, y: 0.3), startRadius: 4, endRadius: 64))
-        .frame(width: 108, height: 108)
-        .overlay(Circle().stroke(Midnight.light.opacity(0.7), lineWidth: 1.5))
-        .shadow(color: Midnight.bright.opacity(0.45), radius: 14)
-      VStack(spacing: 4) {
-        Image("ic_hub_mosque").resizable().renderingMode(.template).scaledToFit()
-          .foregroundStyle(Color.white.opacity(0.95)).frame(width: 40, height: 40)
-        Text(t("Dua Et")).font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
+  /// Ortadaki büyük düğme: vakti girmiş son farz (imsaktan önce dünün yatsısı). Dokununca kılındı olarak işaretler; tekrar dokununca geri alır.
+  private var vakitButton: some View {
+    let _ = store.prayerLogVersion
+    let target = PrayerLog.markTarget(times, now: now)
+    let done = PrayerLog.isPrayed(target.vakit, on: target.dateKey)
+    return Button {
+      PrayerLog.toggle(target.vakit, on: target.dateKey)
+      if done { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+      else { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    } label: {
+      ZStack {
+        Circle().fill(Midnight.bg).frame(width: 128, height: 128)
+        Circle().stroke(Midnight.accent.opacity(0.35), lineWidth: 1).frame(width: 124, height: 124)
+        Circle()
+          .fill(RadialGradient(colors: done ? [Color(hex: 0x3FD49A), Color(hex: 0x1E9E6E), Color(hex: 0x0E5C43)]
+                                            : [Color(hex: 0x16B9FF), Color(hex: 0x168BFA), Color(hex: 0x0B3D8C)],
+                               center: UnitPoint(x: 0.5, y: 0.3), startRadius: 4, endRadius: 64))
+          .frame(width: 108, height: 108)
+          .overlay(Circle().stroke(Color.white.opacity(0.55), lineWidth: 1.5))
+          .shadow(color: (done ? Color(hex: 0x3FD49A) : Midnight.bright).opacity(0.45), radius: 14)
+        VStack(spacing: 3) {
+          Image(systemName: done ? "checkmark.circle.fill" : "hand.raised.fill")
+            .font(.system(size: 24, weight: .semibold)).foregroundStyle(Color.white.opacity(0.95))
+          Text(target.vakit.name).font(.system(size: 19, weight: .heavy)).foregroundStyle(.white)
+            .lineLimit(1).minimumScaleFactor(0.7)
+          Text(done ? t("Kılındı") : t("Kıldım"))
+            .font(.system(size: 12, weight: .bold)).foregroundStyle(Color.white.opacity(0.9))
+        }
+        .padding(.horizontal, 10)
       }
     }
+    .buttonStyle(.plain)
+    .accessibilityLabel(Text("\(target.vakit.name), " + (done ? t("Kılındı") : t("Kıldım"))))
+    .accessibilityHint(Text(L10n.isEnglish ? "Marks this prayer as prayed; tap again to undo" : "Bu vakti kılındı olarak işaretler; geri almak için tekrar dokunun"))
+    .accessibilityIdentifier("home_mark_current_prayer")
   }
 
   private func sideCard(icon: String, title: String, label: String, value: Int, inset: Edge) -> some View {
@@ -343,20 +373,8 @@ struct PrayerTimesCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12).padding(.vertical, 9)
         .background(RoundedRectangle(cornerRadius: 12).fill(Midnight.well.opacity(0.7)))
-      // Vaktin kaynağı: resmi Diyanet tablosu değilse kullanıcı açıkça uyarılır (sessizce ±1 dk gösterilmez)
-      if times.isOfficial || AppData.shared.useCoordinates {
-        if times.isOfficial {
-          HStack(spacing: 8) {
-            Image(systemName: "checkmark.seal").foregroundStyle(Midnight.light)
-            (Text(L10n.isEnglish ? "Source: " : "Kaynak: ").foregroundColor(Midnight.light).bold()
-              + Text(t("Diyanet İşleri Başkanlığı")).foregroundColor(p.onBackground))
-              .lineLimit(1).minimumScaleFactor(0.7)
-          }
-          .font(.system(size: 13))
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .accessibilityElement(children: .combine)
-        }
-      } else {
+      // Resmi Diyanet tablosu indirilemediyse kullanıcı açıkça uyarılır (sessizce yaklaşık vakit gösterilmez)
+      if !times.isOfficial && !AppData.shared.useCoordinates {
         Label(t("Yaklaşık vakit: Diyanet tablosu indirilemedi, internete bağlanınca düzelir"), systemImage: "exclamationmark.triangle")
           .font(.system(size: 11, weight: .semibold)).foregroundStyle(Midnight.light)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -482,7 +500,7 @@ struct FestiveGreetingCard: View {
       CrescentStar().frame(width: 52, height: 52)
         .shadow(color: FestiveColors.gold.opacity(0.7), radius: 10)
       Text(festival.greeting).font(AppFont.playfair(23)).multilineTextAlignment(.center)
-        .foregroundStyle(LinearGradient(colors: [FestiveColors.warmLight, Color(hex: 0xFFB8D9)], startPoint: .leading, endPoint: .trailing))
+        .foregroundStyle(LinearGradient(colors: [FestiveColors.titleA, FestiveColors.titleB], startPoint: .leading, endPoint: .trailing))
       Text(L10n.isEnglish ? "Dear \(name), may your Eid be blessed." : "Sevgili \(name), bayramınız mübarek olsun.")
         .font(.system(size: 14)).foregroundStyle(Midnight.text2)
       HStack(spacing: 6) {
@@ -499,14 +517,13 @@ struct FestiveGreetingCard: View {
 struct CrescentStar: View {
   var body: some View {
     Canvas { ctx, size in
-      let r = min(size.width, size.height) * 0.42
-      let c = CGPoint(x: size.width * 0.45, y: size.height / 2)
-      var moon = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
-      let ir = r * 0.82, ic = CGPoint(x: c.x + r * 0.42, y: c.y - r * 0.12)
-      moon.addPath(Path(ellipseIn: CGRect(x: ic.x - ir, y: ic.y - ir, width: 2 * ir, height: 2 * ir)))
-      ctx.fill(moon, with: .linearGradient(Gradient(colors: [FestiveColors.warmLight, FestiveColors.gold]), startPoint: CGPoint(x: c.x, y: c.y - r), endPoint: CGPoint(x: c.x, y: c.y + r)), style: FillStyle(eoFill: true))
+      let r = min(size.width, size.height) * 0.44
+      let c = CGPoint(x: size.width * 0.44, y: size.height / 2)
+      ctx.fillCrescent(center: c, radius: r, innerOffset: CGSize(width: r * 0.32, height: 0), innerRadius: r * 0.80,
+                       with: .linearGradient(Gradient(colors: [FestiveColors.warmLight, FestiveColors.gold]),
+                                             startPoint: CGPoint(x: c.x, y: c.y - r), endPoint: CGPoint(x: c.x, y: c.y + r)))
       // beş köşeli yıldız
-      let sc = CGPoint(x: c.x + r * 0.78, y: c.y - r * 0.05), so = r * 0.3, si = so * 0.42
+      let sc = CGPoint(x: c.x + r * 0.70, y: c.y), so = r * 0.27, si = so * 0.42   // yıldız hilalin açıklığında
       var star = Path()
       for k in 0..<10 {
         let a = -CGFloat.pi / 2 + CGFloat(k) * .pi / 5

@@ -29,7 +29,7 @@ struct HomeView: View {
         // Bugün halkası (kılınan vakitler + seri) ve geri sayım tek kartta
         PrayerHeroCard(times: prayers.today, now: now, countdown: countdown,
                        ramadanWatermark: ramadanDay != nil, openTracking: { selectTab(2) })
-        QuickActionsRow()
+        QuickActionsRow(times: prayers.today, now: now)
         if fastingToday { FastingProgressCard(times: prayers.today, now: now) }
         PrayerTimesCard(times: prayers.today, now: now)
         KazaSummaryCard()
@@ -125,14 +125,17 @@ struct HomeView: View {
 /// Ana sayfa üst bölümü: gece mavisi cami görseli referanstaki gibi sağ üstte (ekran genişliğinin ~%62'si),
 /// hilal zil/ayarlar hizasında, cami tabanı ana kartın hemen üstünde. Sol, üst ve alt kenarlar zemine yumuşakça karışır.
 struct HomeHeroBackdrop: View {
+  @Environment(\.colorScheme) private var scheme
   var body: some View {
+    // Açık modda soldan geçiş daha uzun: koyu yazı gece görselinin üstüne binmesin
+    let fadeEnd = scheme == .light ? 0.55 : 0.3
     GeometryReader { g in
       let w = g.size.width * 0.62
       let h = w / 1.145   // görselin en-boy oranı (900×786)
       BundleImage.image("home_mosque_night").resizable().aspectRatio(contentMode: .fill)
         .frame(width: w, height: h)
         .clipped()
-        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.3)],
+        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: fadeEnd)],
                              startPoint: .leading, endPoint: .trailing))
         .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.1),
                                      .init(color: .black, location: 0.75), .init(color: .clear, location: 1)],
