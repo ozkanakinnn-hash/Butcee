@@ -171,7 +171,7 @@ function cleanLine(text) {
 const KATEGORILER = ['Türkiye', 'Dünya', 'Ekonomi', 'Siyaset', 'Spor', 'Teknoloji', 'Bilim', 'Sağlık', 'Yaşam'];
 function composeText({ label, date }, maddeler, link = APP_URL) {
   const head = `${label} | ${date}`;
-  const room = X_LIMIT - X_URL_LENGTH - 2; // "\n\n" + bağlantı
+  const room = link ? X_LIMIT - X_URL_LENGTH - 2 : X_LIMIT; // "\n\n" + bağlantı (bağlantı yoksa tam 280)
   let body = head;
   const used = [];
   for (const m of maddeler) {
@@ -185,7 +185,7 @@ function composeText({ label, date }, maddeler, link = APP_URL) {
     body = `${body}\n${line}`;
     used.push(m);
   }
-  return { metin: `${body}\n\n${link}`, used };
+  return { metin: link ? `${body}\n\n${link}` : body, used };
 }
 
 /** Kaynak başlıklarından art arda 6 kelime kopyalanmış mı? */
@@ -312,7 +312,8 @@ async function runAkis(db, { now = Date.now(), fetchImpl = fetch, generate, conf
   const atlanan = Array.isArray(out.atlananlar) ? out.atlananlar.length : 0;
   if (!maddeler.length) return finish(`yeni gelişme yok (atlanan ${atlanan})`);
 
-  const { metin, used } = composeText(info, maddeler);
+  // Uygulama mağazada yayında değilken adres yazılmaz (app_meta/social.app_link=true ile açılır)
+  const { metin, used } = composeText(info, maddeler, config.app_link === true ? APP_URL : '');
   const payload = akisPayload(info, maddeler, metin, now);
   const copied = copiedPhrases(maddeler.map((m) => m.metin), articles.map((a) => a.title));
   const log = {
@@ -344,6 +345,7 @@ async function runAkis(db, { now = Date.now(), fetchImpl = fetch, generate, conf
 }
 
 module.exports = {
+  APP_URL,
   SLOTS, dueSlot, forcedSlot, slotWindow, groupEvents, buildPrompt, parseJson, composeText, copiedPhrases, akisPayload,
   topicId, runAkis, DUE_WINDOW_MS, cleanLine,
 };

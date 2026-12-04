@@ -40,7 +40,49 @@ function wrap(text, maxChars = 30, maxLines = 4) {
 }
 
 /** Kartın SVG'si (saf fonksiyon). */
-function cardSvg({ title, kategori = '', kaynak = '', kaynakSayisi = 0, breaking = false, tarih = '' }) {
+const GOLD = '#E9B949';
+
+/**
+ * Dizi kartları (flood.js): türüne göre kurgu.
+ *  sondakika — üstte tam genişlik kırmızı "SON DAKİKA" şeridi, aciliyet
+ *  onemli    — lacivert zemin, altın vurgu çizgisi ve "ÖNEMLİ GELİŞME" rozeti, büyük "N kaynak" göstergesi (teyit)
+ */
+function variantSvg({ title, kategori = '', kaynakSayisi = 0, tarih = '', variant }) {
+  const red = variant === 'sondakika';
+  const lines = wrap(title, 28, 4);
+  const fontSize = lines.length >= 4 ? 50 : 56;
+  const lineH = Math.round(fontSize * 1.22);
+  const top = red ? 250 : 230;
+  const startY = top + Math.max(0, Math.round(((4 - lines.length) * lineH) / 3));
+  const kat = String(kategori || 'Gündem').toLocaleUpperCase('tr-TR');
+  const header = red
+    ? `<rect x="0" y="0" width="${W}" height="140" fill="${RED}"/>
+  <circle cx="92" cy="70" r="12" fill="#FFFFFF"/>
+  <text x="120" y="84" font-family="DejaVu Sans" font-weight="bold" font-size="44" fill="#FFFFFF">SON DAKİKA</text>
+  <text x="${W - 80}" y="84" text-anchor="end" font-family="DejaVu Sans" font-weight="bold" font-size="28" fill="#FFE5E5">${esc(kat)}</text>`
+    : `<rect x="0" y="0" width="${W}" height="10" fill="${GOLD}"/>
+  <circle cx="92" cy="86" r="11" fill="${RED}"/>
+  <text x="114" y="98" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#FFFFFF">HABER AKIŞI</text>
+  <rect x="${W - 380}" y="60" rx="22" width="300" height="48" fill="none" stroke="${GOLD}" stroke-width="3"/>
+  <text x="${W - 230}" y="93" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="24" fill="${GOLD}">ÖNEMLİ GELİŞME</text>
+  <text x="80" y="170" font-family="DejaVu Sans" font-weight="bold" font-size="26" fill="#9FB8DD">${esc(kat)}</text>`;
+  const stat = kaynakSayisi >= 2
+    ? `<text x="80" y="${H - 62}" font-family="DejaVu Sans" font-weight="bold" font-size="40" fill="${red ? '#FFFFFF' : GOLD}">${kaynakSayisi}</text>
+  <text x="${80 + String(kaynakSayisi).length * 26 + 12}" y="${H - 64}" font-family="DejaVu Sans" font-size="26" fill="#C9D6EA">yayıncı bu haberi verdi</text>`
+    : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${NAVY}"/><stop offset="1" stop-color="${NAVY2}"/></linearGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#g)"/>
+  ${header}
+  ${lines.map((l, i) => `<text x="80" y="${startY + i * lineH}" font-family="DejaVu Sans" font-weight="bold" font-size="${fontSize}" fill="#FFFFFF">${esc(l)}</text>`).join('\n  ')}
+  <rect x="80" y="${H - 125}" width="${W - 160}" height="2" fill="rgba(255,255,255,0.25)"/>
+  ${stat}
+  <text x="${W - 80}" y="${H - 64}" text-anchor="end" font-family="DejaVu Sans" font-size="26" fill="#C9D6EA">${esc(red ? `Haber Akışı · ${tarih}` : tarih)}</text>
+</svg>`;
+}
+
+function cardSvg({ title, kategori = '', kaynak = '', kaynakSayisi = 0, breaking = false, tarih = '', variant = '' }) {
+  if (variant === 'sondakika' || variant === 'onemli') return variantSvg({ title, kategori, kaynakSayisi, tarih, variant });
   const lines = wrap(title, 30, 4);
   const fontSize = lines.length >= 4 ? 52 : 58;
   const lineH = Math.round(fontSize * 1.22);
@@ -115,4 +157,4 @@ async function cleanupCards(now = Date.now(), bucket) {
   }
 }
 
-module.exports = { wrap, cardSvg, renderCard, cardUrl, cleanupCards, categoryLabel };
+module.exports = { wrap, cardSvg, variantSvg, renderCard, cardUrl, cleanupCards, categoryLabel };

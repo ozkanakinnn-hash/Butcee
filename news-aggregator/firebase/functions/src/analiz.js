@@ -64,8 +64,8 @@ function buildPrompt(items, date, trends) {
 }
 
 /** X metni: başlık + numaralı maddeler (yayıncı sayısıyla) + bağlantı (≤280; bağlantı 23 sayılır). */
-function composeAnaliz(date, maddeler, items) {
-  const room = X_LIMIT - X_URL_LENGTH - 2;
+function composeAnaliz(date, maddeler, items, link = APP_URL) {
+  const room = link ? X_LIMIT - X_URL_LENGTH - 2 : X_LIMIT;
   let body = `Gündem Analizi | ${date}`;
   let n = 0;
   for (const m of maddeler) {
@@ -77,7 +77,7 @@ function composeAnaliz(date, maddeler, items) {
     body = `${body}\n${line}`;
     n += 1;
   }
-  return { metin: `${body}\n\n${APP_URL}`, count: n };
+  return { metin: link ? `${body}\n\n${link}` : body, count: n };
 }
 
 async function runAnaliz(db, { now = Date.now(), fetchImpl = fetch, generate, cardFn } = {}) {
@@ -117,7 +117,7 @@ async function runAnaliz(db, { now = Date.now(), fetchImpl = fetch, generate, ca
   } catch {
     return finish('yanıt okunamadı');
   }
-  const { metin, count } = composeAnaliz(date, maddeler, items);
+  const { metin, count } = composeAnaliz(date, maddeler, items, config.app_link === true ? APP_URL : '');
   if (count < 2) return finish('yeterli madde yok');
 
   const k = require('./kart');

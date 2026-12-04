@@ -140,6 +140,14 @@ exports.fetchRssFeeds = onSchedule(
       logger.warn('Gündem raporu hatası', { error: err.message });
     }
     try {
+      // Günlük X dizisi TASLAĞI (flood): her gün flood_saat (vars. 20) TSİ sonrası, yalnız sahibin Telegram'ına; yayın yok
+      const token = TELEGRAM_BOT_TOKEN.value();
+      const f = await require('./src/flood').runFlood(db, { token: usable(token) ? token.trim() : '' });
+      if (f.status !== 'bekle') logger.info('Günlük X dizisi', { status: f.status, count: (f.tweets || []).length, cards: (f.cards || []).length });
+    } catch (err) {
+      logger.warn('Günlük X dizisi hatası', { error: err.message });
+    }
+    try {
       // Haftalık X performansı (pazartesi 12:00 TSİ sonrası; Buffer metrikleri) + sınırlı öğrenme ipucu
       const { runPerformans } = require('./src/performans');
       const token = TELEGRAM_BOT_TOKEN.value();

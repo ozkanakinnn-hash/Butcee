@@ -34,6 +34,10 @@ on:
         description: "Görsel kart canlı testi (Storage'a yükle, aç, sil; paylaşım yok)"
         type: boolean
         default: false
+      flood_onizle:
+        description: "Günlük X dizisi canlı deneme: canlı haberlerden dizi + kural denetimi + kart PNG (Telegram'a gitmez, yazmaz)"
+        type: boolean
+        default: false
       kaynak_duzelt:
         description: "Bozuk RSS kaynak düzeltmesi (scripts/kaynak-duzelt.js): deneme = yalnızca listeler, uygula = yazar"
         type: choice
@@ -105,12 +109,12 @@ jobs:
           node -e "const f=process.env.GOOGLE_APPLICATION_CREDENTIALS; const {readServiceAccount}=require('./scripts/init-admin'); require('fs').writeFileSync(f, JSON.stringify(readServiceAccount(f)));"
 
       - name: Testler
-        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') }}
+        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && !inputs.flood_onizle && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') }}
         working-directory: news-aggregator/firebase/functions
         run: npm test
 
       - name: Firestore veritabanı (yoksa oluştur)
-        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') }}
+        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && !inputs.flood_onizle && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') }}
         run: |
           if npx -y firebase-tools@15 firestore:databases:get "(default)" --project "$PROJECT_ID" --non-interactive >/dev/null 2>&1; then
             echo "Firestore veritabanı zaten var."
@@ -119,16 +123,16 @@ jobs:
           fi
 
       - name: Kurallar, dizinler ve Cloud Functions'ı yayınla
-        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') }}
+        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && !inputs.flood_onizle && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') }}
         run: npx -y firebase-tools@15 deploy --only firestore,functions --project "$PROJECT_ID" --non-interactive --force
 
       - name: Örnek kategori ve kaynakları yükle
-        if: ${{ inputs.seed && !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') }}
+        if: ${{ inputs.seed && !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && !inputs.flood_onizle && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') }}
         working-directory: news-aggregator/firebase/functions
         run: npm run seed
 
       - name: İlk haber çekimi
-        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') }}
+        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && !inputs.flood_onizle && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') }}
         working-directory: news-aggregator/firebase/functions
         run: npm run fetch:once
 
@@ -167,6 +171,21 @@ jobs:
           AKIS_LISTE: ${{ inputs.akis_liste && '1' || '' }}
           AKIS_MADDELER: ${{ inputs.akis_maddeler }}
         run: node scripts/akis-simdi.js "${{ inputs.akis_now }}" ${{ inputs.akis_onizle && '--onizle' || '' }}
+
+      - name: Günlük X dizisi canlı deneme (yalnızca okur)
+        if: ${{ inputs.flood_onizle }}
+        working-directory: news-aggregator/firebase/functions
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/flood-onizle.js
+
+      - name: Dizi kartlarını ek olarak yükle
+        if: ${{ inputs.flood_onizle && always() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: flood-onizle
+          path: news-aggregator/firebase/functions/flood-onizle/
+          if-no-files-found: ignore
 
       - name: Durum raporu (yalnızca okur)
         if: always()
