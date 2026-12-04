@@ -49,6 +49,11 @@ shot 15_ayarlar -key_theme_mode DARK -debug_route settings
 SHOT_LANG=en shot 16_english -key_theme_mode DARK
 shot 19_sihirbaz -key_theme_mode DARK -debug_route wizard
 shot 20_premium -key_theme_mode DARK -debug_route premium
+# Ramazan / bayram görünümü (DEBUG tarih taklidi)
+shot 21_ramazan_ana -debug_date 2027-02-22
+shot 22_ramazan_rehberi -debug_date 2027-02-22 -debug_start_tab 1
+shot 23_ramazan_bayrami -debug_date 2027-03-09
+shot 24_kurban_bayrami -debug_date 2027-05-17
 # İlk açılış ekranı
 xcrun simctl terminate "$DEV" $BID; xcrun simctl launch "$DEV" $BID -debug_no_ads YES -key_auto_location NO -key_language tr -key_theme_mode DARK; sleep 12
 xcrun simctl io "$DEV" screenshot "$OUT/00_ilk_acilis.png"

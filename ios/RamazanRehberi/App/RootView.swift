@@ -42,7 +42,7 @@ struct RootView: View {
     }
   }
 
-  var isRamadan: Bool { RamadanCalendar.isRamadanDay(date: Date()) }
+  var isRamadan: Bool { RamadanCalendar.isRamadanDay(date: AppClock.now()) }
 
   private var tabs: [MidnightTabBar.Item] {
     [

@@ -83,10 +83,10 @@ struct PrivacyFooter: View {
 
 /// Saniyede bir yenilenen zaman (geri sayımlar için).
 final class Ticker: ObservableObject {
-  @Published var now = Date()
+  @Published var now = AppClock.now()
   private var timer: Timer?
   init() {
-    timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.now = Date() }
+    timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.now = AppClock.now() }
   }
   deinit { timer?.invalidate() }
 }

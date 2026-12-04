@@ -1,5 +1,19 @@
 import Foundation
 
+/// Uygulamanın "şimdi"si. Yayın derlemesinde yalnız Date().
+/// DEBUG: ekran görüntüsü için `-debug_date 2027-02-20` başlatma argümanı günü değiştirir (saat aynı kalır).
+enum AppClock {
+  #if DEBUG
+  private static let offset: TimeInterval = {
+    guard let k = UserDefaults.standard.string(forKey: "debug_date"), let d = DateUtil.date(fromKey: k) else { return 0 }
+    return d.timeIntervalSince(DateUtil.startOfDay(Date()))
+  }()
+  static func now() -> Date { Date().addingTimeInterval(offset) }
+  #else
+  @inline(__always) static func now() -> Date { Date() }
+  #endif
+}
+
 enum DateUtil {
   static var cal: Calendar = {
     var c = Calendar(identifier: .gregorian)
@@ -42,7 +56,7 @@ enum RamadanCalendar {
   static func isRamadanDay(_ key: String) -> Bool { ranges.contains { key >= $0.start && key <= $0.end } }
   static func isRamadanDay(date: Date) -> Bool { isRamadanDay(DateUtil.dateKey(date)) }
 
-  static func dayOfRamadan(_ date: Date = Date()) -> Int? {
+  static func dayOfRamadan(_ date: Date = AppClock.now()) -> Int? {
     let key = DateUtil.dateKey(date)
     guard let r = ranges.first(where: { key >= $0.start && key <= $0.end }),
           let start = DateUtil.date(fromKey: r.start), let today = DateUtil.date(fromKey: key) else { return nil }
@@ -52,7 +66,7 @@ enum RamadanCalendar {
   static func rangeForYear(_ year: Int) -> RamadanRange? { ranges.first { $0.start.hasPrefix("\(year)-") } }
 
   /// Bugünden sonraki ilk Ramazan başlangıcı.
-  static func nextStart(after date: Date = Date()) -> Date? {
+  static func nextStart(after date: Date = AppClock.now()) -> Date? {
     let key = DateUtil.dateKey(date)
     return ranges.first { $0.start > key }.flatMap { DateUtil.date(fromKey: $0.start) }
   }
@@ -192,13 +206,13 @@ enum Festival {
   var greeting: String { self == .ramazanBayrami ? t("Ramazan Bayramınız Mübarek Olsun") : t("Kurban Bayramınız Mübarek Olsun") }
   var emoji: String { self == .ramazanBayrami ? "🍬" : "🐑" }
 
-  static func today(_ date: Date = Date()) -> Festival? {
+  static func today(_ date: Date = AppClock.now()) -> Festival? {
     guard let s = IslamicDays.special(on: date), s.category == "Dini Bayram" else { return nil }
     return s.title.contains("Ramazan") ? .ramazanBayrami : .kurbanBayrami
   }
 
   /// Cami görselinde minareler arasına gerilecek mahya.
-  static func mahya(_ date: Date = Date()) -> [String]? {
+  static func mahya(_ date: Date = AppClock.now()) -> [String]? {
     if today(date) != nil { return ["BAYRAMINIZ", "MÜBAREK OLSUN"] }
     if RamadanCalendar.isRamadanDay(date: date) {
       return RamadanCalendar.isRamadanDay(date: DateUtil.addDays(3, to: date)) ? ["HOŞ GELDİN", "YA ŞEHR-İ RAMAZAN"] : ["ELVEDA", "YA ŞEHR-İ RAMAZAN"]
@@ -217,7 +231,7 @@ struct HolidayCountdownInfo {
 
 /// Bir sonraki Ramazan / bayram geri sayımı (takvimden).
 enum HolidayCountdown {
-  static func calculate(_ now: Date = Date()) -> HolidayCountdownInfo {
+  static func calculate(_ now: Date = AppClock.now()) -> HolidayCountdownInfo {
     let todayKey = DateUtil.dateKey(now)
     var target: Date
     var title: String

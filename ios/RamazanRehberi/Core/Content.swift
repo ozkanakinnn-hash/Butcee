@@ -196,7 +196,7 @@ final class AppContent {
 
   // MARK: - Günlük seçimler (Android ile aynı kurallar)
 
-  func spiritualToday(_ date: Date = Date()) -> SpiritualItem {
+  func spiritualToday(_ date: Date = AppClock.now()) -> SpiritualItem {
     if let d = RamadanCalendar.dayOfRamadan(date) { return spiritualForDay(d) }
     return localized(spiritualGeneral[DateUtil.dayOfYear(date) % spiritualGeneral.count])
   }
@@ -216,7 +216,7 @@ final class AppContent {
     return i
   }
 
-  func namesToday(_ date: Date = Date()) -> ([NameSuggestion], [NameSuggestion]) {
+  func namesToday(_ date: Date = AppClock.now()) -> ([NameSuggestion], [NameSuggestion]) {
     let d = DateUtil.dayOfYear(date)
     func pick(_ list: [NameSuggestion]) -> [NameSuggestion] {
       (0..<3).map { list[(d * 3 + $0) % list.count] }.map { n in
