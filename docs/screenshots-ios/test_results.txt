@@ -1,29 +1,27 @@
-2026-12-04 19:45:01.279090+0000 RamazanRehb2026-12-04 19:45:01.718075+0000 RamazanRehberi[10529:35858] [Client] Synchronous remote object proxy returned error: Error Domain=NSCocoaErrorDomain Code=4099 "The connection to service named com.apple.commcenter.coretelephony.xpc was invalidated: failed at lookup with error 3 - No such process." UserInfo={NSDebugDescription=The connection to service named com.apple.commcenter.coretelephony.xpc was invalidated: failed at lookup with error 3 - No such process.}
-2026-12-04 19:45:04.920317+0000 RamazanRehberi[10529:35858] [Client] Synchronous remote object proxy returned error: Error Domain=NSCocoaErrorDomain Code=4099 "The connection to service named com.apple.commcenter.coretelephony.xpc was invalidated: failed at lookup with error 3 - No such process." UserInfo={NSDebugDescription=The connection to service named com.apple.commcenter.coretelephony.xpc was invalidated: failed at lookup with error 3 - No such process.}
-Test Case '-[RamazanRehberiTests.CoreTests testAutoLocationMatching]' passed (0.009 seconds).
+2026-12-04 20:27:46.284785+0000 RamazanRehberi[8738:32267] [Client] Synchronous remote object proxy returned error: Error Domain=NSCocoaErrorDomain Code=4099 "The connection to service named com.apple.commcenter.coretelephony.xpc was invalidated: failed at lookup with error 3 - No such process." UserInfo={NSDebugDescription=The connection to service named com.apple.commcenter.coretelephony.xpc was invalidated: failed at lookup with error 3 - No such process.}
+Test Case '-[RamazanRehberiTests.CoreTests testAutoLocationMatching]' passed (0.014 seconds).
 Test Case '-[RamazanRehberiTests.CoreTests testCleanTime]' passed (0.003 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testContentAndTranslations]' passed (0.003 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testCountdownModes]' passed (0.005 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testCurrentVakit]' passed (0.004 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testHeadingFilterStability]' passed (0.017 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testContentAndTranslations]' passed (0.005 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testCountdownModes]' passed (0.009 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testCurrentVakit]' passed (0.005 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testHeadingFilterStability]' passed (0.010 seconds).
 Test Case '-[RamazanRehberiTests.CoreTests testHolidayCountdown]' passed (0.031 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testIslamicDays2026]' passed (0.002 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testLegacyCacheDecodesAsUnofficial]' passed (0.004 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testIngredientScaling]' passed (0.007 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testIslamicDays2026]' passed (0.003 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testLegacyCacheDecodesAsUnofficial]' passed (0.006 seconds).
 Test Case '-[RamazanRehberiTests.CoreTests testMaghribRoundedUpLikeDiyanet]' passed (0.003 seconds).
-/Users/runner/work/Butcee/Butcee/ios/RamazanRehberiTests/CoreTests.swift:310: error: -[RamazanRehberiTests.CoreTests testNotificationScheduling] : Asynchronous wait failed: Exceeded timeout of 10 seconds, with unfulfilled expectations: "pending".
-Test Case '-[RamazanRehberiTests.CoreTests testNotificationScheduling]' failed (97.940 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testOfficialRefreshDetection]' passed (0.068 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testOfflineCalcCloseToDiyanet]' passed (0.016 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testParseOfficialYearTable]' passed (0.008 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testPrayerLogStreakAndAutoKaza]' passed (0.067 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testQiblaDiyanetMethod]' passed (0.004 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testQiblaTimeSunPointsToKaaba]' passed (0.006 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testQuranText]' passed (0.003 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testRamadanCalendar]' passed (0.003 seconds).
-Test Case '-[RamazanRehberiTests.CoreTests testStores]' passed (0.046 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testMenuPlannerDietAndOverride]' passed (0.164 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testNotificationScheduling]' passed (3.199 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testOfficialRefreshDetection]' passed (0.031 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testOfflineCalcCloseToDiyanet]' passed (0.008 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testParseOfficialYearTable]' passed (0.187 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testPrayerLogStreakAndAutoKaza]' passed (0.053 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testQiblaDiyanetMethod]' passed (0.002 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testQiblaTimeSunPointsToKaaba]' passed (0.004 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testQuranText]' passed (0.002 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testRamadanCalendar]' passed (6.043 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testRecipeBook]' passed (0.007 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testRecipeStoreFavoritesHistory]' passed (0.030 seconds).
+Test Case '-[RamazanRehberiTests.CoreTests testStores]' passed (0.051 seconds).
 Test Case '-[RamazanRehberiTests.CoreTests testSunsetCoordsRejectsBogusMeta]' passed (0.003 seconds).
-2026-12-04 19:46:57.789845+0000 RamazanRehberi[10529:43271] [ProcessSuspension] 0x11e012740 - ProcessAssertion::acquireSync Failed to acquire RBS assertion 'XPCConnectionTerminationWatchdog' for process with PID=10670, error: (null)
-2026-12-04 19:46:57.858466+0000 RamazanRehberi[10529:43271] [ProcessSuspension] 0x11e012800 - ProcessAssertion::acquireSync Failed to acquire RBS assertion 'WebProcess NearSuspended Assertion' for process with PID=10670, error: (null)
-2026-12-04 19:46:58.281130+0000 RamazanRehberi[10529:43271] [ProcessSuspension] 0x11e0128c0 - ProcessAssertion::acquireSync Failed to acquire RBS assertion 'XPCConnectionTerminationWatchdog' for process with PID=10663, error: (null)
-2026-12-04 19:46:58.295242+0000 RamazanRehberi[10529:43271] [ProcessSuspension] 0x11e012a00 - ProcessAssertion::acquireSync Failed to acquire RBS assertion 'WebProcess NearSuspended Assertion' for process with PID=10663, error: (null)
-** TEST FAILED **
+** TEST SUCCEEDED **
