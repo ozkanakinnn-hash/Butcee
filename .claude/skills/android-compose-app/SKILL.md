@@ -226,3 +226,12 @@ gradle/actions/setup-gradle@v5 → `./gradlew assembleDebug` → upload-artifact
   (yeni depo EKLEME: `FAIL_ON_PROJECT_REPOS` ayarında "repository was added by initialization script" hatası verir; sona eklenen ayna da
   Central 429 verince depo devre dışı kalır). Robolectric: `systemProperty 'robolectric.dependency.repo.url', mirror`.
 - SDK yoksa: `commandlinetools-linux-*_latest.zip` → `sdkmanager "platforms;android-36.1" "build-tools;36.1.0"`, `local.properties` sdk.dir.
+
+## Ödüllü reklam + kota ile topluluk yazma hakkı (Minik Gurme 2.2.4)
+- KMP'de ortak `RewardedAds.Provider` arayüzü (show/preload/privacyOptions), platform kurar; kurulmamışsa düğme gizlenir.
+- Android: UMP `requestConsentInfoUpdate` → `loadAndShowConsentFormIfRequired` → `canRequestAds()` ise `MobileAds.initialize`;
+  `setMaxAdContentRating(G)`. Robolectric'te `Build.FINGERPRINT == "robolectric"` iken SDK'yı başlatma. AB için Ayarlar'da
+  `showPrivacyOptionsForm` girişi zorunlu. Test kimlikleri varsayılan; gerçekler yalnız `-PprodAds=true` ile, eksikse `error()`.
+- Kota sayaçları KeyValueStore'da gün (yerel tarih) / hafta (Pazartesi) anahtarlı; `var today` test saati; Compose için `version` sayacı.
+- UI testinde 20 sn yazma bekleme süresini `Community.markWrote(0L)` ile sıfırla; AlertDialog decorView çiziminde görünmez (ayrı pencere).
+- Yeni reklam = gizlilik politikası + Play Veri güvenliği ("Reklam kimliği") + "Reklam içerir" güncellemesi.

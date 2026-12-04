@@ -33,6 +33,22 @@ Son güncelleme: 2026-12-04 · Dal: `ccr-f8bd35e4-4wxlck` (önceki: `ccr-dff3b76
   `:shared:compileKotlinIosSimulatorArm64` ile klib kontrolü. 1.0.1'de ayrıca Plus (abonelik ürünleri `minikgurme_plus_monthly/yearly`) açılacak.
 - Sürüm notu (TR/EN) 1.0.1 için: hata düzeltmeleri + 15 yeni tarif + haftalık menü iyileştirmesi.
 
+## Topluluk yazma hakları + ödüllü reklam (4 Aralık 2026, Android 2.2.4'e dahil)
+Kullanıcının seçtiği model C (`community/WriteQuota.kt`, test: `WriteQuotaTest`, `CommunityTest.freeUserQuotaRewardedAdAndWeeklyPost`):
+- Okumak herkese açık; yazmak için takma adla katılmak yeter.
+- **Ücretsiz:** günde 3 yorum; bitince "Reklam izle (+3)" (günde en çok 5 reklam) veya "Plus ile sınırsız"; **haftada 1 gönderi**.
+- **Plus:** yorum sınırsız, reklamsız; **günde en çok 3 gönderi** (gereksiz konu açılmasın diye — kullanıcı isteği).
+- Plus satılmayan platformda (iOS şimdilik, `purchasesEnabled=false`) herkes Plus kurallarıyla yazar; iOS'ta ödüllü reklam yok.
+- Sayaçlar cihazda (sunucu tarafı sınır yok). Sabitler `WriteQuota` içinde.
+- Reklam: `platform/RewardedAds.kt` (ortak arayüz) + `app/.../ads/AndroidRewardedAds.kt` (AdMob 25.5.0 + UMP 4.0.0; önce onay, sonra
+  `MobileAds.initialize`; içerik derecesi G). Ayarlar › "Reklam gizlilik tercihleri" yalnızca AB/İngiltere'de görünür.
+- Kimlikler: varsayılan Google TEST kimlikleri. Üretim: `-PprodAds=true -PADMOB_APP_ID=… -PADMOB_REWARDED_ID=…` (yoksa derleme durur).
+  **Kullanıcıdan beklenen:** AdMob'da Minik Gurme uygulaması + ödüllü reklam birimi; hassas kategorileri engelle; app-ads.txt.
+- Yasal metinler güncellendi (Reklamlar bölümü, Plus koşulları, tarih 04.12.2026). **gh-pages sitesi henüz güncellenmedi** (`python3 tool/build_site.py`,
+  kullanıcı onayıyla yayınla). **Play Console Veri güvenliği formu:** "Reklam kimliği / Cihaz kimlikleri → Reklam, paylaşılıyor (AdMob)"
+  eklenmeli; mağaza girişi "Reklam içerir" işaretlenmeli.
+- iOS'a taşırken: Google Mobile Ads iOS SDK + UMP + ATT izni; `RewardedAds.provider`'ı iOS'ta kur.
+
 ## Kullanıcı kuralları (kalıcı)
 - **APK/AAB yalnızca kullanıcı "APK derle" (veya "AAB derle") deyince** üretilir ve gönderilir. CI'dan APK artifact'ı yükleme.
 - Her uygulamada **Türkçe + İngilizce**, ayarlarda dil seçici; veri içeriği de çevrilir (`shared/.../composeResources/files/i18n/en.json`).

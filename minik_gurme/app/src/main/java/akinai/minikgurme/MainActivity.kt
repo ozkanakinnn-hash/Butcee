@@ -38,6 +38,8 @@ class MainActivity : ComponentActivity() {
 
         akinai.minikgurme.billing.GooglePlayBilling.activity = java.lang.ref.WeakReference(this)
         akinai.minikgurme.billing.GooglePlayBilling.init(this)
+        // Topluluk ödüllü reklamı: önce kullanıcı onayı (UMP), sonra AdMob
+        akinai.minikgurme.ads.AndroidRewardedAds.install(this)
         akinai.minikgurme.reminders.AndroidReminders.ensureChannel(this)
         akinai.minikgurme.reminders.AndroidReminders.reschedule(this)
 

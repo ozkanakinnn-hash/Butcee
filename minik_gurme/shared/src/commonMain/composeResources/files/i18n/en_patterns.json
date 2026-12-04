@@ -406,5 +406,17 @@
 [
 "^(.+) \\((.+)\\)$",
 "$1 ($2)"
+],
+[
+"^Bugün kalan yorum hakkı: (\\d+)$",
+"Comments left today: $1"
+],
+[
+"^Bugün kalan gönderi hakkı: (\\d+)$",
+"Posts left today: $1"
+],
+[
+"^Bu hafta kalan gönderi hakkı: (\\d+)$",
+"Posts left this week: $1"
 ]
 ]

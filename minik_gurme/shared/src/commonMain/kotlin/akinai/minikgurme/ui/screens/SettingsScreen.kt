@@ -320,6 +320,10 @@ fun SettingsScreen(
             )
             Spacer(Modifier.height(6.dp))
             SettingRow(Icons.Filled.PrivacyTip, "Gizlilik Politikası", "Bebek verileriniz telefonunuzda kalır", tag = "settings_privacy") { onOpenLegal("privacy") }
+            // AB/İngiltere (UMP): reklam onayını değiştirme girişi zorunlu
+            akinai.minikgurme.platform.RewardedAds.provider?.takeIf { it.privacyOptionsRequired() }?.let { ads ->
+                SettingRow(Icons.Filled.PrivacyTip, "Reklam gizlilik tercihleri", "Reklam onayınızı değiştirin", tag = "settings_ad_privacy") { ads.showPrivacyOptions() }
+            }
             SettingRow(Icons.Filled.Gavel, "Kullanım Koşulları", "Abonelik ve sorumluluk koşulları", tag = "settings_terms") { onOpenLegal("terms") }
             SettingRow(Icons.AutoMirrored.Filled.MenuBook, "Kaynaklar", "Tarif ve rehberlerin dayandığı öneriler", tag = "settings_sources") { onOpenLegal("sources") }
             SettingRow(Icons.Filled.Description, "Açık Kaynak Lisansları", "Yazı tipi, ikonlar ve kütüphaneler", tag = "settings_licenses") { onOpenLegal("licenses") }

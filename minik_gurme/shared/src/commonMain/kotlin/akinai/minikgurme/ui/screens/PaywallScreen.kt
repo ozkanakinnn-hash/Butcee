@@ -61,7 +61,7 @@ val PLUS_FEATURES = listOf(
     PlusFeature("report", Icons.Filled.PictureAsPdf, "Doktor raporu (PDF)", "Büyüme ölçümleri, alerjen denemeleri ve tepkiler tek sayfada; kontrolde doktorunuza gösterin."),
     PlusFeature("babies", Icons.Filled.ChildCare, "Birden fazla bebek", "İkizler ve kardeşler için ayrı profiller; her birinin verisi ayrı tutulur."),
     PlusFeature("reminders", Icons.Filled.NotificationsActive, "Öğün hatırlatıcıları", "Kahvaltı, öğle ve akşam için günlük hatırlatma."),
-    PlusFeature("community", Icons.Filled.Forum, "Toplulukta soru sor", "Ebeveyn Topluluğu'nda gönderi ve yorum yazın; okumak herkese açık."),
+    PlusFeature("community", Icons.Filled.Forum, "Toplulukta sınırsız yorum", "Reklam izlemeden sınırsız yorum ve günde 3 gönderi."),
 )
 
 /** Minik Gurme Plus abonelik sayfası. Fiyatlar Google Play'den gelir. */

@@ -75,6 +75,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import akinai.minikgurme.community.COMMUNITY_TOPICS
 import akinai.minikgurme.community.Community
+import akinai.minikgurme.community.WriteQuota
+import akinai.minikgurme.platform.RewardedAds
 import akinai.minikgurme.community.CommunityComment
 import akinai.minikgurme.community.CommunityConfig
 import akinai.minikgurme.community.CommunityPost
@@ -125,16 +127,34 @@ fun CommunityScreen(
     }
     PlatformBackHandler(enabled = view != "feed") { view = if (view == "join") afterJoin.takeIf { it.startsWith("post:") } ?: "feed" else "feed" }
 
-    // Okumak herkese açık; yazmak (gönderi/yorum) Plus'a özel olabilir. Beğeni ve şikâyet için katılmak yeterli.
-    // Plus satılmayan platformda (iOS ilk sürüm) yazmak herkese açık; satın alınamayan kilit gösterilmez.
-    val canWrite = !CommunityConfig.WRITE_PLUS_ONLY || isPlus || !akinai.minikgurme.billing.PlusManager.purchasesEnabled
+    // Okumak herkese açık; yazmak katılınca herkese açık ama kotalı (bkz. WriteQuota):
+    // ücretsiz → günde 3 yorum (+3 ödüllü reklamla), haftada 1 gönderi; Plus → sınırsız yorum, günde 3 gönderi.
+    val canWrite = true
+    @Suppress("UNUSED_VARIABLE") val quotaVersion = WriteQuota.version
+    var postLimitDialog by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { RewardedAds.provider?.preload() }
     val requireJoin: (String) -> Unit = { back -> afterJoin = back; view = "join" }
     val openCompose = {
         when {
-            !canWrite -> onOpenPaywall()
             !joined -> requireJoin("compose")
+            !WriteQuota.canPost(isPlus) -> postLimitDialog = true
             else -> view = "compose"
         }
+    }
+    if (postLimitDialog) {
+        val sellPlus = !isPlus && akinai.minikgurme.billing.PlusManager.purchasesEnabled
+        AlertDialog(
+            onDismissRequest = { postLimitDialog = false },
+            title = { Text("Gönderi hakkınız doldu") },
+            text = { Text(WriteQuota.postLimitMessage(isPlus)) },
+            confirmButton = {
+                if (sellPlus) TextButton(onClick = { postLimitDialog = false; onOpenPaywall() }, modifier = Modifier.testTag("post_limit_plus")) {
+                    Text("Plus'a geç", fontWeight = FontWeight.Bold, color = CoralPrimary)
+                } else TextButton(onClick = { postLimitDialog = false }) { Text("Tamam") }
+            },
+            dismissButton = if (sellPlus) ({ TextButton(onClick = { postLimitDialog = false }) { Text("Tamam") } }) else null,
+            modifier = Modifier.testTag("post_limit_dialog")
+        )
     }
 
     when {
@@ -143,10 +163,10 @@ fun CommunityScreen(
             onBack = { view = afterJoin.takeIf { it.startsWith("post:") } ?: "feed" },
             onJoined = { view = afterJoin }
         )
-        view == "compose" -> ComposePost(topic, onBack = { view = "feed" }, onPosted = { newTopic -> topic = newTopic; view = "feed" })
+        view == "compose" -> ComposePost(topic, isPlus, onBack = { view = "feed" }, onPosted = { newTopic -> topic = newTopic; view = "feed" })
         view.startsWith("post:") -> {
             val (tp, id) = view.removePrefix("post:").split('/', limit = 2).let { it[0] to it[1] }
-            PostDetail(tp, id, isMod, canWrite, onOpenPaywall, onBack = { view = "feed" }, onNeedJoin = { requireJoin(view) })
+            PostDetail(tp, id, isMod, canWrite, isPlus, onOpenPaywall, onBack = { view = "feed" }, onNeedJoin = { requireJoin(view) })
         }
         else -> Feed(
             topic, isMod, onTopic = { topic = it }, onOpenPost = { view = "post:${it.topic}/${it.id}" },
@@ -430,7 +450,8 @@ private fun PostCard(post: CommunityPost, isMod: Boolean, full: Boolean, onOpen:
 }
 
 @Composable
-private fun PostDetail(topic: String, postId: String, isMod: Boolean, canWrite: Boolean, onOpenPaywall: () -> Unit, onBack: () -> Unit, onNeedJoin: () -> Unit) {
+private fun PostDetail(topic: String, postId: String, isMod: Boolean, canWrite: Boolean, isPlus: Boolean, onOpenPaywall: () -> Unit, onBack: () -> Unit, onNeedJoin: () -> Unit) {
+    @Suppress("UNUSED_VARIABLE") val quotaVersion = WriteQuota.version // kota değişince yeniden çiz
     val scope = rememberCoroutineScope()
     val backend = Community.backend
     val post by produceState<Load<CommunityPost?>>(Load.Loading, topic, postId, backend) {
@@ -478,7 +499,16 @@ private fun PostDetail(topic: String, postId: String, isMod: Boolean, canWrite: 
                 Text(if (canWrite) "Yorum yazmak için topluluğa katılın." else "Yorum yazmak Plus üyelerine özel.", color = TextSecondary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 TextButton(onClick = if (canWrite) onNeedJoin else onOpenPaywall) { Text(if (canWrite) "Katıl" else "Plus'a geç", fontWeight = FontWeight.Bold, color = CoralPrimary) }
             }
+        } else if ((post as? Load.Ready)?.value != null && !WriteQuota.canReply(isPlus)) {
+            ReplyQuotaBar(isPlus, onOpenPaywall)
         } else if ((post as? Load.Ready)?.value != null) {
+            WriteQuota.repliesLeft(isPlus)?.let { left ->
+                Text(
+                    "Bugün kalan yorum hakkı: $left",
+                    style = MaterialTheme.typography.labelSmall, color = TextTertiary,
+                    modifier = Modifier.padding(horizontal = 16.dp).testTag("reply_quota_left")
+                )
+            }
             error?.let { Text(it, color = ReactionAllergy, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp)) }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -493,7 +523,7 @@ private fun PostDetail(topic: String, postId: String, isMod: Boolean, canWrite: 
                 )
                 IconButton(
                     onClick = {
-                        if (!canWrite) { onOpenPaywall(); return@IconButton }
+                        if (!WriteQuota.canReply(isPlus)) return@IconButton
                         val problem = ContentFilter.check(input, CommunityConfig.COMMENT_MAX)
                         val wait = Community.cooldownLeft()
                         when {
@@ -506,7 +536,7 @@ private fun PostDetail(topic: String, postId: String, isMod: Boolean, canWrite: 
                                     val r = runCatching { backend.addComment(topic, postId, Community.nick, text) }
                                     sending = false
                                     r.onSuccess { id ->
-                                        Community.markWrote(); Community.rememberComment("$topic/$postId/$id"); input = ""
+                                        Community.markWrote(); WriteQuota.onReplied(isPlus); Community.rememberComment("$topic/$postId/$id"); input = ""
                                     }.onFailure { error = t("Gönderilemedi. İnternet bağlantınızı kontrol edin.") }
                                 }
                             }
@@ -561,7 +591,8 @@ private fun CommentCard(topic: String, postId: String, c: CommunityComment, isMo
 }
 
 @Composable
-private fun ComposePost(initialTopic: String, onBack: () -> Unit, onPosted: (String) -> Unit) {
+private fun ComposePost(initialTopic: String, isPlus: Boolean, onBack: () -> Unit, onPosted: (String) -> Unit) {
+    @Suppress("UNUSED_VARIABLE") val quotaVersion = WriteQuota.version // kota değişince yeniden çiz
     val scope = rememberCoroutineScope()
     var topic by rememberSaveable { mutableStateOf(initialTopic) }
     var text by rememberSaveable { mutableStateOf("") }
@@ -595,6 +626,11 @@ private fun ComposePost(initialTopic: String, onBack: () -> Unit, onPosted: (Str
                     )
                 }
             }
+            Text(
+                if (isPlus || !WriteQuota.enforced) "Bugün kalan gönderi hakkı: ${WriteQuota.postsLeft(isPlus)}"
+                else "Bu hafta kalan gönderi hakkı: ${WriteQuota.postsLeft(isPlus)}",
+                style = MaterialTheme.typography.labelSmall, color = TextTertiary, modifier = Modifier.testTag("post_quota_left")
+            )
             error?.let { Text(it, color = ReactionAllergy, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("community_error")) }
         }
         Button(
@@ -604,13 +640,14 @@ private fun ComposePost(initialTopic: String, onBack: () -> Unit, onPosted: (Str
                 when {
                     problem != null -> error = t(problem)
                     wait > 0 -> error = t("Lütfen ${(wait + 999) / 1000} saniye sonra tekrar deneyin.")
+                    !WriteQuota.canPost(isPlus) -> error = t(WriteQuota.postLimitMessage(isPlus))
                     else -> {
                         sending = true
                         val body = text.trim()
                         scope.launch {
                             val r = runCatching { Community.backend.createPost(topic, Community.nick, body, AppLanguage.current) }
                             sending = false
-                            r.onSuccess { Community.markWrote(); onPosted(topic) }
+                            r.onSuccess { Community.markWrote(); WriteQuota.onPosted(isPlus); onPosted(topic) }
                                 .onFailure { error = t("Gönderilemedi. İnternet bağlantınızı kontrol edin.") }
                         }
                     }
@@ -623,6 +660,44 @@ private fun ComposePost(initialTopic: String, onBack: () -> Unit, onPosted: (Str
         ) {
             if (sending) CircularProgressIndicator(Modifier.size(20.dp), color = OnAccent, strokeWidth = 2.dp)
             else Text("Paylaş", fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** Günlük yorum hakkı bitince: ödüllü reklamla +3 hak veya Plus. */
+@Composable
+private fun ReplyQuotaBar(isPlus: Boolean, onOpenPaywall: () -> Unit) {
+    @Suppress("UNUSED_VARIABLE") val quotaVersion = WriteQuota.version // kota değişince yeniden çiz
+    var loading by remember { mutableStateOf(false) }
+    var info by remember { mutableStateOf<String?>(null) }
+    val canAd = RewardedAds.available && WriteQuota.canEarnWithAd(isPlus)
+    Column(
+        Modifier.fillMaxWidth().background(CardSurface).padding(horizontal = 16.dp, vertical = 8.dp).testTag("reply_quota_bar"),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            if (canAd) "Bugünkü ücretsiz yorum hakkınız bitti. Kısa bir reklam izleyerek ${WriteQuota.AD_BONUS_REPLIES} yorum hakkı kazanabilirsiniz."
+            else "Bugünkü yorum hakkınız bitti. Yarın yeniden yazabilirsiniz.",
+            style = MaterialTheme.typography.bodyMedium, color = TextSecondary
+        )
+        info?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = ReactionAllergy) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (canAd) Button(
+                onClick = {
+                    loading = true; info = null
+                    RewardedAds.provider?.show(
+                        onReward = { WriteQuota.grantAdBonus() },
+                        onDone = { rewarded -> loading = false; if (!rewarded) info = t("Reklam şu an yüklenemedi. Biraz sonra tekrar deneyin.") }
+                    )
+                },
+                enabled = !loading,
+                colors = ButtonDefaults.buttonColors(containerColor = CoralPrimary, contentColor = OnAccent),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.testTag("reply_watch_ad")
+            ) { Text("Reklam izle (+${WriteQuota.AD_BONUS_REPLIES})", fontWeight = FontWeight.Bold) }
+            if (!isPlus && akinai.minikgurme.billing.PlusManager.purchasesEnabled) TextButton(
+                onClick = onOpenPaywall, modifier = Modifier.testTag("reply_go_plus")
+            ) { Text("Plus ile sınırsız", fontWeight = FontWeight.Bold, color = CoralPrimary) }
         }
     }
 }

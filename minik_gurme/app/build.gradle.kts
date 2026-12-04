@@ -26,6 +26,15 @@ android {
     versionName = "2.2.4"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    // AdMob (topluluk ödüllü reklamı): varsayılan Google TEST kimlikleri. Gerçek kimlikler yalnızca
+    // üretim paketinde: -PprodAds=true + ADMOB_APP_ID / ADMOB_REWARDED_ID (gradle özelliği veya ortam değişkeni).
+    val prodAds = (project.findProperty("prodAds") as String?) == "true"
+    fun adId(name: String): String? = (project.findProperty(name) as String?) ?: System.getenv(name)
+    val appId = if (prodAds) adId("ADMOB_APP_ID") ?: error("prodAds=true için ADMOB_APP_ID gerekli") else "ca-app-pub-3940256099942544~3347511713"
+    val rewardedId = if (prodAds) adId("ADMOB_REWARDED_ID") ?: error("prodAds=true için ADMOB_REWARDED_ID gerekli") else "ca-app-pub-3940256099942544/5224354917"
+    manifestPlaceholders["admobAppId"] = appId
+    buildConfigField("String", "ADMOB_REWARDED_ID", "\"$rewardedId\"")
   }
 
   // Release imzası: proje kökündeki keystore.properties (depoya GİRMEZ) veya ortam değişkenleri.
@@ -100,6 +109,8 @@ dependencies {
   implementation(libs.androidx.room.ktx)
   implementation(project(":shared"))
   implementation(libs.android.billing.ktx)
+  implementation(libs.play.services.ads)
+  implementation(libs.ump)
   // Topluluk (forum): Firebase anonim giriş + Firestore
   implementation(platform(libs.firebase.bom))
   implementation(libs.firebase.auth)

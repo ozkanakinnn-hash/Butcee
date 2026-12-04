@@ -229,27 +229,46 @@ class CommunityTest {
     }
 
     @Test
-    fun readingIsFreeWritingNeedsPlus() {
+    fun freeUserQuotaRewardedAdAndWeeklyPost() {
         setPlus(false)
         seedSample()
-        launch().use {
-            compose.waitForIdle()
-            compose.onNodeWithTag("nav_community").performClick(); compose.waitForIdle()
-            assertTrue("Plus olmadan okunabilmeli", has("Brokoliyi buharda"))
-            assertFalse("Okumak hesap açmamalı", fake.signedIn)
-            assertTrue(has("Plus üyelerine özel"))
-            shot("tr_light_community_free_feed")
-            // Gönderi detayı açılır, yorum alanı kilitli
-            val elif = fake.posts.value.first { it.uid == "u1" }
-            compose.onNodeWithTag("community_post_${elif.id}").performClick(); compose.waitForIdle()
-            assertTrue(hasTag("community_comment_locked")); assertFalse(hasTag("community_comment_input"))
-            shot("tr_light_community_free_detail")
-            compose.onNodeWithTag("community_back").performClick(); compose.waitForIdle()
-            // Gönderi yaz → Plus sayfası
-            compose.onNodeWithTag("community_new_post").performClick(); compose.waitForIdle()
-            assertTrue(has("Minik Gurme Plus")); assertTrue(has("Toplulukta soru sor"))
-            assertTrue(fake.posts.value.none { it.uid == "me" })
+        var adsShown = 0
+        akinai.minikgurme.platform.RewardedAds.provider = object : akinai.minikgurme.platform.RewardedAds.Provider {
+            override fun show(onReward: () -> Unit, onDone: (Boolean) -> Unit) { adsShown++; onReward(); onDone(true) }
         }
+        try {
+            launch().use {
+                compose.waitForIdle()
+                compose.onNodeWithTag("nav_community").performClick(); compose.waitForIdle()
+                assertTrue("Plus olmadan okunabilmeli", has("Brokoliyi buharda"))
+                assertFalse("Okumak hesap açmamalı", fake.signedIn)
+                joinAs("Ücretsiz")
+                repeat(2) { akinai.minikgurme.community.WriteQuota.onReplied(false) } // bugün 2 yorum yazılmış
+                val elif = fake.posts.value.first { it.uid == "u1" }
+                compose.onNodeWithTag("community_post_${elif.id}").performClick(); compose.waitForIdle()
+                assertTrue(has("Bugün kalan yorum hakkı: 1"))
+                compose.onNodeWithTag("community_comment_input").performTextInput("Biz de brokoliyle başladık.")
+                compose.onNodeWithTag("community_comment_send").performClick()
+                compose.waitUntil(5000) { hasTag("reply_quota_bar") }
+                assertTrue(hasTag("reply_go_plus")); assertFalse(hasTag("community_comment_input"))
+                shot("tr_light_community_quota_bar")
+                compose.onNodeWithTag("reply_watch_ad").performClick(); compose.waitForIdle()
+                assertEquals(1, adsShown)
+                assertTrue(hasTag("community_comment_input")); assertTrue(has("Bugün kalan yorum hakkı: 3"))
+                compose.onNodeWithTag("community_back").performClick(); compose.waitForIdle()
+                // Haftada 1 gönderi
+                Community.markWrote(0L) // bekleme süresini test için sıfırla
+                compose.onNodeWithTag("community_new_post").performClick(); compose.waitForIdle()
+                assertTrue(has("Bu hafta kalan gönderi hakkı: 1"))
+                compose.onNodeWithTag("community_post_input").performTextInput("Yoğurda kaçıncı ayda başladınız?")
+                compose.onNodeWithTag("community_post_send").performClick()
+                compose.waitUntil(5000) { fake.posts.value.any { it.uid == "me" } }
+                compose.waitUntil(5000) { hasTag("community_new_post") }
+                compose.onNodeWithTag("community_new_post").performClick(); compose.waitForIdle()
+                assertTrue(hasTag("post_limit_dialog")); assertTrue(hasTag("post_limit_plus"))
+                shot("tr_light_community_post_limit")
+            }
+        } finally { akinai.minikgurme.platform.RewardedAds.provider = null }
     }
 
     @Test
