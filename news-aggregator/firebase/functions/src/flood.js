@@ -237,7 +237,10 @@ function finalizeThread(ai, topics) {
     if (n && tagRelevant(n, topic) && !tags.some((x) => fold(x) === fold(n))) tags.push(n);
   }
   if (topic.br && !tags.some((x) => fold(x) === 'sondakika')) tags.unshift('#sondakika');
-  if (!tags.length && CATEGORY_TAG[topic.cat]) tags.push(CATEGORY_TAG[topic.cat]);
+  // Keşfedilirlik: konu etiketlerine kategori etiketi ve en az 2 etiket için #gündem eklenir (ör. #rekor #ekonomi)
+  for (const extra of [CATEGORY_TAG[topic.cat], tags.length < 2 ? '#gündem' : null]) {
+    if (extra && tags.length < MAX_TAGS && !tags.some((x) => fold(x) === fold(extra))) tags.push(extra);
+  }
   const useTags = tags.slice(0, MAX_TAGS);
   const total = bodies.length;
   const tweets = bodies.map((b, i) => {
