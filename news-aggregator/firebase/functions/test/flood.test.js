@@ -247,3 +247,34 @@ test('14) gerçek veriden ders: dava/duruşma haberi acil değil, terazi simgesi
   const d = f.pickTopics([story('dep', "Çorum'da 5,5 büyüklüğünde deprem", { br: true, srcs: ['AA', 'AFAD', 'NTV', 'CNN Türk', 'TRT Haber'] })], { now: NOW })[0];
   assert.equal(d.acil, true);
 });
+
+test('15) zamanlı taslakta yapay zekâ yanıt vermezse gün pas geçilmez: 20 dk sonra yeniden dener, 4. denemede bildirir', async () => {
+  const db = fakeDb({ 'app_meta/social': { owner_chat_id: '42' }, 'notify_state/news': { stories: STORIES } });
+  const fail = async () => ({ text: '', error: 'gemini-flash-latest: HTTP 503 | gemini-2.5-flash: HTTP 429' });
+  const tg = fakeTelegram();
+  let t = NOW;
+  const r1 = await f.runFlood(db, { now: t, token: 'T', fetchImpl: tg.fetchImpl, generate: fail });
+  assert.equal(r1.retry, true);
+  assert.equal(tg.calls.length, 0, 'ilk başarısızlıkta sahip rahatsız edilmez');
+  assert.equal((await f.runFlood(db, { now: t + 5 * 60_000, token: 'T', fetchImpl: tg.fetchImpl, generate: fail })).status, 'bekle', '20 dk dolmadan tekrar yok');
+  for (let k = 2; k <= 4; k++) { t += 21 * 60_000; await f.runFlood(db, { now: t, token: 'T', fetchImpl: tg.fetchImpl, generate: fail }); }
+  assert.equal(tg.calls.length, 1, '4. denemede bildirim');
+  assert.match(tg.calls[0].body.text, /HTTP 503 \| .*HTTP 429/, 'tüm modellerin hatası görünür');
+  assert.equal((await f.runFlood(db, { now: t + 30 * 60_000, token: 'T', fetchImpl: tg.fetchImpl, generate: fail })).status, 'bekle', 'gün kapandı');
+
+  // Başarısızlıktan sonra başarılı deneme: dizi gider, gün kapanır
+  const db2 = fakeDb({ 'app_meta/social': { owner_chat_id: '42' }, 'notify_state/news': { stories: STORIES } });
+  await f.runFlood(db2, { now: NOW, token: 'T', fetchImpl: fakeTelegram().fetchImpl, generate: fail });
+  const ok = await f.runFlood(db2, { now: NOW + 21 * 60_000, token: 'T', fetchImpl: fakeTelegram().fetchImpl, generate: async () => ({ text: JSON.stringify(AI) }) });
+  assert.equal(ok.status, 'gönderildi');
+});
+
+test('16) yedek model listesinde kaldırılan gemini-2.0-flash yok; hata tüm denemeleri içerir', async () => {
+  const gem = require('../src/gemini');
+  assert.ok(!gem.FALLBACK_MODELS.includes('gemini-2.0-flash'));
+  const calls = [];
+  const fetchImpl = async (url) => { calls.push(url); return { ok: false, status: calls.length === 1 ? 503 : 429, text: async () => 'meşgul' }; };
+  const r = await gem.generate('istem', { fetchImpl, apiKey: 'k', config: { enabled: true, model: 'gemini-flash-latest' } });
+  assert.equal(r.text, '');
+  assert.ok(r.error.includes('503') && r.error.includes('429'), r.error);
+});

@@ -354,7 +354,10 @@ async function runFlood(db, { now = Date.now(), token = '', fetchImpl = fetch, g
   const stateRef = db.doc('notify_state/flood');
   const state = (await stateRef.get()).data() || {};
   const asked = config.flood_simdi === true || config.flood_onizle === true;
-  const due = force || asked || (config.flood_enabled !== false && hourOf(now) >= (Number(config.flood_saat) || 20) && state.last_day !== dayStr(now));
+  // Zamanlı taslak: günde bir kez; yapay zekâ o an yanıt vermezse sonraki turlarda en fazla 3 deneme daha (gün pas geçilmez)
+  const retry = state.fail_day === dayStr(now) && (state.fail_count || 0) < 4 && now - (state.last_at || 0) >= 20 * 60_000;
+  const due = force || asked || (config.flood_enabled !== false && hourOf(now) >= (Number(config.flood_saat) || 20)
+    && state.last_day !== dayStr(now) && (state.fail_day !== dayStr(now) || retry));
   if (!due) return { status: 'bekle' };
   const previewOnly = preview || (config.flood_onizle === true && config.flood_simdi !== true);
   if (asked) await cfgRef.set({ flood_simdi: false, flood_onizle: false }, { merge: true });
@@ -377,9 +380,16 @@ async function runFlood(db, { now = Date.now(), token = '', fetchImpl = fetch, g
   try { ai = JSON.parse(String(r.text || '').replace(/```(?:json)?/gi, '').trim()); } catch { ai = null; }
   const { tweets, dropped } = finalizeThread(ai, topics, { now });
   if (tweets.length < 3) {
-    // Sahte/kural tabanlı dizi ÜRETİLMEZ
+    // Sahte/kural tabanlı dizi ÜRETİLMEZ. Zamanlı çalışmada gün kapanmaz; sonraki turda yeniden denenir (en fazla 4 kez).
     const why = r.error || (ai ? `geçerli gönderi kalmadı (${dropped.join('; ') || 'boş'})` : 'yapay zekâ JSON döndürmedi');
-    await save({ status: `üretilemedi: ${why}`.slice(0, 300) });
+    const failCount = state.fail_day === dayStr(now) ? (state.fail_count || 0) + 1 : 1;
+    const scheduled = !force && !asked;
+    await stateRef.set({
+      last_at: now, status: `üretilemedi: ${why}`.slice(0, 400), fail_day: dayStr(now), fail_count: failCount,
+      ...(scheduled && failCount >= 4 ? { last_day: dayStr(now) } : {}),
+    }, { merge: true });
+    // Zamanlı denemede ilk başarısızlıklarda sahibi rahatsız etme; son denemede ya da elle istekte bildir
+    if (scheduled && failCount < 4) return { status: 'üretilemedi', reason: why, topics, dropped, retry: true };
     if (token && config.owner_chat_id && !previewOnly) {
       await require('./social').telegramSend(fetchImpl, token, config.owner_chat_id, `🧵 Günlük X dizisi taslağı üretilemedi: ${why}`.slice(0, 900), { html: false });
     }

@@ -18,7 +18,8 @@
 const { logger } = require('firebase-functions');
 
 const DEFAULT_MODEL = 'gemini-flash-latest';
-const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.0-flash'];
+// gemini-2.0-flash Aralık 2026'da kaldırıldı (404) → listede yok. Takma adlar (-latest) güncel modele gider.
+const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest'];
 const ENDPOINT = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 const TIMEOUT_MS = 20_000;
 const CONFIG_DOC = 'app_meta/ai';
@@ -74,6 +75,7 @@ async function generateRaw(prompt, {
   let useSchema = Boolean(json && schema);
   if (config.enabled === false) return { text: '', model: '', error: 'kapalı' };
   let lastError = '';
+  const errors = []; // denenen her modelin hatası (yalnız sonuncusu değil → asıl neden görünür)
   for (const model of modelOrder(config)) {
     try {
       const res = await fetchImpl(ENDPOINT(model), {
@@ -94,6 +96,7 @@ async function generateRaw(prompt, {
       if (!res.ok) {
         const body = (await res.text().catch(() => '')).slice(0, 160).replace(/\s+/g, ' ');
         lastError = `${model}: HTTP ${res.status} ${body}`.trim();
+        errors.push(lastError.slice(0, 110));
         // Model şemayı desteklemiyorsa aynı modelde şemasız bir kez daha dene
         if (res.status === 400 && useSchema && /schema/i.test(body)) { useSchema = false; return generateRaw(prompt, { config, fetchImpl, apiKey, maxOutputTokens, timeoutMs, json, temperature }); }
         // Anahtar hatası (400/401/403) diğer modellerde de aynıdır; boşuna deneme.
@@ -103,11 +106,13 @@ async function generateRaw(prompt, {
       const text = extractText(await res.json());
       if (text) return { text, model, error: '' };
       lastError = `${model}: boş yanıt`;
+      errors.push(lastError);
     } catch (err) {
       lastError = `${model}: ${err.name === 'TimeoutError' || err.name === 'AbortError' ? 'zaman aşımı' : err.message}`;
+      errors.push(lastError.slice(0, 110));
     }
   }
-  return { text: '', model: '', error: lastError };
+  return { text: '', model: '', error: errors.length > 1 ? errors.join(' | ') : lastError };
 }
 
 /** editor.preamble ile başlayan istemi sistem talimatı + görev olarak ikiye ayırır (saf fonksiyon). */
