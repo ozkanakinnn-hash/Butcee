@@ -6,7 +6,9 @@ Son güncelleme: 2026-12-04 · Dal: `ccr-f8bd35e4-4wxlck` (önceki: `ccr-dff3b76
 ## Durum özeti (4 Aralık 2026)
 - **iOS 1.0.0 App Store'da YAYINDA** (27 Kasım onaylandı, durum "Ready for Distribution"). Plus kapalı (`IosStore.PURCHASES_ENABLED = false`).
 - Kullanıcının kararı: önce yayın, **abonelik 1.0.1'de**, **banner reklam şimdilik yok** (bebek sağlığı uygulamasında güveni zedeler, gelir düşük, iOS'ta ATT + gizlilik etiketi gerekir).
-- **Android 2.2.4 (kod 21) hata düzeltmeleri yapıldı** (aşağıda). AAB/APK henüz üretilmedi; kullanıcı "AAB derle" deyince.
+- **Android 2.2.4 (kod 21) imzalı AAB 4 Aralık'ta kullanıcıya gönderildi** (test reklamlı, kapalı test için; anahtar Drive'dan alındı,
+  SHA1 A2:1A:…:2D doğrulandı). Kullanıcıya verilen rehber: sürüm notları TR/EN, Veri güvenliği (reklam kimliği), abonelik ürünleri
+  (önerilen 59,99 / 399,99 TL), lisans testi, AdMob kurulumu. Üretim AAB'si gerçek AdMob kimlikleri gelince `-PprodAds=true` ile.
 
 ## Android 2.2.4 (kod 21) — kullanıcının telefonda bulduğu hatalar (4 Aralık 2026)
 1. **100 Gıda tiki yeşile dönmüyor / "Öğüne Ekle" Bugün'de görünmüyor.** Neden: Android'de bebek ekleme vazgeç / bebek silme
