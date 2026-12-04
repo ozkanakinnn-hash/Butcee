@@ -15,6 +15,7 @@ struct DailyProgressCard: View {
   @AppStorage(DailyLog.zikirGoalKey) private var zikirGoal = 99
   @State private var showMark = false
   @State private var showGoals = false
+  @State private var showTodayGoals = false
 
   var body: some View {
     let _ = store.prayerLogVersion
@@ -23,7 +24,8 @@ struct DailyProgressCard: View {
     let namaz = PrayerLog.count(on: key)
     let pages = DailyLog.pages(on: key)
     let zikir = DailyLog.zikir(on: key)
-    let done = [namaz >= 5, pages >= pageGoal, zikir >= zikirGoal].filter { $0 }.count
+    let goals = SpiritualGoals.completed(on: key)
+    let done = [namaz >= 5, pages >= pageGoal, zikir >= zikirGoal, goals.total > 0 && goals.done >= goals.total].filter { $0 }.count
 
     VStack(alignment: .leading, spacing: 14) {
       HStack(alignment: .firstTextBaseline) {
@@ -49,6 +51,9 @@ struct DailyProgressCard: View {
       NavigationLink(value: Route.zikirmatik) {
         row(icon: "circle.dotted", title: L10n.isEnglish ? "Dhikr" : "Zikir", value: zikir, goal: zikirGoal, unit: "")
       }.buttonStyle(.plain)
+      Button { showTodayGoals = true } label: {
+        row(icon: "star.fill", title: L10n.isEnglish ? "Spiritual goals" : "Manevi hedefler", value: goals.done, goal: max(goals.total, 1), unit: "")
+      }.buttonStyle(.plain)
 
       HStack(spacing: 10) {
         timeChip(icon: "moon.haze", label: L10n.isEnglish ? "Imsak" : "İmsak", value: times.imsak)
@@ -59,10 +64,11 @@ struct DailyProgressCard: View {
     .card(radius: 26)
     .sheet(isPresented: $showMark) { DayMarkSheet(dateKey: key).presentationDetents([.medium, .large]) }
     .sheet(isPresented: $showGoals) { GoalSettingsSheet().presentationDetents([.medium]) }
+    .sheet(isPresented: $showTodayGoals) { TodayGoalsSheet(dateKey: key).presentationDetents([.medium, .large]) }
   }
 
   private func subtitle(done: Int) -> String {
-    let base = L10n.isEnglish ? "\(done)/3 completed" : "\(done)/3 tamamlandı"
+    let base = L10n.isEnglish ? "\(done)/4 completed" : "\(done)/4 tamamlandı"
     guard let d = ramadanDay else { return base }
     return (L10n.isEnglish ? "Ramadan day \(d) • " : "Ramazan'ın \(d). günü • ") + base
   }
@@ -145,6 +151,52 @@ struct GoalSettingsSheet: View {
       .navigationTitle(L10n.isEnglish ? "Daily Goals" : "Günlük Hedefler")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L10n.isEnglish ? "Done" : "Tamam") { dismiss() } } }
+    }
+  }
+}
+
+// MARK: - Bugünün manevi hedefleri
+
+struct TodayGoalsSheet: View {
+  @Environment(\.palette) var p
+  @Environment(\.dismiss) private var dismiss
+  @EnvironmentObject var store: AppData
+  let dateKey: String
+  @State private var edit = false
+
+  var body: some View {
+    let _ = store.dailyLogVersion
+    NavigationStack {
+      List {
+        Section {
+          ForEach(SpiritualGoals.active()) { g in
+            let v = SpiritualGoals.progress(g.id, on: dateKey)
+            Button { SpiritualGoals.step(g, on: dateKey); UIImpactFeedbackGenerator(style: .light).impactOccurred() } label: {
+              HStack(spacing: 12) {
+                Image(systemName: v >= g.target ? "checkmark.circle.fill" : "circle").font(.system(size: 22, weight: .semibold))
+                  .foregroundStyle(v >= g.target ? Midnight.accent : p.onSurfaceVariant)
+                Text("\(g.emoji) \(g.title)").foregroundStyle(p.onBackground)
+                Spacer()
+                if g.target > 1 { Text("\(v)/\(g.target)").monospacedDigit().foregroundStyle(p.onSurfaceVariant) }
+              }
+              .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+          }
+        } footer: {
+          Text(L10n.isEnglish ? "Tap to mark. Goals with a count go up by one per tap." : "İşaretlemek için dokunun. Adetli hedefler her dokunuşta bir artar.")
+        }
+        .midnightRows()
+      }
+      .scrollContentBackground(.hidden)
+      .background(MidnightBackdrop())
+      .navigationTitle(L10n.isEnglish ? "Spiritual Goals" : "Manevi Hedefler")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button(L10n.isEnglish ? "Edit" : "Düzenle") { edit = true } }
+        ToolbarItem(placement: .confirmationAction) { Button(L10n.isEnglish ? "Done" : "Tamam") { dismiss() } }
+      }
+      .sheet(isPresented: $edit) { SpiritualGoalsEditor() }
     }
   }
 }

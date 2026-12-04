@@ -7,6 +7,8 @@ enum Route: Hashable {
   case quranList(tab: Int)
   case quranReader(page: Int)
   case surah(Int)
+  case ramadanCalendar
+  case ramadanDay(key: String, day: Int)
 }
 
 struct RootView: View {
@@ -38,6 +40,8 @@ struct RootView: View {
     case "guide": return [.ramadanGuide]
     case "settings": return [.settings]
     case "reader": return [.quranReader(page: 2)]
+    case "rcalendar": return [.ramadanCalendar]
+    case "rday": return [.ramadanCalendar, .ramadanDay(key: DateUtil.dateKey(AppClock.now()), day: RamadanCalendar.dayOfRamadan() ?? 1)]
     default: return []
     }
   }
@@ -160,6 +164,8 @@ extension View {
         case .quranList(let tab): QuranListView(initialTab: tab)
         case .quranReader(let page): QuranReaderView(startPage: page)
         case .surah(let n): QuranReaderView(startPage: QuranText.shared.firstPage(ofSurah: n))
+        case .ramadanCalendar: RamadanCalendarView()
+        case .ramadanDay(let key, let day): RamadanDayView(key: key, day: day)
         }
       }
     }

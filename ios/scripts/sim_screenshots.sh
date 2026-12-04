@@ -60,6 +60,10 @@ shot 26_takip_acik -key_theme_mode LIGHT -debug_start_tab 2
 shot 27_ayarlar_acik -key_theme_mode LIGHT -debug_route settings
 shot 28_bayram_acik -key_theme_mode LIGHT -debug_date 2027-03-09
 shot 29_dahasi_acik -key_theme_mode LIGHT -debug_start_tab 3
+# Ramazan takvimi ve gün detayı
+shot 30_ramazan_takvim -key_theme_mode DARK -debug_date 2027-02-22 -debug_route rcalendar
+shot 31_ramazan_gun -key_theme_mode DARK -debug_date 2027-02-22 -debug_route rday
+shot 32_ramazan_gun_acik -key_theme_mode LIGHT -debug_date 2027-02-22 -debug_route rday
 # İlk açılış ekranı
 xcrun simctl terminate "$DEV" $BID; xcrun simctl launch "$DEV" $BID -debug_no_ads YES -key_auto_location NO -key_language tr -key_theme_mode DARK; sleep 12
 xcrun simctl io "$DEV" screenshot "$OUT/00_ilk_acilis.png"

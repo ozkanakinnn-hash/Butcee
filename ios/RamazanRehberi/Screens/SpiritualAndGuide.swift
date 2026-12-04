@@ -76,6 +76,21 @@ struct RamadanGuideView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 14) {
         DailyProgressCard(times: prayers.today, now: AppClock.now(), ramadanDay: ramadanDay)
+        NavigationLink(value: Route.ramadanCalendar) {
+          HStack(spacing: 12) {
+            Image(systemName: "calendar").font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
+              .frame(width: 44, height: 44).background(Circle().fill(Midnight.selectedFill))
+            VStack(alignment: .leading, spacing: 2) {
+              Text(L10n.isEnglish ? "30-Day Ramadan Calendar" : "30 Günlük Ramazan Takvimi").font(.system(size: 16, weight: .bold)).foregroundStyle(p.onBackground)
+              Text(L10n.isEnglish ? "Daily progress, menus, notes and statistics" : "Günlük ilerleme, menü, not ve istatistikler")
+                .font(.system(size: 12)).foregroundStyle(p.onSurfaceVariant)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(p.onSurfaceVariant)
+          }
+          .padding(14).card(radius: 20)
+        }
+        .buttonStyle(.plain)
         if let d = ramadanDay {
           VStack(alignment: .leading, spacing: 6) {
             Text(L10n.isEnglish ? "🌙 Today's Tip" : "🌙 Günün Bilgisi").font(.system(size: 13, weight: .bold)).foregroundStyle(Midnight.light)
