@@ -26,7 +26,9 @@ async function githubModels(prompt) {
         body: JSON.stringify({ model, temperature: 0.3, max_tokens: 3000, messages: [{ role: 'user', content: prompt }] }),
         signal: AbortSignal.timeout(90_000),
       });
-      const body = await res.json().catch(() => ({}));
+      const raw = await res.text();
+      let body = {};
+      try { body = JSON.parse(raw); } catch { console.log(`Ham yanıt (JSON değil, ilk 300): ${raw.slice(0, 300).replace(/\s+/g, ' ')}`); }
       const text = body.choices && body.choices[0] && body.choices[0].message && body.choices[0].message.content;
       if (res.ok && text) return { text, model, error: '' };
       const ch = body.choices && body.choices[0];
@@ -69,12 +71,13 @@ async function githubModels(prompt) {
   console.log(`\n══ 3) Dizi (${tweets.length} gönderi) ══`);
   for (const t of tweets) {
     const c = cards.find((x) => x.n === t.n);
-    console.log(`\n── ${t.n}. gönderi · ${t.len}/280${t.shortened ? ' · kısaltıldı' : ''}${c ? ` · KART: ${c.variant}` : ''} ──\n${t.text}`);
+    console.log(`\n── ${t.n}. gönderi · ${t.len}/280${t.shortened ? ' · kısaltıldı' : ''}${t.n === 1 ? ' · KAPAK GÖRSELİ' : ''}${c ? ` · KART: ${c.variant}` : ''} ──\n${t.text}`);
   }
   if (dropped.length) console.log(`\nAtılanlar: ${dropped.join(' | ')}`);
 
   const out = path.join(process.cwd(), 'flood-onizle');
   fs.mkdirSync(out, { recursive: true });
+  fs.writeFileSync(path.join(out, 'kapak-1.png'), f.renderThreadCover(tweets, now));
   for (const c of cards) fs.writeFileSync(path.join(out, `kart-${c.n}-${c.variant}.png`), f.renderThreadCard(tweets.find((t) => t.n === c.n), c.variant, now));
   fs.writeFileSync(path.join(out, 'dizi.txt'), tweets.map((t) => t.text).join('\n\n────────\n\n'));
 
@@ -88,10 +91,12 @@ async function githubModels(prompt) {
     ['Son dakika haberinde #sondakika', tweets.filter((t) => t.topic && t.topic.br).every((t) => t.tags.includes('#sondakika'))],
     ['Etiketler geçerli ve habere ait (≤3)', tweets.every((t) => t.tags.length <= 3 && t.tags.every((x) => /^#[\p{L}\p{N}_]+$/u.test(x)) && (!t.topic || t.tags.every((x) => f.tagRelevant(x, t.topic) || x === '#sondakika')))],
     ['Kart ≤ 2 ve yalnız son dakika / çok önemli', cards.length <= 2 && cards.every((c) => { const t = tweets.find((x) => x.n === c.n); return t.topic.br || (t.topic.onem >= f.CARD_MIN_ONEM && t.topic.srcs.length >= f.CARD_MIN_SOURCES); })],
+    ['Kapak görseli: her konuya simge', f.coverItems(tweets).every((i) => require('../src/kart').ICONS[i.icon])],
     ['Numaralandırma 1/N … N/N', tweets.every((t) => t.text.startsWith(`${t.n}/${tweets.length} `))],
   ];
   console.log('\n══ 4) Kural denetimi ══');
   for (const [name, ok] of checks) console.log(`${ok ? 'GEÇTİ ' : 'KALDI '} ${name}`);
-  console.log(`\nKartlar: ${cards.length ? cards.map((c) => `${c.n}. gönderi (${c.variant})`).join(', ') : 'yok'} → ${out}`);
+  console.log(`\nKapak simgeleri: ${f.coverItems(tweets).map((i) => i.icon).join(', ')}`);
+  console.log(`Kartlar: ${cards.length ? cards.map((c) => `${c.n}. gönderi (${c.variant})`).join(', ') : 'yok'} → ${out}`);
   if (checks.some(([, ok]) => !ok)) process.exit(1);
 })().catch((err) => { console.error(err.message || err); process.exit(1); });

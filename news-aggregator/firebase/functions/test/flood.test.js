@@ -144,8 +144,10 @@ test('8) teslim: sahibin Telegram\'ına başlık + her gönderi + kartlar fotoğ
   assert.match(tg.calls[0].body.text, /taslağı/);
   assert.match(tg.calls[0].body.text, /otomatik YAYINLANMADI/);
   const photos = tg.calls.filter((c) => c.method === 'sendPhoto');
-  assert.equal(photos.length, r.cards.length);
-  assert.match(photos[0].body.caption, /#sondakika/);
+  assert.equal(photos.length, r.cards.length + 1, 'kapak + haber kartları');
+  assert.equal(tg.calls[1].method, 'sendPhoto', '1. gönderi kapak görseliyle');
+  assert.match(tg.calls[1].body.caption, /^1\/\d+ Günün öne çıkanları/);
+  assert.ok(photos.slice(1).some((p) => /#sondakika/.test(p.body.caption)));
   assert.match(tg.calls.at(-1).body.text, /Kontroller/);
   assert.match(tg.calls.at(-1).body.text, /Bağlantı\/adres: yok/);
   assert.equal(tg.calls.length, 2 + r.tweets.length);
@@ -210,4 +212,29 @@ test('12) kaynağın gürültülü "son dakika" işareti: kırmızı kart yalnı
   assert.equal(cards.find((c) => c.n === tweets.find((t) => t.id === 'dep').n).variant, 'sondakika');
   const k5 = cards.find((c) => c.n === tweets.find((t) => t.id === 'konut5').n);
   assert.ok(!k5 || k5.variant === 'onemli', 'can güvenliği olmayan haber kırmızı kart almaz');
+});
+
+test('13) görsel: konuya uygun simge, çarpıcı sayı, her gün benzersiz kapak', () => {
+  const k = require('../src/kart');
+  assert.equal(k.topicIcon({ title: "Çorum'da 5,5 büyüklüğünde deprem" }), 'deprem');
+  assert.equal(k.topicIcon({ title: 'Karaya oturan gemide tahliye sürüyor' }), 'deniz');
+  assert.equal(k.topicIcon({ title: 'Siber saldırıda 14 milyon kişinin verisi sızdırıldı' }), 'siber');
+  assert.equal(k.topicIcon({ title: 'Kiralık sosyal konutta şartlar açıklandı' }), 'konut');
+  assert.equal(k.topicIcon({ title: 'Merkez Bankası faizi sabit tuttu' }), 'faiz');
+  assert.equal(k.topicIcon({ title: 'Petrolde arz fazlası beklentisi' }), 'enerji');
+  assert.equal(k.topicIcon({ title: 'Bir açıklama yapıldı', cat: 'spor' }), 'spor', 'kategori yedeği');
+  assert.equal(k.heroNumber('Siber saldırıda 14 milyon kişinin verisi sızdı'), '14 milyon');
+  assert.equal(k.heroNumber('Faiz yüzde 40 seviyesinde'), '%40');
+  assert.equal(k.heroNumber('2027 için arz fazlası'), '', 'yıl çarpıcı sayı değildir');
+
+  const { tweets } = f.finalizeThread(AI, f.pickTopics(STORIES, { now: NOW }), { now: NOW });
+  const items = f.coverItems(tweets);
+  assert.deepEqual(items.map((i) => i.icon).slice(0, 2), ['deprem', 'faiz']);
+  const a = k.coverSvg({ tarih: '4 Aralık 2026', items });
+  const b = k.coverSvg({ tarih: '5 Aralık 2026', items: items.slice(1) });
+  assert.notEqual(a, b, 'farklı gün/konu → farklı kapak');
+  const png = f.renderThreadCover(tweets, NOW);
+  assert.ok(png.length > 10_000 && png.subarray(1, 4).toString() === 'PNG');
+  const card = f.renderThreadCard(tweets.find((t) => t.id === 'deprem'), 'sondakika', NOW);
+  assert.ok(card.length > 10_000);
 });

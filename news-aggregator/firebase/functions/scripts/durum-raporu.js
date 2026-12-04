@@ -134,6 +134,12 @@ async function main() {
   }
   line(`  toplam: ${bad.length}`);
 
+  line('\n══ Günlük X dizisi taslağı (notify_state/flood) ══');
+  const fl = (await db.doc('notify_state/flood').get()).data() || {};
+  line(`  durum: ${fl.status || '-'} | son: ${fl.last_at ? new Date(fl.last_at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '-'} | gönderi: ${fl.count || 0} | kart: ${fl.cards || 0} | model: ${fl.model || '-'}`);
+  for (const t of (fl.preview || []).slice(0, 8)) line(`  ─ ${String(t).replace(/\n+/g, ' ⏎ ').slice(0, 300)}`);
+  if ((fl.dropped || []).length) line(`  atılan: ${fl.dropped.join(' | ').slice(0, 300)}`);
+
   line('\n══ 1.0.5: yerel haber (cities) ve olay dosyası (story_items) — son 150 haber ══');
   const { Timestamp } = require('firebase-admin/firestore');
   const son150 = await db.collection('articles').where('published_at', '>=', Timestamp.fromMillis(Date.now() - 6 * 3_600_000))

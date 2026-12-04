@@ -253,15 +253,31 @@ function pickCards(tweets) {
 }
 
 function renderThreadCard(tweet, variant, now) {
-  const { renderCard, categoryLabel } = require('./kart');
+  const { renderCard, categoryLabel, topicIcon, heroNumber } = require('./kart');
   return renderCard({
     title: tweet.cardTitle,
     kategori: categoryLabel(tweet.topic.cat),
     kaynakSayisi: tweet.topic.srcs.length,
     breaking: variant === 'sondakika',
     variant,
+    icon: topicIcon(tweet.topic),
+    hero: heroNumber(tweet.cardTitle) || heroNumber(tweet.topic.title),
     tarih: new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(now)),
   });
+}
+
+/**
+ * Dizinin KAPAK görseli (1. gönderi): günün konuları, her biri konusuna uygun simgeyle. Her gün içerik farklı → benzersiz,
+ * telifsiz (kendi çizimimiz; yayıncı fotoğrafı yok).
+ */
+function coverItems(tweets) {
+  const { topicIcon } = require('./kart');
+  return tweets.filter((t) => t.topic).map((t) => ({ baslik: t.cardTitle, icon: topicIcon(t.topic), acil: t.topic.br && t.topic.acil }));
+}
+
+function renderThreadCover(tweets, now) {
+  const tarih = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(now));
+  return require('./kart').renderCover({ tarih, items: coverItems(tweets) });
 }
 
 // ── 5) Telegram teslimi ────────────────────────────────────────────────────
@@ -279,8 +295,8 @@ function headerText(tweets, cards, topics, now) {
   const tarih = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'long', timeStyle: 'short' }).format(new Date(now));
   return [
     `🧵 Günlük X dizisi taslağı — ${tarih}`,
-    `${tweets.length} gönderi · ${cards.length} görsel kart · otomatik YAYINLANMADI`,
-    'Beğenirsen sıradaki mesajları sırayla kopyalayıp X\'te dizi olarak paylaş (kartlı olanlarda görseli de ekle).',
+    `${tweets.length} gönderi · kapak görseli + ${cards.length} haber kartı · otomatik YAYINLANMADI`,
+    'Beğenirsen sıradaki mesajları sırayla kopyalayıp X\'te dizi olarak paylaş (görselli olanlarda görseli de ekle).',
     '',
     'Konular (önem / doğruluk · kaynak):',
     ...topics.map((t, i) => `${i + 1}. [${t.onem}/${t.dogruluk} · ${t.srcs.length}] ${require('./guard').sanitize(t.title, 80)}`),
@@ -295,6 +311,7 @@ function checksText(tweets, cards, dropped) {
     `• Bağlantı/adres: ${tweets.some((t) => /https?:|\.web\.app|www\./i.test(t.text)) ? 'VAR ⚠️' : 'yok'}`,
     `• Emoji: ${tweets.some((t) => /\p{Extended_Pictographic}/u.test(t.text)) ? 'VAR ⚠️' : 'yok'}`,
     `• Etiketler: ${[...new Set(tweets.flatMap((t) => t.tags))].join(' ') || '-'}`,
+    '• Kapak: 1. gönderide, günün konularının simgeleriyle (kendi çizimimiz, telifsiz)',
     `• Kart: ${cards.length ? cards.map((c) => `${c.n}. gönderi (${c.variant === 'sondakika' ? 'son dakika' : 'çok önemli'})`).join(', ') : 'yok (son dakika / çok önemli haber yok)'}`,
     ...(dropped.length ? [`• Atılan: ${dropped.join('; ')}`] : []),
     '',
@@ -302,18 +319,19 @@ function checksText(tweets, cards, dropped) {
   ].join('\n');
 }
 
-async function deliver({ fetchImpl = fetch, token, chatId, tweets, cards, topics, dropped, now, render = renderThreadCard }) {
+async function deliver({ fetchImpl = fetch, token, chatId, tweets, cards, topics, dropped, now, render = renderThreadCard, cover = renderThreadCover }) {
   const social = require('./social');
   await social.telegramSend(fetchImpl, token, chatId, headerText(tweets, cards, topics, now), { html: false });
   let cardErrors = 0;
   for (const t of tweets) {
     const c = cards.find((x) => x.n === t.n);
-    if (c) {
+    if (t.n === 1 || c) {
       try {
-        await tgPhoto(fetchImpl, token, chatId, render(t, c.variant, now), t.text);
+        // 1. gönderi: konuya özgü kapak görseli; son dakika / çok önemli gönderiler: habere özgü kart
+        await tgPhoto(fetchImpl, token, chatId, t.n === 1 ? cover(tweets, now) : render(t, c.variant, now), t.text);
         continue;
       } catch {
-        cardErrors += 1; // kart gönderilemezse metin yine gider
+        cardErrors += 1; // görsel gönderilemezse metin yine gider
       }
     }
     await social.telegramSend(fetchImpl, token, chatId, t.text, { html: false });
@@ -377,5 +395,5 @@ async function runFlood(db, { now = Date.now(), token = '', fetchImpl = fetch, g
 
 module.exports = {
   xLength, pickTopics, buildPrompt, cleanText, normalizeTag, tagRelevant, tagsFor, fitTweet, finalizeThread, pickCards,
-  renderThreadCard, headerText, checksText, deliver, runFlood, SCHEMA, X_LIMIT, CARD_MIN_ONEM, CARD_MIN_SOURCES,
+  renderThreadCard, renderThreadCover, coverItems, headerText, checksText, deliver, runFlood, SCHEMA, X_LIMIT, CARD_MIN_ONEM, CARD_MIN_SOURCES,
 };
