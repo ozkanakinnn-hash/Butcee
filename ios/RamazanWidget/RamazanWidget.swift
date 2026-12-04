@@ -130,7 +130,7 @@ struct CrescentMark: View {
 extension View {
   @ViewBuilder func widgetBackground(_ p: WPalette, glow: UnitPoint = .topTrailing) -> some View {
     if #available(iOS 17.0, *) { containerBackground(for: .widget) { WidgetBackdrop(p: p, glow: glow) } }
-    else { background(WidgetBackdrop(p: p, glow: glow)) }
+    else { padding(16).background(WidgetBackdrop(p: p, glow: glow)) }   // iOS 16: sistem kenar boşluğu eklemez (17+ ekler)
   }
 }
 
