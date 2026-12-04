@@ -31,6 +31,8 @@ const COMMANDS = [
   ['yasaklar', 'Etkin yayın yasakları (otomatik paylaşım durdurulan olaylar)'],
   ['x_ac', 'X otomatik paylaşımını aç'],
   ['x_kapat', 'X otomatik paylaşımını kapat'],
+  ['kanal_kapat', 'Telegram kanalına haber gönderimini kapat'],
+  ['kanal_ac', 'Telegram kanalına haber gönderimini aç'],
   ['akis_ac', 'X akışlarını aç'],
   ['akis_kapat', 'X akışlarını kapat'],
   ['yardim', 'Komut listesi'],
@@ -138,6 +140,8 @@ async function handleUpdate(db, update, { now = Date.now() } = {}) {
       case 'kaynaklar': reply = await cmdKaynaklar(db); break;
       case 'kuyruk': reply = await cmdKuyruk(db, now); break;
       case 'rapor': reply = await setFlag(db, { rapor_simdi: true }, '📊 Patron raporu bir sonraki turda (en geç 20 dk) gelecek.'); break;
+      case 'kanal_kapat': reply = (await require('./kanal').setChannel(db, false)).text; break;
+      case 'kanal_ac': reply = (await require('./kanal').setChannel(db, true)).text; break;
       case 'flood': reply = await setFlag(db, { flood_simdi: true }, '🧵 Günlük X dizisi taslağı bir sonraki turda (en geç 20 dk) gelecek. Otomatik yayınlanmaz.'); break;
       case 'gundem_rapor': reply = await setFlag(db, { gundem_rapor_simdi: true }, '🗞 Günlük gündem raporu bir sonraki turda (en geç 20 dk) gelecek.'); break;
       case 'performans': reply = await setFlag(db, { performans_test: true }, '📈 Haftalık X performansı bir sonraki turda (en geç 20 dk) gelecek.'); break;

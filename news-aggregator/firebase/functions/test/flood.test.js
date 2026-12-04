@@ -278,3 +278,21 @@ test('16) yedek model listesinde kaldırılan gemini-2.0-flash yok; hata tüm de
   assert.equal(r.text, '');
   assert.ok(r.error.includes('503') && r.error.includes('429'), r.error);
 });
+
+test('17) Telegram kanalı kapat/aç: adres saklanır, X ayarları değişmez', async () => {
+  const { setChannel } = require('../src/kanal');
+  const db = fakeDb({ 'app_meta/social': { channel: '@haberakisi', x_enabled: true, enabled: true } });
+  const off = await setChannel(db, false);
+  assert.ok(off.changed);
+  assert.equal(db.docs['app_meta/social'].channel, '');
+  assert.equal(db.docs['app_meta/social'].channel_kapali, '@haberakisi');
+  assert.equal(db.docs['app_meta/social'].x_enabled, true);
+  assert.equal(db.docs['app_meta/social'].enabled, true);
+  assert.equal((await setChannel(db, false)).changed, false, 'ikinci kapatma bir şey değiştirmez');
+  const social = require('../src/social');
+  const r = await social.runSocial(db, { now: NOW, token: 'T', fetchImpl: async () => { throw new Error('kanala gitmemeli'); } }).catch((e) => ({ status: e.message }));
+  assert.notEqual(r.status, 'gönderildi');
+  const on = await setChannel(db, true);
+  assert.ok(on.changed);
+  assert.equal(db.docs['app_meta/social'].channel, '@haberakisi');
+});

@@ -15,6 +15,7 @@ const ALLOWED = {
   send_breaking: 'boolean', send_gundem: 'boolean', send_bulletin: 'boolean', test_ping: 'boolean',
   rapor_enabled: 'boolean', rapor_simdi: 'boolean', rapor_saat: 'number', patron_rapor_test: 'boolean', uyari_enabled: 'boolean',
   performans_enabled: 'boolean', panel_kur: 'boolean', buffer_kesif: 'boolean', performans_test: 'boolean', ogrenme: 'boolean', x_kart: 'boolean',
+  kanal_kapat: 'boolean', kanal_ac: 'boolean',
   flood_enabled: 'boolean', flood_saat: 'number', flood_simdi: 'boolean', flood_onizle: 'boolean', app_link: 'boolean',
   make_ops_sync: 'number', make_ops_limit: 'number', make_reset_day: 'number', make_ops_per_post: 'number',
 };
@@ -42,6 +43,12 @@ if (require.main === module) {
   (async () => {
     const changes = parse(process.argv[2]);
     initAdmin();
+    // Kanal aç/kapat özel işlemdir (adres saklanır/geri taşınır), ayar olarak yazılmaz
+    for (const k of ['kanal_kapat', 'kanal_ac']) {
+      if (changes[k] === true) console.log((await require('../src/kanal').setChannel(getFirestore(), k === 'kanal_ac')).text);
+      delete changes[k];
+    }
+    if (!Object.keys(changes).length) return;
     const ref = getFirestore().doc('app_meta/social');
     const before = (await ref.get()).data() || {};
     await ref.set(changes, { merge: true });
