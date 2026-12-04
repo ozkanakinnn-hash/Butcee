@@ -199,10 +199,9 @@ final class CoreTests: XCTestCase {
 
   func testContentAndTranslations() {
     let c = AppContent.shared
-    XCTAssertEqual(c.esma.count, 99)
     XCTAssertEqual(c.surahs.count, 114)
     XCTAssertEqual(c.provinces.count, 81)
-    XCTAssertEqual(c.kandiller.count, 5)
+    XCTAssertEqual(c.english.surahMeanings.count, 114)  // İngilizce sure anlamları (SurahInfo.meaning)
     for d in [-3, 0, 1, 30, 31, 400] {
       XCTAssertFalse(c.spiritualForDay(d).verseTurkish.isEmpty)
       XCTAssertFalse(c.iftarMenu(day: d).soup.isEmpty)

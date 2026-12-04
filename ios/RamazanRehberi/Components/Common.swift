@@ -19,21 +19,6 @@ enum BundleImage {
   }
 }
 
-struct SectionTitle: View {
-  @Environment(\.palette) var p
-  let icon: String
-  let title: String
-  var trailing: AnyView? = nil
-  var body: some View {
-    HStack(spacing: 10) {
-      Image(systemName: icon).foregroundStyle(Midnight.light).font(.system(size: 18, weight: .semibold))
-      Text(title).font(.system(size: 19, weight: .bold)).foregroundStyle(p.onBackground)
-      Spacer()
-      if let trailing { trailing }
-    }
-  }
-}
-
 /// Üç sekmeli seçim kutusu (Ayet/Hadis/Dua, Arapça/Okunuş/Meal...).
 struct PillTabs: View {
   @Environment(\.palette) var p

@@ -238,8 +238,8 @@ struct WidgetsInfoView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 14) {
         Text(L10n.isEnglish
-             ? "Add widgets to your home screen:\n1. Touch and hold an empty area on the home screen.\n2. Tap “+” at the top left.\n3. Search for “Ramazan Rehberi”.\n4. Choose: Next prayer & countdown, Today's 5 prayer times, or Daily Inspiration."
-             : "Widget'ları ana ekranınıza ekleyin:\n1. Ana ekranda boş bir alana basılı tutun.\n2. Sol üstteki “+” düğmesine dokunun.\n3. “Ramazan Rehberi”ni arayın.\n4. Seçin: Sıradaki namaz & geri sayım, Günün 5 vakti veya Günün Manevi İklimi.")
+             ? "Add widgets to your home screen:\n1. Touch and hold an empty area on the home screen.\n2. Tap “+” (or “Edit” → “Add Widget”).\n3. Search for “Ezan & Vakit”.\n4. Choose: Next Prayer, Today's Prayer Times, Verse of the Day, Fast & Iftar or Prayed (one-tap marking, iOS 17+)."
+             : "Widget'ları ana ekranınıza ekleyin:\n1. Ana ekranda boş bir alana basılı tutun.\n2. “+” düğmesine (veya “Düzenle” → “Widget Ekle”) dokunun.\n3. “Ezan & Vakit”i arayın.\n4. Seçin: Sıradaki Namaz, Günün Vakitleri, Günün Manevi İklimi, Oruç & İftar veya Kıldım (tek dokunuşla işaretleme, iOS 17+).")
           .font(.system(size: 15)).padding(16).card()
         Text(L10n.isEnglish ? "Widgets also work on the lock screen (iOS 16+)." : "Widget'lar kilit ekranında da çalışır (iOS 16+).")
           .font(.system(size: 13)).foregroundStyle(p.onSurfaceVariant)

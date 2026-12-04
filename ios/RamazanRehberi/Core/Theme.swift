@@ -80,7 +80,6 @@ enum AppFont {
     }
     return .system(size: size, design: .serif).italic()
   }
-  static func inter(_ size: CGFloat, bold: Bool = false) -> Font { .custom(bold ? "Inter-ExtraBold" : "Inter-Regular", size: size) }
 }
 
 /// Uygulamanın standart kart görünümü: hafif cam efekti (yarı saydam mavi gradyan),

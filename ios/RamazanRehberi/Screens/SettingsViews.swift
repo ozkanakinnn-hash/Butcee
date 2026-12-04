@@ -215,7 +215,7 @@ struct OnboardingView: View {
       if let icon = UIImage(named: "Logo") {
         Image(uiImage: icon).resizable().frame(width: 110, height: 110).clipShape(RoundedRectangle(cornerRadius: 26))
       } else {
-        BundleImage.image("mosque_camlica").resizable().scaledToFill().frame(width: 110, height: 110).clipShape(RoundedRectangle(cornerRadius: 26))
+        BundleImage.image("home_mosque_night").resizable().scaledToFill().frame(width: 110, height: 110).clipShape(RoundedRectangle(cornerRadius: 26))
       }
       Text("Ezan & Vakit").font(AppFont.playfair(32))
       switch step {

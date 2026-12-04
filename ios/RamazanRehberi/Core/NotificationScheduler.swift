@@ -139,7 +139,7 @@ enum NotificationScheduler {
     if let last = scheduled.last.flatMap({ ($0.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() }) {
       let c = UNMutableNotificationContent()
       c.title = en ? "🔔 Keep adhan notifications on" : "🔔 Ezan bildirimleri devam etsin"
-      c.body = en ? "Open Ramazan Rehberi once so the next days' prayer notifications are scheduled." : "Sonraki günlerin vakit bildirimleri için Ramazan Rehberi'ni bir kez açın."
+      c.body = en ? "Open Ezan & Vakit once so the next days' prayer notifications are scheduled." : "Sonraki günlerin vakit bildirimleri için Ezan & Vakit'i bir kez açın."
       c.sound = .default
       let at = DateUtil.cal.date(bySettingHour: 12, minute: 0, second: 0, of: last) ?? last
       let comps = DateUtil.cal.dateComponents([.year, .month, .day, .hour, .minute], from: at > now ? at : last.addingTimeInterval(60))

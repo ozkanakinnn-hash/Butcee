@@ -20,7 +20,6 @@
   <key>UIAppFonts</key>
   <array>
     <string>amiri_bold.ttf</string><string>amiri_regular.ttf</string>
-    <string>inter_extrabold.ttf</string><string>inter_regular.ttf</string>
     <string>playfair_display_bold.ttf</string><string>playfair_display_italic.ttf</string>
   </array>
   <key>NSLocationWhenInUseUsageDescription</key>

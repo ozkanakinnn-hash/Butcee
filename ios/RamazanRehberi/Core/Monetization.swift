@@ -103,10 +103,23 @@ enum Ads {
   }
 }
 
+/// AdMob banner'ı. Yükleme sonucunu `loaded` ile bildirir; yer yalnız reklam gerçekten gelince açılır.
 struct BannerAdView: UIViewRepresentable {
+  @Binding var loaded: Bool
+
+  func makeCoordinator() -> Coordinator { Coordinator(loaded: $loaded) }
+
+  final class Coordinator: NSObject, GADBannerViewDelegate {
+    let loaded: Binding<Bool>
+    init(loaded: Binding<Bool>) { self.loaded = loaded }
+    func bannerViewDidReceiveAd(_ bannerView: GADBannerView) { loaded.wrappedValue = true }
+    func bannerView(_ bannerView: GADBannerView, didFailToReceiveAdWithError error: Error) { loaded.wrappedValue = false }
+  }
+
   func makeUIView(context: Context) -> GADBannerView {
     let v = GADBannerView(adSize: GADAdSizeBanner)
     v.adUnitID = Ads.bannerId
+    v.delegate = context.coordinator
     v.rootViewController = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }.first
     v.load(GADRequest())
     return v
@@ -114,12 +127,19 @@ struct BannerAdView: UIViewRepresentable {
   func updateUIView(_ uiView: GADBannerView, context: Context) {}
 }
 
-/// Premium değilse banner reklam gösterir.
+/// Premium değilse banner reklam gösterir. Reklam yüklenmezse (onay yok, internet yok, doluluk yok)
+/// sayfada boş 50 pt'lik kutu bırakmaz.
 struct AdBanner: View {
   @EnvironmentObject var store: AppData
+  @State private var loaded = false
   var body: some View {
     if !store.isPremium {
-      BannerAdView().frame(width: 320, height: 50).frame(maxWidth: .infinity).padding(.vertical, 8)
+      BannerAdView(loaded: $loaded)
+        .frame(width: 320, height: loaded ? 50 : 1)
+        .opacity(loaded ? 1 : 0)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, loaded ? 8 : 0)
+        .accessibilityHidden(!loaded)
     }
   }
 }

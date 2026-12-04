@@ -31,7 +31,7 @@ struct NotificationWizardView: View {
              tr("Önümüzdeki günler için \(pending) bildirim hazır", "\(pending) notifications ready for the coming days"), ok: pending > 0,
              action: tr("Yenile", "Refresh")) { NotificationScheduler.rescheduleAll(); DispatchQueue.main.asyncAfter(deadline: .now() + 1) { refresh() } }
         step(4, tr("Odak / Rahatsız Etme", "Focus / Do Not Disturb"),
-             tr("Odak modu açıksa Ramazan Rehberi'ni izin verilen uygulamalara ekleyin.", "If a Focus mode is on, add Ramazan Rehberi to allowed apps."), ok: nil,
+             tr("Odak modu açıksa Ezan & Vakit'i izin verilen uygulamalara ekleyin.", "If a Focus mode is on, add Ezan & Vakit to allowed apps."), ok: nil,
              action: tr("Ayarları Aç", "Open Settings")) { openSettings() }
         step(5, tr("Uygulamayı ara sıra açın", "Open the app now and then"),
              tr("iOS bildirimleri önceden planlar; uygulamayı haftada bir açmak vakitleri tazeler.", "iOS schedules notifications in advance; opening the app weekly refreshes the times."), ok: nil, action: nil) {}
