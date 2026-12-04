@@ -110,7 +110,7 @@ async function generate(prompt, opts = {}) {
 async function generateRaw(prompt, {
   config = AI_DEFAULTS, fetchImpl = fetch, apiKey = process.env.GEMINI_API_KEY,
   maxOutputTokens = 2048, timeoutMs = TIMEOUT_MS, json = false, temperature = 0.2, schema = null,
-  role = null, blocked = {}, events = [], now = Date.now(),
+  role = null, blocked = {}, events = [], now = Date.now(), deadlineMs = 0, startedAt = Date.now(),
 } = {}) {
   if (!apiKey) return { text: '', model: '', error: 'GEMINI_API_KEY yok' };
   // Editör kimliği/ilkeleri (editor.preamble, SYSTEM_MARK'a kadar) → systemInstruction; görev metni → kullanıcı mesajı
@@ -123,6 +123,8 @@ async function generateRaw(prompt, {
   const usable = order.filter((m) => !(blocked[m] && blocked[m].until > now));
   if (!usable.length) return { text: '', model: '', error: `tüm modeller geçici olarak atlandı (${order.map((m) => `${m}: ${(blocked[m] || {}).why || '-'}`).join(', ')})` };
   for (const model of usable) {
+    // Toplam süre sınırı (ör. dizi: 120 sn): dolduysa kalan modeller denenmez, çağıran sonra yeniden dener
+    if (deadlineMs && Date.now() - startedAt > deadlineMs) { errors.push('süre sınırı doldu, kalan modeller denenmedi'); break; }
     // Gemma: sistem talimatı ve JSON kipi desteklenmez → talimat mesaja eklenir, JSON istemle istenir
     const gemma = /^gemma/i.test(model);
     try {
@@ -149,7 +151,7 @@ async function generateRaw(prompt, {
         const block = blockFor(res.status, full, now);
         events.push({ model, status: res.status, ...(block ? { block } : {}) });
         // Model şemayı desteklemiyorsa aynı modelde şemasız bir kez daha dene
-        if (res.status === 400 && useSchema && /schema/i.test(body)) { useSchema = false; return generateRaw(prompt, { config, fetchImpl, apiKey, maxOutputTokens, timeoutMs, json, temperature, role, blocked, events, now }); }
+        if (res.status === 400 && useSchema && /schema/i.test(body)) { useSchema = false; return generateRaw(prompt, { config, fetchImpl, apiKey, maxOutputTokens, timeoutMs, json, temperature, role, blocked, events, now, deadlineMs, startedAt }); }
         // Anahtar hatası (400/401/403) diğer modellerde de aynıdır; boşuna deneme.
         if ([400, 401, 403].includes(res.status) && !/model/i.test(body)) break;
         continue;
@@ -173,7 +175,7 @@ async function generateRaw(prompt, {
  * görsel modeli kapalı olabilir → hata döner, çağıran kendi çizimimize geçer. Kota koruması: görev "gorsel".
  * @returns {Promise<{data: Buffer|null, mime: string, model: string, error: string}>}
  */
-async function generateImage(prompt, { db = null, now = Date.now(), fetchImpl = fetch, apiKey = process.env.GEMINI_API_KEY, model, timeoutMs = 60_000 } = {}) {
+async function generateImage(prompt, { db = null, now = Date.now(), fetchImpl = fetch, apiKey = process.env.GEMINI_API_KEY, model, timeoutMs = 40_000 } = {}) {
   if (!apiKey) return { data: null, mime: '', model: '', error: 'GEMINI_API_KEY yok' };
   let m = model;
   if (!m && db) {

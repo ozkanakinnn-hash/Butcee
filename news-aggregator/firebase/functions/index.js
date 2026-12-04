@@ -50,7 +50,7 @@ exports.fetchRssFeeds = onSchedule(
   {
     schedule: 'every 20 minutes',
     timeZone: 'Europe/Istanbul',
-    timeoutSeconds: 300,
+    timeoutSeconds: 540, // dizi + yapay zekâ yedek modelleri turu 300 sn'yi aşmasın (haber çekimi kesilmesin)
     memory: '512MiB',
     retryCount: 0, // bir sonraki çalışma zaten 20 dk sonra
     secrets: [TELEGRAM_BOT_TOKEN, GEMINI_API_KEY, BUFFER_API_KEY],
