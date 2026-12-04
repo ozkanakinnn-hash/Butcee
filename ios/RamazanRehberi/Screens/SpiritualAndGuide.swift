@@ -75,8 +75,8 @@ struct RamadanGuideView: View {
     let ramadanDay = RamadanCalendar.dayOfRamadan()
     ScrollView {
       VStack(alignment: .leading, spacing: 14) {
+        DailyProgressCard(times: prayers.today, now: AppClock.now(), ramadanDay: ramadanDay)
         if let d = ramadanDay {
-          RamadanDayBadge(day: d)
           VStack(alignment: .leading, spacing: 6) {
             Text(L10n.isEnglish ? "🌙 Today's Tip" : "🌙 Günün Bilgisi").font(.system(size: 13, weight: .bold)).foregroundStyle(Midnight.light)
             Text(AppContent.shared.tipForDay(d).text).font(.system(size: 15))

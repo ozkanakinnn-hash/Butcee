@@ -71,6 +71,8 @@ final class AppData: ObservableObject {
   @Published var liveActivityEnabled: Bool { didSet { d.set(liveActivityEnabled, forKey: "key_live_activity"); LiveActivityManager.refresh() } }
   /// Kıldım işaretleri değişince arayüzü tazelemek için sayaç
   @Published var prayerLogVersion = 0
+  /// Günlük Kur'an / zikir kayıtları değişince artar (DailyLog).
+  @Published var dailyLogVersion = 0
 
   // Premium
   @Published var isPremium: Bool { didSet { d.set(isPremium, forKey: "key_premium") } }

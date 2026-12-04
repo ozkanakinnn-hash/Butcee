@@ -30,6 +30,7 @@ struct HomeView: View {
         PrayerHeroCard(times: prayers.today, now: now, countdown: countdown,
                        ramadanWatermark: ramadanDay != nil, openTracking: { selectTab(2) })
         QuickActionsRow(times: prayers.today, now: now)
+        if ramadanDay != nil { DailyProgressCard(times: prayers.today, now: now, ramadanDay: ramadanDay) }
         if fastingToday { FastingProgressCard(times: prayers.today, now: now) }
         PrayerTimesCard(times: prayers.today, now: now)
         KazaSummaryCard()

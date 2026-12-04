@@ -137,6 +137,7 @@ struct ZikirmatikView: View {
     guard !tesbihatDone else { return }
     store.zikirCount += 1
     store.zikirTotal += 1
+    DailyLog.addZikir()
     withAnimation(.easeOut(duration: 0.08)) { pulse = true }
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { withAnimation { pulse = false } }
     if let tg = target, store.zikirCount >= tg {

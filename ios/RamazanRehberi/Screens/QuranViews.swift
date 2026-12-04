@@ -228,7 +228,8 @@ struct QuranReaderView: View {
         Button { store.readerFontStep = (store.readerFontStep + 1) % 4 } label: { Image(systemName: "textformat.size") }
       }
     }
-    .onChange(of: page) { v in store.lastPage = v }
+    .onChange(of: page) { v in store.lastPage = v; DailyLog.recordPage(v) }
+    .onAppear { DailyLog.recordPage(page) }
   }
 }
 
