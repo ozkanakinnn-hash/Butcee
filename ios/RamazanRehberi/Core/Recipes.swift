@@ -79,7 +79,7 @@ struct Ingredient: Hashable {
 
   /// Porsiyona göre ölçeklenmiş, okunur miktar ("1 ½ su bardağı").
   func text(scale: Double) -> String {
-    guard let a = amount else { return name + (L10n.isEnglish ? " (to taste)" : " (kararınca)") }
+    guard let a = amount else { return name + (L10n.isEnglish ? ", to taste" : ", kararınca") }
     let q = Ingredient.format(a * scale, grams: unit == "gram" || unit == "litre")
     return "\(q) \(unit) \(name)"
   }
