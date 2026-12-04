@@ -374,7 +374,7 @@ async function runFlood(db, { now = Date.now(), token = '', fetchImpl = fetch, g
   }
 
   const gem = require('./gemini');
-  const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 4096, timeoutMs: 60_000, json: true, schema: SCHEMA, temperature: 0.3, db, role: 'flood', now }));
+  const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 8192, timeoutMs: 60_000, json: true, schema: SCHEMA, temperature: 0.3, db, role: 'flood', now }));
   const r = await gen(buildPrompt(topics, { now }));
   let ai = null;
   try { ai = JSON.parse(String(r.text || '').replace(/```(?:json)?/gi, '').trim()); } catch { ai = null; }
