@@ -528,7 +528,8 @@ struct ConfettiStars: View {
     Canvas { ctx, size in
       var rnd = SeededRandom(seed: 7)
       for i in 0..<34 {
-        let x = rnd.next() * size.width, y = rnd.next() * size.height
+        // yalnız üst kısım (yazıların üstüne binmesin)
+        let x = rnd.next() * size.width, y = rnd.next() * size.height * 0.38
         let col = colors[i % colors.count].opacity(0.35 + rnd.next() * 0.35)
         let d = 2 + rnd.next() * 3
         if i % 3 == 0 {
