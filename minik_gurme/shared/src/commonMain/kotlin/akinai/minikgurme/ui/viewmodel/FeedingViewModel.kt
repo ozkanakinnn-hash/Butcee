@@ -27,6 +27,18 @@ class FeedingViewModel(
     private val _selectedDate = MutableStateFlow(DateKit.todayIso())
     val selectedDate: StateFlow<String> = _selectedDate.asStateFlow()
 
+    /** Seçili günün "bugün" olarak açıldığı tarih; gece yarısı geçince [refreshToday] seçimi yeni güne taşır. */
+    private var lastKnownToday = DateKit.todayIso()
+
+    /** Uygulama öne gelince çağrılır: gün değiştiyse ve kullanıcı "bugün"deyse seçili günü yeni bugüne taşır. */
+    fun refreshToday() {
+        val now = DateKit.todayIso()
+        if (now != lastKnownToday) {
+            if (_selectedDate.value == lastKnownToday) _selectedDate.value = now
+            lastKnownToday = now
+        }
+    }
+
     private val _selectedGuideMonth = MutableStateFlow(7)
     val selectedGuideMonth: StateFlow<Int> = _selectedGuideMonth.asStateFlow()
 
@@ -237,7 +249,7 @@ class FeedingViewModel(
                         foodId = foodId,
                         foodName = foodName,
                         isTried = true,
-                        reaction = "loved",
+                        reaction = "",
                         triedDate = todayStr,
                         reactionNotes = ""
                     )
@@ -299,10 +311,11 @@ class FeedingViewModel(
         }
     }
 
+    /** Tarifi BUGÜNÜN öğünlerine ekler (Bugün ekranında başka gün seçili olsa da). Tepkiyi ebeveyn sonra girer. */
     fun addRecipeToMeals(recipe: BabyRecipe) {
         viewModelScope.launch {
             val meal = Meal(
-                date = _selectedDate.value,
+                date = DateKit.todayIso(),
                 mealType = when {
                     recipe.mealType.contains("Kahvaltı", ignoreCase = true) -> "Sabah"
                     recipe.mealType.contains("Öğle", ignoreCase = true) -> "Öğle"
@@ -311,11 +324,12 @@ class FeedingViewModel(
                 },
                 foodItems = recipe.title,
                 texture = recipe.textureStyle,
-                reaction = "Sevdi",
+                reaction = "",
                 notes = "Tariflerden hazırlandı: ${recipe.ingredients.take(3).joinToString { it.name }}.",
                 timestamp = akinai.minikgurme.shared.currentTimeMillis()
             )
             repository.insertMeal(meal)
+            markFoodsTriedFromMeal(meal)
         }
     }
 
@@ -376,6 +390,28 @@ class FeedingViewModel(
                 timestamp = akinai.minikgurme.shared.currentTimeMillis()
             )
             repository.insertMeal(meal)
+            markFoodsTriedFromMeal(meal)
+        }
+    }
+
+    /**
+     * Öğünde geçen besinleri 100 Gıda listesinde "denendi" yapar. Zaten işaretli besinin tepkisine dokunmaz;
+     * öğünde alerji/istemedi işaretlendiyse yeni kayda o tepki yazılır.
+     */
+    private suspend fun markFoodsTriedFromMeal(meal: Meal) {
+        val ids = akinai.minikgurme.util.FoodMatcher.match(meal.foodItems)
+        if (ids.isEmpty()) return
+        val byId = akinai.minikgurme.data.guide.FoodDirectoryData.allFoods.associateBy { it.id }
+        val reaction = when (meal.reaction) {
+            "Sevdi" -> "loved"; "Nötr" -> "neutral"; "İstemedi" -> "disliked"; "Alerji Sinyali" -> "allergy"
+            else -> ""
+        }
+        for (id in ids) {
+            val food = byId[id] ?: continue
+            if (repository.getTriedFood(id)?.isTried == true) continue
+            repository.saveTriedFood(
+                TriedFood(foodId = id, foodName = food.name, isTried = true, reaction = reaction, triedDate = meal.date)
+            )
         }
     }
 

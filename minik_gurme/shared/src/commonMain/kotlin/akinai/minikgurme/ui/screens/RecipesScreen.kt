@@ -107,12 +107,13 @@ fun RecipesScreen(
 ) {
     var showFilters by remember { mutableStateOf(false) }
     var menuSeed by rememberSaveable { mutableIntStateOf(0) }
-    // Günün menüsü: Plus'ta haftalık planın bugünü varsa o, yoksa yaşa uygun günlük seçim (Yenile ile değişir)
-    val todayMenu = remember(profile.ageMonths, menuSeed, isPlus) {
-        val fromPlan = if (isPlus) akinai.minikgurme.ui.screens.WeeklyPlan.today() else emptyMap()
-        if (fromPlan.size == 3) fromPlan else akinai.minikgurme.data.guide.PediatricRecipesData.menuFor(profile.ageMonths, menuSeed)
+    // Günün menüsü: Plus'ta haftalık planın bugünü öğün öğün uygulanır; boş öğünler yaşa uygun seçimle dolar (Yenile ile değişir)
+    val planVersion = akinai.minikgurme.ui.screens.WeeklyPlan.version
+    val fromPlan = remember(isPlus, planVersion) { if (isPlus) akinai.minikgurme.ui.screens.WeeklyPlan.today() else emptyMap() }
+    val todayMenu = remember(profile.ageMonths, menuSeed, fromPlan) {
+        akinai.minikgurme.data.guide.PediatricRecipesData.menuFor(profile.ageMonths, menuSeed) + fromPlan
     }
-    val menuFromPlan = isPlus && akinai.minikgurme.ui.screens.WeeklyPlan.today().size == 3
+    val menuFromPlan = fromPlan.isNotEmpty()
     val filteredRecipes by remember(searchQuery, selectedAgeFilter, selectedStyleFilter, favoriteRecipeIds, profile.ageMonths) {
         derivedStateOf {
             PediatricRecipesData.allRecipes.filter { recipe ->

@@ -43,8 +43,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             MinikGurmeTheme {
-                // Ortak kök (iOS ile aynı); bebek değişince Android etkinliği yeniden başlatır
-                akinai.minikgurme.ui.MinikGurmeApp(onRestart = { recreate() })
+                // Ortak kök (iOS ile aynı); bebek değişince Android etkinliği yeniden başlatır.
+                // recreate() ViewModel'leri korur: eskileri temizlenmezse ekran kapatılmış veritabanına
+                // bağlı kalır ve kayıtlar ekrana yansımaz (100 Gıda tiki, Bugün öğünleri).
+                akinai.minikgurme.ui.MinikGurmeApp(onRestart = { viewModelStore.clear(); recreate() })
                 CrashReportDialog()
             }
         }

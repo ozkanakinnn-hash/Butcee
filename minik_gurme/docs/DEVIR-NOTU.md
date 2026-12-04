@@ -1,7 +1,37 @@
 # Minik Gurme — Devir Notu (yeni sohbet için)
 
-Son güncelleme: 2026-11-13 · Dal: `ccr-2e754343-d9gh2t` (önceki: `ccr-bceb93e8-r8e22i`, PR #17) · Depo: ozkanakinnn-hash/Butcee · Klasör: `minik_gurme/`
+Son güncelleme: 2026-12-04 · Dal: `ccr-f8bd35e4-4wxlck` (önceki: `ccr-dff3b76b-rqd2l4`, `ccr-2e754343-d9gh2t`) · Depo: ozkanakinnn-hash/Butcee · Klasör: `minik_gurme/`
 Önce oku: kökteki `CLAUDE.md` (kullanıcı kuralları) ve `.claude/skills/android-compose-app/SKILL.md` (öğrenilen kalıplar, hata çözümleri).
+
+## Durum özeti (4 Aralık 2026)
+- **iOS 1.0.0 App Store'da YAYINDA** (27 Kasım onaylandı, durum "Ready for Distribution"). Plus kapalı (`IosStore.PURCHASES_ENABLED = false`).
+- Kullanıcının kararı: önce yayın, **abonelik 1.0.1'de**, **banner reklam şimdilik yok** (bebek sağlığı uygulamasında güveni zedeler, gelir düşük, iOS'ta ATT + gizlilik etiketi gerekir).
+- **Android 2.2.4 (kod 21) hata düzeltmeleri yapıldı** (aşağıda). AAB/APK henüz üretilmedi; kullanıcı "AAB derle" deyince.
+
+## Android 2.2.4 (kod 21) — kullanıcının telefonda bulduğu hatalar (4 Aralık 2026)
+1. **100 Gıda tiki yeşile dönmüyor / "Öğüne Ekle" Bugün'de görünmüyor.** Neden: Android'de bebek ekleme vazgeç / bebek silme
+   `AppDatabase.closeAll()` + `recreate()` yapıyordu; `recreate()` ViewModel'leri KORUR → aynı anahtarlı eski ViewModel kapatılmış
+   veritabanına bağlı kalıyor, yazma oluyor ama Flow'lar güncellenmiyordu. Düzeltme: `MainActivity` `onRestart = { viewModelStore.clear(); recreate() }`,
+   yalnız silinen bebeğin DB'si kapanır (`AppDatabase.closeDatabase(name)`). Test: `AndroidFixesTest.triedCheckboxWorksAfterCancellingNewBaby`
+   (düzeltme geri alınınca kırıldığı doğrulandı).
+2. **Haftalık menü düzenlemesi günün öğünlerine yansımıyor.** Günün Menüsü plandan yalnız 3 öğün de doluysa alınıyordu; artık öğün öğün
+   (`menuFor(...) + WeeklyPlan.today()`), `WeeklyPlan.version` ile anında yenilenir. Planlayıcıda bugün vurgulu, dolu öğünde "Değiştir" düğmesi.
+   Bugün ekranında Plus'ta "Bugünün menüsü (haftalık plan)" kartı + "Yedi" ile tek dokunuş kayıt.
+3. **Öneriler hep aynı.** 6/7/8 ay için 5/4/4 tarif vardı → `data/guide/PediatricRecipesExtra.kt` ile 15 yeni tarif (6 ay 7, 7 ay 4, 8 ay 4; TR+EN,
+   tuz/şeker/bal yok). Üretici: tarif verisi + en.json birlikte yazılır (çeviri testi `recipesTranslated`). `WeeklyPlan.autoFill` aynı gün / art arda
+   aynı öğünü tekrarlamaz, en az kullanılanı seçer.
+4. Tarif "Öğüne Ekle" artık **bugüne** ekler (seçili güne değil); gece yarısı geçince `refreshToday()` (LifecycleResumeEffect).
+5. Tarif eklenince / tik atılınca tepki kendiliğinden "Sevdi" yazılmıyor ("📝 Tepki girilmedi", 100 Gıda'da "＋ Tepki").
+6. Öğüne yazılan gıdalar 100 Gıda'da otomatik "denendi" (`util/FoodMatcher.kt`: Türkçe ek için kelime başı eşleşme, en uzun ifade önce,
+   mevcut tepkiye dokunmaz; belirsiz "mercimek/fasulye/et" eşleşmez).
+7. Bildirimler (snackbar) kuyruğa girmez, yenisi eskisini kapatır (`showLatest`).
+
+### iOS İÇİN BEKLEYEN (kullanıcı: "ios için aklında tut")
+- 2–7 maddeleri ortak koddadır (`shared/`), bir sonraki iOS derlemesine (1.0.1) otomatik girer. 1. madde Android'e özgüdür
+  (iOS `generation++` ile yeni ViewModel kurar), ama iOS'ta da `closeDatabase` kullanılır.
+- iOS 1.0.1'den önce: iPhone simülatöründe 100 Gıda tiki, Günün Menüsü + haftalık plan, Bugün plan kartı, yeni tarifler (TR/EN) denenmeli;
+  `:shared:compileKotlinIosSimulatorArm64` ile klib kontrolü. 1.0.1'de ayrıca Plus (abonelik ürünleri `minikgurme_plus_monthly/yearly`) açılacak.
+- Sürüm notu (TR/EN) 1.0.1 için: hata düzeltmeleri + 15 yeni tarif + haftalık menü iyileştirmesi.
 
 ## Kullanıcı kuralları (kalıcı)
 - **APK/AAB yalnızca kullanıcı "APK derle" (veya "AAB derle") deyince** üretilir ve gönderilir. CI'dan APK artifact'ı yükleme.
@@ -12,7 +42,7 @@ Son güncelleme: 2026-11-13 · Dal: `ccr-2e754343-d9gh2t` (önceki: `ccr-bceb93e
 - Commit mesajı sonuna attribution satırları (sistem hatırlatması neyse) eklenir; commit'lerde model kimliği yazılmaz.
 
 ## Uygulama
-Android (Kotlin/Compose) + iPhone (Kotlin Multiplatform / Compose Multiplatform). Paket: `akinai.minikgurme`, sürüm 2.2.3 (20).
+Android (Kotlin/Compose) + iPhone (Kotlin Multiplatform / Compose Multiplatform). Paket: `akinai.minikgurme`, sürüm 2.2.4 (21).
 ```
 minik_gurme/
   app/      Android: MainActivity, GooglePlayBilling, AndroidReminders, AndroidPlatformServices, Firebase topluluk, yedek/PDF
@@ -45,7 +75,7 @@ Test: `./gradlew --no-daemon --no-configuration-cache --max-workers=2 :app:testD
 **Doğrulanmadı:** iPhone'da onboarding sonrası ekranlar, bildirim izni, yedek, PDF, gerçek Plus satın alma (Apple üyeliği gerekir). Android release (R8) APK'sı iOS hazırlığı değişikliklerinden sonra **hiç derlenip telefonda denenmedi** (CI emülatör duman testi yeşildi).
 
 ## Bekleyenler (kullanıcıdaki bağımlılıklar)
-1. **Apple Developer ödemesi onayı** → sonra: App Store Connect'te uygulama (`akinai.minikgurme`, ad "Minik Gurme") + abonelik grubu + ürünler `minikgurme_plus_monthly`, `minikgurme_plus_yearly`; Codemagic `ios-testflight` iş akışı (App Store Connect API anahtarı entegrasyonu "Minik Gurme ASC", `APP_STORE_APPLE_ID` değişkeni); TestFlight'ta satın alma denemesi.
+1. ~~Apple Developer ödemesi onayı~~ (tamam; iOS yayında) → kalan: App Store Connect'te uygulama (`akinai.minikgurme`, ad "Minik Gurme") + abonelik grubu + ürünler `minikgurme_plus_monthly`, `minikgurme_plus_yearly`; Codemagic `ios-testflight` iş akışı (App Store Connect API anahtarı entegrasyonu "Minik Gurme ASC", `APP_STORE_APPLE_ID` değişkeni); TestFlight'ta satın alma denemesi.
 2. **Google Play kimlik doğrulaması** (Google e-posta gönderecek) + "satıcı statüsü" + telefon doğrulama → sonra Play Console'da uygulama oluştur, `docs/store` içeriklerini yükle, abonelik ürünleri (aynı iki kimlik), veri güvenliği formu, **12 test kullanıcısıyla 14 gün kapalı test**, yükleme için **AAB** ("AAB derle" denince).
 3. Firebase: Authentication › Anonim ve Firestore kuralları (`docs/firestore.rules`) **yayında**; kendini moderatör yapmak için `mods/<uid>` belgesi (uygulamada Ayarlar › Topluluk › Topluluk kimliğim).
 4. `LegalTexts.CONTACT_EMAIL` dolu; ayrı destek adresi açılırsa değiştirilip `python3 tool/build_site.py` çalıştırılır.

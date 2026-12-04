@@ -82,5 +82,10 @@ fun AppDatabase.Companion.closeAll() = synchronizedCompat(DatabaseCache.lock) {
     DatabaseCache.instances.values.forEach { it.close() }; DatabaseCache.instances.clear()
 }
 
+/** Yalnızca adı verilen veritabanını kapatır (silinen / vazgeçilen bebek); diğer bebeklerinkine dokunmaz. */
+fun AppDatabase.Companion.closeDatabase(name: String) = synchronizedCompat(DatabaseCache.lock) {
+    DatabaseCache.instances.remove(name)?.close()
+}
+
 /** Bir bebeğin veritabanı dosyasını siler (bebek profili silinince). */
 expect fun deleteDatabaseFile(name: String)

@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.AddShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -32,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -65,13 +67,19 @@ object WeeklyPlan {
         val raw = prefs.getString(key(), null) ?: return emptyMap()
         return runCatching { Json.parseToJsonElement(raw).jsonObject.mapValues { it.value.jsonPrimitive.content } }.getOrDefault(emptyMap())
     }
+    /** Plan her kaydedildiğinde artar; Günün Menüsü / Bugün ekranı bununla yenilenir. */
+    var version by mutableIntStateOf(0)
+        private set
     fun save(plan: Map<String, String>) {
         prefs.putString(key(), JsonObject(plan.mapValues { JsonPrimitive(it.value) }).toString())
+        version++
     }
+    /** Bugünün haftadaki sırası (Pazartesi = 0). */
+    fun todayIndex(): Int = akinai.minikgurme.util.DateKit.mondayIndex(akinai.minikgurme.util.DateKit.today())
     fun slotKey(day: Int, slot: Int) = "${day}_$slot"
     /** Bugünün planı: "Kahvaltı"/"Öğle"/"Akşam" → tarif (planda bugün boşsa eksik döner). */
     fun today(): Map<String, BabyRecipe> {
-        val plan = load(); val d = akinai.minikgurme.util.DateKit.mondayIndex(akinai.minikgurme.util.DateKit.today())
+        val plan = load(); val d = todayIndex()
         val byId = PediatricRecipesData.allRecipes.associateBy { it.id }
         return SLOTS.indices.mapNotNull { s -> plan[slotKey(d, s)]?.let { byId[it] }?.let { SLOTS[s] to it } }.toMap()
     }
@@ -81,14 +89,24 @@ object WeeklyPlan {
         else -> r.mealType.contains("Akşam") || r.mealType.contains("Öğle")
     }
     fun suitable(ageMonths: Int): List<BabyRecipe> = PediatricRecipesData.allRecipes.filter { it.ageMonths <= ageMonths.coerceAtLeast(6) }.ifEmpty { PediatricRecipesData.allRecipes }
-    /** Boş öğünleri yaşa uygun, birbirini tekrar etmeyen tariflerle doldurur. */
-    fun autoFill(current: Map<String, String>, ageMonths: Int): Map<String, String> {
+    /**
+     * Boş öğünleri yaşa uygun tariflerle doldurur. Aynı gün içinde ve bir önceki günün aynı öğününde
+     * tekrar etmez; havuz izin verdiği sürece hafta boyunca en az kullanılan tarif seçilir.
+     */
+    fun autoFill(current: Map<String, String>, ageMonths: Int, seed: Int = akinai.minikgurme.util.DateKit.today().toEpochDays().toInt()): Map<String, String> {
         val out = current.toMutableMap(); val pool = suitable(ageMonths)
-        var i = 0
+        val used = mutableMapOf<String, Int>().apply { out.values.forEach { this[it] = (this[it] ?: 0) + 1 } }
         for (d in 0 until 7) for (s in SLOTS.indices) {
             val k = slotKey(d, s); if (out[k] != null) continue
-            val cands = pool.filter { matches(it, s) }.let { if (it.size >= 4) it else pool }
-            out[k] = cands[(d * 3 + s + i++) % cands.size].id
+            val sameDay = SLOTS.indices.mapNotNull { out[slotKey(d, it)] }.toSet()
+            val prevDay = if (d > 0) out[slotKey(d - 1, s)] else null
+            val byMeal = pool.filter { matches(it, s) }.let { if (it.size >= 4) it else pool }
+            val cands = byMeal.filter { it.id !in sameDay && it.id != prevDay }
+                .ifEmpty { pool.filter { it.id !in sameDay } }.ifEmpty { pool }
+            val least = cands.minOf { used[it.id] ?: 0 }
+            val best = cands.filter { (used[it.id] ?: 0) == least }
+            val pick = best[((seed + d * 3 + s) % best.size).let { if (it < 0) it + best.size else it }]
+            out[k] = pick.id; used[pick.id] = (used[pick.id] ?: 0) + 1
         }
         return out
     }
@@ -136,12 +154,17 @@ fun WeeklyPlannerScreen(ageMonths: Int, onBack: () -> Unit, onOpenRecipe: (BabyR
             }
         }
         items(7) { d ->
+            val isToday = d == WeeklyPlan.todayIndex()
             Card(
-                colors = CardDefaults.cardColors(containerColor = CardSurface), border = BorderStroke(1.dp, CardBorder),
+                colors = CardDefaults.cardColors(containerColor = CardSurface), border = BorderStroke(if (isToday) 2.dp else 1.dp, if (isToday) CoralPrimary else CardBorder),
                 shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(WeeklyPlan.DAYS[d], style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = CoralDark)
+                    Text(
+                        if (isToday) t(WeeklyPlan.DAYS[d]) + " · " + t("Bugün") else WeeklyPlan.DAYS[d],
+                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = CoralDark,
+                        modifier = Modifier.testTag("planner_day_$d")
+                    )
                     WeeklyPlan.SLOTS.forEachIndexed { s, slotName ->
                         val r = plan[WeeklyPlan.slotKey(d, s)]?.let { byId[it] }
                         Row(
@@ -152,6 +175,7 @@ fun WeeklyPlannerScreen(ageMonths: Int, onBack: () -> Unit, onOpenRecipe: (BabyR
                             if (r != null) {
                                 FoodImage(r.emoji, 26.dp); Spacer(Modifier.width(8.dp))
                                 Text(r.title, style = MaterialTheme.typography.bodyMedium, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                IconButton(onClick = { picking = d to s }, modifier = Modifier.testTag("planner_change_${d}_$s")) { Icon(Icons.Filled.SwapHoriz, contentDescription = t("Değiştir"), tint = TextTertiary) }
                                 IconButton(onClick = { update(plan - WeeklyPlan.slotKey(d, s)) }) { Icon(Icons.Filled.Close, contentDescription = t("Kaldır"), tint = TextTertiary) }
                             } else {
                                 Text("+ Tarif seç", style = MaterialTheme.typography.bodyMedium, color = CoralPrimary, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(vertical = 12.dp))

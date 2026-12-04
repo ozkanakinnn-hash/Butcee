@@ -212,3 +212,17 @@ gradle/actions/setup-gradle@v5 → `./gradlew assembleDebug` → upload-artifact
 - iOS için yapılan inceleme düzeltmeleri ortak modülde olduğundan Android'e ayrıca taşımaya gerek yok; yalnız `iosMain`/`iosApp` değişikliklerine bak.
 - Play "Faturalandırma Kitaplığı en az 8.0.0" hatası: `billing = "8.3.0"`; `queryProductDetailsAsync` geri çağrısı artık `(BillingResult, QueryProductDetailsResult)` →
   `result.productDetailsList`; isteğe bağlı `.enableAutoServiceReconnection()`. Reddedilen/yarım kalan yüklemeden sonra kod "daha önce kullanıldı" diyebilir → birkaç numara atla (Minik Gurme: 15→16 reddedildi, 20 kullanıldı). "Yerel kod sembolleri" uyarısı engelleyici değil.
+
+## `recreate()` ViewModel'leri korur — DB kapatınca ekran donar (Minik Gurme 2.2.4)
+- Belirti: kayıt "eklendi" mesajı çıkıyor ama liste/tik güncellenmiyor; uygulamayı kapatıp açınca düzeliyor.
+- Neden: profil değişimi/silme `RoomDatabase.close()` + `Activity.recreate()`. `recreate()` yapılandırma değişikliği gibi davranır,
+  `ViewModelStore` korunur; aynı `viewModel(key=…)` eski ViewModel'i döndürür, onun Room Flow'ları kapatılmış DB'ye bağlıdır.
+- Çözüm: `onRestart = { viewModelStore.clear(); recreate() }` ve yalnızca gerçekten silinen DB'yi kapat (hepsini değil).
+- Test: Robolectric'te akışı UI üzerinden yürüt (ekle → vazgeç → tik) ve `assertIsOn()`; düzeltmeyi geri alıp testin kırıldığını doğrula.
+
+## Bulut oturumunda Gradle + Maven Central 429
+- `~/.gradle/init.d/central-mirror.gradle`: `settingsEvaluated` içinde `pluginManagement` / `dependencyResolutionManagement`
+  depolarındaki `repo.maven.apache.org` adresini `https://maven-central.storage-download.googleapis.com/maven2/` ile DEĞİŞTİR
+  (yeni depo EKLEME: `FAIL_ON_PROJECT_REPOS` ayarında "repository was added by initialization script" hatası verir; sona eklenen ayna da
+  Central 429 verince depo devre dışı kalır). Robolectric: `systemProperty 'robolectric.dependency.repo.url', mirror`.
+- SDK yoksa: `commandlinetools-linux-*_latest.zip` → `sdkmanager "platforms;android-36.1" "build-tools;36.1.0"`, `local.properties` sdk.dir.

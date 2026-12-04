@@ -39,6 +39,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -117,7 +118,10 @@ fun TodayMealsScreen(
     onDeleteMeal: (Long) -> Unit,
     onDeleteDiaryEntry: (Long) -> Unit = onDeleteMeal,
     overdueAllergens: List<akinai.minikgurme.util.AllergenMaintenance.Item> = emptyList(),
-    onOpenAllergens: () -> Unit = {}
+    onOpenAllergens: () -> Unit = {},
+    /** Haftalık menünün bugünü (Plus): "Kahvaltı"/"Öğle"/"Akşam" → tarif. */
+    plannedToday: Map<String, akinai.minikgurme.data.model.BabyRecipe> = emptyMap(),
+    onLogPlanned: (akinai.minikgurme.data.model.BabyRecipe) -> Unit = {}
 ) {
     var mealToDelete by remember { mutableStateOf<Meal?>(null) }
 
@@ -316,6 +320,38 @@ fun TodayMealsScreen(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
+                }
+            }
+
+            // Haftalık menüden bugünün planı: tek dokunuşla öğün olarak kaydedilir
+            if (isToday && plannedToday.isNotEmpty()) item {
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, CardBorder),
+                    modifier = Modifier.fillMaxWidth().testTag("today_plan_card")
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("BUGÜNÜN MENÜSÜ (HAFTALIK PLAN)", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = TextSecondary, letterSpacing = 1.sp)
+                        plannedToday.forEach { (slot, recipe) ->
+                            val logged = meals.any { it.foodItems == recipe.title }
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                akinai.minikgurme.ui.components.FoodImage(recipe.emoji, 28.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(slot, style = MaterialTheme.typography.labelSmall, color = TextTertiary)
+                                    Text(recipe.title, style = MaterialTheme.typography.bodyMedium, color = TextPrimary, maxLines = 2)
+                                }
+                                if (logged) {
+                                    Text("✓ Kaydedildi", style = MaterialTheme.typography.labelMedium, color = SageGreen, fontWeight = FontWeight.Bold)
+                                } else {
+                                    TextButton(onClick = { onLogPlanned(recipe) }, modifier = Modifier.testTag("log_planned_$slot")) {
+                                        Text("Yedi", fontWeight = FontWeight.Bold, color = CoralPrimary)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -584,6 +620,7 @@ fun MealItemCard(
                         Text(text = "•", color = CardBorder)
                         Text(
                             text = when (meal.reaction) {
+                                "" -> "📝 Tepki girilmedi"
                                 "Sevdi" -> "❤️ Çok Sevdi"
                                 "İstemedi" -> "😣 İstemedi"
                                 "Alerji Sinyali" -> "🚨 Alerji"

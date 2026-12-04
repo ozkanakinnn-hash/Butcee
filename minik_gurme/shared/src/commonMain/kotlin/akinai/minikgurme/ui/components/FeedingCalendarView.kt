@@ -610,6 +610,7 @@ fun FeedingCalendarView(
                                     Text(text = "•", color = CardBorder)
                                     Text(
                                         text = when (meal.reaction) {
+                                            "" -> "📝 Tepki girilmedi"
                                             "Sevdi" -> "❤️ Sevdi"
                                             "İstemedi" -> "😣 İstemedi"
                                             "Alerji Sinyali" -> "🚨 Alerji"

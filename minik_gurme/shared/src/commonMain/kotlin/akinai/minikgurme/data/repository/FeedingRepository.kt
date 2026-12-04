@@ -106,6 +106,8 @@ class FeedingRepository(
         triedFoodDao.insertOrUpdateTriedFood(triedFood)
     }
 
+    suspend fun getTriedFood(foodId: String): TriedFood? = triedFoodDao.getTriedFoodById(foodId)
+
     suspend fun deleteTriedFood(foodId: String) {
         triedFoodDao.deleteTriedFood(foodId)
     }

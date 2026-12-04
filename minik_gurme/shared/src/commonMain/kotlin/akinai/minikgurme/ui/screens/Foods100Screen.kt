@@ -452,7 +452,7 @@ fun Foods100Screen(
                                 onOpenReactionDialog(
                                     food.id,
                                     food.name,
-                                    triedItem?.reaction ?: "loved",
+                                    triedItem?.reaction?.ifBlank { "loved" } ?: "loved",
                                     triedItem?.symptoms ?: "",
                                     triedItem?.reactionNotes ?: ""
                                 )
@@ -471,7 +471,8 @@ fun Foods100Screen(
                                     "loved" -> "❤️ Sevdi"
                                     "allergy" -> "🚨 Alerji"
                                     "disliked" -> "😣 Sevmedi"
-                                    else -> "😐 Nötr"
+                                    "neutral" -> "😐 Nötr"
+                                    else -> "＋ Tepki"
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,

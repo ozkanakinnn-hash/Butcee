@@ -15,7 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import akinai.minikgurme.data.local.AppDatabase
-import akinai.minikgurme.data.local.closeAll
+import akinai.minikgurme.data.local.closeDatabase
 import akinai.minikgurme.data.local.getDatabase
 import akinai.minikgurme.data.repository.FeedingRepository
 import akinai.minikgurme.shared.KeyValueStore
@@ -65,7 +65,7 @@ fun MinikGurmeApp(onRestart: (() -> Unit)? = null) {
                 viewModel = viewModel,
                 onSwitchBaby = { id -> Babies.setActive(id); restart() },
                 onAddBaby = { Babies.addNew(); restart() },
-                onDeleteBaby = { id -> AppDatabase.closeAll(); Babies.delete(id); restart() },
+                onDeleteBaby = { id -> AppDatabase.closeDatabase(Babies.dbName(id)); Babies.delete(id); restart() },
                 onReload = restart
             )
             showPrivacy -> {
@@ -93,7 +93,7 @@ fun MinikGurmeApp(onRestart: (() -> Unit)? = null) {
                     OnboardingScreen(
                         onOpenPrivacy = { showPrivacy = true },
                         // Yeni bebek eklerken geri dönüş (ilk bebekte yok)
-                        onCancel = if (Babies.canCancelAdd(babyId)) ({ AppDatabase.closeAll(); Babies.cancelAdd(babyId); restart() }) else null,
+                        onCancel = if (Babies.canCancelAdd(babyId)) ({ AppDatabase.closeDatabase(Babies.dbName(babyId)); Babies.cancelAdd(babyId); restart() }) else null,
                         onComplete = complete
                     )
                 }

@@ -85,6 +85,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import akinai.minikgurme.data.model.AllergenTest
 import akinai.minikgurme.data.model.BabyRecipe
 import akinai.minikgurme.data.model.FoodDirectoryItem
@@ -144,6 +145,11 @@ fun MainScreen(
 
     // 100 Foods state
     val allTriedFoods by viewModel.allTriedFoods.collectAsStateWithLifecycle()
+    // Gece yarısını geçince "bugün" yeni güne geçsin (uygulama açık kalsa da)
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshToday()
+        onPauseOrDispose { }
+    }
     val shoppingItems by viewModel.shoppingItems.collectAsStateWithLifecycle()
     val foodSearchQuery by viewModel.foodSearchQuery.collectAsStateWithLifecycle()
     val selectedFoodCategory by viewModel.selectedFoodCategory.collectAsStateWithLifecycle()
@@ -219,15 +225,15 @@ fun MainScreen(
             onOpenAddTest = { showAddAllergenDialog = true },
             onUpdateDay = { id, day ->
                 viewModel.updateAllergenDay(id, day)
-                scope.launch { snackbarHostState.showSnackbar(t("$day. gün kaydedildi.")) }
+                scope.launch { snackbarHostState.showLatest(t("$day. gün kaydedildi.")) }
             },
             onUpdateStatus = { id, status ->
                 viewModel.updateAllergenStatus(id, status)
-                scope.launch { snackbarHostState.showSnackbar(t("Durum güncellendi: $status")) }
+                scope.launch { snackbarHostState.showLatest(t("Durum güncellendi: $status")) }
             },
             onDeleteTest = { id ->
                 viewModel.deleteAllergenTest(id)
-                scope.launch { snackbarHostState.showSnackbar(t("Besin denemesi silindi.")) }
+                scope.launch { snackbarHostState.showLatest(t("Besin denemesi silindi.")) }
             },
             onOpenReactionNote = { test ->
                 val tried = allTriedFoods.find { it.foodName.equals(test.food, ignoreCase = true) }
@@ -239,7 +245,7 @@ fun MainScreen(
             allTests = allAllergens,
             onStartAllergen = { name ->
                 viewModel.addAllergenTest(name, "")
-                scope.launch { snackbarHostState.showSnackbar(t("3 günlük deneme başladı: $name")) }
+                scope.launch { snackbarHostState.showLatest(t("3 günlük deneme başladı: $name")) }
             },
             mode = mode,
             maintenance = allergenMaintenance,
@@ -427,13 +433,22 @@ fun MainScreen(
                         },
                         onDeleteMeal = { id ->
                             viewModel.deleteMeal(id)
-                            scope.launch { snackbarHostState.showSnackbar(t("Öğün silindi.")) }
+                            scope.launch { snackbarHostState.showLatest(t("Öğün silindi.")) }
                         },
                         overdueAllergens = allergenMaintenance.filter { it.overdue },
                         onOpenAllergens = { previousTab = currentTab; currentTab = "foods100"; foodsSection = "allergen" },
                         onDeleteDiaryEntry = { id ->
                             viewModel.deleteDiaryEntry(id)
-                            scope.launch { snackbarHostState.showSnackbar(t("Beslenme günlüğü kaydı silindi.")) }
+                            scope.launch { snackbarHostState.showLatest(t("Beslenme günlüğü kaydı silindi.")) }
+                        },
+                        plannedToday = run {
+                            val v = akinai.minikgurme.ui.screens.WeeklyPlan.version
+                            val plus = akinai.minikgurme.billing.PlusManager.isPlus
+                            remember(v, plus, selectedDate) { if (plus) akinai.minikgurme.ui.screens.WeeklyPlan.today() else emptyMap() }
+                        },
+                        onLogPlanned = { recipe ->
+                            viewModel.addRecipeToMeals(recipe)
+                            scope.launch { snackbarHostState.showLatest(t("${recipe.title} bugünkü öğün tablosuna eklendi!")) }
                         }
                     )
 
@@ -458,7 +473,7 @@ fun MainScreen(
                                     viewModel.toggleFoodTried(foodId, foodName, isCurrentlyTried)
                                     scope.launch {
                                         val msg = if (isCurrentlyTried) "$foodName denenmedi olarak güncellendi." else "$foodName 100 Gıda listesinde denendi olarak işaretlendi! 🎉"
-                                        snackbarHostState.showSnackbar(t(msg))
+                                        snackbarHostState.showLatest(t(msg))
                                     }
                                 },
                                 onSelectFood = { food ->
@@ -484,7 +499,7 @@ fun MainScreen(
                         onStyleFilterChange = { viewModel.setSelectedRecipeStyleFilter(it) },
                         onShuffleMenu = {
                             viewModel.shuffleDailyMenu()
-                            scope.launch { snackbarHostState.showSnackbar(t("Günün menüsü yenilendi!")) }
+                            scope.launch { snackbarHostState.showLatest(t("Günün menüsü yenilendi!")) }
                         },
                         onSelectRecipe = { recipe ->
                             selectedRecipeForDetail = recipe
@@ -498,7 +513,7 @@ fun MainScreen(
                         onQuickAddToDiary = { recipe ->
                             viewModel.addRecipeToMeals(recipe)
                             scope.launch {
-                                snackbarHostState.showSnackbar(t("${recipe.title} bugünkü öğün tablosuna eklendi!"))
+                                snackbarHostState.showLatest(t("${recipe.title} bugünkü öğün tablosuna eklendi!"))
                             }
                         }
                     )
@@ -551,7 +566,7 @@ fun MainScreen(
                         onEditProfile = { showEditProfileDialog = true },
                         onResetStatistics = {
                             viewModel.resetFeedingStatistics()
-                            scope.launch { snackbarHostState.showSnackbar(t("İstatistikler sıfırlandı.")) }
+                            scope.launch { snackbarHostState.showLatest(t("İstatistikler sıfırlandı.")) }
                         },
                         onClearShopping = { viewModel.clearAllShopping() },
                         onOpenPaywall = { subReturn = "settings"; currentTab = "paywall" },
@@ -573,7 +588,7 @@ fun MainScreen(
                         onOpenRecipe = { selectedRecipeForDetail = it },
                         onAddToShopping = { recipes ->
                             recipes.forEach { viewModel.addIngredientsToShopping(it, 1f) }
-                            scope.launch { snackbarHostState.showSnackbar(t("Malzemeler alışveriş listesine eklendi")) }
+                            scope.launch { snackbarHostState.showLatest(t("Malzemeler alışveriş listesine eklendi")) }
                         }
                     )
                     "legal_privacy", "legal_terms", "legal_sources", "legal_licenses" -> akinai.minikgurme.ui.screens.LegalScreen(
@@ -599,7 +614,7 @@ fun MainScreen(
                         onEditRecord = { growthRecordToEdit = it },
                         onDeleteRecord = { id ->
                             viewModel.deleteGrowthRecord(id)
-                            scope.launch { snackbarHostState.showSnackbar(t("Ölçüm kaydı silindi.")) }
+                            scope.launch { snackbarHostState.showLatest(t("Ölçüm kaydı silindi.")) }
                         }
                     )
                 }
@@ -629,7 +644,7 @@ fun MainScreen(
                 )
                 selectedFoodForDetail = null
                 scope.launch {
-                    snackbarHostState.showSnackbar(t("${food.name} bugünkü öğünlere eklendi!"))
+                    snackbarHostState.showLatest(t("${food.name} bugünkü öğünlere eklendi!"))
                 }
             }
         )
@@ -649,13 +664,13 @@ fun MainScreen(
                 viewModel.addRecipeToMeals(recipe)
                 selectedRecipeForDetail = null
                 scope.launch {
-                    snackbarHostState.showSnackbar(t("${recipe.title} bugünkü öğün tablosuna eklendi!"))
+                    snackbarHostState.showLatest(t("${recipe.title} bugünkü öğün tablosuna eklendi!"))
                 }
             },
             onAddToShopping = { factor, ingredient ->
                 viewModel.addIngredientsToShopping(recipe, factor, ingredient)
                 scope.launch {
-                    snackbarHostState.showSnackbar(
+                    snackbarHostState.showLatest(
                         if (ingredient == null) t("Malzemeler alışveriş listesine eklendi")
                         else t("Alışveriş listesine eklendi")
                     )
@@ -665,7 +680,7 @@ fun MainScreen(
                 viewModel.addRecipeToDiary(recipe)
                 selectedRecipeForDetail = null
                 scope.launch {
-                    snackbarHostState.showSnackbar(t("${recipe.title} Beslenme Günlüğüne kaydedildi!"))
+                    snackbarHostState.showLatest(t("${recipe.title} Beslenme Günlüğüne kaydedildi!"))
                 }
             }
         )
@@ -683,7 +698,7 @@ fun MainScreen(
                 viewModel.saveFoodReaction(foodId, foodName, reaction, symptoms, notes)
                 foodForReactionNote = null
                 scope.launch {
-                    snackbarHostState.showSnackbar(t("$foodName reaksiyon ve belirtileri kaydedildi."))
+                    snackbarHostState.showLatest(t("$foodName reaksiyon ve belirtileri kaydedildi."))
                 }
             }
         )
@@ -705,7 +720,7 @@ fun MainScreen(
                 )
                 showAddMealSheet = false
                 scope.launch {
-                    snackbarHostState.showSnackbar(t("Öğün başarıyla kaydedildi!"))
+                    snackbarHostState.showLatest(t("Öğün başarıyla kaydedildi!"))
                 }
             }
         )
@@ -732,7 +747,7 @@ fun MainScreen(
                 )
                 showAddDiarySheet = false
                 scope.launch {
-                    snackbarHostState.showSnackbar(t("Beslenme günlüğüne kaydedildi!"))
+                    snackbarHostState.showLatest(t("Beslenme günlüğüne kaydedildi!"))
                 }
             }
         )
@@ -746,7 +761,7 @@ fun MainScreen(
                 viewModel.addAllergenTest(food, notes)
                 showAddAllergenDialog = false
                 scope.launch {
-                    snackbarHostState.showSnackbar(t("$food için 3 gün kuralı takibi başladı."))
+                    snackbarHostState.showLatest(t("$food için 3 gün kuralı takibi başladı."))
                 }
             }
         )
@@ -764,7 +779,7 @@ fun MainScreen(
                 viewModel.updateProfile(name, age, startDate, sex = sex)
                 showEditProfileDialog = false
                 scope.launch {
-                    snackbarHostState.showSnackbar(t("Bebek profili güncellendi!"))
+                    snackbarHostState.showLatest(t("Bebek profili güncellendi!"))
                 }
             }
         )
@@ -781,7 +796,7 @@ fun MainScreen(
                     rec.copy(date = date, weightKg = weight, heightCm = height, headCircumferenceCm = head, ageMonths = age, notes = notes)
                 )
                 growthRecordToEdit = null
-                scope.launch { snackbarHostState.showSnackbar(t("Ölçüm güncellendi.")) }
+                scope.launch { snackbarHostState.showLatest(t("Ölçüm güncellendi.")) }
             }
         )
     }
@@ -803,7 +818,7 @@ fun MainScreen(
                     notes = notes
                 )
                 scope.launch {
-                    snackbarHostState.showSnackbar(t("Yeni gelişim ölçümü kaydedildi!"))
+                    snackbarHostState.showLatest(t("Yeni gelişim ölçümü kaydedildi!"))
                 }
             }
         )
@@ -838,4 +853,13 @@ private fun SegmentedTabs(options: List<Pair<String, String>>, selected: String,
             }
         }
     }
+}
+
+/**
+ * Yeni bildirim gelince öncekini kapatır; art arda işaretlemelerde bildirimler kuyruğa girip
+ * ekranın altını uzun süre kapatmaz.
+ */
+private suspend fun SnackbarHostState.showLatest(message: String) {
+    currentSnackbarData?.dismiss()
+    showSnackbar(message)
 }

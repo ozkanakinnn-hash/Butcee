@@ -927,7 +927,7 @@ object PediatricRecipesData {
             doctorTip = "İpucu: 12. aydan sonra inek sütü içecek olarak verilebilir (günde en fazla 500 ml). Fazlası demir emilimini azaltır ve iştahı kapatır.",
             emoji = "🍓"
         )
-    )
+    ) + PediatricRecipesExtra.recipes
 
     /** Yaşa uygun günlük menü (Kahvaltı/Öğle/Akşam); aynı gün ve tohumda hep aynı, Yenile ile tohum değişir. */
     fun menuFor(ageMonths: Int, seed: Int, epochDay: Long = akinai.minikgurme.util.DateKit.today().toEpochDays().toLong()): Map<String, BabyRecipe> {
