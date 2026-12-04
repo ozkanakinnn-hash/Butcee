@@ -22,7 +22,7 @@ android {
     applicationId = "akinai.minikgurme"
     minSdk = 24
     targetSdk = 36
-    versionCode = 21
+    versionCode = 30
     versionName = "2.2.4"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
