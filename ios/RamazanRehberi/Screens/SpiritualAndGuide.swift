@@ -113,6 +113,21 @@ struct RamadanGuideView: View {
         tips(t("İftar Önerileri"), "🍽️", AppContent.shared.iftarTips)
         tips(t("Sahur Önerileri"), "🌙", AppContent.shared.sahurTips)
         IftarMenuCard(ramadanDay: ramadanDay).padding(.horizontal, -16)
+        NavigationLink(value: Route.recipes) {
+          HStack(spacing: 12) {
+            RecipeIcon(course: .main, tags: [.et])
+            VStack(alignment: .leading, spacing: 2) {
+              Text(L10n.isEnglish ? "Iftar Recipes" : "İftar Tarifleri").font(.system(size: 16, weight: .bold)).foregroundStyle(p.onBackground)
+              Text(L10n.isEnglish ? "\(RecipeBook.all.count) recipes • servings, favorites, diet" : "\(RecipeBook.all.count) tarif • porsiyon, favori, beslenme tercihi")
+                .font(.system(size: 12)).foregroundStyle(p.onSurfaceVariant)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(p.onSurfaceVariant)
+          }
+          .padding(14).card(radius: 20)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("open_recipes")
         SahurMenuCard(ramadanDay: ramadanDay, imsak: prayers.today.imsak).padding(.horizontal, -16)
         AdBanner()
         PrivacyFooter()
@@ -144,13 +159,14 @@ struct MoreHubView: View {
   @Environment(\.palette) var p
   @EnvironmentObject var store: AppData
 
-  struct Item: Identifiable { let id = UUID(); let route: Route; let icon: String; let title: String; let sub: String }
+  struct Item: Identifiable { let id = UUID(); let route: Route; let icon: String; let title: String; let sub: String; var sf = false }
 
   var items: [Item] {
     let en = L10n.isEnglish
     return [
       Item(route: .qibla, icon: "ic_hub_qibla", title: t("Kıble Bulucu"), sub: en ? "Compass\nKaaba direction" : "Pusula Sensörü\nKâbe İstikameti"),
       Item(route: .ramadanGuide, icon: "ic_hub_ramadan", title: t("Ramazan Rehberi"), sub: en ? "Benefits of fasting\nIftar & Suhoor" : "Orucun Faydaları\nİftar & Sahur"),
+      Item(route: .recipes, icon: "fork.knife", title: en ? "Recipes" : "Tarifler", sub: en ? "Iftar recipes\nMenu & favorites" : "İftar tarifleri\nMenü & favoriler", sf: true),
       Item(route: .kaza, icon: "ic_hub_kaza", title: t("Kaza Namazı"), sub: en ? "Count your debt\nMark as you pray" : "Borç hesapla\nKıldıkça işaretle"),
       Item(route: .calendar, icon: "ic_hub_kandil", title: t("Takvim"), sub: en ? "Fasting calendar\nReligious days" : "Oruç takvimi\nDini günler"),
       Item(route: .spiritual, icon: "ic_hub_notes", title: t("Ayet & Dua"), sub: en ? "Verse, hadith\nand prayer of the day" : "Günün ayeti\nhadisi ve duası"),
@@ -204,7 +220,11 @@ struct MoreHubView: View {
       VStack(spacing: 10) {
         ZStack {
           EightPointStar(inner: 0.82).stroke(p.primary.opacity(0.8), lineWidth: 1).frame(width: 64, height: 64)
-          Image(it.icon).resizable().renderingMode(.template).scaledToFit().foregroundStyle(Midnight.light).frame(width: 28, height: 28)
+          if it.sf {
+            Image(systemName: it.icon).font(.system(size: 24, weight: .semibold)).foregroundStyle(Midnight.light)
+          } else {
+            Image(it.icon).resizable().renderingMode(.template).scaledToFit().foregroundStyle(Midnight.light).frame(width: 28, height: 28)
+          }
         }
         Text(it.title).font(.system(size: 16, weight: .bold)).multilineTextAlignment(.center).lineLimit(2)
         Text(it.sub).font(.system(size: 12)).foregroundStyle(p.onSurfaceVariant).multilineTextAlignment(.center).lineLimit(2)

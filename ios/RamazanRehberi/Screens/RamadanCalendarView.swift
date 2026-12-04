@@ -209,7 +209,6 @@ struct RamadanDayView: View {
     let entered = Set(isToday ? PrayerLog.enteredVakits(times, now: now) : (future ? [] : FarzVakit.allCases))
     let prayed = PrayerLog.prayed(on: key)
     let item = AppContent.shared.spiritualForDay(day)
-    let iftar = AppContent.shared.iftarMenu(day: day)
     let sahur = AppContent.shared.sahurMenu(day: day)
 
     ScrollView {
@@ -266,7 +265,8 @@ struct RamadanDayView: View {
 
         // Menüler
         section(tr("Günün Menüsü", "Menu of the Day")) {
-          menuLine(tr("İftar", "Iftar"), [iftar.soup, iftar.mainDish, iftar.sideDish, iftar.dessert])
+          Text(tr("İFTAR", "IFTAR")).font(.system(size: 11, weight: .bold)).tracking(1).foregroundStyle(Midnight.light)
+          IftarMenuEditor(day: day, dateKey: key)
           menuLine(tr("Sahur", "Suhoor"), [sahur.warm.text, sahur.protein.text, sahur.grain.text, sahur.drink.text])
         }
 

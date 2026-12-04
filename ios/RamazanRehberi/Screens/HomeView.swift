@@ -37,8 +37,11 @@ struct HomeView: View {
         DailySpiritualCard()
         HolidayCountdownCard(now: now)
         if fastingToday {
-          IftarMenuCard(ramadanDay: ramadanDay)
-            .padding(.horizontal, -16)
+          NavigationLink(value: ramadanDay.map { Route.ramadanDay(key: DateUtil.dateKey(now), day: $0) } ?? Route.recipes) {
+            IftarMenuCard(ramadanDay: ramadanDay)
+          }
+          .buttonStyle(.plain)
+          .padding(.horizontal, -16)
         }
         NameSuggestionsCard()
         AdBanner()

@@ -339,11 +339,14 @@ struct MenuMihrabCard: View {
 }
 
 struct IftarMenuCard: View {
+  @EnvironmentObject var store: AppData
   let ramadanDay: Int?
   var body: some View {
-    let m = AppContent.shared.iftarMenu(day: ramadanDay ?? DateUtil.dayOfYear(Date()))
+    let _ = store.dailyLogVersion
+    let dishes = MenuPlanner.iftar(day: ramadanDay ?? DateUtil.dayOfYear(AppClock.now()), key: DateUtil.dateKey(AppClock.now()))
+    let labels = [t("ÇORBA"), t("ANA YEMEK"), t("YAN YEMEK & SALATA"), t("TATLI")]
     MenuMihrabCard(heading: L10n.isEnglish ? "Iftar" : "İftar", ramadanDay: ramadanDay,
-                   courses: [(t("ÇORBA"), m.soup), (t("ANA YEMEK"), m.mainDish), (t("YAN YEMEK & SALATA"), m.sideDish), (t("TATLI"), m.dessert)],
+                   courses: dishes.enumerated().map { (labels[min($0.offset, labels.count - 1)], $0.element.name) },
                    footer: t("Orucunuzu hurma veya suyla açın • Afiyet olsun"))
   }
 }

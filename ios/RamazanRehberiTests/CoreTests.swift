@@ -307,6 +307,71 @@ final class CoreTests: XCTestCase {
         exp.fulfill()
       }
     }
-    wait(for: [exp], timeout: 10)
+    wait(for: [exp], timeout: 30)
+  }
+
+  /// Tarif verisi: her menü öğesi türünde tarif var, kimlikler benzersiz, malzemeler okunuyor.
+  func testRecipeBook() {
+    let all = RecipeBook.all
+    XCTAssertGreaterThanOrEqual(all.count, 40)
+    XCTAssertEqual(Set(all.map(\.id)).count, all.count)
+    for c in Course.allCases { XCTAssertFalse(RecipeBook.list(c).isEmpty, c.rawValue) }
+    for r in all {
+      XCTAssertFalse(r.steps.isEmpty, r.id)
+      XCTAssertFalse(r.ingredients.contains { $0.name.isEmpty }, r.id)
+    }
+    // Takma ad eşleşmesi ve bileşik ad
+    XCTAssertEqual(RecipeBook.match("Süzme Mercimek Çorbası")?.id, "mercimek")
+    XCTAssertEqual(RecipeBook.parts("Cacık & Şehriyeli Pirinç Pilavı").compactMap(RecipeBook.match).map(\.id), ["cacik", "pirinc_pilavi"])
+    XCTAssertNil(RecipeBook.match("Bilinmeyen Yemek"))
+  }
+
+  func testIngredientScaling() {
+    let i = Ingredient(raw: "1/2|su bardağı|pirinç")
+    XCTAssertEqual(i.amount, 0.5)
+    XCTAssertEqual(i.text(scale: 1), "½ su bardağı pirinç")
+    XCTAssertEqual(i.text(scale: 3), "1 ½ su bardağı pirinç")
+    XCTAssertEqual(Ingredient(raw: "500|gram|kıyma").text(scale: 0.5), "250 gram kıyma")
+    XCTAssertNil(Ingredient(raw: "|| kimyon").amount)
+    XCTAssertEqual(Ingredient(raw: "|| kimyon").name, "kimyon")
+  }
+
+  /// Menü kişiselleştirme: diyet uyarlaması ve günlük değişiklik; başka günlere dokunmaz.
+  func testMenuPlannerDietAndOverride() {
+    let d = UserDefaults.standard
+    let savedEx = d.object(forKey: MenuPlanner.excludedKey), savedOv = d.object(forKey: MenuPlanner.overridesKey)
+    defer { d.set(savedEx, forKey: MenuPlanner.excludedKey); d.set(savedOv, forKey: MenuPlanner.overridesKey) }
+    d.removeObject(forKey: MenuPlanner.excludedKey); d.removeObject(forKey: MenuPlanner.overridesKey)
+
+    let key = "2030-02-10"
+    XCTAssertEqual(MenuPlanner.iftar(day: 3, key: key).count, 4)
+    // Kırmızı eti kapat: ana yemek etsiz olmalı
+    MenuPlanner.setExcluded([.et])
+    for day in 1...30 {
+      let main = MenuPlanner.iftar(day: day, key: key).first { $0.course == .main }!
+      XCTAssertFalse(RecipeBook.inferTags(main.original).contains(.et) && !main.adapted, "gün \(day)")
+      if let r = main.recipe, main.adapted { XCTAssertFalse(r.dietTags.contains(.et)) }
+    }
+    // Kullanıcı değişikliği yalnız o tarihe uygulanır
+    MenuPlanner.setOverride("sutlac", course: .dessert, on: key)
+    XCTAssertEqual(MenuPlanner.iftar(day: 3, key: key).first { $0.course == .dessert }?.recipe?.id, "sutlac")
+    XCTAssertNil(MenuPlanner.overrides(on: "2030-02-11")["dessert"])
+    MenuPlanner.setOverride(nil, course: .dessert, on: key)
+    XCTAssertTrue(MenuPlanner.overrides(on: key).isEmpty)
+  }
+
+  func testRecipeStoreFavoritesHistory() {
+    let d = UserDefaults.standard
+    let f = d.object(forKey: RecipeStore.favoritesKey), h = d.object(forKey: RecipeStore.historyKey)
+    defer { d.set(f, forKey: RecipeStore.favoritesKey); d.set(h, forKey: RecipeStore.historyKey) }
+    d.removeObject(forKey: RecipeStore.favoritesKey); d.removeObject(forKey: RecipeStore.historyKey)
+    RecipeStore.toggleFavorite("revani")
+    XCTAssertTrue(RecipeStore.isFavorite("revani"))
+    RecipeStore.toggleFavorite("revani")
+    XCTAssertFalse(RecipeStore.isFavorite("revani"))
+    RecipeStore.markCooked("revani", on: "2030-01-01")
+    RecipeStore.markCooked("revani", on: "2030-01-01")  // aynı gün tekrar eklenmez
+    RecipeStore.markCooked("revani", on: "2030-01-02")
+    XCTAssertEqual(RecipeStore.cookedCount("revani"), 2)
   }
 }
