@@ -271,12 +271,17 @@ struct RamadanDayView: View {
         }
 
         // Ayet ve dua (kaynaklarıyla)
-        section(tr("Günün Ayeti ve Duası", "Verse & Prayer of the Day")) {
+        section(tr("Günün Ayeti, Hadisi ve Duası", "Verse, Hadith & Prayer of the Day")) {
           if !item.verseArabic.isEmpty {
             Text(item.verseArabic).font(AppFont.amiri(22)).frame(maxWidth: .infinity, alignment: .trailing).multilineTextAlignment(.trailing)
           }
           Text(item.verseTurkish).font(.system(size: 14))
           if !item.verseSource.isEmpty { Text("— \(item.verseSource)").font(.system(size: 11, weight: .semibold)).foregroundStyle(p.onSurfaceVariant) }
+          if !item.hadithTurkish.isEmpty {
+            Divider().overlay(Midnight.border)
+            Text("💬 " + item.hadithTurkish).font(.system(size: 14))
+            if !item.hadithSource.isEmpty { Text("— \(item.hadithSource)").font(.system(size: 11, weight: .semibold)).foregroundStyle(p.onSurfaceVariant) }
+          }
           if !item.prayerTurkish.isEmpty {
             Divider().overlay(Midnight.border)
             Text("🤲 " + item.prayerTurkish).font(.system(size: 14))

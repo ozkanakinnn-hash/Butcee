@@ -201,9 +201,17 @@ final class AppContent {
     return localized(spiritualGeneral[DateUtil.dayOfYear(date) % spiritualGeneral.count])
   }
 
+  /// Ramazan'ın `day`. günü: önce o güne yazılmış içerik (1-10, 15, 27 Kadir, 30), yoksa genel listeden sırayla.
+  /// Yeni içerik üretilmez; yalnız mevcut, kaynaklı metinler gün gün dağıtılır.
   func spiritualForDay(_ day: Int) -> SpiritualItem {
-    let n = spiritualRamadan.count
-    return localized(spiritualRamadan[((day - 1) % n + n) % n])
+    if let i = spiritualRamadan.first(where: { $0.day == day }) { return localized(i) }
+    guard !spiritualGeneral.isEmpty else {
+      let n = spiritualRamadan.count
+      return localized(spiritualRamadan[((day - 1) % n + n) % n])
+    }
+    let missing = (1...max(30, day)).filter { d in !spiritualRamadan.contains { $0.day == d } }
+    let idx = missing.firstIndex(of: day) ?? max(0, day)
+    return localized(spiritualGeneral[idx % spiritualGeneral.count])
   }
 
   private func localized(_ item: SpiritualItem) -> SpiritualItem {

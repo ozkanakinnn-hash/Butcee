@@ -67,6 +67,9 @@ shot 32_ramazan_gun_acik -key_theme_mode LIGHT -debug_date 2027-02-22 -debug_rou
 shot 33_tarifler -key_theme_mode DARK -debug_route recipes
 shot 34_tarif_detay -key_theme_mode DARK -debug_route recipe
 shot 35_tarif_detay_acik -key_theme_mode LIGHT -debug_route recipe
+shot 36_aile -key_theme_mode DARK -debug_date 2027-02-22 -debug_seed_family YES -debug_route family
+shot 37_cocuk_takvimi -key_theme_mode DARK -debug_date 2027-02-22 -debug_seed_family YES -debug_route kids
+shot 38_aile_acik -key_theme_mode LIGHT -debug_date 2027-02-22 -debug_seed_family YES -debug_route family
 # İlk açılış ekranı
 xcrun simctl terminate "$DEV" $BID; xcrun simctl launch "$DEV" $BID -debug_no_ads YES -key_auto_location NO -key_language tr -key_theme_mode DARK; sleep 12
 xcrun simctl io "$DEV" screenshot "$OUT/00_ilk_acilis.png"

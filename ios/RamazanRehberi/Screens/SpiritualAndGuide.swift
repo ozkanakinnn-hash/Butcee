@@ -128,6 +128,21 @@ struct RamadanGuideView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("open_recipes")
+        NavigationLink(value: Route.family) {
+          HStack(spacing: 12) {
+            Image(systemName: "figure.2.and.child.holdinghands").font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
+              .frame(width: 44, height: 44).background(Circle().fill(Midnight.selectedFill))
+            VStack(alignment: .leading, spacing: 2) {
+              Text(L10n.isEnglish ? "Family & Kids" : "Aile & Çocuk").font(.system(size: 16, weight: .bold)).foregroundStyle(p.onBackground)
+              Text(L10n.isEnglish ? "Family goals, kids' activities and stars" : "Aile hedefleri, çocuk etkinlikleri ve yıldızlar")
+                .font(.system(size: 12)).foregroundStyle(p.onSurfaceVariant)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(p.onSurfaceVariant)
+          }
+          .padding(14).card(radius: 20)
+        }
+        .buttonStyle(.plain)
         SahurMenuCard(ramadanDay: ramadanDay, imsak: prayers.today.imsak).padding(.horizontal, -16)
         AdBanner()
         PrivacyFooter()
@@ -167,6 +182,7 @@ struct MoreHubView: View {
       Item(route: .qibla, icon: "ic_hub_qibla", title: t("Kıble Bulucu"), sub: en ? "Compass\nKaaba direction" : "Pusula Sensörü\nKâbe İstikameti"),
       Item(route: .ramadanGuide, icon: "ic_hub_ramadan", title: t("Ramazan Rehberi"), sub: en ? "Benefits of fasting\nIftar & Suhoor" : "Orucun Faydaları\nİftar & Sahur"),
       Item(route: .recipes, icon: "fork.knife", title: en ? "Recipes" : "Tarifler", sub: en ? "Iftar recipes\nMenu & favorites" : "İftar tarifleri\nMenü & favoriler", sf: true),
+      Item(route: .family, icon: "figure.2.and.child.holdinghands", title: en ? "Family & Kids" : "Aile & Çocuk", sub: en ? "Family goals\nKids' stars" : "Aile hedefleri\nÇocuk yıldızları", sf: true),
       Item(route: .kaza, icon: "ic_hub_kaza", title: t("Kaza Namazı"), sub: en ? "Count your debt\nMark as you pray" : "Borç hesapla\nKıldıkça işaretle"),
       Item(route: .calendar, icon: "ic_hub_kandil", title: t("Takvim"), sub: en ? "Fasting calendar\nReligious days" : "Oruç takvimi\nDini günler"),
       Item(route: .spiritual, icon: "ic_hub_notes", title: t("Ayet & Dua"), sub: en ? "Verse, hadith\nand prayer of the day" : "Günün ayeti\nhadisi ve duası"),
