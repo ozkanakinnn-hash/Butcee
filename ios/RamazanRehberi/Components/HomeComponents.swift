@@ -473,18 +473,74 @@ struct NameSuggestionsCard: View {
 // MARK: - Bayram tebriği
 
 struct FestiveGreetingCard: View {
-  @Environment(\.palette) var p
   let festival: Festival
   let name: String
   var body: some View {
-    VStack(spacing: 8) {
-      Text(festival.emoji).font(.system(size: 40))
-      Text(festival.greeting).font(AppFont.playfair(22)).multilineTextAlignment(.center)
+    let colors = FestiveColors.bayram
+    VStack(spacing: 10) {
+      BulbString(colors: colors, count: 20, sag: 0.9).frame(height: 30).padding(.horizontal, -6)
+      CrescentStar().frame(width: 52, height: 52)
+        .shadow(color: FestiveColors.gold.opacity(0.7), radius: 10)
+      Text(festival.greeting).font(AppFont.playfair(23)).multilineTextAlignment(.center)
+        .foregroundStyle(LinearGradient(colors: [FestiveColors.warmLight, Color(hex: 0xFFB8D9)], startPoint: .leading, endPoint: .trailing))
       Text(L10n.isEnglish ? "Dear \(name), may your Eid be blessed." : "Sevgili \(name), bayramınız mübarek olsun.")
-        .font(.system(size: 14)).foregroundStyle(p.onSurfaceVariant)
+        .font(.system(size: 14)).foregroundStyle(Midnight.text2)
+      HStack(spacing: 6) {
+        ForEach(0..<colors.count, id: \.self) { i in Circle().fill(colors[i]).frame(width: 6, height: 6).shadow(color: colors[i], radius: 3) }
+      }.padding(.top, 2)
     }
-    .frame(maxWidth: .infinity).padding(20)
-    .background(RoundedRectangle(cornerRadius: 22).fill(LinearGradient(colors: [p.primary.opacity(0.25), p.surface], startPoint: .top, endPoint: .bottom)))
-    .overlay(RoundedRectangle(cornerRadius: 22).stroke(p.primary.opacity(0.6)))
+    .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 18)
+    .background(ConfettiStars(colors: colors).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous)))
+    .card(glow: true)
+  }
+}
+
+/// Hilal ve yıldız (altın).
+struct CrescentStar: View {
+  var body: some View {
+    Canvas { ctx, size in
+      let r = min(size.width, size.height) * 0.42
+      let c = CGPoint(x: size.width * 0.45, y: size.height / 2)
+      var moon = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+      let ir = r * 0.82, ic = CGPoint(x: c.x + r * 0.42, y: c.y - r * 0.12)
+      moon.addPath(Path(ellipseIn: CGRect(x: ic.x - ir, y: ic.y - ir, width: 2 * ir, height: 2 * ir)))
+      ctx.fill(moon, with: .linearGradient(Gradient(colors: [FestiveColors.warmLight, FestiveColors.gold]), startPoint: CGPoint(x: c.x, y: c.y - r), endPoint: CGPoint(x: c.x, y: c.y + r)), style: FillStyle(eoFill: true))
+      // beş köşeli yıldız
+      let sc = CGPoint(x: c.x + r * 0.78, y: c.y - r * 0.05), so = r * 0.3, si = so * 0.42
+      var star = Path()
+      for k in 0..<10 {
+        let a = -CGFloat.pi / 2 + CGFloat(k) * .pi / 5
+        let rr = k % 2 == 0 ? so : si
+        let q = CGPoint(x: sc.x + cos(a) * rr, y: sc.y + sin(a) * rr)
+        if k == 0 { star.move(to: q) } else { star.addLine(to: q) }
+      }
+      star.closeSubpath()
+      ctx.fill(star, with: .color(FestiveColors.warmLight))
+    }
+    .allowsHitTesting(false)
+  }
+}
+
+/// Kart zemininde renkli küçük yıldız ve noktalar (sabit desen, animasyonsuz).
+struct ConfettiStars: View {
+  var colors: [Color]
+  var body: some View {
+    Canvas { ctx, size in
+      var rnd = SeededRandom(seed: 7)
+      for i in 0..<34 {
+        let x = rnd.next() * size.width, y = rnd.next() * size.height
+        let col = colors[i % colors.count].opacity(0.35 + rnd.next() * 0.35)
+        let d = 2 + rnd.next() * 3
+        if i % 3 == 0 {
+          var p = Path()
+          p.move(to: CGPoint(x: x, y: y - d)); p.addLine(to: CGPoint(x: x, y: y + d))
+          p.move(to: CGPoint(x: x - d, y: y)); p.addLine(to: CGPoint(x: x + d, y: y))
+          ctx.stroke(p, with: .color(col), lineWidth: 1.2)
+        } else {
+          ctx.fill(Path(ellipseIn: CGRect(x: x, y: y, width: d, height: d)), with: .color(col))
+        }
+      }
+    }
+    .allowsHitTesting(false)
   }
 }

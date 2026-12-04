@@ -20,6 +20,7 @@ struct HomeView: View {
     ScrollView {
       VStack(spacing: 16) {
         if ramadanDay != nil { RamadanLanternGarland().padding(.horizontal, -16) }
+        else if Festival.today(now) != nil { RamadanLanternGarland(colors: FestiveColors.bayram).padding(.horizontal, -16) }
         header(name: name)
         if let d = ramadanDay {
           VStack(spacing: 8) { RamadanDayBadge(day: d); RamadanMahyaBar(day: d) }

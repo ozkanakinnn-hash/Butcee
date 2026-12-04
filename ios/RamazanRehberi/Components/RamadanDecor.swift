@@ -13,42 +13,94 @@ enum SoundPlayer {
   static func stop() { player?.stop() }
 }
 
-// MARK: - Fener dizisi
+// MARK: - Renkli süsler (Ramazan / bayram)
 
+/// Süs renkleri: Ramazan'da geleneksel fener renkleri (yakut, zümrüt, kehribar, turkuaz, mor),
+/// bayramda şeker renkleri. Gece mavisi zeminde parlak durur.
+enum FestiveColors {
+  static let ramadan: [Color] = [Color(hex: 0xE0475B), Color(hex: 0x2BB673), Color(hex: 0xF5B841), Color(hex: 0x2EC4D6), Color(hex: 0x8E6CEF)]
+  static let bayram: [Color] = [Color(hex: 0xFF7EB6), Color(hex: 0xFFD166), Color(hex: 0x5EEAD4), Color(hex: 0x55C8FF), Color(hex: 0xB794F6), Color(hex: 0xFF9F5A)]
+  static let gold = Color(hex: 0xF5C451)
+  static let warmLight = Color(hex: 0xFFE7A3)
+
+  /// Açık ton (fener gövdesinin ışıklı üst kısmı için).
+  static func light(_ c: Color) -> Color { c.opacity(0.55) }
+}
+
+/// İp üzerinde renkli ampuller (sarkık eğri boyunca).
+struct BulbString: View {
+  var colors: [Color] = FestiveColors.ramadan
+  var count = 18
+  var sag: CGFloat = 0.5
+  var body: some View {
+    Canvas { ctx, size in
+      let w = size.width, h = size.height
+      let y0 = h * 0.2
+      func pt(_ t: CGFloat) -> CGPoint { CGPoint(x: w * t, y: y0 + (1 - pow(2 * t - 1, 2)) * h * sag) }
+      var rope = Path(); rope.move(to: pt(0))
+      for i in 1...40 { rope.addLine(to: pt(CGFloat(i) / 40)) }
+      ctx.stroke(rope, with: .color(FestiveColors.gold.opacity(0.55)), lineWidth: 1)
+      for i in 0..<count {
+        let t = (CGFloat(i) + 0.5) / CGFloat(count)
+        let c = pt(t), col = colors[i % colors.count]
+        ctx.fill(Path(ellipseIn: CGRect(x: c.x - 7, y: c.y - 3, width: 14, height: 14)), with: .color(col.opacity(0.22)))
+        ctx.fill(Path(ellipseIn: CGRect(x: c.x - 3.2, y: c.y + 1, width: 6.4, height: 7.5)), with: .color(col))
+        ctx.fill(Path(ellipseIn: CGRect(x: c.x - 1.3, y: c.y + 2.2, width: 2, height: 2.6)), with: .color(Color.white.opacity(0.75)))
+      }
+    }
+    .allowsHitTesting(false)
+  }
+}
+
+/// Fener dizisi: renkli Osmanlı fenerleri + aralarda renkli ampuller.
 struct RamadanLanternGarland: View {
-  @Environment(\.palette) var p
+  var colors: [Color] = FestiveColors.ramadan
   var body: some View {
     Canvas { ctx, size in
       let w = size.width, h = size.height
       var rnd = SeededRandom(seed: 11)
-      for _ in 0..<26 {
+      for _ in 0..<22 {
         let x = rnd.next() * w, y = rnd.next() * h * 0.9
-        ctx.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 2, height: 2)), with: .color(p.primary.opacity(0.35 + rnd.next() * 0.4)))
+        ctx.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 2, height: 2)), with: .color(Color.white.opacity(0.25 + rnd.next() * 0.4)))
       }
-      var rope = Path()
-      rope.move(to: CGPoint(x: 0, y: h * 0.12))
-      rope.addQuadCurve(to: CGPoint(x: w, y: h * 0.12), control: CGPoint(x: w / 2, y: h * 0.42))
-      ctx.stroke(rope, with: .color(p.primary.opacity(0.7)), lineWidth: 1)
+      func ropeY(_ t: CGFloat) -> CGFloat { h * 0.12 + (1 - pow(2 * t - 1, 2)) * h * 0.15 }
+      var rope = Path(); rope.move(to: CGPoint(x: 0, y: ropeY(0)))
+      for i in 1...40 { let t = CGFloat(i) / 40; rope.addLine(to: CGPoint(x: w * t, y: ropeY(t))) }
+      ctx.stroke(rope, with: .color(FestiveColors.gold.opacity(0.7)), lineWidth: 1)
+      // ip üzerindeki küçük ampuller
+      for i in 0..<16 {
+        let t = (CGFloat(i) + 0.5) / 16, x = w * t, y = ropeY(t)
+        let col = colors[(i + 2) % colors.count]
+        ctx.fill(Path(ellipseIn: CGRect(x: x - 5, y: y - 4, width: 10, height: 10)), with: .color(col.opacity(0.25)))
+        ctx.fill(Path(ellipseIn: CGRect(x: x - 2, y: y - 1, width: 4, height: 4)), with: .color(col))
+      }
       let xs: [CGFloat] = [0.12, 0.31, 0.5, 0.69, 0.88]
       for (i, fx) in xs.enumerated() {
-        let x = w * fx
-        let t = fx
-        let ropeY = h * 0.12 + (1 - pow(2 * t - 1, 2)) * h * 0.15
+        let x = w * fx, top0 = ropeY(fx)
+        let col = colors[i % colors.count]
         let chain: CGFloat = i == 2 ? 18 : (i % 2 == 0 ? 6 : 12)
         let s: CGFloat = i == 2 ? 1.15 : 0.95
-        var c = Path(); c.move(to: CGPoint(x: x, y: ropeY)); c.addLine(to: CGPoint(x: x, y: ropeY + chain))
-        ctx.stroke(c, with: .color(p.primary.opacity(0.8)), lineWidth: 1)
-        let top = ropeY + chain
+        var c = Path(); c.move(to: CGPoint(x: x, y: top0)); c.addLine(to: CGPoint(x: x, y: top0 + chain))
+        ctx.stroke(c, with: .color(FestiveColors.gold.opacity(0.85)), lineWidth: 1)
+        let top = top0 + chain
         let lw = 12 * s, lh = 22 * s
-        ctx.fill(Path(ellipseIn: CGRect(x: x - lw * 1.4, y: top - 4, width: lw * 2.8, height: lh * 1.6)), with: .color(Midnight.light.opacity(0.12)))
-        ctx.fill(Path(CGRect(x: x - lw * 0.35, y: top, width: lw * 0.7, height: 3 * s)), with: .color(p.primary))
+        // renkli ışıma
+        ctx.fill(Path(ellipseIn: CGRect(x: x - lw * 1.5, y: top - 6, width: lw * 3, height: lh * 1.7)), with: .radialGradient(Gradient(colors: [col.opacity(0.45), col.opacity(0)]), center: CGPoint(x: x, y: top + lh * 0.6), startRadius: 0, endRadius: lw * 1.6))
+        // altın başlık, renkli cam gövde, altın taban
+        ctx.fill(Path(CGRect(x: x - lw * 0.35, y: top, width: lw * 0.7, height: 3 * s)), with: .color(FestiveColors.gold))
         let body = Path(roundedRect: CGRect(x: x - lw / 2, y: top + 3 * s, width: lw, height: lh), cornerRadius: lw / 2)
-        ctx.fill(body, with: .linearGradient(Gradient(colors: [Color(hex: 0xCDEFFF), Midnight.bright]), startPoint: CGPoint(x: x, y: top), endPoint: CGPoint(x: x, y: top + lh)))
-        ctx.stroke(body, with: .color(p.primary), lineWidth: 1)
-        ctx.fill(Path(CGRect(x: x - lw * 0.3, y: top + 3 * s + lh, width: lw * 0.6, height: 3 * s)), with: .color(p.primary))
+        ctx.fill(body, with: .linearGradient(Gradient(colors: [FestiveColors.warmLight, col, col.opacity(0.85)]), startPoint: CGPoint(x: x, y: top), endPoint: CGPoint(x: x, y: top + lh)))
+        ctx.stroke(body, with: .color(FestiveColors.gold), lineWidth: 1)
+        // gövde üzerindeki dikey altın çizgiler (fener kafesi)
+        var ribs = Path()
+        ribs.move(to: CGPoint(x: x, y: top + 4 * s)); ribs.addLine(to: CGPoint(x: x, y: top + 2 * s + lh))
+        ctx.stroke(ribs, with: .color(FestiveColors.gold.opacity(0.55)), lineWidth: 0.7)
+        ctx.fill(Path(CGRect(x: x - lw * 0.3, y: top + 3 * s + lh, width: lw * 0.6, height: 3 * s)), with: .color(FestiveColors.gold))
+        ctx.fill(Path(ellipseIn: CGRect(x: x - 1.5, y: top + 6 * s + lh, width: 3, height: 3)), with: .color(FestiveColors.gold))
       }
     }
     .frame(height: 64)
+    .allowsHitTesting(false)
   }
 }
 
@@ -89,20 +141,28 @@ struct RamadanMahyaBar: View {
 
   var body: some View {
     ZStack {
-      RoundedRectangle(cornerRadius: 20).fill(p.dark ? Color.black.opacity(0.4) : p.primary.opacity(0.85))
-      RoundedRectangle(cornerRadius: 20).stroke(p.primary.opacity(0.8), lineWidth: 1)
-      HStack {
-        Rectangle().fill(p.primary.opacity(0.7)).frame(width: 2)
+      RoundedRectangle(cornerRadius: 20)
+        .fill(LinearGradient(colors: [Midnight.bg2, Midnight.bg], startPoint: .top, endPoint: .bottom))
+      RoundedRectangle(cornerRadius: 20).stroke(FestiveColors.gold.opacity(0.55), lineWidth: 1)
+      // minareler arası mahya ipleri: üst ve altta renkli ampuller
+      VStack(spacing: 0) {
+        BulbString(colors: FestiveColors.ramadan, count: 22, sag: 0.0).frame(height: 12)
         Spacer()
-        Rectangle().fill(p.primary.opacity(0.7)).frame(width: 2)
-      }.padding(.horizontal, 14).padding(.vertical, 2)
+        BulbString(colors: FestiveColors.ramadan.reversed(), count: 22, sag: 0.0).frame(height: 12)
+      }.padding(.horizontal, 18).padding(.vertical, 1)
+      HStack {
+        Capsule().fill(FestiveColors.gold.opacity(0.8)).frame(width: 3)
+        Spacer()
+        Capsule().fill(FestiveColors.gold.opacity(0.8)).frame(width: 3)
+      }.padding(.horizontal, 10).padding(.vertical, 6)
       Text(text)
         .font(.system(size: 16, weight: .heavy)).tracking(3)
-        .foregroundStyle(Color(hex: 0xCDEFFF))
-        .shadow(color: Midnight.light.opacity(0.9), radius: 6)
+        .foregroundStyle(FestiveColors.warmLight)
+        .shadow(color: FestiveColors.gold.opacity(0.9), radius: 6)
+        .shadow(color: Color(hex: 0xFF9F5A).opacity(0.5), radius: 12)
         .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 26)
     }
-    .frame(height: 46)
+    .frame(height: 56)
   }
 }
 
