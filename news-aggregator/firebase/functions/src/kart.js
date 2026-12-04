@@ -150,6 +150,8 @@ const ICONS = {
 // Anahtar kelime → simge (Türkçe katlanmış metinde aranır; ilk eşleşen kazanır). Kategori yedektir.
 const ICON_RULES = [
   ['deprem', /\bdeprem|\bsarsinti|\bafad\b|\bartci/],
+  // Adli süreç (dava/duruşma) önce: "okul saldırısında duruşma" güvenlik değil adalet haberidir
+  ['adalet', /\bmahkeme|\bdava\b|\bdurusma|\btutuklan|\bceza\b|\bsavcilik|\biddianame/],
   ['siber', /\bsiber|\bhack|\bveri(?:leri)? sizdir|\bsizinti|\bfidye yazilim/],
   ['deniz', /\bgemi|\bkaraya otur|\bliman|\bbogaz|\bdeniz kaza|\btanker/],
   ['hava', /\bkar yagis|\bkar nedeniyle|\bfirtina|\bsel\b|\bsagnak|\bdolu\b|\bmeteoroloji|\bturuncu kod|\bkirmizi kod/],
@@ -157,7 +159,6 @@ const ICON_RULES = [
   ['enerji', /\bpetrol|\bdogalgaz|\bdogal gaz|\belektrik fiyat|\bbrent|\benerji\b|\bakaryakit|\bbenzin|\bmotorin/],
   ['faiz', /\bfaiz|\benflasyon|\bppk\b|\bmerkez bankasi|\btufe\b/],
   ['guvenlik', /\bsaldiri\b|\bteror|\boperasyon|\bnato\b|\bsavunma|\bsavas\b|\bfuze|\basker/],
-  ['adalet', /\bmahkeme|\bdava\b|\bdurusma|\btutuklan|\bceza\b|\bsavcilik|\biddianame/],
   ['siyaset', /\bmeclis|\btbmm\b|\bbakan\b|\bcumhurbaskani|\bsecim|\bkabine|\bkanun teklifi|\bkomisyon/],
   ['saglik', /\bsaglik|\bhastane|\bsalgin|\bgrip\b|\bvirus|\başı\b|\basi\b|\bilac/],
   ['teknoloji', /\byapay zeka|\bteknoloji|\btelefon|\buygulama\b|\byazilim|\bcip\b/],

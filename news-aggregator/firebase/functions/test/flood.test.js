@@ -238,3 +238,12 @@ test('13) görsel: konuya uygun simge, çarpıcı sayı, her gün benzersiz kapa
   const card = f.renderThreadCard(tweets.find((t) => t.id === 'deprem'), 'sondakika', NOW);
   assert.ok(card.length > 10_000);
 });
+
+test('14) gerçek veriden ders: dava/duruşma haberi acil değil, terazi simgesi', () => {
+  const k = require('../src/kart');
+  const t = f.pickTopics([story('dava', 'Okul saldırısında ikinci duruşma başladı', { br: true, srcs: ['AA', 'NTV', 'Sözcü', 'CNN Türk', 'Habertürk'] })], { now: NOW })[0];
+  assert.equal(t.acil, false, 'duruşma haberi kırmızı SON DAKİKA kartı almaz');
+  assert.equal(k.topicIcon(t), 'adalet');
+  const d = f.pickTopics([story('dep', "Çorum'da 5,5 büyüklüğünde deprem", { br: true, srcs: ['AA', 'AFAD', 'NTV', 'CNN Türk', 'TRT Haber'] })], { now: NOW })[0];
+  assert.equal(d.acil, true);
+});

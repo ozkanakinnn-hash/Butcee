@@ -60,12 +60,15 @@ function pickTopics(stories, { now = Date.now(), n = MAX_TOPICS } = {}) {
     if (out.length >= n) break;
   }
   const { isCritical } = require('./quiet-hours');
+  // Adli süreç / anma haberi acil olay değildir ("okul saldırısında ikinci duruşma" → kırmızı kart yok)
+  const notUrgent = (s) => /\bdurusma|\bdava\b|\bdavasi|\bmahkeme|\biddianame|\bkarar durusmasi|\byil ?donum|\banma\b/.test(fold(`${s.title || ''} ${s.sum || ''}`));
+  const critical = (s) => isCritical(s.title, s.sum) && !notUrgent(s);
   return out.map(({ s, o, d }) => ({
     id: s.id, title: s.title, sum: s.sum || '', cat: s.cat || '', srcs: s.srcs || [],
     // Kaynağın "son dakika" işareti gürültülü ("Kiralık sosyal konutta şartlar açıklandı"). Dizide son dakika sayılması için
     // ya can güvenliği olayı (deprem, kaza, saldırı…) ya da 5+ yayıncı gerekir. acil = kırmızı SON DAKİKA kartı.
-    br: s.br === true && (isCritical(s.title, s.sum) || (s.srcs || []).length >= 5),
-    acil: isCritical(s.title, s.sum),
+    br: s.br === true && (critical(s) || (s.srcs || []).length >= 5),
+    acil: critical(s),
     onem: o.puan, dogruluk: d.puan, first_ms: s.first_ms, last_ms: s.last_ms,
   }));
 }
