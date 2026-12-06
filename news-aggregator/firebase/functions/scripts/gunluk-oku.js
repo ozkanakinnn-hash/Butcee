@@ -14,7 +14,8 @@ async function main() {
   const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/logging.read'] });
   const client = await auth.getClient();
   const since = new Date(Date.now() - hours * 3600_000).toISOString();
-  console.log(`\n══ Fonksiyon günlükleri (son ${hours} saat) ══`);
+  const creds = await auth.getCredentials().catch(() => ({}));
+  console.log(`\n══ Fonksiyon günlükleri (son ${hours} saat; hesap: ${creds.client_email || '?'}) ══`);
   for (const fn of fns) {
     const filter = [
       `timestamp >= "${since}"`,
