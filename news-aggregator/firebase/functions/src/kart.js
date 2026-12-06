@@ -296,14 +296,19 @@ async function cardUrl({ id, title, kategori, kaynak, kaynakSayisi, breaking, no
       title, kategori, kaynak, kaynakSayisi, breaking,
       tarih: new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(now)),
     });
-    const b = bucket || require('firebase-admin/storage').getStorage().bucket();
-    const name = `cards/${dayKey(now)}/${String(id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60) || 'kart'}.png`;
-    const token = crypto.randomUUID();
-    await b.file(name).save(png, { contentType: 'image/png', resumable: false, metadata: { cacheControl: 'public, max-age=604800', metadata: { firebaseStorageDownloadTokens: token } } });
-    return `https://firebasestorage.googleapis.com/v0/b/${b.name}/o/${encodeURIComponent(name)}?alt=media&token=${token}`;
+    return await uploadPng(png, { id, now, bucket });
   } catch {
     return '';
   }
+}
+
+/** PNG'yi Storage'a (cards/<gün>/<id>.png) yükler, herkese açık indirme bağlantısını döndürür. Hata fırlatır. */
+async function uploadPng(png, { id, now = Date.now(), bucket } = {}) {
+  const b = bucket || require('firebase-admin/storage').getStorage().bucket();
+  const name = `cards/${dayKey(now)}/${String(id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60) || 'kart'}.png`;
+  const token = crypto.randomUUID();
+  await b.file(name).save(png, { contentType: 'image/png', resumable: false, metadata: { cacheControl: 'public, max-age=604800', metadata: { firebaseStorageDownloadTokens: token } } });
+  return `https://firebasestorage.googleapis.com/v0/b/${b.name}/o/${encodeURIComponent(name)}?alt=media&token=${token}`;
 }
 
 /** 7–10 gün önceki kart klasörlerini siler. */
@@ -317,4 +322,4 @@ async function cleanupCards(now = Date.now(), bucket) {
 }
 
 module.exports = { ICONS, topicIcon, heroNumber, coverSvg, renderCover, iconAt, sceneSvg, renderScene, SCENE_THEME,
-  wrap, cardSvg, variantSvg, renderCard, cardUrl, cleanupCards, categoryLabel };
+  wrap, cardSvg, variantSvg, renderCard, cardUrl, uploadPng, cleanupCards, categoryLabel };

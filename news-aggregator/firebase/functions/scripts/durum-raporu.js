@@ -150,6 +150,12 @@ async function main() {
   line(`  durum: ${fl.status || '-'} | son: ${fl.last_at ? new Date(fl.last_at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '-'} | gönderi: ${fl.count || 0} | görsel: ${fl.gorsel || '-'}${fl.gorsel_hata ? ` (${fl.gorsel_hata})` : ''} | model: ${fl.model || '-'}`);
   if (fl.konu) line(`  konu: ${fl.konu} | neden: ${fl.neden || '-'}`);
   if (fl.checks) line(`  kontroller: ${JSON.stringify(fl.checks)}`);
+  if (fl.onay_durum) line(`  X onayı: ${fl.onay_durum}${fl.onay_id ? ` (${fl.onay_id})` : ''}${fl.gorsel_url ? ' | görsel yüklendi' : ''}`);
+  try {
+    const xs = await db.collection('x_onay').where('kind', '==', 'dizi').limit(20).get();
+    const son = xs.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 3);
+    for (const d of son) line(`  dizi onayı ${d.id}: ${d.status}${d.error ? ` — ${String(d.error).slice(0, 160)}` : ''}`);
+  } catch (err) { line(`  dizi onayları okunamadı: ${err.message}`); }
   for (const t of (fl.preview || []).slice(0, 8)) line(`  ─ ${String(t).replace(/\n+/g, ' ⏎ ').slice(0, 300)}`);
   if ((fl.dropped || []).length) line(`  atılan: ${fl.dropped.join(' | ').slice(0, 300)}`);
 

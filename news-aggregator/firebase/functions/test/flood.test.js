@@ -117,12 +117,16 @@ test('8) görsel: Gemini görseli varsa o; yoksa yazısız konu çizimi', async 
 });
 
 function fakeDb(docs) {
+  const doc = (path) => ({
+    path,
+    get: async () => ({ exists: docs[path] !== undefined, data: () => docs[path] }),
+    set: async (v, opt) => { docs[path] = opt && opt.merge ? { ...(docs[path] || {}), ...v } : v; },
+  });
+  let n = 0;
   return {
     docs,
-    doc: (path) => ({
-      get: async () => ({ exists: docs[path] !== undefined, data: () => docs[path] }),
-      set: async (v, opt) => { docs[path] = opt && opt.merge ? { ...(docs[path] || {}), ...v } : v; },
-    }),
+    doc,
+    collection: (name) => ({ doc: (id) => doc(`${name}/${id}`), add: async (v) => { n += 1; docs[`${name}/auto${n}`] = v; } }),
   };
 }
 function fakeTelegram() {
@@ -139,9 +143,21 @@ const img = async () => ({ data: Buffer.alloc(9000, 2) });
 test('9) teslim: Telegram\'a YALNIZ dizi — 1. gönderi görselle, sonra sırayla; özet/kontrol mesajı yok', async () => {
   const db = fakeDb({ 'app_meta/social': { owner_chat_id: '42', flood_simdi: true }, 'notify_state/news': { stories: STORIES } });
   const tg = fakeTelegram();
-  const r = await f.runFlood(db, { now: NOW, token: 'T', fetchImpl: tg.fetchImpl, generate: async () => ({ text: JSON.stringify(AI), model: 'test' }), imageFn: img });
+  const r = await f.runFlood(db, { now: NOW, token: 'T', fetchImpl: tg.fetchImpl, generate: async () => ({ text: JSON.stringify(AI), model: 'test' }), imageFn: img, upload: async () => 'https://img.test/dizi.png' });
   assert.equal(r.status, 'gönderildi');
-  assert.equal(tg.calls.length, r.tweets.length, 'mesaj sayısı = gönderi sayısı (ek mesaj yok)');
+  // Dizi mesajları + sonda tek onay mesajı (✅ X'te paylaş / ❌ Paylaşma); özet/kontrol mesajı yok
+  assert.equal(tg.calls.length, r.tweets.length + 1, 'mesaj sayısı = gönderi sayısı + onay düğmesi');
+  const onayMsg = tg.calls.at(-1);
+  assert.equal(onayMsg.method, 'sendMessage');
+  assert.match(onayMsg.body.reply_markup.inline_keyboard[0][0].callback_data, /^dizi_ok:dizi-/);
+  assert.equal(r.onay.onay_durum, 'onaya gönderildi');
+  const kayit = db.docs[`x_onay/${r.onay.onay_id}`];
+  assert.equal(kayit.kind, 'dizi');
+  assert.equal(kayit.expires_at - kayit.at, 3 * 3_600_000, '3 saat');
+  assert.deepEqual(kayit.payload.dizi, r.tweets.map((t) => t.text));
+  assert.equal(kayit.payload.gorsel_kart, 'https://img.test/dizi.png', 'görsel ilk gönderiye');
+  assert.equal(db.docs['notify_state/flood'].gorsel_url, 'https://img.test/dizi.png');
+  tg.calls.pop();
   assert.equal(tg.calls[0].method, 'sendPhoto');
   assert.equal(tg.calls.filter((c) => c.method === 'sendPhoto').length, 1, 'tek görsel');
   assert.match(tg.calls[0].body.caption, /^1\/6 /);

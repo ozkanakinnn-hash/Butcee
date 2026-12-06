@@ -305,7 +305,7 @@ async function deliver({ fetchImpl = fetch, token, chatId, tweets, png }) {
   return { imageError };
 }
 
-async function runFlood(db, { now = Date.now(), token = '', fetchImpl = fetch, generate, imageFn, force = false, preview = false } = {}) {
+async function runFlood(db, { now = Date.now(), token = '', fetchImpl = fetch, generate, imageFn, upload, force = false, preview = false } = {}) {
   const cfgRef = db.doc('app_meta/social');
   const config = (await cfgRef.get()).data() || {};
   const stateRef = db.doc('notify_state/flood');
@@ -376,8 +376,20 @@ async function runFlood(db, { now = Date.now(), token = '', fetchImpl = fetch, g
     return { status: previewOnly ? 'önizleme' : 'telegram yok', tweets, topic, img, checks, dropped };
   }
   const d = await deliver({ fetchImpl, token, chatId: config.owner_chat_id, tweets, png: img.png });
-  await save({ ...ozet, ...(d.imageError ? { telegram_gorsel_hata: d.imageError } : {}) });
-  return { status: 'gönderildi', tweets, topic, img, checks, dropped };
+  // Onay düğmeleri: "✅ X'te paylaş" → dizinin tamamı Buffer ile X'e (3 saat geçerli). Hata diziyi bozmaz.
+  let onay = {};
+  if (config.flood_onay !== false) {
+    try {
+      const a = await require('./dizi-onay').requestThreadApproval(db, {
+        tweets: tweets.map((t) => t.text), png: img.png, title: topic.title, token, chatId: config.owner_chat_id, fetchImpl, now, upload,
+      });
+      onay = { onay_id: a.id || '', onay_durum: a.status, gorsel_url: a.imageUrl || '' };
+    } catch (err) {
+      onay = { onay_durum: `hata: ${err.message}`.slice(0, 200) };
+    }
+  }
+  await save({ ...ozet, konu_id: topic.id, ...onay, ...(d.imageError ? { telegram_gorsel_hata: d.imageError } : {}) });
+  return { status: 'gönderildi', tweets, topic, img, checks, dropped, onay };
 }
 
 module.exports = {

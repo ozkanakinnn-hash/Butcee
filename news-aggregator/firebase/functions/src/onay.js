@@ -110,22 +110,41 @@ async function requestApproval(db, { story, payload, logEntry, reason, token, ow
  * Düğmeye basıldı (callback_query). Yalnızca sahip. Transaction ile tek sefer işlenir; onayda Make webhook'una gönderilir.
  * @returns {Promise<string>} kullanıcıya gösterilecek kısa sonuç
  */
-async function handleCallback(db, cq, { token, fetchImpl = fetch, now = Date.now() } = {}) {
+async function handleCallback(db, cq, opts = {}) {
+  const { token, fetchImpl = fetch, now = Date.now() } = opts;
   const config = (await db.doc('app_meta/social').get()).data() || {};
   if (String(cq.from && cq.from.id) !== String(config.owner_chat_id || '')) return '';
-  const m = /^(onay|ret):(.+)$/.exec(String(cq.data || ''));
+  const m = /^(onay|ret|dizi_ok|dizi_no):(.+)$/.exec(String(cq.data || ''));
   if (!m) return 'Bilinmeyen işlem';
   const ref = db.collection('x_onay').doc(m[2]);
+  const go = m[1] === 'onay' || m[1] === 'dizi_ok';
   const decided = await db.runTransaction(async (tx) => {
     const d = (await tx.get(ref)).data();
     if (!d) return { msg: 'Taslak bulunamadı' };
     if (d.status !== 'bekliyor') return { msg: `Zaten işlendi: ${d.status}` };
-    if (now > d.expires_at) { tx.set(ref, { status: 'süresi doldu' }, { merge: true }); return { msg: 'Süresi dolmuş (60 dk)' }; }
-    tx.set(ref, { status: m[1] === 'onay' ? 'onaylandı' : 'reddedildi', decided_at: now }, { merge: true });
-    return { doc: d, go: m[1] === 'onay' };
+    if (now > d.expires_at) {
+      tx.set(ref, { status: 'süresi doldu' }, { merge: true });
+      return { msg: `Süresi dolmuş (${d.kind === 'dizi' ? '3 saat' : '60 dk'})` };
+    }
+    tx.set(ref, { status: go ? 'onaylandı' : 'reddedildi', decided_at: now }, { merge: true });
+    return { doc: d, go };
   });
   let msg = decided.msg;
-  if (decided.doc) {
+  if (decided.doc && decided.doc.kind === 'dizi') {
+    // Günlük X dizisi: yalnız Buffer (dizinin tamamı); Make yedeği yok
+    if (!decided.go) {
+      msg = '❌ Dizi paylaşılmadı.';
+    } else {
+      try {
+        await require('./dizi-onay').publishThread(db, decided.doc, { fetchImpl, now, post: opts.post });
+        await ref.set({ status: 'gönderildi', sent_at: now }, { merge: true });
+        msg = `✅ Dizi X'te paylaşıldı (${(decided.doc.payload.dizi || []).length} gönderi).`;
+      } catch (err) {
+        await ref.set({ status: 'hata', error: err.message }, { merge: true });
+        msg = `⚠️ Dizi paylaşılamadı: ${err.message}`.slice(0, 300);
+      }
+    }
+  } else if (decided.doc) {
     const d = decided.doc;
     if (!decided.go) {
       msg = '❌ Reddedildi, X\'e gönderilmedi.';

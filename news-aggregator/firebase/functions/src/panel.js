@@ -18,7 +18,8 @@ const COMMANDS = [
   ['durum', 'Teknik durum (🟢🟡🔴)'],
   ['gundem', 'Şu an en önemli 10 haber (önem / doğruluk puanı)'],
   ['gundem_rapor', 'Günlük gündem raporunu şimdi gönder (Top 10, yükselenler, çelişkiler, X önerisi)'],
-  ['flood', 'Günlük X dizisi taslağını şimdi hazırla (≤20 dk; otomatik yayınlanmaz)'],
+  ['flood', 'Günlük X dizisi taslağını şimdi hazırla (≤20 dk; onay düğmesiyle paylaşılır)'],
+  ['dizi_son', 'Son X dizisini yeniden onaya sun (✅ X\'te paylaş düğmesi, 3 saat)'],
   ['kaynaklar', 'Hata veren / çekilmeyen RSS kaynakları'],
   ['kuyruk', 'Doğrulama bekleyen haberler (24 saat)'],
   ['rapor', 'Patron raporunu şimdi gönder (≤20 dk)'],
@@ -112,7 +113,8 @@ async function setFlag(db, patch, msg) {
  * Tek güncellemeyi işler. Saf değil (Firestore okur/yazar) ama Telegram'a göndermez; cevap metnini döndürür.
  * @returns {Promise<{reply: string, chatId?: string, ignored?: string}>}
  */
-async function handleUpdate(db, update, { now = Date.now() } = {}) {
+async function handleUpdate(db, update, opts = {}) {
+  const { now = Date.now() } = opts;
   const msg = update && update.message;
   if (!msg || !msg.chat) return { reply: '', ignored: 'mesaj değil' };
   const config = (await db.doc('app_meta/social').get()).data() || {};
@@ -139,10 +141,11 @@ async function handleUpdate(db, update, { now = Date.now() } = {}) {
       case 'gundem': reply = await cmdGundem(db, now); break;
       case 'kaynaklar': reply = await cmdKaynaklar(db); break;
       case 'kuyruk': reply = await cmdKuyruk(db, now); break;
+      case 'dizi_son': reply = await require('./dizi-onay').resendLast(db, { token: opts.token, chatId, fetchImpl: opts.fetchImpl, now }); break;
       case 'rapor': reply = await setFlag(db, { rapor_simdi: true }, '📊 Patron raporu bir sonraki turda (en geç 20 dk) gelecek.'); break;
       case 'kanal_kapat': reply = (await require('./kanal').setChannel(db, false)).text; break;
       case 'kanal_ac': reply = (await require('./kanal').setChannel(db, true)).text; break;
-      case 'flood': reply = await setFlag(db, { flood_simdi: true }, '🧵 Günlük X dizisi taslağı bir sonraki turda (en geç 20 dk) gelecek. Otomatik yayınlanmaz.'); break;
+      case 'flood': reply = await setFlag(db, { flood_simdi: true }, '🧵 Günlük X dizisi taslağı bir sonraki turda (en geç 20 dk) gelecek. Sonunda "✅ X\'te paylaş" düğmesi olacak; basmazsanız yayınlanmaz.'); break;
       case 'gundem_rapor': reply = await setFlag(db, { gundem_rapor_simdi: true }, '🗞 Günlük gündem raporu bir sonraki turda (en geç 20 dk) gelecek.'); break;
       case 'performans': reply = await setFlag(db, { performans_test: true }, '📈 Haftalık X performansı bir sonraki turda (en geç 20 dk) gelecek.'); break;
       case 'hata': reply = await require('./ornek').hataKomut(db, c.arg, now); break;
@@ -187,7 +190,7 @@ async function handleRequest(db, req, res, { token, fetchImpl = fetch } = {}) {
       res.status(200).send('ok');
       return;
     }
-    const r = await handleUpdate(db, req.body || {});
+    const r = await handleUpdate(db, req.body || {}, { token, fetchImpl });
     if (r.reply) await require('./social').telegramSend(fetchImpl, token, r.chatId, r.reply, { html: false });
   } catch (err) {
     require('firebase-functions').logger.warn('Panel hatası', { error: err.message });
