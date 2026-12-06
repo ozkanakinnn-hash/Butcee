@@ -190,7 +190,9 @@ jobs:
       - name: Durum raporu (yalnızca okur)
         if: always()
         working-directory: news-aggregator/firebase/functions
-        run: node scripts/durum-raporu.js || true
+        run: |
+          node scripts/durum-raporu.js || true
+          node scripts/gunluk-oku.js 3 || true
 
       - name: Anahtarı sil
         if: always()
