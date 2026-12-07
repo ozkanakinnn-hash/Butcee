@@ -57,7 +57,7 @@ def call(method, path, body=None, ok_codes=(), quiet=False):
             if e.code == 429 or e.code >= 500:
                 time.sleep(5 * (attempt + 1)); continue
             if e.code in ok_codes:
-                if not quiet: print(f"  (geçildi {e.code}: {msg[:300]})")
+                if not quiet: print(f"  (geçildi {e.code}: {msg[:900]})")
                 return None
             raise SystemExit(f"API hatası {e.code} ({method} {path}): {msg}")
     raise SystemExit(f"API yanıt vermedi ({method} {path})")
@@ -388,6 +388,16 @@ def release(vs, build_no):
     status()
 
 
+def subsubmit():
+    gid = ensure_group()
+    for s in get_all(f"/v1/subscriptionGroups/{gid}/subscriptions?limit=50"):
+        print("abonelik", s["attributes"]["productId"], s["attributes"]["state"])
+        call("POST", "/v1/subscriptionSubmissions", {"data": {"type": "subscriptionSubmissions",
+             "relationships": {"subscription": rel("subscriptions", s["id"])}}}, ok_codes=(409, 422, 403))
+    for s in get_all(f"/v1/subscriptionGroups/{gid}/subscriptions?limit=50"):
+        print("sonra", s["attributes"]["productId"], s["attributes"]["state"])
+
+
 def diag():
     gid = ensure_group()
     print("grup yerelleştirmeleri:", [(l["attributes"]["locale"], l["attributes"].get("state"))
@@ -409,4 +419,4 @@ def diag():
 
 if __name__ == "__main__":
     cmd, args = sys.argv[1], sys.argv[2:]
-    {"status": status, "subs": subs, "shots": shots, "release": release, "price": set_price, "diag": diag}[cmd](*args)
+    {"status": status, "subs": subs, "shots": shots, "release": release, "price": set_price, "diag": diag, "subsubmit": subsubmit}[cmd](*args)
