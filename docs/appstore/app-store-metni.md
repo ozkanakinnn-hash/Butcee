@@ -150,7 +150,7 @@ RAMADAN GUIDE
 - Iftar and suhoor countdown and reminders, fasting tracker
 
 IFTAR RECIPES AND MENUS
-- 41 traditional recipes: soups, mains, sides and desserts
+- 41 traditional Turkish recipes (recipe text in Turkish): soups, mains, sides and desserts
 - Adjustable servings and step-by-step checklists
 - A daily iftar menu you can swap and adapt to your diet
 - Favorites, cooking history and personal notes
