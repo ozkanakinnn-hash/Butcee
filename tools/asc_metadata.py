@@ -56,8 +56,11 @@ def find_version(app, version):
     if exact:
         return exact[0]["id"]
     if cand:
-        print(f"  {version} yok; düzenlenebilir sürüm kullanılıyor: {cand[0]['attributes']['versionString']}")
-        return cand[0]["id"]
+        v = cand[0]
+        print(f"  {version} yok; düzenlenebilir sürüm {v['attributes']['versionString']} -> {version} yapılıyor")
+        call("PATCH", f"/appStoreVersions/{v['id']}", {"data": {"type": "appStoreVersions", "id": v["id"],
+             "attributes": {"versionString": version}}})
+        return v["id"]
     sys.exit("Düzenlenebilir (gönderilmemiş) bir iOS sürümü yok.")
 
 
@@ -188,7 +191,8 @@ def main():
     ver = find_version(app, os.environ.get("VERSION", "1.0.1"))
     print("Sürüm:", ver)
     vlocs = texts(app, ver, meta)
-    screenshots(vlocs, Path(os.environ.get("SHOTS", "docs/appstore/framed")))
+    if os.environ.get("SKIP_SHOTS") != "1":
+        screenshots(vlocs, Path(os.environ.get("SHOTS", "docs/appstore/framed")))
     review_notes(ver, meta["reviewNotes"])
     attach_build(app, ver, os.environ.get("BUILD", ""))
     print("Bitti. İncelemeye GÖNDERİLMEDİ.")

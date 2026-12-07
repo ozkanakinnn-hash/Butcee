@@ -31,6 +31,7 @@ jobs:
       VERSION: ${{ github.event.inputs.version || '1.0.1' }}
       BUILD: ${{ github.event.inputs.build || '10' }}
       BUNDLE_ID: akin.ai2
+      SKIP_SHOTS: ${{ vars.ASC_SKIP_SHOTS || '1' }}
     steps:
       - uses: actions/checkout@v5
       - name: API anahtarını yerleştir
