@@ -57,7 +57,9 @@ enum OrderMessageParser {
         "dokuz": 9, "on": 10, "yirmi": 20, "otuz": 30, "kırk": 40, "elli": 50, "yüz": 100
     ]
     private static let unitWords = "adet|tane|kutu|paket|kg|kilo|porsiyon|dilim|set|takım|çift"
-    private static let genericItem = rx("(?<![\\d.,:])(\\d{1,3})\\s*(?:\(unitWords))\\s+([a-zçğıöşü][a-zçğıöşü\\s]{1,40})", true)
+    private static let genericItem = rx("(?<![\\d.,:])(\\d{1,3})\\s*(?:\(unitWords))\\s+([a-zçğıöşü][a-zçğıöşü \\t]{1,40})", true)
+    /// Ürün adını bitiren dolgu sözcükleri ("12 adet kurabiye istiyorum" → "Kurabiye").
+    private static let nameStopWords: Set<String> = ["ve", "ile", "istiyorum", "istiyoruz", "istiyordum", "lazım", "rica", "olsun", "olur", "alabilir", "alabilirim", "almak", "için", "tel", "telefon", "adres", "saat", "yarın", "bugün", "lütfen", "teşekkürler"]
 
     // MARK: - Yardımcılar
 
@@ -214,8 +216,8 @@ enum OrderMessageParser {
             let start = m.range(at: 2).location
             if start < used.count, used[start] { continue }
             let words = ns.substring(with: m.range(at: 2)).trimmingCharacters(in: .whitespacesAndNewlines)
-                .components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.prefix(3)
-            let name = words.joined(separator: " ")
+                .components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
+            let name = words.prefix { !nameStopWords.contains($0) }.prefix(3).joined(separator: " ")
             guard !name.isEmpty, !result.contains(where: { $0.name.lowercased(with: tr) == name }) else { continue }
             let qty = Int(ns.substring(with: m.range(at: 1))) ?? 1
             let titled = name.prefix(1).uppercased(with: tr) + name.dropFirst()

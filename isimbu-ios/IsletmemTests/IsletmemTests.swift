@@ -218,6 +218,12 @@ final class MessageParserTests: XCTestCase {
         return Calendar.current.date(from: c)!
     }
 
+    func testGenericItemNameStopsAtFillerWords() {
+        let r = OrderMessageParser.parse("12 adet kurabiye istiyorum\nTel: 0532 418 27 90", templateNames: [], now: now)
+        XCTAssertEqual(r.items.map(\.name), ["Kurabiye"])
+        XCTAssertEqual(r.items.first?.quantity, 12)
+    }
+
     func testWhatsAppExport() {
         let msg = """
         [07.12.2026 14:32] Ayşe Yılmaz: Merhaba, cumartesi saat 15:30 için 2 adet çikolatalı pasta istiyorum

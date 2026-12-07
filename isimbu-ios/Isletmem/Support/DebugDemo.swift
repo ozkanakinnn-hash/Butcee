@@ -55,6 +55,11 @@ enum DemoData {
         let cookie = ProductTemplate(name: t("Kurabiye", "Cookie"), defaultPriceKurus: 2_500)
         let brownie = ProductTemplate(name: "Brownie", defaultPriceKurus: 9_000)
         for p in [cake, cookie, brownie] { context.insert(p) }
+        if en {
+            // Mesaj tanıma Türkçe ürün adlarını şablonla eşleştirir; İngilizce görüntüde fiyatların dolması için
+            context.insert(ProductTemplate(name: "Doğum günü pastası", defaultPriceKurus: 120_000))
+            context.insert(ProductTemplate(name: "Kurabiye", defaultPriceKurus: 2_500))
+        }
         MaterialService.saveRecipe(cake, lines: [(flour, 0.4), (sugar, 0.3), (butter, 0.25), (eggs, 6), (box, 1)], context: context)
         MaterialService.saveRecipe(cookie, lines: [(flour, 0.03), (sugar, 0.015), (butter, 0.02)], context: context)
         MaterialService.saveRecipe(brownie, lines: [(flour, 0.05), (cocoa, 0.03), (butter, 0.04), (eggs, 1)], context: context)
@@ -94,7 +99,12 @@ enum DemoData {
         }
         for (index, p) in plan.enumerated() {
             let day = cal.date(byAdding: .day, value: p.0, to: today) ?? today
-            let at = cal.date(bySettingHour: p.1, minute: index % 2 == 0 ? 0 : 30, second: 0, of: day) ?? day
+            var at = cal.date(bySettingHour: p.1, minute: index % 2 == 0 ? 0 : 30, second: 0, of: day) ?? day
+            if p.0 == 0 {
+                // Bugünkü siparişler hep ileri saatte olsun (görüntü hangi saatte alınırsa alınsın "Gecikti" görünmesin)
+                let hourStart = cal.dateInterval(of: .hour, for: Date())?.start ?? Date()
+                at = cal.date(byAdding: .minute, value: 90 + index * 90, to: hourStart) ?? at
+            }
             let order = Order(number: "SP-\(1041 + index)", deliveryAt: at)
             context.insert(order)
             order.customer = customers[p.3]
@@ -135,7 +145,7 @@ struct DebugScreenView: View {
         case "materials":
             NavigationStack { MaterialsView() }
         case "recipe":
-            if let t = templates.first(where: { $0.recipe.count >= 4 }) { RecipeSheet(template: t) } else { Color.clear }
+            if let t = templates.first(where: { $0.recipe.count >= 5 }) { RecipeSheet(template: t) } else { Color.clear }
         case "statuscard":
             if let o = orders.first { statusCard(o) } else { Color.clear }
         case "detail":

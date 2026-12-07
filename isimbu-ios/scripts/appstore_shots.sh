@@ -18,7 +18,11 @@ shot () { # dil, ad, tema, argümanlar...
   xcrun simctl io "$DEV" screenshot "$OUT/$lang/$name.png"
   for i in 1 2 3; do
     [ "$(stat -f%z "$OUT/$lang/$name.png")" -gt 150000 ] && break
-    sleep 8; xcrun simctl io "$DEV" screenshot "$OUT/$lang/$name.png"
+    # Boş kare: uygulamayı yeniden açıp tekrar çek
+    xcrun simctl terminate "$DEV" $BID 2>/dev/null; sleep 2
+    xcrun simctl launch "$DEV" $BID -AppleLanguages "($lang)" -AppleLocale "$([ $lang = tr ] && echo tr_TR || echo en_US)" \
+      -debug_demo YES -app_theme "$theme" "$@"
+    sleep 15; xcrun simctl io "$DEV" screenshot "$OUT/$lang/$name.png"
   done
 }
 for L in tr en; do
