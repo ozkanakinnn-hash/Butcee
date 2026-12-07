@@ -1,9 +1,16 @@
 # Minik Gurme — Devir Notu (yeni sohbet için)
 
-Son güncelleme: 2026-12-04 · Dal: `ccr-f8bd35e4-4wxlck` (önceki: `ccr-dff3b76b-rqd2l4`, `ccr-2e754343-d9gh2t`) · Depo: ozkanakinnn-hash/Butcee · Klasör: `minik_gurme/`
+Son güncelleme: 2026-12-07 · Dal: `ccr-dff3b76b-rqd2l4` (önceki: `ccr-f8bd35e4-4wxlck`, `ccr-2e754343-d9gh2t`) · Depo: ozkanakinnn-hash/Butcee · Klasör: `minik_gurme/`
 Önce oku: kökteki `CLAUDE.md` (kullanıcı kuralları) ve `.claude/skills/android-compose-app/SKILL.md` (öğrenilen kalıplar, hata çözümleri).
 
-## Durum özeti (4 Aralık 2026)
+## Durum özeti (7 Aralık 2026)
+- **iOS 1.0.1 (yapı 9) TestFlight'a yüklendi** (GitHub Actions `minik-gurme-ios-release.yml`, `iosApp/RELEASE_VERSION`). Plus AÇIK (`PURCHASES_ENABLED = true`).
+  App Store Connect'te abonelik grubu **Minik Gurme Plus**: `minikgurme_plus_yearly` (₺1.299,99 / $29,99, **7 gün ücretsiz deneme**),
+  `minikgurme_plus_monthly` (₺149,99 / $4,99); TR/EN ad-açıklama + inceleme görseli (1290×2796) yüklendi. Ücretli Uygulamalar sözleşmesi:
+  banka işleniyordu (7 Aralık). Kalan: TestFlight'ta satın alma denemesi, 1.0.1 sürüm sayfasında iki aboneliği seçip incelemeye gönderme,
+  açıklamaya Koşullar/Gizlilik linkleri. **Android Play fiyatları da aynı olmalı (149,99 / 1.299,99 TL)** — PLAY rehberindeki 59,99/399,99 eski.
+- Deneme ekranda: `Plan.trialDays` (iOS: `StoreBridge.trialDays`, yalnızca uygun kullanıcıya) → "7 gün ücretsiz dene" + deneme sonrası ücret metni.
+- iOS'ta ödüllü reklam yok → yasal metinde Reklamlar bölümü gizli; web sitesi (gh-pages) iki platformu anlatır (`build_site.py` `WEB` değişimleri), 7 Aralık'ta yayınlandı.
 - **iOS 1.0.0 App Store'da YAYINDA** (27 Kasım onaylandı, durum "Ready for Distribution"). Plus kapalı (`IosStore.PURCHASES_ENABLED = false`).
 - Kullanıcının kararı: önce yayın, **abonelik 1.0.1'de**, **banner reklam şimdilik yok** (bebek sağlığı uygulamasında güveni zedeler, gelir düşük, iOS'ta ATT + gizlilik etiketi gerekir).
 - **Android 2.2.4 (kod 21) imzalı AAB 4 Aralık'ta kullanıcıya gönderildi** (kod 21 Play'de daha önce kullanılmıştı → **kod 30**; sonraki sürüm 31+) (test reklamlı, kapalı test için; anahtar Drive'dan alındı,
