@@ -40,6 +40,12 @@ jobs:
           bash isimbu-ios/scripts/appstore_shots.sh "$APP" isimbu-ios/appstore/raw_duo duo
           xcrun simctl shutdown all || true
           bash isimbu-ios/scripts/appstore_shots.sh "$APP" isimbu-ios/appstore/raw_ipad ipad
+      - name: Çökme raporları
+        if: always()
+        run: |
+          mkdir -p isimbu-ios/appstore/crash
+          find ~/Library/Logs/DiagnosticReports -iname "*Isletmem*" -mmin -120 -exec cp {} isimbu-ios/appstore/crash/ \; 2>/dev/null || true
+          ls -la isimbu-ios/appstore/crash
       - name: Görüntüleri kaydet
         if: always()
         run: |
