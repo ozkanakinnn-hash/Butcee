@@ -15,8 +15,16 @@ object LegalTexts {
 
     /** Plus satılmayan platformda (iOS ilk sürüm) satın alma bölümleri gösterilmez (metinler Google Play'e atıf yapıyor). */
     private val purchaseSections = setOf("Purchases", "Satın almalar", "Minik Gurme Plus", "Ads", "Reklamlar")
-    private fun List<Pair<String, String>>.forPlatform() =
-        if (akinai.minikgurme.billing.PlusManager.purchasesEnabled) this else filter { it.first !in purchaseSections }
+    private val adSections = setOf("Ads", "Reklamlar")
+    private fun List<Pair<String, String>>.forPlatform(): List<Pair<String, String>> = when {
+        !akinai.minikgurme.billing.PlusManager.purchasesEnabled -> filter { it.first !in purchaseSections }
+        akinai.minikgurme.platform.RewardedAds.available -> this
+        // Ödüllü reklamı olmayan platform (iOS): Reklamlar bölümü ve reklamla yorum hakkı cümlesi gösterilmez
+        else -> filter { it.first !in adSections }.map { (h, b) ->
+            h to b.replace(" (3 more for each optional rewarded ad watched)", "")
+                .replace(" (isteğe bağlı her ödüllü reklamla 3 yorum daha)", "")
+        }
+    }
 
     fun privacy(lang: String): List<Pair<String, String>> = privacyAll(lang).forPlatform()
     fun terms(lang: String): List<Pair<String, String>> = termsAll(lang).forPlatform()

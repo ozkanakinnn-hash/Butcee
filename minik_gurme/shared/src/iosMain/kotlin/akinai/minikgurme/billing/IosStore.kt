@@ -20,8 +20,8 @@ object IosStore : PlusManager.Store {
 
     private val productIds = listOf(PlusManager.PRODUCT_YEARLY, PlusManager.PRODUCT_MONTHLY)
 
-    /** İlk App Store sürümü aboneliksiz: ürünler App Store Connect'te oluşturulunca true yapın. */
-    const val PURCHASES_ENABLED = false
+    /** Plus satışı açık (iOS 1.0.1+). Ürünler: minikgurme_plus_monthly, minikgurme_plus_yearly. */
+    const val PURCHASES_ENABLED = true
 
     fun start() {
         PlusManager.purchasesEnabled = PURCHASES_ENABLED
