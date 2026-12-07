@@ -119,3 +119,11 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Not + ek: ASC API (`appStoreReviewDetails` PATCH notes, `appStoreReviewAttachments`) çalışıyor. Notta "physical iPhone, TestFlight build X" yaz.
 - **Yeniden gönderim API'den olmuyor** (409 "Version is not ready"): sürümü videodaki derlemeye bağla (Build → eskiyi (–), yeniyi ekle), App Review'da Apple mesajına **Reply**, sonra **Resubmit to App Review** (kullanıcı UI'da yapar) → "Waiting for Review".
 - `workflow_dispatch`-only iş akışı varsayılan olmayan dalda kayıtlı değildir (404): bir kez `push` tetikleyicisiyle gönder, sonra sayısal workflow id ile dispatch et.
+
+## App Store abonelik (API ile, İşimBu 1.1 dersleri, Aralık 2026)
+- `asc_store.py subs`: grup + yerelleştirme + abonelik + fiyat (ABD noktası → equalizations, TR ayrıca) + erişilebilirlik + yıllıkta 7 gün deneme. İlk çalıştırmada fiyatlar 0 ülke dönebilir, ikinci çalıştırmada oturur.
+- Bir ülkeyi satışa kapatsan da (ör. Çin) **o ülkeye de fiyat gir**: yoksa `MISSING_METADATA` ve "missing pricing for territories (CHN)" hatası.
+- İnceleme görüntüsü (paywall) yükleyince durum `READY_TO_SUBMIT` olur. DEBUG demo modunda simülatörde ürün yüklenmez → paywall'da sabit örnek fiyat göster (yalnız DEBUG).
+- **İlk abonelik API'den gönderilemez** (FIRST_SUBSCRIPTION_MUST_BE_SUBMITTED_ON_VERSION): sürümü API ile hazırla ama Submit etme; kullanıcı sürüm sayfasında **In-App Purchases and Subscriptions** bölümünden abonelikleri seçip **Add for Review → Submit** yapar. Sonraki aboneliklerde `subscriptionSubmissions` çalışır.
+- Fiyat noktası tam sayı da olabilir (1399.0 var); en yakın noktayı seç. Eski fiyat kaydı silinemez (409) ama aynı ülkeye yeni POST onu değiştirir.
+- Erken kullanıcı hediyesi: ilk açılışta bir kez, cihazda veri varsa 30 gün Pro (UserDefaults), yeni kurulumda yok.
