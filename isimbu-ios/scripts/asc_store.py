@@ -408,6 +408,43 @@ def add_missing(territory):
     subsubmit()
 
 
+def fullsubmit(vs):
+    vid = ensure_version(vs)
+    gid = ensure_group()
+    subs_ = get_all(f"/v1/subscriptionGroups/{gid}/subscriptions?limit=50")
+    open_subs = [r for r in get_all(f"/v1/apps/{APP_ID}/reviewSubmissions?filter[platform]=IOS&limit=20")
+                 if r["attributes"].get("state") == "READY_FOR_REVIEW"]
+    rsid = open_subs[0]["id"] if open_subs else call("POST", "/v1/reviewSubmissions", {"data": {"type": "reviewSubmissions",
+           "attributes": {"platform": "IOS"}, "relationships": {"app": rel("apps", APP_ID)}}})["data"]["id"]
+    print("paket:", rsid)
+    call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems",
+         "relationships": {"reviewSubmission": rel("reviewSubmissions", rsid), "appStoreVersion": rel("appStoreVersions", vid)}}},
+         ok_codes=(409, 422))
+    ok = 0
+    for sub in subs_:
+        # 1) sürüm pakete girdikten sonra abonelik gönderimi
+        r = call("POST", "/v1/subscriptionSubmissions", {"data": {"type": "subscriptionSubmissions",
+                 "relationships": {"subscription": rel("subscriptions", sub["id"])}}}, ok_codes=(409, 422, 403))
+        if r is None:
+            # 2) paket öğesi olarak abonelik
+            r = call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems",
+                     "relationships": {"reviewSubmission": rel("reviewSubmissions", rsid),
+                                       "subscription": rel("subscriptions", sub["id"])}}}, ok_codes=(409, 422, 403))
+        print("abonelik", sub["attributes"]["productId"], "EKLENDİ" if r is not None else "eklenemedi")
+        ok += r is not None
+    items = get_all(f"/v1/reviewSubmissions/{rsid}/items?limit=50")
+    print("paket öğeleri:", len(items))
+    for sub in get_all(f"/v1/subscriptionGroups/{gid}/subscriptions?limit=50"):
+        print("  durum", sub["attributes"]["productId"], sub["attributes"]["state"])
+    if ok == len(subs_):
+        r = call("PATCH", f"/v1/reviewSubmissions/{rsid}", {"data": {"type": "reviewSubmissions", "id": rsid,
+                 "attributes": {"submitted": True}}})
+        print("İNCELEMEYE GÖNDERİLDİ:", r["data"]["attributes"].get("state"))
+    else:
+        print("GÖNDERİLMEDİ: abonelikler pakete girmedi")
+    status()
+
+
 def cancel_review():
     for r in get_all(f"/v1/apps/{APP_ID}/reviewSubmissions?filter[platform]=IOS&limit=20"):
         st = r["attributes"].get("state")
@@ -450,4 +487,4 @@ def diag():
 
 if __name__ == "__main__":
     cmd, args = sys.argv[1], sys.argv[2:]
-    {"status": status, "subs": subs, "shots": shots, "release": release, "price": set_price, "diag": diag, "subsubmit": subsubmit, "addprice": add_missing, "cancel": cancel_review}[cmd](*args)
+    {"status": status, "subs": subs, "shots": shots, "release": release, "price": set_price, "diag": diag, "subsubmit": subsubmit, "addprice": add_missing, "cancel": cancel_review, "fullsubmit": fullsubmit}[cmd](*args)
