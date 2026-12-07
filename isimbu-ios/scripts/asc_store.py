@@ -408,6 +408,17 @@ def add_missing(territory):
     subsubmit()
 
 
+def cancel_review():
+    for r in get_all(f"/v1/apps/{APP_ID}/reviewSubmissions?filter[platform]=IOS&limit=20"):
+        st = r["attributes"].get("state")
+        print("gönderim", r["id"], st)
+        if st in ("WAITING_FOR_REVIEW", "READY_FOR_REVIEW"):
+            x = call("PATCH", f"/v1/reviewSubmissions/{r['id']}", {"data": {"type": "reviewSubmissions", "id": r["id"],
+                     "attributes": {"canceled": True}}}, ok_codes=(409,))
+            print("  geri çekildi:", x and x["data"]["attributes"].get("state"))
+    status()
+
+
 def subsubmit():
     gid = ensure_group()
     for s in get_all(f"/v1/subscriptionGroups/{gid}/subscriptions?limit=50"):
@@ -439,4 +450,4 @@ def diag():
 
 if __name__ == "__main__":
     cmd, args = sys.argv[1], sys.argv[2:]
-    {"status": status, "subs": subs, "shots": shots, "release": release, "price": set_price, "diag": diag, "subsubmit": subsubmit, "addprice": add_missing}[cmd](*args)
+    {"status": status, "subs": subs, "shots": shots, "release": release, "price": set_price, "diag": diag, "subsubmit": subsubmit, "addprice": add_missing, "cancel": cancel_review}[cmd](*args)
