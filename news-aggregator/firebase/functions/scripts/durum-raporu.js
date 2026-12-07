@@ -144,6 +144,8 @@ async function main() {
   line(`  atlanan modeller: ${blocked.length ? blocked.map(([k, v]) => `${k} (${v.why}, ${new Date(v.until).toISOString().slice(5, 16).replace('T', ' ')} UTC'ye kadar)`).join(', ') : 'yok'}`);
   if (au.last_error) line(`  son hata: ${new Date(au.last_error_at || 0).toISOString().slice(11, 16)} UTC ${au.last_error}`);
   line(`  ayar: model=${aic.model || '(varsayılan)'} yedekler=${JSON.stringify(aic.fallback_models || '(varsayılan)')} aktif=${aic.active_model || '-'}`);
+  line(`  keşfedilen modeller (${aic.models_day || 'henüz yok'}): ${(aic.available_models || []).length} metin modeli | ek yedekler: ${(aic.models_extras || []).join(', ') || '-'}${aic.models_error ? ` | hata: ${aic.models_error}` : ''}`);
+  if ((aic.available_models || []).length) line(`  erişilebilir: ${aic.available_models.join(', ').slice(0, 900)}`);
 
   line('\n══ Günlük X dizisi taslağı (notify_state/flood) ══');
   const fl = (await db.doc('notify_state/flood').get()).data() || {};

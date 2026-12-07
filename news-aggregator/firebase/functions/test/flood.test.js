@@ -229,11 +229,12 @@ test('12) yedek model listesinde kaldırılan modeller yok; liste ayardan deği�
   const gem = require('../src/gemini');
   assert.ok(!gem.FALLBACK_MODELS.includes('gemini-2.0-flash') && !gem.FALLBACK_MODELS.includes('gemini-2.5-flash'));
   const urls = [];
-  await gem.generate('x', { apiKey: 'k', config: { enabled: true, model: 'a-model', fallback_models: ['b-model'] }, fetchImpl: async (u) => { urls.push(u); return { ok: false, status: 503, text: async () => '' }; } });
-  assert.deepEqual(urls.map((u) => u.match(/models\/([^:]+)/)[1]), ['a-model', 'b-model']);
+  await gem.generate('x', { apiKey: 'k', retryDelayMs: 0, config: { enabled: true, model: 'a-model', fallback_models: ['b-model'] }, fetchImpl: async (u) => { urls.push(u); return { ok: false, status: 503, text: async () => '' }; } });
+  // 503 (yoğunluk): her model bir kez kısa beklemeyle yeniden denenir
+  assert.deepEqual(urls.map((u) => u.match(/models\/([^:]+)/)[1]), ['a-model', 'a-model', 'b-model', 'b-model']);
   let n = 0;
   const fetchImpl = async () => { n += 1; return { ok: false, status: n === 1 ? 503 : 429, text: async () => 'meşgul' }; };
-  const r = await gem.generate('istem', { fetchImpl, apiKey: 'k', config: { enabled: true, model: 'gemini-flash-latest' } });
+  const r = await gem.generate('istem', { fetchImpl, apiKey: 'k', retryDelayMs: 0, config: { enabled: true, model: 'gemini-flash-latest' } });
   assert.ok(r.error.includes('503') && r.error.includes('429'), r.error);
 });
 

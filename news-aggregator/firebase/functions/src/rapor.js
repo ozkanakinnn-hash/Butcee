@@ -385,7 +385,7 @@ function pickAlerts(s, now, sent = {}) {
   if (age > 120 && hour >= 8) add('cekim', `🚨 Haber çekimi durmuş görünüyor: son haber ${Number.isFinite(age) ? Math.round(age) + ' dk' : 'hiç yok'} önce. Firebase → Functions → fetchRssFeeds kayıtlarına bakın.`);
   if (/^hata/.test(String(s.makeStatus || ''))) add('make', `🚨 Make/X gönderimi hata veriyor: ${mask(s.makeStatus).slice(0, 160)}. Make senaryosunun açık olduğunu kontrol edin.`);
   const u = s.aiUsage || {};
-  if (u.open_until && now < u.open_until) add('gemini', `⚠️ Gemini (ücretsiz) art arda hata verdi, 1 saat dinlendiriliyor; bu sürede kurallar çalışıyor. Son hata: ${mask(u.last_error).slice(0, 100)}`);
+  if (u.open_until && now < u.open_until) add('gemini', `⚠️ Gemini (ücretsiz) art arda hata verdi, ${u.open_why === 'yoğunluk' ? '15 dk' : '1 saat'} dinlendiriliyor; bu sürede kurallar çalışıyor. Son hata: ${mask(u.last_error).slice(0, 100)}`);
   if (s.budget && s.budget.dailyPosts <= 0) add('kredi', `⚠️ Make kredisi azaldı: ${s.budget.used}/${s.budget.limit}. Son dakika/gündem paylaşımları ${s.budget.resetDate} tarihine kadar durduruldu; akışlar sürüyor.`);
   return out;
 }

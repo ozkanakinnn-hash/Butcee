@@ -8,7 +8,7 @@
  * Ücretsiz Gemini koruması (gemini.generate içinden çağrılır, `role` verilirse):
  *  - Günlük istek sayacı `notify_state/ai_usage` (gün, toplam, görev başına, hata serisi, devre kesici).
  *  - Öncelik: kota azaldıkça düşük öncelikli görevler kurallara geçer (ROLE_SHARE).
- *  - Devre kesici: art arda 3 kota/sunucu hatası → 1 saat Gemini çağrılmaz, kurallar çalışır.
+ *  - Devre kesici: art arda 3 kota/sunucu hatası → 1 saat (yalnız yoğunluk/503 ise 15 dk) Gemini çağrılmaz, kurallar çalışır.
  *  - Günlük sınır `app_meta/ai.daily_limit` (vars. 400) — AI Studio'daki ücretsiz sınıra göre ayarlanır.
  */
 
@@ -111,12 +111,13 @@ const USAGE_DOC = 'notify_state/ai_usage';
 const ROLE_SHARE = { bildirim: 1.0, x: 0.95, akis: 0.9, rapor: 0.98, kanal: 0.85, flood: 0.85, gorsel: 0.8, sondakika: 0.7, bulten: 0.9, ozet: 0.6 };
 const BREAKER_FAILS = 3;
 const BREAKER_MS = 60 * 60_000;
+const BREAKER_BUSY_MS = 15 * 60_000;
 
 const dayOf = (ms) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 10);
 
 /** Bu görev şimdi Gemini çağırabilir mi? (saf fonksiyon) */
 function gateDecision(usage = {}, role, { now = Date.now(), limit = 400 } = {}) {
-  if (usage.open_until && now < usage.open_until) return { ok: false, reason: 'devre kesici açık (Gemini 1 saat dinlendiriliyor)' };
+  if (usage.open_until && now < usage.open_until) return { ok: false, reason: `devre kesici açık (Gemini ${usage.open_why === 'yoğunluk' ? '15 dk' : '1 saat'} dinlendiriliyor)` };
   const count = usage.day === dayOf(now) ? usage.count || 0 : 0;
   const share = ROLE_SHARE[role] ?? 0.8;
   if (count >= Math.floor(limit * share)) return { ok: false, reason: `günlük kota payı doldu (${count}/${limit})` };
@@ -124,21 +125,25 @@ function gateDecision(usage = {}, role, { now = Date.now(), limit = 400 } = {}) 
 }
 
 /** Sayaç güncellemesi (saf fonksiyon). */
-function nextUsage(usage = {}, role, { ok, error = '', now = Date.now() } = {}) {
+function nextUsage(usage = {}, role, { ok, error = '', now = Date.now(), breaker = true } = {}) {
   const day = dayOf(now);
   const u = usage.day === day ? { ...usage } : { day, count: 0, by_role: {}, errors: 0, fail_streak: usage.fail_streak || 0, open_until: usage.open_until || 0 };
   u.count = (u.count || 0) + 1;
   u.by_role = { ...(u.by_role || {}), [role]: ((u.by_role || {})[role] || 0) + 1 };
   if (ok) {
-    u.fail_streak = 0;
+    if (breaker) u.fail_streak = 0;
   } else {
     u.errors = (u.errors || 0) + 1;
     const transient = /429|quota|exhaust|rate|503|500|zaman aşımı|timeout/i.test(error);
-    u.fail_streak = transient ? (u.fail_streak || 0) + 1 : u.fail_streak || 0;
+    // Görsel gibi yan işler (breaker: false) metin işlerini durduran devre kesiciyi tetiklemez
+    u.fail_streak = transient && breaker ? (u.fail_streak || 0) + 1 : u.fail_streak || 0;
     u.last_error = String(error).slice(0, 200);
     u.last_error_at = now;
     if (u.fail_streak >= BREAKER_FAILS) {
-      u.open_until = now + BREAKER_MS;
+      // Yalnız yoğunluk (503) ise kısa dinlenme (15 dk); kota/diğer geçici hatalarda 1 saat
+      const onlyBusy = /503|high demand|overload|unavailable/i.test(error) && !/429|quota|exhaust/i.test(error);
+      u.open_until = now + (onlyBusy ? BREAKER_BUSY_MS : BREAKER_MS);
+      u.open_why = onlyBusy ? 'yoğunluk' : 'kota/hata';
       u.fail_streak = 0;
       u.breaker_trips = (u.breaker_trips || 0) + 1;
     }
@@ -179,11 +184,11 @@ function applyModelEvents(u, events = [], now = Date.now()) {
   return { ...u, by_model: byModel, models };
 }
 
-async function aiRecord(db, role, { ok, error = '', now = Date.now(), events = [] } = {}) {
+async function aiRecord(db, role, { ok, error = '', now = Date.now(), events = [], breaker = true } = {}) {
   try {
     const ref = db.doc(USAGE_DOC);
     const cur = (await ref.get()).data() || {};
-    const next = nextUsage(cur, role, { ok, error, now });
+    const next = nextUsage(cur, role, { ok, error, now, breaker });
     if (next.day !== cur.day) next.by_model = {}; // yeni gün: model sayaçları sıfırlanır (atlama listesi korunur)
     await ref.set(applyModelEvents({ ...next, models: cur.models || {} }, events, now));
   } catch {

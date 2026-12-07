@@ -60,6 +60,12 @@ exports.fetchRssFeeds = onSchedule(
     // Aşama 5: X gönderimi önce Buffer API (anahtar varsa), hata olursa Make
     { const k = BUFFER_API_KEY.value(); require('./src/x-gonder').setKey(usable(k) ? k : ''); }
     try { await require('./src/x-gonder').kesif(db); } catch (err) { logger.warn('Buffer keşif hatası', { error: err.message }); }
+    // Gemini: anahtarın erişebildiği modeller günde bir kez listelenir → yoğunluk/kota anında ek yedek modeller (kota harcamaz)
+    try {
+      const dm = await require('./src/gemini').discoverModels(db);
+      if (dm.status === 'tamam') logger.info('Gemini modelleri', { count: dm.count, extras: dm.extras });
+      else if (dm.status === 'hata') logger.warn('Gemini model listesi alınamadı', { error: dm.error });
+    } catch (err) { logger.warn('Gemini model keşfi hatası', { error: err.message }); }
     // Etkin yayın yasakları önce yüklenir: bu turdaki bildirim/paylaşım kararları yasaklı olayı atlar
     try { await require('./src/yasak').loadActive(db); } catch (err) { logger.warn('Yasak listesi okunamadı', { error: err.message }); }
     const ingest = await ingestAllSources(db);
