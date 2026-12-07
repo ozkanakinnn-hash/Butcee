@@ -82,9 +82,25 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Yaş: hepsi None, reklam Evet → 4+. Ürünü olmayan Premium ekranını ilk sürümde bayrakla gizle (2.1 reddi). Abonelikte EULA + gizlilik bağlantısı + "Geri yükle" şart (3.1.2).
 - In-App Purchase için önce Paid Apps sözleşmesi + banka onayı (~24 saat).
 
+### İşimBu (akin.ai3) dersleri — 7 Aralık 2026, yayınlandı
+- **Apple 4.3'e karşı:** açıklamanın başı, ilk 3 ekran görüntüsü ve App Review notu ayırt edici özellikleri anlatır; notta her özelliğin yolunu ve örnek test verisi (örn. örnek mesaj) ver. Yapı 1'de bu özellikler yoktu → seçilmedi, yeni yapı yüklendi (yüklenen yapı silinemez, yalnızca seçilmez).
+- Uygulama başka depoda, sırlar Butcee'de: `ios/` kopyası `<app>-ios/` klasörüne (tar ile, wip/build hariç) + ayrı `<app>-ios-release.yml` (IOS_DIR, ayrı concurrency). Yapı no = o iş akışının run_number.
+- ASC sürüm sayfası alanı "1.0" gelir → yapının sürümüyle aynı yap ("1.0.0").
+- "App Compliance" Çin anakarası (Security Assessment, AIGC) eksikleri → Pricing and Availability'den **China mainland**'i çıkar.
+- Gizlilik politikası URL'si artık **App Privacy** sayfasında (her dil ayrı) + "Data Not Collected" → **Publish**.
+- App Review iletişim alanları: tarayıcı otomatik doldurması kaydedilmeyebilir ("This field is required") → her alana bir harf yazıp sil; telefon `+90 5XX XXX XX XX`. "Sign-in required" işaretliyse kullanıcı adı/şifre hatası verir.
+- "Search results assets must finish uploading": Header and Search Results bölümünde yarım kalan görseli **Remove**.
+- Header görseli (isteğe bağlı): 5244×2950 veya 3840×1646; önemli öğeler ortada (kırpılır).
+- **iPhone Duo** yuvası (2007×2853 vb.): Kasım 2026 GitHub macOS sunucusunda Duo simülatörü yok. iPhone ekranlarını yan yana koyma — kullanıcı "gerçekçi değil" dedi, Apple da gerçek cihaz görüntüsü ister → boş bırak.
+- **iPad:** `TARGETED_DEVICE_FAMILY "1,2"` + iPad'de 4 yön → iPad Pro 13" simülatörü 2064×2752. iPhone-only uygulamaya iPad/Watch görüntüsü koyma.
+
 ## D) Ekran görüntüleri
 - iOS: `templates/appstore_shots.ornek.sh` kalıbı — simülatör "iPhone … Pro Max", `simctl status_bar override --time 9:41`, @AppStorage değerleri `-anahtar DEĞER` başlatma argümanıyla (tema, demo verisi, saat), ısınma açılışı + boş kare kontrolü. İş akışı `macos-15-intel`, sonuç `docs/appstore/raw/{tr,en}` dalına commit.
 - Görüntülerde kişisel ad olmasın ("Merhaba Özkan" yerine saate göre "Hayırlı Akşamlar"); uygulamanın renk temalarını görüntülere dağıt.
+- Ekran görüntüsü için yalnız DEBUG'da: `-debug_demo YES` (örnek veri, kişisel ad yok) ve `-debug_screen <ad>` (doğrudan ekran). Bugünkü siparişleri "şimdi + n saat" yap, yoksa görüntü saatine göre "Gecikti" görünür.
+- Bölgeye bağlı varsayılanlar (para birimi vb.) simülatörde en_US'ye düşer → dil başına başlatma argümanıyla açıkça ver (`-currency_code TRY`), her dilden önce uygulamayı sil/kur.
+- Boş/ana ekran karesi = çökme olabilir: iş akışında `~/Library/Logs/DiagnosticReports/*<App>*`'i kaydet. SwiftUI'de aynı LazyVGrid içinde iki `ForEach(indices, id: \.self)` kimlik çakıştırır → farklı kimlik ver.
+- Başlıklı mağaza karesi: Playwright ile aynı boyutta (1206×2622) üstte 2 satır başlık + ekran; başlık satırı ~23 karakteri geçmesin. Önce küçük bir kontak sayfasıyla (PIL) kontrol et.
 - Play: Robolectric ile ekran render testleri (`StoreShotsTest` kalıbı) + tanıtım videosu (`android-compose-app` → "Play tanıtım videosu").
 
 ## Teslim kontrol listesi
