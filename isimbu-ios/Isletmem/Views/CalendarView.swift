@@ -38,10 +38,12 @@ struct CalendarView: View {
                         }
                         let symbols = reorderedWeekdaySymbols()
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 6) {
+                            // Aynı ızgarada iki ForEach: kimlikler çakışmasın (hafta günü 0…6, gün "d0…")
                             ForEach(symbols.indices, id: \.self) { i in
                                 Text(symbols[i]).font(.caption2.weight(.semibold)).foregroundStyle(Palette.textSecondary)
                             }
-                            ForEach(days.indices, id: \.self) { i in
+                            ForEach(days.indices.map { "d\($0)" }, id: \.self) { key in
+                                let i = Int(key.dropFirst()) ?? 0
                                 if let day = days[i] { dayCell(day) } else { Color.clear.frame(height: 40) }
                             }
                         }
