@@ -445,6 +445,15 @@ def fullsubmit(vs):
     status()
 
 
+def groupsubmit():
+    gid = ensure_group()
+    r = call("POST", "/v1/subscriptionGroupSubmissions", {"data": {"type": "subscriptionGroupSubmissions",
+             "relationships": {"subscriptionGroup": rel("subscriptionGroups", gid)}}}, ok_codes=(409, 422, 403))
+    print("grup gönderimi:", "EKLENDİ" if r is not None else "eklenemedi")
+    for rs in get_all(f"/v1/apps/{APP_ID}/reviewSubmissions?filter[platform]=IOS&limit=20"):
+        print("paket", rs["id"], rs["attributes"].get("state"))
+
+
 def cancel_review():
     for r in get_all(f"/v1/apps/{APP_ID}/reviewSubmissions?filter[platform]=IOS&limit=20"):
         st = r["attributes"].get("state")
@@ -487,4 +496,4 @@ def diag():
 
 if __name__ == "__main__":
     cmd, args = sys.argv[1], sys.argv[2:]
-    {"status": status, "subs": subs, "shots": shots, "release": release, "price": set_price, "diag": diag, "subsubmit": subsubmit, "addprice": add_missing, "cancel": cancel_review, "fullsubmit": fullsubmit}[cmd](*args)
+    {"status": status, "subs": subs, "shots": shots, "release": release, "price": set_price, "diag": diag, "subsubmit": subsubmit, "addprice": add_missing, "cancel": cancel_review, "fullsubmit": fullsubmit, "groupsubmit": groupsubmit}[cmd](*args)
