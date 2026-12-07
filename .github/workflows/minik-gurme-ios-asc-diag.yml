@@ -1,0 +1,31 @@
+# Minik Gurme iOS: App Store Connect tanı (salt okunur). Başlatma: minik_gurme/tool/asc_diag.py değişince.
+name: Minik Gurme iOS ASC tanı
+on:
+  workflow_dispatch:
+  push:
+    paths: [ "minik_gurme/tool/asc_diag.py" ]
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      APP_ID: "6837536740"
+      GROUP_ID: "22673745"
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tanı
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey.p8"
+          python3 - "$KEY" <<'PY'
+          import os, re, sys, textwrap
+          body = re.sub(r"-----(BEGIN|END)[A-Z ]*-----", "", os.environ["ASC_PRIVATE_KEY"])
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", body)
+          open(sys.argv[1], "w").write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(body, 64)) + "\n-----END PRIVATE KEY-----\n")
+          PY
+          pip install -q "PyJWT[crypto]"
+          KEY_PATH="$KEY" python3 minik_gurme/tool/asc_diag.py; rm -f "$KEY"
