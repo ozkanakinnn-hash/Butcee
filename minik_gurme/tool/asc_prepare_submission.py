@@ -89,8 +89,13 @@ if not draft:
     sys.exit("Taslak gönderim bulunamadı (App Store Connect'te bir aboneliğe 'Add for Review' deyin)")
 sid = draft["id"]
 print("Taslak gönderim:", sid)
-call("POST", "/v1/subscriptionGroupSubmissions", {"data": {"type": "subscriptionGroupSubmissions",
-     "relationships": {"subscriptionGroup": rel("subscriptionGroups", GROUP)}}}, ok_fail=True)
+# Yeni grup: grubun sürümü (subscriptionGroupVersions) abonelikle aynı gönderimde olmalı
+for gv in call("GET", f"/v1/subscriptionGroups/{GROUP}/versions")["data"]:
+    if gv["attributes"].get("state") == "PREPARE_FOR_SUBMISSION":
+        r = call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+                 "reviewSubmission": rel("reviewSubmissions", sid), "subscriptionGroupVersion": rel("subscriptionGroupVersions", gv["id"])}}},
+                 ok_fail=True)
+        print("Grup sürümü gönderime eklendi:" if r else "Grup sürümü eklenemedi:", gv["id"])
 call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
      "reviewSubmission": rel("reviewSubmissions", sid), "appStoreVersion": rel("appStoreVersions", vid)}}}, ok_fail=True)
 items = call("GET", f"/v1/reviewSubmissions/{sid}/items")["data"]
