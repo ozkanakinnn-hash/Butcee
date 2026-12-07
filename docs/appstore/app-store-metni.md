@@ -62,14 +62,25 @@ NAMAZ VAKİTLERİ VE EZAN
 - Ezan sesli bildirim; bildirimde "Kıldım" ve "20 dk sonra hatırlat"
 - Konumunuzla otomatik il ve ilçe seçimi, dünya şehirleri için de vakitler
 
-RAMAZAN VE ORUÇ
+RAMAZAN REHBERİ
+- 30 günlük Ramazan takvimi: her gün namaz, Kur'an ve zikir ilerlemeniz
+- Gün detayı: imsak ve iftar saati, günlük hedefler, günün ayeti, hadisi ve duası (kaynaklarıyla)
 - İftar ve sahur geri sayımı, sahur ve iftar hatırlatıcısı
 - Oruç takibi, kaza ve nafile oruç sayacı
 
-KIBLE, KUR'AN VE ARAÇLAR
-- Sade kıble pusulası ve Kıble Saati
+İFTAR TARİFLERİ VE MENÜ
+- 41 geleneksel tarif: çorba, ana yemek, yan lezzet ve tatlı
+- Kişi sayısına göre malzeme ayarı, adım adım işaretlenebilir tarif
+- Her güne iftar menüsü; yemeği değiştirin, beslenme tercihinize uyarlayın
+- Favoriler, pişirme geçmişi ve kendi notlarınız
+
+KUR'AN, KIBLE VE ARAÇLAR
 - Kur'an-ı Kerim okuyucu ve hatim takibi
+- Sade kıble pusulası ve Kıble Saati (Dahası menüsünde)
 - Zikirmatik, takvim, günün ayeti ve duası
+
+TASARIM
+- Gece mavisi koyu tema ve gündüz rahat okunan açık tema
 
 GİZLİLİK
 Hesap gerekmez. Takip kayıtlarınız yalnızca telefonunuzda saklanır.
@@ -79,11 +90,22 @@ Not: Vakitler, Diyanet İşleri Başkanlığı'nın yayımladığı ilçe tablol
 
 **Bu sürümdeki yenilikler (What's New)** — ilk sürümde istenmez; sonraki sürümler için örnek:
 ```
-- Namaz takibi: kıldığınız vakti işaretleyin, seri ve aylık görünüm
-- Kilit ekranında ve Dynamic Island'da sıradaki vakte geri sayım
-- Kıldım widget'ı, Siri ve bildirimden işaretleme
-- Otomatik kaza takibi
-- Vakitler artık Diyanet'in yıllık ilçe tablosundan
+- Yeni Ramazan Rehberi: 30 günlük takvim, gün detayı ve günlük hedefler
+- Günün ayeti, hadisi ve duası kaynaklarıyla
+- 41 iftar tarifi: porsiyon ayarı, favoriler, pişirme geçmişi
+- İftar menünüzü düzenleyin, beslenme tercihinize uyarlayın
+- Yenilenen gece mavisi tasarım, açık ve koyu tema
+- Hata düzeltmeleri ve performans iyileştirmeleri
+```
+
+**İngilizce What's New:**
+```
+- New Ramadan Guide: 30-day calendar, day details and daily goals
+- Verse, hadith and dua of the day with sources
+- 41 iftar recipes with adjustable servings, favorites and cooking history
+- Edit your iftar menu and adapt it to your diet
+- Refreshed midnight blue design with light and dark mode
+- Bug fixes and performance improvements
 ```
 
 ---
@@ -122,11 +144,22 @@ PRAYER TIMES AND ADHAN
 - Adhan notifications with "Prayed" and "Remind me in 20 min" actions
 - Automatic location; cities worldwide
 
-RAMADAN AND FASTING
+RAMADAN GUIDE
+- 30-day Ramadan calendar with your daily prayer, Quran and dhikr progress
+- Day details: imsak and iftar times, daily goals, verse, hadith and dua of the day with sources
 - Iftar and suhoor countdown and reminders, fasting tracker
 
-QIBLA, QURAN AND TOOLS
-- Simple qibla compass and Qibla time, Quran reader with khatm tracker, dhikr counter, calendar
+IFTAR RECIPES AND MENUS
+- 41 traditional recipes: soups, mains, sides and desserts
+- Adjustable servings and step-by-step checklists
+- A daily iftar menu you can swap and adapt to your diet
+- Favorites, cooking history and personal notes
+
+QURAN, QIBLA AND TOOLS
+- Quran reader with khatm tracker, simple qibla compass and Qibla time, dhikr counter, calendar
+
+DESIGN
+- Midnight blue dark theme and an easy-to-read light theme
 
 Prayer times are based on the district tables published by Türkiye's Presidency of Religious Affairs (Diyanet). This app is not affiliated with Diyanet.
 ```
@@ -136,8 +169,9 @@ Prayer times are based on the district tables published by Türkiye's Presidency
 ## 4. Ekran görüntüleri
 
 - Gerekli boyut: **6,9" iPhone — 1320 × 2868** (Apple daha küçük ekranlar için bunu otomatik küçültür). iPad sürümü yok, iPad görüntüsü gerekmez.
-- Hazır görüntüler: `docs/appstore/raw/tr/` (Türkçe) ve `docs/appstore/raw/en/` (İngilizce). GitHub'daki *iOS App Store ekran görüntüleri* iş akışı bunları simülatörde çeker.
-- Önerilen sıra (4.3 reddi sonrası, farkı ilk üç görsel göstersin): 01 ana sayfa (Bugün halkası) → 02 takip → kilit ekranı geri sayımı (gerçek cihazdan) → 03 kıble → 05 kaza → 04 Kur'an → 07 aydınlık tema. En az 3, en fazla 10.
+- **Yüklenecek (başlıklı) görüntüler:** `docs/appstore/framed/tr/` (Türkçe) ve `docs/appstore/framed/en/` (İngilizce), 10'ar adet, 1320 × 2868.
+- Ham simülatör görüntüleri `docs/appstore/raw/` içinde (GitHub'daki *iOS App Store ekran görüntüleri* iş akışı çeker); başlıkları `python3 tools/appstore_frames.py docs/appstore/raw docs/appstore/framed` ekler.
+- Sıra dosya numarasıyla aynı: 01 ana sayfa → 02 takip → 03 Ramazan takvimi → 04 Ramazan günü → 05 tarif → 06 kıble → 07 Kur'an → 08 kaza → 09 açık tema → 10 rehber.
 
 ---
 
@@ -152,28 +186,30 @@ Location (When In Use) is used only to pick the user's city for prayer times, an
 The qibla compass needs a real device with a magnetometer; on the simulator it shows "Starting compass…".
 Notifications are scheduled locally on the device for prayer times; no push server is used. Long-press a prayer notification to mark it as prayed.
 The Live Activity (Lock Screen / Dynamic Island countdown) starts when the app is opened; it can be turned off in the Tracking tab.
-Ads are served by Google AdMob; consent is collected with Google's UMP form where required, and the IDFA is used only after App Tracking Transparency permission.
+This version shows no ads and has no in-app purchases.
+Ramadan Guide: open "Ramazan Rehberi" from the home screen card or from the "Dahası" (More) tab; tap any day in the 30-day calendar to see its details, goals and iftar menu. Recipes are under Dahası > Tarifler.
 ```
 
 ---
 
-### 5b. 4.3(a) reddine yanıt (App Review → Reply) — İngilizce
+### 5b. App Review mesajına yanıt (App Review → Reply) — İngilizce
 ```
 Hello,
 
-Thank you for the review. We have reworked Ezan & Vakit around a feature set that is not a template prayer-times app:
+Thank you for your review. We have substantially expanded Ezan & Vakit in this build (1.0.1) so that it offers a distinct, useful experience rather than a template prayer-times app:
 
-1. Prayer tracking: users mark each of the five daily prayers (home screen ring, a "Prayed" tap on each time). A Tracking tab shows weekly / monthly views, streaks and per-prayer rates.
+1. Prayer tracking: users mark each of the five daily prayers (home screen ring). A Tracking tab shows weekly and monthly views, streaks and per-prayer rates.
 2. Automatic qada (missed prayer) log: on tracked days, unmarked prayers are added to the user's qada list, which they work down over time.
-3. Live Activity: a live countdown to the next prayer on the Lock Screen and in the Dynamic Island.
-4. Interactive widget (iOS 17): mark a prayer from the Home Screen without opening the app.
-5. App Shortcuts / Siri: "Next prayer in Ezan & Vakit", "Mark prayed in Ezan & Vakit".
-6. Actionable adhan notifications: "Prayed" and "Remind me in 20 min".
-7. Prayer times are read from the official yearly district tables of Türkiye's Presidency of Religious Affairs, so they match to the minute.
+3. Ramadan Guide (new): a 30-day Ramadan calendar showing the user's daily prayer, Quran and dhikr progress; a detail page for every day with imsak/iftar times, daily goals and the verse, hadith and dua of the day with their sources.
+4. Iftar recipes and menus (new): 41 traditional recipes with adjustable servings and step-by-step checklists; a daily iftar menu the user can swap and adapt to dietary preferences; favorites, cooking history and notes.
+5. Live Activity: a live countdown to the next prayer on the Lock Screen and in the Dynamic Island.
+6. Interactive widget and App Shortcuts / Siri: mark a prayer without opening the app.
+7. Actionable adhan notifications: "Prayed" and "Remind me in 20 min".
+8. Prayer times are read from the official yearly district tables of Türkiye's Presidency of Religious Affairs, so they match to the minute.
 
-We removed generic content that many apps share (greeting cards, the 99 Names list, kandil prayers module and the nearby mosques map) so the app focuses on tracking.
+This build contains no ads and no in-app purchases. Updated screenshots showing these features are attached to the version.
 
-Screenshots of the new features are attached. Thank you.
+Thank you.
 ```
 
 ## 6. Uygulama Gizliliği (App Privacy) yanıtları

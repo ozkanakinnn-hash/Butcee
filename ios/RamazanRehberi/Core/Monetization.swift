@@ -65,10 +65,13 @@ final class PremiumManager: ObservableObject {
 // MARK: - Reklam (AdMob + UMP onayı)
 
 enum Ads {
+  /// iOS reklamları kapalı: AdMob iOS uygulaması App Store yayınından sonra bağlanıp gerçek kimlikle açılacak.
+  static let enabled = false
   static var started = false
   static var bannerId: String { Bundle.main.object(forInfoDictionaryKey: "AdMobBannerId") as? String ?? "ca-app-pub-3940256099942544/2934735716" }
 
   static func gatherConsentAndStart() {
+    guard enabled else { return }
     let params = UMPRequestParameters()
     params.tagForUnderAgeOfConsent = false
     UMPConsentInformation.sharedInstance.requestConsentInfoUpdate(with: params) { _ in
@@ -85,7 +88,7 @@ enum Ads {
 
   /** GDPR vb.: kullanıcının reklam onayını sonradan değiştirebilmesi için gerekli mi? */
   static var privacyOptionsRequired: Bool {
-    UMPConsentInformation.sharedInstance.privacyOptionsRequirementStatus == .required
+    enabled && UMPConsentInformation.sharedInstance.privacyOptionsRequirementStatus == .required
   }
 
   static func showPrivacyOptions() {
@@ -133,7 +136,7 @@ struct AdBanner: View {
   @EnvironmentObject var store: AppData
   @State private var loaded = false
   var body: some View {
-    if !store.isPremium {
+    if Ads.enabled && !store.isPremium {
       BannerAdView(loaded: $loaded)
         .frame(width: 320, height: loaded ? 50 : 1)
         .opacity(loaded ? 1 : 0)
