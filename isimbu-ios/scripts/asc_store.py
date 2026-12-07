@@ -18,7 +18,7 @@ APP_ID = "6843996854"
 GROUP_REF = "İşimBu Pro"
 SUBS = [
     # productId, ad, süre, seviye, ABD fiyatı, TR fiyatı
-    ("siparis_defteri_pro_yearly", "Pro Yearly", "ONE_YEAR", 1, "34.99", "999.99"),
+    ("siparis_defteri_pro_yearly", "Pro Yearly", "ONE_YEAR", 1, "34.99", "1399"),
     ("siparis_defteri_pro_monthly", "Pro Monthly", "ONE_MONTH", 2, "4.99", "149.99"),
 ]
 LOC = {
@@ -151,6 +151,26 @@ def find_point(sid, territory, price):
         if abs(float(p["attributes"]["customerPrice"]) - float(price)) < 0.001:
             return p["id"]
     raise SystemExit(f"{territory} için {price} fiyat noktası bulunamadı")
+
+
+def set_price(pid, territory, price):
+    """Tek ülkenin fiyatını değiştirir (ör. set_price siparis_defteri_pro_yearly TUR 1399)."""
+    gid = ensure_group()
+    sid = next(s["id"] for s in get_all(f"/v1/subscriptionGroups/{gid}/subscriptions?limit=50")
+               if s["attributes"]["productId"] == pid)
+    pts = get_all(f"/v1/subscriptions/{sid}/pricePoints?filter[territory]={territory}&limit=200")
+    near = sorted(pts, key=lambda p: abs(float(p["attributes"]["customerPrice"]) - float(price)))[:3]
+    print("  en yakın fiyat noktaları:", [p["attributes"]["customerPrice"] for p in near])
+    point = near[0]
+    for old in get_all(f"/v1/subscriptions/{sid}/prices?filter[territory]={territory}&limit=50"):
+        call("DELETE", f"/v1/subscriptionPrices/{old['id']}", ok_codes=(403, 404, 409))
+    call("POST", "/v1/subscriptionPrices", {"data": {"type": "subscriptionPrices",
+         "attributes": {"preserveCurrentPrice": False},
+         "relationships": {"subscription": rel("subscriptions", sid),
+                           "subscriptionPricePoint": rel("subscriptionPricePoints", point["id"]),
+                           "territory": rel("territories", territory)}}}, ok_codes=(409,))
+    cur = get_all(f"/v1/subscriptions/{sid}/prices?filter[territory]={territory}&include=subscriptionPricePoint&limit=50")
+    print(f"  {pid} {territory} fiyat kayıtları: {len(cur)}; seçilen {point['attributes']['customerPrice']}")
 
 
 def ensure_prices(sid, pid, usd, try_):
@@ -370,4 +390,4 @@ def release(vs, build_no):
 
 if __name__ == "__main__":
     cmd, args = sys.argv[1], sys.argv[2:]
-    {"status": status, "subs": subs, "shots": shots, "release": release}[cmd](*args)
+    {"status": status, "subs": subs, "shots": shots, "release": release, "price": set_price}[cmd](*args)
