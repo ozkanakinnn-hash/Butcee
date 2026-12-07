@@ -2,10 +2,22 @@
 # App Store ekran görüntüleri — iPhone 16/17 Pro (1206×2622, "Dynamic Island medium display" yuvası), TR + EN.
 # Yalnızca DEBUG derlemede çalışır: -debug_demo örnek veri yükler, -debug_screen ekranı seçer.
 # Kullanım: appstore_shots.sh <App.app yolu> <çıktı klasörü>
+# 3. argüman: iphone (varsayılan) | duo | ipad
 set -x
-APP="$1"; OUT="$2"; BID=akin.ai3
-DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[6-9] Pro \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
-[ -n "$DEV" ] || { echo "iPhone Pro simülatörü yok"; xcrun simctl list devices available; exit 1; }
+APP="$1"; OUT="$2"; KIND="${3:-iphone}"; BID=akin.ai3
+case "$KIND" in
+  iphone) PAT="iPhone 1[6-9] Pro" ;;
+  duo)    PAT="iPhone.*(Duo|Fold)" ;;
+  ipad)   PAT="iPad Pro 13" ;;
+esac
+DEV=$(xcrun simctl list devices available | grep -E "$PAT.* \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
+if [ -z "$DEV" ]; then
+  # Cihaz türü varsa en yeni iOS ile oluştur
+  TYPE=$(xcrun simctl list devicetypes | grep -E "$PAT" | tail -1 | grep -oE "com\.apple\.CoreSimulator\.SimDeviceType\.[A-Za-z0-9-]+")
+  RT=$(xcrun simctl list runtimes available | grep -E "^iOS" | tail -1 | grep -oE "com\.apple\.CoreSimulator\.SimRuntime\.[A-Za-z0-9-]+")
+  [ -n "$TYPE" ] && [ -n "$RT" ] && DEV=$(xcrun simctl create "shots-$KIND" "$TYPE" "$RT")
+fi
+[ -n "$DEV" ] || { echo "$KIND simülatörü yok"; xcrun simctl list devicetypes; exit 0; }
 xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
 xcrun simctl status_bar "$DEV" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
 cur () { [ "$1" = tr ] && echo TRY || echo USD; }  # TR görüntüleri ₺, EN görüntüleri $

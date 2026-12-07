@@ -16,7 +16,7 @@ concurrency:
 jobs:
   shots:
     runs-on: macos-15-intel
-    timeout-minutes: 75
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v5
       - name: En yeni Xcode
@@ -35,12 +35,16 @@ jobs:
       - name: Ekran görüntüleri
         run: |
           APP=$(find isimbu-ios/simbuild/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
-          bash isimbu-ios/scripts/appstore_shots.sh "$APP" isimbu-ios/appstore/raw
+          bash isimbu-ios/scripts/appstore_shots.sh "$APP" isimbu-ios/appstore/raw iphone
+          xcrun simctl shutdown all || true
+          bash isimbu-ios/scripts/appstore_shots.sh "$APP" isimbu-ios/appstore/raw_duo duo
+          xcrun simctl shutdown all || true
+          bash isimbu-ios/scripts/appstore_shots.sh "$APP" isimbu-ios/appstore/raw_ipad ipad
       - name: Görüntüleri kaydet
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add isimbu-ios/appstore/raw
+          git add isimbu-ios/appstore
           git commit -m "İşimBu App Store ekran görüntüleri [skip ci]" || exit 0
           for i in 1 2 3; do git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0; git rebase --abort 2>/dev/null; sleep 5; done; exit 1
