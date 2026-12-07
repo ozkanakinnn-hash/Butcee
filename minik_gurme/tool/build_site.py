@@ -56,8 +56,29 @@ def linkify(text):
     t = html.escape(text)
     return re.sub(r'(https?://[^\s·<]+)', lambda m: f'<a href="{m.group(1)}">{m.group(1).replace("https://","").replace("www.","")}</a>', t)
 
+# Web sayfası iki platformu birden anlatır (uygulama içinde forStore() platforma göre seçer)
+WEB = [
+    ("processed by Google Play.", "processed by Google Play (Android) or the App Store (iPhone)."),
+    ("handled by Google under its own terms", "handled by Google or Apple under their own terms"),
+    ("billed through Google Play", "billed through Google Play or the App Store"),
+    ("in Google Play › Subscriptions", "in Google Play › Subscriptions (Android) or Settings › Apple ID › Subscriptions (iPhone)"),
+    ("Google Play's policies", "Google Play or App Store policies"),
+    ("(3 more for each optional rewarded ad watched)", "(on Android, 3 more for each optional rewarded ad watched)"),
+    ("The app shows an ad only", "The Android app shows an ad only"),
+    ("Google Play tarafından işlenir.", "Google Play (Android) veya App Store (iPhone) tarafından işlenir."),
+    ("Google tarafından kendi koşulları", "Google veya Apple tarafından kendi koşulları"),
+    ("Google Play üzerinden faturalanan", "Google Play veya App Store üzerinden faturalanan"),
+    ("Google Play › Abonelikler'den", "Google Play › Abonelikler (Android) veya Ayarlar › Apple Kimliği › Abonelikler (iPhone) bölümünden"),
+    ("Google Play politikalarına", "Google Play veya App Store politikalarına"),
+    ("(isteğe bağlı her ödüllü reklamla 3 yorum daha)", "(Android'de isteğe bağlı her ödüllü reklamla 3 yorum daha)"),
+    ("Uygulama yalnızca Ebeveyn Topluluğu'nda", "Android uygulaması yalnızca Ebeveyn Topluluğu'nda"),
+]
+def web(text):
+    for a, b in WEB: text = text.replace(a, b)
+    return text
+
 def legal(lang, fn, fname, other):
-    secs = sections(fn, lang)
+    secs = [(h, web(b)) for h, b in sections(fn, lang)]
     title, intro = secs[0]
     items = f"<p>{html.escape(intro)}</p>" + "".join(
         f"<section><h2>{html.escape(h)}</h2><p>{linkify(b)}</p></section>" for h, b in secs[1:])
