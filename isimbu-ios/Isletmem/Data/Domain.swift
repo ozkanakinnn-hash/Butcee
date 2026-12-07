@@ -68,3 +68,9 @@ enum DeliveryMethod: String, CaseIterable, Codable {
     case hand, courier, cargo
     var title: String { L("delivery_\(rawValue)") }
 }
+
+enum MaterialMovementType: String, CaseIterable, Codable {
+    case purchase, loss, returned, adjustment, sale
+    var title: String { L("mmove_\(rawValue)") }
+    static let manual: [MaterialMovementType] = [.purchase, .loss, .returned, .adjustment]
+}

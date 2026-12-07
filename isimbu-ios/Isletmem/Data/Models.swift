@@ -179,9 +179,78 @@ final class ProductTemplate {
     var name: String = ""
     var defaultPriceKurus: Int64 = 0
     var createdAt: Date = Date()
+    /// Reçeteden hesaplanan 1 adet malzeme maliyeti (reçete yoksa 0).
+    var unitCostKurus: Int64 = 0
+    @Relationship(deleteRule: .cascade, inverse: \RecipeLine.template)
+    var recipe: [RecipeLine] = []
 
     init(name: String, defaultPriceKurus: Int64) {
         self.name = name
         self.defaultPriceKurus = defaultPriceKurus
     }
+}
+
+/// Hammadde (un, şeker, kutu…). Stok ondalıklı tutulur (kg, lt…).
+@Model
+final class Material {
+    var name: String = ""
+    var unit: String = "adet"
+    var stock: Double = 0
+    var lowThreshold: Double?
+    var unitCostKurus: Int64 = 0
+    var createdAt: Date = Date()
+    @Relationship(deleteRule: .cascade, inverse: \RecipeLine.material)
+    var recipeLines: [RecipeLine] = []
+    @Relationship(deleteRule: .cascade, inverse: \MaterialMovement.material)
+    var movements: [MaterialMovement] = []
+
+    init(name: String, unit: String, stock: Double = 0, lowThreshold: Double? = nil, unitCostKurus: Int64 = 0) {
+        self.name = name
+        self.unit = unit
+        self.stock = stock
+        self.lowThreshold = lowThreshold
+        self.unitCostKurus = unitCostKurus
+        self.createdAt = Date()
+    }
+
+    var isLowStock: Bool {
+        if stock <= 0 { return true }
+        guard let lowThreshold else { return false }
+        return stock <= lowThreshold
+    }
+}
+
+/// Ürünün 1 adedi için kullanılan malzeme miktarı.
+@Model
+final class RecipeLine {
+    var quantity: Double = 0
+    var template: ProductTemplate?
+    var material: Material?
+
+    init(quantity: Double) {
+        self.quantity = quantity
+    }
+}
+
+/// Malzeme stok hareketi. Satış hareketleri sipariş numarasıyla bağlanır (düzenle/iptal geri alır).
+@Model
+final class MaterialMovement {
+    var typeRaw: String = MaterialMovementType.adjustment.rawValue
+    var delta: Double = 0
+    var unitCostKurus: Int64 = 0
+    var note: String?
+    var orderNumber: String?
+    var createdAt: Date = Date()
+    var material: Material?
+
+    init(type: MaterialMovementType, delta: Double, unitCostKurus: Int64 = 0, note: String? = nil, orderNumber: String? = nil) {
+        self.typeRaw = type.rawValue
+        self.delta = delta
+        self.unitCostKurus = unitCostKurus
+        self.note = note
+        self.orderNumber = orderNumber
+        self.createdAt = Date()
+    }
+
+    var type: MaterialMovementType { MaterialMovementType(rawValue: typeRaw) ?? .adjustment }
 }

@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage(AppSettings.themeKey) private var themeRaw = AppTheme.light.rawValue
     @AppStorage(AppSettings.businessNameKey) private var businessName = ""
     @AppStorage(AppSettings.defaultReminderKey) private var defaultReminder = true
+    @AppStorage(AppSettings.dailyCapacityKey) private var dailyCapacity = 0
     @State private var notificationsDenied = false
     @State private var exportDoc: BackupDocument?
     @State private var showExporter = false
@@ -29,6 +30,7 @@ struct SettingsView: View {
                     businessCard
                     themeCard
                     reminderCard
+                    capacityCard
                     navigationCard
                     backupCard
                     aboutCard
@@ -114,6 +116,21 @@ struct SettingsView: View {
         }
     }
 
+    private var capacityCard: some View {
+        SoftCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(L("capacity_settings_title")).font(.headline)
+                Text(L("capacity_settings_desc")).font(.caption).foregroundStyle(Palette.textSecondary)
+                Stepper(value: $dailyCapacity, in: 0...999) {
+                    Text(dailyCapacity <= 0 ? L("capacity_off") : Lf("capacity_value_fmt", "\(dailyCapacity)"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(dailyCapacity <= 0 ? Palette.textSecondary : Palette.textPrimary)
+                }
+                .accessibilityIdentifier("capacity_stepper")
+            }
+        }
+    }
+
     private var navigationCard: some View {
         SoftCard {
             VStack(alignment: .leading, spacing: 4) {
@@ -122,6 +139,8 @@ struct SettingsView: View {
                 NavRow(title: L("archive_title"), symbol: "archivebox") { ArchiveView() }
                 Divider()
                 NavRow(title: L("templates_title"), symbol: "square.stack") { TemplatesView() }
+                Divider()
+                NavRow(title: L("materials_title"), symbol: "shippingbox") { MaterialsView() }
             }
         }
     }
@@ -241,6 +260,7 @@ struct TemplatesView: View {
     @Query(sort: \ProductTemplate.name) private var templates: [ProductTemplate]
     @State private var editing: ProductTemplate?
     @State private var showNew = false
+    @State private var recipeFor: ProductTemplate?
 
     var body: some View {
         ScrollView {
@@ -253,7 +273,16 @@ struct TemplatesView: View {
                 ForEach(templates) { t in
                     SoftCard {
                         HStack {
-                            Text(t.name).font(.subheadline.weight(.semibold))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(t.name).font(.subheadline.weight(.semibold))
+                                Button { recipeFor = t } label: {
+                                    Text(t.recipe.isEmpty ? L("recipe_add")
+                                         : Lf("recipe_summary_fmt", "\(t.recipe.count)", Fmt.tl(t.unitCostKurus)))
+                                        .font(.caption.weight(.semibold))
+                                }
+                                .buttonStyle(.borderless)
+                                .accessibilityIdentifier("recipe_button")
+                            }
                             Spacer()
                             Text(Fmt.tl(t.defaultPriceKurus)).monospacedDigit().foregroundStyle(Palette.textSecondary)
                             Button { editing = t } label: { Image(systemName: "pencil") }.buttonStyle(.borderless)
@@ -275,6 +304,7 @@ struct TemplatesView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showNew) { TemplateSheet(template: nil) }
         .sheet(item: $editing) { TemplateSheet(template: $0) }
+        .sheet(item: $recipeFor) { RecipeSheet(template: $0) }
     }
 }
 

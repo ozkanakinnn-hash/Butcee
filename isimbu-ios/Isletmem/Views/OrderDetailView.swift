@@ -437,6 +437,11 @@ struct OrderDetailView: View {
                 ShareLink(item: MessageService.receipt(order: order, businessName: businessName)) {
                     Label(L("detail_share_receipt"), systemImage: "square.and.arrow.up").font(.subheadline.weight(.semibold))
                 }
+                ShareLink(item: StatusCardData(order: order, businessName: businessName),
+                          preview: SharePreview(L("status_card_share"), image: Image(systemName: "photo"))) {
+                    Label(L("status_card_share"), systemImage: "photo.on.rectangle").font(.subheadline.weight(.semibold))
+                }
+                .accessibilityIdentifier("share_status_card_button")
             }
         }
     }

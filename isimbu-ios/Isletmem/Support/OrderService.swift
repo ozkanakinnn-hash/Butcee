@@ -17,8 +17,14 @@ enum OrderService {
         let event = StatusEvent(from: order.status, to: status)
         event.order = order
         context.insert(event)
+        let wasCancelled = order.status == .cancelled
         order.status = status
         order.updatedAt = Date()
+        if status == .cancelled {
+            MaterialService.revert(orderNumber: order.number, context: context)
+        } else if wasCancelled {
+            MaterialService.sync(order: order, context: context)
+        }
         if status == .delivered || status == .cancelled {
             ReminderService.cancel(order: order)
         }
@@ -62,6 +68,7 @@ enum OrderService {
 
     static func delete(_ order: Order, context: ModelContext) {
         ReminderService.cancel(order: order)
+        MaterialService.revert(orderNumber: order.number, context: context)
         context.delete(order)
     }
 

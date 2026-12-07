@@ -7,6 +7,7 @@ struct CalendarView: View {
     @State private var month = Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: Date())) ?? Date()
     @State private var selected = Calendar.current.startOfDay(for: Date())
     @State private var showCreate = false
+    @AppStorage(AppSettings.dailyCapacityKey) private var dailyCapacity = 0
 
     private let cal = Calendar.current
     private var orders: [Order] { allOrders.filter { !$0.isArchived && $0.status != .cancelled } }
@@ -49,6 +50,13 @@ struct CalendarView: View {
                             legend(Palette.success, L("calendar_legend_ready"))
                         }
                         .font(.caption)
+                        if dailyCapacity > 0 {
+                            HStack(spacing: 14) {
+                                capacityLegend(Palette.error, L("calendar_legend_full"))
+                                capacityLegend(Palette.warning, L("calendar_legend_near"))
+                            }
+                            .font(.caption)
+                        }
                     }
                 }
                 let list = orders(on: selected)
@@ -86,6 +94,13 @@ struct CalendarView: View {
         }
     }
 
+    private func capacityLegend(_ color: Color, _ text: String) -> some View {
+        HStack(spacing: 4) {
+            RoundedRectangle(cornerRadius: 3).stroke(color, lineWidth: 1.5).frame(width: 10, height: 10)
+            Text(text).foregroundStyle(Palette.textSecondary)
+        }
+    }
+
     private func dayCell(_ day: Date) -> some View {
         let list = orders(on: day)
         let isSelected = cal.isDate(day, inSameDayAs: selected)
@@ -106,6 +121,13 @@ struct CalendarView: View {
             .frame(maxWidth: .infinity, minHeight: 40)
             .background(isSelected ? Palette.primary : (isToday ? Palette.primarySoft : Color.clear))
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay {
+                let level = CapacityPlanner.level(count: list.count, capacity: dailyCapacity)
+                if !isSelected && (level == .full || level == .near) {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(level == .full ? Palette.error : Palette.warning, lineWidth: 1.5)
+                }
+            }
         }
         .buttonStyle(.plain)
     }

@@ -12,7 +12,8 @@ struct IsletmemApp: App {
         }
         .modelContainer(for: [
             Customer.self, Order.self, OrderItem.self, Payment.self,
-            CostEntry.self, ChecklistItem.self, StatusEvent.self, ProductTemplate.self
+            CostEntry.self, ChecklistItem.self, StatusEvent.self, ProductTemplate.self,
+            Material.self, RecipeLine.self, MaterialMovement.self
         ])
     }
 }

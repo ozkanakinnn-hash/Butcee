@@ -13,6 +13,8 @@ struct CreateOrderView: View {
     var repeating: Order? = nil
     var presetCustomer: Customer? = nil
     var presetDate: Date? = nil
+    /// Yalnızca DEBUG ekran görüntüsü: açılışta bu mesajı "mesajdan doldur" ile uygular.
+    var demoMessage: String? = nil
 
     @Environment(\.modelContext) private var context
     @AppStorage(AppSettings.defaultReminderKey) private var defaultReminder = true
@@ -20,6 +22,10 @@ struct CreateOrderView: View {
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Customer.name) private var customers: [Customer]
     @Query(sort: \ProductTemplate.name) private var templates: [ProductTemplate]
+    @Query private var allOrders: [Order]
+    @AppStorage(AppSettings.dailyCapacityKey) private var dailyCapacity = 0
+    @State private var showImport = false
+    @State private var imported = false
 
     @State private var customerName = ""
     @State private var customerPhone = ""
@@ -49,6 +55,7 @@ struct CreateOrderView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
+                    if editing == nil { importCard }
                     customerCard
                     itemsCard
                     detailsCard
@@ -68,6 +75,99 @@ struct CreateOrderView: View {
                 ToolbarItem(placement: .topBarLeading) { Button(L("action_cancel")) { dismiss() } }
             }
             .onAppear(perform: prefill)
+            .task {
+                if let demoMessage, !imported { applyMessage(demoMessage) }
+            }
+            .sheet(isPresented: $showImport) {
+                MessageImportSheet { text in applyMessage(text) }
+            }
+        }
+    }
+
+    // MARK: Mesajdan doldur
+
+    private var importCard: some View {
+        Button { showImport = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: imported ? "checkmark.circle.fill" : "text.bubble")
+                    .font(.title3).foregroundStyle(Palette.primary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(imported ? L("import_banner_title") : L("import_message_title"))
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Palette.textPrimary)
+                    Text(imported ? L("import_banner_desc") : L("import_message_desc"))
+                        .font(.caption).foregroundStyle(Palette.textSecondary)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.primarySoft)
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("import_message_button")
+    }
+
+    private func applyMessage(_ text: String) {
+        let parsed = OrderMessageParser.parse(text, templateNames: templates.map(\.name))
+        guard !parsed.isEmpty else { error = L("import_nothing_found"); return }
+        error = nil
+        if customerName.nilIfBlank == nil, let name = parsed.customerName { customerName = name }
+        if customerPhone.nilIfBlank == nil, let phone = parsed.phone { customerPhone = phone }
+        if !parsed.items.isEmpty {
+            let drafts: [ItemDraft] = parsed.items.map { p in
+                let t = templates.first { $0.name == p.templateName }
+                return ItemDraft(name: p.name, quantity: p.quantity, price: t.map { Fmt.plain($0.defaultPriceKurus) } ?? "")
+            }
+            let existing = items.filter { $0.name.nilIfBlank != nil }
+            items = existing + drafts
+        }
+        let cal = Calendar.current
+        if let day = parsed.date {
+            let comps = cal.dateComponents([.hour, .minute], from: deliveryAt)
+            deliveryAt = cal.date(bySettingHour: parsed.hour ?? comps.hour ?? 12, minute: parsed.minute ?? comps.minute ?? 0,
+                                  second: 0, of: day) ?? day
+        } else if let h = parsed.hour {
+            deliveryAt = cal.date(bySettingHour: h, minute: parsed.minute ?? 0, second: 0, of: deliveryAt) ?? deliveryAt
+        }
+        if let a = parsed.address, address.nilIfBlank == nil {
+            address = a
+            if method == .hand { method = .courier }
+        }
+        let note = L("import_message_prefix") + ":\n" + parsed.body
+        requests = requests.nilIfBlank.map { $0 + "\n\n" + note } ?? note
+        imported = true
+    }
+
+    // MARK: Kapasite
+
+    @ViewBuilder
+    private var capacityNotice: some View {
+        if let load = CapacityPlanner.dayLoad(allOrders, day: deliveryAt, capacity: dailyCapacity,
+                                              excluding: editing?.persistentModelID) {
+            let level = CapacityPlanner.level(count: load.count, capacity: dailyCapacity)
+            let color: Color = level == .full ? Palette.error : (level == .near ? Palette.warning : Palette.textSecondary)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(level == .full ? Lf("capacity_full_fmt", "\(load.count)", "\(dailyCapacity)")
+                     : level == .near ? Lf("capacity_near_fmt", "\(load.count)", "\(dailyCapacity)")
+                     : Lf("capacity_ok_fmt", "\(load.count)", "\(dailyCapacity)"))
+                    .font(.caption.weight(.semibold)).foregroundStyle(color)
+                if level == .full, let next = load.next {
+                    Button {
+                        let comps = Calendar.current.dateComponents([.hour, .minute], from: deliveryAt)
+                        deliveryAt = Calendar.current.date(bySettingHour: comps.hour ?? 12, minute: comps.minute ?? 0, second: 0, of: next) ?? next
+                    } label: {
+                        Label(Lf("capacity_next_free_fmt", Fmt.dateLong(next)), systemImage: "calendar.badge.checkmark")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .accessibilityIdentifier("capacity_next_free_day")
+                }
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(color.opacity(0.1))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
     }
 
@@ -199,6 +299,7 @@ struct CreateOrderView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text(L("create_delivery")).font(.headline)
                 DatePicker(L("create_delivery_time"), selection: $deliveryAt)
+                capacityNotice
                 Picker(L("create_delivery_method"), selection: $method) {
                     ForEach(DeliveryMethod.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
@@ -279,6 +380,7 @@ struct CreateOrderView: View {
         if depositKurus > 0 {
             OrderService.addPayment(order, amount: depositKurus, method: paidInFull ? .cash : .deposit, note: nil, context: context)
         }
+        MaterialService.consume(orderNumber: order.number, items: prepared.map { ($0.0, $0.1) }, context: context)
         try? context.save()
         if reminder {
             Task {
@@ -312,6 +414,10 @@ struct CreateOrderView: View {
             item.order = order
             context.insert(item)
         }
+        MaterialService.revert(orderNumber: order.number, context: context)
+        if order.status != .cancelled {
+            MaterialService.consume(orderNumber: order.number, items: prepared.map { ($0.0, $0.1) }, context: context)
+        }
         try? context.save()
         if reminder {
             Task { _ = await ReminderService.requestPermission(); ReminderService.schedule(order: order) }
@@ -326,5 +432,49 @@ extension String {
     var nilIfBlank: String? {
         let t = trimmingCharacters(in: .whitespacesAndNewlines)
         return t.isEmpty ? nil : t
+    }
+}
+
+/// "Mesajdan doldur" penceresi: metni yapıştır, cihaz üstünde ayrıştır.
+struct MessageImportSheet: View {
+    var onImport: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(L("import_dialog_hint")).font(.caption).foregroundStyle(Palette.textSecondary)
+                    PasteButton(payloadType: String.self) { strings in
+                        if let first = strings.first {
+                            Task { @MainActor in text = String(first.prefix(OrderMessageParser.maxInput)) }
+                        }
+                    }
+                    .tint(Palette.primary)
+                    TextField(L("import_dialog_placeholder"), text: $text, axis: .vertical)
+                        .lineLimit(6...14)
+                        .padding(12)
+                        .background(Palette.surfaceSecondary)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .onChange(of: text) { _, new in
+                            if new.count > OrderMessageParser.maxInput { text = String(new.prefix(OrderMessageParser.maxInput)) }
+                        }
+                    PrimaryButton(title: L("import_fill"), systemImage: "wand.and.stars") {
+                        onImport(text)
+                        dismiss()
+                    }
+                    .disabled(text.nilIfBlank == nil)
+                    .opacity(text.nilIfBlank == nil ? 0.5 : 1)
+                }
+                .padding(16)
+            }
+            .screenBackground()
+            .navigationTitle(L("import_message_title"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { Button(L("action_cancel")) { dismiss() } }
+            }
+        }
     }
 }

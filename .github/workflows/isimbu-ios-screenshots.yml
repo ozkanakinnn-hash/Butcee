@@ -1,0 +1,46 @@
+# İşimBu: App Store ekran görüntüleri (iPhone Pro 1206×2622, TR + EN) → isimbu-ios/appstore/raw/
+name: İşimBu iOS ekran görüntüleri
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [ "isimbu-ios/scripts/appstore_shots.sh", ".github/workflows/isimbu-ios-screenshots.yml" ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: isimbu-ios-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: macos-15-intel
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+      - name: En yeni Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1)"
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E "iPhone 1[6-9] Pro \(" || true
+      - name: Simülatör için derle (Debug)
+        run: |
+          brew install xcodegen
+          cd isimbu-ios && xcodegen generate
+          set -o pipefail
+          xcodebuild -project Isletmem.xcodeproj -scheme Isletmem -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath simbuild \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD" | tail -30
+      - name: Ekran görüntüleri
+        run: |
+          APP=$(find isimbu-ios/simbuild/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
+          bash isimbu-ios/scripts/appstore_shots.sh "$APP" isimbu-ios/appstore/raw
+      - name: Görüntüleri kaydet
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add isimbu-ios/appstore/raw
+          git commit -m "İşimBu App Store ekran görüntüleri [skip ci]" || exit 0
+          for i in 1 2 3; do git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0; git rebase --abort 2>/dev/null; sleep 5; done; exit 1

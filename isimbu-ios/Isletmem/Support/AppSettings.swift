@@ -17,4 +17,6 @@ enum AppSettings {
     static let themeKey = "app_theme"
     static let businessNameKey = "business_name"
     static let defaultReminderKey = "default_reminder"
+    /// Günde teslim edilebilecek en fazla sipariş (0 = kapalı).
+    static let dailyCapacityKey = "daily_capacity"
 }
