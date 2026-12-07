@@ -2,8 +2,8 @@ package akinai.minikgurme.billing
 
 import akinai.minikgurme.shared.KeyValueStore
 
-/** Mağazadan gelen bir abonelik ürünü (iOS: StoreKit 2 Product). */
-data class StoreProduct(val id: String, val price: String, val period: String)
+/** Mağazadan gelen bir abonelik ürünü (iOS: StoreKit 2 Product). [trialDays]: kullanıcı uygunsa ücretsiz deneme günü, yoksa 0. */
+data class StoreProduct(val id: String, val price: String, val period: String, val trialDays: Int = 0)
 
 /**
  * Mağaza olaylarının ortak işlenmesi: ürünler, satın alma sonucu, abonelik durumu → [PlusManager] durumu.
@@ -22,7 +22,7 @@ object StoreEvents {
 
     fun onProducts(products: List<StoreProduct>) {
         PlusManager.plans = products
-            .map { PlusManager.Plan(it.id, it.price, it.period) }
+            .map { PlusManager.Plan(it.id, it.price, it.period, trialDays = it.trialDays) }
             .sortedBy { if (it.productId == PlusManager.PRODUCT_YEARLY) 0 else 1 }
         PlusManager.available = products.isNotEmpty()
     }

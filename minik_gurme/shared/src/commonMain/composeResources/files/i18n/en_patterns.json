@@ -418,5 +418,21 @@
 [
 "^Bu hafta kalan gönderi hakkı: (\\d+)$",
 "Posts left this week: $1"
+],
+[
+"^(\\d+) gün ücretsiz deneme$",
+"$1-day free trial"
+],
+[
+"^(\\d+) gün ücretsiz dene$",
+"Try free for $1 days"
+],
+[
+"^(\\d+) gün ücretsiz, sonra (.+)/yıl\\. Deneme bitmeden iptal ederseniz ücret alınmaz\\.$",
+"$1 days free, then $2/year. Cancel before the trial ends and you won't be charged."
+],
+[
+"^(\\d+) gün ücretsiz, sonra (.+)/ay\\. Deneme bitmeden iptal ederseniz ücret alınmaz\\.$",
+"$1 days free, then $2/month. Cancel before the trial ends and you won't be charged."
 ]
 ]

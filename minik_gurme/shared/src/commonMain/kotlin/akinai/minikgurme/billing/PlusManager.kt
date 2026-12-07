@@ -13,7 +13,8 @@ object PlusManager {
     const val PRODUCT_YEARLY = "minikgurme_plus_yearly"
 
     /** Mağazadaki bir plan; [platformData] mağazanın kendi nesnesi (Android ProductDetails vb.). */
-    data class Plan(val productId: String, val price: String, val period: String, val platformData: Any? = null)
+    /** [trialDays] > 0: bu kullanıcı ücretsiz denemeye uygun (iOS: tanıtım teklifi, yalnızca hakkı olana). */
+    data class Plan(val productId: String, val price: String, val period: String, val platformData: Any? = null, val trialDays: Int = 0)
 
     interface Store {
         fun purchase(plan: Plan)

@@ -82,10 +82,27 @@ final class StoreBridge: NSObject, IosStoreBridge {
     static func publishProducts(ids: [String]) async {
         do {
             let products = try await Product.products(for: ids)
-            let list = products.map { StoreProduct(id: $0.id, price: $0.displayPrice, period: periodCode($0)) }
+            var list: [StoreProduct] = []
+            for p in products {
+                list.append(StoreProduct(id: p.id, price: p.displayPrice, period: periodCode(p), trialDays: Int32(await trialDays(p))))
+            }
             StoreEvents.shared.onProducts(products: list)
         } catch {
             StoreEvents.shared.onProducts(products: [])
+        }
+    }
+
+    /// Ücretsiz deneme günü: yalnızca tanıtım teklifi "free trial" ise ve kullanıcı uygunsa (daha önce denememişse); değilse 0.
+    static func trialDays(_ product: Product) async -> Int {
+        guard let sub = product.subscription, let offer = sub.introductoryOffer,
+              offer.paymentMode == .freeTrial, await sub.isEligibleForIntroOffer else { return 0 }
+        let v = offer.period.value
+        switch offer.period.unit {
+        case .day: return v
+        case .week: return v * 7
+        case .month: return v * 30
+        case .year: return v * 365
+        @unknown default: return 0
         }
     }
 

@@ -125,6 +125,7 @@ fun PaywallScreen(onBack: () -> Unit, onOpenTerms: () -> Unit, onOpenPrivacy: ()
                         Column(Modifier.weight(1f)) {
                             Text(t(if (yearly) "Yıllık" else "Aylık"), fontWeight = FontWeight.Bold, color = TextPrimary)
                             if (yearly) Text(t("En avantajlı"), style = MaterialTheme.typography.labelSmall, color = SageDark, fontWeight = FontWeight.Bold)
+                            if (p.trialDays > 0) Text(t("${p.trialDays} gün ücretsiz deneme"), style = MaterialTheme.typography.labelSmall, color = CoralDark, fontWeight = FontWeight.Bold)
                         }
                         Text(p.price, fontWeight = FontWeight.ExtraBold, color = CoralDark)
                         if (sel) { Spacer(Modifier.width(8.dp)); Icon(Icons.Filled.Check, contentDescription = null, tint = CoralPrimary) }
@@ -140,7 +141,19 @@ fun PaywallScreen(onBack: () -> Unit, onOpenTerms: () -> Unit, onOpenPrivacy: ()
                 modifier = Modifier.fillMaxWidth().height(54.dp).testTag("paywall_subscribe"),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = CoralPrimary)
-            ) { Text(t("Plus'a abone ol"), fontWeight = FontWeight.Bold, color = OnAccent) }
+            ) {
+                val trial = plans.firstOrNull { it.productId == selected }?.trialDays ?: 0
+                Text(t(if (trial > 0) "$trial gün ücretsiz dene" else "Plus'a abone ol"), fontWeight = FontWeight.Bold, color = OnAccent)
+            }
+            // Apple 3.1.2: deneme sonrası ücret açıkça yazılmalı
+            plans.firstOrNull { it.productId == selected }?.takeIf { it.trialDays > 0 }?.let { p ->
+                val per = if (p.productId == PlusManager.PRODUCT_YEARLY) "yıl" else "ay"
+                Text(
+                    t("${p.trialDays} gün ücretsiz, sonra ${p.price}/$per. Deneme bitmeden iptal ederseniz ücret alınmaz."),
+                    style = MaterialTheme.typography.bodySmall, color = TextSecondary, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().testTag("paywall_trial_terms")
+                )
+            }
         }
         TextButton(onClick = { PlusManager.restore() }, modifier = Modifier.fillMaxWidth()) { Text(t("Satın alımları geri yükle"), color = CoralDark) }
         PlusManager.message?.let { Text(t(it).forStore(), style = MaterialTheme.typography.bodySmall, color = TextSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
