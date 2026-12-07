@@ -235,3 +235,19 @@ gradle/actions/setup-gradle@v5 → `./gradlew assembleDebug` → upload-artifact
 - Kota sayaçları KeyValueStore'da gün (yerel tarih) / hafta (Pazartesi) anahtarlı; `var today` test saati; Compose için `version` sayacı.
 - UI testinde 20 sn yazma bekleme süresini `Community.markWrote(0L)` ile sıfırla; AlertDialog decorView çiziminde görünmez (ayrı pencere).
 - Yeni reklam = gizlilik politikası + Play Veri güvenliği ("Reklam kimliği") + "Reklam içerir" güncellemesi.
+
+## iOS abonelik (StoreKit 2) açma ve App Store'a ilk abonelikle gönderme (Minik Gurme iOS 1.0.1, Aralık 2026)
+- Sıra (kullanıcı App Store Connect'te): Ücretli Uygulamalar sözleşmesi + banka + vergi (W-8BEN ve "Certificate of Foreign Status")
+  → abonelik grubu → ürünler (kimlikler koddakiyle birebir) → süre, fiyat (Türkiye taban; **yurt dışı otomatik çok ucuz çıkar**
+  — ₺149,99 → $1,99; ABD/AB'yi elle $4,99/$29,99 yap) → TR/EN ad+açıklama → **Review Information** ekran görüntüsü
+  (**Image (Optional)** değil; boyut iPhone ölçüsünde olmalı, ör. 1290×2796) → grup görünen adı (Display Name, "Use App Name").
+- İnceleme görseli: Robolectric'te `PaywallScreen`'i sahte `Plan` listesiyle çiz (w402dp-h874dp-xxhdpi), "Google Play" yazan altlığı kırp,
+  1290×2796'ya beyazla doldur. EN görselde fiyat $ olmalı.
+- Ücretsiz deneme (Introductory Offer) yalnızca yıllıkta; ekranda göster: Swift'te `subscription.introductoryOffer` (.freeTrial) +
+  `isEligibleForIntroOffer` → `trialDays`; ödeme düğmesi "7 gün ücretsiz dene" + "sonra ₺X/yıl, deneme bitmeden iptal ederseniz ücret alınmaz".
+- `forStore()` iOS'ta Google Play → App Store çevirir; "payment handled by Google" gibi cümleleri de eklemeyi unutma. Web sitesi iki platformu anlatır.
+- App Store açıklamasının sonuna Kullanım Koşulları + Gizlilik linkleri (Apple 3.1.2).
+- **İlk abonelik + yeni grup gönderimi** (telefondan UI zor): ASC API ile `reviewSubmissions` taslağına abonelikler + `appStoreVersion`
+  + **`subscriptionGroupVersion`** (`GET /v1/subscriptionGroups/{id}/versions`, PREPARE_FOR_SUBMISSION) eklenir, sonra
+  `PATCH reviewSubmissions {submitted:true}` → WAITING_FOR_REVIEW. `subscriptionGroupSubmissions` yeni grupta 409 verir.
+  Göndermeyi yalnızca kullanıcı açıkça isteyince yap (tetik dosyasında `SUBMIT=1`), sonra satırı kaldır.

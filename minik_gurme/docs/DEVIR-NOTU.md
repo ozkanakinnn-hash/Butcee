@@ -3,7 +3,13 @@
 Son güncelleme: 2026-12-07 · Dal: `ccr-dff3b76b-rqd2l4` (önceki: `ccr-f8bd35e4-4wxlck`, `ccr-2e754343-d9gh2t`) · Depo: ozkanakinnn-hash/Butcee · Klasör: `minik_gurme/`
 Önce oku: kökteki `CLAUDE.md` (kullanıcı kuralları) ve `.claude/skills/android-compose-app/SKILL.md` (öğrenilen kalıplar, hata çözümleri).
 
-## Durum özeti (7 Aralık 2026)
+## Durum özeti (8 Aralık 2026)
+- **iOS 1.0.1 (yapı 9) + Plus abonelikleri + grup 8 Aralık'ta İNCELEMEYE GÖNDERİLDİ** (durum WAITING_FOR_REVIEW), kullanıcı isteğiyle
+  API üzerinden: `.github/workflows/minik-gurme-ios-prepare-submission.yml` + `tool/asc_prepare_submission.py`
+  (tetik: `docs/store/appstore/ASC_PREPARE`; `SUBMIT=1` satırı varsa gönderir). Salt okunur tanı: `tool/asc_diag.py`.
+  Not: yeni abonelik grubunun **grup sürümü** (`/v1/subscriptionGroups/{id}/versions`, `subscriptionGroupVersion` ilişkisi)
+  aboneliklerle aynı reviewSubmission'a eklenmeli; `subscriptionGroupSubmissions` yeni grupta 409 verir.
+  Uygulama Apple kimliği 6837536740, grup 22673745.
 - **iOS 1.0.1 (yapı 9) TestFlight'a yüklendi** (GitHub Actions `minik-gurme-ios-release.yml`, `iosApp/RELEASE_VERSION`). Plus AÇIK (`PURCHASES_ENABLED = true`).
   App Store Connect'te abonelik grubu **Minik Gurme Plus**: `minikgurme_plus_yearly` (₺1.299,99 / $29,99, **7 gün ücretsiz deneme**),
   `minikgurme_plus_monthly` (₺149,99 / $4,99); TR/EN ad-açıklama + inceleme görseli (1290×2796) yüklendi. Ücretli Uygulamalar sözleşmesi:
