@@ -8,12 +8,13 @@ DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[6-9] Pro \(" | tai
 [ -n "$DEV" ] || { echo "iPhone Pro simülatörü yok"; xcrun simctl list devices available; exit 1; }
 xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
 xcrun simctl status_bar "$DEV" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+cur () { [ "$1" = tr ] && echo TRY || echo USD; }  # TR görüntüleri ₺, EN görüntüleri $
 shot () { # dil, ad, tema, argümanlar...
   local lang=$1 name=$2 theme=$3; shift 3
   mkdir -p "$OUT/$lang"
   xcrun simctl terminate "$DEV" $BID 2>/dev/null
   xcrun simctl launch "$DEV" $BID -AppleLanguages "($lang)" -AppleLocale "$([ $lang = tr ] && echo tr_TR || echo en_US)" \
-    -debug_demo YES -app_theme "$theme" "$@"
+    -debug_demo YES -app_theme "$theme" -currency_code "$(cur $lang)" "$@"
   sleep 12
   xcrun simctl io "$DEV" screenshot "$OUT/$lang/$name.png"
   for i in 1 2 3; do
@@ -21,14 +22,14 @@ shot () { # dil, ad, tema, argümanlar...
     # Boş kare: uygulamayı yeniden açıp tekrar çek
     xcrun simctl terminate "$DEV" $BID 2>/dev/null; sleep 2
     xcrun simctl launch "$DEV" $BID -AppleLanguages "($lang)" -AppleLocale "$([ $lang = tr ] && echo tr_TR || echo en_US)" \
-      -debug_demo YES -app_theme "$theme" "$@"
+      -debug_demo YES -app_theme "$theme" -currency_code "$(cur $lang)" "$@"
     sleep 15; xcrun simctl io "$DEV" screenshot "$OUT/$lang/$name.png"
   done
 }
 for L in tr en; do
   # Her dil kendi örnek verisiyle başlasın (adlar dile göre)
   xcrun simctl uninstall "$DEV" $BID 2>/dev/null; xcrun simctl install "$DEV" "$APP"
-  xcrun simctl launch "$DEV" $BID -AppleLanguages "($L)" -debug_demo YES; sleep 25   # ısınma + örnek veri
+  xcrun simctl launch "$DEV" $BID -AppleLanguages "($L)" -currency_code "$(cur $L)" -debug_demo YES; sleep 25   # ısınma + örnek veri
   shot $L 01_mesajdan_siparis light -debug_screen create_import
   shot $L 02_kapasite_takvim  light -debug_screen calendar
   shot $L 03_durum_karti      light -debug_screen statuscard
