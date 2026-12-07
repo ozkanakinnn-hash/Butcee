@@ -282,3 +282,26 @@ final class MessageParserTests: XCTestCase {
         XCTAssertTrue(OrderMessageParser.parse("Merhaba, nasılsınız?", templateNames: ["Pasta"], now: now).isEmpty)
     }
 }
+
+final class ProGateTests: XCTestCase {
+    func testEarlyUserGetsOneMonthGift() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let until = ProStore.giftDecision(hasData: true, now: now)
+        XCTAssertNotNil(until)
+        let days = Calendar.current.dateComponents([.day], from: now, to: until!).day
+        XCTAssertEqual(days, 30)
+    }
+
+    func testFreshInstallGetsNoGift() {
+        XCTAssertNil(ProStore.giftDecision(hasData: false, now: Date()))
+    }
+
+    @MainActor func testFreeLimits() {
+        let store = ProStore.shared
+        guard !store.isPro else { return }
+        XCTAssertTrue(store.canAddOrder(activeCount: 14))
+        XCTAssertFalse(store.canAddOrder(activeCount: 15))
+        XCTAssertTrue(store.canAddTemplate(count: 2))
+        XCTAssertFalse(store.canAddTemplate(count: 3))
+    }
+}

@@ -83,6 +83,8 @@ struct SummaryView: View {
     @Query(sort: \Order.createdAt) private var orders: [Order]
     @State private var period: SummaryPeriod = .month
     @State private var appeared = false
+    @State private var showPaywall = false
+    @ObservedObject private var pro = ProStore.shared
 
     var body: some View {
         let stats = SummaryStats(orders: orders, period: period)
@@ -103,11 +105,20 @@ struct SummaryView: View {
                     profitCard(stats)
                     chartsCard(stats)
                     productsCard(stats)
-                    ShareLink(item: CsvReport(text: CsvExport.csv(orders: orders, period: period), name: "isletmem-\(period.rawValue).csv"),
-                              preview: SharePreview(L("summary_csv_export"))) {
-                        Label(L("summary_csv_export"), systemImage: "tablecells")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 44)
+                    if pro.isPro {
+                        ShareLink(item: CsvReport(text: CsvExport.csv(orders: orders, period: period), name: "isletmem-\(period.rawValue).csv"),
+                                  preview: SharePreview(L("summary_csv_export"))) {
+                            Label(L("summary_csv_export"), systemImage: "tablecells")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                    } else {
+                        Button { showPaywall = true } label: {
+                            Label(L("summary_csv_export_pro"), systemImage: "crown")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .accessibilityIdentifier("summary_export_pro")
                     }
                 }
                 .padding(.horizontal, 16)
@@ -116,6 +127,7 @@ struct SummaryView: View {
             .screenBackground()
             .navigationTitle(L("summary_title"))
             .onAppear { withAnimation(.easeOut(duration: 0.8)) { appeared = true } }
+            .sheet(isPresented: $showPaywall) { PaywallView(reason: L("pro_reason_csv")) }
         }
     }
 

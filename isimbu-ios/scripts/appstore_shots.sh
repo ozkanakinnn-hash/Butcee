@@ -2,13 +2,14 @@
 # App Store ekran görüntüleri — iPhone 16/17 Pro (1206×2622, "Dynamic Island medium display" yuvası), TR + EN.
 # Yalnızca DEBUG derlemede çalışır: -debug_demo örnek veri yükler, -debug_screen ekranı seçer.
 # Kullanım: appstore_shots.sh <App.app yolu> <çıktı klasörü>
-# 3. argüman: iphone (varsayılan) | duo | ipad
+# 3. argüman: iphone (varsayılan) | duo | ipad | paywall (yalnız abonelik inceleme görüntüsü, iPhone)
 set -x
 APP="$1"; OUT="$2"; KIND="${3:-iphone}"; BID=akin.ai3
 case "$KIND" in
   iphone) PAT="iPhone 1[6-9] Pro" ;;
   duo)    PAT="iPhone.*(Duo|Fold)" ;;
   ipad)   PAT="iPad Pro 13" ;;
+  paywall) PAT="iPhone 1[6-9] Pro" ;;
 esac
 DEV=$(xcrun simctl list devices available | grep -E "$PAT.* \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
 if [ -z "$DEV" ]; then
@@ -42,6 +43,7 @@ for L in tr en; do
   # Her dil kendi örnek verisiyle başlasın (adlar dile göre)
   xcrun simctl uninstall "$DEV" $BID 2>/dev/null; xcrun simctl install "$DEV" "$APP"
   xcrun simctl launch "$DEV" $BID -AppleLanguages "($L)" -currency_code "$(cur $L)" -debug_demo YES; sleep 25   # ısınma + örnek veri
+  if [ "$KIND" = paywall ]; then shot $L paywall light -debug_screen paywall; continue; fi
   shot $L 01_mesajdan_siparis light -debug_screen create_import
   shot $L 02_kapasite_takvim  light -debug_screen calendar
   shot $L 03_durum_karti      light -debug_screen statuscard

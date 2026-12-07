@@ -7,6 +7,13 @@ struct ContentView: View {
     var routed = false
 
     var body: some View {
+        root.task {
+            ProStore.shared.start()
+            ProStore.shared.initGate(context: context)
+        }
+    }
+
+    @ViewBuilder private var root: some View {
         #if DEBUG
         if !routed, let screen = DebugFlags.screen {
             DebugScreenView(screen: screen)

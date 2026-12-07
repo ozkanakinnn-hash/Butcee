@@ -3,6 +3,11 @@ name: İşimBu iOS ekran görüntüleri
 
 on:
   workflow_dispatch:
+    inputs:
+      kinds:
+        description: "iphone duo ipad paywall (boşlukla)"
+        required: false
+        default: "iphone ipad"
   push:
     paths: [ "isimbu-ios/scripts/appstore_shots.sh", ".github/workflows/isimbu-ios-screenshots.yml" ]
 
@@ -33,13 +38,16 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath simbuild \
             CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD" | tail -30
       - name: Ekran görüntüleri
+        env:
+          KINDS: ${{ github.event.inputs.kinds }}
         run: |
           APP=$(find isimbu-ios/simbuild/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
-          bash isimbu-ios/scripts/appstore_shots.sh "$APP" isimbu-ios/appstore/raw iphone
-          xcrun simctl shutdown all || true
-          bash isimbu-ios/scripts/appstore_shots.sh "$APP" isimbu-ios/appstore/raw_duo duo
-          xcrun simctl shutdown all || true
-          bash isimbu-ios/scripts/appstore_shots.sh "$APP" isimbu-ios/appstore/raw_ipad ipad
+          # push ile tetiklenince yalnız abonelik inceleme görüntüsü (paywall)
+          for K in ${KINDS:-paywall}; do
+            case $K in iphone) D=raw ;; *) D=raw_$K ;; esac
+            bash isimbu-ios/scripts/appstore_shots.sh "$APP" isimbu-ios/appstore/$D $K
+            xcrun simctl shutdown all || true
+          done
       - name: Çökme raporları
         if: always()
         run: |

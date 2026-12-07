@@ -129,7 +129,7 @@ enum DemoData {
 }
 
 /// `-debug_screen <ad>`: ekran görüntüsü için doğrudan açılan ekran.
-/// create_import · calendar · materials · recipe · statuscard · detail · board · orders · summary
+/// paywall · create_import · calendar · materials · recipe · statuscard · detail · board · orders · summary
 struct DebugScreenView: View {
     let screen: String
     @Query(sort: \Order.number) private var orders: [Order]
@@ -150,6 +150,8 @@ struct DebugScreenView: View {
             if let o = orders.first { statusCard(o) } else { Color.clear }
         case "detail":
             if let o = orders.first { NavigationStack { OrderDetailView(order: o) } } else { Color.clear }
+        case "paywall":
+            PaywallView()
         case "board":
             ContentView(tab: 1, routed: true)
         case "summary":

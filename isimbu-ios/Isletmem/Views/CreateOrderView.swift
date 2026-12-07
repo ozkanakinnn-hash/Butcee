@@ -25,6 +25,9 @@ struct CreateOrderView: View {
     @Query private var allOrders: [Order]
     @AppStorage(AppSettings.dailyCapacityKey) private var dailyCapacity = 0
     @State private var showImport = false
+    @ObservedObject private var pro = ProStore.shared
+    /// Açıldığı andaki sınır durumu (kaydedince sayaç artınca ekran değişmesin).
+    @State private var openedBlocked: Bool?
     @State private var imported = false
 
     @State private var customerName = ""
@@ -51,7 +54,21 @@ struct CreateOrderView: View {
         }
     }
 
+    private var activeCount: Int { allOrders.filter { !$0.isArchived && $0.status.isActive }.count }
+
+    private var blocked: Bool {
+        editing == nil && !pro.isPro && (openedBlocked ?? !pro.canAddOrder(activeCount: activeCount))
+    }
+
     var body: some View {
+        if blocked {
+            PaywallView(reason: Lf("pro_reason_orders_fmt", "\(ProStore.freeActiveOrders)"))
+        } else {
+            form.onAppear { if openedBlocked == nil { openedBlocked = false } }
+        }
+    }
+
+    private var form: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {

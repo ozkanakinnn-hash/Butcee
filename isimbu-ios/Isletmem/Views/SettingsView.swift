@@ -17,6 +17,8 @@ struct SettingsView: View {
     @State private var showImporter = false
     @State private var pendingRestore: Data?
     @State private var info: String?
+    @Query private var allOrders: [Order]
+    @Query private var allTemplates: [ProductTemplate]
 
     private var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
@@ -28,6 +30,8 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
+                    ProSettingsCard(activeOrders: allOrders.filter { !$0.isArchived && $0.status.isActive }.count,
+                                    templates: allTemplates.count)
                     businessCard
                     themeCard
                     reminderCard
@@ -324,11 +328,27 @@ struct TemplateSheet: View {
     let template: ProductTemplate?
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var pro = ProStore.shared
+    @Query private var allTemplates: [ProductTemplate]
+    /// Açıldığı andaki sınır durumu (kaydedince sayaç artınca ekran değişmesin).
+    @State private var openedBlocked: Bool?
+
+    private var blocked: Bool {
+        template == nil && !pro.isPro && (openedBlocked ?? !pro.canAddTemplate(count: allTemplates.count))
+    }
     @State private var name = ""
     @State private var price = ""
     @State private var error: String?
 
     var body: some View {
+        if blocked {
+            PaywallView(reason: Lf("pro_reason_templates_fmt", "\(ProStore.freeTemplates)"))
+        } else {
+            form.onAppear { if openedBlocked == nil { openedBlocked = false } }
+        }
+    }
+
+    private var form: some View {
         SheetScaffold(title: template == nil ? L("templates_new") : L("templates_edit"),
                       canSave: name.nilIfBlank != nil, onSave: save) {
             SoftCard {
