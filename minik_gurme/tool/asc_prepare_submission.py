@@ -3,7 +3,7 @@
 - Abonelik grubunun görünen adı (tr, en-US) yoksa eklenir
 - Sürüm notu (boşsa) ve açıklamaya Koşullar/Gizlilik linkleri (yoksa) eklenir
 - Taslak gönderime grup ve sürüm eklenir; durum yazdırılır
-"Submit for Review" düğmesine kullanıcı App Store Connect'te basar.
+SUBMIT=1 ise (kullanıcı isteğiyle) gönderim incelemeye yollanır; değilse "Submit for Review"a kullanıcı basar.
 Ortam: ASC_KEY_ID, ASC_ISSUER_ID, KEY_PATH, APP_ID, VERSION, GROUP_ID
 """
 import json, os, sys, time, urllib.error, urllib.request
@@ -98,4 +98,12 @@ print("Gönderimdeki öğeler:", len(items))
 for i in items:
     kinds = [n for n, x in i.get("relationships", {}).items() if isinstance(x, dict) and x.get("data")]
     print("  ", i["attributes"].get("state"), kinds)
-print("HAZIR: App Store Connect › Draft Submissions › Submit for Review")
+if os.environ.get("SUBMIT") == "1":
+    # Kullanıcı açıkça istediğinde (ASC_PREPARE içinde SUBMIT=1) gönderim incelemeye yollanır
+    r = call("PATCH", f"/v1/reviewSubmissions/{sid}",
+             {"data": {"type": "reviewSubmissions", "id": sid, "attributes": {"submitted": True}}}, ok_fail=True)
+    print("GÖNDERİM DURUMU:", r["data"]["attributes"]["state"] if r else "HATA (yukarıda)")
+    if not r:
+        sys.exit(1)
+else:
+    print("HAZIR: App Store Connect › Draft Submissions › Submit for Review")

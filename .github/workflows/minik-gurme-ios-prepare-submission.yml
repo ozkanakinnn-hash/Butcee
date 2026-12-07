@@ -37,6 +37,7 @@ jobs:
       - name: Hazırla
         run: |
           export VERSION="$(grep -oE 'version=[0-9.]+' minik_gurme/docs/store/appstore/ASC_PREPARE | cut -d= -f2)"
+          export SUBMIT="$(grep -qx 'SUBMIT=1' minik_gurme/docs/store/appstore/ASC_PREPARE && echo 1 || echo 0)"
           python3 minik_gurme/tool/asc_prepare_submission.py
       - name: Anahtarı sil
         if: always()
