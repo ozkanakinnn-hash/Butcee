@@ -1,0 +1,49 @@
+# App Store Connect: metinler, başlıklı ekran görüntüleri, inceleme notu ve yapı seçimi.
+# İNCELEMEYE GÖNDERMEZ — "Gönder" düğmesine kullanıcı kendisi basar.
+name: iOS App Store metin ve görüntüleri
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Sürüm (ör. 1.0.1)'
+        required: true
+        default: '1.0.1'
+      build:
+        description: 'Sürüme bağlanacak yapı numarası (boş = dokunma)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      VERSION: ${{ github.event.inputs.version }}
+      BUILD: ${{ github.event.inputs.build }}
+      BUNDLE_ID: akin.ai2
+    steps:
+      - uses: actions/checkout@v5
+      - name: API anahtarını yerleştir
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          KEY="$RUNNER_TEMP/keys/AuthKey.p8"
+          python3 - "$KEY" <<'PY'
+          import os, re, sys, textwrap
+          body = re.sub(r"-----(BEGIN|END)[A-Z ]*-----", "", os.environ["ASC_PRIVATE_KEY"])
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", body)
+          pem = "-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(body, 64)) + "\n-----END PRIVATE KEY-----\n"
+          open(sys.argv[1], "w").write(pem)
+          PY
+          chmod 600 "$KEY"
+          echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
+      - name: Bağımlılıklar
+        run: pip install --quiet pyjwt cryptography requests
+      - name: Metinleri ve görüntüleri yükle
+        run: python3 tools/asc_metadata.py

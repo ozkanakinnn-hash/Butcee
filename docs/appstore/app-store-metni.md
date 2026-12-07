@@ -34,12 +34,12 @@ Namaz takibi, vakit ve kaza
 
 **Tanıtım metni (Promotional Text, en fazla 170)** — sürüm göndermeden istediğiniz an değiştirilebilir:
 ```
-Kıldığınız vakti tek dokunuşla işaretleyin: kilit ekranında sıradaki vakte geri sayım, widget ve Siri ile "Kıldım", otomatik kaza. Vakitler Diyanet ilçe takvimiyle.
+Ramazan Rehberi geldi: 30 günlük takvim, günlük hedefler ve 41 iftar tarifi. Namaz takibi, kilit ekranında geri sayım, otomatik kaza. Vakitler Diyanet ilçe takvimiyle.
 ```
 
 **Anahtar kelimeler (Keywords, en fazla 100, virgülle, boşluksuz):**
 ```
-namaz,takip,kaza,kıble,iftar,sahur,oruç,kuran,imsak,ezan,hatim,zikirmatik,cuma,seri,widget
+namaz,takip,kaza,kıble,iftar,sahur,oruç,kuran,imsak,ezan,hatim,zikirmatik,ramazan,tarif,seri,widget
 ```
 
 **Açıklama (Description, en fazla 4000):**
@@ -118,7 +118,7 @@ App Store Connect → Uygulama Bilgileri → sağ üstteki dil menüsünden **En
 **Subtitle:** `Prayer tracker & qada log` (24)
 **Promotional Text:**
 ```
-Mark each prayer with one tap: a live countdown on the Lock Screen, "Prayed" from the widget and Siri, and automatic qada tracking. Official Diyanet district times.
+New Ramadan Guide: a 30-day calendar, daily goals and 41 iftar recipes. Prayer tracking, a Lock Screen countdown and automatic qada. Official Diyanet district times.
 ```
 **Keywords:**
 ```
