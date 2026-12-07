@@ -454,6 +454,22 @@ def groupsubmit():
         print("paket", rs["id"], rs["attributes"].get("state"))
 
 
+def trysubmit():
+    gid = ensure_group()
+    for sub in get_all(f"/v1/subscriptionGroups/{gid}/subscriptions?limit=50"):
+        print("abonelik", sub["attributes"]["productId"], sub["attributes"]["state"])
+    print("grup yerelleştirme:", [(l["attributes"]["locale"], l["attributes"].get("state"))
+          for l in get_all(f"/v1/subscriptionGroups/{gid}/subscriptionGroupLocalizations?limit=50")])
+    for rs in get_all(f"/v1/apps/{APP_ID}/reviewSubmissions?filter[platform]=IOS&limit=20"):
+        st = rs["attributes"].get("state")
+        print("paket", rs["id"], st)
+        if st == "READY_FOR_REVIEW":
+            r = call("PATCH", f"/v1/reviewSubmissions/{rs['id']}", {"data": {"type": "reviewSubmissions", "id": rs["id"],
+                     "attributes": {"submitted": True}}}, ok_codes=(409, 422))
+            print("İNCELEMEYE GÖNDERİLDİ:" if r else "gönderilemedi", r and r["data"]["attributes"].get("state"))
+    status()
+
+
 def cancel_review():
     for r in get_all(f"/v1/apps/{APP_ID}/reviewSubmissions?filter[platform]=IOS&limit=20"):
         st = r["attributes"].get("state")
@@ -496,4 +512,4 @@ def diag():
 
 if __name__ == "__main__":
     cmd, args = sys.argv[1], sys.argv[2:]
-    {"status": status, "subs": subs, "shots": shots, "release": release, "price": set_price, "diag": diag, "subsubmit": subsubmit, "addprice": add_missing, "cancel": cancel_review, "fullsubmit": fullsubmit, "groupsubmit": groupsubmit}[cmd](*args)
+    {"status": status, "subs": subs, "shots": shots, "release": release, "price": set_price, "diag": diag, "subsubmit": subsubmit, "addprice": add_missing, "cancel": cancel_review, "fullsubmit": fullsubmit, "groupsubmit": groupsubmit, "trysubmit": trysubmit}[cmd](*args)
