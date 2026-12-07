@@ -1,5 +1,5 @@
 #!/bin/bash
-# App Store için 6,9" (1320×2868) ekran görüntüleri: Türkçe ve İngilizce (Kur'an: Arapça/Okunuş, meal yok).
+# App Store için 6,9" (1320×2868) ekran görüntüleri: Türkçe ve İngilizce (Midnight Blue; Kur'an: Arapça/Okunuş, meal yok).
 # Kullanım: appstore_shots.sh <App.app yolu> <çıktı klasörü>
 set -x
 APP="$1"; OUT="$2"; BID=akin.ai2
@@ -27,17 +27,19 @@ shot () { # dil, ad, argümanlar...
     sleep 8; xcrun simctl io "$DEV" screenshot "$OUT/$lang/$name.png"
   done
 }
-# Her görüntü farklı tema (Saray / İznik / Zümrüt, karanlık ve aydınlık); isim yok → saate göre selamlama
+# Midnight Blue tema (koyu + açık). Ramazan ekranları için tarih Ramazan'ın 15. gününe sabitlenir.
+RD=2027-02-22
 for L in tr en; do
-  shot $L 01_ana_sayfa  -key_theme_mode DARK  -key_color_theme SARAY
-  shot $L 02_takip      -key_theme_mode DARK  -key_color_theme SARAY -debug_start_tab 2
-  shot $L 03_kible      -key_theme_mode DARK  -key_color_theme ZUMRUT -debug_route qibla -debug_heading 145
-  shot $L 03b_kible_don -key_theme_mode LIGHT -key_color_theme SARAY -debug_route qibla -debug_heading 105
-  shot $L 04_kuran      -key_theme_mode DARK  -key_color_theme SARAY -debug_route reader
-  shot $L 05_kaza       -key_theme_mode LIGHT -key_color_theme ZUMRUT -debug_route kaza
-  shot $L 06_zikirmatik -key_theme_mode DARK  -key_color_theme IZNIK -debug_route zikirmatik
-  shot $L 07_aydinlik   -key_theme_mode LIGHT -key_color_theme IZNIK
-  shot $L 08_dahasi     -key_theme_mode DARK  -key_color_theme ZUMRUT -debug_start_tab 3
+  shot $L 01_ana_sayfa     -key_theme_mode DARK  -debug_date $RD
+  shot $L 02_takip         -key_theme_mode DARK  -debug_start_tab 2
+  shot $L 03_ramazan_takvim -key_theme_mode DARK -debug_date $RD -debug_route rcalendar
+  shot $L 04_ramazan_gun   -key_theme_mode DARK  -debug_date $RD -debug_route rday
+  shot $L 05_tarif         -key_theme_mode DARK  -debug_route recipe
+  shot $L 06_kible         -key_theme_mode DARK  -debug_route qibla -debug_heading 145
+  shot $L 07_kuran         -key_theme_mode DARK  -debug_route reader
+  shot $L 08_kaza          -key_theme_mode DARK  -debug_route kaza
+  shot $L 09_acik_mod      -key_theme_mode LIGHT -debug_date $RD
+  shot $L 10_rehber        -key_theme_mode LIGHT -debug_date $RD -debug_route guide
 done
 # Kıble açılışındaki kalibrasyon anlatımı (önizleme için)
 xcrun simctl terminate "$DEV" $BID; xcrun simctl launch "$DEV" $BID -debug_no_ads YES -qiblaCalibrationIntro YES -key_auto_location NO \
