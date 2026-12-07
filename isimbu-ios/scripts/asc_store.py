@@ -388,6 +388,26 @@ def release(vs, build_no):
     status()
 
 
+def add_missing(territory):
+    """Satışa açık olmasa bile Apple'ın fiyat istediği ülkeye ABD fiyatının karşılığını ekler."""
+    gid = ensure_group()
+    for s in get_all(f"/v1/subscriptionGroups/{gid}/subscriptions?limit=50"):
+        sid, pid = s["id"], s["attributes"]["productId"]
+        usd = next(x[4] for x in SUBS if x[0] == pid)
+        usa = find_point(sid, "USA", usd)
+        eq = [p for p in get_all(f"/v1/subscriptionPricePoints/{usa}/equalizations?limit=200&include=territory")
+              if p["relationships"]["territory"]["data"]["id"] == territory]
+        if not eq:
+            print("  karşılık yok:", territory); continue
+        call("POST", "/v1/subscriptionPrices", {"data": {"type": "subscriptionPrices",
+             "attributes": {"preserveCurrentPrice": False},
+             "relationships": {"subscription": rel("subscriptions", sid),
+                               "subscriptionPricePoint": rel("subscriptionPricePoints", eq[0]["id"]),
+                               "territory": rel("territories", territory)}}}, ok_codes=(409,))
+        print(f"  {pid} {territory} fiyatı eklendi")
+    subsubmit()
+
+
 def subsubmit():
     gid = ensure_group()
     for s in get_all(f"/v1/subscriptionGroups/{gid}/subscriptions?limit=50"):
@@ -419,4 +439,4 @@ def diag():
 
 if __name__ == "__main__":
     cmd, args = sys.argv[1], sys.argv[2:]
-    {"status": status, "subs": subs, "shots": shots, "release": release, "price": set_price, "diag": diag, "subsubmit": subsubmit}[cmd](*args)
+    {"status": status, "subs": subs, "shots": shots, "release": release, "price": set_price, "diag": diag, "subsubmit": subsubmit, "addprice": add_missing}[cmd](*args)
