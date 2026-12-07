@@ -171,8 +171,9 @@ def ensure_prices(sid, pid, usd, try_):
                  "attributes": {"preserveCurrentPrice": False},
                  "relationships": {"subscription": rel("subscriptions", sid),
                                    "subscriptionPricePoint": rel("subscriptionPricePoints", point),
-                                   "territory": rel("territories", t)}}}, ok_codes=(409,), quiet=True)
+                                   "territory": rel("territories", t)}}}, ok_codes=(409,), quiet=n > 0 or t != "AFG")
         n += r is not None
+        if r is None and t == "AFG": print("  (ilk fiyat hatası yukarıda)")
     print(f"  fiyat: {pid} {n} ülke (ABD {usd} $, TR {try_} ₺)")
 
 
