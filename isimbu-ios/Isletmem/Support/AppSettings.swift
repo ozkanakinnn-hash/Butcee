@@ -19,4 +19,5 @@ enum AppSettings {
     static let defaultReminderKey = "default_reminder"
     /// Günde teslim edilebilecek en fazla sipariş (0 = kapalı).
     static let dailyCapacityKey = "daily_capacity"
+    static let currencyKey = "currency_code"
 }

@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage(AppSettings.themeKey) private var themeRaw = AppTheme.light.rawValue
     @AppStorage(AppSettings.businessNameKey) private var businessName = ""
     @AppStorage(AppSettings.defaultReminderKey) private var defaultReminder = true
+    @AppStorage(AppSettings.currencyKey) private var currencyCode = AppCurrency.current.code
     @AppStorage(AppSettings.dailyCapacityKey) private var dailyCapacity = 0
     @State private var notificationsDenied = false
     @State private var exportDoc: BackupDocument?
@@ -91,6 +92,17 @@ struct SettingsView: View {
                     Label(L("settings_language_title"), systemImage: "globe").font(.subheadline.weight(.semibold))
                 }
                 Text(L("settings_language_ios_desc")).font(.caption).foregroundStyle(Palette.textSecondary)
+                Divider()
+                HStack {
+                    Text(L("settings_currency_title")).font(.subheadline.weight(.semibold))
+                    Spacer()
+                    Picker(L("settings_currency_title"), selection: $currencyCode) {
+                        ForEach(AppCurrency.all) { Text($0.displayName).tag($0.code) }
+                    }
+                    .pickerStyle(.menu)
+                    .accessibilityIdentifier("currency_picker")
+                }
+                Text(L("settings_currency_desc")).font(.caption).foregroundStyle(Palette.textSecondary)
             }
         }
     }

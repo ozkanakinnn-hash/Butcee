@@ -3,6 +3,24 @@ import SwiftData
 @testable import Isletmem
 
 final class FormatterTests: XCTestCase {
+    override func setUp() { AppCurrency.override = AppCurrency.byCode("TRY") }
+    override func tearDown() { AppCurrency.override = nil }
+
+    func testDollarFormatAndParse() {
+        AppCurrency.override = AppCurrency.byCode("USD")
+        XCTAssertEqual(Fmt.tl(125_000), "$1,250")
+        XCTAssertEqual(Fmt.tl(-125_050), "-$1,250.50")
+        XCTAssertEqual(Fmt.parseTl("1,250.50"), 125_050)
+        XCTAssertEqual(Fmt.parseTl("1,250"), 125_000)
+        XCTAssertEqual(Fmt.parseTl("12,5"), 1_250)
+        XCTAssertEqual(Fmt.plain(125_050), "1250.50")
+        XCTAssertEqual(L("create_unit_price").contains("$"), true)
+        AppCurrency.override = AppCurrency.byCode("CHF")
+        XCTAssertEqual(Fmt.tl(125_050), "CHF 1,250.50")
+        AppCurrency.override = AppCurrency.byCode("EUR")
+        XCTAssertEqual(Fmt.tl(125_050), "1.250,50 €")
+    }
+
     func testParseTl() {
         XCTAssertEqual(Fmt.parseTl("1250"), 125_000)
         XCTAssertEqual(Fmt.parseTl("1.250,50"), 125_050)

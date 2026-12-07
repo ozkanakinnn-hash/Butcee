@@ -1,11 +1,11 @@
 import Foundation
 
 func L(_ key: String) -> String {
-    NSLocalizedString(key, comment: "")
+    AppCurrency.label(NSLocalizedString(key, comment: ""))
 }
 
 func Lf(_ key: String, _ args: CVarArg...) -> String {
-    String(format: NSLocalizedString(key, comment: ""), arguments: args)
+    AppCurrency.label(String(format: NSLocalizedString(key, comment: ""), arguments: args))
 }
 
 enum OrderStatus: String, CaseIterable, Codable {

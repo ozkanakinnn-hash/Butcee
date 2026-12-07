@@ -366,6 +366,8 @@
 "settings_business_desc" = "Shown at the top of shared order receipts.";
 "settings_business_name" = "Business Name";
 "settings_business_title" = "Business Info";
+"settings_currency_desc" = "Amounts are shown with this symbol. Saved amounts stay the same; no exchange rate conversion.";
+"settings_currency_title" = "Currency";
 "settings_language_ios_desc" = "You can change the app language in iPhone Settings > MyBiz > Language.";
 "settings_language_title" = "Language";
 "settings_notif_permission_warning" = "Delivery reminders cannot be shown without notification permission.";

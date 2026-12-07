@@ -366,6 +366,8 @@
 "settings_business_desc" = "Paylaşılan sipariş fişlerinin başlığında görünür.";
 "settings_business_name" = "İşletme Adı";
 "settings_business_title" = "İşletme Bilgisi";
+"settings_currency_desc" = "Tutarlar bu simgeyle gösterilir. Kayıtlı tutarlar değişmez, kur çevirisi yapılmaz.";
+"settings_currency_title" = "Para birimi";
 "settings_language_ios_desc" = "Uygulama dilini iPhone Ayarlar > İşimBu > Dil bölümünden değiştirebilirsiniz.";
 "settings_language_title" = "Dil";
 "settings_notif_permission_warning" = "Bildirim izni verilmediği sürece teslimat hatırlatmaları gösterilemez.";

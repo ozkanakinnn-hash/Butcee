@@ -346,6 +346,8 @@ STRINGS = {
     "settings_business_desc": ("Paylaşılan sipariş fişlerinin başlığında görünür.", "Shown at the top of shared order receipts."),
     "settings_theme_title": ("Görünüm ve Tema", "Appearance & Theme"),
     "settings_language_title": ("Dil", "Language"),
+    "settings_currency_title": ("Para birimi", "Currency"),
+    "settings_currency_desc": ("Tutarlar bu simgeyle gösterilir. Kayıtlı tutarlar değişmez, kur çevirisi yapılmaz.", "Amounts are shown with this symbol. Saved amounts stay the same; no exchange rate conversion."),
     "settings_language_ios_desc": ("Uygulama dilini iPhone Ayarlar > İşimBu > Dil bölümünden değiştirebilirsiniz.", "You can change the app language in iPhone Settings > MyBiz > Language."),
     "settings_reminder_title": ("Varsayılan Teslimat Hatırlatması", "Default Delivery Reminder"),
     "settings_reminder_desc": ("Yeni siparişlerde teslimattan 2 saat önce yerel bildirim planla", "Schedule a local notification 2 hours before delivery for new orders"),
