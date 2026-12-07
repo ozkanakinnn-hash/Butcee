@@ -3,6 +3,9 @@
 name: iOS App Store metin ve görüntüleri
 
 on:
+  # Bu dal ana dal olmadığı için elle tetikleme yerine: docs/appstore/asc-yukle.txt değişince çalışır
+  push:
+    paths: [ "docs/appstore/asc-yukle.txt" ]
   workflow_dispatch:
     inputs:
       version:
@@ -25,8 +28,8 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-      VERSION: ${{ github.event.inputs.version }}
-      BUILD: ${{ github.event.inputs.build }}
+      VERSION: ${{ github.event.inputs.version || '1.0.1' }}
+      BUILD: ${{ github.event.inputs.build || '10' }}
       BUNDLE_ID: akin.ai2
     steps:
       - uses: actions/checkout@v5
