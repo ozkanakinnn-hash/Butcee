@@ -388,6 +388,25 @@ def release(vs, build_no):
     status()
 
 
+def diag():
+    gid = ensure_group()
+    print("grup yerelleştirmeleri:", [(l["attributes"]["locale"], l["attributes"].get("state"))
+          for l in get_all(f"/v1/subscriptionGroups/{gid}/subscriptionGroupLocalizations?limit=50")])
+    for s in get_all(f"/v1/subscriptionGroups/{gid}/subscriptions?limit=50"):
+        sid = s["id"]
+        print("==", s["attributes"])
+        print("  yerelleştirme:", [(l["attributes"]["locale"], l["attributes"].get("state"), l["attributes"].get("name"))
+              for l in get_all(f"/v1/subscriptions/{sid}/subscriptionLocalizations?limit=50")])
+        print("  fiyat sayısı:", len(get_all(f"/v1/subscriptions/{sid}/prices?limit=200")))
+        sh = call("GET", f"/v1/subscriptions/{sid}/appStoreReviewScreenshot", ok_codes=(404,), quiet=True)
+        print("  inceleme görüntüsü:", sh and sh.get("data") and sh["data"]["attributes"].get("assetDeliveryState"))
+        av = call("GET", f"/v1/subscriptions/{sid}/subscriptionAvailability", ok_codes=(404,), quiet=True)
+        print("  erişilebilirlik:", av and av.get("data") and av["data"]["attributes"])
+        tp = call("GET", f"/v1/subscriptions/{sid}/promotedPurchase", ok_codes=(404,), quiet=True)
+    for a in call("GET", f"/v1/apps/{APP_ID}?fields[apps]=name", quiet=True).get("data", {}).items():
+        pass
+
+
 if __name__ == "__main__":
     cmd, args = sys.argv[1], sys.argv[2:]
-    {"status": status, "subs": subs, "shots": shots, "release": release, "price": set_price}[cmd](*args)
+    {"status": status, "subs": subs, "shots": shots, "release": release, "price": set_price, "diag": diag}[cmd](*args)
