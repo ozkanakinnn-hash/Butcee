@@ -36,7 +36,7 @@ def refdata():
 def pick_types(ref):
     """APP_STORE_VERSIONS özelliğinin desteklediği header ve arama yerleşim türleri."""
     feats = ref.get("features", [])
-    asv = next((f for f in feats if first(f, "feature", "id", "name") == "APP_STORE_VERSIONS"), None)
+    asv = next((f for f in feats if first(f, "featureId", "feature", "id") == "APP_STORE_VERSIONS"), None)
     names = []
     if asv:
         for p in asv.get("placementPolicies", []):
@@ -56,7 +56,7 @@ def groups_for(ref, ptype, spec_id):
         print(f"  {ptype} kaydı:", json.dumps(t)[:2500])
         out = []
         for m in t.get("specMappings", []):
-            g = first(m, "placementGroup", "groupId", "group", "placementProfileGroup")
+            g = first(m, "placementGroupId", "placementGroup", "groupId")
             if spec_id in json.dumps(m):
                 out.append(g)
         print(f"  {ptype}: specMappings grupları {[first(m, 'placementGroup', 'groupId', 'group') for m in t.get('specMappings', [])]}")
@@ -140,6 +140,12 @@ def main():
                         print(f"  [{loc}] yerleştirildi: {pt} / {g}")
                     except RuntimeError as e:
                         print(f"  [{loc}] {pt} / {g} yerleştirilemedi: {str(e)[:300]}")
+    for loc in LOCALES:
+        if loc in vlocs:
+            for p in call("GET", f"/appStoreVersionLocalizations/{vlocs[loc]}/placements", params={"limit": 200})["data"]:
+                a = p["attributes"]
+                if a["placementType"] in htypes + stypes:
+                    print(f"  kontrol [{loc}] {a['placementType']} / {a['placementGroup']}: {a['state']}")
     print("Bitti. İncelemeye GÖNDERİLMEDİ.")
 
 
