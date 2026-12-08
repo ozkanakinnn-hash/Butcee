@@ -71,7 +71,9 @@ async function generateGroq(prompt, {
   const order = groqOrder(config);
   const usable = order.filter((m) => !blocks[m]);
   if (!usable.length) return { text: '', model: '', error: `Groq modelleri geçici olarak atlandı (${order.map((m) => `${m}: ${blocks[m].why}`).join(', ')})` };
-  for (const model of usable) {
+  const queue = usable.map((model) => ({ model, plain: false }));
+  for (let qi = 0; qi < queue.length; qi += 1) {
+    const { model, plain } = queue[qi];
     try {
       const res = await fetchImpl(`${API}/chat/completions`, {
         method: 'POST',
@@ -81,7 +83,7 @@ async function generateGroq(prompt, {
           messages: [...(system ? [{ role: 'system', content: system }] : []), { role: 'user', content: task }],
           temperature,
           max_tokens: Math.min(maxOutputTokens, 8192),
-          ...(json ? { response_format: { type: 'json_object' } } : {}),
+          ...(json && !plain ? { response_format: { type: 'json_object' } } : {}),
           ...(/gpt-oss/.test(model) ? { reasoning_effort: 'low' } : {}),
         }),
         signal: AbortSignal.timeout(timeoutMs),
@@ -90,6 +92,12 @@ async function generateGroq(prompt, {
         const body = (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 140);
         errors.push(`groq:${model}: HTTP ${res.status} ${body}`.trim());
         if (res.status === 401 || res.status === 403) break; // anahtar hatası: diğer modeller de aynı
+        // Groq'un JSON kipi denetimi (json_validate_failed): aynı model bir kez JSON kipi KAPALI denenir;
+        // istem zaten JSON istiyor, çağıran kod yanıttaki ilk { ile son } arasını ayıklıyor
+        if (res.status === 400 && json && !plain && /validate json|json_validate/i.test(body)) {
+          queue.splice(qi + 1, 0, { model, plain: true });
+          continue;
+        }
         const block = groqBlock(res.status, body, res.headers && typeof res.headers.get === 'function' ? res.headers.get('retry-after') : null, now);
         if (block) blocks[model] = block;
         continue;

@@ -132,3 +132,19 @@ test('Groq denetimi: model listesi kaydedilir, geçersiz anahtar ve anahtarsız 
   await groq.checkGroq(db3, { apiKey: '', now: NOW });
   assert.match(db3.docs['app_meta/ai'].groq_status, /anahtar yok/);
 });
+
+test('Groq JSON denetimi hatası (400): aynı model JSON kipi kapalı yeniden denenir', async () => {
+  const bodies = [];
+  const fetchImpl = async (url, opt) => {
+    const b = JSON.parse(opt.body);
+    bodies.push(b);
+    if (b.response_format) return { ok: false, status: 400, text: async () => '{"error":{"message":"Failed to validate JSON. Please adjust your prompt.","code":"json_validate_failed"}}' };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: 'Açıklama {"ozet":"tamam"}' } }] }) };
+  };
+  const r = await groq.generateGroq('JSON döndür', { apiKey: 'q', json: true, fetchImpl });
+  assert.equal(r.model, `groq:${groq.DEFAULT_MODELS[0]}`);
+  assert.equal(bodies.length, 2);
+  assert.equal(bodies[0].model, bodies[1].model, 'aynı model');
+  assert.ok(bodies[0].response_format && !bodies[1].response_format);
+  assert.match(r.text, /"ozet":"tamam"/);
+});
