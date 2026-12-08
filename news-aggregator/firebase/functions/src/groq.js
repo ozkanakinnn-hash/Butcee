@@ -11,16 +11,21 @@
  */
 
 const API = 'https://api.groq.com/openai/v1';
-const DEFAULT_MODELS = ['llama-3.3-70b-versatile', 'meta-llama/llama-4-maverick-17b-128e-instruct', 'qwen/qwen3-32b', 'llama-3.1-8b-instant'];
+const DEFAULT_MODELS = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'qwen/qwen3-32b', 'openai/gpt-oss-20b'];
 const DAILY_DEFAULT = 1500;
 const dayOf = (ms) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 10);
 
-/** Denenecek modeller: ayar > keşfedilen listede bulunan varsayılanlar > varsayılanlar (saf fonksiyon). */
+// Groq model adları sık değişir: hesabın erişebildiği listeden (checkGroq → groq_available) bu tercih sırasıyla seçilir.
+const PREFER = [/gpt-oss-120b/, /llama-4-maverick|llama-3\.3-70b/, /qwen[\w.-]*-(2[0-9]|3[0-9])b|qwen3/, /kimi/, /llama-4-scout/, /gpt-oss-20b/, /llama-3\.1-8b/];
+
+/** Denenecek modeller: ayar > hesabın listesinden tercih sırasıyla en iyi 3 > varsayılanlar (saf fonksiyon). */
 function groqOrder(config = {}) {
   if (Array.isArray(config.groq_models) && config.groq_models.length) return config.groq_models.map(String);
-  const avail = Array.isArray(config.groq_available) && config.groq_available.length ? new Set(config.groq_available) : null;
-  const list = avail ? DEFAULT_MODELS.filter((m) => avail.has(m)) : DEFAULT_MODELS;
-  return list.length ? list.slice(0, 3) : DEFAULT_MODELS.slice(0, 3);
+  const avail = Array.isArray(config.groq_available) && config.groq_available.length ? config.groq_available.map(String) : null;
+  if (!avail) return DEFAULT_MODELS.slice(0, 3);
+  const rank = (m) => { const i = PREFER.findIndex((re) => re.test(m)); return i < 0 ? 99 : i; };
+  const ranked = avail.filter((m) => rank(m) < 99).sort((a, b) => rank(a) - rank(b));
+  return (ranked.length ? ranked : avail).slice(0, 3);
 }
 
 /**
@@ -77,6 +82,7 @@ async function generateGroq(prompt, {
           temperature,
           max_tokens: Math.min(maxOutputTokens, 8192),
           ...(json ? { response_format: { type: 'json_object' } } : {}),
+          ...(/gpt-oss/.test(model) ? { reasoning_effort: 'low' } : {}),
         }),
         signal: AbortSignal.timeout(timeoutMs),
       });

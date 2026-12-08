@@ -20,10 +20,24 @@ const ALLOWED = {
   make_ops_sync: 'number', make_ops_limit: 'number', make_reset_day: 'number', make_ops_per_post: 'number',
 };
 
+// Yapay zekâ ayarları (app_meta/ai): groq_models=model1|model2 (sıra; atlama listesi sıfırlanır), yz_ana=groq|gemini
+const AI_KEYS = { groq_models: 'models', yz_ana: 'primary' };
+
 function parse(input) {
   const out = {};
   for (const part of String(input || '').split(',').map((s) => s.trim()).filter(Boolean)) {
     const [k, v] = part.split('=').map((s) => s.trim());
+    if (k === 'groq_models') {
+      const list = String(v || '').split('|').map((x) => x.trim()).filter((x) => /^[\w./:-]{2,80}$/.test(x));
+      if (!list.length) throw new Error('groq_models: model1|model2 biçiminde olmalı');
+      out.groq_models = list.slice(0, 5);
+      continue;
+    }
+    if (k === 'yz_ana') {
+      if (!['groq', 'gemini'].includes(v)) throw new Error('yz_ana groq ya da gemini olmalı');
+      out.yz_ana = v;
+      continue;
+    }
     const type = ALLOWED[k];
     if (!type) throw new Error(`izin verilmeyen ayar: ${k}`);
     if (type === 'number') {
@@ -47,6 +61,29 @@ if (require.main === module) {
     for (const k of ['kanal_kapat', 'kanal_ac']) {
       if (changes[k] === true) console.log((await require('../src/kanal').setChannel(getFirestore(), k === 'kanal_ac')).text);
       delete changes[k];
+    }
+    // Yapay zekâ ayarları app_meta/ai belgesine yazılır
+    const ai = {};
+    if (changes.groq_models) ai.groq_models = changes.groq_models;
+    if (changes.yz_ana) ai.primary = changes.yz_ana;
+    delete changes.groq_models;
+    delete changes.yz_ana;
+    if (Object.keys(ai).length) {
+      const db = getFirestore();
+      const aref = db.doc('app_meta/ai');
+      const before = (await aref.get()).data() || {};
+      await aref.set(ai, { merge: true });
+      for (const [k, v] of Object.entries(ai)) console.log(`app_meta/ai.${k}: ${JSON.stringify(before[k])} → ${JSON.stringify(v)}`);
+      if (ai.groq_models) {
+        // Eski (yanlış adlı) modellerin atlama kaydı temizlenir
+        await db.doc('notify_state/ai_usage').set({ groq: { blocks: {} } }, { merge: true });
+        const u = (await db.doc('notify_state/ai_usage').get()).data() || {};
+        if (u.groq && u.groq.blocks && Object.keys(u.groq.blocks).length) {
+          const { FieldValue } = require('firebase-admin/firestore');
+          await db.doc('notify_state/ai_usage').update({ 'groq.blocks': FieldValue.delete() });
+        }
+        console.log('Groq atlama listesi temizlendi');
+      }
     }
     if (!Object.keys(changes).length) return;
     const ref = getFirestore().doc('app_meta/social');

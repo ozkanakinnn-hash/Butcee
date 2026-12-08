@@ -23,7 +23,8 @@ test('Groq ana: sistem talimatı ayrı mesaj, JSON kipi; düşünce bloğu atıl
   };
   const r = await gem.generate('Sen editörsün.\n=== GÖREV ===\nJSON döndür', { apiKey: 'g', groqKey: 'q', fetchImpl, json: true, retryDelayMs: 0, role: 'sondakika' });
   assert.equal(r.text, '{"ok":true}');
-  assert.equal(r.model, 'groq:llama-3.3-70b-versatile');
+  assert.equal(r.model, 'groq:openai/gpt-oss-120b');
+  assert.equal(calls.find((c) => c.url.includes('api.groq.com')).body.reasoning_effort, 'low');
   const g = calls.find((c) => c.url.includes('api.groq.com'));
   assert.equal(g.auth, 'Bearer q');
   assert.deepEqual(g.body.messages.map((m) => m.role), ['system', 'user']);
@@ -78,7 +79,7 @@ test('Groq kota: 429 alan model Retry-After süresince atlanır, sıradakine ge�
   const fetchImpl = async (url, opt) => {
     const m = JSON.parse(opt.body).model;
     models.push(m);
-    if (m === 'llama-3.3-70b-versatile') return { ok: false, status: 429, headers: { get: () => '3600' }, text: async () => 'tokens per day' };
+    if (m === groq.DEFAULT_MODELS[0]) return { ok: false, status: 429, headers: { get: () => '3600' }, text: async () => 'tokens per day' };
     return { ok: true, json: async () => ({ choices: [{ message: { content: `cevap ${m}` } }] }) };
   };
   const r1 = await groq.generateGroq('x', { apiKey: 'q', db, now: NOWX, fetchImpl });
@@ -89,12 +90,15 @@ test('Groq kota: 429 alan model Retry-After süresince atlanır, sıradakine ge�
   assert.equal(r2.text, `cevap ${groq.DEFAULT_MODELS[1]}`);
   models.length = 0;
   await groq.generateGroq('x', { apiKey: 'q', db, now: NOWX + 3601_000, fetchImpl });
-  assert.equal(models[0], 'llama-3.3-70b-versatile', 'süre dolunca yeniden denenir');
+  assert.equal(models[0], groq.DEFAULT_MODELS[0], 'süre dolunca yeniden denenir');
 });
 
 test('Groq: model sırası, 401 anahtar hatasında durur, günlük sınır ve sayaç', async () => {
   assert.deepEqual(groq.groqOrder({}), groq.DEFAULT_MODELS.slice(0, 3));
   assert.deepEqual(groq.groqOrder({ groq_available: ['qwen/qwen3-32b', 'llama-3.1-8b-instant'] }), ['qwen/qwen3-32b', 'llama-3.1-8b-instant']);
+  // Gerçek hesap listesi (Aralık 2026): tercih sırası, allam elenir
+  assert.deepEqual(groq.groqOrder({ groq_available: ['openai/gpt-oss-20b', 'allam-2-7b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-120b'] }),
+    ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b']);
   assert.deepEqual(groq.groqOrder({ groq_models: ['m1'] }), ['m1']);
 
   let n = 0;
