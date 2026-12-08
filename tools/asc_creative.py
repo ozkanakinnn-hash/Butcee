@@ -42,26 +42,47 @@ def pick_types(ref):
         for p in asv.get("placementPolicies", []):
             names.append(first(p, "placementType", "type", "name"))
     print("  APP_STORE_VERSIONS yerleşim türleri:", names)
-    header = [n for n in names if n and "HEADER" in n]
-    search = [n for n in names if n and "SEARCH" in n]
+    header = [n for n in names if n and "HEADER" in n] or ["PRODUCT_PAGE_HEADER_ASSET"]
+    search = [n for n in names if n and "SEARCH" in n] or ["APP_STORE_SEARCH_RESULTS_ASSET"]
+    if not names:
+        print("  features örneği:", json.dumps(feats[:2])[:1500])
     return header, search
 
 
 def groups_for(ref, ptype, spec_id):
     for t in ref.get("placementTypes", []):
-        if first(t, "placementType", "type", "name", "id") != ptype:
+        if ptype not in json.dumps(t)[:200]:
             continue
+        print(f"  {ptype} kaydı:", json.dumps(t)[:2500])
         out = []
         for m in t.get("specMappings", []):
             g = first(m, "placementGroup", "groupId", "group", "placementProfileGroup")
-            if spec_id in (m.get("specs") or m.get("specIds") or []):
+            if spec_id in json.dumps(m):
                 out.append(g)
         print(f"  {ptype}: specMappings grupları {[first(m, 'placementGroup', 'groupId', 'group') for m in t.get('specMappings', [])]}")
         return out
     return []
 
 
+def existing(lib, f: Path):
+    name = f"Ezan & Vakit {f.parent.name} {f.stem}"
+    try:
+        imgs = call("GET", f"/appAssetLibraries/{lib}/images", params={"limit": 200})["data"]
+    except RuntimeError as e:
+        print("  kütüphane listelenemedi:", str(e)[:200])
+        return None
+    for i in imgs:
+        a = i["attributes"]
+        if a.get("referenceName") == name and a.get("state") == "PREPARE_FOR_SUBMISSION":
+            return i["id"], a["specId"]
+    return None
+
+
 def upload(lib, f: Path):
+    got = existing(lib, f)
+    if got:
+        print(f"  {f}: kütüphanede hazır, yeniden yüklenmedi")
+        return got
     data = f.read_bytes()
     d = call("POST", "/appAssetLibraryImages", {"data": {"type": "appAssetLibraryImages",
              "attributes": {"fileName": f.parent.name + "_" + f.name, "fileSize": len(data), "category": "CREATIVE_ASSETS",
