@@ -150,19 +150,31 @@ function extractText(json) {
  * Bir istem için özet üretir; model hatasında sıradaki modeli dener.
  * @returns {Promise<{text: string, model: string, error: string}>}
  */
+/**
+ * Sağlayıcı sırası: `app_meta/ai.primary` = "groq" (varsayılan) | "gemini". Groq anahtarı (GROQ_API_KEY) yoksa yalnız Gemini.
+ * Birincisi yanıt veremezse (kota, yoğunluk, model yok) ikincisi denenir; hata metinleri birleştirilir.
+ */
+function providerOrder(config = {}, hasGroq = false) {
+  if (!hasGroq || config.groq === false) return ['gemini'];
+  return config.primary === 'gemini' ? ['gemini', 'groq'] : ['groq', 'gemini'];
+}
+
 async function generate(prompt, opts = {}) {
-  const r = await generateGemini(prompt, opts);
-  if (r.text || opts.groq === false) return r;
-  // Gemini yanıt veremedi (yoğunluk, kota, devre kesici): Groq yedeği (anahtar varsa). Hata metinleri birleştirilir.
-  if (!String(opts.groqKey ?? process.env.GROQ_API_KEY ?? '').trim()) return r;
   const config = opts.config || AI_DEFAULTS;
-  if (config.enabled === false) return r;
-  const g = await require('./groq').generateGroq(prompt, {
-    config, apiKey: opts.groqKey, fetchImpl: opts.fetchImpl, json: opts.json, maxOutputTokens: opts.maxOutputTokens,
-    temperature: opts.temperature, db: opts.db || null, now: opts.now,
-  });
-  if (g.text) return g;
-  return { text: '', model: '', error: [r.error, g.error].filter(Boolean).join(' | ') };
+  if (config.enabled === false) return generateGemini(prompt, opts);
+  const hasGroq = opts.groq !== false && Boolean(String(opts.groqKey ?? process.env.GROQ_API_KEY ?? '').trim());
+  const errors = [];
+  for (const p of providerOrder(config, hasGroq)) {
+    const r = p === 'groq'
+      ? await require('./groq').generateGroq(prompt, {
+        config, apiKey: opts.groqKey, fetchImpl: opts.fetchImpl, json: opts.json, maxOutputTokens: opts.maxOutputTokens,
+        temperature: opts.temperature, db: opts.db || null, now: opts.now,
+      })
+      : await generateGemini(prompt, opts);
+    if (r.text) return r;
+    if (r.error) errors.push(r.error);
+  }
+  return { text: '', model: '', error: errors.join(' | ') };
 }
 
 async function generateGemini(prompt, opts = {}) {
@@ -378,7 +390,7 @@ async function summarizeStory(story, { db = null, fetchImpl, apiKey } = {}) {
 }
 
 module.exports = {
-  discoverModels, discoveredExtras,
+  discoverModels, discoveredExtras, providerOrder,
   splitPrompt,
   loadAiConfig, recordStatus,
   summarizeBriefing, summarizeStory, generate, extractText, modelOrder, briefingPrompt, storyPrompt,

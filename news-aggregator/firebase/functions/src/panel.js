@@ -36,6 +36,8 @@ const COMMANDS = [
   ['kanal_ac', 'Telegram kanalına haber gönderimini aç'],
   ['akis_ac', 'X akışlarını aç'],
   ['akis_kapat', 'X akışlarını kapat'],
+  ['yz_groq', 'Yapay zekâ: Groq ana, Gemini yedek'],
+  ['yz_gemini', 'Yapay zekâ: Gemini ana, Groq yedek'],
   ['yardim', 'Komut listesi'],
 ];
 
@@ -163,6 +165,8 @@ async function handleUpdate(db, update, opts = {}) {
       case 'yasak_kaldir': reply = await require('./yasak').removeByIndex(db, c.arg, now); break;
       case 'gonderici_buffer': reply = await setFlag(db, { gonderici: 'buffer' }, '✅ X gönderimi: Buffer API (hata olursa Make yedeği).'); break;
       case 'gonderici_make': reply = await setFlag(db, { gonderici: 'make' }, '✅ X gönderimi: yalnız Make senaryosu.'); break;
+      case 'yz_groq': await db.doc('app_meta/ai').set({ primary: 'groq' }, { merge: true }); reply = '🤖 Yapay zekâ: Groq ANA, Gemini yedek.'; break;
+      case 'yz_gemini': await db.doc('app_meta/ai').set({ primary: 'gemini' }, { merge: true }); reply = '🤖 Yapay zekâ: Gemini ANA, Groq yedek.'; break;
       case 'x_ac': reply = await setFlag(db, { x_enabled: true }, '✅ X otomatik paylaşımı AÇILDI.'); break;
       case 'x_kapat': reply = await setFlag(db, { x_enabled: false }, '⏸ X otomatik paylaşımı KAPATILDI (akışlar ve analiz dahil). Açmak: /x_ac'); break;
       case 'akis_ac': reply = await setFlag(db, { send_akis: true }, '✅ X akışları AÇILDI.'); break;

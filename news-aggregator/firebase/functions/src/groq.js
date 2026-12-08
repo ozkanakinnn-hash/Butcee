@@ -1,7 +1,9 @@
 'use strict';
 
 /**
- * Groq (ücretsiz katman, OpenAI uyumlu API) — Gemini yanıt veremeyince (yoğunluk 503, kota 429, devre kesici) yedek.
+ * Groq (ücretsiz katman, OpenAI uyumlu API) — ANA sağlayıcı (app_meta/ai.primary, vars. "groq"); yanıt veremezse Gemini.
+ * Ücretsiz katmanda model başına günlük istek/token sınırı var: 429 alan model `Retry-After` süresince (yoksa 1 saat;
+ * günlük sınırda 6 saat) atlanır, sıradaki Groq modeline, en sonda Gemini'ye geçilir.
  * Anahtar: Firebase gizli anahtarı GROQ_API_KEY (yalnız sunucuda; kodda/depoda yok). Ayar: app_meta/ai.groq (false → kapalı),
  * app_meta/ai.groq_models (sıra), app_meta/ai.groq_daily (günlük üst sınır, vars. 500).
  * Çıktılar Gemini çıktısıyla AYNI denetimlerden geçer (kopya, uydurma rakam, emoji, uzunluk) — çağıran kod değişmez.
@@ -10,7 +12,7 @@
 
 const API = 'https://api.groq.com/openai/v1';
 const DEFAULT_MODELS = ['llama-3.3-70b-versatile', 'meta-llama/llama-4-maverick-17b-128e-instruct', 'qwen/qwen3-32b', 'llama-3.1-8b-instant'];
-const DAILY_DEFAULT = 500;
+const DAILY_DEFAULT = 1500;
 const dayOf = (ms) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 10);
 
 /** Denenecek modeller: ayar > keşfedilen listede bulunan varsayılanlar > varsayılanlar (saf fonksiyon). */
@@ -19,6 +21,21 @@ function groqOrder(config = {}) {
   const avail = Array.isArray(config.groq_available) && config.groq_available.length ? new Set(config.groq_available) : null;
   const list = avail ? DEFAULT_MODELS.filter((m) => avail.has(m)) : DEFAULT_MODELS;
   return list.length ? list.slice(0, 3) : DEFAULT_MODELS.slice(0, 3);
+}
+
+/**
+ * Groq hatasından atlama süresi (saf fonksiyon): 429 → Retry-After (sn) kadar (en az 1 dk, en çok 24 sa); başlık yoksa
+ * günlük sınır (per day / TPD / RPD) → 6 sa, dakikalık → 1 dk; 404 / model kaldırıldı → 7 gün. Diğerleri atlanmaz.
+ */
+function groqBlock(status, body = '', retryAfter = null, now = Date.now()) {
+  if (status === 429) {
+    const sec = Number(retryAfter);
+    if (Number.isFinite(sec) && sec > 0) return { until: now + Math.min(24 * 3600, Math.max(60, sec)) * 1000, why: 'kota' };
+    if (/per day|tokens per day|requests per day|\bTPD\b|\bRPD\b/i.test(body)) return { until: now + 6 * 3_600_000, why: 'günlük kota' };
+    return { until: now + 60_000, why: 'dakikalık kota' };
+  }
+  if (status === 404 || (status === 400 && /decommissioned|does not exist|not found/i.test(body))) return { until: now + 7 * 86_400_000, why: 'model yok' };
+  return null;
 }
 
 /** "<think>…</think>" bloklarını (düşünen modeller) atar. */
@@ -45,7 +62,11 @@ async function generateGroq(prompt, {
   const { system, task } = splitPrompt(prompt);
   const errors = [];
   let out = { text: '', model: '', error: '' };
-  for (const model of groqOrder(config)) {
+  const blocks = Object.fromEntries(Object.entries(usage.blocks || {}).filter(([, v]) => v && v.until > now));
+  const order = groqOrder(config);
+  const usable = order.filter((m) => !blocks[m]);
+  if (!usable.length) return { text: '', model: '', error: `Groq modelleri geçici olarak atlandı (${order.map((m) => `${m}: ${blocks[m].why}`).join(', ')})` };
+  for (const model of usable) {
     try {
       const res = await fetchImpl(`${API}/chat/completions`, {
         method: 'POST',
@@ -63,6 +84,8 @@ async function generateGroq(prompt, {
         const body = (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 140);
         errors.push(`groq:${model}: HTTP ${res.status} ${body}`.trim());
         if (res.status === 401 || res.status === 403) break; // anahtar hatası: diğer modeller de aynı
+        const block = groqBlock(res.status, body, res.headers && typeof res.headers.get === 'function' ? res.headers.get('retry-after') : null, now);
+        if (block) blocks[model] = block;
         continue;
       }
       const j = await res.json();
@@ -81,6 +104,7 @@ async function generateGroq(prompt, {
         groq: {
           day: dayOf(now), count: (same ? usage.count || 0 : 0) + 1, ok: (same ? usage.ok || 0 : 0) + (out.text ? 1 : 0),
           errors: (same ? usage.errors || 0 : 0) + (out.text ? 0 : 1), ...(out.text ? { last_model: out.model } : { last_error: out.error.slice(0, 200) }),
+          blocks,
         },
       }, { merge: true });
     } catch { /* sayaç yazılamazsa önemli değil */ }
@@ -116,4 +140,4 @@ async function checkGroq(db, { apiKey = process.env.GROQ_API_KEY, fetchImpl = fe
   }
 }
 
-module.exports = { generateGroq, checkGroq, groqOrder, stripThink, DEFAULT_MODELS, DAILY_DEFAULT };
+module.exports = { generateGroq, checkGroq, groqOrder, groqBlock, stripThink, DEFAULT_MODELS, DAILY_DEFAULT };

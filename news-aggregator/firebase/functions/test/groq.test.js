@@ -14,7 +14,7 @@ function memDb(docs = {}) {
   };
 }
 
-test('Gemini 503 verince Groq devreye girer; sistem talimatı ayrı mesaj, JSON kipi; düşünce bloğu atılır', async () => {
+test('Groq ana: sistem talimatı ayrı mesaj, JSON kipi; düşünce bloğu atılır', async () => {
   const calls = [];
   const fetchImpl = async (url, opt) => {
     calls.push({ url, body: opt && opt.body ? JSON.parse(opt.body) : null, auth: opt && opt.headers && (opt.headers.Authorization || opt.headers['x-goog-api-key']) });
@@ -30,21 +30,66 @@ test('Gemini 503 verince Groq devreye girer; sistem talimatı ayrı mesaj, JSON 
   assert.deepEqual(g.body.response_format, { type: 'json_object' });
 });
 
-test('Gemini başarılıysa Groq çağrılmaz; anahtar yoksa Gemini hatası aynen döner', async () => {
-  let groqCalls = 0;
-  const ok = async (url) => {
-    if (url.includes('api.groq.com')) groqCalls += 1;
-    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: 'gemini' }] } }] }) };
+test('sıra: Groq ana, Gemini yedek; ayarla tersine döner; Groq anahtarı yoksa yalnız Gemini', async () => {
+  assert.deepEqual(gem.providerOrder({}, true), ['groq', 'gemini']);
+  assert.deepEqual(gem.providerOrder({ primary: 'gemini' }, true), ['gemini', 'groq']);
+  assert.deepEqual(gem.providerOrder({ groq: false }, true), ['gemini']);
+  assert.deepEqual(gem.providerOrder({}, false), ['gemini']);
+
+  const seen = [];
+  const both = async (url) => {
+    seen.push(url.includes('api.groq.com') ? 'groq' : 'gemini');
+    if (url.includes('api.groq.com')) return { ok: true, json: async () => ({ choices: [{ message: { content: 'groq cevap' } }] }) };
+    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: 'gemini cevap' }] } }] }) };
   };
-  assert.equal((await gem.generate('x', { apiKey: 'g', groqKey: 'q', fetchImpl: ok })).text, 'gemini');
-  assert.equal(groqCalls, 0);
-  const fail = async (url) => {
-    if (url.includes('api.groq.com')) groqCalls += 1;
-    return { ok: false, status: 503, text: async () => '' };
+  assert.equal((await gem.generate('x', { apiKey: 'g', groqKey: 'q', fetchImpl: both })).text, 'groq cevap');
+  assert.deepEqual(seen, ['groq'], 'Groq başarılıysa Gemini çağrılmaz');
+  seen.length = 0;
+  assert.equal((await gem.generate('x', { apiKey: 'g', groqKey: 'q', fetchImpl: both, config: { enabled: true, primary: 'gemini' } })).text, 'gemini cevap');
+  assert.deepEqual(seen, ['gemini']);
+
+  // Groq tümden başarısız → Gemini yedeği
+  seen.length = 0;
+  const groqDown = async (url) => {
+    seen.push(url.includes('api.groq.com') ? 'groq' : 'gemini');
+    if (url.includes('api.groq.com')) return { ok: false, status: 500, text: async () => 'down' };
+    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: 'gemini yedek' }] } }] }) };
   };
-  const r = await gem.generate('x', { apiKey: 'g', groqKey: '', fetchImpl: fail, retryDelayMs: 0 });
-  assert.equal(r.text, '');
-  assert.equal(groqCalls, 0);
+  const r = await gem.generate('x', { apiKey: 'g', groqKey: 'q', fetchImpl: groqDown });
+  assert.equal(r.text, 'gemini yedek');
+  assert.equal(seen.filter((x) => x === 'groq').length, 3, 'üç Groq modeli denendi');
+
+  // Anahtar yok → Groq hiç çağrılmaz
+  seen.length = 0;
+  await gem.generate('x', { apiKey: 'g', groqKey: '', fetchImpl: both });
+  assert.deepEqual(seen, ['gemini']);
+});
+
+test('Groq kota: 429 alan model Retry-After süresince atlanır, sıradakine geçilir', async () => {
+  const NOWX = Date.parse('2026-12-08T12:00:00Z');
+  assert.equal(groq.groqBlock(429, '', '120', NOWX).until, NOWX + 120_000);
+  assert.equal(groq.groqBlock(429, 'Limit tokens per day (TPD)', null, NOWX).why, 'günlük kota');
+  assert.equal(groq.groqBlock(429, 'rate limit', null, NOWX).until, NOWX + 60_000);
+  assert.equal(groq.groqBlock(400, 'The model has been decommissioned', null, NOWX).why, 'model yok');
+  assert.equal(groq.groqBlock(500, '', null, NOWX), null);
+
+  const db = memDb({});
+  const models = [];
+  const fetchImpl = async (url, opt) => {
+    const m = JSON.parse(opt.body).model;
+    models.push(m);
+    if (m === 'llama-3.3-70b-versatile') return { ok: false, status: 429, headers: { get: () => '3600' }, text: async () => 'tokens per day' };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: `cevap ${m}` } }] }) };
+  };
+  const r1 = await groq.generateGroq('x', { apiKey: 'q', db, now: NOWX, fetchImpl });
+  assert.equal(r1.model, `groq:${groq.DEFAULT_MODELS[1]}`);
+  models.length = 0;
+  const r2 = await groq.generateGroq('x', { apiKey: 'q', db, now: NOWX + 60_000, fetchImpl });
+  assert.deepEqual(models, [groq.DEFAULT_MODELS[1]], 'kotası dolan model atlandı');
+  assert.equal(r2.text, `cevap ${groq.DEFAULT_MODELS[1]}`);
+  models.length = 0;
+  await groq.generateGroq('x', { apiKey: 'q', db, now: NOWX + 3601_000, fetchImpl });
+  assert.equal(models[0], 'llama-3.3-70b-versatile', 'süre dolunca yeniden denenir');
 });
 
 test('Groq: model sırası, 401 anahtar hatasında durur, günlük sınır ve sayaç', async () => {
