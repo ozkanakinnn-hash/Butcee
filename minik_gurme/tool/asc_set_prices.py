@@ -84,3 +84,4 @@ for sub in TARGET:
             pp = inc.get(p["relationships"]["subscriptionPricePoint"]["data"]["id"], {})
             seen.setdefault(t, []).append((p["attributes"].get("startDate"), pp.get("attributes", {}).get("customerPrice")))
     print(sub, {t: seen.get(t) for t in ("TUR", "USA", "DEU", "GBR")})
+# çalıştırma: 2
