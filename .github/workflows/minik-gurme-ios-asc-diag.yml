@@ -1,9 +1,9 @@
-# Minik Gurme iOS: App Store Connect tanı (salt okunur). Başlatma: minik_gurme/tool/asc_diag.py değişince.
+# Minik Gurme iOS: App Store Connect tanı (asc_diag.py, salt okunur) ya da fiyat ayarı (asc_set_prices.py değişince).
 name: Minik Gurme iOS ASC tanı
 on:
   workflow_dispatch:
   push:
-    paths: [ "minik_gurme/tool/asc_diag.py" ]
+    paths: [ "minik_gurme/tool/asc_diag.py", "minik_gurme/tool/asc_set_prices.py" ]
 permissions:
   contents: read
 jobs:
@@ -18,6 +18,8 @@ jobs:
       GROUP_ID: "22673745"
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
       - name: Tanı
         run: |
           KEY="$RUNNER_TEMP/AuthKey.p8"
@@ -28,4 +30,5 @@ jobs:
           open(sys.argv[1], "w").write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(body, 64)) + "\n-----END PRIVATE KEY-----\n")
           PY
           pip install -q "PyJWT[crypto]"
-          KEY_PATH="$KEY" python3 minik_gurme/tool/asc_diag.py; rm -f "$KEY"
+          if git diff --name-only HEAD~1 HEAD | grep -q asc_set_prices.py; then S=asc_set_prices.py; else S=asc_diag.py; fi
+          echo "Betik: $S"; KEY_PATH="$KEY" python3 minik_gurme/tool/$S; rm -f "$KEY"
