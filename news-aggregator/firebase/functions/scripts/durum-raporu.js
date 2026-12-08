@@ -158,6 +158,12 @@ async function main() {
 
   {
     const bs = (await db.doc('notify_state/brief').get()).data() || {};
+    const wd = (await db.doc('app_config/widget').get()).data();
+    if (wd) { let j = {}; try { j = JSON.parse(wd.json || '{}'); } catch { /* bozuk */ }
+      line(`  Widget belgesi (app_config/widget): ${new Date(wd.updated_ms || 0).toISOString().slice(0, 16)} UTC | başlık ${(j.headlines || []).length}, deprem ${j.quake ? `${j.quake.m} ${j.quake.p}` : '-'} (24 sa: ${j.quakes24 ?? 0}), piyasa ${Object.keys(j.market || {}).join('/') || '-'}, canlı maç ${(j.live || []).length}`);
+    } else line('  Widget belgesi: henüz yok');
+    const mh = (await db.doc('market/history').get()).data();
+    line(`  Piyasa geçmişi: ${mh ? Object.entries(mh.series || {}).map(([k, v]) => `${k}=${v.length}`).join(', ') : 'henüz yok'}`);
     line(`  Editör özeti (notify_state/brief): gün ${bs.day || '-'} | deneme ${bs.count || 0}, yazılan ${bs.written || 0} | son: ${bs.last || '-'}`);
   }
   line('\n══ Günlük X dizisi taslağı (notify_state/flood) ══');
