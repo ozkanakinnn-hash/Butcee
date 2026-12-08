@@ -42,6 +42,8 @@ const HIGHLIGHTLY_API_KEY = defineSecret('HIGHLIGHTLY_API_KEY');
 const TELEGRAM_BOT_TOKEN = defineSecret('TELEGRAM_BOT_TOKEN');
 // Bülten AI özeti (Gemini). Model `app_meta/ai.model` belgesinden değiştirilir; anahtar yoksa özet atlanır.
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
+// Groq (ücretsiz): Gemini yanıt veremeyince yedek. Kurulum: firebase functions:secrets:set GROQ_API_KEY
+const GROQ_API_KEY = defineSecret('GROQ_API_KEY');
 // Faz 4: X performans ölçümü (Buffer kişisel API anahtarı, yalnız okuma). Yoksa "-" girilir; haftalık rapor atlanır.
 const BUFFER_API_KEY = defineSecret('BUFFER_API_KEY');
 const usable = (k) => Boolean(k && k.trim() && k.trim() !== '-');
@@ -53,7 +55,7 @@ exports.fetchRssFeeds = onSchedule(
     timeoutSeconds: 540, // dizi + yapay zekâ yedek modelleri turu 300 sn'yi aşmasın (haber çekimi kesilmesin)
     memory: '512MiB',
     retryCount: 0, // bir sonraki çalışma zaten 20 dk sonra
-    secrets: [TELEGRAM_BOT_TOKEN, GEMINI_API_KEY, BUFFER_API_KEY],
+    secrets: [TELEGRAM_BOT_TOKEN, GEMINI_API_KEY, GROQ_API_KEY, BUFFER_API_KEY],
   },
   async () => {
     const db = getFirestore();
@@ -66,6 +68,11 @@ exports.fetchRssFeeds = onSchedule(
       if (dm.status === 'tamam') logger.info('Gemini modelleri', { count: dm.count, extras: dm.extras });
       else if (dm.status === 'hata') logger.warn('Gemini model listesi alınamadı', { error: dm.error });
     } catch (err) { logger.warn('Gemini model keşfi hatası', { error: err.message }); }
+    // Groq yedeği: günde bir kez bağlantı denetimi + model listesi (durum raporunda "Groq: bağlandı")
+    try {
+      const gq = await require('./src/groq').checkGroq(db);
+      if (gq.status !== 'güncel') logger.info('Groq denetimi', gq);
+    } catch (err) { logger.warn('Groq denetimi hatası', { error: err.message }); }
     // Etkin yayın yasakları önce yüklenir: bu turdaki bildirim/paylaşım kararları yasaklı olayı atlar
     try { await require('./src/yasak').loadActive(db); } catch (err) { logger.warn('Yasak listesi okunamadı', { error: err.message }); }
     const ingest = await ingestAllSources(db);
@@ -203,11 +210,11 @@ exports.cleanupOldArticles = onSchedule(
 // Bülten güvencesi: 08:30–10:59 ve 19:00–21:59 arası 10 dakikada bir. Gündem belgesi o dilim için yazılmadıysa
 // (haber çekimi gecikti/hata verdi) üretir; bildirim gitmediyse gönderir. Uygulama böylece dünkü bülteni göstermez.
 exports.briefingTick = onSchedule(
-  { schedule: '30,40,50 8 * * *', timeZone: 'Europe/Istanbul', timeoutSeconds: 180, memory: '512MiB', retryCount: 1, secrets: [GEMINI_API_KEY] },
+  { schedule: '30,40,50 8 * * *', timeZone: 'Europe/Istanbul', timeoutSeconds: 180, memory: '512MiB', retryCount: 1, secrets: [GEMINI_API_KEY, GROQ_API_KEY] },
   async () => runBriefingTick(),
 );
 exports.briefingTickLate = onSchedule(
-  { schedule: '*/10 9,10,19,20,21 * * *', timeZone: 'Europe/Istanbul', timeoutSeconds: 180, memory: '512MiB', retryCount: 1, secrets: [GEMINI_API_KEY] },
+  { schedule: '*/10 9,10,19,20,21 * * *', timeZone: 'Europe/Istanbul', timeoutSeconds: 180, memory: '512MiB', retryCount: 1, secrets: [GEMINI_API_KEY, GROQ_API_KEY] },
   async () => runBriefingTick(),
 );
 async function runBriefingTick() {

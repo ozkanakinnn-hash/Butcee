@@ -146,6 +146,11 @@ async function main() {
   line(`  ayar: model=${aic.model || '(varsayılan)'} yedekler=${JSON.stringify(aic.fallback_models || '(varsayılan)')} aktif=${aic.active_model || '-'}`);
   line(`  keşfedilen modeller (${aic.models_day || 'henüz yok'}): ${(aic.available_models || []).length} metin modeli | ek yedekler: ${(aic.models_extras || []).join(', ') || '-'}${aic.models_error ? ` | hata: ${aic.models_error}` : ''}`);
   if ((aic.available_models || []).length) line(`  erişilebilir: ${aic.available_models.join(', ').slice(0, 900)}`);
+  line(`  Groq yedeği: ${aic.groq_status || 'henüz denetlenmedi (kurulumdan sonraki ilk turda)'}${aic.groq_day ? ` [${aic.groq_day}]` : ''} | sıra: ${require('../src/groq').groqOrder(aic).join(', ')}`);
+  {
+    const gq = (((await db.doc('notify_state/ai_usage').get()).data() || {}).groq) || {};
+    if (gq.day) line(`  Groq kullanımı (${gq.day}): ${gq.count || 0} çağrı, ${gq.ok || 0} başarılı, ${gq.errors || 0} hata${gq.last_model ? ` | son model ${gq.last_model}` : ''}${gq.last_error ? ` | son hata: ${gq.last_error}` : ''}`);
+  }
 
   line('\n══ Günlük X dizisi taslağı (notify_state/flood) ══');
   const fl = (await db.doc('notify_state/flood').get()).data() || {};

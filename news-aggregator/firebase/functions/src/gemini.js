@@ -151,6 +151,21 @@ function extractText(json) {
  * @returns {Promise<{text: string, model: string, error: string}>}
  */
 async function generate(prompt, opts = {}) {
+  const r = await generateGemini(prompt, opts);
+  if (r.text || opts.groq === false) return r;
+  // Gemini yanıt veremedi (yoğunluk, kota, devre kesici): Groq yedeği (anahtar varsa). Hata metinleri birleştirilir.
+  if (!String(opts.groqKey ?? process.env.GROQ_API_KEY ?? '').trim()) return r;
+  const config = opts.config || AI_DEFAULTS;
+  if (config.enabled === false) return r;
+  const g = await require('./groq').generateGroq(prompt, {
+    config, apiKey: opts.groqKey, fetchImpl: opts.fetchImpl, json: opts.json, maxOutputTokens: opts.maxOutputTokens,
+    temperature: opts.temperature, db: opts.db || null, now: opts.now,
+  });
+  if (g.text) return g;
+  return { text: '', model: '', error: [r.error, g.error].filter(Boolean).join(' | ') };
+}
+
+async function generateGemini(prompt, opts = {}) {
   const { db = null, role = null, now = Date.now() } = opts;
   // Ücretsiz Gemini koruması (src/editor.js): görev (role) ve db verilirse kota/devre kesici kontrolü + sayaç.
   if (db && role && opts.apiKey !== '' && (opts.apiKey || process.env.GEMINI_API_KEY) && (opts.config || AI_DEFAULTS).enabled !== false) {
