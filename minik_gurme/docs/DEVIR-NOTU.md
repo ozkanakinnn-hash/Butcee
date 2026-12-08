@@ -4,6 +4,9 @@ Son güncelleme: 2026-12-07 · Dal: `ccr-dff3b76b-rqd2l4` (önceki: `ccr-f8bd35e
 Önce oku: kökteki `CLAUDE.md` (kullanıcı kuralları) ve `.claude/skills/android-compose-app/SKILL.md` (öğrenilen kalıplar, hata çözümleri).
 
 ## Durum özeti (8 Aralık 2026)
+- **Abonelikler Apple'da onaylandı.** Aylık fiyat yanlışlıkla ₺1.299,99/$29,99 girilmişti; `tool/asc_set_prices.py` ile
+  **10 Aralık'tan geçerli** fiyat değişikliği girildi: aylık ₺149,99 / $4,99, yıllık ₺1.299,99 / $29,99 (diğer ülkeler ABD'den eşdeğer).
+  Onaylı abonelikte ilk fiyat değiştirilemez, değişiklik en erken 2 gün sonrası için girilir; artışta mevcut aboneler eski fiyatta kalır.
 - **iOS 1.0.1 (yapı 9) + Plus abonelikleri + grup 8 Aralık'ta İNCELEMEYE GÖNDERİLDİ** (durum WAITING_FOR_REVIEW), kullanıcı isteğiyle
   API üzerinden: `.github/workflows/minik-gurme-ios-prepare-submission.yml` + `tool/asc_prepare_submission.py`
   (tetik: `docs/store/appstore/ASC_PREPARE`; `SUBMIT=1` satırı varsa gönderir). Salt okunur tanı: `tool/asc_diag.py`.
