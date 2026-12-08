@@ -8,7 +8,7 @@ import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetProvider
 
 /**
- * Ana ekran widget'ı: en çok kaynağın verdiği 3 güncel başlık + güncellenme saati.
+ * Ana ekran widget'ı: en çok kaynağın verdiği 3 güncel başlık + güncellenme saati + son deprem ve piyasa satırı.
  * Veriyi uygulama yazar (lib/services/news_widget.dart → home_widget); dokununca uygulama açılır.
  */
 class NewsWidgetProvider : HomeWidgetProvider() {
@@ -24,6 +24,8 @@ class NewsWidgetProvider : HomeWidgetProvider() {
                 setTextViewText(R.id.widget_line2, widgetData.getString("w_line2", null) ?: "")
                 setTextViewText(R.id.widget_line3, widgetData.getString("w_line3", null) ?: "")
                 setTextViewText(R.id.widget_time, widgetData.getString("w_time", null) ?: "")
+                // Son deprem · Dolar · gram altın (sunucu: app_config/widget)
+                setTextViewText(R.id.widget_extra, widgetData.getString("w_extra", null) ?: "")
                 setOnClickPendingIntent(R.id.widget_root, HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java))
             }
             appWidgetManager.updateAppWidget(id, views)

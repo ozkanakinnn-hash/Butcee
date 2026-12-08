@@ -42,3 +42,18 @@ jobs:
         run: |
           ls -la build/ios/iphoneos/
           du -sh build/ios/iphoneos/Runner.app
+      - name: Ana ekran widget'ı (HaberWidget) ile Xcode derlemesi (imzasız)
+        working-directory: news-aggregator/flutter_app/ios
+        env:
+          VERSION: "0.0.0"
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          ruby -e "require 'xcodeproj'" 2>/dev/null || gem install xcodeproj --user-install --no-document
+          ruby scripts/add_widget_target.rb
+          set -o pipefail
+          xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 \
+            | tee widget-build.log | grep -E "error:|warning: .*HaberWidget|\*\* BUILD" || true
+          grep -q "BUILD SUCCEEDED" widget-build.log
+          APPEX=$(find ~/Library/Developer/Xcode/DerivedData -path "*Release-iphoneos/Runner.app/PlugIns/HaberWidget.appex" -maxdepth 8 | head -1)
+          test -n "$APPEX" && echo "✔ Widget gömülü: $APPEX" && /usr/libexec/PlistBuddy -c "Print :NSExtension" "$APPEX/Info.plist"

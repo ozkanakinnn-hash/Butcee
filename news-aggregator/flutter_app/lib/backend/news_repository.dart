@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../config.dart';
@@ -291,6 +293,15 @@ class NewsRepository {
         });
         return list;
       });
+
+  /// Widget özeti (sunucu: widget-doc.js → app_config/widget.json): başlıklar, son deprem, piyasa, canlı maç.
+  Future<Map<String, dynamic>?> fetchWidgetDoc() async {
+    final d = await _db.doc('app_config/widget').get();
+    final raw = d.data()?['json'];
+    if (raw is! String || raw.isEmpty) return null;
+    final v = jsonDecode(raw);
+    return v is Map<String, dynamic> ? v : null;
+  }
 
   /// Piyasa grafikleri için saatlik geçmiş (son 14 gün).
   Stream<MarketHistory> watchMarketHistory() => _db

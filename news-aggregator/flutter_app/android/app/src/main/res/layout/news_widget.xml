@@ -48,4 +48,14 @@
     <TextView
         android:id="@+id/widget_line3"
         style="@style/NewsWidgetLine" />
+
+    <TextView
+        android:id="@+id/widget_extra"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textColor="#C9D6EA"
+        android:textSize="11sp" />
 </LinearLayout>

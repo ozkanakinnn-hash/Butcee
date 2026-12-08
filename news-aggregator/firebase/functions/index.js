@@ -160,6 +160,13 @@ exports.fetchRssFeeds = onSchedule(
       logger.warn('Editör özeti hatası', { error: err.message });
     }
     try {
+      // Ana ekran widget'ları: gündem + deprem + piyasa + canlı maç tek belgede (yalnız değişince yazılır)
+      const w = await require('./src/widget-doc').runWidget(db);
+      if (w.status === 'yazıldı') logger.info('Widget belgesi', w);
+    } catch (err) {
+      logger.warn('Widget belgesi hatası', { error: err.message });
+    }
+    try {
       // Günlük X dizisi TASLAĞI (flood): her gün flood_saat (vars. 20) TSİ sonrası, yalnız sahibin Telegram'ına; yayın yok
       const token = TELEGRAM_BOT_TOKEN.value();
       const f = await require('./src/flood').runFlood(db, { token: usable(token) ? token.trim() : '' });
