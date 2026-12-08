@@ -147,6 +147,7 @@ async function main() {
   line(`  keşfedilen modeller (${aic.models_day || 'henüz yok'}): ${(aic.available_models || []).length} metin modeli | ek yedekler: ${(aic.models_extras || []).join(', ') || '-'}${aic.models_error ? ` | hata: ${aic.models_error}` : ''}`);
   if ((aic.available_models || []).length) line(`  erişilebilir: ${aic.available_models.join(', ').slice(0, 900)}`);
   line(`  sağlayıcı sırası: ${aic.groq === false ? 'yalnız Gemini (Groq kapalı)' : aic.primary === 'gemini' ? 'Gemini → Groq' : 'Groq → Gemini'}`);
+  if ((aic.groq_available || []).length) line(`  Groq modelleri: ${aic.groq_available.join(', ')}`);
   line(`  Groq: ${aic.groq_status || 'henüz denetlenmedi (kurulumdan sonraki ilk turda)'}${aic.groq_day ? ` [${aic.groq_day}]` : ''} | sıra: ${require('../src/groq').groqOrder(aic).join(', ')}`);
   {
     const gq = (((await db.doc('notify_state/ai_usage').get()).data() || {}).groq) || {};
@@ -155,6 +156,10 @@ async function main() {
     if (gb.length) line(`  atlanan Groq modelleri: ${gb.map(([k, v]) => `${k} (${v.why}, ${new Date(v.until).toISOString().slice(5, 16).replace('T', ' ')} UTC'ye kadar)`).join(', ')}`);
   }
 
+  {
+    const bs = (await db.doc('notify_state/brief').get()).data() || {};
+    line(`  Editör özeti (notify_state/brief): gün ${bs.day || '-'} | deneme ${bs.count || 0}, yazılan ${bs.written || 0} | son: ${bs.last || '-'}`);
+  }
   line('\n══ Günlük X dizisi taslağı (notify_state/flood) ══');
   const fl = (await db.doc('notify_state/flood').get()).data() || {};
   line(`  durum: ${fl.status || '-'} | son: ${fl.last_at ? new Date(fl.last_at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '-'} | gönderi: ${fl.count || 0} | görsel: ${fl.gorsel || '-'}${fl.gorsel_hata ? ` (${fl.gorsel_hata})` : ''} | model: ${fl.model || '-'}`);
