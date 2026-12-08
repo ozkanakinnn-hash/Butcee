@@ -9,6 +9,8 @@ import '../backend/schema/categories_record.dart';
 import '../backend/schema/extra_records.dart';
 import '../l10n/app_strings.dart';
 import '../services/library_store.dart';
+import '../services/speech.dart';
+import '../widgets/listen_button.dart';
 import '../utils/storage.dart';
 import '../utils/time_ago.dart';
 import '../widgets/article_actions.dart';
@@ -60,6 +62,13 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
     _loadExtras();
   }
 
+  @override
+  void dispose() {
+    // Sayfadan çıkınca bu haberin okunması durur
+    if (Speech.instance.speakingId.value == 'article-${_a.id}') Speech.instance.stop();
+    super.dispose();
+  }
+
   Future<void> _loadExtras() async {
     final repo = widget.repository;
     if (repo == null) return;
@@ -105,6 +114,18 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
       appBar: AppBar(
         title: Text(a.sourceName.isEmpty ? s.appName : a.sourceName, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
+          ListenButton(
+            id: 'article-${a.id}',
+            compact: true,
+            text: articleSpeechText(
+              title: a.title,
+              brief: a.brief?.text ?? '',
+              points: a.brief?.points ?? const [],
+              why: a.brief?.why ?? '',
+              summary: a.summary,
+              source: a.sourceName,
+            ),
+          ),
           IconButton(
             key: const ValueKey('detail-text-size'),
             icon: const Icon(Icons.format_size_rounded),

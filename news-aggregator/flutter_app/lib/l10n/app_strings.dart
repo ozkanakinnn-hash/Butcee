@@ -424,6 +424,11 @@ class S {
     'The editor\'s brief is written in its own words by Haber Akışı\'s AI editor from publishers\' headlines; publisher text is not copied. The full story and image belong to the publisher.',
   );
   String get editorBrief => _t('Editör özeti', 'Editor\'s brief');
+  String get listen => _t('Dinle', 'Listen');
+  String get stopListening => _t('Durdur', 'Stop');
+  String get listenBriefing => _t('Gündemi dinle', 'Listen to the briefing');
+  String get morningBriefingIntro => _t('Haber Akışı sabah gündemi', 'Haber Akışı morning briefing');
+  String get eveningBriefingIntro => _t('Haber Akışı akşam gündemi', 'Haber Akışı evening briefing');
   String briefCompiled(int n) => n >= 2
       ? _t('$n yayıncının haberlerinden derlendi · yapay zekâ ile hazırlandı', 'Compiled from $n publishers · prepared with AI')
       : _t('Yapay zekâ ile hazırlandı', 'Prepared with AI');

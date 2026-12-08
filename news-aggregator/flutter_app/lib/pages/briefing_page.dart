@@ -7,7 +7,9 @@ import '../backend/news_repository.dart';
 import '../backend/schema/categories_record.dart';
 import '../backend/schema/football_records.dart';
 import '../l10n/app_strings.dart';
+import '../services/speech.dart';
 import '../theme.dart';
+import '../widgets/listen_button.dart';
 import '../utils/briefing_slot.dart';
 import '../utils/storage.dart';
 import '../backend/schema/articles_record.dart';
@@ -61,6 +63,12 @@ class _BriefingPageState extends State<BriefingPage> {
   }
 
   @override
+  void dispose() {
+    if ((Speech.instance.speakingId.value ?? '').startsWith('briefing-')) Speech.instance.stop();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     final now = widget.now ?? DateTime.now();
@@ -103,6 +111,19 @@ class _BriefingPageState extends State<BriefingPage> {
                 padding: EdgeInsets.fromLTRB(18, 0, 18, 32 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   _Masthead(evening: evening, day: day),
+                  if (items.isNotEmpty)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: ListenButton(
+                        id: 'briefing-${data?['id'] ?? ''}',
+                        label: s.listenBriefing,
+                        text: briefingSpeechText(
+                          intro: evening ? s.eveningBriefingIntro : s.morningBriefingIntro,
+                          summary: aiSummary,
+                          titles: [for (final e in items.take(7)) '${e['title'] ?? ''}'],
+                        ),
+                      ),
+                    ),
                   if (data == null) ...[
                     _Preparing(text: stale ? s.briefingPreparing : s.briefingEmpty),
                     if (stale)

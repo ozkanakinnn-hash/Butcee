@@ -109,6 +109,10 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- Sesli dinleme (flutter_tts): telefonun metin okuma motoru (Android 11+ paket görünürlüğü) -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <!-- url_launcher: "Tarayıcıda aç", telif e-postası (mailto) ve tel:/whatsapp: bağlantıları -->
         <intent>
             <action android:name="android.intent.action.VIEW" />
