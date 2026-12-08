@@ -117,7 +117,7 @@ def texts(app, ver, meta):
             vlocs[loc] = d["data"]["id"]
         print(f"  [{loc}] sürüm metinleri")
         patch_loc("appStoreVersionLocalizations", vlocs[loc],
-                  {k: m[k] for k in ("description", "keywords", "promotionalText", "whatsNew")})
+                  {k: m.get(k) or meta.get(k) for k in ("description", "keywords", "promotionalText", "whatsNew", "supportUrl", "marketingUrl")})
         if loc in ilocs:
             print(f"  [{loc}] alt başlık")
             patch_loc("appInfoLocalizations", ilocs[loc], {"subtitle": m["subtitle"]})
@@ -146,6 +146,13 @@ def screenshots(vlocs, root: Path):
             print(f"  [{loc}] görüntü yok/dil yok, atlandı")
             continue
         sets = call("GET", f"/appStoreVersionLocalizations/{vlocs[loc]}/appScreenshotSets")["data"]
+        # Eski boyut kümeleri (6,1"/6,5"/5,5" vb.) dolu kalırsa Apple o cihazlarda eski görüntüyü gösterir:
+        # yalnız 6,9" kalsın, diğer iPhone boyutları otomatik küçültülsün.
+        for st in sets:
+            t = st["attributes"]["screenshotDisplayType"]
+            if t.startswith("APP_IPHONE") and t != DISPLAY:
+                call("DELETE", f"/appScreenshotSets/{st['id']}")
+                print(f"  [{loc}] eski küme silindi: {t}")
         sid = next((s["id"] for s in sets if s["attributes"]["screenshotDisplayType"] == DISPLAY), None)
         if not sid:
             sid = call("POST", "/appScreenshotSets", {"data": {"type": "appScreenshotSets",
