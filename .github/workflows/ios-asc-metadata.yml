@@ -51,4 +51,8 @@ jobs:
         run: pip install --quiet pyjwt cryptography requests pillow
       - name: Metinleri ve görüntüleri yükle
         run: |
-          if [ "$(head -c 6 docs/appstore/asc-yukle.txt)" = "header" ]; then python3 tools/asc_creative.py; else python3 tools/asc_metadata.py; fi
+          case "$(head -c 6 docs/appstore/asc-yukle.txt)" in
+            header) python3 tools/asc_creative.py ;;
+            submit) python3 tools/asc_submit.py ;;   # yalnız kullanıcı "incelemeye gönder" dediğinde
+            *) python3 tools/asc_metadata.py ;;
+          esac
