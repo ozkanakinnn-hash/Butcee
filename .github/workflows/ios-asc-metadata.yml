@@ -48,6 +48,7 @@ jobs:
           chmod 600 "$KEY"
           echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
       - name: Bağımlılıklar
-        run: pip install --quiet pyjwt cryptography requests
+        run: pip install --quiet pyjwt cryptography requests pillow
       - name: Metinleri ve görüntüleri yükle
-        run: python3 tools/asc_metadata.py
+        run: |
+          if [ "$(head -c 6 docs/appstore/asc-yukle.txt)" = "header" ]; then python3 tools/asc_creative.py; else python3 tools/asc_metadata.py; fi
