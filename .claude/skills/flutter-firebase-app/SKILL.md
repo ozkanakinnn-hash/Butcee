@@ -436,3 +436,22 @@ Gerçek widget'ları `flutter test` içinde render edip PNG yaz (flutter_app/too
   yeni gönderime eklenemez (ITEM_PART_OF_ANOTHER_SUBMISSION). Eskisine `submitted:true` 409 verir; `canceled:true`
   ile kapat (COMPLETE olur), sonra yeni gönderim + item + `submitted:true` → WAITING_FOR_REVIEW. ios/scripts değişikliğini
   `[skip ci]` ile gönder (yoksa release iş akışı yeni derleme yükler), gönderimi workflow_dispatch ile başlat.
+
+## Aralık 2026 dersleri (Haber Akışı 1.1.0)
+- **Apple 4.2.2 (haber toplayıcı) iki kez ret:** ek özellik yetmez, konumlandırma değişmeli. İlk dokunuşta web sayfası
+  açılmamalı: uygulamanın kendi ekranı (yapay zekâ editörünün KENDİ cümleleriyle özeti + kaynak karşılaştırması), yayıncı
+  sayfası yalnız "Haberin tamamını oku" ile (iOS: `LaunchMode.inAppBrowserView`). Kendi verisi olan özellikler (deprem,
+  canlı skor, piyasa grafiği) alt menüde birinci sekme; widget + sesli dinleme (flutter_tts) yerel sinyal.
+- **Telif güvenli özet:** girdi yalnız başlık + RSS kısa açıklama; çıktıda yayıncıdan art arda 6 kelime → at (bir kez
+  "daha özgün yaz" diye yeniden yazdır), girdide olmayan rakam → at; "yapay zekâ ile hazırlandı · N yayıncıdan" etiketi.
+- **Ücretsiz yapay zekâ yedek zinciri:** Groq (OpenAI uyumlu, `GROQ_API_KEY` Firebase secret) ana, Gemini yedek. Model adları
+  hesaba göre değişir → `/openai/v1/models` günlük listele, tercih regex'iyle seç (gpt-oss-120b, qwen…). gpt-oss JSON kipinde
+  400 "Failed to validate JSON" → aynı modeli JSON kipi kapalı tekrar dene. 429 → Retry-After kadar modeli atla.
+  Gemini 503 yoğunluk → 2,5 sn sonra aynı modeli 1 kez tekrar, sonra 3 dk atla; görsel hataları devre kesiciye sayılmaz.
+- **iOS widget, Mac'siz, App Group'suz:** veriyi sunucu tek belgede (`app_config/widget.json`, herkese açık okuma) yazar,
+  WidgetKit uzantısı Firestore REST ile kendisi çeker. Flutter Runner.xcodeproj'a hedef CI'da `xcodeproj` gem'iyle eklenir
+  (`ios/scripts/add_widget_target.rb`): app_extension, iOS 17, Swift 5, MARKETING_VERSION=sürüm; "Embed Foundation
+  Extensions" aşaması **Thin Binary'den önce** (yoksa döngü hatası). Doğrulama: imzasız `xcodebuild -scheme Runner build`
+  + `Runner.app/PlugIns/*.appex` var mı. İmza: BUNDLE_IDS'e `<id>.widget` ekle → asc_signing.py profil + WIDGET_PROFILE.
+- Bulutta Flutter SDK'nın git "dubious ownership" hatası: global ayar değiştirme; komuta özel
+  `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0=<sdk>` ver.
