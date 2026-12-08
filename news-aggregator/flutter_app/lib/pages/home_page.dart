@@ -25,6 +25,8 @@ import '../widgets/article_card.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/category_icons.dart';
 import 'match_detail_page.dart';
+import 'notifications_page.dart';
+import 'search_page.dart';
 import 'today_page.dart';
 import 'team_picker_page.dart';
 
@@ -55,6 +57,22 @@ class HomePage extends StatelessWidget {
                 appBar: AppBar(
                   title: Text(s.appName),
                   actions: [
+                    IconButton(
+                      key: const ValueKey('home-search'),
+                      icon: const Icon(Icons.search_rounded),
+                      tooltip: s.search,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(builder: (_) => SearchPage(settings: settings, repository: repository)),
+                      ),
+                    ),
+                    IconButton(
+                      key: const ValueKey('home-notifications'),
+                      icon: const Icon(Icons.notifications_none_rounded),
+                      tooltip: s.notifications,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(builder: (_) => NotificationsPage(settings: settings, repository: repository)),
+                      ),
+                    ),
                     Builder(
                       builder: (context) => IconButton(
                         icon: const Icon(Icons.menu_rounded),

@@ -111,3 +111,20 @@ class EditorPick {
     return [...mine, ...rest].take(max).toList();
   }
 }
+
+/// `market/history.series` — Piyasalar sekmesindeki grafikler için saatlik geçmiş (sunucu: market.js, son 14 gün).
+class MarketHistory {
+  MarketHistory.fromMap(Map<String, dynamic> d)
+    : series = {
+        for (final e in ((d['series'] as Map?) ?? const {}).entries)
+          '${e.key}': [
+            for (final p in (e.value as List? ?? const []))
+              if (p is Map && p['t'] is num && p['v'] is num)
+                (DateTime.fromMillisecondsSinceEpoch((p['t'] as num).toInt()), (p['v'] as num).toDouble()),
+          ],
+      };
+
+  const MarketHistory.empty() : series = const {};
+
+  final Map<String, List<(DateTime, double)>> series;
+}

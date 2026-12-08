@@ -82,3 +82,17 @@ test('güncelleme: iki kaynak birleşir; TCMB çökerse son kur, Truncgil çöke
   assert.deepEqual(db2.writes[0].items.map((i) => i.id), ['usdtry', 'eurtry', 'gram_gold', 'gold_oz']);
   assert.equal(db2.writes[0].items[0].value, 42.5);
 });
+
+test('piyasa geçmişi: saatte bir nokta, 14 günden eskisi budanır', () => {
+  const { nextHistory } = require('../src/market');
+  const T = Date.parse('2026-12-08T12:00:00Z');
+  const items = [{ id: 'usdtry', value: 43.1 }, { id: 'gram_gold', value: 5800 }];
+  let s = nextHistory({}, items, T);
+  assert.deepEqual(s.usdtry, [{ t: T, v: 43.1 }]);
+  s = nextHistory(s, [{ id: 'usdtry', value: 43.2 }], T + 30 * 60_000);
+  assert.equal(s.usdtry.length, 1, '30 dk sonra yeni nokta yok');
+  s = nextHistory(s, [{ id: 'usdtry', value: 43.3 }], T + 60 * 60_000);
+  assert.equal(s.usdtry.length, 2);
+  s = nextHistory(s, [{ id: 'usdtry', value: 44 }], T + 15 * 86_400_000);
+  assert.deepEqual(s.usdtry.map((p) => p.v), [44], 'eski noktalar budandı');
+});

@@ -135,7 +135,35 @@ async function updateMarket(db, { fetchImpl = fetch } = {}) {
       updated_at: Timestamp.now(),
     });
   }
+  if (items.length) {
+    try { await appendHistory(db, items); } catch { /* geçmiş yazılamazsa güncel değerler yine yazılmıştır */ }
+  }
   return { count: items.length, missing, ...(errors.length ? { errors } : {}) };
 }
 
-module.exports = { parseTruncgil, parseTcmb, buildMarketItems, nextFxState, updateMarket, TROY_OUNCE_GRAMS, TCMB_URL, TRUNCGIL_URL };
+const HISTORY_KEEP_MS = 14 * 86_400_000;
+const HISTORY_STEP_MS = 55 * 60_000;
+
+/**
+ * Saatlik geçmiş (uygulamadaki Piyasalar sekmesinin grafikleri): market/history.series.{id} = [{t, v}], son 14 gün.
+ * Saf fonksiyon: yeni değerler önceki noktadan en az 55 dk sonraysa eklenir, eskiler budanır.
+ */
+function nextHistory(series = {}, items = [], now = Date.now()) {
+  const out = {};
+  for (const it of items) {
+    const list = (Array.isArray(series[it.id]) ? series[it.id] : []).filter((p) => p && now - p.t <= HISTORY_KEEP_MS);
+    const last = list[list.length - 1];
+    if (!last || now - last.t >= HISTORY_STEP_MS) list.push({ t: now, v: it.value });
+    out[it.id] = list;
+  }
+  return out;
+}
+
+async function appendHistory(db, items, now = Date.now()) {
+  const ref = db.doc('market/history');
+  const cur = (await ref.get()).data() || {};
+  const series = nextHistory(cur.series || {}, items, now);
+  await ref.set({ series, updated_at: Timestamp.fromMillis(now) });
+}
+
+module.exports = { parseTruncgil, parseTcmb, buildMarketItems, nextFxState, updateMarket, nextHistory, appendHistory, TROY_OUNCE_GRAMS, TCMB_URL, TRUNCGIL_URL };

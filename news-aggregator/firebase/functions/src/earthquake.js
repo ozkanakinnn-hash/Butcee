@@ -10,7 +10,7 @@
  *  - M ≥ ALERT_MIN  → 'deprem' konusu (yeni uygulama sürümünde "Deprem uyarıları" ayarı, varsayılan açık)
  *  - M ≥ BROAD_MIN  → ayrıca son dakika aboneleri (eski sürümler dahil herkese yakın kitle)
  *  - Gece sessiz saatine takılmaz (kritik bilgi), her olay bir kez gider, 20 dakikadan eski olay gönderilmez.
- * Son depremler `quakes/latest` belgesine yazılır (uygulamadaki "Son depremler" listesi).
+ * Son depremler (son 24 saat, M≥3, en fazla 60) `quakes/latest` belgesine yazılır (uygulamadaki Deprem sekmesi).
  * Durum: `notify_state/earthquake` { sent: [olay kimlikleri] }.
  */
 
@@ -19,6 +19,9 @@ const { Timestamp } = require('firebase-admin/firestore');
 const ALERT_MIN = 4.5;
 const BROAD_MIN = 5.0;
 const LIST_MIN = 3.0;
+// Uygulamadaki Deprem sekmesi: son 24 saat (uyarılar yine yalnız son 20 dakikadaki olaylara gider)
+const LIST_HOURS = 24;
+const LIST_MAX = 60;
 const MAX_AGE_MS = 20 * 60_000;
 const BOX = { minLat: 35.5, maxLat: 42.5, minLon: 25.5, maxLon: 45.0 };
 const TOPIC = 'deprem';
@@ -85,7 +88,7 @@ async function fetchQuakes(fetchImpl = fetch, now = Date.now()) {
   try {
     const url = new URL(AFAD_URL);
     url.search = new URLSearchParams({
-      start: iso(now - 6 * 3_600_000), end: iso(now + 3 * 3_600_000), minmag: String(LIST_MIN), orderby: 'timedesc', limit: '100',
+      start: iso(now - LIST_HOURS * 3_600_000), end: iso(now + 3 * 3_600_000), minmag: String(LIST_MIN), orderby: 'timedesc', limit: '100',
     });
     const res = await fetchImpl(url, { signal: AbortSignal.timeout(15_000) });
     if (!res.ok) throw new Error(`AFAD HTTP ${res.status}`);
@@ -96,7 +99,7 @@ async function fetchQuakes(fetchImpl = fetch, now = Date.now()) {
   try {
     const url = new URL(EMSC_URL);
     url.search = new URLSearchParams({
-      format: 'json', start: iso(now - 6 * 3_600_000), minmag: String(LIST_MIN), limit: '100',
+      format: 'json', start: iso(now - LIST_HOURS * 3_600_000), minmag: String(LIST_MIN), limit: '100',
       minlat: String(BOX.minLat), maxlat: String(BOX.maxLat), minlon: String(BOX.minLon), maxlon: String(BOX.maxLon),
     });
     const res = await fetchImpl(url, { signal: AbortSignal.timeout(15_000) });
@@ -155,7 +158,9 @@ async function runEarthquake(db, messaging, { fetchImpl = fetch, now = Date.now(
     await db.doc('quakes/latest').set({
       provider,
       updated_at: Timestamp.fromMillis(now),
-      items: local.slice(0, 30).map((q) => ({ ...q, depth: Number.isFinite(q.depth) ? q.depth : null })),
+      hours: LIST_HOURS,
+      min_mag: LIST_MIN,
+      items: local.slice(0, LIST_MAX).map((q) => ({ ...q, depth: Number.isFinite(q.depth) ? q.depth : null })),
     });
   }
   await stateRef.set({

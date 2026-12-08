@@ -90,6 +90,7 @@ class MatchRecord {
       homeGoals = ((d['goals'] as Map?)?['home'] as num?)?.toInt() ?? 0,
       awayGoals = ((d['goals'] as Map?)?['away'] as num?)?.toInt() ?? 0,
       round = (d['league'] as Map?)?['round'] as String? ?? '',
+      leagueName = (d['league'] as Map?)?['name'] as String? ?? '',
       isLive = d['is_live'] as bool? ?? false,
       isFinished = d['is_finished'] as bool? ?? false,
       updatedAt = (d['updated_at'] as Timestamp?)?.toDate(),
@@ -106,6 +107,9 @@ class MatchRecord {
   final int homeGoals;
   final int awayGoals;
   final String round;
+
+  /// Lig adı ("Süper Lig"); Skorlar sekmesinde gruplama için.
+  final String leagueName;
   final bool isLive;
   final bool isFinished;
   final List<GoalEvent> goals;

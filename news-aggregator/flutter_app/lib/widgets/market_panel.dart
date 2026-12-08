@@ -5,6 +5,7 @@ import '../backend/news_repository.dart';
 import '../backend/remote_config.dart';
 import '../backend/schema/extra_records.dart';
 import '../l10n/app_strings.dart';
+import '../pages/interests_page.dart';
 import '../pages/library_page.dart';
 import '../pages/settings_page.dart';
 import '../services/library_store.dart';
@@ -133,6 +134,18 @@ class MarketPanel extends StatelessWidget {
               onTap: () {
                 Navigator.of(context).pop();
                 Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HistoryPage()));
+              },
+            ),
+            ListTile(
+              key: const ValueKey('menu-interests'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.dashboard_customize_outlined),
+              title: Text(s.interests),
+              onTap: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => InterestsPage(settings: settings, repository: repository)),
+                );
               },
             ),
             ListTile(

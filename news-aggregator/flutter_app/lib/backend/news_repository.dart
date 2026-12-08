@@ -275,6 +275,29 @@ class NewsRepository {
         });
   }
 
+  /// Skorlar sekmesi: başlama saati verilen aralıktaki tüm maçlar (bot bugünün fikstürünü yazar, 3 günden eskileri siler).
+  /// Tek alanlı aralık sorgusu: ek dizin gerekmez.
+  Stream<List<MatchRecord>> watchMatchesBetween(DateTime from, DateTime to) => _db
+      .collection('matches')
+      .where('kickoff', isGreaterThanOrEqualTo: Timestamp.fromDate(from))
+      .where('kickoff', isLessThan: Timestamp.fromDate(to))
+      .limit(60)
+      .snapshots()
+      .map((qs) {
+        final list = qs.docs.map(MatchRecord.fromSnapshot).toList();
+        list.sort((a, b) {
+          if (a.isLive != b.isLive) return a.isLive ? -1 : 1;
+          return a.kickoff.compareTo(b.kickoff);
+        });
+        return list;
+      });
+
+  /// Piyasa grafikleri için saatlik geçmiş (son 14 gün).
+  Stream<MarketHistory> watchMarketHistory() => _db
+      .doc('market/history')
+      .snapshots()
+      .map((d) => d.exists ? MarketHistory.fromMap(d.data()!) : const MarketHistory.empty());
+
   /// Piyasa verileri (bot 30 dakikada bir günceller).
   Stream<MarketSnapshot?> watchMarket() =>
       _db.doc('market/latest').snapshots().map((d) => d.exists ? MarketSnapshot.fromMap(d.data()!) : null);

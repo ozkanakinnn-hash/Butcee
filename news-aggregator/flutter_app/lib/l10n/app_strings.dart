@@ -277,6 +277,32 @@ class S {
   String get breakingLabel => _t('SON DAKİKA', 'BREAKING');
   String get matchLabel => _t('MAÇ', 'MATCH');
   String get markets => _t('Piyasalar', 'Markets');
+  // 1.1.0 alt menü sekmeleri
+  String get newsTab => _t('Gündem', 'News');
+  String get quakesTab => _t('Deprem', 'Quakes');
+  String get scoresTab => _t('Skorlar', 'Scores');
+  String quakesSummary(int n, int h) => _t('Son $h saatte $n deprem (M3 ve üzeri)', '$n earthquakes in the last $h hours (M3+)');
+  String get strongestQuake => _t('En büyüğü', 'Strongest');
+  String get allMagnitudes => _t('Tümü', 'All');
+  String get quakeDepth => _t('Derinlik', 'Depth');
+  String get quakeTime => _t('Saat', 'Time');
+  String get quakeSource => _t('Kaynak', 'Source');
+  String get quakeSafety => _t(
+    'Deprem anında: Çök, kapan, tutun. Asansör kullanmayın, merdivenlerden uzak durun. Resmî açıklamaları AFAD\'dan takip edin.',
+    'During a quake: Drop, cover, hold on. Do not use elevators. Follow official updates from AFAD.',
+  );
+  String get quakeAlertsSetting => _t('Deprem uyarıları', 'Earthquake alerts');
+  String get liveNow => _t('Şu an oynananlar', 'Live now');
+  String get todayMatches => _t('Bugün', 'Today');
+  String get tomorrowMatches => _t('Yarın', 'Tomorrow');
+  String get yesterdayMatches => _t('Dün', 'Yesterday');
+  String get myTeamsMatches => _t('Takımlarım', 'My teams');
+  String get noMatchesDay => _t('Bu gün için maç yok.', 'No matches on this day.');
+  String get chooseTeamsCta => _t('Takımını seç: canlı skor paneli ve gol uyarıları', 'Pick your team: live score panel and goal alerts');
+  String get lastDays => _t('Son 14 gün', 'Last 14 days');
+  String get noHistoryYet => _t('Grafik için veri birikiyor (saatte bir nokta).', 'Collecting data for the chart (one point per hour).');
+  String get dayHigh => _t('En yüksek', 'High');
+  String get dayLow => _t('En düşük', 'Low');
   String marketUpdated(String t) => _t('Güncelleme: $t', 'Updated: $t');
   String get marketDisclaimer => _t(
     'Bilgi amaçlıdır, yatırım tavsiyesi değildir. Döviz: TCMB gösterge kurları (günde bir kez).',

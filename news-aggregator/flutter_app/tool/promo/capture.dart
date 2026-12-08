@@ -12,6 +12,7 @@
 // Not: Dosya adı `_test.dart` ile bitmediği için normal `flutter test` koşusuna dahil olmaz.
 
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -34,7 +35,10 @@ import 'package:haber_akisi/pages/home_layout_page.dart';
 import 'package:haber_akisi/pages/story_page.dart';
 import 'package:haber_akisi/pages/interests_page.dart';
 import 'package:haber_akisi/pages/library_page.dart';
+import 'package:haber_akisi/pages/markets_page.dart';
 import 'package:haber_akisi/pages/match_detail_page.dart';
+import 'package:haber_akisi/pages/quakes_page.dart';
+import 'package:haber_akisi/pages/scores_page.dart';
 import 'package:haber_akisi/pages/notifications_page.dart';
 import 'package:haber_akisi/pages/root_shell.dart';
 import 'package:haber_akisi/pages/settings_page.dart';
@@ -184,6 +188,13 @@ void main() {
         await repo.watchCategories().first;
         final a7 = ArticlesRecord.fromSnapshot(await db.doc('articles/a7').get());
         await _shot(tester, only, _app(ArticleDetailPage(article: a7, repository: repo)));
+      // ── 1.1.0: yeni alt menü sekmeleri ──
+      case '33-deprem':
+        await _shot(tester, only, _app(QuakesPage(repository: repo)));
+      case '34-skorlar':
+        await _shot(tester, only, _app(ScoresPage(settings: settings, repository: repo)));
+      case '35-piyasalar':
+        await _shot(tester, only, _app(MarketsPage(repository: repo)));
       case '20-olay-dosyasi':
         await repo.watchCategories().first;
         final a1 = ArticlesRecord.fromSnapshot(await db.doc('articles/a1').get());
@@ -623,6 +634,58 @@ Future<void> _seed(FakeFirebaseFirestore db) async {
     'source_updated': '15:30',
     'updated_at': Timestamp.fromDate(now),
   });
+
+  // 1.1.0: Piyasalar sekmesi grafikleri (14 gün, saatlik) — deterministik örnek eğri
+  final hist = <String, List<Map<String, Object>>>{};
+  for (final (id, base, amp, drift) in const [('usdtry', 41.6, 0.12, 0.6), ('eurtry', 48.9, 0.25, -0.3), ('gram_gold', 5420.0, 60.0, 190.0), ('gold_oz', 4040.0, 35.0, 95.0)]) {
+    hist[id] = [
+      for (var h = 14 * 24; h >= 0; h -= 2)
+        {
+          't': now.subtract(Duration(hours: h)).millisecondsSinceEpoch,
+          'v': base + drift * (1 - h / (14 * 24)) + amp * math.sin(h / 9) + amp * 0.4 * math.sin(h / 2.3),
+        },
+    ];
+  }
+  await db.doc('market/history').set({'series': hist});
+
+  // 1.1.0: Deprem sekmesi (son 24 saat)
+  final quakes = [
+    ('q1', 4.6, 'Sındırgı (Balıkesir)', 38, 10.2),
+    ('q2', 3.4, 'Ege Denizi - Gökçeada açıkları', 74, 14.8),
+    ('q3', 3.1, 'Kovancılar (Elazığ)', 125, 7.1),
+    ('q4', 3.8, 'Akdeniz - Kaş açıkları (Antalya)', 260, 22.4),
+    ('q5', 3.0, 'Simav (Kütahya)', 410, 5.9),
+    ('q6', 3.2, 'Yüreğir (Adana)', 655, 9.3),
+  ];
+  await db.doc('quakes/latest').set({
+    'provider': 'AFAD',
+    'hours': 24,
+    'items': [
+      for (final (id, mag, place, minAgo, depth) in quakes)
+        {'id': id, 'mag': mag, 'place': place, 'time_ms': now.subtract(Duration(minutes: minAgo)).millisecondsSinceEpoch, 'depth': depth, 'source': 'AFAD'},
+    ],
+  });
+
+  // 1.1.0: Skorlar sekmesi — bugün başlayacak ve biten maçlar
+  final dayStart = DateTime(now.year, now.month, now.day);
+  for (final (id, h, status, hs, as_, home, away, live, fin) in [
+    (9003, 20, 'NS', 0, 0, ('lacivert-fk', 'Lacivert FK', 'LFK', '#1e3a8a'), ('turuncu-sk', 'Turuncu SK', 'TSK', '#ea580c'), false, false),
+    (9004, 13, 'FT', 3, 0, ('mor-spor', 'Mor Spor', 'MOR', '#7c3aed'), ('gri-fk', 'Gri FK', 'GFK', '#6b7280'), false, true),
+  ]) {
+    await db.doc('matches/$id').set({
+      'fixture_id': id,
+      'kickoff': Timestamp.fromDate(dayStart.add(Duration(hours: h))),
+      'status': {'short': status, 'elapsed': fin ? 90 : null},
+      'league': {'id': 1, 'name': 'Süper Lig', 'round': '13. Hafta'},
+      'home': {'id': home.$1, 'name': home.$2, 'short': home.$3, 'colors': [home.$4, '#ffffff']},
+      'away': {'id': away.$1, 'name': away.$2, 'short': away.$3, 'colors': [away.$4, '#ffffff']},
+      'goals': {'home': hs, 'away': as_},
+      'goal_events': const [],
+      'team_ids': [home.$1, away.$1],
+      'is_live': live,
+      'is_finished': fin,
+    });
+  }
 
   final notifications = [
     ('n1', 'SON DAKİKA', 'Şehir içi ulaşımda yeni dönem: kart yerine telefonla geçiş', 'news_son-dakika', 'breaking_news', 'article', 6),
