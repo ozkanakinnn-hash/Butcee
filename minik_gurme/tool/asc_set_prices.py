@@ -45,7 +45,7 @@ def pp_price(pp_id):
     return float(call("GET", f"/v1/subscriptionPricePoints/{pp_id}")["data"]["attributes"]["customerPrice"])
 
 
-DATES = [datetime.date.today().isoformat(), (datetime.date.today() + datetime.timedelta(days=1)).isoformat()]
+DATES = [(datetime.date.today() + datetime.timedelta(days=n)).isoformat() for n in (2, 3)]  # Apple: en erken 2 gün sonra
 
 
 def set_price(sub, terr, pp, new, old):
@@ -84,4 +84,4 @@ for sub in TARGET:
             pp = inc.get(p["relationships"]["subscriptionPricePoint"]["data"]["id"], {})
             seen.setdefault(t, []).append((p["attributes"].get("startDate"), pp.get("attributes", {}).get("customerPrice")))
     print(sub, {t: seen.get(t) for t in ("TUR", "USA", "DEU", "GBR")})
-# çalıştırma: 2
+# çalıştırma: 3
