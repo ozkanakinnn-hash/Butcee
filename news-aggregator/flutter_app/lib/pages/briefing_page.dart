@@ -10,7 +10,8 @@ import '../l10n/app_strings.dart';
 import '../theme.dart';
 import '../utils/briefing_slot.dart';
 import '../utils/storage.dart';
-import 'article_webview_page.dart';
+import '../backend/schema/articles_record.dart';
+import 'article_detail_page.dart';
 import 'match_detail_page.dart';
 
 /// Şu an geçerli gündem dilimi: 08:30–19:00 sabah, 19:00–08:30 akşam (sunucuyla aynı kural).
@@ -295,12 +296,28 @@ class _Picture extends StatelessWidget {
   }
 }
 
+/// Bültendeki habere dokununca önce uygulamanın kendi detay ekranı (editör özeti, kaynaklar) açılır;
+/// yayıncının sayfası oradaki "Haberin tamamını oku" ile. Kimlik yoksa (eski bülten) doğrudan yayıncı sayfası.
 void _open(BuildContext context, Map item) {
   final url = '${item['url'] ?? ''}';
+  final id = '${item['id'] ?? ''}';
+  if (id.isNotEmpty) {
+    Navigator.of(context).push(
+      ArticleDetailPage.route(
+        ArticlesRecord.local(
+          id: id,
+          title: '${item['title'] ?? ''}',
+          originalUrl: url,
+          sourceName: '${item['source'] ?? ''}',
+          imageUrl: '${item['image'] ?? ''}',
+        ),
+        repository: const NewsRepository(),
+      ),
+    );
+    return;
+  }
   if (url.isEmpty) return;
-  Navigator.of(context).push(
-    ArticleWebViewPage.route(url: url, sourceName: '${item['source'] ?? ''}', articleTitle: '${item['title'] ?? ''}'),
-  );
+  openPublisherPage(context, url, sourceName: '${item['source'] ?? ''}', title: '${item['title'] ?? ''}');
 }
 
 int _sourceCount(Map item) =>

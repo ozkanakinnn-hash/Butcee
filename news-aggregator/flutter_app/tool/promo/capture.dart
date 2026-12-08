@@ -168,6 +168,22 @@ void main() {
             ),
           ),
         );
+      // ── 1.1.0: editör özetli haber detayı (görsel sağda) ve özet yokken yayıncı alıntısı ──
+      case '30-detay-ozet':
+        await repo.watchCategories().first;
+        final a1 = ArticlesRecord.fromSnapshot(await db.doc('articles/a1').get());
+        await _shot(tester, only, _app(ArticleDetailPage(article: a1, repository: repo)));
+      case '31-detay-ozet-alt':
+        await repo.watchCategories().first;
+        final a1 = ArticlesRecord.fromSnapshot(await db.doc('articles/a1').get());
+        await _shot(tester, only, _app(ArticleDetailPage(article: a1, repository: repo)), after: (t) async {
+          await t.drag(find.byKey(const ValueKey('article-detail')), const Offset(0, -520));
+          await _settle(t);
+        });
+      case '32-detay-alinti':
+        await repo.watchCategories().first;
+        final a7 = ArticlesRecord.fromSnapshot(await db.doc('articles/a7').get());
+        await _shot(tester, only, _app(ArticleDetailPage(article: a7, repository: repo)));
       case '20-olay-dosyasi':
         await repo.watchCategories().first;
         final a1 = ArticlesRecord.fromSnapshot(await db.doc('articles/a1').get());
@@ -527,6 +543,21 @@ Future<void> _seed(FakeFirebaseFirestore db) async {
         ],
       if (id == 'a1') 'story_conflict': {'bin': ['120', '135']},
       if (id == 'a7') 'also_by': ['Ekonomi Gazetesi', 'Finans Servisi', 'Haber Ajansı'],
+      // 1.1.0: editör özeti (sunucu: editor-ozet.js; yayıncı başlıklarından kendi cümleleriyle)
+      if (id == 'a1')
+        'brief': {
+          'text': 'İzmir\'de toplu ulaşımda kartsız dönem bugün başladı. Yolcular artık üç hatta telefonlarını '
+              'okutarak geçiş yapabiliyor. Yayıncılar ilk gün kullanan yolcu sayısını farklı veriyor: kaynaklara göre '
+              '120 bin ile 135 bin arasında.',
+          'points': ['Telefonla geçiş şimdilik üç hatta geçerli', 'İlk gün kullanan yolcu sayısı kaynaklara göre 120–135 bin', 'Kartla geçiş de sürüyor'],
+          'why': 'Kent içinde her gün toplu ulaşım kullananların biniş şeklini doğrudan değiştiriyor.',
+          'n': 4,
+          'srcs': ['Haber Ajansı', 'Ulusal TV', 'Şehir Gazetesi', 'Yerel Haber'],
+          'at': Timestamp.fromDate(at.add(const Duration(minutes: 30))),
+        },
+      if (id == 'a7')
+        'summary': 'Gram altın haftanın ilk işlem gününde yeni zirveyi gördü. Uzmanlar küresel belirsizliklerin '
+            'değerli metallere talebi artırdığını belirtiyor.',
     });
   }
 

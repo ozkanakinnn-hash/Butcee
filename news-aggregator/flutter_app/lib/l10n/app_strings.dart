@@ -394,9 +394,20 @@ class S {
   String get relatedNews => _t('Aynı konuda diğer haberler', 'More on this story');
   String get textSize => _t('Yazı boyutu', 'Text size');
   String get contentNotice => _t(
-    'Başlık ve özet yayıncının herkese açık RSS yayınından alınmıştır; tüm hakları yayıncıya aittir.',
-    'Headline and summary come from the publisher\'s public RSS feed; all rights belong to the publisher.',
+    'Editör özeti, Haber Akışı\'nın yapay zekâ editörü tarafından yayıncıların başlıklarından kendi cümleleriyle derlenir; yayıncı metni kopyalanmaz. Haberin tamamı ve görselin hakları yayıncıya aittir.',
+    'The editor\'s brief is written in its own words by Haber Akışı\'s AI editor from publishers\' headlines; publisher text is not copied. The full story and image belong to the publisher.',
   );
+  String get editorBrief => _t('Editör özeti', 'Editor\'s brief');
+  String briefCompiled(int n) => n >= 2
+      ? _t('$n yayıncının haberlerinden derlendi · yapay zekâ ile hazırlandı', 'Compiled from $n publishers · prepared with AI')
+      : _t('Yapay zekâ ile hazırlandı', 'Prepared with AI');
+  String get keyPoints => _t('Öne çıkanlar', 'Key points');
+  String get whyItMatters => _t('Neden önemli?', 'Why it matters');
+  String get publisherExcerpt => _t('Yayıncının kısa açıklaması', 'Publisher\'s description');
+  String get readFullStory => _t('Haberin tamamını oku', 'Read the full story');
+  String readFullStoryAt(String source) =>
+      source.isEmpty ? _t('Yayıncının sitesinde', 'On the publisher\'s site') : _t('$source sitesinde, uygulama içinde', 'On $source, inside the app');
+  String imageCredit(String source) => _t('Görsel: $source', 'Image: $source');
   String publishedOn(String date) => _t('Yayın: $date', 'Published: $date');
 
   // Ana ekran öne çıkanlar

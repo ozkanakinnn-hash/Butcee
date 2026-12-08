@@ -1,5 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../backend/news_repository.dart';
 import '../backend/schema/articles_record.dart';
@@ -14,11 +16,13 @@ import '../widgets/responsive.dart';
 import 'article_webview_page.dart';
 import 'story_page.dart';
 
-/// Uygulama içi haber detayı: kapak görseli, kategori, başlık, kaynak ve saat, yayıncının özeti,
-/// "Bu haberi kimler verdi?" (aynı olayı veren yayıncılar), aynı konudaki diğer haberler,
-/// Kaydet / Paylaş / Kaynağı gizle ve en altta "Haberin tamamını yayıncıda oku" (uygulama içi tarayıcı).
+/// Uygulama içi haber detayı (uygulamanın kendi içeriği; ilk dokunuşta web sayfası açılmaz):
+/// kategori + başlık (görsel sağda, kaynak adıyla), kaynak ve saat, **Editör özeti** (yapay zekâ editörünün kendi
+/// cümleleriyle: özet, öne çıkanlar, neden önemli), "Bu haberi kimler verdi?" / kaynak karşılaştırması, aynı konudaki
+/// diğer haberler. "Haberin tamamını oku" yayıncının sayfasını uygulama içinde açar (iPhone: Safari görünümü).
 ///
-/// Haber metni kopyalanmaz: yalnızca başlık + RSS özeti gösterilir, tamamı yayıncının sitesinde açılır.
+/// Telif: yayıncı metni kopyalanmaz. Editör özeti yoksa yalnızca yayıncının RSS'teki kısa açıklaması, kaynağıyla
+/// birlikte alıntı olarak (en fazla ~280 karakter) gösterilir.
 class ArticleDetailPage extends StatefulWidget {
   const ArticleDetailPage({super.key, required this.article, this.repository, this.pick, this.now});
 
@@ -60,11 +64,12 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
     final repo = widget.repository;
     if (repo == null) return;
     // Bildirimden, editör seçiminden ya da cihaz kaydından açıldıysa (özet/görsel eksik olabilir) tam kaydı getir.
-    if (_a.reference == null && _a.summary.isEmpty) {
+    // Cihaz kaydından açıldıysa da tam kayıt getirilir (editör özeti sunucuda sonradan yazılır)
+    if (_a.reference == null) {
       try {
         final full = widget.pick != null
             ? await repo.fetchArticle(widget.pick!.id) ?? await repo.fetchArticleByUrl(_a.originalUrl)
-            : await repo.fetchArticleByUrl(_a.originalUrl);
+            : (_a.id.isNotEmpty ? await repo.fetchArticle(_a.id) : null) ?? await repo.fetchArticleByUrl(_a.originalUrl);
         if (full != null && mounted) setState(() => _a = full);
       } catch (_) {}
     }
@@ -74,9 +79,7 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
     } catch (_) {} // arama dizini yoksa / çevrimdışıysa bölüm görünmez
   }
 
-  Future<void> _openFull() => Navigator.of(
-    context,
-  ).push(ArticleWebViewPage.route(url: _a.originalUrl, sourceName: _a.sourceName, articleTitle: _a.title, article: _a));
+  Future<void> _openFull() => openPublisherPage(context, _a.originalUrl, sourceName: _a.sourceName, title: _a.title, article: _a);
 
   void _cycleTextSize() {
     final i = _scales.indexOf(_textScale);
@@ -160,41 +163,40 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (a.imageUrl.isNotEmpty) ...[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: AspectRatio(
-                          aspectRatio: 16 / 9,
-                          child: CachedNetworkImage(
-                            cacheManager: AppStorage.images,
-                            imageUrl: a.imageUrl,
-                            fit: BoxFit.cover,
-                            fadeInDuration: const Duration(milliseconds: 120),
-                            placeholder: (_, _) => ColoredBox(color: scheme.surfaceContainerHighest),
-                            errorWidget: (_, _, _) => ColoredBox(color: scheme.surfaceContainerHighest),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (kicker.isNotEmpty) ...[
+                                Text(
+                                  kicker.join('  ·  '),
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: a.isBreaking ? const Color(0xFFD62828) : scheme.primary,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.8,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                              ],
+                              Text(
+                                a.title,
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.22,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    if (kicker.isNotEmpty) ...[
-                      Text(
-                        kicker.join('  ·  '),
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: a.isBreaking ? const Color(0xFFD62828) : scheme.primary,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    Text(
-                      a.title,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        height: 1.22,
-                        letterSpacing: -0.2,
-                      ),
+                        if (a.imageUrl.isNotEmpty) ...[
+                          const SizedBox(width: 14),
+                          _Thumb(url: a.imageUrl, credit: a.sourceName),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 12),
                     _SourceLine(article: a, now: now),
@@ -202,25 +204,18 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                     const SizedBox(height: 16),
                     const Divider(height: 1),
                     const SizedBox(height: 16),
-                    Text(
-                      a.summary.isNotEmpty ? a.summary : s.noSummary,
-                      key: const ValueKey('detail-summary'),
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        height: 1.55,
-                        color: a.summary.isNotEmpty ? null : muted,
+                    if (a.brief != null)
+                      BriefCard(brief: a.brief!)
+                    else if (a.summary.isNotEmpty)
+                      _PublisherExcerpt(text: a.summary, source: a.sourceName)
+                    else
+                      Text(
+                        s.noSummary,
+                        key: const ValueKey('detail-summary'),
+                        style: theme.textTheme.bodyLarge?.copyWith(height: 1.55, color: muted),
                       ),
-                    ),
-                    const SizedBox(height: 24),
-                    FilledButton.icon(
-                      key: const ValueKey('detail-read-full'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      icon: const Icon(Icons.open_in_new_rounded),
-                      label: Text(s.readFullAt(a.sourceName), textAlign: TextAlign.center),
-                      onPressed: _openFull,
-                    ),
+                    const SizedBox(height: 20),
+                    _ReadFullButton(source: a.sourceName, onTap: _openFull),
                     const SizedBox(height: 28),
                     if (a.storyItems.where((i) => !i.weak).length >= 2)
                       StoryPreview(article: a, repository: widget.repository)
@@ -430,6 +425,219 @@ class _WhoReported extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Başlığın sağındaki küçük görsel; altında kaynak adı (görselin sahibi).
+class _Thumb extends StatelessWidget {
+  const _Thumb({required this.url, required this.credit});
+
+  final String url;
+  final String credit;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final w = MediaQuery.sizeOf(context).width >= 600 ? 150.0 : 112.0;
+    return SizedBox(
+      width: w,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            key: const ValueKey('detail-thumb'),
+            borderRadius: BorderRadius.circular(12),
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: CachedNetworkImage(
+                cacheManager: AppStorage.images,
+                imageUrl: url,
+                fit: BoxFit.cover,
+                memCacheWidth: (w * 3).toInt(),
+                fadeInDuration: const Duration(milliseconds: 120),
+                placeholder: (_, _) => ColoredBox(color: theme.colorScheme.surfaceContainerHighest),
+                errorWidget: (_, _, _) => ColoredBox(color: theme.colorScheme.surfaceContainerHighest),
+              ),
+            ),
+          ),
+          if (credit.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                s.imageCredit(credit),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontSize: 10),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Editör özeti kutusu: kendi cümleleriyle özet, öne çıkanlar, neden önemli; derlendiği yayıncı sayısı.
+class BriefCard extends StatelessWidget {
+  const BriefCard({super.key, required this.brief});
+
+  final ArticleBrief brief;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final muted = scheme.onSurfaceVariant;
+    return Column(
+      key: const ValueKey('detail-brief'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.auto_awesome_rounded, size: 18, color: scheme.primary),
+            const SizedBox(width: 6),
+            Text(
+              s.upper(s.editorBrief),
+              style: theme.textTheme.labelMedium?.copyWith(color: scheme.primary, fontWeight: FontWeight.w800, letterSpacing: 1.0),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(brief.text, key: const ValueKey('detail-summary'), style: theme.textTheme.bodyLarge?.copyWith(height: 1.55, fontSize: 17)),
+        if (brief.points.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(s.keyPoints, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          for (final p in brief.points)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8, right: 10),
+                    child: Container(width: 6, height: 6, decoration: BoxDecoration(color: scheme.primary, shape: BoxShape.circle)),
+                  ),
+                  Expanded(child: Text(p, style: theme.textTheme.bodyMedium?.copyWith(height: 1.45))),
+                ],
+              ),
+            ),
+        ],
+        if (brief.why.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(
+            key: const ValueKey('detail-why'),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.whyItMatters, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: scheme.primary)),
+                const SizedBox(height: 4),
+                Text(brief.why, style: theme.textTheme.bodyMedium?.copyWith(height: 1.45)),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        Text(
+          [s.briefCompiled(brief.sourceCount), if (brief.sources.isNotEmpty) brief.sources.take(5).join(', ')].join('\n'),
+          style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.4),
+        ),
+      ],
+    );
+  }
+}
+
+/// Editör özeti yoksa: yayıncının RSS'teki kısa açıklaması, kaynağıyla alıntı olarak (kısaltılmış).
+class _PublisherExcerpt extends StatelessWidget {
+  const _PublisherExcerpt({required this.text, required this.source});
+
+  final String text;
+  final String source;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final t = text.length <= 280 ? text : '${text.substring(0, 279).trimRight()}…';
+    return Container(
+      key: const ValueKey('detail-excerpt'),
+      padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+      decoration: BoxDecoration(border: Border(left: BorderSide(color: scheme.outlineVariant, width: 3))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s.publisherExcerpt, style: theme.textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          Text('“$t”', key: const ValueKey('detail-summary'), style: theme.textTheme.bodyLarge?.copyWith(height: 1.55, fontStyle: FontStyle.italic)),
+          if (source.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text('— $source', style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// "Haberin tamamını oku": yayıncının sayfası uygulama içinde (iPhone: Safari görünümü).
+class _ReadFullButton extends StatelessWidget {
+  const _ReadFullButton({required this.source, required this.onTap});
+
+  final String source;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    return OutlinedButton(
+      key: const ValueKey('detail-read-full'),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(56),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      onPressed: onTap,
+      child: Row(
+        children: [
+          const Icon(Icons.article_outlined),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.readFullStory, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                Text(s.readFullStoryAt(source), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded),
+        ],
+      ),
+    );
+  }
+}
+
+/// Yayıncının sayfasını uygulama içinde açar: iPhone/iPad'de Apple'ın Safari görünümü (SFSafariViewController),
+/// Android'de uygulama içi tarayıcı ekranı. Safari görünümü açılamazsa uygulama içi ekrana düşer.
+Future<void> openPublisherPage(BuildContext context, String url, {String sourceName = '', String title = '', ArticlesRecord? article}) async {
+  final uri = Uri.tryParse(url);
+  if (uri == null || !uri.hasScheme) return;
+  if (article != null) LibraryStore.instance.markRead(article);
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.inAppBrowserView)) return;
+    } catch (_) {}
+  }
+  if (!context.mounted) return;
+  await Navigator.of(context).push(ArticleWebViewPage.route(url: url, sourceName: sourceName, articleTitle: title, article: article));
 }
 
 extension on String {

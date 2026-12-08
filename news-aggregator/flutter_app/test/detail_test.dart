@@ -58,7 +58,11 @@ void main() {
     expect(find.byKey(const ValueKey('detail-summary')), findsOneWidget);
     expect(find.textContaining('yüzde 40'), findsOneWidget);
     expect(find.textContaining('30 dk önce'), findsOneWidget);
-    expect(find.text('Haberin tamamını AA sitesinde oku'), findsOneWidget);
+    // Editör özeti yok: yayıncının kısa açıklaması kaynağıyla alıntı olarak
+    expect(find.byKey(const ValueKey('detail-excerpt')), findsOneWidget);
+    expect(find.text('— AA'), findsOneWidget);
+    expect(find.text('Haberin tamamını oku'), findsOneWidget);
+    expect(find.text('AA sitesinde, uygulama içinde'), findsOneWidget);
     expect(find.text('Bu haberi şimdilik tek yayıncı verdi.'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('detail-save')));
@@ -68,6 +72,39 @@ void main() {
     // Yazı boyutu düğmesi çalışır (hata vermez)
     await tester.tap(find.byKey(const ValueKey('detail-text-size')));
     await tester.pump();
+  });
+
+  testWidgets('haber detayı: editör özeti (kendi cümleleri), öne çıkanlar, neden önemli; görsel sağda', (tester) async {
+    final db = FakeFirebaseFirestore();
+    await db.doc('articles/b1').set({
+      'title': 'Çorum\'da deprem',
+      'summary': 'Yayıncının uzun açıklaması burada.',
+      'image_url': 'https://ornek.com/g.jpg',
+      'original_url': 'https://ornek.com/b1',
+      'source_name': 'TRT Haber',
+      'brief': {
+        'text': 'Çorum\'da öğle saatlerinde 4,8 büyüklüğünde bir sarsıntı yaşandı; can kaybı bildirilmedi.',
+        'points': ['Derinlik 7 kilometre'],
+        'why': 'Bölgede artçılara karşı dikkat gerekiyor.',
+        'n': 3,
+        'srcs': ['TRT Haber', 'NTV', 'Hürriyet'],
+      },
+    });
+    final a = ArticlesRecord.fromSnapshot(await db.doc('articles/b1').get());
+    expect(a.brief!.points, ['Derinlik 7 kilometre']);
+    await tester.pumpWidget(_app(ArticleDetailPage(article: a)));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('detail-brief')), findsOneWidget);
+    expect(find.byKey(const ValueKey('detail-excerpt')), findsNothing, reason: 'özet varken yayıncı metni gösterilmez');
+    expect(find.textContaining('Yayıncının uzun açıklaması'), findsNothing);
+    expect(find.text('Derinlik 7 kilometre'), findsOneWidget);
+    expect(find.byKey(const ValueKey('detail-why')), findsOneWidget);
+    expect(find.textContaining('3 yayıncının haberlerinden derlendi'), findsOneWidget);
+    expect(find.byKey(const ValueKey('detail-thumb')), findsOneWidget);
+    expect(find.text('Görsel: TRT Haber'), findsOneWidget);
+    final title = tester.getRect(find.text('Çorum\'da deprem'));
+    final thumb = tester.getRect(find.byKey(const ValueKey('detail-thumb')));
+    expect(thumb.left, greaterThan(title.left), reason: 'görsel başlığın sağında');
   });
 
   testWidgets('haber detayı: editör puanları görünür', (tester) async {

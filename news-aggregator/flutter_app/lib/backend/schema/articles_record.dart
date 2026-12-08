@@ -25,7 +25,8 @@ class ArticlesRecord {
         for (final e in ((data['story_conflict'] as Map?) ?? const {}).entries)
           if (e.value is List) '${e.key}': [for (final v in e.value as List) '$v'],
       },
-      cities = ((data['cities'] as List?) ?? const []).whereType<String>().toList();
+      cities = ((data['cities'] as List?) ?? const []).whereType<String>().toList(),
+      brief = ArticleBrief.tryParse(data['brief']);
 
   static CollectionReference<Map<String, dynamic>> get collection => FirebaseFirestore.instance.collection('articles');
 
@@ -87,8 +88,38 @@ class ArticlesRecord {
   /// Haberde geçen iller (yerel haberler).
   final List<String> cities;
 
+  /// Editör özeti (yoksa null: yayıncının kısa açıklaması alıntı olarak gösterilir).
+  final ArticleBrief? brief;
+
   /// "Tümü" akışında görünür mü?
   bool get showInAllFeed => !topicOnly || isBreaking;
+}
+
+/// Editör özeti: yapay zekâ editörünün, olayı veren yayıncıların başlıklarından KENDİ CÜMLELERİYLE yazdığı kısa özet
+/// (sunucu: src/editor-ozet.js). Yayıncı metni kopyalanmaz; kaynak listesi özetle birlikte gösterilir.
+class ArticleBrief {
+  const ArticleBrief({required this.text, this.points = const [], this.why = '', this.sourceCount = 0, this.sources = const [], this.at});
+
+  static ArticleBrief? tryParse(Object? v) {
+    if (v is! Map) return null;
+    final text = '${v['text'] ?? ''}'.trim();
+    if (text.isEmpty) return null;
+    return ArticleBrief(
+      text: text,
+      points: [for (final p in (v['points'] as List?) ?? const []) if ('$p'.trim().isNotEmpty) '$p'.trim()],
+      why: '${v['why'] ?? ''}'.trim(),
+      sourceCount: (v['n'] as num?)?.toInt() ?? 0,
+      sources: [for (final x in (v['srcs'] as List?) ?? const []) '$x'],
+      at: v['at'] is Timestamp ? (v['at'] as Timestamp).toDate() : null,
+    );
+  }
+
+  final String text;
+  final List<String> points;
+  final String why;
+  final int sourceCount;
+  final List<String> sources;
+  final DateTime? at;
 }
 
 /// Olay dosyasındaki tek yayıncının haberi.
