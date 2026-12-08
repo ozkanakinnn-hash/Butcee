@@ -62,7 +62,11 @@ function buildPrompt(story) {
     '2) noktalar: en fazla 3 kısa madde (her biri en fazla 120 karakter); başlıklarda geçen farklı ayrıntıları topla. Yoksa boş liste.',
     '3) neden: tek cümle, en fazla 160 karakter: bu gelişme okuru neden ilgilendiriyor (kimi etkiler). Abartma, tahmin yürütme.',
     '4) YALNIZCA verilen bilgileri kullan. Verilmeyen rakam, isim, yer, tarih EKLEME. Kaynaklar farklı rakam veriyorsa ikisini de "kaynaklara göre" diye yaz.',
-    '5) Yayıncı cümlelerini KOPYALAMA: hiçbir başlıktan art arda 5 kelimeden fazlasını aynen alma.',
+    '5) Yayıncı cümlelerini KOPYALAMA: hiçbir başlıktan art arda 5 kelimeden fazlasını aynen alma. Başlıktaki kelime',
+    '   sırasını izleme; olayı farklı cümle yapısı ve farklı fiillerle anlat (özne/yüklem yerini değiştir, eş anlamlı kullan).',
+    '   Örnek başlık: "Merkez Bankası politika faizini yüzde 40 seviyesinde sabit tuttu"',
+    '   KÖTÜ (kopya): "Merkez Bankası politika faizini yüzde 40 seviyesinde sabit tuttu ve piyasalar..."',
+    '   İYİ: "Politika faizinde değişiklik olmadı; oran yüzde 40\'ta kaldı. Karar, Merkez Bankası\'nın toplantısında alındı."',
     '6) Emoji, ünlem, bağlantı, etiket yok. "İddia" ise iddia olduğunu belirt.',
     '',
     `Olay: ${story.title}`,
@@ -72,6 +76,31 @@ function buildPrompt(story) {
     '',
     'Yalnızca JSON döndür: {"ozet":"...","noktalar":["..."],"neden":"..."}',
   ].filter((x) => x !== '').join('\n');
+}
+
+/** Metinde yayıncılardan aynen alınmış ilk 6 kelimelik dizi (yoksa ''). flood.copied ile aynı kelime kuralı. */
+function copiedPhrase(text, sources = []) {
+  const w = (x) => String(x || '').split(/\s+/).map((y) => ({ raw: y, k: fold(y).replace(/[^a-z0-9]/g, '') })).filter((y) => y.k && !/^\d+$/.test(y.k));
+  const a = w(text);
+  for (const src of sources) {
+    const b = ` ${w(src).map((y) => y.k).join(' ')} `;
+    for (let i = 0; i + 6 <= a.length; i++) {
+      if (b.includes(` ${a.slice(i, i + 6).map((y) => y.k).join(' ')} `)) return a.slice(i, i + 6).map((y) => y.raw).join(' ');
+    }
+  }
+  return '';
+}
+
+/** Kopyaya takılan özet için tek seferlik yeniden yazma istemi (saf fonksiyon). */
+function rewritePrompt(story, ai, phrases = []) {
+  return [
+    buildPrompt(story),
+    '',
+    'ÖNCEKİ YANITIN REDDEDİLDİ: yayıncı başlığından kelimesi kelimesine alınmış ifade(ler) içeriyordu:',
+    ...phrases.map((p) => `- "${p}"`),
+    'Aynı bilgiyi TAMAMEN farklı cümle yapısıyla yeniden yaz. Bu ifadeleri ve başlıkların kelime sırasını kullanma.',
+    `Önceki özetin: ${String((ai && ai.ozet) || '').slice(0, 500)}`,
+  ].join('\n');
 }
 
 const numbers = (t) => (String(t || '').match(/\d+(?:[.,]\d+)?/g) || []).map((x) => x.replace(',', '.'));
@@ -147,7 +176,23 @@ async function runBriefs(db, { now = Date.now(), generate, max } = {}) {
       const raw = String(r.text).replace(/```(?:json)?/gi, '');
       ai = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
     } catch { ai = null; }
-    const { brief, dropped } = validate(ai, story);
+    let { brief, dropped } = validate(ai, story);
+    // Kopyaya takıldıysa bir kez "daha özgün yaz" denenir (aynı turda; günlük sayaca eklenir)
+    if (!brief && ai && dropped.some((d) => /kopya/.test(d)) && used < picks.length + PER_TICK && count + used < limit) {
+      const items0 = require('./importance').storyItems(story);
+      const srcs = [story.title, story.sum, ...items0.map((i) => i.t)].filter(Boolean);
+      const phrases = [ai.ozet, ...(Array.isArray(ai.noktalar) ? ai.noktalar : []), ai.neden].map((t) => copiedPhrase(t, srcs)).filter(Boolean);
+      const r2 = await gen(rewritePrompt(story, ai, [...new Set(phrases)]));
+      used += 1;
+      let ai2 = null;
+      try {
+        const raw2 = String((r2 && r2.text) || '').replace(/```(?:json)?/gi, '');
+        ai2 = JSON.parse(raw2.slice(raw2.indexOf('{'), raw2.lastIndexOf('}') + 1));
+      } catch { ai2 = null; }
+      const v2 = validate(ai2, story);
+      if (v2.brief) { brief = v2.brief; dropped = [...dropped.map((d) => `ilk: ${d}`), 'yeniden yazıldı', ...v2.dropped]; if (r2.model) r.model = r2.model; }
+      else dropped = [...dropped, `yeniden yazım: ${v2.dropped.join('; ') || 'yanıt yok'}`];
+    }
     // Başarısız da olsa kayıt: aynı hikâye 3 saat boyunca yeniden denenmez (kota israfı yok)
     done[story.id] = { n: story.srcs.length, at: now, ok: Boolean(brief) };
     if (!brief) { out.push({ id: story.id, status: 'atıldı', dropped }); continue; }
@@ -167,4 +212,4 @@ async function runBriefs(db, { now = Date.now(), generate, max } = {}) {
   return { status: 'tamam', out };
 }
 
-module.exports = { pickStories, buildPrompt, validate, runBriefs, SCHEMA, PER_TICK, DAILY_DEFAULT };
+module.exports = { pickStories, buildPrompt, rewritePrompt, copiedPhrase, validate, runBriefs, SCHEMA, PER_TICK, DAILY_DEFAULT };

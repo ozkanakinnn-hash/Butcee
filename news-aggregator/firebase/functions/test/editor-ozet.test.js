@@ -93,3 +93,32 @@ test('tur: özet olaydaki tüm haber belgelerine yazılır, durum kaydedilir; g�
   const db4 = fakeDb({ 'app_meta/ai': { briefs: false }, 'notify_state/news': { stories: [STORY] } });
   assert.equal((await eo.runBriefs(db4, { now: NOW })).status, 'kapalı');
 });
+
+test('kopyaya takılan özet bir kez yeniden yazdırılır; kopya ifade istemde gösterilir', async () => {
+  const COPY = { ...GOOD, ozet: `${STORY.more[0].t} ve vatandaşlar sokağa çıktı, bölgede inceleme sürüyor.` };
+  assert.equal(eo.copiedPhrase(COPY.ozet, [STORY.more[0].t]), 'Çorum sallandı: AFAD büyüklüğü olarak duyurdu');
+  const db = fakeDb({ 'app_meta/ai': {}, 'notify_state/news': { stories: [STORY] } });
+  const prompts = [];
+  const answers = [COPY, GOOD];
+  const r = await eo.runBriefs(db, { now: NOW, generate: async (p) => { prompts.push(p); return { text: JSON.stringify(answers.shift()), model: 'm' }; } });
+  assert.equal(prompts.length, 2);
+  assert.match(prompts[1], /REDDEDİLDİ/);
+  assert.match(prompts[1], /Çorum sallandı: AFAD büyüklüğü olarak duyurdu/);
+  assert.equal(r.out[0].status, 'yazıldı');
+  assert.ok(r.out[0].dropped.includes('yeniden yazıldı'));
+  assert.equal(db.docs['notify_state/brief'].count, 2, 'yeniden yazım sayaca eklenir');
+
+  // İkinci deneme de kopyaysa yazılmaz, üçüncü deneme yok
+  const db2 = fakeDb({ 'app_meta/ai': {}, 'notify_state/news': { stories: [STORY] } });
+  let n = 0;
+  const r2 = await eo.runBriefs(db2, { now: NOW, generate: async () => { n += 1; return { text: JSON.stringify(COPY) }; } });
+  assert.equal(n, 2);
+  assert.equal(r2.out[0].status, 'atıldı');
+  assert.equal(db2.updates.length, 0);
+});
+
+test('istem: kelime sırası kuralı ve iyi/kötü örnek', () => {
+  const p = eo.buildPrompt(STORY);
+  assert.match(p, /kelime\s+sırasını izleme/);
+  assert.match(p, /KÖTÜ \(kopya\)/);
+});
