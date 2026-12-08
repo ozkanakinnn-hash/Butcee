@@ -146,6 +146,13 @@ exports.fetchRssFeeds = onSchedule(
       logger.warn('Gündem raporu hatası', { error: err.message });
     }
     try {
+      // Editör özeti: önemli olaylara yapay zekâ editörünün kendi cümleleriyle özeti (haber detayında; turda ≤3, günde ≤60)
+      const b = await require('./src/editor-ozet').runBriefs(db);
+      if (b.status === 'tamam') logger.info('Editör özetleri', { out: b.out });
+    } catch (err) {
+      logger.warn('Editör özeti hatası', { error: err.message });
+    }
+    try {
       // Günlük X dizisi TASLAĞI (flood): her gün flood_saat (vars. 20) TSİ sonrası, yalnız sahibin Telegram'ına; yayın yok
       const token = TELEGRAM_BOT_TOKEN.value();
       const f = await require('./src/flood').runFlood(db, { token: usable(token) ? token.trim() : '' });

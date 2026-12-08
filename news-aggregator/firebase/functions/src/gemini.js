@@ -50,6 +50,7 @@ const ROLE_MODELS = {
   ozet: [LITE, FLASH, GEMMA],
   kanal: [LITE, FLASH, GEMMA],
   flood: [FLASH, PRO, LITE, GEMMA],
+  dosya: [LITE, FLASH, GEMMA],
 };
 
 /**
