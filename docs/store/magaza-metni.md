@@ -43,7 +43,7 @@ Ezan & Vakit; namaz vakitlerini dakikası dakikasına gösteren, ezan okunduğun
 
 ✨ DAHA FAZLASI
 • 4 şık ana ekran widget'ı
-• Wear OS akıllı saat uygulaması
+• Wear OS saat uygulaması: sıradaki vakte geri sayım, günün vakitleri ve zikirmatik (telefondaki uygulamayla eşitlenir)
 • Bayram ve kandil tebrik kartları
 • Karanlık tema, 3 renk teması, Türkçe ve İngilizce
 • Yedekle ve geri yükle: telefon değiştirince verileriniz kaybolmaz
@@ -69,7 +69,7 @@ Ezan & Vakit shows accurate prayer times, plays the adhan on time and makes Rama
 • Precise qibla compass with qibla time
 • Quran reader (604 pages) with khatm tracker
 • Dhikr counter, 99 Names, missed prayers, Friday reminder, fitrah & zakat calculator
-• 4 home-screen widgets, Wear OS app, greeting cards, dark mode, Turkish & English
+• 4 home-screen widgets, Wear OS app (next-prayer countdown, today's times, tasbih counter; syncs with the phone app), greeting cards, dark mode, Turkish & English
 • No account needed; your data stays on your phone.
 
 Prayer times are based on the tables published by Türkiye's Presidency of Religious Affairs (Diyanet). This app is not affiliated with Diyanet.
