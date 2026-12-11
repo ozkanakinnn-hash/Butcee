@@ -173,7 +173,7 @@ async function main() {
     const recent = (st.stories || []).filter((x) => Date.now() - (x.last_ms || x.first_ms || 0) <= 24 * 3_600_000);
     const sc = recent.map((x) => dogrulukPuani(x).puan);
     const ge = (n) => sc.filter((v) => v >= n).length;
-    line(`  Doğruluk dağılımı (son 24 sa, ${recent.length} hikâye): ≥80: ${ge(80)} · ≥70: ${ge(70)} · ≥60: ${ge(60)} · ≥50: ${ge(50)} · 2+ kaynak: ${recent.filter((x) => (x.srcs || []).length >= 2).length}`);
+    line(`  Doğruluk dağılımı (son 24 sa, ${recent.length} hikâye): ≥80: ${ge(80)} · ≥75: ${ge(75)} · ≥70: ${ge(70)} · ≥65: ${ge(65)} · ≥60: ${ge(60)} · ≥50: ${ge(50)} · 2+ kaynak: ${recent.filter((x) => (x.srcs || []).length >= 2).length}`);
     const cats = {};
     recent.forEach((x, i) => { if (sc[i] >= 80) cats[x.cat || '-'] = (cats[x.cat || '-'] || 0) + 1; });
     line(`  ≥80 kategorilere göre: ${JSON.stringify(cats)}`);
