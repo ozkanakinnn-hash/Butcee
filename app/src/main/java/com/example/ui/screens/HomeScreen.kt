@@ -220,7 +220,7 @@ fun HomeScreen(
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-          text = "${t("Merhaba")}, $greetingName 👋",
+          text = "${t("Merhaba")}, $greetingName",
           maxLines = 2,
           overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
           style = MaterialTheme.typography.titleLarge,

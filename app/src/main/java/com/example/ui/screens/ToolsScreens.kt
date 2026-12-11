@@ -234,7 +234,7 @@ fun ImsakiyeScreen(prefs: AppPreferences, onNavigateBack: () -> Unit) {
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       Button(onClick = { shareImsakiyePdf(context, prefs, rows) }, modifier = Modifier.weight(1f).testTag("imsakiye_share")) {
-        Text(L("📄 PDF olarak paylaş", "📄 Share as PDF"))
+        Text(L("PDF olarak paylaş", "Share as PDF"))
       }
     }
     Spacer(Modifier.height(8.dp))
@@ -326,12 +326,12 @@ fun BackupScreen(onNavigateBack: () -> Unit, onRestored: () -> Unit) {
   val context = LocalContext.current
   var status by remember { mutableStateOf<String?>(null) }
   val createLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
-    if (uri != null) status = if (BackupManager.writeTo(context, uri)) L("✅ Yedek kaydedildi.", "✅ Backup saved.") else L("❌ Yedek kaydedilemedi.", "❌ Could not save backup.")
+    if (uri != null) status = if (BackupManager.writeTo(context, uri)) L("Yedek kaydedildi.", "Backup saved.") else L("Yedek kaydedilemedi.", "Could not save backup.")
   }
   val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
     if (uri != null) {
       val n = BackupManager.readFrom(context, uri)
-      status = if (n >= 0) L("✅ $n kayıt geri yüklendi. Uygulama yenileniyor…", "✅ Restored $n entries. Reloading…") else L("❌ Geçerli bir Ezan & Vakit yedeği değil.", "❌ Not a valid backup file.")
+      status = if (n >= 0) L("$n kayıt geri yüklendi. Uygulama yenileniyor…", "Restored $n entries. Reloading…") else L("Geçerli bir Ezan & Vakit yedeği değil.", "Not a valid backup file.")
       if (n >= 0) onRestored()
     }
   }
@@ -343,10 +343,10 @@ fun BackupScreen(onNavigateBack: () -> Unit, onRestored: () -> Unit) {
       Button(onClick = {
         val name = "ramazan-rehberi-yedek-" + SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(java.util.Date()) + ".json"
         createLauncher.launch(name)
-      }, modifier = Modifier.fillMaxWidth().testTag("backup_export")) { Text(L("💾 Yedek oluştur", "💾 Create backup")) }
+      }, modifier = Modifier.fillMaxWidth().testTag("backup_export")) { Text(L("Yedek oluştur", "Create backup")) }
       OutlinedButton(onClick = { openLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
-        modifier = Modifier.fillMaxWidth().testTag("backup_import")) { Text(L("📂 Yedekten geri yükle", "📂 Restore from backup")) }
-      Text(L("⚠️ Geri yükleme, bu telefondaki mevcut kayıtların yerine yedekteki kayıtları koyar.", "⚠️ Restoring replaces the records on this phone with those in the backup."),
+        modifier = Modifier.fillMaxWidth().testTag("backup_import")) { Text(L("Yedekten geri yükle", "Restore from backup")) }
+      Text(L("Geri yükleme, bu telefondaki mevcut kayıtların yerine yedekteki kayıtları koyar.", "Restoring replaces the records on this phone with those in the backup."),
         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
       status?.let { Text(it, fontWeight = FontWeight.Bold) }
       Spacer(Modifier.width(1.dp))

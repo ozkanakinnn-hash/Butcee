@@ -1,0 +1,1244 @@
+{
+ "version": 1,
+ "recipes": [
+  {
+   "id": "mercimek",
+   "name": "Mercimek Çorbası",
+   "course": "soup",
+   "minutes": 40,
+   "servings": 4,
+   "tags": [
+    "sut"
+   ],
+   "aliases": [
+    "Mercimek Çorbası",
+    "Süzme Mercimek Çorbası",
+    "Kırmızı Mercimek Çorbası"
+   ],
+   "ingredients": [
+    "1|su bardağı|kırmızı mercimek",
+    "1|adet|kuru soğan",
+    "1|adet|havuç",
+    "1|adet|patates",
+    "2|yemek kaşığı|tereyağı",
+    "1|tatlı kaşığı|un",
+    "6|su bardağı|sıcak su",
+    "1|çay kaşığı|tuz",
+    "|| kimyon, pul biber",
+    "1|adet|limon (servis için)"
+   ],
+   "steps": [
+    "Mercimeği birkaç kez yıkayıp süzün.",
+    "Tereyağında doğranmış soğanı 3-4 dakika kavurun, unu ekleyip kokusu çıkana kadar çevirin.",
+    "Havuç, patates ve mercimeği ekleyin, sıcak suyu ilave edin.",
+    "Kapağı aralık, kısık ateşte sebzeler yumuşayana kadar 25 dakika pişirin.",
+    "Blenderdan geçirin, tuz ve kimyonla tatlandırın.",
+    "Pul biberli tereyağı ve limonla servis edin."
+   ]
+  },
+  {
+   "id": "ezogelin",
+   "name": "Ezogelin Çorbası",
+   "course": "soup",
+   "minutes": 45,
+   "servings": 4,
+   "tags": [],
+   "aliases": [
+    "Ezogelin Çorbası"
+   ],
+   "ingredients": [
+    "1|su bardağı|kırmızı mercimek",
+    "2|yemek kaşığı|pirinç",
+    "2|yemek kaşığı|ince bulgur",
+    "1|adet|kuru soğan",
+    "1|yemek kaşığı|domates salçası",
+    "1|yemek kaşığı|biber salçası",
+    "3|yemek kaşığı|zeytinyağı",
+    "7|su bardağı|sıcak su",
+    "1|tatlı kaşığı|kuru nane",
+    "1|çay kaşığı|tuz",
+    "|| pul biber"
+   ],
+   "steps": [
+    "Mercimek, pirinç ve bulguru yıkayın.",
+    "Zeytinyağında soğanı kavurun, salçaları ekleyip 1 dakika çevirin.",
+    "Bakliyatları ve sıcak suyu ekleyin.",
+    "Kısık ateşte ara ara karıştırarak 35 dakika pişirin.",
+    "Naneyi, pul biberi ve tuzu ekleyip 2 dakika daha kaynatın."
+   ]
+  },
+  {
+   "id": "yayla",
+   "name": "Yayla Çorbası",
+   "course": "soup",
+   "minutes": 35,
+   "servings": 4,
+   "tags": [
+    "sut",
+    "yumurta"
+   ],
+   "aliases": [
+    "Yayla Çorbası",
+    "Yayla Çorbası (Naneli)"
+   ],
+   "ingredients": [
+    "1/2|su bardağı|pirinç",
+    "6|su bardağı|su veya et suyu",
+    "1.5|su bardağı|yoğurt",
+    "1|adet|yumurta sarısı",
+    "1|yemek kaşığı|un",
+    "2|yemek kaşığı|tereyağı",
+    "1|tatlı kaşığı|kuru nane",
+    "1|çay kaşığı|tuz"
+   ],
+   "steps": [
+    "Pirinci suyla yumuşayana kadar haşlayın.",
+    "Yoğurt, yumurta sarısı ve unu ayrı kapta çırpın.",
+    "Çorbadan birkaç kepçe alarak terbiyeyi ılıştırın, yavaşça tencereye ekleyin.",
+    "Sürekli karıştırarak bir taşım kaynatın, tuzunu ekleyin.",
+    "Tereyağında naneyi kızdırıp üzerine gezdirin."
+   ]
+  },
+  {
+   "id": "tarhana",
+   "name": "Tarhana Çorbası",
+   "course": "soup",
+   "minutes": 20,
+   "servings": 4,
+   "tags": [
+    "sut"
+   ],
+   "aliases": [
+    "Tarhana Çorbası"
+   ],
+   "ingredients": [
+    "4|yemek kaşığı|tarhana",
+    "1|yemek kaşığı|domates salçası",
+    "2|yemek kaşığı|tereyağı",
+    "5|su bardağı|su veya et suyu",
+    "1|çay kaşığı|tuz",
+    "|| nane, pul biber"
+   ],
+   "steps": [
+    "Tarhanayı 1 su bardağı ılık suda 10 dakika bekletin.",
+    "Tereyağında salçayı kavurun.",
+    "Kalan suyu ekleyip kaynayınca tarhanayı karıştırarak ilave edin.",
+    "Kısık ateşte 10 dakika, koyulaşana kadar pişirin; tuz ve baharatla servis edin."
+   ]
+  },
+  {
+   "id": "domates",
+   "name": "Domates Çorbası",
+   "course": "soup",
+   "minutes": 30,
+   "servings": 4,
+   "tags": [
+    "sut"
+   ],
+   "aliases": [
+    "Domates Çorbası",
+    "Domates Çorbası (Kaşarlı)"
+   ],
+   "ingredients": [
+    "5|adet|olgun domates",
+    "2|yemek kaşığı|tereyağı",
+    "2|yemek kaşığı|un",
+    "1|yemek kaşığı|domates salçası",
+    "5|su bardağı|sıcak su",
+    "1|su bardağı|süt",
+    "1|çay kaşığı|tuz",
+    "|| rendelenmiş kaşar (isteğe bağlı)"
+   ],
+   "steps": [
+    "Domatesleri rendeleyin.",
+    "Tereyağında unu kavurun, salçayı ekleyin.",
+    "Domatesleri ekleyip 5 dakika pişirin, suyu ilave edin.",
+    "15 dakika kaynatıp blenderdan geçirin.",
+    "Sütü yavaşça ekleyip bir taşım kaynatın; kaşarla servis edin."
+   ]
+  },
+  {
+   "id": "sehriye",
+   "name": "Şehriye Çorbası",
+   "course": "soup",
+   "minutes": 25,
+   "servings": 4,
+   "tags": [],
+   "aliases": [
+    "Şehriye Çorbası",
+    "Arpa Şehriye Çorbası",
+    "Terbiyeli Şehriye Çorbası"
+   ],
+   "ingredients": [
+    "1/2|su bardağı|arpa şehriye",
+    "1|adet|domates",
+    "1|yemek kaşığı|domates salçası",
+    "2|yemek kaşığı|zeytinyağı",
+    "6|su bardağı|tavuk suyu veya su",
+    "1|çay kaşığı|tuz",
+    "1/2|adet|limon"
+   ],
+   "steps": [
+    "Zeytinyağında rendelenmiş domates ve salçayı kavurun.",
+    "Suyu ekleyip kaynatın.",
+    "Şehriyeyi ekleyin, 10 dakika pişirin.",
+    "Tuz ve limonla tatlandırıp servis edin."
+   ]
+  },
+  {
+   "id": "tavuk_corbasi",
+   "name": "Terbiyeli Tavuk Çorbası",
+   "course": "soup",
+   "minutes": 50,
+   "servings": 4,
+   "tags": [
+    "tavuk",
+    "yumurta"
+   ],
+   "aliases": [
+    "Terbiyeli Tavuk Çorbası"
+   ],
+   "ingredients": [
+    "300|gram|tavuk göğsü",
+    "7|su bardağı|su",
+    "2|yemek kaşığı|tereyağı",
+    "2|yemek kaşığı|un",
+    "1|adet|yumurta sarısı",
+    "1|adet|limon",
+    "1|çay kaşığı|tuz",
+    "|| karabiber"
+   ],
+   "steps": [
+    "Tavuğu suyla 30 dakika haşlayın, çıkarıp didikleyin.",
+    "Tereyağında unu kavurun, tavuk suyunu azar azar ekleyerek pürüzsüz kıvam verin.",
+    "Yumurta sarısı ve limon suyunu çırpın, çorbadan bir kepçe alarak ılıştırın.",
+    "Terbiyeyi ve tavukları tencereye ekleyin, bir taşım kaynatıp servis edin."
+   ]
+  },
+  {
+   "id": "mantar",
+   "name": "Kremalı Mantar Çorbası",
+   "course": "soup",
+   "minutes": 30,
+   "servings": 4,
+   "tags": [
+    "sut"
+   ],
+   "aliases": [
+    "Kremalı Mantar Çorbası"
+   ],
+   "ingredients": [
+    "400|gram|kültür mantarı",
+    "1|adet|kuru soğan",
+    "2|yemek kaşığı|tereyağı",
+    "2|yemek kaşığı|un",
+    "4|su bardağı|sıcak su",
+    "1|su bardağı|süt",
+    "1/2|su bardağı|krema",
+    "1|çay kaşığı|tuz",
+    "|| karabiber, kekik"
+   ],
+   "steps": [
+    "Mantarları doğrayın.",
+    "Tereyağında soğanı ve mantarları suyunu çekene kadar soteleyin.",
+    "Unu ekleyip 1 dakika çevirin, suyu ekleyin.",
+    "15 dakika pişirdikten sonra süt ve kremayı ekleyin.",
+    "Bir taşım kaynatın, baharatlarla servis edin."
+   ]
+  },
+  {
+   "id": "brokoli",
+   "name": "Brokoli Çorbası",
+   "course": "soup",
+   "minutes": 30,
+   "servings": 4,
+   "tags": [
+    "sut"
+   ],
+   "aliases": [
+    "Brokoli Çorbası"
+   ],
+   "ingredients": [
+    "1|adet|brokoli (orta boy)",
+    "1|adet|patates",
+    "1|adet|kuru soğan",
+    "2|yemek kaşığı|zeytinyağı",
+    "5|su bardağı|sıcak su",
+    "1|su bardağı|süt",
+    "1|çay kaşığı|tuz"
+   ],
+   "steps": [
+    "Brokoliyi çiçeklerine ayırın.",
+    "Zeytinyağında soğanı kavurun; brokoli, patates ve suyu ekleyin.",
+    "Sebzeler yumuşayınca blenderdan geçirin.",
+    "Sütü ekleyip bir taşım kaynatın, tuzunu ayarlayın."
+   ]
+  },
+  {
+   "id": "dugun",
+   "name": "Düğün Çorbası",
+   "course": "soup",
+   "minutes": 90,
+   "servings": 4,
+   "tags": [
+    "et",
+    "sut",
+    "yumurta"
+   ],
+   "aliases": [
+    "Düğün Çorbası"
+   ],
+   "ingredients": [
+    "300|gram|kemikli kuzu eti",
+    "8|su bardağı|su",
+    "2|yemek kaşığı|un",
+    "1|su bardağı|yoğurt",
+    "1|adet|yumurta sarısı",
+    "1|adet|limon",
+    "2|yemek kaşığı|tereyağı",
+    "1|çay kaşığı|tuz",
+    "|| pul biber"
+   ],
+   "steps": [
+    "Eti suyla yumuşayana kadar 1 saat haşlayın, didikleyin.",
+    "Un, yoğurt, yumurta sarısı ve limon suyunu çırpın.",
+    "Et suyundan alarak terbiyeyi ılıştırın, tencereye ekleyin.",
+    "Eti ekleyip karıştırarak bir taşım kaynatın.",
+    "Pul biberli tereyağı gezdirip servis edin."
+   ]
+  },
+  {
+   "id": "karniyarik",
+   "name": "Karnıyarık",
+   "course": "main",
+   "minutes": 70,
+   "servings": 4,
+   "tags": [
+    "et"
+   ],
+   "aliases": [
+    "Karnıyarık"
+   ],
+   "ingredients": [
+    "6|adet|bostan patlıcan",
+    "300|gram|kıyma",
+    "1|adet|kuru soğan",
+    "2|adet|sivri biber",
+    "2|adet|domates",
+    "1|yemek kaşığı|domates salçası",
+    "2|diş|sarımsak",
+    "1|su bardağı|sıcak su",
+    "1|çay kaşığı|tuz",
+    "|| sıvı yağ (kızartma için)"
+   ],
+   "steps": [
+    "Patlıcanları alacalı soyup tuzlu suda 20 dakika bekletin, kurulayıp kızartın.",
+    "Kıymayı soğan ve sarımsakla kavurun, biber ve domatesin yarısını ekleyin.",
+    "Patlıcanları tepsiye dizin, ortalarını yarıp harcı doldurun.",
+    "Üzerine domates ve biber dilimi koyun; salçalı suyu tepsiye dökün.",
+    "180°C fırında 30 dakika pişirin."
+   ]
+  },
+  {
+   "id": "izmir_kofte",
+   "name": "İzmir Köfte",
+   "course": "main",
+   "minutes": 60,
+   "servings": 4,
+   "tags": [
+    "et",
+    "yumurta"
+   ],
+   "aliases": [
+    "İzmir Köfte"
+   ],
+   "ingredients": [
+    "500|gram|kıyma",
+    "1|adet|kuru soğan (rendelenmiş)",
+    "1|adet|yumurta",
+    "3|yemek kaşığı|galeta unu",
+    "4|adet|patates",
+    "3|adet|sivri biber",
+    "2|adet|domates",
+    "1|yemek kaşığı|domates salçası",
+    "1.5|su bardağı|sıcak su",
+    "1|çay kaşığı|tuz",
+    "|| kimyon, karabiber"
+   ],
+   "steps": [
+    "Kıyma, soğan, yumurta, galeta unu ve baharatları yoğurun; parmak köfteler yapın.",
+    "Köfteleri ve elma dilim patatesleri hafifçe kızartın veya fırınlayın.",
+    "Tepsiye köfte, patates, domates ve biberi sırayla dizin.",
+    "Salçalı suyu üzerine gezdirin.",
+    "190°C fırında 25 dakika pişirin."
+   ]
+  },
+  {
+   "id": "tas_kebabi",
+   "name": "Tas Kebabı",
+   "course": "main",
+   "minutes": 90,
+   "servings": 4,
+   "tags": [
+    "et"
+   ],
+   "aliases": [
+    "Tas Kebabı",
+    "Kadir Gecesi Özel Tas Kebabı"
+   ],
+   "ingredients": [
+    "600|gram|kuşbaşı dana eti",
+    "2|adet|kuru soğan",
+    "1|yemek kaşığı|domates salçası",
+    "2|adet|domates",
+    "2|yemek kaşığı|tereyağı",
+    "2|su bardağı|sıcak su",
+    "1|çay kaşığı|tuz",
+    "|| karabiber, kekik"
+   ],
+   "steps": [
+    "Eti tencerede suyunu salıp çekene kadar kavurun.",
+    "Tereyağı ve doğranmış soğanı ekleyip pembeleşene kadar kavurun.",
+    "Salça ve rendelenmiş domatesi ekleyin.",
+    "Sıcak suyu ilave edip kapağı kapalı, kısık ateşte 1 saat pişirin.",
+    "Baharatlarla tatlandırıp pilavla servis edin."
+   ]
+  },
+  {
+   "id": "hunkar",
+   "name": "Hünkar Beğendi",
+   "course": "main",
+   "minutes": 100,
+   "servings": 4,
+   "tags": [
+    "et",
+    "sut"
+   ],
+   "aliases": [
+    "Hünkar Beğendi"
+   ],
+   "ingredients": [
+    "500|gram|kuşbaşı kuzu eti",
+    "1|adet|kuru soğan",
+    "1|yemek kaşığı|domates salçası",
+    "2|adet|domates",
+    "5|adet|bostan patlıcan",
+    "2|yemek kaşığı|tereyağı",
+    "2|yemek kaşığı|un",
+    "1.5|su bardağı|süt",
+    "1/2|su bardağı|rendelenmiş kaşar",
+    "1|çay kaşığı|tuz"
+   ],
+   "steps": [
+    "Eti soğanla kavurun, salça ve domatesi ekleyip az suyla 1 saat pişirin.",
+    "Patlıcanları közleyin, kabuklarını soyup ince doğrayın.",
+    "Tereyağında unu kavurun, sütü ekleyip koyulaşana kadar karıştırın.",
+    "Patlıcan ve kaşarı ekleyip pürüzsüz beğendi yapın.",
+    "Beğendinin üzerine eti koyarak servis edin."
+   ]
+  },
+  {
+   "id": "biber_dolmasi",
+   "name": "Etli Biber Dolması",
+   "course": "main",
+   "minutes": 75,
+   "servings": 4,
+   "tags": [
+    "et"
+   ],
+   "aliases": [
+    "Etli Biber Dolması"
+   ],
+   "ingredients": [
+    "10|adet|dolmalık biber",
+    "300|gram|kıyma",
+    "1/2|su bardağı|pirinç",
+    "1|adet|kuru soğan",
+    "1|adet|domates",
+    "1|yemek kaşığı|domates salçası",
+    "2|yemek kaşığı|zeytinyağı",
+    "2|su bardağı|sıcak su",
+    "1|çay kaşığı|tuz",
+    "|| nane, karabiber"
+   ],
+   "steps": [
+    "Biberlerin kapaklarını kesip çekirdeklerini çıkarın.",
+    "Kıyma, pirinç, rendelenmiş soğan, domates ve baharatları karıştırın.",
+    "Biberleri doldurup kapaklarını kapatın, tencereye dizin.",
+    "Salçalı suyu ve zeytinyağını ekleyin.",
+    "Kapağı kapalı, kısık ateşte 45 dakika pişirin."
+   ]
+  },
+  {
+   "id": "kuru_fasulye",
+   "name": "Kuru Fasulye",
+   "course": "main",
+   "minutes": 120,
+   "servings": 4,
+   "tags": [
+    "et"
+   ],
+   "aliases": [
+    "Kuru Fasulye (Etli)"
+   ],
+   "ingredients": [
+    "2|su bardağı|kuru fasulye (bir gece ıslatılmış)",
+    "250|gram|kuşbaşı et",
+    "1|adet|kuru soğan",
+    "1|yemek kaşığı|domates salçası",
+    "1|yemek kaşığı|biber salçası",
+    "2|yemek kaşığı|tereyağı",
+    "5|su bardağı|sıcak su",
+    "1|çay kaşığı|tuz"
+   ],
+   "steps": [
+    "Islattığınız fasulyeyi 10 dakika haşlayıp süzün.",
+    "Eti tereyağında kavurun, soğanı ekleyin.",
+    "Salçaları ekleyip 1 dakika çevirin.",
+    "Fasulye ve sıcak suyu ekleyin; kısık ateşte 1,5 saat pişirin.",
+    "Tuzunu sonda ekleyin."
+   ]
+  },
+  {
+   "id": "tavuk_sote",
+   "name": "Tavuk Sote",
+   "course": "main",
+   "minutes": 35,
+   "servings": 4,
+   "tags": [
+    "tavuk"
+   ],
+   "aliases": [
+    "Tavuk Sote & Köz Biber",
+    "Tavuk Sote"
+   ],
+   "ingredients": [
+    "500|gram|tavuk göğsü",
+    "2|adet|sivri biber",
+    "1|adet|kapya biber",
+    "1|adet|kuru soğan",
+    "2|adet|domates",
+    "1|yemek kaşığı|biber salçası",
+    "2|yemek kaşığı|zeytinyağı",
+    "1|çay kaşığı|tuz",
+    "|| kekik, karabiber"
+   ],
+   "steps": [
+    "Tavuğu kuşbaşı doğrayın.",
+    "Zeytinyağında tavukları suyunu çekene kadar yüksek ateşte soteleyin.",
+    "Soğan ve biberleri ekleyip 5 dakika pişirin.",
+    "Salça ve doğranmış domatesi ekleyin, 10 dakika pişirin.",
+    "Baharatlarla servis edin."
+   ]
+  },
+  {
+   "id": "firin_kofte",
+   "name": "Fırında Sebzeli Köfte",
+   "course": "main",
+   "minutes": 55,
+   "servings": 4,
+   "tags": [
+    "et",
+    "yumurta"
+   ],
+   "aliases": [
+    "Fırında Sebzeli Köfte",
+    "Dalyan Köfte & Fırın Patates"
+   ],
+   "ingredients": [
+    "500|gram|kıyma",
+    "1|adet|kuru soğan",
+    "1|adet|yumurta",
+    "3|yemek kaşığı|galeta unu",
+    "2|adet|patates",
+    "1|adet|kabak",
+    "1|adet|havuç",
+    "2|adet|domates",
+    "2|yemek kaşığı|zeytinyağı",
+    "1|çay kaşığı|tuz",
+    "|| kimyon, karabiber"
+   ],
+   "steps": [
+    "Köfte harcını yoğurup yassı köfteler yapın.",
+    "Sebzeleri halka doğrayın, zeytinyağı ve tuzla harmanlayın.",
+    "Tepsiye sebze ve köfteleri sırayla dizin.",
+    "Üzerini folyoyla kapatıp 190°C fırında 25 dakika pişirin.",
+    "Folyoyu açıp 15 dakika daha kızartın."
+   ]
+  },
+  {
+   "id": "bezelye",
+   "name": "Kıymalı Bezelye",
+   "course": "main",
+   "minutes": 40,
+   "servings": 4,
+   "tags": [
+    "et"
+   ],
+   "aliases": [
+    "Kıymalı Bezelye Yemeği"
+   ],
+   "ingredients": [
+    "500|gram|bezelye",
+    "200|gram|kıyma",
+    "1|adet|kuru soğan",
+    "1|adet|havuç",
+    "1|adet|patates",
+    "1|yemek kaşığı|domates salçası",
+    "2|yemek kaşığı|zeytinyağı",
+    "2|su bardağı|sıcak su",
+    "1|çay kaşığı|tuz"
+   ],
+   "steps": [
+    "Kıymayı zeytinyağında kavurun, soğanı ekleyin.",
+    "Salçayı ekleyip 1 dakika çevirin.",
+    "Bezelye, küp doğranmış havuç ve patatesi ekleyin.",
+    "Sıcak suyu ilave edip kısık ateşte 25 dakika pişirin."
+   ]
+  },
+  {
+   "id": "somon",
+   "name": "Fırında Somon ve Sebzeler",
+   "course": "main",
+   "minutes": 35,
+   "servings": 4,
+   "tags": [
+    "balik"
+   ],
+   "aliases": [
+    "Fırında Somon & Sebzeler"
+   ],
+   "ingredients": [
+    "4|dilim|somon fileto",
+    "2|adet|patates",
+    "1|adet|kabak",
+    "1|adet|kırmızı biber",
+    "1|adet|limon",
+    "3|yemek kaşığı|zeytinyağı",
+    "1|çay kaşığı|tuz",
+    "|| dereotu, karabiber"
+   ],
+   "steps": [
+    "Sebzeleri doğrayıp zeytinyağı ve tuzla harmanlayın, 200°C fırında 15 dakika pişirin.",
+    "Somonları limon, dereotu ve karabiberle tatlandırın.",
+    "Somonları sebzelerin arasına yerleştirin.",
+    "15 dakika daha, balık kolayca ayrılana kadar pişirin."
+   ]
+  },
+  {
+   "id": "oturtma",
+   "name": "Kıymalı Patates Oturtma",
+   "course": "main",
+   "minutes": 55,
+   "servings": 4,
+   "tags": [
+    "et"
+   ],
+   "aliases": [
+    "Fırında Kıymalı Patates Oturtma"
+   ],
+   "ingredients": [
+    "5|adet|patates",
+    "300|gram|kıyma",
+    "1|adet|kuru soğan",
+    "2|adet|sivri biber",
+    "1|yemek kaşığı|domates salçası",
+    "1.5|su bardağı|sıcak su",
+    "2|yemek kaşığı|zeytinyağı",
+    "1|çay kaşığı|tuz",
+    "|| karabiber, pul biber"
+   ],
+   "steps": [
+    "Patatesleri halka doğrayıp hafifçe kızartın veya fırınlayın.",
+    "Kıymayı soğan ve biberle kavurun, salçayı ekleyin.",
+    "Tepsiye patates ve kıymalı harcı kat kat dizin.",
+    "Salçalı suyu ekleyip 180°C fırında 25 dakika pişirin."
+   ]
+  },
+  {
+   "id": "tavuk_incik",
+   "name": "Fırında Sebzeli Tavuk But",
+   "course": "main",
+   "minutes": 65,
+   "servings": 4,
+   "tags": [
+    "tavuk"
+   ],
+   "aliases": [
+    "Fırında Sebzeli Tavuk İncik",
+    "Fırında Piliç Topkapı"
+   ],
+   "ingredients": [
+    "8|adet|tavuk baget",
+    "3|adet|patates",
+    "2|adet|havuç",
+    "1|adet|kuru soğan",
+    "1|yemek kaşığı|biber salçası",
+    "4|yemek kaşığı|zeytinyağı",
+    "1|çay kaşığı|tuz",
+    "|| kekik, pul biber, karabiber"
+   ],
+   "steps": [
+    "Zeytinyağı, salça ve baharatlarla sos hazırlayın.",
+    "Tavukları sosla harmanlayıp 15 dakika bekletin.",
+    "Sebzeleri iri doğrayıp tepsiye yayın, tavukları üzerine dizin.",
+    "Folyoyla kapatıp 200°C fırında 30 dakika pişirin.",
+    "Folyoyu açıp 20 dakika daha kızartın."
+   ]
+  },
+  {
+   "id": "orman_kebabi",
+   "name": "Orman Kebabı",
+   "course": "main",
+   "minutes": 80,
+   "servings": 4,
+   "tags": [
+    "et"
+   ],
+   "aliases": [
+    "Orman Kebabı"
+   ],
+   "ingredients": [
+    "500|gram|kuşbaşı et",
+    "2|adet|patates",
+    "2|adet|havuç",
+    "1|su bardağı|bezelye",
+    "10|adet|arpacık soğan",
+    "1|yemek kaşığı|domates salçası",
+    "2|yemek kaşığı|tereyağı",
+    "2|su bardağı|sıcak su",
+    "1|çay kaşığı|tuz"
+   ],
+   "steps": [
+    "Eti tencerede suyunu çekene kadar kavurun.",
+    "Tereyağı, arpacık soğan ve salçayı ekleyin.",
+    "Sıcak suyu ekleyip 40 dakika pişirin.",
+    "Küp doğranmış patates, havuç ve bezelyeyi ekleyin.",
+    "Sebzeler yumuşayana kadar 20 dakika daha pişirin."
+   ]
+  },
+  {
+   "id": "turlu",
+   "name": "Sebzeli Türlü (Etsiz)",
+   "course": "main",
+   "minutes": 50,
+   "servings": 4,
+   "tags": [],
+   "aliases": [],
+   "ingredients": [
+    "2|adet|patlıcan",
+    "2|adet|kabak",
+    "2|adet|patates",
+    "1|adet|kuru soğan",
+    "2|adet|sivri biber",
+    "200|gram|taze fasulye",
+    "2|adet|domates",
+    "1|yemek kaşığı|domates salçası",
+    "4|yemek kaşığı|zeytinyağı",
+    "1.5|su bardağı|sıcak su",
+    "1|çay kaşığı|tuz"
+   ],
+   "steps": [
+    "Sebzeleri iri küp doğrayın; patlıcanları tuzlu suda bekletin.",
+    "Zeytinyağında soğan ve biberi kavurun, salçayı ekleyin.",
+    "Sertten yumuşağa doğru fasulye, patates, patlıcan, kabak ve domatesi ekleyin.",
+    "Sıcak suyu ilave edip kısık ateşte 35 dakika pişirin."
+   ]
+  },
+  {
+   "id": "mercimek_koftesi",
+   "name": "Mercimek Köftesi",
+   "course": "main",
+   "minutes": 45,
+   "servings": 4,
+   "tags": [],
+   "aliases": [],
+   "ingredients": [
+    "1|su bardağı|kırmızı mercimek",
+    "1.5|su bardağı|ince bulgur",
+    "3|su bardağı|su",
+    "1|adet|kuru soğan",
+    "1|yemek kaşığı|domates salçası",
+    "1|yemek kaşığı|biber salçası",
+    "4|yemek kaşığı|zeytinyağı",
+    "1/2|demet|maydanoz",
+    "4|dal|taze soğan",
+    "1|çay kaşığı|tuz",
+    "|| kimyon, pul biber, marul (servis için)"
+   ],
+   "steps": [
+    "Mercimeği suyla 15 dakika haşlayın, sıcakken bulguru ekleyip kapağı kapalı demlendirin.",
+    "Zeytinyağında soğanı ve salçaları kavurun.",
+    "Kavrulan harcı, baharatları ve ince doğranmış yeşillikleri bulgura ekleyip yoğurun.",
+    "Avuç içinde şekil verip marulla servis edin."
+   ]
+  },
+  {
+   "id": "pirinc_pilavi",
+   "name": "Pirinç Pilavı",
+   "course": "side",
+   "minutes": 30,
+   "servings": 4,
+   "tags": [
+    "sut"
+   ],
+   "aliases": [
+    "Pirinç Pilavı",
+    "Şehriyeli Pirinç Pilavı",
+    "Tereyağlı Pirinç Pilavı",
+    "Şehriyeli Pilav",
+    "Garnitürlü Pirinç Pilavı"
+   ],
+   "ingredients": [
+    "2|su bardağı|baldo pirinç",
+    "2|yemek kaşığı|tereyağı",
+    "2|yemek kaşığı|arpa şehriye (isteğe bağlı)",
+    "3|su bardağı|sıcak su veya tavuk suyu",
+    "1|çay kaşığı|tuz"
+   ],
+   "steps": [
+    "Pirinci ılık tuzlu suda 20 dakika bekletip süzün.",
+    "Tereyağında şehriyeyi kızartın, pirinci ekleyip 3 dakika kavurun.",
+    "Sıcak suyu ve tuzu ekleyin, kaynayınca kısık ateşte suyunu çekene kadar pişirin.",
+    "Kapağın altına kağıt havlu koyup 10 dakika demlendirin."
+   ]
+  },
+  {
+   "id": "bulgur_pilavi",
+   "name": "Bulgur Pilavı",
+   "course": "side",
+   "minutes": 30,
+   "servings": 4,
+   "tags": [
+    "sut"
+   ],
+   "aliases": [
+    "Arpa Şehriyeli Bulgur Pilavı",
+    "Domatesli Bulgur Pilavı",
+    "Bulgur Pilavı"
+   ],
+   "ingredients": [
+    "2|su bardağı|pilavlık bulgur",
+    "1|adet|kuru soğan",
+    "1|adet|sivri biber",
+    "1|adet|domates",
+    "1|yemek kaşığı|domates salçası",
+    "2|yemek kaşığı|tereyağı",
+    "3|su bardağı|sıcak su",
+    "1|çay kaşığı|tuz"
+   ],
+   "steps": [
+    "Tereyağında soğan ve biberi kavurun.",
+    "Domates ve salçayı ekleyip 2 dakika pişirin.",
+    "Bulguru ekleyip karıştırın, sıcak su ve tuzu ilave edin.",
+    "Kısık ateşte suyunu çekene kadar pişirip 10 dakika demlendirin."
+   ]
+  },
+  {
+   "id": "cacik",
+   "name": "Cacık",
+   "course": "side",
+   "minutes": 10,
+   "servings": 4,
+   "tags": [
+    "sut"
+   ],
+   "aliases": [
+    "Cacık"
+   ],
+   "ingredients": [
+    "2|su bardağı|yoğurt",
+    "2|adet|salatalık",
+    "1|diş|sarımsak",
+    "1/2|su bardağı|soğuk su",
+    "1|tatlı kaşığı|kuru nane",
+    "1|yemek kaşığı|zeytinyağı",
+    "1/2|çay kaşığı|tuz"
+   ],
+   "steps": [
+    "Salatalıkları küçük doğrayın veya rendeleyin.",
+    "Yoğurdu su, ezilmiş sarımsak ve tuzla çırpın.",
+    "Salatalıkları ekleyin.",
+    "Nane ve zeytinyağıyla soğuk servis edin."
+   ]
+  },
+  {
+   "id": "coban_salata",
+   "name": "Çoban Salata",
+   "course": "side",
+   "minutes": 15,
+   "servings": 4,
+   "tags": [],
+   "aliases": [
+    "Çoban Salata",
+    "Mevsim Salatası",
+    "Karışık Salata",
+    "Bostana Salatası"
+   ],
+   "ingredients": [
+    "3|adet|domates",
+    "2|adet|salatalık",
+    "2|adet|sivri biber",
+    "1|adet|kuru soğan",
+    "1/2|demet|maydanoz",
+    "3|yemek kaşığı|zeytinyağı",
+    "2|yemek kaşığı|limon suyu",
+    "1/2|çay kaşığı|tuz"
+   ],
+   "steps": [
+    "Sebzeleri küçük küp doğrayın.",
+    "Soğanı tuzla ovup acısını alın.",
+    "Maydanozu ince kıyın.",
+    "Zeytinyağı, limon ve tuzla harmanlayıp hemen servis edin."
+   ]
+  },
+  {
+   "id": "taze_fasulye",
+   "name": "Zeytinyağlı Taze Fasulye",
+   "course": "side",
+   "minutes": 50,
+   "servings": 4,
+   "tags": [],
+   "aliases": [
+    "Zeytinyağlı Taze Fasulye"
+   ],
+   "ingredients": [
+    "500|gram|taze fasulye",
+    "1|adet|kuru soğan",
+    "2|adet|domates",
+    "1/3|su bardağı|zeytinyağı",
+    "1|tatlı kaşığı|toz şeker",
+    "1|su bardağı|sıcak su",
+    "1|çay kaşığı|tuz"
+   ],
+   "steps": [
+    "Fasulyelerin uçlarını ayıklayıp doğrayın.",
+    "Zeytinyağında soğanı hafifçe kavurun.",
+    "Fasulye, rendelenmiş domates, şeker ve tuzu ekleyin.",
+    "Sıcak suyu ekleyip kısık ateşte 40 dakika pişirin; soğuk servis edin."
+   ]
+  },
+  {
+   "id": "piyaz",
+   "name": "Piyaz",
+   "course": "side",
+   "minutes": 15,
+   "servings": 4,
+   "tags": [
+    "yumurta"
+   ],
+   "aliases": [
+    "Piyaz"
+   ],
+   "ingredients": [
+    "2|su bardağı|haşlanmış kuru fasulye",
+    "1|adet|kuru soğan",
+    "1/2|demet|maydanoz",
+    "2|adet|haşlanmış yumurta",
+    "2|yemek kaşığı|tahin (isteğe bağlı)",
+    "3|yemek kaşığı|zeytinyağı",
+    "2|yemek kaşığı|limon suyu",
+    "1|çay kaşığı|sumak",
+    "1/2|çay kaşığı|tuz"
+   ],
+   "steps": [
+    "Soğanı piyazlık doğrayıp sumak ve tuzla ovun.",
+    "Fasulye, soğan ve kıyılmış maydanozu karıştırın.",
+    "Zeytinyağı, limon ve isteğe göre tahinle sos yapıp dökün.",
+    "Dilimlenmiş yumurtayla süsleyin."
+   ]
+  },
+  {
+   "id": "koz_patlican",
+   "name": "Köz Patlıcan Salatası",
+   "course": "side",
+   "minutes": 30,
+   "servings": 4,
+   "tags": [
+    "sut"
+   ],
+   "aliases": [
+    "Köz Patlıcan Salatası",
+    "Köz Patlıcanlı Yoğurtlu Meze"
+   ],
+   "ingredients": [
+    "4|adet|patlıcan",
+    "1|su bardağı|süzme yoğurt",
+    "2|diş|sarımsak",
+    "2|yemek kaşığı|zeytinyağı",
+    "1/2|çay kaşığı|tuz"
+   ],
+   "steps": [
+    "Patlıcanları ocakta veya fırında közleyin.",
+    "Kabuklarını soyup acı suyunu süzdürün, bıçakla doğrayın.",
+    "Yoğurt, ezilmiş sarımsak, zeytinyağı ve tuzla karıştırın.",
+    "Soğuk servis edin."
+   ]
+  },
+  {
+   "id": "haydari",
+   "name": "Haydari",
+   "course": "side",
+   "minutes": 10,
+   "servings": 4,
+   "tags": [
+    "sut"
+   ],
+   "aliases": [
+    "Haydari",
+    "Sarımsaklı Yoğurt"
+   ],
+   "ingredients": [
+    "2|su bardağı|süzme yoğurt",
+    "100|gram|beyaz peynir",
+    "2|diş|sarımsak",
+    "1|tatlı kaşığı|kuru nane",
+    "1/2|demet|dereotu",
+    "2|yemek kaşığı|zeytinyağı"
+   ],
+   "steps": [
+    "Yoğurt ve ezilmiş peyniri karıştırın.",
+    "Ezilmiş sarımsak, nane ve ince kıyılmış dereotunu ekleyin.",
+    "Üzerine zeytinyağı gezdirip soğuk servis edin."
+   ]
+  },
+  {
+   "id": "sutlac",
+   "name": "Sütlaç",
+   "course": "dessert",
+   "minutes": 45,
+   "servings": 4,
+   "tags": [
+    "sut"
+   ],
+   "aliases": [
+    "Sütlaç"
+   ],
+   "ingredients": [
+    "1/2|su bardağı|pirinç",
+    "1|su bardağı|su",
+    "5|su bardağı|süt",
+    "3/4|su bardağı|toz şeker",
+    "2|yemek kaşığı|pirinç unu",
+    "1|paket|vanilin",
+    "|| tarçın (servis için)"
+   ],
+   "steps": [
+    "Pirinci suyla, suyunu çekene kadar haşlayın.",
+    "Sütü ekleyip kaynatın, 15 dakika kısık ateşte pişirin.",
+    "Pirinç ununu az sütle açıp şekerle birlikte ekleyin.",
+    "Koyulaşana kadar karıştırarak 10 dakika pişirin, vanilini ekleyin.",
+    "Kaselere paylaştırıp soğutun."
+   ]
+  },
+  {
+   "id": "gullac",
+   "name": "Güllaç",
+   "course": "dessert",
+   "minutes": 30,
+   "servings": 4,
+   "tags": [
+    "sut",
+    "kuruyemis"
+   ],
+   "aliases": [
+    "Fıstıklı Güllaç",
+    "Gül Suyu Aromalı Güllaç",
+    "Güllaç"
+   ],
+   "ingredients": [
+    "10|yaprak|güllaç",
+    "1.5|litre|süt",
+    "1.5|su bardağı|toz şeker",
+    "1|su bardağı|iri çekilmiş ceviz veya fıstık",
+    "2|yemek kaşığı|gül suyu (isteğe bağlı)",
+    "|| nar taneleri (süs için)"
+   ],
+   "steps": [
+    "Sütü şekerle ısıtın, şeker eriyince ocaktan alın; ılık kalsın.",
+    "Gül suyunu ekleyin.",
+    "Tepsiye güllaç yaprağını koyup kepçeyle süt gezdirin; yarısına kadar kat kat devam edin.",
+    "Ortaya ceviz serpin, kalan yaprakları aynı şekilde ıslatın.",
+    "Buzdolabında en az 3 saat dinlendirip nar ile servis edin."
+   ]
+  },
+  {
+   "id": "revani",
+   "name": "Revani",
+   "course": "dessert",
+   "minutes": 60,
+   "servings": 4,
+   "tags": [
+    "sut",
+    "yumurta"
+   ],
+   "aliases": [
+    "Revani"
+   ],
+   "ingredients": [
+    "4|adet|yumurta",
+    "1|su bardağı|toz şeker",
+    "1|su bardağı|yoğurt",
+    "1|su bardağı|irmik",
+    "1|su bardağı|un",
+    "1|paket|kabartma tozu",
+    "1/2|su bardağı|sıvı yağ",
+    "3|su bardağı|su (şerbet)",
+    "2.5|su bardağı|toz şeker (şerbet)",
+    "1/2|adet|limon (şerbet)"
+   ],
+   "steps": [
+    "Şerbet için su ve şekeri 10 dakika kaynatın, limonu ekleyip soğutun.",
+    "Yumurta ve şekeri köpürene kadar çırpın; yoğurt ve yağı ekleyin.",
+    "İrmik, un ve kabartma tozunu ekleyip karıştırın.",
+    "Yağlanmış tepside 180°C fırında 30 dakika pişirin.",
+    "Sıcak keke soğuk şerbeti dökün, dilimleyip servis edin."
+   ]
+  },
+  {
+   "id": "sekerpare",
+   "name": "Şekerpare",
+   "course": "dessert",
+   "minutes": 60,
+   "servings": 4,
+   "tags": [
+    "sut",
+    "yumurta",
+    "kuruyemis"
+   ],
+   "aliases": [
+    "Şekerpare"
+   ],
+   "ingredients": [
+    "125|gram|tereyağı (oda sıcaklığında)",
+    "1/2|su bardağı|pudra şekeri",
+    "1|adet|yumurta",
+    "1/2|su bardağı|irmik",
+    "2|su bardağı|un",
+    "1|paket|kabartma tozu",
+    "20|adet|fındık",
+    "2.5|su bardağı|su (şerbet)",
+    "2.5|su bardağı|toz şeker (şerbet)"
+   ],
+   "steps": [
+    "Şerbeti kaynatıp soğumaya bırakın.",
+    "Tereyağı, şeker ve yumurtayı çırpın; irmik, un ve kabartma tozunu ekleyip yoğurun.",
+    "Ceviz büyüklüğünde parçalar koparıp ortalarına fındık bastırın.",
+    "180°C fırında kızarana kadar 25 dakika pişirin.",
+    "Sıcak tatlıya soğuk şerbeti dökün."
+   ]
+  },
+  {
+   "id": "irmik_helvasi",
+   "name": "İrmik Helvası",
+   "course": "dessert",
+   "minutes": 35,
+   "servings": 4,
+   "tags": [
+    "sut",
+    "kuruyemis"
+   ],
+   "aliases": [
+    "Cevizli İrmik Helvası",
+    "İrmik Helvası"
+   ],
+   "ingredients": [
+    "2|su bardağı|irmik",
+    "125|gram|tereyağı",
+    "2|yemek kaşığı|çam fıstığı veya ceviz",
+    "2|su bardağı|süt",
+    "1|su bardağı|su",
+    "1.5|su bardağı|toz şeker"
+   ],
+   "steps": [
+    "Süt, su ve şekeri ayrı tencerede ısıtın.",
+    "Tereyağında irmik ve fıstığı kısık ateşte 20 dakika, rengi dönene kadar kavurun.",
+    "Sıcak şerbeti dikkatlice ekleyip suyunu çekene kadar karıştırın.",
+    "Kapağı kapalı 10 dakika demlendirip servis edin."
+   ]
+  },
+  {
+   "id": "muhallebi",
+   "name": "Muhallebi",
+   "course": "dessert",
+   "minutes": 25,
+   "servings": 4,
+   "tags": [
+    "sut"
+   ],
+   "aliases": [
+    "Muhallebi"
+   ],
+   "ingredients": [
+    "4|su bardağı|süt",
+    "1|su bardağı|toz şeker",
+    "3|yemek kaşığı|pirinç unu",
+    "2|yemek kaşığı|nişasta",
+    "1|paket|vanilin",
+    "|| tarçın veya hindistan cevizi (süs için)"
+   ],
+   "steps": [
+    "Süt, şeker, pirinç unu ve nişastayı soğukken çırpın.",
+    "Orta ateşte sürekli karıştırarak koyulaşana kadar pişirin.",
+    "Vanilini ekleyip kaselere paylaştırın.",
+    "Soğuttuktan sonra süsleyip servis edin."
+   ]
+  },
+  {
+   "id": "incir_uyutmasi",
+   "name": "İncir Uyutması",
+   "course": "dessert",
+   "minutes": 20,
+   "servings": 4,
+   "tags": [
+    "sut",
+    "kuruyemis"
+   ],
+   "aliases": [
+    "İncir Uyutması"
+   ],
+   "ingredients": [
+    "10|adet|kuru incir",
+    "1|litre|süt",
+    "2|yemek kaşığı|toz şeker (isteğe bağlı)",
+    "1/2|su bardağı|ceviz içi"
+   ],
+   "steps": [
+    "İncirleri ince doğrayıp blenderdan geçirin.",
+    "Sütü ılık olacak şekilde (parmağınızı yakmayacak) ısıtın, şekeri ekleyin.",
+    "Ilık sütü incirle karıştırıp kaselere paylaştırın.",
+    "Oda sıcaklığında 4-5 saat bekletip koyulaştırın, buzdolabında soğutup cevizle servis edin."
+   ]
+  },
+  {
+   "id": "supangle",
+   "name": "Supangle",
+   "course": "dessert",
+   "minutes": 25,
+   "servings": 4,
+   "tags": [
+    "sut",
+    "yumurta"
+   ],
+   "aliases": [
+    "Supangle"
+   ],
+   "ingredients": [
+    "4|su bardağı|süt",
+    "1|su bardağı|toz şeker",
+    "2|yemek kaşığı|kakao",
+    "3|yemek kaşığı|un",
+    "2|yemek kaşığı|nişasta",
+    "1|adet|yumurta sarısı",
+    "50|gram|bitter çikolata",
+    "1|yemek kaşığı|tereyağı"
+   ],
+   "steps": [
+    "Süt, şeker, kakao, un, nişasta ve yumurta sarısını çırpın.",
+    "Orta ateşte sürekli karıştırarak koyulaşana kadar pişirin.",
+    "Ocaktan alıp çikolata ve tereyağını ekleyin.",
+    "Kaselere paylaştırıp buzdolabında soğutun."
+   ]
+  }
+ ]
+}

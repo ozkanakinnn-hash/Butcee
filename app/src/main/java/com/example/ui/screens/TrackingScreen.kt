@@ -318,8 +318,8 @@ private fun PerVakitCard(todayTimes: PrayerTimes?, now: Calendar, onOpenWizard: 
     }
     if (tracked && weakest != null && weakest.second < 0.9) {
       Text(
-        tx("💡 En çok kaçırılan vakit: ${weakest.first.title}. Bu vaktin ezan bildirimini açık tutmak yardımcı olur.",
-          "💡 Most missed: ${weakest.first.title}. Keeping its adhan notification on helps."),
+        tx("En çok kaçırılan vakit: ${weakest.first.title}. Bu vaktin ezan bildirimini açık tutmak yardımcı olur.",
+          "Most missed: ${weakest.first.title}. Keeping its adhan notification on helps."),
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Midnight.well).clickable { onOpenWizard() }.padding(12.dp),
         fontSize = 12.sp, color = Midnight.text
       )

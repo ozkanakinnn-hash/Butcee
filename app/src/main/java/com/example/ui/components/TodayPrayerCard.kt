@@ -82,7 +82,7 @@ fun TodayPrayerCard(prayerTimes: PrayerTimes, tick: Any?, modifier: Modifier = M
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
       Text(tx("Namaz Takibi", "Prayer Tracking"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Midnight.text)
       Text(
-        if (streak > 0) tx("🔥 $streak gün seri", "🔥 $streak-day streak") else tx("Beş vakti tamamlayınca seri başlar", "Complete all five to start a streak"),
+        if (streak > 0) tx("$streak gün seri", "$streak-day streak") else tx("Beş vakti tamamlayınca seri başlar", "Complete all five to start a streak"),
         fontSize = 12.sp, color = Midnight.text2
       )
       val label = if (targetDone) tx("✓ ${target.title} kılındı", "✓ ${target.title} prayed") else tx("${target.title} · Kıldım", "${target.title} · Prayed")

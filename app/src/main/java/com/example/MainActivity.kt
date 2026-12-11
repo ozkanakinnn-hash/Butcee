@@ -110,6 +110,10 @@ sealed class ActiveSubScreen {
   data object Imsakiye : ActiveSubScreen()
   data object Backup : ActiveSubScreen()
   data object Calendar : ActiveSubScreen()
+  data object RamadanCal : ActiveSubScreen()
+  data class RamadanDay(val key: String, val day: Int, val parent: ActiveSubScreen? = null) : ActiveSubScreen()
+  data object Recipes : ActiveSubScreen()
+  data class Recipe(val id: String, val parent: ActiveSubScreen? = null) : ActiveSubScreen()
   data object Spiritual : ActiveSubScreen()
 }
 
@@ -406,6 +410,9 @@ fun RamazanRehberiApp(
           1 -> if (ramadanDay != null) MenusScreen(
             prefs = prefs,
             prayerTimes = prayerTimes,
+            onOpenRamadanCalendar = { activeSubScreen = ActiveSubScreen.RamadanCal },
+            onOpenToday = { activeSubScreen = ActiveSubScreen.RamadanDay(com.example.data.DayKey.today(), ramadanDay) },
+            onOpenRecipes = { activeSubScreen = ActiveSubScreen.Recipes },
             onOpenFastingTracker = { activeSubScreen = ActiveSubScreen.FastingTracker }
           ) else QuranScreen(
             onSelectSurah = { surah: SurahInfo -> activeSubScreen = ActiveSubScreen.QuranReader(com.example.data.QuranText.firstPageOfSurah(surah.number), fromTab = true) },
@@ -441,6 +448,8 @@ fun RamazanRehberiApp(
             onOpenImsakiye = { activeSubScreen = ActiveSubScreen.Imsakiye },
             onOpenBackup = { activeSubScreen = ActiveSubScreen.Backup },
             onOpenCalendar = { activeSubScreen = ActiveSubScreen.Calendar },
+            onOpenRamadanCalendar = { activeSubScreen = ActiveSubScreen.RamadanCal },
+            onOpenRecipes = { activeSubScreen = ActiveSubScreen.Recipes },
             onOpenSpiritual = { activeSubScreen = ActiveSubScreen.Spiritual }
           )
         }
@@ -452,6 +461,10 @@ fun RamazanRehberiApp(
       BackHandler {
         if ((subScreen is ActiveSubScreen.SurahDetail && !subScreen.fromTab) || (subScreen is ActiveSubScreen.QuranReader && !subScreen.fromTab)) {
           activeSubScreen = ActiveSubScreen.QuranList()
+        } else if (subScreen is ActiveSubScreen.Recipe) {
+          activeSubScreen = subScreen.parent
+        } else if (subScreen is ActiveSubScreen.RamadanDay) {
+          activeSubScreen = subScreen.parent
         } else {
           activeSubScreen = null
         }
@@ -546,6 +559,22 @@ fun RamazanRehberiApp(
               onOpenFastingTracker = { activeSubScreen = ActiveSubScreen.FastingTracker }
             )
           }
+          is ActiveSubScreen.RamadanCal -> com.example.ui.screens.RamadanCalendarScreen(
+            onBack = { activeSubScreen = null },
+            onOpenDay = { k, d -> activeSubScreen = ActiveSubScreen.RamadanDay(k, d, parent = ActiveSubScreen.RamadanCal) }
+          )
+          is ActiveSubScreen.RamadanDay -> com.example.ui.screens.RamadanDayScreen(
+            key = subScreen.key, day = subScreen.day, prefs = prefs, todayTimes = prayerTimes,
+            onBack = { activeSubScreen = subScreen.parent },
+            onOpenRecipe = { id -> activeSubScreen = ActiveSubScreen.Recipe(id, parent = subScreen) },
+            onOpenQuran = { activeSubScreen = ActiveSubScreen.QuranReader(maxOf(1, com.example.data.HatimStore(AppHolder.context).lastPage)) },
+            onOpenZikirmatik = { activeSubScreen = ActiveSubScreen.Zikirmatik }
+          )
+          is ActiveSubScreen.Recipes -> com.example.ui.screens.RecipeBookScreen(
+            onBack = { activeSubScreen = null },
+            onOpenRecipe = { id -> activeSubScreen = ActiveSubScreen.Recipe(id, parent = ActiveSubScreen.Recipes) }
+          )
+          is ActiveSubScreen.Recipe -> com.example.ui.screens.RecipeDetailScreen(id = subScreen.id, onBack = { activeSubScreen = subScreen.parent })
           is ActiveSubScreen.Spiritual -> SubScreenScaffold(t("Ayet & Dua"), onBack = { activeSubScreen = null }) {
             SpiritualScreen(prefs = prefs)
           }
@@ -590,10 +619,10 @@ fun RamazanRehberiApp(
         text = {
           androidx.compose.foundation.layout.Column {
             listOf(
-              com.example.widget.WidgetUpdater.Kind.NEXT_PRAYER to t("🕌 Sonraki Namaz & Geri Sayım"),
-              com.example.widget.WidgetUpdater.Kind.PRAYER_TIMES to t("🗓️ Günün Vakitleri"),
-              com.example.widget.WidgetUpdater.Kind.SPIRITUAL to t("📖 Günün Manevi İklimi"),
-              com.example.widget.WidgetUpdater.Kind.FASTING to t("🏮 Oruç & İftar")
+              com.example.widget.WidgetUpdater.Kind.NEXT_PRAYER to t("Sonraki Namaz & Geri Sayım"),
+              com.example.widget.WidgetUpdater.Kind.PRAYER_TIMES to t("Günün Vakitleri"),
+              com.example.widget.WidgetUpdater.Kind.SPIRITUAL to t("Günün Manevi İklimi"),
+              com.example.widget.WidgetUpdater.Kind.FASTING to t("Oruç & İftar")
             ).forEach { (kind, label) ->
               androidx.compose.material3.TextButton(
                 onClick = {

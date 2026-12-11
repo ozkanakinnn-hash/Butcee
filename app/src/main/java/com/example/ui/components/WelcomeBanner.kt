@@ -82,7 +82,7 @@ fun WelcomeBanner(
         titleDesc = "Mavi Cami • 6 Minareli İhtişam",
         spiritualQuote = "Sultanahmet'in altı minaresinden yankılanan ezanlar kalbimize ferahlık versin.",
         minaretCount = 6,
-        emoji = "🕌"
+        emoji = ""
       )
       Calendar.TUESDAY -> IstanbulMosqueDay(
         dayName = "Salı",
@@ -90,7 +90,7 @@ fun WelcomeBanner(
         titleDesc = "Fethin Yadigârı • Kadim Mabed",
         spiritualQuote = "Fethin ve vuslatın sembolü Ayasofya'da yükselen dualar arşa ulaşsın.",
         minaretCount = 4,
-        emoji = "✨"
+        emoji = ""
       )
       Calendar.WEDNESDAY -> IstanbulMosqueDay(
         dayName = "Çarşamba",
@@ -98,7 +98,7 @@ fun WelcomeBanner(
         titleDesc = "Mimar Sinan'ın Kalfalık Şaheseri",
         spiritualQuote = "Mimar Sinan'ın zarafetinde, sabır ve tevazu ile Ramazan'ı karşılıyoruz.",
         minaretCount = 4,
-        emoji = "🏛️"
+        emoji = ""
       )
       Calendar.THURSDAY -> IstanbulMosqueDay(
         dayName = "Perşembe",
@@ -106,7 +106,7 @@ fun WelcomeBanner(
         titleDesc = "Boğaziçi'nin Zirvesi • Modern Silüet",
         spiritualQuote = "Yeditepe İstanbul'un zirvesinden göklere uzanan ellerimiz boş çevrilmesin.",
         minaretCount = 6,
-        emoji = "🌙"
+        emoji = ""
       )
       Calendar.FRIDAY -> IstanbulMosqueDay(
         dayName = "Cuma",
@@ -114,7 +114,7 @@ fun WelcomeBanner(
         titleDesc = "Maneviyatın ve Cuma'nın Dua Kapısı",
         spiritualQuote = "Eyüp Sultan Hazretleri'nin manevi gölgesinde, Cuma'nın bereketi üzerinize olsun.",
         minaretCount = 2,
-        emoji = "🕊️"
+        emoji = ""
       )
       Calendar.SATURDAY -> IstanbulMosqueDay(
         dayName = "Cumartesi",
@@ -122,7 +122,7 @@ fun WelcomeBanner(
         titleDesc = "Boğaziçi'nin İncisi • Zarif Barok",
         spiritualQuote = "Boğaz'ın serinliğinde, kalbimizi manevi huzur ve sükûnetle dolduruyoruz.",
         minaretCount = 2,
-        emoji = "🌊"
+        emoji = ""
       )
       else -> IstanbulMosqueDay(
         dayName = "Pazar",
@@ -130,7 +130,7 @@ fun WelcomeBanner(
         titleDesc = "Fatih Sultan Mehmed Külliyesi",
         spiritualQuote = "Tarihin köklü mirasında, hayır ve ibadet yolunda adımlarımız bereketlensin.",
         minaretCount = 2,
-        emoji = "📖"
+        emoji = ""
       )
     }
   }

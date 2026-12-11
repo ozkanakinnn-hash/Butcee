@@ -57,7 +57,7 @@ fun PrivacyFooter(
     }
     Spacer(modifier = Modifier.height(4.dp))
     Text(
-      text = t("🔒 Notlarınız ve kayıtlarınız cihazınızda kalır; hesap gerekmez. Reklam ve bildirim hizmetleri için Gizlilik Politikası'na bakın."),
+      text = t("Notlarınız ve kayıtlarınız cihazınızda kalır; hesap gerekmez. Reklam ve bildirim hizmetleri için Gizlilik Politikası'na bakın."),
       fontSize = 10.sp,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       textAlign = TextAlign.Center,

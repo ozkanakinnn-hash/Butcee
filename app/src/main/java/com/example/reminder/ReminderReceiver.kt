@@ -26,7 +26,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val en = prefs.language == "en"
         NotificationHelper.sendEzanNotification(
           context,
-          if (en) "✅ Background test successful" else "✅ Arka plan testi başarılı",
+          if (en) "Background test successful" else "Arka plan testi başarılı",
           if (en) "Adhan and reminders will arrive on time on this phone." else "Ezan ve hatırlatıcılar bu telefonda vaktinde gelecek.",
           notificationId = type.requestCode
         )
@@ -35,20 +35,20 @@ class ReminderReceiver : BroadcastReceiver() {
         if (day != null) {
           com.example.i18n.AppLanguage.current = prefs.language
           val en = prefs.language == "en"
-          val title = if (en) "🌙 Ramadan Day $day • Daily Tip" else "🌙 Ramazan'ın $day. Günü • Günün Bilgisi"
+          val title = if (en) "Ramadan Day $day • Daily Tip" else "Ramazan'ın $day. Günü • Günün Bilgisi"
           NotificationHelper.sendNotification(context, title, com.example.data.FastingKnowledge.tipForDay(day).text, notificationId = type.requestCode)
         }
       } else if (type == ReminderScheduler.Type.CUMA) {
         val en = prefs.language == "en"
         val time = String.format(java.util.Locale.ROOT, "%02d:%02d", targetDay.get(Calendar.HOUR_OF_DAY), targetDay.get(Calendar.MINUTE))
-        val title = if (en) "🕌 Friday prayer at $time" else "🕌 Cuma namazı $time'de"
+        val title = if (en) "Friday prayer at $time" else "Cuma namazı $time'de"
         NotificationHelper.sendNotification(context, title, CumaMessages.random(en), notificationId = type.requestCode)
       } else if (type == ReminderScheduler.Type.IFTAR_LIVE) {
         if (isFastingDay) {
           val en = prefs.language == "en"
           NotificationHelper.sendLiveCountdown(
             context,
-            title = if (en) "🍽️ Time until iftar" else "🍽️ İftara kalan süre",
+            title = if (en) "Time until iftar" else "İftara kalan süre",
             message = if (en) "${prefs.province} • Iftar ${String.format(java.util.Locale.ROOT, "%02d:%02d", targetDay.get(Calendar.HOUR_OF_DAY), targetDay.get(Calendar.MINUTE))}"
                       else "${prefs.province} • İftar ${String.format(java.util.Locale.ROOT, "%02d:%02d", targetDay.get(Calendar.HOUR_OF_DAY), targetDay.get(Calendar.MINUTE))}",
             targetMillis = targetMillis,
@@ -61,19 +61,19 @@ class ReminderReceiver : BroadcastReceiver() {
         // Şimdilik tüm vakitlerde aynı ezan sesi çalar
         val (title, message) = when {
           type == ReminderScheduler.Type.PRAYER_AKSAM && isFastingDay ->
-            "🕌 Akşam Ezanı • İftar Vakti" to "$place için iftar vakti ($time). Allah orucunuzu kabul etsin! 🤲"
+            "Akşam Ezanı • İftar Vakti" to "$place için iftar vakti ($time). Allah orucunuzu kabul etsin!"
           type == ReminderScheduler.Type.PRAYER_IMSAK ->
-            "🌙 İmsak Vakti" to "$place için imsak vakti ($time)."
+            "İmsak Vakti" to "$place için imsak vakti ($time)."
           else ->
-            "🕌 ${type.label} Ezanı" to "$place için ${type.label.lowercase()} namazı vakti girdi ($time)."
+            "${type.label} Ezanı" to "$place için ${type.label.lowercase()} namazı vakti girdi ($time)."
         }
         NotificationHelper.sendEzanNotification(context, title, message, notificationId = type.requestCode)
       } else if (isFastingDay) {
         val (title, message) = when (type) {
           ReminderScheduler.Type.SAHUR ->
-            "🌙 Sahura ${prefs.remindBeforeImsakMinutes} dakika kaldı" to MotivationMessages.randomSahur()
+            "Sahura ${prefs.remindBeforeImsakMinutes} dakika kaldı" to MotivationMessages.randomSahur()
           else ->
-            "🍽️ İftara ${prefs.remindBeforeIftarMinutes} dakika kaldı" to MotivationMessages.randomIftar()
+            "İftara ${prefs.remindBeforeIftarMinutes} dakika kaldı" to MotivationMessages.randomIftar()
         }
         // Sahur: davul sesi + titreşim; iftar ve diğerleri: ney sesi
         if (type == ReminderScheduler.Type.SAHUR) {

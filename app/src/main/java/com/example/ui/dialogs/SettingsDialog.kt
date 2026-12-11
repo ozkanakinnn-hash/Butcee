@@ -297,7 +297,7 @@ fun SettingsDialog(
             verticalAlignment = Alignment.CenterVertically
           ) {
             Column(modifier = Modifier.weight(1f)) {
-              Text(t("📍 Konumu otomatik takip et (GPS)"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+              Text(t("Konumu otomatik takip et (GPS)"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
               Text(t("Başka şehre gidince namaz vakitleri kendiliğinden güncellenir"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             androidx.compose.material3.Switch(
@@ -317,14 +317,14 @@ fun SettingsDialog(
             onClick = onOpenPremium,
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
-          ) { Text(t("⭐ Reklamsız Premium"), fontWeight = FontWeight.Bold) }
+          ) { Text(t("Reklamsız Premium"), fontWeight = FontWeight.Bold) }
 
           // 2b. Bildirim sihirbazı (pil optimizasyonu, otomatik başlatma, test)
           androidx.compose.material3.Button(
             onClick = onOpenWizard,
             modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
             shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
-          ) { Text(t("🔔 Bildirim Sihirbazı • Ezan gelmiyor mu?"), fontWeight = FontWeight.Bold) }
+          ) { Text(t("Bildirim Sihirbazı • Ezan gelmiyor mu?"), fontWeight = FontWeight.Bold) }
 
           // 3. VAKİT BİLDİRİMLERİ & DAKİKA BARLARI (Requirement 6)
           SettingsSectionHeader(title = t("Namaz Vakitleri & Hatırlatıcı Barları"))
@@ -371,7 +371,7 @@ fun SettingsDialog(
                       .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(12.dp))
                       .padding(10.dp)
                   ) {
-                    Text(t("⏰ Ezanın dakikası dakikasına gelmesi için \"Alarm ve hatırlatıcılar\" iznini açın."),
+                    Text(t("Ezanın dakikası dakikasına gelmesi için \"Alarm ve hatırlatıcılar\" iznini açın."),
                       fontSize = 12.sp, color = MaterialTheme.colorScheme.onErrorContainer)
                     TextButton(onClick = {
                       runCatching {
@@ -453,7 +453,7 @@ fun SettingsDialog(
                 var liveIftar by remember { mutableStateOf(prefs.liveIftarCountdown) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                   Column(Modifier.weight(1f)) {
-                    Text(t("🕌 Cuma Hatırlatıcısı"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(t("Cuma Hatırlatıcısı"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text(t("Cuma günü öğleden önce ayet/hadisle hatırlatır"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                   }
                   Switch(checked = notifyCuma, onCheckedChange = { notifyCuma = it; prefs.notifyCuma = it })
@@ -473,7 +473,7 @@ fun SettingsDialog(
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                   Column(Modifier.weight(1f)) {
-                    Text(t("⏳ Canlı İftar Sayacı"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(t("Canlı İftar Sayacı"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text(t("Oruç günlerinde iftardan 1 saat önce bildirim çubuğunda saniye saniye geri sayım"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                   }
                   Switch(checked = liveIftar, onCheckedChange = { liveIftar = it; prefs.liveIftarCountdown = it })
@@ -495,9 +495,9 @@ fun SettingsDialog(
               // Şu an tek etkin seçenek: sistem sesi
               // Bildirim sesleri: ezan (vakitler), davul (sahur), ney (diğer bildirimler)
               listOf(
-                Triple("🕌", t("Ezan Sesi"), t("Tüm namaz vakti bildirimlerinde çalar")) to NotificationHelper.ezanSoundUri(context),
-                Triple("🥁", t("Sahur Davulu"), t("Sahur hatırlatıcısında çalar, titreşimli")) to NotificationHelper.davulSoundUri(context),
-                Triple("🎶", t("Ney"), t("İftar hatırlatıcısı ve diğer tüm bildirimler")) to NotificationHelper.neySoundUri(context)
+                Triple("", t("Ezan Sesi"), t("Tüm namaz vakti bildirimlerinde çalar")) to NotificationHelper.ezanSoundUri(context),
+                Triple("", t("Sahur Davulu"), t("Sahur hatırlatıcısında çalar, titreşimli")) to NotificationHelper.davulSoundUri(context),
+                Triple("", t("Ney"), t("İftar hatırlatıcısı ve diğer tüm bildirimler")) to NotificationHelper.neySoundUri(context)
               ).forEach { (info, uri) ->
                 val (emoji, title, subtitle) = info
                 SoundOptionRow(emoji = emoji, title = title, subtitle = subtitle, selected = true, available = true)
@@ -522,7 +522,7 @@ fun SettingsDialog(
                 )
               }
               SoundOptionRow(
-                emoji = "💥",
+                emoji = "",
                 title = t("Ramazan Topu"),
                 subtitle = t("İftar vaktinde geleneksel top sesi"),
                 selected = false,
@@ -542,7 +542,7 @@ fun SettingsDialog(
           // 4b. Dil / Language
           SettingsSectionHeader(title = t("Dil / Language"))
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("tr" to "🇹🇷 Türkçe", "en" to "🇬🇧 English").forEach { (code, label) ->
+            listOf("tr" to "Türkçe", "en" to "English").forEach { (code, label) ->
               val sel = currentLanguage == code
               Text(
                 text = label,
@@ -586,7 +586,7 @@ fun SettingsDialog(
           ) {
             Column(modifier = Modifier.padding(14.dp)) {
               ThemeOptionRow(
-                title = t("☀️ Aydınlık"),
+                title = t("Aydınlık"),
                 isSelected = currentTheme == AppThemeMode.LIGHT,
                 onClick = {
                   currentTheme = AppThemeMode.LIGHT
@@ -595,7 +595,7 @@ fun SettingsDialog(
                 }
               )
               ThemeOptionRow(
-                title = t("🌙 Koyu (Gece Mavisi)"),
+                title = t("Koyu (Gece Mavisi)"),
                 isSelected = currentTheme == AppThemeMode.DARK,
                 onClick = {
                   currentTheme = AppThemeMode.DARK
@@ -604,7 +604,7 @@ fun SettingsDialog(
                 }
               )
               ThemeOptionRow(
-                title = t("📱 Sistem Teması"),
+                title = t("Sistem Teması"),
                 isSelected = currentTheme == AppThemeMode.SYSTEM,
                 onClick = {
                   currentTheme = AppThemeMode.SYSTEM
@@ -646,7 +646,7 @@ fun SettingsDialog(
             Icon(imageVector = Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-              text = t("🔒 Kayıtlarınız cihazınızda kalır. Vakitler, Diyanet İşleri Başkanlığı'nın yayımladığı tablolar esas alınarak gösterilir; bu uygulama Diyanet ile bağlantılı değildir."),
+              text = t("Kayıtlarınız cihazınızda kalır. Vakitler, Diyanet İşleri Başkanlığı'nın yayımladığı tablolar esas alınarak gösterilir; bu uygulama Diyanet ile bağlantılı değildir."),
               fontSize = 10.sp,
               color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -866,7 +866,7 @@ private fun SoundOptionRow(
       }
     }
     Spacer(modifier = Modifier.width(10.dp))
-    Text(emoji, fontSize = 16.sp, modifier = Modifier.alpha(contentAlpha))
+    if (emoji.isNotEmpty()) Text(emoji, fontSize = 16.sp, modifier = Modifier.alpha(contentAlpha))
     Spacer(modifier = Modifier.width(8.dp))
     Column(modifier = Modifier.weight(1f).alpha(contentAlpha)) {
       Text(title, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)

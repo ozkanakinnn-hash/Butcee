@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.CheckCircle
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -166,9 +169,9 @@ fun FastingTrackerScreen(
             ) {
               Text(
                 text = when (todayStatus) {
-                  "fasted" -> "Oruçlusunuz 🟢"
-                  "broken" -> "Bozuldu 🟡"
-                  "unfasted" -> "Tutulmadı 🔴"
+                  "fasted" -> "Oruçlusunuz"
+                  "broken" -> "Bozuldu"
+                  "unfasted" -> "Tutulmadı"
                   else -> "Belirlenmedi"
                 },
                 fontSize = 11.sp,
@@ -206,7 +209,7 @@ fun FastingTrackerScreen(
               )
             ) {
               Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("🟢", fontSize = 16.sp)
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.height(2.dp))
                 Text("Oruç Tuttum", fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
               }
@@ -229,7 +232,7 @@ fun FastingTrackerScreen(
               )
             ) {
               Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("🔴", fontSize = 16.sp)
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Cancel, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.height(2.dp))
                 Text("Tutamadım", fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
               }
@@ -252,7 +255,7 @@ fun FastingTrackerScreen(
               )
             ) {
               Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("🟡", fontSize = 16.sp)
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Warning, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.height(2.dp))
                 Text("Niyetliydim Bozuldu", fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
               }
@@ -425,7 +428,7 @@ fun FastingTrackerScreen(
           verticalAlignment = Alignment.CenterVertically
         ) {
           Column {
-            Text("📅 Tam Oruç Takvimini Görüntüle", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
+            Text("Tam Oruç Takvimini Görüntüle", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
             Text("Bu yıl toplam $totalFastedDays gün oruç tuttunuz. Dini günleri inceleyin.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
           }
           Text("Aç ›", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)

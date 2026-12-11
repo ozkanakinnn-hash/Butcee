@@ -3,8 +3,8 @@ package com.example.data
 import java.util.Calendar
 
 enum class Festival(val greeting: String, val emoji: String) {
-  RAMAZAN_BAYRAMI("Ramazan Bayramınız Mübarek Olsun", "🍬"),
-  KURBAN_BAYRAMI("Kurban Bayramınız Mübarek Olsun", "🐑")
+  RAMAZAN_BAYRAMI("Ramazan Bayramınız Mübarek Olsun", ""),
+  KURBAN_BAYRAMI("Kurban Bayramınız Mübarek Olsun", "")
 }
 
 /** Bugünün bayram / kandil / Ramazan durumu ve buna uygun mahya yazısı. */

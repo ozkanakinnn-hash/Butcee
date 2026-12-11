@@ -155,7 +155,6 @@ fun FestiveGreetingCard(festival: Festival, name: String, modifier: Modifier = M
         modifier = Modifier.padding(vertical = 18.dp, horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
       ) {
-        Text(festival.emoji + "  " + festival.emoji + "  " + festival.emoji, fontSize = 20.sp)
         Text(
           text = t(festival.greeting),
           fontSize = 18.sp,

@@ -52,7 +52,7 @@ class QiblaScreenRenderTest {
 
   @Test fun aligned_dark() {
     render("aligned_dark", qibla, dark = true)
-    rule.onNodeWithText("🕋 KIBLEYE DÖNDÜNÜZ").assertIsDisplayed()
+    rule.onNodeWithText("KIBLEYE DÖNDÜNÜZ").assertIsDisplayed()
     rule.onNodeWithTag("qibla_summary").assertIsDisplayed()
     rule.onNodeWithTag("qibla_diyanet_card").assertDoesNotExist()   // ayrıntılar kapalı başlar
   }

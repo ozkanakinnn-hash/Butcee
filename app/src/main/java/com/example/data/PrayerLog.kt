@@ -245,10 +245,10 @@ object SpiritualGoals {
   private fun p(c: Context) = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
   fun presets() = listOf(
-    SpiritualGoal("teravih", tx("Teravih namazı", "Tarawih prayer"), "🕌"),
-    SpiritualGoal("dua", tx("Dua et", "Make a dua"), "🤲"),
-    SpiritualGoal("sadaka", tx("Sadaka ver", "Give charity"), "💝"),
-    SpiritualGoal("iyilik", tx("Bir iyilik yap", "Do a good deed"), "🌱"),
+    SpiritualGoal("teravih", tx("Teravih namazı", "Tarawih prayer"), ""),
+    SpiritualGoal("dua", tx("Dua et", "Make a dua"), ""),
+    SpiritualGoal("sadaka", tx("Sadaka ver", "Give charity"), ""),
+    SpiritualGoal("iyilik", tx("Bir iyilik yap", "Do a good deed"), ""),
   )
 
   fun all(c: Context): List<SpiritualGoal> {
@@ -256,7 +256,7 @@ object SpiritualGoals {
     return try {
       val a = JSONArray(raw)
       (0 until a.length()).map { a.getJSONObject(it) }.map {
-        SpiritualGoal(it.getString("id"), it.getString("title"), it.optString("emoji", "⭐"), it.optInt("target", 1), it.optBoolean("active", true))
+        SpiritualGoal(it.getString("id"), it.getString("title"), it.optString("emoji", ""), it.optInt("target", 1), it.optBoolean("active", true))
       }
     } catch (_: Exception) { presets() }
   }

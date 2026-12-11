@@ -66,10 +66,10 @@ object IslamicDays {
     }
 
     // ── Bayramlar (en önce eklenir, aynı günde başlık önceliği alsın) ──
-    hijri(SEVVAL, 1, -1, "Ramazan Bayramı Arefesi", "Dini Gün", "🕊️")
-    for (d in 1..3) hijri(SEVVAL, d, 0, "Ramazan Bayramı $d. Gün", "Dini Bayram", "🍬")
-    hijri(ZILHICCE, 9, 0, "Kurban Bayramı Arefesi", "Dini Gün", "🕊️")
-    for (d in 1..4) hijri(ZILHICCE, 9 + d, 0, "Kurban Bayramı $d. Gün", "Dini Bayram", "🐑")
+    hijri(SEVVAL, 1, -1, "Ramazan Bayramı Arefesi", "Dini Gün", "")
+    for (d in 1..3) hijri(SEVVAL, d, 0, "Ramazan Bayramı $d. Gün", "Dini Bayram", "")
+    hijri(ZILHICCE, 9, 0, "Kurban Bayramı Arefesi", "Dini Gün", "")
+    for (d in 1..4) hijri(ZILHICCE, 9 + d, 0, "Kurban Bayramı $d. Gün", "Dini Bayram", "")
 
     // ── Kandiller (kandil gecesi, hicri günden önceki akşamdır) ──
     for (hy in hijriYears) {
@@ -77,46 +77,46 @@ object IslamicDays {
       val firstRecep = anchoredDate(hy, RECEP, 1) ?: continue
       while (firstRecep.get(Calendar.DAY_OF_WEEK) != Calendar.FRIDAY) firstRecep.add(Calendar.DAY_OF_MONTH, 1)
       firstRecep.add(Calendar.DAY_OF_MONTH, -1)
-      put(firstRecep, "Regaip Kandili", "Mübarek Gece", "✨")
+      put(firstRecep, "Regaip Kandili", "Mübarek Gece", "")
     }
-    hijri(RECEP, 27, -1, "Miraç Kandili", "Mübarek Gece", "✨")
-    hijri(SABAN, 15, -1, "Berat Kandili", "Mübarek Gece", "✨")
-    hijri(RAMAZAN, 27, -1, "Kadir Gecesi", "Mübarek Gece", "🌟")
-    hijri(REBIULEVVEL, 12, -1, "Mevlid Kandili", "Mübarek Gece", "✨")
+    hijri(RECEP, 27, -1, "Miraç Kandili", "Mübarek Gece", "")
+    hijri(SABAN, 15, -1, "Berat Kandili", "Mübarek Gece", "")
+    hijri(RAMAZAN, 27, -1, "Kadir Gecesi", "Mübarek Gece", "")
+    hijri(REBIULEVVEL, 12, -1, "Mevlid Kandili", "Mübarek Gece", "")
 
     // ── Dini günler ──
-    hijri(RECEP, 1, 0, "Üç Ayların Başlangıcı", "Dini Gün", "🌙")
-    hijri(RAMAZAN, 1, 0, "Ramazan Başlangıcı (1 Ramazan)", "Dini Gün", "🌙")
-    hijri(MUHARREM, 1, 0, "Hicri Yılbaşı (1 Muharrem) • Hicret'in yıl dönümü", "Dini Gün", "🌙")
-    hijri(MUHARREM, 10, 0, "Aşure Günü (10 Muharrem)", "Dini Gün", "🥣")
+    hijri(RECEP, 1, 0, "Üç Ayların Başlangıcı", "Dini Gün", "")
+    hijri(RAMAZAN, 1, 0, "Ramazan Başlangıcı (1 Ramazan)", "Dini Gün", "")
+    hijri(MUHARREM, 1, 0, "Hicri Yılbaşı (1 Muharrem) • Hicret'in yıl dönümü", "Dini Gün", "")
+    hijri(MUHARREM, 10, 0, "Aşure Günü (10 Muharrem)", "Dini Gün", "")
 
     // ── Dini haftalar ──
     // Mevlid-i Nebi (Kutlu Doğum) Haftası: Mevlid Kandili ile başlayan hafta
-    for (k in 0..6) hijri(REBIULEVVEL, 12, -1 + k, "Mevlid-i Nebi (Kutlu Doğum) Haftası", "Dini Hafta", "🌹")
+    for (k in 0..6) hijri(REBIULEVVEL, 12, -1 + k, "Mevlid-i Nebi (Kutlu Doğum) Haftası", "Dini Hafta", "")
     // Camiler ve Din Görevlileri Haftası: her yıl Ekim'in ilk haftası
-    for (d in 1..7) fixed(10, d, "Camiler ve Din Görevlileri Haftası", "Dini Hafta", "🕌")
+    for (d in 1..7) fixed(10, d, "Camiler ve Din Görevlileri Haftası", "Dini Hafta", "")
 
     // ── İslam büyüklerinin vefat / doğum yıl dönümleri (geleneksel olarak kabul edilen tarihler) ──
-    hijri(REBIULEVVEL, 12, 0, "Hz. Muhammed (s.a.v.)'in Doğumu", "İslam Büyükleri", "🌹")
-    hijri(RAMAZAN, 3, 0, "Hz. Fatıma'nın Vefatı (11 H.)", "İslam Büyükleri", "🤍")
-    hijri(RAMAZAN, 10, 0, "Hz. Hatice'nin Vefatı", "İslam Büyükleri", "🤍")
-    hijri(RAMAZAN, 17, 0, "Bedir Zaferi (2 H.)", "İslam Büyükleri", "⚔️")
-    hijri(RAMAZAN, 20, 0, "Mekke'nin Fethi (8 H.)", "İslam Büyükleri", "🕋")
-    hijri(RAMAZAN, 21, 0, "Hz. Ali'nin Şehadeti (40 H.)", "İslam Büyükleri", "🤍")
-    hijri(CEMAZIYELAHIR, 22, 0, "Hz. Ebubekir'in Vefatı (13 H.)", "İslam Büyükleri", "🤍")
-    hijri(ZILHICCE, 18, 0, "Hz. Osman'ın Şehadeti (35 H.)", "İslam Büyükleri", "🤍")
-    hijri(ZILHICCE, 26, 0, "Hz. Ömer'in Şehadeti (23 H.)", "İslam Büyükleri", "🤍")
-    hijri(MUHARREM, 10, 0, "Hz. Hüseyin'in Kerbela'da Şehadeti (61 H.)", "İslam Büyükleri", "🤍")
-    fixed(12, 17, "Şeb-i Arûs: Hz. Mevlânâ'nın Vefat Yıl Dönümü (1273)", "İslam Büyükleri", "🌹")
+    hijri(REBIULEVVEL, 12, 0, "Hz. Muhammed (s.a.v.)'in Doğumu", "İslam Büyükleri", "")
+    hijri(RAMAZAN, 3, 0, "Hz. Fatıma'nın Vefatı (11 H.)", "İslam Büyükleri", "")
+    hijri(RAMAZAN, 10, 0, "Hz. Hatice'nin Vefatı", "İslam Büyükleri", "")
+    hijri(RAMAZAN, 17, 0, "Bedir Zaferi (2 H.)", "İslam Büyükleri", "")
+    hijri(RAMAZAN, 20, 0, "Mekke'nin Fethi (8 H.)", "İslam Büyükleri", "")
+    hijri(RAMAZAN, 21, 0, "Hz. Ali'nin Şehadeti (40 H.)", "İslam Büyükleri", "")
+    hijri(CEMAZIYELAHIR, 22, 0, "Hz. Ebubekir'in Vefatı (13 H.)", "İslam Büyükleri", "")
+    hijri(ZILHICCE, 18, 0, "Hz. Osman'ın Şehadeti (35 H.)", "İslam Büyükleri", "")
+    hijri(ZILHICCE, 26, 0, "Hz. Ömer'in Şehadeti (23 H.)", "İslam Büyükleri", "")
+    hijri(MUHARREM, 10, 0, "Hz. Hüseyin'in Kerbela'da Şehadeti (61 H.)", "İslam Büyükleri", "")
+    fixed(12, 17, "Şeb-i Arûs: Hz. Mevlânâ'nın Vefat Yıl Dönümü (1273)", "İslam Büyükleri", "")
 
     // ── Resmi tatiller ──
-    fixed(1, 1, "Yılbaşı", "Resmi Tatil", "🇹🇷")
-    fixed(4, 23, "23 Nisan Ulusal Egemenlik ve Çocuk Bayramı", "Resmi Tatil", "🇹🇷")
-    fixed(5, 1, "1 Mayıs Emek ve Dayanışma Günü", "Resmi Tatil", "🇹🇷")
-    fixed(5, 19, "19 Mayıs Atatürk'ü Anma, Gençlik ve Spor Bayramı", "Resmi Tatil", "🇹🇷")
-    fixed(7, 15, "15 Temmuz Demokrasi ve Milli Birlik Günü", "Resmi Tatil", "🇹🇷")
-    fixed(8, 30, "30 Ağustos Zafer Bayramı", "Resmi Tatil", "🇹🇷")
-    fixed(10, 29, "29 Ekim Cumhuriyet Bayramı", "Resmi Tatil", "🇹🇷")
+    fixed(1, 1, "Yılbaşı", "Resmi Tatil", "")
+    fixed(4, 23, "23 Nisan Ulusal Egemenlik ve Çocuk Bayramı", "Resmi Tatil", "")
+    fixed(5, 1, "1 Mayıs Emek ve Dayanışma Günü", "Resmi Tatil", "")
+    fixed(5, 19, "19 Mayıs Atatürk'ü Anma, Gençlik ve Spor Bayramı", "Resmi Tatil", "")
+    fixed(7, 15, "15 Temmuz Demokrasi ve Milli Birlik Günü", "Resmi Tatil", "")
+    fixed(8, 30, "30 Ağustos Zafer Bayramı", "Resmi Tatil", "")
+    fixed(10, 29, "29 Ekim Cumhuriyet Bayramı", "Resmi Tatil", "")
 
     return map.toSortedMap()
   }

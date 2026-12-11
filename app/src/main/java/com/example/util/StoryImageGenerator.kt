@@ -60,7 +60,7 @@ object StoryImageGenerator {
       val shareIntent = Intent(Intent.ACTION_SEND).apply {
         type = "image/png"
         putExtra(Intent.EXTRA_STREAM, uri)
-        putExtra(Intent.EXTRA_TEXT, "🌙 Günün Manevi İklimi • ${context.getString(R.string.app_name)}")
+        putExtra(Intent.EXTRA_TEXT, "Günün Manevi İklimi • ${context.getString(R.string.app_name)}")
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
       }
       val chooser = Intent.createChooser(shareIntent, "Manevi İklim Hikayesini Paylaş")

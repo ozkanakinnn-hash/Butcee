@@ -134,8 +134,6 @@ fun CannonConfettiAnimation(
           modifier = Modifier.padding(28.dp),
           horizontalAlignment = Alignment.CenterHorizontally
         ) {
-          Text(text = "💥 🕌 🌟", fontSize = 42.sp)
-          Spacer(modifier = Modifier.height(12.dp))
           Text(
             text = "Ramazan Topu Patladı!",
             style = MaterialTheme.typography.headlineSmall,

@@ -148,7 +148,7 @@ class NewFeaturesTest {
 
   @Test fun live_countdown_notification() {
     val target = System.currentTimeMillis() + 30 * 60_000L
-    NotificationHelper.sendLiveCountdown(ctx, "🍽️ İftara kalan süre", "Manisa • İftar 18:11", target, 7303)
+    NotificationHelper.sendLiveCountdown(ctx, "İftara kalan süre", "Manisa • İftar 18:11", target, 7303)
     val nm = shadowOf(ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
     val n = nm.getNotification(7303)
     assertNotNull(n)

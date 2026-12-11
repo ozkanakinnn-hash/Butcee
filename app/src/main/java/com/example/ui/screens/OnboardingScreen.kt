@@ -124,9 +124,10 @@ fun OnboardingScreen(
       Spacer(modifier = Modifier.height(24.dp))
 
       // Header App Logo & Title
-      Text(
-        text = "🌙",
-        fontSize = 44.sp
+      androidx.compose.foundation.Image(
+        painter = androidx.compose.ui.res.painterResource(com.example.R.mipmap.ic_launcher),
+        contentDescription = null,
+        modifier = Modifier.size(72.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
       )
       Spacer(modifier = Modifier.height(8.dp))
       Text(
@@ -380,7 +381,7 @@ fun OnboardingScreen(
               Spacer(modifier = Modifier.height(16.dp))
 
               Text(
-                text = "🔔 Bildirimler cihazınızın varsayılan bildirim sesiyle gelir.",
+                text = "Bildirimler cihazınızın varsayılan bildirim sesiyle gelir.",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
               )
@@ -413,7 +414,7 @@ fun OnboardingScreen(
               shape = RoundedCornerShape(14.dp),
               colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
-              Text("✨ Başlayın", fontWeight = FontWeight.Bold)
+              Text("Başlayın", fontWeight = FontWeight.Bold)
             }
           }
         }

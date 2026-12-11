@@ -17,8 +17,8 @@ enum class AppColorTheme(val title: String, val subtitle: String, val swatches: 
 }
 
 enum class IftarSoundChoice(val title: String, val subtitle: String, val iconEmoji: String) {
-  RAMAZAN_TOPU("Ramazan Topu Sesi", "İftar vakti için net ve gür geleneksel Ramazan topu", "💥"),
-  SUFI_NEY("Huzur Veren Ney Sesi", "Tüm bildirim ve vakit hatırlatıcıları için saf, dinlendirici ney", "🎶")
+  RAMAZAN_TOPU("Ramazan Topu Sesi", "İftar vakti için net ve gür geleneksel Ramazan topu", ""),
+  SUFI_NEY("Huzur Veren Ney Sesi", "Tüm bildirim ve vakit hatırlatıcıları için saf, dinlendirici ney", "")
 }
 
 class AppPreferences(context: Context) {

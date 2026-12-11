@@ -33,15 +33,15 @@ object HolidayCountdownCalculator {
 
     val (title, subtitle, targetKey, targetName) = when {
       RamadanCalendar.isRamadanDay(todayKey) && fitr != null ->
-        Tuple4("🌙 Ramazan Bayramı'na Kalan", "Mübarek Ramazan Bayramı ve Bayram Namazı", fitr, "Ramazan Bayramı")
+        Tuple4("Ramazan Bayramı'na Kalan", "Mübarek Ramazan Bayramı ve Bayram Namazı", fitr, "Ramazan Bayramı")
       adha != null && (nextRamadan == null || adha < nextRamadan) ->
-        Tuple4("🐑 Kurban Bayramı'na Kalan", "Mübarek Kurban Bayramı 1. Günü", adha, "Kurban Bayramı")
+        Tuple4("Kurban Bayramı'na Kalan", "Mübarek Kurban Bayramı 1. Günü", adha, "Kurban Bayramı")
       nextRamadan != null -> Tuple4(
-        "🌙 Ramazan-ı Şerif'e Kalan",
+        "Ramazan-ı Şerif'e Kalan",
         if (nextRamadan.startsWith("$year-")) "11 Ayın Sultanı Mübarek Ramazan Ayı Başlangıcı" else "Gelecek Yılın Mübarek Ramazan Ayı",
         nextRamadan, "Ramazan Başlangıcı"
       )
-      else -> Tuple4("🌙 Ramazan-ı Şerif'e Kalan", "", todayKey, "Ramazan Başlangıcı")
+      else -> Tuple4("Ramazan-ı Şerif'e Kalan", "", todayKey, "Ramazan Başlangıcı")
     }
     val p = targetKey.split("-").map { it.toInt() }
     val target = Calendar.getInstance().apply { clear(); set(p[0], p[1] - 1, p[2], 0, 0, 0) }

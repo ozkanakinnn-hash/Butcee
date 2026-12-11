@@ -108,7 +108,7 @@ fun QiblaFinderScreen(
   LaunchedEffect(hasPermission, permissionAsked) {
     if (hasPermission) {
       AutoLocation.currentLocation(context)?.let {
-        gpsPlace = QiblaPlace(it.latitude, it.longitude, L("📍 Cihaz konumu (GPS)", "📍 Device location (GPS)"), fromGps = true)
+        gpsPlace = QiblaPlace(it.latitude, it.longitude, L("Cihaz konumu (GPS)", "Device location (GPS)"), fromGps = true)
       }
     }
   }
@@ -190,7 +190,7 @@ fun QiblaFinderScreen(
       }
       if (place != null) {
         TextButton(onClick = { showCalibration = true }, modifier = Modifier.testTag("qibla_calibrate_button")) {
-          Text(L("🔄 Kalibre et", "🔄 Calibrate"), fontSize = 13.sp)
+          Text(L("Kalibre et", "Calibrate"), fontSize = 13.sp)
         }
       }
     }
@@ -204,7 +204,7 @@ fun QiblaFinderScreen(
       )
       Spacer(Modifier.height(12.dp))
       OutlinedButton(onClick = { permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }) {
-        Text(L("📍 Konumumu kullan", "📍 Use my location"))
+        Text(L("Konumumu kullan", "Use my location"))
       }
       return@Column
     }
@@ -217,7 +217,7 @@ fun QiblaFinderScreen(
         when {
           !hasCompass -> L("Cihazınızda pusula sensörü yok", "Your device has no compass sensor")
           !reading.ready -> L("Pusula hazırlanıyor…", "Starting compass…")
-          aligned -> L("🕋 KIBLEYE DÖNDÜNÜZ", "🕋 YOU ARE FACING THE QIBLA")
+          aligned -> L("KIBLEYE DÖNDÜNÜZ", "YOU ARE FACING THE QIBLA")
           turn == null -> ""
           turn > 0 -> L("Sağa doğru ${abs(turn).roundToInt()}° dönün  ⟳", "Turn right ${abs(turn).roundToInt()}°  ⟳")
           else -> L("⟲  Sola doğru ${abs(turn).roundToInt()}° dönün", "⟲  Turn left ${abs(turn).roundToInt()}°")
@@ -276,7 +276,7 @@ fun QiblaFinderScreen(
       }
       DialBadge(angle = trueBearing + dialAngle, radiusDp = 140f) {
         Box(Modifier.size(38.dp).background(accent, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
-          Text("🕋", fontSize = 20.sp)
+          androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.example.R.drawable.ic_kaaba), contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(22.dp))
         }
       }
     }
@@ -284,10 +284,10 @@ fun QiblaFinderScreen(
     // ── En önemli tek uyarı ──
     val warning = when {
       !reading.ready || !hasCompass -> null
-      reading.interference -> L("🧲 Yakında mıknatıs veya metal var; biraz uzaklaşın.", "🧲 Magnet or metal nearby; move away a little.")
-      reading.accuracy in 0..1 -> L("🔄 Pusula kalibrasyon istiyor: \"Kalibre et\"e dokunun.", "🔄 Compass needs calibration: tap \"Calibrate\".")
-      reading.tiltDeg in 25.0..65.0 -> L("📱 Telefonu yere paralel tutun.", "📱 Hold the phone flat.")
-      reading.jitterDeg > 8 -> L("〰️ Telefonu sabit tutun.", "〰️ Hold the phone still.")
+      reading.interference -> L("Yakında mıknatıs veya metal var; biraz uzaklaşın.", "Magnet or metal nearby; move away a little.")
+      reading.accuracy in 0..1 -> L("Pusula kalibrasyon istiyor: \"Kalibre et\"e dokunun.", "Compass needs calibration: tap \"Calibrate\".")
+      reading.tiltDeg in 25.0..65.0 -> L("Telefonu yere paralel tutun.", "Hold the phone flat.")
+      reading.jitterDeg > 8 -> L("〰 Telefonu sabit tutun.", "〰 Hold the phone still.")
       else -> null
     }
     Spacer(Modifier.height(14.dp))
@@ -326,7 +326,7 @@ fun QiblaFinderScreen(
       if (!place.fromGps) {
         Spacer(Modifier.height(8.dp))
         OutlinedButton(onClick = { permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }) {
-          Text(L("📍 Daha hassas sonuç için konumumu kullan", "📍 Use my location for better accuracy"), fontSize = 12.sp)
+          Text(L("Daha hassas sonuç için konumumu kullan", "Use my location for better accuracy"), fontSize = 12.sp)
         }
       }
     }

@@ -77,6 +77,8 @@ fun MoreHubScreen(
   onOpenBackup: () -> Unit = {},
   onOpenCalendar: () -> Unit = {},
   onOpenSpiritual: () -> Unit = {},
+  onOpenRamadanCalendar: () -> Unit = {},
+  onOpenRecipes: () -> Unit = {},
   modifier: Modifier = Modifier
 ) {
   LazyColumn(
@@ -162,6 +164,31 @@ fun MoreHubScreen(
       }
     }
 
+    // Ramazan Takvimi & Tarifler
+    item {
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+      ) {
+        HubCard(
+          title = t("Ramazan Takvimi"),
+          subtitle = t("30 Gün • Hedefler\nGünlük İlerleme"),
+          iconRes = R.drawable.ic_hub_ramadan,
+          onClick = onOpenRamadanCalendar,
+          modifier = Modifier.weight(1f)
+        )
+        HubCard(
+          title = t("Tarifler"),
+          subtitle = t("41 Tarif • Favoriler\nPorsiyon Hesabı"),
+          iconRes = R.drawable.ic_hub_fasting,
+          onClick = onOpenRecipes,
+          modifier = Modifier.weight(1f)
+        )
+      }
+    }
+
     // Premium (reklamsız) kartı
     item {
       val isPremium by com.example.billing.PremiumManager.isPremium.collectAsState()
@@ -178,7 +205,7 @@ fun MoreHubScreen(
           .testTag("hub_premium"),
         verticalAlignment = Alignment.CenterVertically
       ) {
-        Text("⭐", fontSize = 26.sp)
+        Text("", fontSize = 26.sp)
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
           Text(

@@ -138,7 +138,7 @@ object GreetingCardRenderer {
 
     // 4. Alt bilgi
     val name = context.getString(R.string.app_name).uppercase(Locale.forLanguageTag("tr"))
-    canvas.drawText("✦  $name  ✦", W / 2f, FOOTER_Y * K + 10 * K, Paint().apply {
+    canvas.drawText(" $name", W / 2f, FOOTER_Y * K + 10 * K, Paint().apply {
       isAntiAlias = true; typeface = interBold; color = accent
       textSize = 11 * K; textAlign = Paint.Align.CENTER; letterSpacing = 0.36f
     })

@@ -1,9 +1,13 @@
 package com.example.ui.screens
 
+import com.example.ui.theme.glassCard
 import com.example.i18n.t
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +72,9 @@ fun MenusScreen(
   prefs: AppPreferences,
   prayerTimes: PrayerTimes? = null,
   onOpenFastingTracker: () -> Unit = {},
+  onOpenRamadanCalendar: () -> Unit = {},
+  onOpenToday: () -> Unit = {},
+  onOpenRecipes: () -> Unit = {},
   modifier: Modifier = Modifier
 ) {
   // Yalnızca günün menüsü: Ramazan'da Ramazan'ın günü, diğer aylarda yılın günü
@@ -100,7 +107,6 @@ fun MenusScreen(
   LazyColumn(
     modifier = modifier
       .fillMaxSize()
-      .background(MaterialTheme.colorScheme.background)
       .testTag("ramadan_guide_screen")
   ) {
     // 1. Header
@@ -131,6 +137,19 @@ fun MenusScreen(
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+      }
+    }
+
+    // 1b. Ramazan takibi: bugün, 30 günlük takvim, tarifler
+    item {
+      Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+      ) {
+        GuideAction(if (ramadanDay != null) com.example.i18n.tx("Bugün\n$ramadanDay. gün", "Today\nDay $ramadanDay") else com.example.i18n.tx("Bugün", "Today"),
+          androidx.compose.material.icons.Icons.Filled.Today, Modifier.weight(1f).testTag("guide_today"), onOpenToday)
+        GuideAction(com.example.i18n.tx("30 Gün\nTakvim", "30-Day\nCalendar"), androidx.compose.material.icons.Icons.Filled.CalendarMonth, Modifier.weight(1f).testTag("guide_calendar"), onOpenRamadanCalendar)
+        GuideAction(com.example.i18n.tx("Tarifler\n& Menü", "Recipes\n& Menu"), androidx.compose.material.icons.Icons.Filled.Restaurant, Modifier.weight(1f).testTag("guide_recipes"), onOpenRecipes)
       }
     }
 
@@ -272,7 +291,7 @@ fun MenusScreen(
               .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
           ) {
-            Text("✨", fontSize = 18.sp)
+            Text("", fontSize = 18.sp)
           }
           Spacer(modifier = Modifier.width(12.dp))
           Column {
@@ -302,7 +321,7 @@ fun MenusScreen(
     item {
       com.example.ui.components.TipsListSection(
         title = t("İftarda Dikkat Edilmesi Gerekenler"),
-        emoji = "🍽️",
+        emoji = "",
         tips = com.example.data.FastingKnowledge.iftarTips,
         testTag = "iftar_tips_card"
       )
@@ -310,7 +329,7 @@ fun MenusScreen(
     item {
       com.example.ui.components.TipsListSection(
         title = t("Sahurda Dikkat Edilmesi Gerekenler"),
-        emoji = "🌙",
+        emoji = "",
         tips = com.example.data.FastingKnowledge.sahurTips,
         testTag = "sahur_tips_card"
       )
@@ -353,7 +372,7 @@ fun MenusScreen(
       ) {
         Column(modifier = Modifier.padding(18.dp)) {
           MenuCourseRow(
-            icon = "🍲",
+            course = com.example.data.Course.SOUP,
             category = "Çorba / Başlangıç",
             dish = currentMenu.soup
           )
@@ -363,7 +382,7 @@ fun MenusScreen(
           Spacer(modifier = Modifier.height(12.dp))
 
           MenuCourseRow(
-            icon = "🍛",
+            course = com.example.data.Course.MAIN,
             category = "Ana Yemek",
             dish = currentMenu.mainDish
           )
@@ -373,7 +392,7 @@ fun MenusScreen(
           Spacer(modifier = Modifier.height(12.dp))
 
           MenuCourseRow(
-            icon = "🥗",
+            course = com.example.data.Course.SIDE,
             category = "Yan Lezzet & Salata",
             dish = currentMenu.sideDish
           )
@@ -383,7 +402,7 @@ fun MenusScreen(
           Spacer(modifier = Modifier.height(12.dp))
 
           MenuCourseRow(
-            icon = "🍮",
+            course = com.example.data.Course.DESSERT,
             category = "Tatlı & İkram",
             dish = currentMenu.dessert
           )
@@ -453,7 +472,7 @@ fun MenusScreen(
 
 @Composable
 private fun MenuCourseRow(
-  icon: String,
+  course: com.example.data.Course,
   category: String,
   dish: String
 ) {
@@ -461,15 +480,7 @@ private fun MenuCourseRow(
     modifier = Modifier.fillMaxWidth(),
     verticalAlignment = Alignment.CenterVertically
   ) {
-    Box(
-      modifier = Modifier
-        .size(40.dp)
-        .clip(CircleShape)
-        .background(MaterialTheme.colorScheme.primaryContainer),
-      contentAlignment = Alignment.Center
-    ) {
-      Text(icon, fontSize = 20.sp)
-    }
+    com.example.ui.screens.RecipeIcon(course, size = 40.dp)
     Spacer(modifier = Modifier.width(14.dp))
     Column {
       Text(
@@ -528,7 +539,7 @@ private fun calculateFastingStats(imsakStr: String, aksamStr: String): FastingSt
         durationMinutes = mins,
         progressFloat = 1.0f,
         progressPercentStr = "%100",
-        statusMessage = "Bugünkü Oruç Tamamlandı 🤲"
+        statusMessage = "Bugünkü Oruç Tamamlandı"
       )
     }
     else -> {
@@ -571,4 +582,17 @@ private fun getHealthTipForDay(day: Int): String {
     "Tatlı ihtiyacınızı ağır şerbetliler yerine sütlü tatlılar veya taze meyveyle karşılamak kan şekeri dengesini korur."
   )
   return tips[(day - 1) % tips.size]
+}
+
+@Composable
+private fun GuideAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, onClick: () -> Unit) {
+  Column(
+    modifier.glassCard(radius = 18.dp).then(Modifier.clickable(onClick = onClick)).padding(vertical = 12.dp, horizontal = 8.dp),
+    horizontalAlignment = Alignment.CenterHorizontally
+  ) {
+    Icon(icon, contentDescription = null, tint = com.example.ui.theme.Midnight.light, modifier = Modifier.size(24.dp))
+    Spacer(Modifier.height(4.dp))
+    Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = com.example.ui.theme.Midnight.text,
+      textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 15.sp)
+  }
 }

@@ -43,6 +43,13 @@ object RamadanCalendar {
   /** Bugünden ([todayKey]) sonraki ilk Ramazan başlangıcı (tabloda yoksa null). */
   fun nextStartKey(todayKey: String): String? = ranges.map { it.start }.filter { it > todayKey }.minOrNull()
 
+  /** Görüntülenebilir dönemler (ilk oruç, son oruç): geçmiş + şu anki + bir sonraki. */
+  fun periods(todayKey: String): List<Pair<String, String>> {
+    val past = ranges.filter { it.start <= todayKey }
+    val next = ranges.firstOrNull { it.start > todayKey }
+    return (past + listOfNotNull(next)).map { it.start to it.end }
+  }
+
   /** Verilen miladi yılda başlayan Ramazan'ın (ilk oruç, son oruç) anahtarları; tabloda yoksa null. */
   fun rangeForYear(year: Int): Pair<String, String>? =
     ranges.firstOrNull { it.start.startsWith("$year-") }?.let { it.start to it.end }

@@ -139,7 +139,7 @@ fun KazaNamaziScreen(onNavigateBack: () -> Unit) {
         )
         Spacer(modifier = Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          ActionChip(tr("➕ Borç hesapla / ekle", "➕ Calculate / add"), Modifier.weight(1f), filled = true) { showCalc = true }
+          ActionChip(tr("Borç hesapla / ekle", "Calculate / add"), Modifier.weight(1f), filled = true) { showCalc = true }
           ActionChip(tr("↻ Sıfırla", "↻ Reset"), Modifier.weight(0.6f)) { showReset = true }
         }
       }
@@ -175,7 +175,7 @@ fun KazaNamaziScreen(onNavigateBack: () -> Unit) {
             .background(if (r > 0) cs.primary else cs.surfaceVariant)
             .clickable(enabled = r > 0) {
               store.markPrayed(v); version++
-              Toast.makeText(context, if (en) "May God accept it 🤲" else "Allah kabul etsin 🤲", Toast.LENGTH_SHORT).show()
+              Toast.makeText(context, if (en) "May God accept it" else "Allah kabul etsin", Toast.LENGTH_SHORT).show()
             }
             .padding(horizontal = 10.dp, vertical = 8.dp)
         )
@@ -301,7 +301,7 @@ fun KandilDualariScreen(onNavigateBack: () -> Unit) {
     items(info.duas + KandilDualari.general) { d -> DuaCard(d) }
     item {
       Panel {
-        Text(tr("🌙 Bu gece yapılabilecekler", "🌙 What to do tonight"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
+        Text(tr("Bu gece yapılabilecekler", "What to do tonight"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
         Spacer(modifier = Modifier.height(8.dp))
         KandilDualari.worship.forEach { w ->
           Row(modifier = Modifier.padding(vertical = 3.dp)) {

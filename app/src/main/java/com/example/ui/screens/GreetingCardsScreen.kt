@@ -241,7 +241,7 @@ fun GreetingCardsScreen(
         modifier = Modifier.weight(1f),
         shape = RoundedCornerShape(14.dp)
       ) {
-        Text(t("📸 Instagram Hikayesi"), fontSize = 13.sp, maxLines = 1)
+        Text(t("Instagram Hikayesi"), fontSize = 13.sp, maxLines = 1)
       }
     }
     Spacer(modifier = Modifier.height(24.dp))

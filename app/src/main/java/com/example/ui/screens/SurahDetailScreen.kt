@@ -124,7 +124,7 @@ fun SurahDetailScreen(
           IconButton(
             onClick = {
               val shareText = """
-                📖 ${surah.number}. ${surah.nameTurkish} Sûresi (${surah.nameArabic})
+                ${surah.number}. ${surah.nameTurkish} Sûresi (${surah.nameArabic})
                 ${surah.juzRangeStr} • ${surah.totalVerses} Ayet
                 
                 [ARAPÇA METİN]
@@ -133,7 +133,7 @@ fun SurahDetailScreen(
                 [TÜRKÇE OKUNUŞU]
                 ${surahDetail.fullPronunciation.withoutVerseNumbers()}
                 
-                🏷️ Ezan & Vakit Uygulaması
+                Ezan & Vakit Uygulaması
               """.trimIndent()
               val sendIntent = Intent().apply {
                 action = Intent.ACTION_SEND

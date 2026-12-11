@@ -200,13 +200,13 @@ fun SpiritualScreen(
               IconButton(
                 onClick = {
                   val copyText = """
-                    📖 ${todayItem.verseSource}:
+                    ${todayItem.verseSource}:
                     "${todayItem.verseTurkish}"
                     
-                    💬 ${todayItem.hadithSource}:
+                    ${todayItem.hadithSource}:
                     "${todayItem.hadithTurkish}"
                     
-                    🤲 Dua:
+                    Dua:
                     "${todayItem.prayerTurkish}"
                   """.trimIndent()
                   clipboardManager.setText(AnnotatedString(copyText))
@@ -227,7 +227,7 @@ fun SpiritualScreen(
 
           // 1. Ayet
           Text(
-            text = t("📖 GÜNÜN AYETİ"),
+            text = t("GÜNÜN AYETİ"),
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary
@@ -267,7 +267,7 @@ fun SpiritualScreen(
 
           // 2. Hadis
           Text(
-            text = t("💬 GÜNÜN HADİSİ"),
+            text = t("GÜNÜN HADİSİ"),
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.secondary
@@ -295,7 +295,7 @@ fun SpiritualScreen(
 
           // 3. Dua
           Text(
-            text = t("🤲 GÜNÜN DUASI"),
+            text = t("GÜNÜN DUASI"),
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary

@@ -133,7 +133,7 @@ fun QuranScreen(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
       ) {
         val en = com.example.i18n.AppLanguage.isEnglish
-        if (bookmark > 0) ResumeChip(if (en) "🔖 Bookmark • p. $bookmark" else "🔖 Yer imi • s. $bookmark", Modifier.weight(1f)) { onOpenPage(bookmark) }
+        if (bookmark > 0) ResumeChip(if (en) "Bookmark • p. $bookmark" else "Yer imi • s. $bookmark", Modifier.weight(1f)) { onOpenPage(bookmark) }
       }
     }
 

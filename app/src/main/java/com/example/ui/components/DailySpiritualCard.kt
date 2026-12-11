@@ -52,7 +52,7 @@ fun DailySpiritualCard(
   val context = androidx.compose.ui.platform.LocalContext.current
   var selectedTab by remember { mutableIntStateOf(0) }
   var shareMenuOpen by remember { mutableStateOf(false) }
-  val tabs = listOf("📖 Ayet", "💬 Hadis", "🤲 Dua").map { t(it) }
+  val tabs = listOf("Ayet", "Hadis", "Dua").map { t(it) }
 
   Card(
     modifier = modifier
@@ -122,7 +122,7 @@ fun DailySpiritualCard(
             onDismissRequest = { shareMenuOpen = false }
           ) {
             DropdownMenuItem(
-              text = { Text(t("📸 Instagram Hikayesi"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold) },
+              text = { Text(t("Instagram Hikayesi"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold) },
               onClick = {
                 shareMenuOpen = false
                 com.example.util.StoryImageGenerator.shareToInstagramStory(context, item, selectedTab)
@@ -130,7 +130,7 @@ fun DailySpiritualCard(
               modifier = Modifier.testTag("share_instagram_story")
             )
             DropdownMenuItem(
-              text = { Text(t("📤 Diğer Uygulamalar"), fontSize = 13.sp) },
+              text = { Text(t("Diğer Uygulamalar"), fontSize = 13.sp) },
               onClick = {
                 shareMenuOpen = false
                 com.example.util.StoryImageGenerator.shareSpiritualStory(context, item, selectedTab)

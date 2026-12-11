@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +43,7 @@ import com.example.i18n.t
 @Composable
 fun FastingBenefitsSection(modifier: Modifier = Modifier) {
   var tab by remember { mutableIntStateOf(0) }
-  val tabs = listOf(t("🕌 Dini Faydaları"), t("🩺 Tıbbi Faydaları"))
+  val tabs = listOf(t("Dini Faydaları"), t("Tıbbi Faydaları"))
   val items = if (tab == 0) FastingKnowledge.religiousBenefits else FastingKnowledge.medicalBenefits
 
   Card(
@@ -56,7 +57,7 @@ fun FastingBenefitsSection(modifier: Modifier = Modifier) {
   ) {
     Column(modifier = Modifier.padding(18.dp)) {
       Text(
-        text = t("🌙 Orucun Faydaları"),
+        text = t("Orucun Faydaları"),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurface
@@ -170,7 +171,7 @@ fun TipsListSection(
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.primaryContainer),
           contentAlignment = Alignment.Center
-        ) { Text(emoji, fontSize = 17.sp) }
+        ) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Lightbulb, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) }
         Spacer(modifier = Modifier.width(10.dp))
         Text(
           text = title,
