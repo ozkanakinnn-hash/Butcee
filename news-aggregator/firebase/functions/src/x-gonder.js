@@ -38,11 +38,35 @@ async function gql(fetchImpl, key, query, variables = {}) {
   return body.data || {};
 }
 
+const URL_RE = /\s*https?:\/\/\S+/g;
+
+/**
+ * Büyüme: X, dış bağlantılı gönderilerin erişimini düşürür. Tek gönderide bağlantı ana metinden çıkarılır ve
+ * dizinin 2. öğesine ("yanıt") taşınır; istenirse uygulama bağlantısı da eklenir. Saf fonksiyon (test edilir).
+ * Kapatmak: app_meta/social.x_link_yanit = false. Uygulama bağlantısı: x_uygulama_link (+ x_uygulama_metin).
+ * @returns {string[]|null} dizi (≥2 öğe) ya da değişiklik yoksa null
+ */
+function linkToReply(text, config = {}) {
+  if (config.x_link_yanit === false) return null;
+  const links = String(text).match(URL_RE);
+  if (!links) return null;
+  const main = String(text).replace(URL_RE, '').trim();
+  if (!main) return null;
+  const app = String(config.x_uygulama_link || '').trim();
+  const reply = [`🔗 Haberin devamı: ${links[0].trim()}`];
+  if (app) reply.push(`${String(config.x_uygulama_metin || '📲 Tüm gelişmeler anında: Haber Akışı').trim()} ${app}`);
+  return [main, reply.join('\n\n').slice(0, 280)];
+}
+
 /** Buffer'da hemen paylaşım oluşturur. Başarısızsa hata fırlatır. */
-async function bufferPost(payload, { key = bufferKey, channelId = DEFAULT_CHANNEL, fetchImpl = fetch } = {}) {
+async function bufferPost(payload, { key = bufferKey, channelId = DEFAULT_CHANNEL, fetchImpl = fetch, config = {} } = {}) {
   if (!key) throw new Error('Buffer anahtarı yok');
-  const text = String(payload.metin || '').trim();
+  let text = String(payload.metin || '').trim();
   if (!text) throw new Error('boş metin');
+  if (!(Array.isArray(payload.dizi) && payload.dizi.length > 1)) {
+    const dizi = linkToReply(text, config);
+    if (dizi) { payload = { ...payload, dizi }; text = dizi[0]; }
+  }
   // Şema (buffer_kesif, 29 Kasım): assets ZORUNLU liste, needsApproval ZORUNLU; görsel öğesi { image: { url, metadata: { altText } } }
   const assets = payload.gorsel_kart ? [{ image: { url: payload.gorsel_kart, metadata: { altText: String(payload.baslik || text).slice(0, 400) } } }] : [];
   const input = { channelId, text, schedulingType: 'automatic', mode: 'shareNow', needsApproval: false, assets };
@@ -64,7 +88,7 @@ async function sendX(db, config, payload, { fetchImpl = fetch, now = Date.now(),
   let bufferError = '';
   if (key && config.gonderici !== 'make') {
     try {
-      const r = await bufferPost(payload, { key, channelId: config.buffer_channel_id || DEFAULT_CHANNEL, fetchImpl });
+      const r = await bufferPost(payload, { key, channelId: config.buffer_channel_id || DEFAULT_CHANNEL, fetchImpl, config });
       await status(db, `ok (${new Date(now).toISOString().slice(0, 16)} UTC)`);
       return { via: 'buffer', id: r.id };
     } catch (err) {
@@ -106,4 +130,4 @@ async function kesif(db, { key = bufferKey, fetchImpl = fetch } = {}) {
   return { status: 'tamam' };
 }
 
-module.exports = { setKey, bufferPost, sendX, kesif, DEFAULT_CHANNEL, CREATE };
+module.exports = { setKey, linkToReply, bufferPost, sendX, kesif, DEFAULT_CHANNEL, CREATE };

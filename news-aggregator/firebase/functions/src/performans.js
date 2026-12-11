@@ -240,6 +240,27 @@ async function readLogs(db, start, end) {
  * Bir tur: zamanıysa geçen haftanın performansını okur, sahibine gönderir, öğrenme ipucunu yazar.
  * @returns {Promise<{status: string, text?: string}>}
  */
+/**
+ * Para kazanma takibi (X İçerik Üreticisi Gelir Paylaşımı): son 3 ayda ≥5M organik gösterim + ≥500 onaylı takipçi
+ * + X Premium. Haftalık gösterimler notify_state/performans.gosterim_hafta'da tutulur; son 13 hafta toplanır.
+ * Hedef/takipçi: app_meta/social.gelir_hedef_gosterim (vars. 5.000.000), x_onayli_takipci (elle girilir). Saf fonksiyon.
+ */
+function gelirText(hist = {}, config = {}) {
+  const keys = Object.keys(hist).sort().slice(-13);
+  const toplam = keys.reduce((a, k) => a + (Number(hist[k]) || 0), 0);
+  const hedef = Number(config.gelir_hedef_gosterim) || 5000000;
+  const son = Number(hist[keys[keys.length - 1]]) || 0;
+  const gereken = Math.ceil(hedef / 13);
+  const lines = ['', '💰 Gelir paylaşımı hedefi (son 13 hafta)',
+    `• Gösterim: ${fmt(toplam)} / ${fmt(hedef)} (%${fmt1((toplam / hedef) * 100)}), ${keys.length} haftalık veri`,
+    `• Haftalık gereken ort.: ${fmt(gereken)} | geçen hafta: ${fmt(son)}${son >= gereken ? ' ✅' : ` (x${fmt1(gereken / Math.max(son, 1))} artmalı)`}`];
+  const tk = Number(config.x_onayli_takipci);
+  if (tk >= 0 && config.x_onayli_takipci !== undefined) lines.push(`• Onaylı takipçi: ${fmt(tk)} / 500${tk >= 500 ? ' ✅' : ''}`);
+  else lines.push('• Onaylı takipçi: app_meta/social.x_onayli_takipci alanına elle girin (hedef 500).');
+  if (toplam >= hedef && tk >= 500) lines.push('🎉 Eşikler tamam: X → Para kazanma → Gelir paylaşımı başvurusu yapılabilir (X Premium gerekir).');
+  return lines.join('\n');
+}
+
 async function runPerformans(db, { now = Date.now(), token = '', bufferKey = '', fetchImpl = fetch } = {}) {
   const cfgRef = db.doc('app_meta/social');
   const config = (await cfgRef.get()).data() || {};
@@ -269,6 +290,8 @@ async function runPerformans(db, { now = Date.now(), token = '', bufferKey = '',
   const sum = summarize(posts, logs);
   let text = performansText(sum, week);
   try { text = `${text}\n${await require('./ornek').karneText(db, week)}`.slice(0, 3950); } catch { /* karne olmadan da gider */ }
+  const gosterimHafta = { ...(state.gosterim_hafta || {}), [week.key]: sum.total.gosterim };
+  try { text = `${text}\n${gelirText(gosterimHafta, config)}`; } catch { /* takip olmadan da gider */ }
   try { text = `${text}\n${await stratejiText(db, sum, { now, fetchImpl })}`.slice(0, 3990); } catch { /* strateji olmadan da gider */ }
   const { telegramSend } = require('./social');
   try {
@@ -281,7 +304,7 @@ async function runPerformans(db, { now = Date.now(), token = '', bufferKey = '',
     const o = learning(sum, week.key);
     if (o) await db.doc('app_meta/ai').set({ ogrenme: { ...o, at: Timestamp.fromMillis(now) } }, { merge: true });
   }
-  const r = await done(`gönderildi (${sum.n} gönderi, ${fmt(sum.total.gosterim)} gösterim)${test ? ' [deneme]' : ''}`);
+  const r = await done(`gönderildi (${sum.n} gönderi, ${fmt(sum.total.gosterim)} gösterim)${test ? ' [deneme]' : ''}`, { gosterim_hafta: gosterimHafta });
   return { ...r, text };
 }
 
@@ -336,5 +359,5 @@ async function loadLearningHint(db, now = Date.now()) {
 
 module.exports = {
   lastWeek, dilim, performansDue, fetchPosts, classify, summarize, learning, learningHint, performansText,
-  runPerformans, loadLearningHint, POSTS_QUERY, stratejiText,
+  runPerformans, loadLearningHint, POSTS_QUERY, stratejiText, gelirText,
 };
