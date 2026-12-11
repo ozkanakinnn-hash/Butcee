@@ -89,14 +89,14 @@ private fun daysOf(r: Pair<String, String>): List<Pair<Int, String>> {
 
 /** 30 günlük Ramazan takvimi: her gün ibadet ilerlemesi; geçmiş dönemler ve bir sonraki Ramazan görüntülenebilir. */
 @Composable
-fun RamadanCalendarScreen(onBack: () -> Unit, onOpenDay: (key: String, day: Int) -> Unit) {
+fun RamadanCalendarScreen(onBack: () -> Unit, onOpenDay: (key: String, day: Int) -> Unit, initialStart: String? = null) {
   val ctx = LocalContext.current
   val v1 by PrayerLog.version.collectAsState(); val v2 by DailyLog.version.collectAsState(); val v3 by SpiritualGoals.version.collectAsState()
   @Suppress("UNUSED_EXPRESSION") (v1 + v2 + v3)
   val today = DayKey.today()
   val periods = remember { RamadanCalendar.periods(today) }
   val def = periods.indexOfFirst { today >= it.first && today <= it.second }.takeIf { it >= 0 } ?: (periods.size - 1).coerceAtLeast(0)
-  var index by remember { mutableIntStateOf(def) }
+  var index by remember { mutableIntStateOf(periods.indexOfFirst { it.first == initialStart }.takeIf { it >= 0 } ?: def) }
 
   MidnightSubScreen(tx("Ramazan Takvimi", "Ramadan Calendar"), onBack) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).testTag("ramadan_calendar"), verticalArrangement = Arrangement.spacedBy(14.dp)) {

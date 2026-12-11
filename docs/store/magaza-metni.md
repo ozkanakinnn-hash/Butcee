@@ -3,53 +3,46 @@
 ## Türkçe (tr-TR)
 
 **Uygulama adı (en fazla 30):**
-Ezan & Vakit: Ramazan Rehberi
+Ezan & Vakit: Namaz ve Ramazan
 
 **Kısa açıklama (en fazla 80):**
-Ezan vakitleri, oruç ve vakit takibi, iftar sayacı, kıble, Kur'an ve imsakiye.
+Ezan vakitleri, namaz takibi, Ramazan takvimi, iftar tarifleri, kıble ve Kur'an.
 
 **Tam açıklama (en fazla 4000):**
-Ezan & Vakit; namaz vakitlerini dakikası dakikasına gösteren, ezan okunduğunda haber veren ve Ramazan'ı kolaylaştıran sade bir yardımcıdır.
+Ezan & Vakit; namaz vakitlerini dakikası dakikasına gösteren, kıldığın namazı takip etmeni sağlayan ve Ramazan'ı gün gün planlamana yardım eden sade bir yardımcıdır.
 
-🕌 DAKİKASI DAKİKASINA NAMAZ VAKİTLERİ
-• Türkiye'deki tüm il ve ilçeler için resmî ilçe takvimiyle birebir aynı vakitler
-• İmsak, Güneş, Öğle, İkindi, Akşam, Yatsı için ezan sesli bildirim
-• GPS ile otomatik konum: şehir değiştirince vakitler kendiliğinden güncellenir
-• İnternet olmadan 30 gün doğru vakit
-• Dünya şehirleri için de vakitler
+NAMAZ VAKİTLERİ VE EZAN
+• Türkiye'deki tüm il ve ilçeler için resmî ilçe takvimiyle aynı vakitler
+• Her vakitte ezan sesli bildirim, iftardan önce bildirim çubuğunda canlı sayaç
+• GPS ile otomatik konum, internetsiz 30 gün doğru vakit, dünya şehirleri
 
-🌙 RAMAZAN VE ORUÇ TAKİBİ
-• İftar ve sahur geri sayımı, iftardan 1 saat önce bildirim çubuğunda canlı sayaç
-• Sahur davulu ve iftar hatırlatıcısı
-• Oruç takibi, kaza ve nafile oruç sayacı
-• Her gün farklı oruç bilgisi, iftar ve sahur menüleri
-• İmsakiye: 30 günlük tablo, PDF olarak paylaşma
+NAMAZ TAKİBİ
+• Ana sayfadaki halkadan tek dokunuşla "Kıldım"; widget'tan da işaretlenir
+• Haftalık ve aylık görünüm, seri ve vakit bazında kılma oranları
+• İsteğe bağlı: işaretlenmeyen vakitler ertesi gün kaza listesine eklenir
 
-🧭 KIBLE
-• Hassas pusula, Kâbe yönü ve kıble açısı
-• Kıble Saati: güneşe bakarak pusulasız kontrol
-• Manyetik parazit ve kalibrasyon uyarıları
+RAMAZAN
+• 30 günlük Ramazan takvimi: her gün namaz, Kur'an, zikir ve hedef ilerlemesi
+• Gün detayı: imsak ve iftar, manevi hedefler, kaynaklarıyla günün ayeti, hadisi ve duası, günlük not
+• Oruç takibi, sahur ve iftar hatırlatıcıları, imsakiye (PDF olarak paylaşma)
 
-📖 KUR'AN-I KERİM
-• 604 sayfa, sayfa sayfa okuyucu; Arapça metin ve okunuş
-• Hatim takibi
+İFTAR TARİFLERİ
+• 41 tarif: porsiyona göre malzeme, adım adım hazırlanış, favoriler, pişirme geçmişi ve notlar
+• Günün iftar menüsünü değiştirme ve beslenme tercihine göre uyarlama
 
-📿 İBADET ARAÇLARI
-• Zikirmatik, Esmâü'l-Hüsnâ, kaza namazı takibi
-• Kandil duaları ve mübarek gün hatırlatmaları
-• Cuma hatırlatıcısı
-• Fitre, fidye ve zekât hesaplayıcı
-• Yakındaki camiler
+KIBLE VE KUR'AN
+• Hassas kıble pusulası, kıble açısı ve kıble saati
+• 604 sayfa Kur'an-ı Kerîm, okunuş, kaldığın yerden okuma ve hatim takibi
 
-✨ DAHA FAZLASI
-• 4 şık ana ekran widget'ı
-• Wear OS saat uygulaması: sıradaki vakte geri sayım, günün vakitleri ve zikirmatik (telefondaki uygulamayla eşitlenir)
-• Bayram ve kandil tebrik kartları
-• Karanlık tema, 3 renk teması, Türkçe ve İngilizce
-• Yedekle ve geri yükle: telefon değiştirince verileriniz kaybolmaz
+DİĞER ARAÇLAR
+• Zikirmatik, Esmâü'l-Hüsnâ, kaza namazı takibi, kandil duaları
+• Fitre, fidye ve zekât hesaplayıcı, yakındaki camiler, Cuma hatırlatıcısı
+• 4 ana ekran widget'ı ve Wear OS saat uygulaması
+• Gece mavisi tasarım, açık ve koyu tema, Türkçe ve İngilizce
+• Yedekle ve geri yükle: telefon değiştirince kayıtların kaybolmaz
 
-🔒 GİZLİLİK
-Hesap gerekmez. Kayıtlarınız yalnızca telefonunuzda saklanır.
+GİZLİLİK
+Hesap gerekmez. Kayıtların yalnızca telefonunda saklanır.
 
 Not: Vakitler, Diyanet İşleri Başkanlığı'nın yayımladığı tablolar esas alınarak gösterilir. Bu uygulama Diyanet İşleri Başkanlığı ile bağlantılı değildir.
 
@@ -58,18 +51,18 @@ Not: Vakitler, Diyanet İşleri Başkanlığı'nın yayımladığı tablolar esa
 **App name:** Ezan & Vakit: Prayer Times
 
 **Short description:**
-Prayer times & adhan, fasting tracker, iftar countdown, qibla, Quran, timetable.
+Prayer times & adhan, prayer tracker, Ramadan calendar, iftar recipes, qibla.
 
 **Full description:**
-Ezan & Vakit shows accurate prayer times, plays the adhan on time and makes Ramadan easier.
+Ezan & Vakit shows accurate prayer times, helps you track every prayer and plan Ramadan day by day.
 
-• Accurate prayer times for every district in Türkiye and cities worldwide, with adhan notifications
-• Automatic location, 30 days offline
-• Iftar & suhoor countdown, live iftar countdown in the notification bar, fasting tracker
-• Precise qibla compass with qibla time
-• Quran reader (604 pages) with khatm tracker
-• Dhikr counter, 99 Names, missed prayers, Friday reminder, fitrah & zakat calculator
-• 4 home-screen widgets, Wear OS app (next-prayer countdown, today's times, tasbih counter; syncs with the phone app), greeting cards, dark mode, Turkish & English
+• Accurate prayer times for every district in Türkiye and cities worldwide, adhan notifications, 30 days offline
+• Prayer tracker: one tap "Prayed" on the home ring or widget, weekly and monthly view, streaks, optional automatic qada list
+• 30-day Ramadan calendar with daily progress; day view with imsak and iftar, spiritual goals, verse, hadith and prayer with sources
+• 41 iftar recipes with adjustable servings, favorites and history; editable daily iftar menu (recipe text in Turkish)
+• Qibla compass with qibla time, Quran reader (604 pages) with khatm tracker
+• Dhikr counter, 99 Names, missed prayers, fitrah and zakat calculator, nearby mosques
+• 4 home-screen widgets, Wear OS app, midnight blue design with light and dark themes, Turkish and English
 • No account needed; your data stays on your phone.
 
 Prayer times are based on the tables published by Türkiye's Presidency of Religious Affairs (Diyanet). This app is not affiliated with Diyanet.
@@ -77,3 +70,23 @@ Prayer times are based on the tables published by Türkiye's Presidency of Relig
 ## Tanıtım videosu
 - Dosya: `docs/store/ezan-vakit-tanitim.mp4` (1920×1080, 30 fps, 33 sn, H.264 + sessiz AAC). Üretici: `python3 scripts/store/make_promo_video.py`.
 - Play Console yalnızca **YouTube bağlantısı** kabul eder: videoyu YouTube'a **Herkese açık** veya **Liste dışı** yükleyin, reklamları kapatın, yaş kısıtlaması koymayın; bağlantıyı Mağaza girişi → Grafikler → Video alanına yapıştırın.
+
+## Sürüm notu — 1.1.0 (kod 8)
+
+**tr-TR**
+<tr-TR>
+Yeni gece mavisi tasarım, açık ve koyu tema.
+Namaz takibi: ana sayfadan ve widget'tan tek dokunuşla "Kıldım", seri ve istatistikler.
+İsteğe bağlı otomatik kaza listesi.
+30 günlük Ramazan takvimi, gün detayı ve manevi hedefler.
+41 iftar tarifi, iftar menüsünü düzenleme.
+Yeni kıble pusulası görünümü ve genel iyileştirmeler.
+</tr-TR>
+
+**en-US**
+<en-US>
+New midnight blue design with light and dark themes.
+Prayer tracker with one-tap "Prayed" on home and widget.
+30-day Ramadan calendar, daily goals and 41 iftar recipes.
+Refreshed qibla compass and improvements.
+</en-US>
