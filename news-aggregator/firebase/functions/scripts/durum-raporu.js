@@ -177,6 +177,14 @@ async function main() {
     const cats = {};
     recent.forEach((x, i) => { if (sc[i] >= 80) cats[x.cat || '-'] = (cats[x.cat || '-'] || 0) + 1; });
     line(`  ≥80 kategorilere göre: ${JSON.stringify(cats)}`);
+    const freq = {};
+    for (const x of recent) for (const n of new Set(x.srcs || [])) freq[n] = (freq[n] || 0) + 1;
+    const { trustOf } = require('../src/trust');
+    line(`  Kaynaklar (son 24 sa, hikâye sayısı · güven): ${Object.entries(freq).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}·${trustOf(k)}`).join(', ')}`);
+    try {
+      const srcSnap = await db.collection('sources').get();
+      line(`  Etkin RSS kaynakları (${srcSnap.size}): ${srcSnap.docs.filter((d) => d.get('is_active') !== false).map((d) => d.get('source_name') || d.get('name') || d.id).sort().join(', ')}`);
+    } catch (err) { line(`  kaynak listesi okunamadı: ${err.message}`); }
   }
   line('\n══ Günlük X dizisi taslağı (notify_state/flood) ══');
   const fl = (await db.doc('notify_state/flood').get()).data() || {};
