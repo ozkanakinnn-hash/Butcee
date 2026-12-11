@@ -90,7 +90,8 @@ private val dictionary: Map<String, String> = mapOf(
     "Özel sesler yüklendiğinde buradan seçilebilecek." to "Custom sounds will be selectable here once added.",
     "Görünüm & Tema" to "Appearance & Theme",
     "☀️ Aydınlık" to "☀️ Light",
-    "🌙 Koyu (Gece Siyahı)" to "🌙 Dark",
+    "🌙 Koyu (Gece Mavisi)" to "🌙 Dark",
+    "Gece mavisi tasarım. Açık, koyu ya da sistem temasını seçebilirsiniz." to "Midnight blue design. Choose light, dark or system theme.",
     "📱 Sistem Teması" to "📱 System default",
     "🔒 Verileriniz yalnızca cihazınızda yerel olarak saklanmaktadır." to "🔒 Your data is stored only on your device.",
     "Vaktinden Önce Hatırlat" to "Remind me before",
@@ -353,3 +354,6 @@ fun t(tr: String): String {
   for (w in prayerWords) if (tr.startsWith("$w ")) return t(w) + tr.removePrefix(w)
   return tr
 }
+
+/** Satır içi iki dilli metin (sözlüğe girmeyen yeni ekranlar için). */
+fun tx(tr: String, en: String): String = if (AppLanguage.isEnglish) en else tr

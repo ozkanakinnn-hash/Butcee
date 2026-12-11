@@ -124,6 +124,17 @@ object StoryImageGenerator {
     val text: Int, val muted: Int, val arabic: Int
   )
 
+  /** Midnight Blue: uygulamanın tek teması. */
+  private val midnightPalette = StoryPalette(
+    bgTop = Color.parseColor("#081C3B"), bgBottom = Color.parseColor("#06152F"),
+    pattern = Color.parseColor("#1B5792"), panel = Color.parseColor("#102D55"),
+    accent = Color.parseColor("#168BFA"), accentLight = Color.parseColor("#55C8FF"),
+    ornament = Color.parseColor("#55C8FF"),
+    text = Color.parseColor("#F4F8FF"), muted = Color.parseColor("#A9C4E5"),
+    arabic = Color.parseColor("#F4F8FF")
+  )
+
+  @Suppress("unused")
   private fun paletteFor(theme: AppColorTheme): StoryPalette = when (theme) {
     AppColorTheme.SARAY -> StoryPalette(
       bgTop = Color.parseColor("#FBF6EC"), bgBottom = Color.parseColor("#E8D8BB"),
@@ -178,7 +189,7 @@ object StoryImageGenerator {
     item: SpiritualItem,
     selectedTab: Int
   ) {
-    val pal = paletteFor(AppPreferences(context).colorTheme)
+    val pal = midnightPalette
     val wf = w.toFloat()
     val hf = h.toFloat()
     val cx = wf / 2f

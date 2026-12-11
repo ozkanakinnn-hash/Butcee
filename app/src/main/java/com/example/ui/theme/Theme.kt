@@ -14,134 +14,60 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.example.data.AppColorTheme
 
-// ─────────────────────────── 1) SARAY: Krem & Osmanlı Altını ───────────────────────────
-private val SarayLight = lightColorScheme(
-  primary = WarmGoldLight,
-  onPrimary = CreamBackgroundLight,
-  primaryContainer = CreamSurfaceVariantLight,
-  onPrimaryContainer = CharcoalTextPrimaryLight,
-  secondary = SageGreenLight,
-  onSecondary = CreamBackgroundLight,
-  secondaryContainer = CreamSurfaceVariantLight,
-  onSecondaryContainer = CharcoalTextPrimaryLight,
-  tertiary = WarmGoldAccent,
-  background = CreamBackgroundLight,
-  onBackground = CharcoalTextPrimaryLight,
-  surface = CreamSurfaceLight,
-  onSurface = CharcoalTextPrimaryLight,
-  surfaceVariant = CreamSurfaceVariantLight,
-  onSurfaceVariant = SlateTextSecondaryLight,
-  outline = DividerLight,
-  outlineVariant = DividerLight.copy(alpha = 0.5f)
+// ─────────────────────────── MIDNIGHT BLUE (iOS ile aynı palet) ───────────────────────────
+// Eski 3 renk teması (Saray/İznik/Zümrüt) kaldırıldı; kayıtlı tercih silinmez, yok sayılır.
+private val MidnightDark = darkColorScheme(
+  primary = Midnight.accent,
+  onPrimary = Color.White,
+  primaryContainer = Color(0xFF0B2246),
+  onPrimaryContainer = Color(0xFFF4F8FF),
+  secondary = Color(0xFF55C8FF),
+  onSecondary = Color(0xFF06152F),
+  secondaryContainer = Color(0xFF0B2246),
+  onSecondaryContainer = Color(0xFFF4F8FF),
+  tertiary = Color(0xFF55C8FF),
+  onTertiary = Color(0xFF06152F),
+  background = Color(0xFF06152F),
+  onBackground = Color(0xFFF4F8FF),
+  surface = Color(0xFF102D55),
+  onSurface = Color(0xFFF4F8FF),
+  surfaceVariant = Color(0xFF0B2246),
+  onSurfaceVariant = Color(0xFFA9C4E5),
+  surfaceContainer = Color(0xFF0E2850),
+  surfaceContainerHigh = Color(0xFF133461),
+  surfaceContainerLow = Color(0xFF0B2246),
+  outline = Color(0xFF1B5792),
+  outlineVariant = Color(0xFF1B5792).copy(alpha = 0.5f),
+  error = Color(0xFFFF8A80)
 )
 
-private val SarayDark = nearBlackScheme(
-  primary = WarmGoldDark,
-  secondary = SageGreenDark,
-  tertiary = NeonGoldGlow,
-  tint = Color(0xFF1A1712) // altın tonlu çok hafif ısı
-)
-
-// ───────────────────── 2) İZNİK ÇİNİSİ: Kobalt, Turkuaz, Mercan Kırmızısı ─────────────────────
-// Klasik 16. yy İznik çinilerindeki kobalt (kobalt oksit), turkuaz (bakır) ve mercan kırmızısı (Ermeni bolü).
-private val IznikLight = lightColorScheme(
-  primary = Color(0xFF1A3F7A),
-  onPrimary = Color(0xFFFAFAF6),
-  primaryContainer = Color(0xFFDDE7F3),
-  onPrimaryContainer = Color(0xFF0F2547),
-  secondary = Color(0xFF2A8C9C),
+private val MidnightLight = lightColorScheme(
+  primary = Midnight.accent,
+  onPrimary = Color.White,
+  primaryContainer = Color(0xFFE9F1FC),
+  onPrimaryContainer = Color(0xFF0B1E3A),
+  secondary = Color(0xFF0B6FD8),
   onSecondary = Color.White,
-  secondaryContainer = Color(0xFFD5EEF0),
-  onSecondaryContainer = Color(0xFF0E3A41),
-  tertiary = Color(0xFFC0392B),
-  background = Color(0xFFFAFAF6),
-  onBackground = Color(0xFF1B2230),
-  surface = Color(0xFFF2F5F8),
-  onSurface = Color(0xFF1B2230),
-  surfaceVariant = Color(0xFFE3EAF2),
-  onSurfaceVariant = Color(0xFF55627A),
-  outline = Color(0xFFCBD5E1),
-  outlineVariant = Color(0xFFCBD5E1).copy(alpha = 0.5f)
+  secondaryContainer = Color(0xFFE9F1FC),
+  onSecondaryContainer = Color(0xFF0B1E3A),
+  tertiary = Color(0xFF0B6FD8),
+  onTertiary = Color.White,
+  background = Color(0xFFEEF4FC),
+  onBackground = Color(0xFF0B1E3A),
+  surface = Color.White,
+  onSurface = Color(0xFF0B1E3A),
+  surfaceVariant = Color(0xFFE9F1FC),
+  onSurfaceVariant = Color(0xFF4A6385),
+  surfaceContainer = Color(0xFFF4F8FE),
+  surfaceContainerHigh = Color.White,
+  surfaceContainerLow = Color(0xFFE9F1FC),
+  outline = Color(0xFFC3D6EE),
+  outlineVariant = Color(0xFFC3D6EE).copy(alpha = 0.6f),
+  error = Color(0xFFD93025)
 )
 
-private val IznikDark = nearBlackScheme(
-  primary = Color(0xFF8DB1EA),
-  secondary = Color(0xFF55C6CF),
-  tertiary = Color(0xFFE8705F),
-  tint = Color(0xFF10141C) // kobalt tonlu
-)
-
-// ───────────────────────── 3) ZÜMRÜT: Zümrüt Yeşili & Altın ─────────────────────────
-private val ZumrutLight = lightColorScheme(
-  primary = Color(0xFF1E6B4F),
-  onPrimary = Color(0xFFF5F8F3),
-  primaryContainer = Color(0xFFDCEBE2),
-  onPrimaryContainer = Color(0xFF0D3325),
-  secondary = Color(0xFFA9831B),
-  onSecondary = Color.White,
-  secondaryContainer = Color(0xFFF3EACB),
-  onSecondaryContainer = Color(0xFF3D2F06),
-  tertiary = Color(0xFFC9A227),
-  background = Color(0xFFF5F8F3),
-  onBackground = Color(0xFF1A241F),
-  surface = Color(0xFFEDF3EE),
-  onSurface = Color(0xFF1A241F),
-  surfaceVariant = Color(0xFFDFEAE2),
-  onSurfaceVariant = Color(0xFF52665A),
-  outline = Color(0xFFC6D6CB),
-  outlineVariant = Color(0xFFC6D6CB).copy(alpha = 0.5f)
-)
-
-private val ZumrutDark = nearBlackScheme(
-  primary = Color(0xFF6FD3A2),
-  secondary = Color(0xFFE5B869),
-  tertiary = Color(0xFFE5C55A),
-  tint = Color(0xFF0E1511) // zümrüt tonlu
-)
-
-/**
- * Koyu mod: arka plan neredeyse saf siyah (#0A0A0A civarı), yüzeyler bir-iki kademe açık.
- * [tint] temanın rengini yüzeylere çok hafifçe yansıtır.
- */
-private fun nearBlackScheme(primary: Color, secondary: Color, tertiary: Color, tint: Color): ColorScheme {
-  val background = Color(0xFF050505)
-  val surface = lerpColor(Color(0xFF0E0E0E), tint, 0.5f)
-  val surfaceVariant = lerpColor(Color(0xFF181818), tint, 0.4f)
-  val outline = Color(0xFF2A2A2A)
-  val onBg = Color(0xFFEDEBE6)
-  return darkColorScheme(
-    primary = primary,
-    onPrimary = Color(0xFF050505),
-    primaryContainer = surfaceVariant,
-    onPrimaryContainer = onBg,
-    secondary = secondary,
-    onSecondary = Color(0xFF050505),
-    secondaryContainer = surfaceVariant,
-    onSecondaryContainer = onBg,
-    tertiary = tertiary,
-    background = background,
-    onBackground = onBg,
-    surface = surface,
-    onSurface = onBg,
-    surfaceVariant = surfaceVariant,
-    onSurfaceVariant = Color(0xFFA6A39C),
-    outline = outline,
-    outlineVariant = outline.copy(alpha = 0.5f)
-  )
-}
-
-private fun lerpColor(a: Color, b: Color, t: Float) = Color(
-  red = a.red + (b.red - a.red) * t,
-  green = a.green + (b.green - a.green) * t,
-  blue = a.blue + (b.blue - a.blue) * t,
-  alpha = 1f
-)
-
-fun colorSchemeFor(theme: AppColorTheme, dark: Boolean): ColorScheme = when (theme) {
-  AppColorTheme.SARAY -> if (dark) SarayDark else SarayLight
-  AppColorTheme.IZNIK -> if (dark) IznikDark else IznikLight
-  AppColorTheme.ZUMRUT -> if (dark) ZumrutDark else ZumrutLight
-}
+@Suppress("UNUSED_PARAMETER")
+fun colorSchemeFor(theme: AppColorTheme, dark: Boolean): ColorScheme = if (dark) MidnightDark else MidnightLight
 
 @Composable
 fun MyApplicationTheme(
@@ -171,5 +97,5 @@ fun MyApplicationTheme(
 }
 
 /** Uygulamanın o anki teması koyu mu? (Sistem ayarı değil, kullanıcının seçtiği tema.) */
-@Composable
+@Composable @androidx.compose.runtime.ReadOnlyComposable
 fun isAppInDarkTheme(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f

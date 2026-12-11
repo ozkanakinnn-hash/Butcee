@@ -129,6 +129,9 @@
         <receiver
             android:name=".widget.WidgetRefreshReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".widget.PrayerMarkReceiver"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import com.example.ui.theme.glassCard
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -74,12 +75,13 @@ fun MoreHubScreen(
   onOpenCalculators: () -> Unit = {},
   onOpenImsakiye: () -> Unit = {},
   onOpenBackup: () -> Unit = {},
+  onOpenCalendar: () -> Unit = {},
+  onOpenSpiritual: () -> Unit = {},
   modifier: Modifier = Modifier
 ) {
   LazyColumn(
     modifier = modifier
       .fillMaxSize()
-      .background(MaterialTheme.colorScheme.background)
       .testTag("more_hub_screen")
   ) {
     // Header
@@ -130,6 +132,31 @@ fun MoreHubScreen(
           subtitle = t("Pusula Sensörü\nKâbe İstikameti"),
           iconRes = R.drawable.ic_hub_qibla,
           onClick = onOpenQibla,
+          modifier = Modifier.weight(1f)
+        )
+      }
+    }
+
+    // Takvim & Ayet-Dua (eski alt sekmeler)
+    item {
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+      ) {
+        HubCard(
+          title = t("Takvim"),
+          subtitle = t("Dini Günler\nOruç Takvimi"),
+          iconRes = R.drawable.ic_hub_imsakiye,
+          onClick = onOpenCalendar,
+          modifier = Modifier.weight(1f)
+        )
+        HubCard(
+          title = t("Ayet & Dua"),
+          subtitle = t("Günün Ayeti\nHadis & Dualar"),
+          iconRes = R.drawable.ic_quran_mushaf,
+          onClick = onOpenSpiritual,
           modifier = Modifier.weight(1f)
         )
       }
@@ -379,13 +406,11 @@ private fun HubCard(
   modifier: Modifier = Modifier
 ) {
   val cs = MaterialTheme.colorScheme
-  Card(
+  Box(
     modifier = modifier
+      .glassCard(radius = 20.dp)
       .clickable { onClick() }
-      .testTag("hub_card_${title.lowercase()}"),
-    shape = RoundedCornerShape(20.dp),
-    colors = CardDefaults.cardColors(containerColor = cs.surface),
-    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+      .testTag("hub_card_${title.lowercase()}")
   ) {
     Column(
       modifier = Modifier
@@ -395,8 +420,8 @@ private fun HubCard(
     ) {
       // Sekiz köşeli yıldız madalyon içinde tema renginde çizgi ikon
       Box(modifier = Modifier.size(58.dp), contentAlignment = Alignment.Center) {
-        val fill = cs.primaryContainer
-        val line = cs.primary.copy(alpha = 0.55f)
+        val fill = com.example.ui.theme.Midnight.well
+        val line = com.example.ui.theme.Midnight.light.copy(alpha = 0.55f)
         androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
           val c = center
           val r = size.minDimension / 2f - 1.dp.toPx()
@@ -416,7 +441,7 @@ private fun HubCard(
         Icon(
           painter = painterResource(iconRes),
           contentDescription = null,
-          tint = cs.primary,
+          tint = com.example.ui.theme.Midnight.light,
           modifier = Modifier.size(28.dp)
         )
       }

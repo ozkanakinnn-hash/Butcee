@@ -286,6 +286,11 @@ fun HomeScreen(
       )
     }
 
+    // 2b'. Bugün kılınan vakitler halkası + "Kıldım"
+    item {
+      com.example.ui.components.TodayPrayerCard(prayerTimes = prayerTimes, tick = countdown.totalSecondsRemaining / 60)
+    }
+
     // 2c. Oruç ilerleme çubuğu: Ramazan'da veya oruç planlı günde, imsak–iftar arası
     if (showIftarMenu) item {
       com.example.ui.components.FastingProgressCard(prayerTimes = prayerTimes, tick = countdown.totalSecondsRemaining)

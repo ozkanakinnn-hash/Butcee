@@ -19,4 +19,20 @@
         android:textStyle="bold"
         android:textColor="#FFF5EEDD"
         android:includeFontPadding="false" />
+    <!-- "Kıldım": o anki vakti işaretler (uygulamadaki Namaz Takibi ile aynı kayıt) -->
+    <TextView
+        android:id="@+id/kildim"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_margin="8dp"
+        android:background="@drawable/widget_kildim_bg"
+        android:paddingStart="9dp"
+        android:paddingEnd="9dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:textColor="#FFFFFFFF"
+        android:visibility="gone" />
 </FrameLayout>

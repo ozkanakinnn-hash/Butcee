@@ -105,7 +105,7 @@ fun QuranReaderScreen(startPage: Int, onNavigateBack: () -> Unit) {
   val first = rows.firstOrNull()
   val surahInfo = first?.let { r -> QuranData.surahs.firstOrNull { it.number == r.surah } }
 
-  LaunchedEffect(currentPage) { store.lastPage = currentPage }
+  LaunchedEffect(currentPage) { store.lastPage = currentPage; com.example.data.DailyLog.recordPage(context, currentPage) }
 
   val cs = MaterialTheme.colorScheme
   Column(modifier = Modifier.fillMaxSize().background(cs.background).testTag("quran_reader")) {

@@ -50,6 +50,17 @@ class FastingWidget : AppWidgetProvider() {
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, o: Bundle) = WidgetUpdater.updateAll(context)
 }
 
+/** Widget'taki "Kıldım": o anki vakti (imsaktan önce dünün yatsısını) kılındı olarak işaretler / geri alır. */
+class PrayerMarkReceiver : BroadcastReceiver() {
+  override fun onReceive(context: Context, intent: Intent) {
+    val prefs = AppPreferences(context)
+    val ts = WidgetUpdater.todayTimes(prefs)
+    val (v, day) = com.example.data.PrayerLog.markTarget(ts)
+    com.example.data.PrayerLog.toggle(context, v, day)
+    WidgetUpdater.updateAll(context)
+  }
+}
+
 /** Vakit değişiminde, gece yarısında ve 15 dakikada bir (ekran açıkken) widget'ları yeniler. */
 class WidgetRefreshReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) = WidgetUpdater.updateAll(context)
@@ -101,6 +112,26 @@ object WidgetUpdater {
     "${ic.get(android.icu.util.IslamicCalendar.DAY_OF_MONTH)} ${(if (en) HIJRI_EN else HIJRI_TR)[m]} ${ic.get(android.icu.util.IslamicCalendar.YEAR)}"
   } catch (_: Exception) { "" }
 
+  /** Önbellekteki bugünün vakitleri (PrayerLog için). */
+  fun todayTimes(prefs: AppPreferences): com.example.data.PrayerTimes {
+    val t = times(prefs)
+    return com.example.data.PrayerTimes(t[0], t[1], t[2], t[3], t[4], t[5], "", prefs.province, prefs.district)
+  }
+
+  private fun kildim(context: Context, v: RemoteViews, prefs: AppPreferences, en: Boolean) {
+    val (vakit, day) = com.example.data.PrayerLog.markTarget(todayTimes(prefs))
+    val done = com.example.data.PrayerLog.isPrayed(context, vakit, day)
+    val name = if (en) vakit.kaza.en else vakit.kaza.tr
+    v.setViewVisibility(R.id.kildim, View.VISIBLE)
+    v.setTextViewText(R.id.kildim, if (done) "✓ $name" else if (en) "Prayed" else "Kıldım")
+    v.setContentDescription(R.id.kildim, if (done) "$name ${if (en) "prayed" else "kılındı"}" else "$name: ${if (en) "mark as prayed" else "kıldım olarak işaretle"}")
+    val pi = PendingIntent.getBroadcast(
+      context, 7402, Intent(context, PrayerMarkReceiver::class.java),
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+    v.setOnClickPendingIntent(R.id.kildim, pi)
+  }
+
   fun updateAll(context: Context) {
     try {
       val prefs = AppPreferences(context)
@@ -143,6 +174,7 @@ object WidgetUpdater {
         v.setImageViewBitmap(R.id.art, WidgetArt.nextPrayer(context, palette, w, h, if (en) "Next" else "Sıradaki", nextName, nextTime, periodProgress))
         chrono(v, nextMs)
         v.setOnClickPendingIntent(R.id.widget_root, openApp)
+        kildim(context, v, prefs, en)
         manager.updateAppWidget(id, v)
       }
 

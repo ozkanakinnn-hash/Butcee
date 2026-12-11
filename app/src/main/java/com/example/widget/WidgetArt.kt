@@ -18,7 +18,6 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.core.content.res.ResourcesCompat
 import com.example.R
-import com.example.data.AppColorTheme
 import com.example.data.AppPreferences
 import com.example.data.AppThemeMode
 import kotlin.math.cos
@@ -44,16 +43,9 @@ object WidgetArt {
       AppThemeMode.LIGHT -> false
       AppThemeMode.SYSTEM -> (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     }
-    if (!night) return when (prefs.colorTheme) {
-      AppColorTheme.SARAY -> Palette(0xFFFFFCF6.toInt(), 0xFFF3EAD8.toInt(), 0xFF9E6B20.toInt(), 0xFFC98A2C.toInt(), 0xFF2B2823.toInt(), 0x9E2B2823.toInt(), 0x669E6B20, false)
-      AppColorTheme.IZNIK -> Palette(0xFFFAFBFE.toInt(), 0xFFE3EAF2.toInt(), 0xFF1A3F7A.toInt(), 0xFF2A8C9C.toInt(), 0xFF1B2230.toInt(), 0x9E1B2230.toInt(), 0x661A3F7A, false)
-      AppColorTheme.ZUMRUT -> Palette(0xFFF7FBF7.toInt(), 0xFFDFEAE2.toInt(), 0xFF1E6B4F.toInt(), 0xFFA9831B.toInt(), 0xFF1A241F.toInt(), 0x9E1A241F.toInt(), 0x661E6B4F, false)
-    }
-    return when (prefs.colorTheme) {
-      AppColorTheme.SARAY -> Palette(0xFF1D170E.toInt(), 0xFF060504.toInt(), 0xFFE5B869.toInt(), 0xFFF8DEA0.toInt(), 0xFFF5EEDD.toInt(), 0x9EF5EEDD.toInt(), 0x73E5B869, true)
-      AppColorTheme.IZNIK -> Palette(0xFF0F1A33.toInt(), 0xFF04070F.toInt(), 0xFF8DB1EA.toInt(), 0xFFC9DBFA.toInt(), 0xFFEEF3FB.toInt(), 0x9EEEF3FB.toInt(), 0x738DB1EA, true)
-      AppColorTheme.ZUMRUT -> Palette(0xFF0C2219.toInt(), 0xFF030806.toInt(), 0xFF6FD3A2.toInt(), 0xFFE5C55A.toInt(), 0xFFEEF6F0.toInt(), 0x9EEEF6F0.toInt(), 0x736FD3A2, true)
-    }
+    // Midnight Blue (uygulamayla aynı palet)
+    return if (night) Palette(0xFF0B2246.toInt(), 0xFF06152F.toInt(), 0xFF168BFA.toInt(), 0xFF55C8FF.toInt(), 0xFFF4F8FF.toInt(), 0x9EF4F8FF.toInt(), 0x7355C8FF, true)
+    else Palette(0xFFFFFFFF.toInt(), 0xFFE2ECF9.toInt(), 0xFF0B6FD8.toInt(), 0xFF168BFA.toInt(), 0xFF0B1E3A.toInt(), 0x9E0B1E3A.toInt(), 0x660B6FD8, false)
   }
 
   // ── Yazı tipleri ──

@@ -89,6 +89,7 @@ fun ZikirmatikScreen(onNavigateBack: () -> Unit) {
   fun tap() {
     if (tesbihatDone) return
     count++; total++; pulse = !pulse
+    com.example.data.DailyLog.addZikir(context)
     if (target != null && count >= target) {
       vibrate(context, 350)
       if (mode == "tesbihat") { step++; count = 0 } else count = 0.also { saveEntry(context, store, mode, target, en) }

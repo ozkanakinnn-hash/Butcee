@@ -18,6 +18,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.foundation.layout.navigationBars
+import com.example.ui.theme.glassCard
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.RestaurantMenu
@@ -46,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.example.reminder.ReminderScheduler
 import com.example.data.AppPreferences
 import com.example.data.AppColorTheme
+import com.example.data.PrayerLog
 import com.example.data.AppThemeMode
 import com.example.data.CountdownResult
 import com.example.data.HolidayCountdownCalculator
@@ -102,6 +109,8 @@ sealed class ActiveSubScreen {
   data object Calculators : ActiveSubScreen()
   data object Imsakiye : ActiveSubScreen()
   data object Backup : ActiveSubScreen()
+  data object Calendar : ActiveSubScreen()
+  data object Spiritual : ActiveSubScreen()
 }
 
 data class NavTabItem(
@@ -342,71 +351,30 @@ fun RamazanRehberiApp(
   }
   val todaySpiritual = remember { SpiritualQuotes.forToday() }
 
-  // 5 Tabs: Ana Sayfa, Ramazan Rehberi, Takvim, Ayet & Dua, Dahası
+  // 4 sekme (iOS ile aynı): Ana Sayfa, Ramazan Rehberi / Kur'an, Takip, Dahası.
+  // Takvim ve Ayet & Dua, Dahası ekranından açılır.
   val navTabs = listOf(
     NavTabItem(t("Ana Sayfa"), icon = Icons.Default.Home, testTag = "nav_tab_home"),
     // Ramazan'da "Ramazan Rehberi", diğer aylarda "Kur'an-ı Kerim" sekmesi
     if (ramadanDay != null) NavTabItem(t("Ramazan Rehberi"), iconRes = R.drawable.ic_ramadan_guide, testTag = "nav_tab_guide")
     else NavTabItem(t("Kur'an-ı Kerim"), iconRes = R.drawable.ic_quran_tab, testTag = "nav_tab_quran"),
-    NavTabItem(t("Takvim"), icon = Icons.Default.CalendarMonth, testTag = "nav_tab_calendar"),
-    NavTabItem(t("Ayet & Dua"), iconRes = R.drawable.ic_quran_mushaf, testTag = "nav_tab_spiritual"),
+    NavTabItem(com.example.i18n.tx("Takip", "Tracking"), icon = Icons.Default.CheckCircle, testTag = "nav_tab_tracking"),
     NavTabItem(t("Dahası"), icon = Icons.Default.MoreHoriz, testTag = "nav_tab_more")
   )
 
-  Box(modifier = Modifier.fillMaxSize()) {
+  // Kaçırılan vakitleri (açıksa) kazaya ekle — gün başına bir kez işlenir
+  LaunchedEffect(prayerTimes) {
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+      if (PrayerLog.autoKazaEnabled(AppHolder.context)) PrayerLog.applyAutoKaza(AppHolder.context, prayerTimes)
+    }
+  }
+
+  com.example.ui.theme.MidnightBackdrop {
     Scaffold(
       modifier = Modifier.fillMaxSize(),
+      containerColor = Color.Transparent,
       bottomBar = {
-        NavigationBar(
-          containerColor = MaterialTheme.colorScheme.surface,
-          contentColor = MaterialTheme.colorScheme.onSurface,
-          modifier = Modifier.testTag("bottom_navigation_bar")
-        ) {
-          navTabs.forEachIndexed { index, tab ->
-            val isSelected = currentTab == index
-            NavigationBarItem(
-              selected = isSelected,
-              onClick = { currentTab = index },
-              icon = {
-                if (tab.iconRes != null) {
-                  Icon(
-                    painter = painterResource(tab.iconRes),
-                    contentDescription = tab.title,
-                    modifier = Modifier.size(24.dp)
-                  )
-                } else if (tab.icon != null) {
-                  Icon(
-                    imageVector = tab.icon,
-                    contentDescription = tab.title,
-                    modifier = Modifier.size(24.dp)
-                  )
-                }
-              },
-              label = {
-                // Tüm etiketler tek satır: ikonlar aynı hizada kalır
-                Text(
-                  text = tab.title,
-                  style = MaterialTheme.typography.labelSmall,
-                  fontSize = 10.sp,
-                  letterSpacing = (-0.2).sp,
-                  maxLines = 1,
-                  softWrap = false,
-                  overflow = TextOverflow.Visible,
-                  fontWeight = if (isSelected) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal
-                )
-              },
-              colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = MaterialTheme.colorScheme.primary,
-                selectedTextColor = MaterialTheme.colorScheme.primary,
-                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                indicatorColor = MaterialTheme.colorScheme.primaryContainer
-              ),
-              alwaysShowLabel = true,
-              modifier = Modifier.testTag(tab.testTag)
-            )
-          }
-        }
+        MidnightTabBar(navTabs, currentTab) { currentTab = it }
       }
     ) { innerPadding ->
       Box(
@@ -444,14 +412,13 @@ fun RamazanRehberiApp(
             onOpenPage = { p -> activeSubScreen = ActiveSubScreen.QuranReader(p, fromTab = true) },
             onNavigateBack = { currentTab = 0 }
           )
-          2 -> FastingCalendarScreen(
-            prefs = prefs,
-            onOpenFastingTracker = { activeSubScreen = ActiveSubScreen.FastingTracker }
+          2 -> com.example.ui.screens.TrackingScreen(
+            todayTimes = prayerTimes,
+            locationLabel = listOf(prefs.province, prefs.district).filter { it.isNotBlank() }.joinToString(" / "),
+            onOpenKaza = { activeSubScreen = ActiveSubScreen.KazaNamazi },
+            onOpenWizard = { activeSubScreen = ActiveSubScreen.NotificationWizard }
           )
-          3 -> SpiritualScreen(
-            prefs = prefs
-          )
-          4 -> MoreHubScreen(
+          3 -> MoreHubScreen(
             prefs = prefs,
             onOpenQuran = { activeSubScreen = ActiveSubScreen.QuranList() },
             onOpenHatim = { activeSubScreen = ActiveSubScreen.QuranList(tab = 1) },
@@ -472,7 +439,9 @@ fun RamazanRehberiApp(
             onOpenEsma = { activeSubScreen = ActiveSubScreen.Esma },
             onOpenCalculators = { activeSubScreen = ActiveSubScreen.Calculators },
             onOpenImsakiye = { activeSubScreen = ActiveSubScreen.Imsakiye },
-            onOpenBackup = { activeSubScreen = ActiveSubScreen.Backup }
+            onOpenBackup = { activeSubScreen = ActiveSubScreen.Backup },
+            onOpenCalendar = { activeSubScreen = ActiveSubScreen.Calendar },
+            onOpenSpiritual = { activeSubScreen = ActiveSubScreen.Spiritual }
           )
         }
       }
@@ -492,7 +461,7 @@ fun RamazanRehberiApp(
       Box(
         modifier = Modifier
           .fillMaxSize()
-          .background(MaterialTheme.colorScheme.background)
+          .background(com.example.ui.theme.Midnight.bg)
           .windowInsetsPadding(WindowInsets.systemBars)
       ) {
         when (subScreen) {
@@ -570,6 +539,15 @@ fun RamazanRehberiApp(
                 act?.recreate()
               }
             )
+          }
+          is ActiveSubScreen.Calendar -> SubScreenScaffold(t("Takvim"), onBack = { activeSubScreen = null }) {
+            FastingCalendarScreen(
+              prefs = prefs,
+              onOpenFastingTracker = { activeSubScreen = ActiveSubScreen.FastingTracker }
+            )
+          }
+          is ActiveSubScreen.Spiritual -> SubScreenScaffold(t("Ayet & Dua"), onBack = { activeSubScreen = null }) {
+            SpiritualScreen(prefs = prefs)
           }
           is ActiveSubScreen.SpiritualNotes -> SpiritualNotesScreen(
             prefs = prefs,
@@ -666,4 +644,59 @@ fun RamazanRehberiApp(
 
 object AppHolder {
   lateinit var context: android.content.Context
+}
+
+/** Midnight alt menü: yuvarlatılmış cam çubuk, seçili sekme mavi gradyan kapsül. */
+@Composable
+private fun MidnightTabBar(tabs: List<NavTabItem>, selected: Int, onSelect: (Int) -> Unit) {
+  androidx.compose.foundation.layout.Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .windowInsetsPadding(WindowInsets.navigationBars)
+      .padding(horizontal = 12.dp, vertical = 8.dp)
+      .glassCard(radius = 24.dp)
+      .padding(6.dp)
+      .testTag("bottom_navigation_bar"),
+    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)
+  ) {
+    tabs.forEachIndexed { index, tab ->
+      val on = index == selected
+      val tint = if (on) Color.White else com.example.ui.theme.Midnight.text2
+      androidx.compose.foundation.layout.Column(
+        modifier = Modifier
+          .weight(1f)
+          .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+          .then(if (on) Modifier.background(com.example.ui.theme.Midnight.selectedBrush) else Modifier)
+          .clickable { onSelect(index) }
+          .padding(vertical = 7.dp)
+          .testTag(tab.testTag),
+        horizontalAlignment = Alignment.CenterHorizontally
+      ) {
+        if (tab.iconRes != null) Icon(painterResource(tab.iconRes), contentDescription = tab.title, tint = tint, modifier = Modifier.size(22.dp))
+        else if (tab.icon != null) Icon(tab.icon, contentDescription = tab.title, tint = tint, modifier = Modifier.size(22.dp))
+        Text(
+          text = tab.title, color = tint, fontSize = 10.sp, maxLines = 1, softWrap = false,
+          overflow = TextOverflow.Ellipsis, letterSpacing = (-0.2).sp,
+          fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium
+        )
+      }
+    }
+  }
+}
+
+/** Eski sekme ekranlarını (Takvim, Ayet & Dua) alt ekran olarak açarken başlık + geri düğmesi. */
+@Composable
+private fun SubScreenScaffold(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+  androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+    androidx.compose.foundation.layout.Row(
+      Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      androidx.compose.material3.IconButton(onClick = onBack, modifier = Modifier.testTag("subscreen_back")) {
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t("Geri"), tint = com.example.ui.theme.Midnight.light)
+      }
+      Text(title, fontSize = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = com.example.ui.theme.Midnight.text)
+    }
+    Box(Modifier.weight(1f)) { content() }
+  }
 }

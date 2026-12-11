@@ -571,26 +571,13 @@ fun SettingsDialog(
 
           // 5. Theme Settings
           SettingsSectionHeader(title = t("Görünüm & Tema"))
-          // 5a. Renk teması (3 seçenek)
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-          ) {
-            AppColorTheme.entries.forEach { theme ->
-              ColorThemeCard(
-                theme = theme,
-                isSelected = currentColorTheme == theme,
-                onClick = {
-                  currentColorTheme = theme
-                  prefs.colorTheme = theme
-                  onColorThemeChanged(theme)
-                },
-                modifier = Modifier.weight(1f)
-              )
-            }
-          }
-          Spacer(modifier = Modifier.height(10.dp))
-          Spacer(modifier = Modifier.height(10.dp))
+          // Renk teması: Midnight Blue (eski 3 tema seçimi kaldırıldı; kayıtlı tercih silinmedi)
+          Text(
+            t("Gece mavisi tasarım. Açık, koyu ya da sistem temasını seçebilirsiniz."),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 10.dp)
+          )
           // 5b. Aydınlık / Koyu / Sistem
           Card(
             modifier = Modifier.fillMaxWidth(),
@@ -608,7 +595,7 @@ fun SettingsDialog(
                 }
               )
               ThemeOptionRow(
-                title = t("🌙 Koyu (Gece Siyahı)"),
+                title = t("🌙 Koyu (Gece Mavisi)"),
                 isSelected = currentTheme == AppThemeMode.DARK,
                 onClick = {
                   currentTheme = AppThemeMode.DARK
