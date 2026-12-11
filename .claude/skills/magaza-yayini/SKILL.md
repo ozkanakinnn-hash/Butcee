@@ -110,3 +110,9 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Mağaza: türün genel kelimeleri olmayan yeni ad + alt başlık, cami/hilal dışı ikon, ilk 3 ekran görüntüsünde farklı özellikler, açıklamanın ilk cümlesi "neden farklı".
 - Gönderirken App Review'a **Reply**: yeni sürümde neyin değiştiğini madde madde yaz (ekran görüntüsüyle). Ret devam ederse App Review Board'a itiraz formu.
 - Önizleme yöntemi: HTML + Playwright ile telefon çerçeveli mock (Inter fontu kurulu), `docs/yeni-tasarim/` altına PNG; kullanıcı onayından sonra SwiftUI'ye geçilir.
+
+## Play afişleri (Aralık 2026, Ezan & Vakit 1.1.0)
+- Üretici: `tools/play_posters.py <ham_ekranlar> <çıktı> <ikon512>` → 1080×1920 afiş (tr/en) + 1024×500 öne çıkan görsel. Ham ekranlar Robolectric (`w411dp-h891dp-xxhdpi`) ile çizilir, test sonra silinir.
+- Göze çarpan düzen: küçük harf aralıklı üst etiket + 2 satır büyük başlık (2. satır gradyan + ışıma) + kısa alt metin + telefon çerçevesi + telefondan taşan cam rozet (büyük sayı + etiket). Emoji yok; renkler uygulama temasıyla aynı.
+- Play Store'a buradan erişilemiyor; rakip afişleri canlı incelenemedi, genel kategori kalıpları uygulandı.
+- Play Developer API servis hesabı yok → AAB ve görseller kullanıcıya gönderilir, yüklemeyi kullanıcı yapar.
