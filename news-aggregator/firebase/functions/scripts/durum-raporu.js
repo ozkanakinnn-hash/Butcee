@@ -166,6 +166,18 @@ async function main() {
     line(`  Piyasa geçmişi: ${mh ? Object.entries(mh.series || {}).map(([k, v]) => `${k}=${v.length}`).join(', ') : 'henüz yok'}`);
     line(`  Editör özeti (notify_state/brief): gün ${bs.day || '-'} | deneme ${bs.count || 0}, yazılan ${bs.written || 0} | son: ${bs.last || '-'}`);
   }
+  {
+    // Doğruluk dağılımı (son 24 saatin hikâyeleri): %80 eşiği günde kaç olay bırakır?
+    const st = (await db.doc('notify_state/news').get()).data() || {};
+    const { dogrulukPuani } = require('../src/puan');
+    const recent = (st.stories || []).filter((x) => Date.now() - (x.last_ms || x.first_ms || 0) <= 24 * 3_600_000);
+    const sc = recent.map((x) => dogrulukPuani(x).puan);
+    const ge = (n) => sc.filter((v) => v >= n).length;
+    line(`  Doğruluk dağılımı (son 24 sa, ${recent.length} hikâye): ≥80: ${ge(80)} · ≥70: ${ge(70)} · ≥60: ${ge(60)} · ≥50: ${ge(50)} · 2+ kaynak: ${recent.filter((x) => (x.srcs || []).length >= 2).length}`);
+    const cats = {};
+    recent.forEach((x, i) => { if (sc[i] >= 80) cats[x.cat || '-'] = (cats[x.cat || '-'] || 0) + 1; });
+    line(`  ≥80 kategorilere göre: ${JSON.stringify(cats)}`);
+  }
   line('\n══ Günlük X dizisi taslağı (notify_state/flood) ══');
   const fl = (await db.doc('notify_state/flood').get()).data() || {};
   line(`  durum: ${fl.status || '-'} | son: ${fl.last_at ? new Date(fl.last_at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '-'} | gönderi: ${fl.count || 0} | görsel: ${fl.gorsel || '-'}${fl.gorsel_hata ? ` (${fl.gorsel_hata})` : ''} | model: ${fl.model || '-'}`);
