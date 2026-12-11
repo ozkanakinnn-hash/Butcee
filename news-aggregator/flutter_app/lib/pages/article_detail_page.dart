@@ -10,7 +10,9 @@ import '../backend/schema/extra_records.dart';
 import '../l10n/app_strings.dart';
 import '../services/library_store.dart';
 import '../services/speech.dart';
+import '../theme.dart';
 import '../widgets/listen_button.dart';
+import '../widgets/verified_card.dart';
 import '../utils/storage.dart';
 import '../utils/time_ago.dart';
 import '../widgets/article_actions.dart';
@@ -184,6 +186,10 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (a.visual != null) ...[
+                      StoryVisualImage(key: const ValueKey('detail-visual'), visual: a.visual!, creditInside: false),
+                      const SizedBox(height: 16),
+                    ],
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -203,7 +209,7 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                                 const SizedBox(height: 8),
                               ],
                               Text(
-                                a.title,
+                                a.displayTitle,
                                 style: theme.textTheme.headlineSmall?.copyWith(
                                   fontWeight: FontWeight.w800,
                                   height: 1.22,
@@ -213,7 +219,7 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                             ],
                           ),
                         ),
-                        if (a.imageUrl.isNotEmpty) ...[
+                        if (a.visual == null && a.imageUrl.isNotEmpty) ...[
                           const SizedBox(width: 14),
                           _Thumb(url: a.imageUrl, credit: a.sourceName),
                         ],
@@ -221,6 +227,21 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                     ),
                     const SizedBox(height: 12),
                     _SourceLine(article: a, now: now),
+                    if (a.verify != null) ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          VerifyBadge(score: a.verify!.score),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              s.verifyDetail(a.verify!.groups, a.verify!.agencies),
+                              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     if (widget.pick != null) ...[const SizedBox(height: 16), _EditorScore(pick: widget.pick!)],
                     const SizedBox(height: 16),
                     const Divider(height: 1),
@@ -238,7 +259,9 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                     const SizedBox(height: 20),
                     _ReadFullButton(source: a.sourceName, onTap: _openFull),
                     const SizedBox(height: 28),
-                    if (a.storyItems.where((i) => !i.weak).length >= 2)
+                    if (a.verify != null && a.storyItems.where((i) => !i.weak).isNotEmpty)
+                      SourcesList(article: a, repository: widget.repository)
+                    else if (a.storyItems.where((i) => !i.weak).length >= 2)
                       StoryPreview(article: a, repository: widget.repository)
                     else
                       _WhoReported(article: a),
@@ -659,6 +682,87 @@ Future<void> openPublisherPage(BuildContext context, String url, {String sourceN
   }
   if (!context.mounted) return;
   await Navigator.of(context).push(ArticleWebViewPage.route(url: url, sourceName: sourceName, articleTitle: title, article: article));
+}
+
+/// "Kaynaklar": olayı veren her yayıncının kendi başlığı ve saati; dokununca haberin tamamı yayıncının sayfasında,
+/// uygulama içinde açılır (iPhone: Safari görünümü, Android: uygulama içi tarayıcı). Rakam farkları uyarı olarak üstte.
+class SourcesList extends StatelessWidget {
+  const SourcesList({super.key, required this.article, this.repository});
+
+  final ArticlesRecord article;
+  final NewsRepository? repository;
+
+  Future<void> _open(BuildContext context, StoryItem item) async {
+    var url = item.id == article.id ? article.originalUrl : '';
+    if (url.isEmpty) {
+      try {
+        url = (await repository?.fetchArticle(item.id))?.originalUrl ?? '';
+      } catch (_) {}
+    }
+    if (url.isEmpty || !context.mounted) return;
+    await openPublisherPage(context, url, sourceName: item.source, title: item.title);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final items = article.storyItems.where((i) => !i.weak).toList();
+    String hm(DateTime? t) => t == null ? '' : '${t.toLocal().hour.toString().padLeft(2, '0')}:${t.toLocal().minute.toString().padLeft(2, '0')}';
+    return Container(
+      key: const ValueKey('detail-sources'),
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 6),
+      decoration: BoxDecoration(
+        color: AppTheme.card(context),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: theme.dividerColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${s.upper(s.sourcesSection)} · ${items.length}',
+            style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w800, letterSpacing: 1),
+          ),
+          const SizedBox(height: 2),
+          Text(s.sourcesSectionDesc, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+          if (article.storyConflict.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Padding(padding: const EdgeInsets.only(right: 8), child: ConflictNote(conflict: article.storyConflict)),
+          ],
+          const SizedBox(height: 4),
+          for (final it in items)
+            InkWell(
+              key: ValueKey('source-${it.id}'),
+              onTap: () => _open(context, it),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            [it.source, hm(it.at)].where((e) => e.isNotEmpty).join(' · '),
+                            style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.primary),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(it.title, style: theme.textTheme.bodyMedium?.copyWith(height: 1.35)),
+                        ],
+                      ),
+                    ),
+                    Padding(padding: const EdgeInsets.only(left: 6, top: 2), child: Icon(Icons.open_in_new_rounded, size: 18, color: muted)),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 extension on String {

@@ -48,6 +48,7 @@ import 'package:haber_akisi/theme.dart';
 import 'package:haber_akisi/pages/search_page.dart';
 import 'package:haber_akisi/utils/search_text.dart';
 import 'package:haber_akisi/utils/storage.dart';
+import 'package:haber_akisi/widgets/verified_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Telefon ekranı (mantıksal piksel) ve yoğunluk: 720×1500 PNG.
@@ -195,6 +196,36 @@ void main() {
         await _shot(tester, only, _app(ScoresPage(settings: settings, repository: repo)));
       case '35-piyasalar':
         await _shot(tester, only, _app(MarketsPage(repository: repo)));
+      // ── 1.2 taslağı: yalnız doğrulanmış olaylar, yapay zekâ özeti, telifsiz görsel ──
+      case '40-dogrulanmis-akis':
+        await repo.watchCategories().first;
+        final list = [for (final id in ['a1', 'a7', 'a4', 'a3']) ArticlesRecord.fromSnapshot(await db.doc('articles/$id').get())];
+        final names = {'a1': 'Gündem', 'a7': 'Ekonomi', 'a4': 'Teknoloji', 'a3': 'Futbol'};
+        await _shot(
+          tester,
+          only,
+          _app(
+            Scaffold(
+              appBar: AppBar(title: const Text('Haber Akışı')),
+              body: ListView.separated(
+                itemCount: list.length,
+                separatorBuilder: (_, _) => const Divider(height: 1),
+                itemBuilder: (context, i) => VerifiedStoryCard(article: list[i], categoryName: names[list[i].id]!, onTap: () {}),
+              ),
+            ),
+          ),
+        );
+      case '41-detay-v2':
+        await repo.watchCategories().first;
+        final a1 = ArticlesRecord.fromSnapshot(await db.doc('articles/a1').get());
+        await _shot(tester, only, _app(ArticleDetailPage(article: a1, repository: repo)));
+      case '42-detay-kaynaklar':
+        await repo.watchCategories().first;
+        final a1 = ArticlesRecord.fromSnapshot(await db.doc('articles/a1').get());
+        await _shot(tester, only, _app(ArticleDetailPage(article: a1, repository: repo)), after: (t) async {
+          await t.drag(find.byKey(const ValueKey('article-detail')), const Offset(0, -1100));
+          await _settle(t);
+        });
       case '20-olay-dosyasi':
         await repo.watchCategories().first;
         final a1 = ArticlesRecord.fromSnapshot(await db.doc('articles/a1').get());
@@ -566,6 +597,38 @@ Future<void> _seed(FakeFirebaseFirestore db) async {
           'srcs': ['Haber Ajansı', 'Ulusal TV', 'Şehir Gazetesi', 'Yerel Haber'],
           'at': Timestamp.fromDate(at.add(const Duration(minutes: 30))),
         },
+      // 1.2 taslağı: doğrulanmış olay (yapay zekâ başlığı, doğrulama, telifsiz görsel)
+      ...?{
+        'a1': {
+          'ai_title': 'İzmir\'de toplu ulaşımda kartsız dönem başladı',
+          'verify': {'score': 92, 'groups': 4, 'agencies': 1, 'notes': ['4 bağımsız güvenilir yayıncı', 'ajans/kamu kaynağı']},
+          'visual': {'url': '$img/haber-sehir.jpg', 'kind': 'pexels', 'credit': 'Deniz Kaya / Pexels'},
+        },
+        'a7': {
+          'ai_title': 'Gram altın haftanın ilk gününde yeni zirveyi gördü',
+          'verify': {'score': 86, 'groups': 3, 'agencies': 1, 'notes': []},
+          'visual': {'url': '$img/haber-altin.jpg', 'kind': 'wikimedia', 'credit': 'Wikimedia Commons', 'license': 'CC BY-SA 4.0'},
+          'brief': {
+            'text': 'Gram altın haftaya yükselişle başladı ve yeni bir zirve gördü. Yayıncılar, küresel belirsizliklerin değerli metallere talebi artırdığını aktarıyor.',
+            'points': ['Gram altında yeni zirve', 'Ons altın da yükselişte'],
+            'why': 'Birikimini altında tutanların varlık değerini doğrudan etkiliyor.',
+            'n': 3,
+            'srcs': ['Ekonomi Gazetesi', 'Finans Servisi', 'Haber Ajansı'],
+          },
+        },
+        'a3': {
+          'ai_title': 'Haftanın maçında galibiyet uzatmada geldi',
+          'verify': {'score': 80, 'groups': 3, 'agencies': 1, 'notes': []},
+          'visual': {'url': '$img/haber-futbol.jpg', 'kind': 'pexels', 'credit': 'Mert Aydın / Pexels'},
+          'brief': {'text': 'Ligin zirve yarışını ilgilendiren karşılaşmada üç puanı getiren gol uzatma dakikalarında geldi. Sonuçla puan farkı ikiye indi.', 'n': 3},
+        },
+        'a4': {
+          'ai_title': 'Yerli yazılım girişimi yeni yatırım aldı',
+          'verify': {'score': 84, 'groups': 4, 'agencies': 0, 'notes': []},
+          'visual': {'url': '$img/haber-teknoloji.jpg', 'kind': 'pexels', 'credit': 'Ece Demir / Pexels'},
+          'brief': {'text': 'Türkiye merkezli bir yazılım girişimi yeni yatırım turunu tamamladı. Şirket, kaynağı yurt dışı büyümesinde kullanacağını açıkladı.', 'n': 4},
+        },
+      }[id],
       if (id == 'a7')
         'summary': 'Gram altın haftanın ilk işlem gününde yeni zirveyi gördü. Uzmanlar küresel belirsizliklerin '
             'değerli metallere talebi artırdığını belirtiyor.',
