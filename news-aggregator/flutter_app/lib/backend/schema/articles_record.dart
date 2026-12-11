@@ -26,7 +26,10 @@ class ArticlesRecord {
           if (e.value is List) '${e.key}': [for (final v in e.value as List) '$v'],
       },
       cities = ((data['cities'] as List?) ?? const []).whereType<String>().toList(),
-      brief = ArticleBrief.tryParse(data['brief']);
+      brief = ArticleBrief.tryParse(data['brief']),
+      aiTitle = data['ai_title'] as String? ?? '',
+      verify = StoryVerification.tryParse(data['verify']),
+      visual = StoryVisual.tryParse(data['visual']);
 
   static CollectionReference<Map<String, dynamic>> get collection => FirebaseFirestore.instance.collection('articles');
 
@@ -91,6 +94,16 @@ class ArticlesRecord {
   /// Editör özeti (yoksa null: yayıncının kısa açıklaması alıntı olarak gösterilir).
   final ArticleBrief? brief;
 
+  /// Yapay zekâ editörünün kendi cümlesiyle başlığı (yoksa yayıncı başlığı gösterilir).
+  final String aiTitle;
+  String get displayTitle => aiTitle.isNotEmpty ? aiTitle : title;
+
+  /// Doğrulama (sunucu: puan.js dogrulukPuani): puan ve gerekçeler. Yalnız %80+ olaylar akışa girer.
+  final StoryVerification? verify;
+
+  /// Telifsiz görsel (Wikimedia Commons / Pexels / kendi çizimimiz) ve atıf; yayıncı fotoğrafı kullanılmaz.
+  final StoryVisual? visual;
+
   /// "Tümü" akışında görünür mü?
   bool get showInAllFeed => !topicOnly || isBreaking;
 }
@@ -120,6 +133,51 @@ class ArticleBrief {
   final int sourceCount;
   final List<String> sources;
   final DateTime? at;
+}
+
+/// `articles.verify`: doğruluk puanı (0–100), bağımsız yayıncı (medya grubu) ve ajans sayısı, gerekçeler.
+class StoryVerification {
+  const StoryVerification({required this.score, this.groups = 0, this.agencies = 0, this.notes = const []});
+
+  static StoryVerification? tryParse(Object? v) {
+    if (v is! Map || v['score'] is! num) return null;
+    return StoryVerification(
+      score: (v['score'] as num).toInt(),
+      groups: (v['groups'] as num?)?.toInt() ?? 0,
+      agencies: (v['agencies'] as num?)?.toInt() ?? 0,
+      notes: [for (final n in (v['notes'] as List?) ?? const []) '$n'],
+    );
+  }
+
+  final int score;
+  final int groups;
+  final int agencies;
+  final List<String> notes;
+}
+
+/// `articles.visual`: telifsiz görsel. [kind]: wikimedia (özgür lisans, atıf zorunlu) · pexels (temsili) · cizim (kendi).
+class StoryVisual {
+  const StoryVisual({required this.url, required this.kind, this.credit = '', this.license = '', this.sourceUrl = ''});
+
+  static StoryVisual? tryParse(Object? v) {
+    if (v is! Map || '${v['url'] ?? ''}'.isEmpty) return null;
+    return StoryVisual(
+      url: '${v['url']}',
+      kind: '${v['kind'] ?? ''}',
+      credit: '${v['credit'] ?? ''}',
+      license: '${v['license'] ?? ''}',
+      sourceUrl: '${v['source_url'] ?? ''}',
+    );
+  }
+
+  final String url;
+  final String kind;
+  final String credit;
+  final String license;
+  final String sourceUrl;
+
+  /// Pexels / kendi çizimimiz olayın kendisini göstermez: "Temsili görsel".
+  bool get representative => kind != 'wikimedia';
 }
 
 /// Olay dosyasındaki tek yayıncının haberi.

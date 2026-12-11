@@ -6,7 +6,9 @@
  * ÖNEM (önceliklendirme): scoring.js seviyesi + kaynak sayısı + gündem hızı + kaynak güveni.
  *   90–100 kritik / son dakika · 75–89 çok önemli · 50–74 normal gündem · 25–49 düşük · 0–24 yayınlanmaz
  * DOĞRULUK (güven): kaynak güveni, BAĞIMSIZ güvenilir yayıncı sayısı, çelişki, yayın güvenliği (guard).
- *   "Çok sitede çıktı = doğru" sayılmaz: yalnız güveni ≥2 olan yayıncılar sayılır ve katkı 30 ile sınırlıdır.
+ *   "Çok sitede çıktı = doğru" sayılmaz: yalnız güveni ≥2 olan yayıncılar, MEDYA GRUBU başına bir kez sayılır
+ *   (Hürriyet + CNN Türk = 1 teyit), katkı 36 ile sınırlı. Ajans/kamu kaynağı +30; iki ayrı ajans/kamu grubu +6.
+ *   %80 için ajans/kamu teyidi gerekir (ör. AA + TRT + bir ulusal yayın; ya da AA + 3 bağımsız ulusal yayın).
  * Önem doğruluğu, doğruluk önemi etkilemez.
  */
 
@@ -42,12 +44,17 @@ function onemBandi(p) {
 function dogrulukPuani(story, { now = Date.now() } = {}) {
   const srcs = Array.isArray(story.srcs) ? story.srcs : [];
   const notlar = [];
+  const cat = story.cat || '';
   const t = trust.storyTrust(story).max;
   let p = 20 + (t >= 3 ? 30 : t === 2 ? 20 : t === 1 ? 5 : 0);
-  const guvenilir = [...new Set(srcs)].filter((s) => trust.trustOf(s) >= 2).length;
-  if (guvenilir >= 2) { p += Math.min(30, (guvenilir - 1) * 10); notlar.push(`${guvenilir} güvenilir yayıncı`); }
+  const uniq = [...new Set(srcs)];
+  // Bağımsız teyit: güvenilir (≥2) yayınların MEDYA GRUPLARI (aynı grubun yayınları tek sayılır)
+  const gruplar = new Set(uniq.filter((s) => trust.trustOf(s, cat) >= 2).map(trust.groupOf));
+  if (gruplar.size >= 2) { p += Math.min(36, (gruplar.size - 1) * 12); notlar.push(`${gruplar.size} bağımsız güvenilir yayıncı`); }
   else notlar.push(srcs.length <= 1 ? 'tek kaynak' : 'bağımsız güvenilir teyit yok');
-  if (t >= 3) notlar.push('ajans/kamu kaynağı');
+  const ajanslar = new Set(uniq.filter((s) => trust.trustOf(s, cat) >= 3).map(trust.groupOf));
+  if (ajanslar.size >= 2) { p += 6; notlar.push('iki ajans/kamu kaynağı'); }
+  else if (t >= 3) notlar.push('ajans/kamu kaynağı');
   if (Object.keys(trust.conflicts(story.nums)).length) { p -= 20; notlar.push('rakam çelişkisi'); }
   const block = require('./guard').blockReason(story, now);
   if (block) { p -= 25; notlar.push(block); }

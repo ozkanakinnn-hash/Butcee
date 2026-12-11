@@ -50,3 +50,28 @@ test('X sıralaması: aynı kaynak sayısında hızlı yayılan önce', () => {
   const r = pickStories({ stories: [st('yavas', 'Belediye meclisi toplandı ve bütçe görüşüldü', [NOW - 170 * 60_000, NOW - 160 * 60_000, NOW - 5 * 60_000]), st('hizli', 'Bakanlık asgari ücret görüşmesinin tarihini açıkladı', [NOW - 30 * 60_000, NOW - 20 * 60_000, NOW - 5 * 60_000])], config: cfg, now: NOW });
   assert.equal(r.picks[0].story.id, 'hizli');
 });
+
+test('medya grubu, kategoriye göre güven ve yeni doğruluk puanı', () => {
+  const tr = require('../src/trust');
+  const puan = require('../src/puan');
+  tr.setOverrides({});
+  assert.equal(tr.groupOf('Hürriyet'), tr.groupOf('CNN Türk'));
+  assert.notEqual(tr.groupOf('NTV'), tr.groupOf('Habertürk'));
+  assert.equal(tr.trustOf('Webtekno'), 1);
+  assert.equal(tr.trustOf('Webtekno', 'teknoloji'), 2);
+  const st = (srcs, cat = 'gundem', extra = {}) => ({ id: 'x', title: 'Olay', srcs, cat, first_ms: Date.now(), last_ms: Date.now(), ...extra });
+  const D = (srcs, cat, extra) => puan.dogrulukPuani(st(srcs, cat, extra)).puan;
+  // AA + TRT + bir ulusal yayın → %80
+  assert.equal(D(['Anadolu Ajansı', 'TRT Haber', 'NTV']), 80);
+  // AA + 3 bağımsız ulusal → 86
+  assert.equal(D(['Anadolu Ajansı', 'NTV', 'Habertürk', 'Hürriyet']), 86);
+  // Aynı grup tek teyit: Hürriyet + CNN Türk + NTV = 2 grup
+  assert.equal(D(['Hürriyet', 'CNN Türk', 'NTV']), 52);
+  // Ajanssız en fazla 76 (4+ bağımsız grup)
+  assert.equal(D(['NTV', 'Habertürk', 'Hürriyet', 'Dünya', 'Ekonomim']), 76);
+  // Teknoloji: uzman yayınlar teyit sayılır; başka kategoride sayılmaz
+  assert.ok(D(['Webtekno', 'ShiftDelete.Net', 'DonanımHaber', 'Webrazzi'], 'teknoloji') >= 70);
+  assert.ok(D(['Webtekno', 'ShiftDelete.Net', 'DonanımHaber'], 'gundem') < 40);
+  // Çelişki düşürür
+  assert.equal(D(['Anadolu Ajansı', 'TRT Haber', 'NTV'], 'gundem', { nums: { olu: [3, 5] } }), 60);
+});

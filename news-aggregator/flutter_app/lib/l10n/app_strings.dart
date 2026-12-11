@@ -424,6 +424,15 @@ class S {
     'The editor\'s brief is written in its own words by Haber Akışı\'s AI editor from publishers\' headlines; publisher text is not copied. The full story and image belong to the publisher.',
   );
   String get editorBrief => _t('Editör özeti', 'Editor\'s brief');
+  String verifiedPct(int p) => _t('%$p doğrulandı', '$p% verified');
+  String verifyDetail(int groups, int agencies) => agencies > 0
+      ? _t('$groups bağımsız yayıncı, $agencies ajans/kamu kaynağı teyit etti', 'Confirmed by $groups independent outlets, $agencies agency/public')
+      : _t('$groups bağımsız yayıncı teyit etti', 'Confirmed by $groups independent outlets');
+  String get representativeImage => _t('Temsili görsel', 'Representative image');
+  String photoCredit(String c) => _t('Fotoğraf: $c', 'Photo: $c');
+  String get sourcesSection => _t('Kaynaklar', 'Sources');
+  String get sourcesSectionDesc => _t('Haberin tamamı yayıncının sayfasında, uygulama içinde açılır.', 'The full story opens in the app on the publisher\'s page.');
+  String sourcesCount(int n) => _t('$n kaynak', '$n sources');
   String get listen => _t('Dinle', 'Listen');
   String get stopListening => _t('Durdur', 'Stop');
   String get listenBriefing => _t('Gündemi dinle', 'Listen to the briefing');
