@@ -215,6 +215,8 @@ private fun AuthenticatedCareLoopShell(
         }
     )
 
+    val signInName by AuthActions.signInName.collectAsStateWithLifecycle()
+
     LaunchedEffect(user.uid) {
         FcmTokenRegistrar.registerCurrentToken(context)
     }
@@ -222,7 +224,7 @@ private fun AuthenticatedCareLoopShell(
     CareLoopSessionHost(
         controller = vm,
         currentUid = user.uid,
-        defaultName = user.displayName ?: "",
+        defaultName = user.displayName?.takeIf { it.isNotBlank() } ?: signInName,
         defaultEmail = user.email ?: "",
         defaultPhotoUrl = user.photoURL ?: "",
         localPrefs = localPrefs,

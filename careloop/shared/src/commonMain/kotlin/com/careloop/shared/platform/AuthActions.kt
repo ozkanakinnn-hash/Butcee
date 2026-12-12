@@ -4,6 +4,8 @@ import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.GoogleAuthProvider
 import dev.gitlive.firebase.auth.OAuthProvider
 import dev.gitlive.firebase.auth.auth
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
@@ -16,6 +18,9 @@ sealed interface SignInOutcome {
 
 /** Google ve Apple ile giriş: kimlik jetonları Swift köprüsünden alınır, Firebase Auth ile oturum açılır. */
 object AuthActions {
+    private val _signInName = MutableStateFlow("")
+    /** Apple/Google'ın verdiği ad soyad; kayıt formunu otomatik doldurmak için. */
+    val signInName: StateFlow<String> = _signInName
     suspend fun signInWithGoogle(): SignInOutcome {
         val bridge = Host.bridge ?: return SignInOutcome.Failed("unavailable")
         val (idToken, accessToken, error) = suspendCancellableCoroutine<Triple<String?, String?, String?>> { c ->
@@ -23,7 +28,8 @@ object AuthActions {
         }
         if (idToken == null) return if (error == null || error == "cancelled") SignInOutcome.Cancelled else SignInOutcome.Failed(error)
         return runCatching {
-            Firebase.auth.signInWithCredential(GoogleAuthProvider.credential(idToken, accessToken))
+            val r = Firebase.auth.signInWithCredential(GoogleAuthProvider.credential(idToken, accessToken))
+            r.user?.displayName?.takeIf { it.isNotBlank() }?.let { _signInName.value = it }
             SignInOutcome.Success
         }.getOrElse { SignInOutcome.Failed(it.message ?: "auth_failed") }
     }
@@ -34,6 +40,7 @@ object AuthActions {
             bridge.appleSignIn { id, nonce, name, err -> c.resume(listOf(id, nonce, name, err)) }
         }
         val (idToken, rawNonce, fullName, error) = result
+        if (!fullName.isNullOrBlank()) _signInName.value = fullName
         if (idToken == null || rawNonce == null) return if (error == null || error == "cancelled") SignInOutcome.Cancelled else SignInOutcome.Failed(error)
         return runCatching {
             val auth = Firebase.auth

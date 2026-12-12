@@ -47,6 +47,11 @@ class CareLoopUserFamilyRepository(
         if (isDeviceOnline()) await()
     }
 
+    /** Sunucu onayını en fazla 20 sn bekler; yanıt gelmezse kayıt ekranı donmaz. */
+    private suspend fun com.google.android.gms.tasks.Task<*>.awaitServer() {
+        kotlinx.coroutines.withTimeout(20_000) { await() }
+    }
+
     private fun requireUid(): String =
         auth.currentUser?.uid ?: throw IllegalStateException("User must be signed in with Google.")
 
@@ -171,7 +176,7 @@ class CareLoopUserFamilyRepository(
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
             )
-            db.collection("familySpaces").document(familyId).setData(familyPayload).await()
+            db.collection("familySpaces").document(familyId).setData(familyPayload).awaitServer()
 
             val patientPayload = mutableMapOf<String, Any?>(
                 "ownerUid" to uid,
@@ -192,7 +197,7 @@ class CareLoopUserFamilyRepository(
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
             ).filterValues { it != null }.mapValues { it.value!! }
-            db.collection("patientProfiles").document(patientId).setData(patientPayload).await()
+            db.collection("patientProfiles").document(patientId).setData(patientPayload).awaitServer()
 
             val userAccount = UserAccount(
                 userId = uid,
@@ -217,13 +222,18 @@ class CareLoopUserFamilyRepository(
                 activePatientId = patientId,
                 onboardingCompleted = true
             )
-            db.collection("users").document(uid).setData(userAccount.toCreateMap()).await()
+            db.collection("users").document(uid).setData(userAccount.toCreateMap()).awaitServer()
             Result.success(patientId)
+        } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+            Result.failure(IllegalStateException(
+                "Sunucu yanıt vermedi (Firestore). İnternet bağlantısını kontrol edin; sorun sürerse Firebase'de Firestore veritabanı ve kuralları kurulu olmalı."
+            ))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.CREATE, "users/$uid")
-            Result.failure(e)
+            val code = generateSequence<Throwable>(e) { it.cause }.filterIsInstance<FirebaseFirestoreException>().firstOrNull()?.code?.name
+            Result.failure(IllegalStateException("Profil kaydedilemedi" + (code?.let { " ($it)" } ?: "") + ": " + (e.message ?: e::class.simpleName)))
         }
     }
 

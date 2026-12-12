@@ -63,6 +63,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -329,6 +330,8 @@ fun OnboardingFlowScreen(
     var purpose by rememberSaveable { mutableStateOf(OnboardingPurpose.SELF) }
     val onboardingContext = LocalContext.current
     var fullName by rememberSaveable { mutableStateOf(initialName) }
+    // Ad Apple/Google'dan geç gelirse, kullanıcı henüz yazmadıysa doldur
+    LaunchedEffect(initialName) { if (fullName.isBlank() && initialName.isNotBlank()) fullName = initialName }
     var birthDate by rememberSaveable { mutableStateOf("") }
     var familyName by rememberSaveable { mutableStateOf(strings.get("default_family_name")) }
     var photoUri by rememberSaveable { mutableStateOf(initialPhotoUrl) }
