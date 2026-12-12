@@ -45,7 +45,13 @@ kotlin {
     commonTest.dependencies {
       implementation(kotlin("test"))
     }
+    iosTest.dependencies {
+      @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
+      implementation(compose.uiTest)
+    }
     jvmTest.dependencies {
+      @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
+      implementation(compose.uiTest)
       implementation(libs.kotlinx.coroutines.core)
       implementation(libs.kotlinx.coroutines.test)
       implementation(compose.desktop.currentOs)
@@ -67,7 +73,7 @@ tasks.withType<Test>().configureEach {
 
 // Mağaza görseli üreteci (SHOTS_OUT verildiğinde): firebase-java-sdk içindeki eski androidx.savedstate sınıfları
 // Compose desktop ile çakıştığı için o çalıştırmada sınıf yolundan çıkarılır. Normal testleri etkilemez.
-if (System.getenv("SHOTS_OUT") != null) {
+if (System.getenv("SHOTS_FBJAR") != null) {
   configurations.matching { it.name == "jvmTestRuntimeClasspath" }.configureEach {
     exclude(group = "dev.gitlive", module = "firebase-java-sdk")
   }

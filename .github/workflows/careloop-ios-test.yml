@@ -1,0 +1,36 @@
+# CareLoop: ortak kodun iOS simülatör testleri (ana ekranlar her sekme ve modda çökmeden açılmalı).
+name: CareLoop iOS simülatör testleri
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "careloop/shared/**"
+      - ".github/workflows/careloop-ios-test.yml"
+permissions: { contents: read }
+concurrency: { group: careloop-ios-test, cancel-in-progress: true }
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - name: Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -v beta | sort -V | tail -1)"
+      - name: Test
+        working-directory: careloop
+        run: |
+          echo "sdk.dir=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" > local.properties
+          ./gradlew :shared:iosSimulatorArm64Test --no-configuration-cache 2>&1 | tail -60
+          test "${PIPESTATUS[0]}" = 0
+      - name: Sonuçlar
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, re
+          for f in glob.glob("careloop/shared/build/test-results/iosSimulatorArm64Test/*.xml"):
+              s = open(f).read(); m = re.search(r'tests="(\d+)".*?failures="(\d+)"', s)
+              print(f.split("/")[-1], m.groups() if m else "")
+              for x in re.findall(r"<failure[^>]*>(.*?)</failure>", s, re.S): print(x[:2000])
+          PY

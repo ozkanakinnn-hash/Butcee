@@ -512,7 +512,7 @@ internal fun MainCareLoopScaffold(
         ConnectivityObserver.observeOnlineStatus(context)
     }.collectAsStateWithLifecycle(initialValue = ConnectivityObserver.isCurrentlyOnline(context))
 
-    val aiViewModel: CareLoopAiViewModel = viewModel()
+    val aiViewModel: CareLoopAiViewModel = viewModel(factory = viewModelFactory { initializer { CareLoopAiViewModel() } })
     var currentTab by rememberSaveable { mutableStateOf(initialTab) }
     val pendingInviteCode by PendingInvite.code.collectAsState()
     LaunchedEffect(pendingInviteCode) {
