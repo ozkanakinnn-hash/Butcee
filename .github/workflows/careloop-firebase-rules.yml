@@ -3,6 +3,9 @@ name: CareLoop Firestore kuralları
 # Yalnız elle çalışır (Actions > bu iş akışı > Run workflow).
 # Firestore kurallarını ve indekslerini yükler; Cloud Functions YÜKLEMEZ.
 on:
+  # push yalnız iş akışını GitHub'a tanıtır; onay olmadığı için yükleme ATLANIR.
+  push:
+    paths: [".github/workflows/careloop-firebase-rules.yml"]
   workflow_dispatch:
     inputs:
       onay:
