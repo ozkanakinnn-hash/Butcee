@@ -115,11 +115,11 @@ def main():
     det = call("GET", f"/appStoreVersions/{ver['id']}/appStoreReviewDetail").get("data")
     rattrs = {"notes": meta["reviewNotes"], "demoAccountRequired": False}
     if det:
-        patch("appStoreReviewDetails", det["id"], rattrs)
+        call("PATCH", f"/appStoreReviewDetails/{det['id']}", {"data": {"type": "appStoreReviewDetails", "id": det["id"], "attributes": rattrs}}, ok_fail=True)
     else:
         call("POST", "/appStoreReviewDetails", {"data": {"type": "appStoreReviewDetails", "attributes": rattrs,
              "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": ver["id"]}}}}}, ok_fail=True)
-    print("İnceleme notu yazıldı")
+    print("İnceleme notu adımı bitti (iletişim bilgisi yoksa Apple reddeder; kullanıcı App Review Information bölümünü doldurur)")
 
     # 6) Yapıyı bekle, şifreleme beyanı, sürüme bağla
     best = None

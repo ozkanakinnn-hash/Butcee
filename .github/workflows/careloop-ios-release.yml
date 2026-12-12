@@ -11,7 +11,7 @@ on:
   push:
     paths:
       - "careloop/iosApp/RELEASE_VERSION"
-      - "careloop/iosApp/scripts/**"
+      - "careloop/iosApp/scripts/asc_signing.py"
       - ".github/workflows/careloop-ios-release.yml"
 
 permissions:

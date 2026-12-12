@@ -106,9 +106,7 @@ class AppStoreShotsTest {
                     val data = (ui as UiState.Success).data
                     CareLoopTheme(themeMode = sp.theme, largeAccessibilityMode = sp.mode == UiMode.SIMPLE, uiMode = sp.mode) {
                         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                            Box(Modifier.fillMaxWidth().height(54.dp).padding(start = 40.dp), contentAlignment = Alignment.CenterStart) {
-                                Text("9:41", fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = MaterialTheme.colorScheme.onBackground)
-                            }
+                            Spacer(Modifier.height(24.dp))
                             Box(Modifier.weight(1f)) {
                                 MainCareLoopScaffold(
                                     state = data, currentUid = GuestCareLoopViewModel.GUEST_UID,
