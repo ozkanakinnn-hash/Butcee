@@ -483,7 +483,7 @@ private fun CareLoopSessionHost(
 }
 
 @Composable
-private fun MainCareLoopScaffold(
+internal fun MainCareLoopScaffold(
     state: CareLoopDashboardState,
     currentUid: String,
     userDisplayName: String,
@@ -501,7 +501,8 @@ private fun MainCareLoopScaffold(
     snackbarHostState: SnackbarHostState,
     initialDeepLink: DeepLinkReminderTarget?,
     vm: CareLoopController,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    initialTab: CareLoopTab = CareLoopTab.TODAY
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -512,7 +513,7 @@ private fun MainCareLoopScaffold(
     }.collectAsStateWithLifecycle(initialValue = ConnectivityObserver.isCurrentlyOnline(context))
 
     val aiViewModel: CareLoopAiViewModel = viewModel()
-    var currentTab by rememberSaveable { mutableStateOf(CareLoopTab.TODAY) }
+    var currentTab by rememberSaveable { mutableStateOf(initialTab) }
     val pendingInviteCode by PendingInvite.code.collectAsState()
     LaunchedEffect(pendingInviteCode) {
         if (pendingInviteCode != null) currentTab = CareLoopTab.FAMILY

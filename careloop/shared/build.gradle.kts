@@ -48,6 +48,7 @@ kotlin {
     jvmTest.dependencies {
       implementation(libs.kotlinx.coroutines.core)
       implementation(libs.kotlinx.coroutines.test)
+      implementation(compose.desktop.currentOs)
     }
   }
 }
@@ -62,4 +63,14 @@ compose.resources {
 tasks.withType<Test>().configureEach {
   System.getenv("FIRESTORE_EMULATOR_HOST")?.let { environment("FIRESTORE_EMULATOR_HOST", it) }
   System.getenv("FIREBASE_AUTH_EMULATOR_HOST")?.let { environment("FIREBASE_AUTH_EMULATOR_HOST", it) }
+}
+
+// Mağaza görseli üreteci (SHOTS_OUT verildiğinde): firebase-java-sdk içindeki eski androidx.savedstate sınıfları
+// Compose desktop ile çakıştığı için o çalıştırmada sınıf yolundan çıkarılır. Normal testleri etkilemez.
+if (System.getenv("SHOTS_OUT") != null) {
+  configurations.matching { it.name == "jvmTestRuntimeClasspath" }.configureEach {
+    exclude(group = "dev.gitlive", module = "firebase-java-sdk")
+  }
+  // Aynı jar'ın androidx/savedstate|activity|fragment çıkarılmış kopyası (SHOTS_FBJAR)
+  System.getenv("SHOTS_FBJAR")?.let { dependencies.add("jvmTestRuntimeOnly", files(it)) }
 }
