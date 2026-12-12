@@ -73,13 +73,38 @@ class AppStoreShotsTest {
         vm.updateRoutine(patient, 1250, 25, false, "", null)
 
         val owner = object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() }
-        val tabs = (System.getenv("SHOTS_TABS") ?: "TODAY,MEDICATIONS,HEALTH,FAMILY,SETTINGS").split(",").map { CareLoopTab.valueOf(it.trim()) }
-        tabs.forEachIndexed { idx, tab ->
+
+        // Çocuk profili için ayrı oturum
+        val kidVm = GuestCareLoopViewModel(prefs, { "" })
+        kidVm.completeOnboarding("Deniz", "2017-06-03", "", "Yılmaz Ailesi", "CHILD", lang, false, "light")
+        val kid = (kidVm.uiState.value as UiState.Success).data.activePatient!!
+        listOf(Medication(name = "Demir Şurubu", dosage = "5", dosageUnit = "ml", medType = "syrup", colorToken = "coral",
+                    scheduledTimes = listOf("08:30"), stockQuantity = 20),
+               Medication(name = "Multivitamin", dosage = "1", dosageUnit = "tablet", medType = "tablet", colorToken = "amber",
+                    scheduledTimes = listOf("19:00"), stockQuantity = 28))
+            .forEach { kidVm.saveMedication(ctx, kid, it.copy(patientId = kid.id)) }
+        (kidVm.uiState.value as UiState.Success).data.medications.firstOrNull()?.let {
+            kidVm.recordDoseStatus(ctx, kid, it, "08:30", 0, DoseStatus.TAKEN, null, strings, 0, null)
+        }
+
+        data class Spec(val file: String, val model: GuestCareLoopViewModel, val tab: CareLoopTab, val mode: UiMode, val theme: String, val name: String)
+        val specs = listOf(
+            Spec("01_bugun", vm, CareLoopTab.TODAY, UiMode.STANDARD, "light", "Ayşe Yılmaz"),
+            Spec("02_ilaclar", vm, CareLoopTab.MEDICATIONS, UiMode.STANDARD, "light", "Ayşe Yılmaz"),
+            Spec("03_saglik", vm, CareLoopTab.HEALTH, UiMode.STANDARD, "light", "Ayşe Yılmaz"),
+            Spec("04_yasli", vm, CareLoopTab.TODAY, UiMode.SIMPLE, "light", "Ayşe Yılmaz"),
+            Spec("05_yasli_ilaclar", vm, CareLoopTab.MEDICATIONS, UiMode.SIMPLE, "light", "Ayşe Yılmaz"),
+            Spec("06_cocuk", kidVm, CareLoopTab.TODAY, UiMode.CHILD, "light", "Deniz"),
+            Spec("07_koyu", vm, CareLoopTab.TODAY, UiMode.STANDARD, "dark", "Ayşe Yılmaz"),
+            Spec("08_profil", vm, CareLoopTab.SETTINGS, UiMode.STANDARD, "light", "Ayşe Yılmaz")
+        )
+        val only = System.getenv("SHOTS_ONLY")?.split(",")?.map { it.trim() }
+        specs.filter { only == null || it.file in only }.forEach { sp ->
             val scene = ImageComposeScene(1320, 2868, Density(3f)) {
                 CompositionLocalProvider(LocalStrings provides strings, LocalViewModelStoreOwner provides owner) {
-                    val ui by vm.uiState.collectAsState()
+                    val ui by sp.model.uiState.collectAsState()
                     val data = (ui as UiState.Success).data
-                    CareLoopTheme(themeMode = "light") {
+                    CareLoopTheme(themeMode = sp.theme, largeAccessibilityMode = sp.mode == UiMode.SIMPLE, uiMode = sp.mode) {
                         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                             Box(Modifier.fillMaxWidth().height(54.dp).padding(start = 40.dp), contentAlignment = Alignment.CenterStart) {
                                 Text("9:41", fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = MaterialTheme.colorScheme.onBackground)
@@ -87,11 +112,11 @@ class AppStoreShotsTest {
                             Box(Modifier.weight(1f)) {
                                 MainCareLoopScaffold(
                                     state = data, currentUid = GuestCareLoopViewModel.GUEST_UID,
-                                    userDisplayName = "Ayşe Yılmaz", userEmail = "", hasChildPin = false,
-                                    uiMode = UiMode.STANDARD, themeMode = "light", use24Hour = true, tempUnit = "C",
+                                    userDisplayName = sp.name, userEmail = "", hasChildPin = sp.mode == UiMode.CHILD,
+                                    uiMode = sp.mode, themeMode = sp.theme, use24Hour = true, tempUnit = "C",
                                     glucoseUnit = "mg/dL", weightUnit = "kg", followDeviceLocale = false,
                                     aiConsentAccepted = true, onAcceptAiConsent = {}, snackbarHostState = remember { SnackbarHostState() },
-                                    initialDeepLink = null, vm = vm, onSignOut = {}, initialTab = tab
+                                    initialDeepLink = null, vm = sp.model, onSignOut = {}, initialTab = sp.tab
                                 )
                             }
                             Spacer(Modifier.height(20.dp))
@@ -102,7 +127,7 @@ class AppStoreShotsTest {
             var t = 0L
             repeat(40) { t += 100_000_000L; scene.render(t) }
             val img = scene.render(t)
-            File(out, "${lang}_%02d_${tab.name.lowercase()}.png".format(idx + 1)).writeBytes(img.encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            File(out, "${lang}_${sp.file}.png").writeBytes(img.encodeToData(EncodedImageFormat.PNG)!!.bytes)
             scene.close()
         }
     }
