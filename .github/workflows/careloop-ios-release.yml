@@ -96,7 +96,7 @@ jobs:
           echo "sdk.dir=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" > careloop/local.properties
           cd careloop/iosApp && xcodegen generate && cd ..
           # Kotlin ortak modülünün Firebase iOS bağımlılıklarını Xcode projesine bağlar (Kotlin SwiftPM içe aktarımı)
-          XCODEPROJ_PATH=iosApp/CareLoop.xcodeproj ./gradlew :shared:integrateLinkagePackage --no-configuration-cache
+          XCODEPROJ_PATH="$PWD/iosApp/CareLoop.xcodeproj" ./gradlew :shared:integrateLinkagePackage --no-configuration-cache
 
       - name: "Arşivle (imzalı; Kotlin ortak modülü derleme adımında derlenir)"
         working-directory: careloop/iosApp

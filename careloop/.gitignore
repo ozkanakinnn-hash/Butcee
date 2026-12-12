@@ -6,3 +6,4 @@ local.properties
 /iosApp/build
 /iosApp/ExportOptions.plist
 /iosApp/*.log
+iosApp/KotlinMultiplatformLinkedPackage/
