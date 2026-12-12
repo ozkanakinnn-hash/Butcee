@@ -24,16 +24,21 @@ import platform.darwin.dispatch_async
 import platform.darwin.dispatch_queue_create
 
 actual object LocalNotifications {
-    private val center get() = UNUserNotificationCenter.currentNotificationCenter()
+    // Paket kimliği olmayan süreçte (birim testi) bildirim merkezi açılamaz ve süreci sonlandırır
+    private val center: UNUserNotificationCenter?
+        get() = if (platform.Foundation.NSBundle.mainBundle.bundleIdentifier == null) null
+        else UNUserNotificationCenter.currentNotificationCenter()
 
     actual fun requestPermission(onResult: (Boolean) -> Unit) {
-        center.requestAuthorizationWithOptions(UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge) { granted, _ ->
+        val c = center ?: return onResult(false)
+        c.requestAuthorizationWithOptions(UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge) { granted, _ ->
             dispatch_async(dispatch_get_main_queue()) { onResult(granted) }
         }
     }
 
     actual fun checkAuthorized(onResult: (Boolean) -> Unit) {
-        center.getNotificationSettingsWithCompletionHandler { s ->
+        val c = center ?: return onResult(false)
+        c.getNotificationSettingsWithCompletionHandler { s ->
             val ok = s?.authorizationStatus == UNAuthorizationStatusAuthorized || s?.authorizationStatus == UNAuthorizationStatusProvisional
             dispatch_async(dispatch_get_main_queue()) { onResult(ok) }
         }
@@ -50,23 +55,24 @@ actual object LocalNotifications {
             setThreadIdentifier(id.substringBefore('_'))
         }
         val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(seconds, repeats = false)
-        center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(id, content, trigger), null)
+        center?.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(id, content, trigger), null)
     }
 
     actual fun cancelWithPrefix(prefix: String) {
-        center.getPendingNotificationRequestsWithCompletionHandler { list ->
+        val c = center ?: return
+        c.getPendingNotificationRequestsWithCompletionHandler { list ->
             val ids = list.orEmpty().mapNotNull { (it as? UNNotificationRequest)?.identifier }.filter { it.startsWith(prefix) }
-            if (ids.isNotEmpty()) center.removePendingNotificationRequestsWithIdentifiers(ids)
+            if (ids.isNotEmpty()) c.removePendingNotificationRequestsWithIdentifiers(ids)
         }
-        center.getDeliveredNotificationsWithCompletionHandler { list ->
+        c.getDeliveredNotificationsWithCompletionHandler { list ->
             val ids = list.orEmpty().mapNotNull { (it as? UNNotification)?.request?.identifier }.filter { it.startsWith(prefix) }
-            if (ids.isNotEmpty()) center.removeDeliveredNotificationsWithIdentifiers(ids)
+            if (ids.isNotEmpty()) c.removeDeliveredNotificationsWithIdentifiers(ids)
         }
     }
 
     actual fun cancelAll() {
-        center.removeAllPendingNotificationRequests()
-        center.removeAllDeliveredNotifications()
+        center?.removeAllPendingNotificationRequests()
+        center?.removeAllDeliveredNotifications()
     }
 }
 
