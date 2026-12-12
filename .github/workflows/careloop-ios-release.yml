@@ -1,0 +1,161 @@
+# CareLoop iOS: imzalı derleme ve App Store Connect'e (TestFlight) yükleme. Mac ve iPhone gerekmez.
+# Başlatma: careloop/iosApp/RELEASE_VERSION değişip gönderildiğinde (ya da Actions → Run workflow).
+# Sırlar (depoda zaten var): APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY (API anahtarı Admin).
+# Bundle kimliği (com.ozkanakin.careloop) yoksa kaydedilir; Push ve Apple ile Giriş yetenekleri açılır.
+# App Store Connect'te uygulama kaydı yoksa arşiv yine derlenir (doğrulama), yükleme adımı atlanır ve
+# özetinde "Apps → + → New App" yönergesi yazar.
+name: CareLoop iOS App Store yükleme
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "careloop/iosApp/RELEASE_VERSION"
+      - "careloop/iosApp/scripts/**"
+      - ".github/workflows/careloop-ios-release.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: careloop-ios-release
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: macos-15-intel
+    timeout-minutes: 150
+    env:
+      BUNDLE_IDS: com.ozkanakin.careloop
+      BUNDLE_NAME: CareLoop
+      BUNDLE_CAPABILITIES: PUSH_NOTIFICATIONS,APPLE_ID_AUTH
+      REQUIRE_APP_RECORD: "0"
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Sürüm ve sırlar
+        run: |
+          V="$(tr -d ' \n\r' < careloop/iosApp/RELEASE_VERSION)"
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          echo "Sürüm: $V, yapı: $BUILD_NUMBER"
+          missing=0
+          for v in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY; do
+            if [ -z "${!v}" ]; then echo "::error::$v sırrı tanımlı değil"; missing=1; fi
+          done
+          [[ "$V" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "::error::Sürüm biçimi hatalı: $V"; missing=1; }
+          exit $missing
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: En yeni Xcode 26
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -v beta | sort -V | tail -1)"
+          xcodebuild -version
+
+      - name: API anahtarı ve Python
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          KEY="$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          python3 - "$KEY" <<'PY'
+          import os, re, sys, textwrap
+          body = re.sub(r"-----(BEGIN|END)[A-Z ]*-----", "", os.environ["ASC_PRIVATE_KEY"])
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", body)
+          if len(body) < 100:
+              sys.exit("ASC_PRIVATE_KEY çok kısa görünüyor.")
+          open(sys.argv[1], "w").write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(body, 64)) + "\n-----END PRIVATE KEY-----\n")
+          PY
+          chmod 600 "$KEY"
+          openssl pkey -in "$KEY" -noout 2>/dev/null || { echo "::error::ASC_PRIVATE_KEY geçerli bir özel anahtar değil."; exit 1; }
+          echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q "PyJWT[crypto]"
+
+      - name: Bundle kimliği, yetenekler, geçici dağıtım sertifikası ve App Store profili
+        run: '"$RUNNER_TEMP/venv/bin/python" careloop/iosApp/scripts/asc_signing.py setup "$RUNNER_TEMP/signing"'
+
+      - name: Gradle önbelleği
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.konan
+          key: careloop-gradle-${{ hashFiles('careloop/gradle/libs.versions.toml', 'careloop/shared/build.gradle.kts') }}
+
+      - name: Proje (XcodeGen), Android SDK yolu ve SwiftPM bağlantı paketi
+        run: |
+          brew install xcodegen
+          echo "sdk.dir=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" > careloop/local.properties
+          cd careloop/iosApp && xcodegen generate && cd ..
+          # Kotlin ortak modülünün Firebase iOS bağımlılıklarını Xcode projesine bağlar (Kotlin SwiftPM içe aktarımı)
+          XCODEPROJ_PATH=iosApp/CareLoop.xcodeproj ./gradlew :shared:integrateLinkagePackage --no-configuration-cache
+
+      - name: "Arşivle (imzalı; Kotlin ortak modülü derleme adımında derlenir)"
+        working-directory: careloop/iosApp
+        run: |
+          set -o pipefail
+          xcodebuild -project CareLoop.xcodeproj -scheme CareLoop -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/CareLoop.xcarchive \
+            -skipPackagePluginValidation -skipMacroValidation \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$APP_PROFILE" OTHER_CODE_SIGN_FLAGS="--keychain $SIGN_KEYCHAIN" \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            archive 2>&1 | tee archive.log | grep -E "error:|e: |\*\* ARCHIVE|BUILD FAILED" || true
+          grep -q "ARCHIVE SUCCEEDED" archive.log
+
+      - name: Arşiv hataları
+        if: failure()
+        run: |
+          grep -E "error:|^e: |Provisioning|signing|FAILURE|What went wrong|Undefined symbol" -A3 careloop/iosApp/archive.log | head -120 || true
+
+      - name: App Store Connect uygulama kaydı var mı?
+        id: record
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" - <<'PY'
+          import json, os, time, urllib.request, jwt
+          now = int(time.time())
+          tok = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 900, "aud": "appstoreconnect-v1"},
+                           open(os.environ["KEY_PATH"]).read(), algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"]})
+          req = urllib.request.Request("https://api.appstoreconnect.apple.com/v1/apps?filter[bundleId]=" + os.environ["BUNDLE_IDS"].split(",")[0],
+                                       headers={"Authorization": "Bearer " + tok})
+          has = bool(json.load(urllib.request.urlopen(req))["data"])
+          open(os.environ["GITHUB_OUTPUT"], "a").write(f"exists={'1' if has else '0'}\n")
+          if not has:
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as s:
+                  s.write("### ⚠️ Arşiv derlendi, ama App Store Connect'te CareLoop uygulama kaydı yok\n"
+                          "App Store Connect → Apps → + → New App → Bundle ID: com.ozkanakin.careloop seçip oluşturun, "
+                          "sonra bu işi yeniden başlatın.\n")
+          PY
+
+      - name: App Store Connect'e yükle
+        if: steps.record.outputs.exists == '1'
+        working-directory: careloop/iosApp
+        run: |
+          python3 - "$RUNNER_TEMP/signing/profiles.json" <<'PY'
+          import json, os, plistlib, sys
+          plistlib.dump({"method": "app-store-connect", "destination": "upload", "teamID": os.environ["APPLE_TEAM_ID"],
+                         "signingStyle": "manual", "signingCertificate": "Apple Distribution",
+                         "provisioningProfiles": json.load(open(sys.argv[1])), "uploadSymbols": True,
+                         "manageAppVersionAndBuildNumber": False}, open("ExportOptions.plist", "wb"))
+          PY
+          set -o pipefail
+          xcodebuild -exportArchive -archivePath build/CareLoop.xcarchive -exportOptionsPlist ExportOptions.plist \
+            -exportPath build/export -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee export.log | tail -30
+          grep -qE "EXPORT SUCCEEDED|Upload succeeded|Uploaded" export.log
+          echo "### ✅ CareLoop $VERSION (yapı $BUILD_NUMBER) App Store Connect'e yüklendi" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Geçici sertifika ve profili sil
+        if: always()
+        run: |
+          [ -x "$RUNNER_TEMP/venv/bin/python" ] && "$RUNNER_TEMP/venv/bin/python" careloop/iosApp/scripts/asc_signing.py cleanup "$RUNNER_TEMP/signing" || true
+          rm -rf "$RUNNER_TEMP/keys" "$RUNNER_TEMP/signing"

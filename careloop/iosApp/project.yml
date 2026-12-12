@@ -1,0 +1,89 @@
+# CareLoop — iPhone uygulaması. Xcode projesi bu dosyadan üretilir:
+#   brew install xcodegen && cd iosApp && xcodegen generate
+# Arayüzün ve iş mantığının tamamı Kotlin ortak modülündedir (shared); burada giriş noktası ve
+# Swift köprüsü (HostBridgeImpl: kamera, fotoğraf, Google/Apple girişi, FCM, PDF, yapay zekâ) vardır.
+name: CareLoop
+options:
+  bundleIdPrefix: com.ozkanakin
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    VERSIONING_SYSTEM: apple-generic
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk.git
+    from: "13.1.1"
+  GoogleSignIn:
+    url: https://github.com/google/GoogleSignIn-iOS.git
+    from: "10.0.0"
+targets:
+  CareLoop:
+    type: application
+    platform: iOS
+    sources:
+      - path: iosApp
+    dependencies:
+      - package: Firebase
+        product: FirebaseCore
+      - package: Firebase
+        product: FirebaseAuth
+      - package: Firebase
+        product: FirebaseFirestore
+      - package: Firebase
+        product: FirebaseFunctions
+      - package: Firebase
+        product: FirebaseMessaging
+      - package: Firebase
+        product: FirebaseAILogic
+      - package: GoogleSignIn
+        product: GoogleSignIn
+    entitlements:
+      path: iosApp/CareLoop.entitlements
+      properties:
+        aps-environment: production
+        com.apple.developer.applesignin: [Default]
+    info:
+      path: iosApp/Info.plist
+      properties:
+        CFBundleDisplayName: CareLoop
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: tr
+        CFBundleLocalizations: [tr, en, es, de, fr, pt-BR, ja, ko, ar, it]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.ozkanakin.careloop.links
+            CFBundleURLSchemes: [careloop]
+          - CFBundleURLName: com.ozkanakin.careloop.google
+            CFBundleURLSchemes: [$(GOOGLE_REVERSED_CLIENT_ID)]
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIBackgroundModes: [remote-notification]
+        CADisableMinimumFrameDurationOnPhone: true
+        ITSAppUsesNonExemptEncryption: false
+        FirebaseAppDelegateProxyEnabled: true
+        NSCameraUsageDescription: "İlaç kutusundaki barkodu veya aile davetindeki QR kodu okumak için kamera kullanılır. Görüntü kaydedilmez."
+        NSPhotoLibraryUsageDescription: "İlaç veya profil fotoğrafı eklemek için seçtiğiniz fotoğraf kullanılır."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ozkanakin.careloop
+        PRODUCT_NAME: CareLoop
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.0"
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        GOOGLE_REVERSED_CLIENT_ID: com.googleusercontent.apps.careloop-yapilandirilmadi
+        FRAMEWORK_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"]
+        OTHER_LDFLAGS: ["$(inherited)", "-framework", "Shared", "-ObjC"]
+        CODE_SIGN_STYLE: Automatic
+    preBuildScripts:
+      - name: Kotlin ortak modülünü derle
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT/.."
+          ./gradlew :shared:embedAndSignAppleFrameworkForXcode
