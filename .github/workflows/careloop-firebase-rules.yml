@@ -1,7 +1,8 @@
 name: CareLoop Firestore kuralları
 
 # Yalnız elle çalışır (Actions > bu iş akışı > Run workflow).
-# Firestore kurallarını ve indekslerini yükler; Cloud Functions YÜKLEMEZ.
+# Firestore kurallarını, indekslerini ve (seçilirse) Cloud Functions'ı yükler.
+# Deneme süresi / abonelik fonksiyonları (startServerTrial, verifySubscriptionPurchase) YÜKLENMEZ.
 on:
   # push yalnız iş akışını GitHub'a tanıtır; onay olmadığı için yükleme ATLANIR.
   push:
@@ -12,6 +13,10 @@ on:
         description: "Üretim Firebase projesine (careloop-tr-c8068) yüklemek için EVET yaz"
         required: true
         default: "HAYIR"
+      fonksiyonlar:
+        description: "Cloud Functions da yüklensin mi (Blaze plan gerekir)"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -42,6 +47,16 @@ jobs:
         run: firebase deploy --project careloop-tr-c8068 --only firestore:rules --non-interactive
       - name: Firestore indekslerini yükle
         run: firebase deploy --project careloop-tr-c8068 --only firestore:indexes --non-interactive
+      - name: Fonksiyonları derle ve test et
+        if: ${{ github.event.inputs.fonksiyonlar == 'true' }}
+        working-directory: careloop/firebase/functions
+        run: npm ci && npm run build && node --test test/*.test.js
+      - name: Cloud Functions yükle (abonelik/deneme hariç)
+        if: ${{ github.event.inputs.fonksiyonlar == 'true' }}
+        run: |
+          F="onCaregiverAlertCreated onDoseLogWritten onMedicationStockWritten checkOverdueDosesScheduled onCaregiverLinkRevoked processAccountDeletionRequest onStockHistoryActivity onVitalActivity onAppointmentActivity"
+          ONLY=$(for f in $F; do printf 'functions:%s,' "$f"; done); ONLY=${ONLY%,}
+          firebase deploy --project careloop-tr-c8068 --only "$ONLY" --non-interactive --force
       - name: Anahtarı sil
         if: always()
         run: rm -f "$RUNNER_TEMP/sa.json"
