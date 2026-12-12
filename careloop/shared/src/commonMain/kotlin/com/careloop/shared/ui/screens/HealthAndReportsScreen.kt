@@ -576,6 +576,8 @@ fun HealthAndReportsScreen(
                         }
                     }
 
+                    item { CareLoopCard { HealthSourcesLinks() } }
+
                     if (!perms.canViewVitals) {
                         item {
                             CareLoopEmptyState(icon = Icons.Filled.Favorite, message = strings.get("permission_denied_section"))

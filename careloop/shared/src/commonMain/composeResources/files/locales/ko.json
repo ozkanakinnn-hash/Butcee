@@ -203,10 +203,10 @@
   "empty_family": "아직 연결된 가족이 없습니다.",
   "empty_alerts": "미확인 복약 알림이 없습니다.",
   "error_generic": "문제가 발생했습니다. 다시 시도해 주세요.",
-  "guest_sign_in": "게스트로 계속하기 (테스트)",
-  "guest_mode_notice": "게스트 모드는 이 로컬 테스트 세션에서만 데이터를 유지합니다. 클라우드 백업 및 가족 연결을 위해 Google로 로그인하세요.",
-  "guest_mode_badge": "게스트 모드 (로컬 테스트)",
-  "guest_family_requires_google": "클라우드 초대 및 2계정 가족 연결을 사용하려면 Google 로그인이 필요합니다.",
+  "guest_sign_in": "게스트로 계속",
+  "guest_mode_notice": "게스트 모드에서는 데이터가 이 기기에만 저장됩니다. 클라우드 백업과 가족 연결을 사용하려면 로그인하세요.",
+  "guest_mode_badge": "게스트 모드 (기기 내)",
+  "guest_family_requires_google": "클라우드 초대와 가족 연결을 사용하려면 로그인하세요.",
   "pin_digits_hint": "4~8자리 PIN",
   "pin_remove_button": "PIN 삭제",
   "pin_invalid_attempts": "PIN이 올바르지 않습니다 (%1$d회 남음)",
@@ -286,7 +286,7 @@
   "bento_future_preview": "예정",
   "sync_pending_banner": "로컬 변경 사항을 클라우드에 동기화 중...",
   "ai_consent_title": "요약 정보를 CareLoop AI와 공유할까요?",
-  "ai_consent_body": "선택한 관리 추세와 질문만 정보 안내 생성에 사용됩니다. CareLoop AI는 진단이나 처방을 하지 않습니다.",
+  "ai_consent_body": "질문과 사용자가 선택한 돌봄 추세만 정보 제공용 답변을 만들기 위해 Google의 Gemini AI 서비스(Firebase AI Logic)로 전송됩니다. 동의하지 않으면 아무것도 전송되지 않습니다. AI는 진단, 처방 또는 용량 제안을 하지 않습니다. 선택은 이 기기에 저장됩니다.",
   "ai_consent_accept": "이해했습니다, 계속하기",
   "barcode_scan_title": "포장 바코드 / QR 스캔",
   "barcode_no_drug_lookup_notice": "포장 코드(GTIN, 유효기간, 로트)만 읽습니다. 약 이름과 용량은 자동 추측하지 않으니 상자를 보고 직접 입력하세요.",
@@ -494,5 +494,7 @@
   "onboarding_purpose_both": "둘 다 하고 싶어요",
   "onboarding_purpose_caregiver_hint": "설정 후 가족 화면에서 가족의 초대 코드를 입력하거나 QR 코드를 스캔할 수 있습니다.",
   "stock_history_empty": "아직 재고 변경 내역이 없습니다.",
-  "sign_in_apple": "Apple로 로그인"
+  "sign_in_apple": "Apple로 로그인",
+  "threshold_sources_title": "기본값의 출처",
+  "threshold_sources_note": "기본 한도는 아래의 일반적인 출처를 바탕으로 합니다. 본인에게 맞는 값은 의사와 상의하여 정하세요."
 }

@@ -203,10 +203,10 @@
   "empty_family": "Aún no hay familiares vinculados. Crea o acepta una invitación.",
   "empty_alerts": "Sin alertas de dosis pendientes.",
   "error_generic": "Ocurrió un error. Inténtalo de nuevo.",
-  "guest_sign_in": "Continuar como invitado (Prueba)",
-  "guest_mode_notice": "El modo invitado guarda los datos solo en esta sesión local de prueba. Inicia sesión con Google para respaldo en la nube y enlace familiar.",
-  "guest_mode_badge": "Modo Invitado (Prueba Local)",
-  "guest_family_requires_google": "Las invitaciones en la nube y el vínculo familiar de dos cuentas requieren iniciar sesión con Google.",
+  "guest_sign_in": "Continuar como invitado",
+  "guest_mode_notice": "En modo invitado, tus datos permanecen solo en este dispositivo. Inicia sesión para la copia en la nube y la vinculación familiar.",
+  "guest_mode_badge": "Modo invitado (en el dispositivo)",
+  "guest_family_requires_google": "Inicia sesión para usar invitaciones en la nube y la vinculación familiar.",
   "pin_digits_hint": "PIN de 4 a 8 dígitos",
   "pin_remove_button": "Eliminar PIN",
   "pin_invalid_attempts": "PIN incorrecto (quedan %1$d intento(s))",
@@ -286,7 +286,7 @@
   "bento_future_preview": "Programado",
   "sync_pending_banner": "Sincronizando cambios locales con la nube...",
   "ai_consent_title": "¿Compartir resumen con CareLoop IA?",
-  "ai_consent_body": "Solo se envían las tendencias elegidas y tu pregunta para generar orientación general. CareLoop IA no diagnostica ni receta. Tu elección se guarda en este dispositivo.",
+  "ai_consent_body": "Tu pregunta y solo las tendencias de cuidado que elijas se envían al servicio de IA Gemini de Google (Firebase AI Logic) para generar una respuesta informativa. Si no aceptas, no se envía nada. La IA no diagnostica, no receta ni sugiere dosis. Tu elección se guarda en este dispositivo.",
   "ai_consent_accept": "Entendido, continuar",
   "barcode_scan_title": "Escanear código / QR del envase",
   "barcode_no_drug_lookup_notice": "Solo lee códigos del envase (GTIN, caducidad, lote). El nombre y la dosis nunca se adivinan — escríbelos según la caja o receta.",
@@ -494,5 +494,7 @@
   "onboarding_purpose_both": "Quiero hacer ambas cosas",
   "onboarding_purpose_caregiver_hint": "Tras la configuración, podrás introducir el código de invitación de tu familiar o escanear su código QR en la pantalla Familia.",
   "stock_history_empty": "Aún no hay movimientos de stock.",
-  "sign_in_apple": "Iniciar sesión con Apple"
+  "sign_in_apple": "Iniciar sesión con Apple",
+  "threshold_sources_title": "Fuentes de los valores predeterminados",
+  "threshold_sources_note": "Los límites predeterminados se basan en las fuentes generales siguientes. Define los valores adecuados para ti con tu médico."
 }

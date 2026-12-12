@@ -203,10 +203,10 @@
   "empty_family": "Noch keine Familienmitglieder verknüpft.",
   "empty_alerts": "Keine offenen Betreuerwarnungen.",
   "error_generic": "Ein Fehler ist aufgetreten. Bitte erneut versuchen.",
-  "guest_sign_in": "Als Gast fortfahren (Test)",
-  "guest_mode_notice": "Der Gastmodus speichert Daten nur für diese lokale Testsitzung. Melden Sie sich mit Google für Cloud-Backup und Familienverknüpfung an.",
-  "guest_mode_badge": "Gastmodus (Lokaler Test)",
-  "guest_family_requires_google": "Cloud-Einladungen und die Familienverknüpfung über zwei Konten erfordern die Anmeldung mit Google.",
+  "guest_sign_in": "Als Gast fortfahren",
+  "guest_mode_notice": "Im Gastmodus bleiben Ihre Daten nur auf diesem Gerät. Melden Sie sich für Cloud-Sicherung und Familienverknüpfung an.",
+  "guest_mode_badge": "Gastmodus (auf dem Gerät)",
+  "guest_family_requires_google": "Melden Sie sich an, um Cloud-Einladungen und Familienverknüpfung zu nutzen.",
   "pin_digits_hint": "4–8-stellige PIN",
   "pin_remove_button": "PIN entfernen",
   "pin_invalid_attempts": "Falsche PIN (noch %1$d Versuch(e))",
@@ -286,7 +286,7 @@
   "bento_future_preview": "Geplant",
   "sync_pending_banner": "Lokale Änderungen werden mit der Cloud synchronisiert...",
   "ai_consent_title": "Zusammenfassung mit CareLoop KI teilen?",
-  "ai_consent_body": "Es werden nur Ihre gewählten Pflegetrends und Ihre Frage gesendet, um allgemeine Hinweise zu erstellen. CareLoop KI stellt keine Diagnosen. Ihre Auswahl wird lokal gespeichert.",
+  "ai_consent_body": "Ihre Frage und nur die von Ihnen gewählten Pflegetrends werden an den KI-Dienst Gemini von Google (Firebase AI Logic) gesendet, um eine informative Antwort zu erstellen. Wenn Sie ablehnen, wird nichts gesendet. Die KI stellt keine Diagnosen, verschreibt nichts und empfiehlt keine Dosen. Ihre Wahl wird auf diesem Gerät gespeichert.",
   "ai_consent_accept": "Verstanden, weiter",
   "barcode_scan_title": "Verpackungscode / QR scannen",
   "barcode_no_drug_lookup_notice": "Liest nur Verpackungscodes (GTIN, Ablaufdatum, Charge). Medikamentenname und Dosis werden nie automatisch geraten — bitte von der Packung eingeben.",
@@ -494,5 +494,7 @@
   "onboarding_purpose_both": "Ich möchte beides",
   "onboarding_purpose_caregiver_hint": "Nach der Einrichtung können Sie im Bereich Familie den Einladungscode Ihres Angehörigen eingeben oder den QR-Code scannen.",
   "stock_history_empty": "Noch keine Bestandsänderungen.",
-  "sign_in_apple": "Mit Apple anmelden"
+  "sign_in_apple": "Mit Apple anmelden",
+  "threshold_sources_title": "Quellen der Standardwerte",
+  "threshold_sources_note": "Die Standardgrenzen beruhen auf den folgenden allgemeinen Quellen. Legen Sie passende Werte mit Ihrer Ärztin oder Ihrem Arzt fest."
 }

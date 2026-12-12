@@ -203,10 +203,10 @@
   "empty_family": "まだ連携されている家族がいません。",
   "empty_alerts": "未確認の通知はありません。",
   "error_generic": "エラーが発生しました。もう一度お試しください。",
-  "guest_sign_in": "ゲストとして続ける（テスト）",
-  "guest_mode_notice": "ゲストモードではデータはこのローカルテストセッションのみに保持されます。クラウド保存と家族連携にはGoogleでログインしてください。",
-  "guest_mode_badge": "ゲストモード（ローカルテスト）",
-  "guest_family_requires_google": "クラウド招待と2アカウントの家族連携にはGoogleログインが必要です。",
+  "guest_sign_in": "ゲストとして続ける",
+  "guest_mode_notice": "ゲストモードではデータはこの端末にのみ保存されます。クラウドバックアップと家族の連携にはサインインしてください。",
+  "guest_mode_badge": "ゲストモード（端末内）",
+  "guest_family_requires_google": "クラウド招待と家族の連携を使うにはサインインしてください。",
   "pin_digits_hint": "4〜8桁のPIN",
   "pin_remove_button": "PINを削除",
   "pin_invalid_attempts": "PINが正しくありません（残り %1$d 回）",
@@ -286,7 +286,7 @@
   "bento_future_preview": "予定",
   "sync_pending_banner": "ローカルの変更をクラウドと同期中...",
   "ai_consent_title": "概要をCareLoop AIに送信しますか？",
-  "ai_consent_body": "選択した記録の傾向と質問のみが一般的な情報案内として送信されます。CareLoop AIは診断や処方を行いません。",
+  "ai_consent_body": "ご質問と、あなたが選んだケアの傾向のみが、情報提供の回答を作成するために Google の Gemini AI サービス（Firebase AI Logic）に送信されます。同意しない場合は何も送信されません。AI は診断、処方、用量の提案を行いません。選択はこの端末に保存されます。",
   "ai_consent_accept": "同意して続ける",
   "barcode_scan_title": "バーコード / QRを読み取る",
   "barcode_no_drug_lookup_notice": "外箱のコード（GTIN・使用期限・ロット）のみ読み取ります。薬名と用量は自動推測しないため、箱の表示を確認して入力してください。",
@@ -494,5 +494,7 @@
   "onboarding_purpose_both": "両方したい",
   "onboarding_purpose_caregiver_hint": "設定後、家族画面で招待コードを入力するか、QRコードを読み取れます。",
   "stock_history_empty": "在庫の変更はまだありません。",
-  "sign_in_apple": "Appleでサインイン"
+  "sign_in_apple": "Appleでサインイン",
+  "threshold_sources_title": "既定値の出典",
+  "threshold_sources_note": "既定の上限値は以下の一般的な情報源に基づいています。ご自身に合った値は医師と相談して決めてください。"
 }

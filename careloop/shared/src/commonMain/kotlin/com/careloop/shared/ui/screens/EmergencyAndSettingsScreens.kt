@@ -637,8 +637,8 @@ fun SettingsScreen(
             }
 
             if (uiMode != UiMode.CHILD) {
-                // Plans & 7-Day Trial + Privacy & Data
-                item {
+                // Plans & 7-Day Trial + Privacy & Data (iOS: satın alma açılana kadar plan kartı gizli)
+                if (StoreFlags.PURCHASES_ENABLED) item {
                     CareLoopCard {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Filled.WorkspacePremium, contentDescription = null, tint = MaterialTheme.colorScheme.primary)

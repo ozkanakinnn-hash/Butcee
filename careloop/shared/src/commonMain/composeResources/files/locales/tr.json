@@ -203,10 +203,10 @@
   "empty_family": "Henüz bağlı aile üyesi yok. Güvenle bağlanmak için davet oluşturun veya kabul edin.",
   "empty_alerts": "Onaylanmamış ilaç bildirimi yok.",
   "error_generic": "Bir sorun oluştu. Lütfen tekrar deneyin.",
-  "guest_sign_in": "Misafir Girişi (Test)",
-  "guest_mode_notice": "Misafir modu verileri yalnızca bu yerel test oturumunda tutar. Bulut yedekleme ve aile bağlantısı için Google ile giriş yapın.",
-  "guest_mode_badge": "Misafir Modu (Yerel Test)",
-  "guest_family_requires_google": "Bulut davetleri ve iki hesaplı aile bağlantısı için Google ile giriş yapmanız gerekir.",
+  "guest_sign_in": "Misafir Girişi",
+  "guest_mode_notice": "Misafir modunda veriler yalnızca bu cihazda tutulur. Bulut yedekleme ve aile bağlantısı için giriş yapın.",
+  "guest_mode_badge": "Misafir Modu (Yerel)",
+  "guest_family_requires_google": "Bulut davetleri ve aile bağlantısı için giriş yapmanız gerekir.",
   "pin_digits_hint": "4–8 haneli PIN",
   "pin_remove_button": "PIN'i Kaldır",
   "pin_invalid_attempts": "Hatalı PIN (%1$d deneme hakkı kaldı)",
@@ -286,7 +286,7 @@
   "bento_future_preview": "Planlı",
   "sync_pending_banner": "Yerel değişiklikler buluta eşitleniyor...",
   "ai_consent_title": "Özet CareLoop Yapay Zeka ile Paylaşılsın mı?",
-  "ai_consent_body": "Yalnızca seçtiğiniz bakım eğilimleri ve sorunuz bilgilendirme amaçlı yanıt üretmek için gönderilir. Yapay zeka teşhis koymaz veya reçete yazmaz. Seçiminiz bu cihazda saklanır.",
+  "ai_consent_body": "Sorunuz ve yalnızca seçtiğiniz bakım eğilimleri, bilgilendirme amaçlı yanıt üretmek için Google'ın Gemini yapay zekâ hizmetine (Firebase AI Logic) gönderilir. Kabul etmezseniz hiçbir veri gönderilmez. Yapay zekâ teşhis koymaz, reçete yazmaz ve doz önermez. Seçiminiz bu cihazda saklanır.",
   "ai_consent_accept": "Anladım, Devam Et",
   "barcode_scan_title": "Kutu Barkodu / Karekod Tara",
   "barcode_no_drug_lookup_notice": "Yalnızca kutu kodunu (GTIN, SKT, parti no) okur. İlaç adı ve dozu otomatik tahmin edilmez; lütfen kutu veya reçetenizden girin.",
@@ -494,5 +494,7 @@
   "onboarding_purpose_both": "Her ikisini de yapmak istiyorum",
   "onboarding_purpose_caregiver_hint": "Kurulumdan sonra Aile ekranında yakınınızın davet kodunu girebilir veya QR kodunu okutabilirsiniz.",
   "stock_history_empty": "Henüz stok hareketi yok.",
-  "sign_in_apple": "Apple ile giriş yap"
+  "sign_in_apple": "Apple ile giriş yap",
+  "threshold_sources_title": "Varsayılan değerlerin kaynakları",
+  "threshold_sources_note": "Varsayılan sınırlar aşağıdaki genel kaynaklara dayanır. Size uygun değerleri hekiminizle belirleyin."
 }

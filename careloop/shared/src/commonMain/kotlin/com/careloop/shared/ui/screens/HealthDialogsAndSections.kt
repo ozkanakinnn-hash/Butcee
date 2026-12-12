@@ -889,6 +889,7 @@ internal fun ThresholdsDialog(
                 OutlinedTextField(value = gluText, onValueChange = { gluText = it }, label = { Text("${strings.get("blood_glucose")} (${if (glucoseUnit == "mmol_l") "mmol/L" else "mg/dL"})") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), shape = RoundedCornerShape(14.dp))
                 OutlinedTextField(value = spo2Text, onValueChange = { spo2Text = it }, label = { Text("${strings.get("oxygen_saturation")} min %") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), shape = RoundedCornerShape(14.dp))
                 OutlinedTextField(value = tempText, onValueChange = { tempText = it }, label = { Text("${strings.get("body_temperature")} max (${if (tempUnit == "F") "°F" else "°C"})") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), shape = RoundedCornerShape(14.dp))
+                HealthSourcesLinks()
             }
         },
         confirmButton = {

@@ -203,10 +203,10 @@
   "empty_family": "Aucun proche lié pour le moment.",
   "empty_alerts": "Aucune alerte en attente.",
   "error_generic": "Une erreur est survenue. Veuillez réessayer.",
-  "guest_sign_in": "Continuer en invité (Test)",
-  "guest_mode_notice": "Le mode invité conserve les données uniquement pour cette session de test locale. Connectez-vous avec Google pour la sauvegarde cloud et le lien familial.",
-  "guest_mode_badge": "Mode Invité (Test Local)",
-  "guest_family_requires_google": "Les invitations cloud et la liaison familiale à deux comptes nécessitent une connexion avec Google.",
+  "guest_sign_in": "Continuer en invité",
+  "guest_mode_notice": "En mode invité, vos données restent uniquement sur cet appareil. Connectez-vous pour la sauvegarde cloud et le lien familial.",
+  "guest_mode_badge": "Mode invité (sur l'appareil)",
+  "guest_family_requires_google": "Connectez-vous pour utiliser les invitations cloud et le lien familial.",
   "pin_digits_hint": "Code PIN à 4–8 chiffres",
   "pin_remove_button": "Supprimer le PIN",
   "pin_invalid_attempts": "PIN incorrect (%1$d essai(s) restant(s))",
@@ -286,7 +286,7 @@
   "bento_future_preview": "Prévu",
   "sync_pending_banner": "Synchronisation locale vers le cloud en cours...",
   "ai_consent_title": "Partager le résumé avec CareLoop IA ?",
-  "ai_consent_body": "Seules vos tendances choisies et votre question sont envoyées pour générer des conseils généraux. CareLoop IA ne pose aucun diagnostic. Votre choix est conservé sur cet appareil.",
+  "ai_consent_body": "Votre question et uniquement les tendances de soins que vous choisissez sont envoyées au service d'IA Gemini de Google (Firebase AI Logic) pour générer une réponse informative. Si vous refusez, rien n'est envoyé. L'IA ne pose pas de diagnostic, ne prescrit pas et ne suggère pas de doses. Votre choix est enregistré sur cet appareil.",
   "ai_consent_accept": "J'ai compris, continuer",
   "barcode_scan_title": "Scanner le code-barres / QR",
   "barcode_no_drug_lookup_notice": "Lit uniquement le code boîte (GTIN, expiration, lot). Le nom et la dose ne sont jamais devinés automatiquement — saisissez-les depuis votre boîte.",
@@ -494,5 +494,7 @@
   "onboarding_purpose_both": "Je veux faire les deux",
   "onboarding_purpose_caregiver_hint": "Après la configuration, saisissez le code d'invitation de votre proche ou scannez son code QR dans l'écran Famille.",
   "stock_history_empty": "Aucun mouvement de stock pour le moment.",
-  "sign_in_apple": "Se connecter avec Apple"
+  "sign_in_apple": "Se connecter avec Apple",
+  "threshold_sources_title": "Sources des valeurs par défaut",
+  "threshold_sources_note": "Les limites par défaut reposent sur les sources générales ci-dessous. Définissez les valeurs qui vous conviennent avec votre médecin."
 }

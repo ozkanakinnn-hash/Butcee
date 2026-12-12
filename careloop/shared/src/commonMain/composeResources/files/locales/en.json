@@ -203,10 +203,10 @@
   "empty_family": "No linked family members yet. Create or accept an invite to connect safely.",
   "empty_alerts": "No unconfirmed dose alerts.",
   "error_generic": "Something went wrong. Please try again.",
-  "guest_sign_in": "Continue as Guest (Test)",
-  "guest_mode_notice": "Guest mode keeps data only for this local test session. Sign in with Google for cloud backup and family linking.",
-  "guest_mode_badge": "Guest Mode (Local Test)",
-  "guest_family_requires_google": "Cloud invites and two-account family linking require signing in with Google.",
+  "guest_sign_in": "Continue as Guest",
+  "guest_mode_notice": "In guest mode your data stays only on this device. Sign in for cloud backup and family linking.",
+  "guest_mode_badge": "Guest Mode (On Device)",
+  "guest_family_requires_google": "Sign in to use cloud invitations and family linking.",
   "pin_digits_hint": "4–8 digit PIN",
   "pin_remove_button": "Remove PIN",
   "pin_invalid_attempts": "Incorrect PIN (%1$d attempt(s) left)",
@@ -286,7 +286,7 @@
   "bento_future_preview": "Scheduled",
   "sync_pending_banner": "Syncing local changes to cloud...",
   "ai_consent_title": "Share Summary with CareLoop AI?",
-  "ai_consent_body": "Only your selected care trends and question text are sent to generate informational tips. CareLoop AI does not diagnose or prescribe. Your choice is saved on this device.",
+  "ai_consent_body": "Your question and only the care trends you choose are sent to Google's Gemini AI service (Firebase AI Logic) to generate an informational answer. If you decline, nothing is sent. The AI does not diagnose, prescribe or suggest doses. Your choice is stored on this device.",
   "ai_consent_accept": "I Understand, Continue",
   "barcode_scan_title": "Scan Package Barcode / QR",
   "barcode_no_drug_lookup_notice": "Scans only package codes (GTIN, expiry, batch). Medication name and dosage are never guessed automatically — please enter them from your box or prescription.",
@@ -494,5 +494,7 @@
   "onboarding_purpose_both": "I want to do both",
   "onboarding_purpose_caregiver_hint": "After setup, you can enter your family member's invite code or scan their QR code on the Family screen.",
   "stock_history_empty": "No stock changes yet.",
-  "sign_in_apple": "Sign in with Apple"
+  "sign_in_apple": "Sign in with Apple",
+  "threshold_sources_title": "Sources for the default values",
+  "threshold_sources_note": "The default limits are based on the general sources below. Set the values that suit you with your doctor."
 }

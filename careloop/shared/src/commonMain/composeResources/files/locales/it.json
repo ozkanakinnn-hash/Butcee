@@ -203,10 +203,10 @@
   "empty_family": "Nessun familiare collegato al momento.",
   "empty_alerts": "Nessun avviso in sospeso.",
   "error_generic": "Qualcosa è andato storto. Riprova.",
-  "guest_sign_in": "Continua come ospite (Test)",
-  "guest_mode_notice": "La modalità ospite conserva i dati solo per questa sessione di test locale. Accedi con Google per il backup cloud e il collegamento familiare.",
-  "guest_mode_badge": "Modalità Ospite (Test Locale)",
-  "guest_family_requires_google": "Gli inviti cloud e il collegamento familiare a due account richiedono l'accesso con Google.",
+  "guest_sign_in": "Continua come ospite",
+  "guest_mode_notice": "In modalità ospite i dati restano solo su questo dispositivo. Accedi per il backup cloud e il collegamento familiare.",
+  "guest_mode_badge": "Modalità ospite (sul dispositivo)",
+  "guest_family_requires_google": "Accedi per usare gli inviti cloud e il collegamento familiare.",
   "pin_digits_hint": "PIN da 4 a 8 cifre",
   "pin_remove_button": "Rimuovi PIN",
   "pin_invalid_attempts": "PIN errato (%1$d tentativi rimasti)",
@@ -286,7 +286,7 @@
   "bento_future_preview": "Programmato",
   "sync_pending_banner": "Sincronizzazione locale con il cloud in corso...",
   "ai_consent_title": "Condividere il riepilogo con CareLoop IA?",
-  "ai_consent_body": "Vengono inviati solo i dati scelti e la tua domanda per fornire suggerimenti informativi. CareLoop IA non fa diagnosi né prescrizioni.",
+  "ai_consent_body": "La tua domanda e solo le tendenze di cura che scegli vengono inviate al servizio di IA Gemini di Google (Firebase AI Logic) per generare una risposta informativa. Se rifiuti, non viene inviato nulla. L'IA non fa diagnosi, non prescrive e non suggerisce dosi. La tua scelta è salvata su questo dispositivo.",
   "ai_consent_accept": "Ho capito, continua",
   "barcode_scan_title": "Scansiona codice a barre / QR",
   "barcode_no_drug_lookup_notice": "Legge solo il codice della confezione (GTIN, scadenza, lotto). Nome e dose non vengono mai indovinati — inseriscili dalla confezione.",
@@ -494,5 +494,7 @@
   "onboarding_purpose_both": "Voglio fare entrambe le cose",
   "onboarding_purpose_caregiver_hint": "Dopo la configurazione puoi inserire il codice di invito del tuo familiare o scansionare il suo codice QR nella schermata Famiglia.",
   "stock_history_empty": "Nessun movimento di scorta per ora.",
-  "sign_in_apple": "Accedi con Apple"
+  "sign_in_apple": "Accedi con Apple",
+  "threshold_sources_title": "Fonti dei valori predefiniti",
+  "threshold_sources_note": "I limiti predefiniti si basano sulle fonti generali qui sotto. Stabilisci i valori adatti a te con il tuo medico."
 }
