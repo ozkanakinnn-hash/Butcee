@@ -6,7 +6,8 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "careloop/docs/appstore/**"
+      - "careloop/docs/appstore/metadata_tr.json"
+      - "careloop/docs/appstore/tr/**"
       - "careloop/iosApp/scripts/asc_store_setup.py"
       - ".github/workflows/careloop-ios-asc.yml"
 

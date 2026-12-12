@@ -1,0 +1,39 @@
+# CareLoop: Header ve Search Results görsellerini App Store Connect'e yükler. İncelemeye göndermez.
+name: CareLoop iOS başlık görselleri (ASC)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "careloop/docs/appstore/header/**"
+      - "careloop/iosApp/scripts/asc_header_upload.py"
+      - ".github/workflows/careloop-asc-header.yml"
+permissions: { contents: read }
+concurrency: { group: careloop-asc, cancel-in-progress: false }
+jobs:
+  header:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUNDLE_ID: com.ozkanakin.careloop
+      HEADER_PNG: careloop/docs/appstore/header/careloop_header_3840x1646.png
+      SEARCH_PNG: careloop/docs/appstore/header/careloop_search_1920x1280.png
+    steps:
+      - uses: actions/checkout@v5
+      - name: Anahtar
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey.p8"
+          python3 - "$KEY" <<'PY'
+          import os, re, sys, textwrap
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", re.sub(r"-----(BEGIN|END)[A-Z ]*-----", "", os.environ["ASC_PRIVATE_KEY"]))
+          open(sys.argv[1], "w").write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(body, 64)) + "\n-----END PRIVATE KEY-----\n")
+          PY
+          echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
+          pip install -q "PyJWT[crypto]"
+      - name: Yükle
+        run: python3 careloop/iosApp/scripts/asc_header_upload.py
+      - name: Anahtarı sil
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
