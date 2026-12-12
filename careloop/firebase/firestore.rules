@@ -1,0 +1,1260 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL PRIMITIVE HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // --- Çoklu parti (FEFO) stok doğrulaması: her parti tek tek doğrulanır, toplam = stok ---
+    // Çoklu parti (FEFO): parti listesi değişen yazımlarda en fazla 16 parti; her partinin miktarı negatif olmayan tam sayı ve parti
+    // toplamı stok miktarına eşit olmalı (toplam ≤ 10000 olduğundan her parti de ≤ 10000 olur).
+    // Kural motorunun 1000 ifade sınırı nedeniyle alan biçimleri istemci ve Cloud Functions'ta doğrulanır.
+    // Parti sayısına göre ikiye bölünerek dallanır: yalnız seçilen dal değerlendirilir (1000 ifade sınırı).
+    function areValidLots(lots, stock) {
+      let n = lots.size();
+      return lots is list && n <= 16 && (
+        n <= 8 ? (
+          n == 0 ? true :
+          n == 1 ? (lots[0].quantity is int && lots[0].quantity == stock) :
+          n == 2 ? (lots[0].quantity >= 0 && lots[1].quantity >= 0 && lots[0].quantity + lots[1].quantity == stock) :
+          n == 3 ? (lots[0].quantity >= 0 && lots[1].quantity >= 0 && lots[2].quantity >= 0 && lots[0].quantity + lots[1].quantity + lots[2].quantity == stock) :
+          n == 4 ? (lots[0].quantity >= 0 && lots[1].quantity >= 0 && lots[2].quantity >= 0 && lots[3].quantity >= 0 && lots[0].quantity + lots[1].quantity + lots[2].quantity + lots[3].quantity == stock) :
+          n == 5 ? (lots[0].quantity >= 0 && lots[1].quantity >= 0 && lots[2].quantity >= 0 && lots[3].quantity >= 0 && lots[4].quantity >= 0 && lots[0].quantity + lots[1].quantity + lots[2].quantity + lots[3].quantity + lots[4].quantity == stock) :
+          n == 6 ? (lots[0].quantity >= 0 && lots[1].quantity >= 0 && lots[2].quantity >= 0 && lots[3].quantity >= 0 && lots[4].quantity >= 0 && lots[5].quantity >= 0 && lots[0].quantity + lots[1].quantity + lots[2].quantity + lots[3].quantity + lots[4].quantity + lots[5].quantity == stock) :
+          n == 7 ? (lots[0].quantity >= 0 && lots[1].quantity >= 0 && lots[2].quantity >= 0 && lots[3].quantity >= 0 && lots[4].quantity >= 0 && lots[5].quantity >= 0 && lots[6].quantity >= 0 && lots[0].quantity + lots[1].quantity + lots[2].quantity + lots[3].quantity + lots[4].quantity + lots[5].quantity + lots[6].quantity == stock) :
+          (lots[0].quantity >= 0 && lots[1].quantity >= 0 && lots[2].quantity >= 0 && lots[3].quantity >= 0 && lots[4].quantity >= 0 && lots[5].quantity >= 0 && lots[6].quantity >= 0 && lots[7].quantity >= 0 && lots[0].quantity + lots[1].quantity + lots[2].quantity + lots[3].quantity + lots[4].quantity + lots[5].quantity + lots[6].quantity + lots[7].quantity == stock)
+        ) : (
+          n == 16 ? (lots[0].quantity >= 0 && lots[1].quantity >= 0 && lots[2].quantity >= 0 && lots[3].quantity >= 0 && lots[4].quantity >= 0 && lots[5].quantity >= 0 && lots[6].quantity >= 0 && lots[7].quantity >= 0 && lots[8].quantity >= 0 && lots[9].quantity >= 0 && lots[10].quantity >= 0 && lots[11].quantity >= 0 && lots[12].quantity >= 0 && lots[13].quantity >= 0 && lots[14].quantity >= 0 && lots[15].quantity >= 0 && lots[0].quantity + lots[1].quantity + lots[2].quantity + lots[3].quantity + lots[4].quantity + lots[5].quantity + lots[6].quantity + lots[7].quantity + lots[8].quantity + lots[9].quantity + lots[10].quantity + lots[11].quantity + lots[12].quantity + lots[13].quantity + lots[14].quantity + lots[15].quantity == stock) :
+          n == 15 ? (lots[0].quantity >= 0 && lots[1].quantity >= 0 && lots[2].quantity >= 0 && lots[3].quantity >= 0 && lots[4].quantity >= 0 && lots[5].quantity >= 0 && lots[6].quantity >= 0 && lots[7].quantity >= 0 && lots[8].quantity >= 0 && lots[9].quantity >= 0 && lots[10].quantity >= 0 && lots[11].quantity >= 0 && lots[12].quantity >= 0 && lots[13].quantity >= 0 && lots[14].quantity >= 0 && lots[0].quantity + lots[1].quantity + lots[2].quantity + lots[3].quantity + lots[4].quantity + lots[5].quantity + lots[6].quantity + lots[7].quantity + lots[8].quantity + lots[9].quantity + lots[10].quantity + lots[11].quantity + lots[12].quantity + lots[13].quantity + lots[14].quantity == stock) :
+          n == 14 ? (lots[0].quantity >= 0 && lots[1].quantity >= 0 && lots[2].quantity >= 0 && lots[3].quantity >= 0 && lots[4].quantity >= 0 && lots[5].quantity >= 0 && lots[6].quantity >= 0 && lots[7].quantity >= 0 && lots[8].quantity >= 0 && lots[9].quantity >= 0 && lots[10].quantity >= 0 && lots[11].quantity >= 0 && lots[12].quantity >= 0 && lots[13].quantity >= 0 && lots[0].quantity + lots[1].quantity + lots[2].quantity + lots[3].quantity + lots[4].quantity + lots[5].quantity + lots[6].quantity + lots[7].quantity + lots[8].quantity + lots[9].quantity + lots[10].quantity + lots[11].quantity + lots[12].quantity + lots[13].quantity == stock) :
+          n == 13 ? (lots[0].quantity >= 0 && lots[1].quantity >= 0 && lots[2].quantity >= 0 && lots[3].quantity >= 0 && lots[4].quantity >= 0 && lots[5].quantity >= 0 && lots[6].quantity >= 0 && lots[7].quantity >= 0 && lots[8].quantity >= 0 && lots[9].quantity >= 0 && lots[10].quantity >= 0 && lots[11].quantity >= 0 && lots[12].quantity >= 0 && lots[0].quantity + lots[1].quantity + lots[2].quantity + lots[3].quantity + lots[4].quantity + lots[5].quantity + lots[6].quantity + lots[7].quantity + lots[8].quantity + lots[9].quantity + lots[10].quantity + lots[11].quantity + lots[12].quantity == stock) :
+          n == 12 ? (lots[0].quantity >= 0 && lots[1].quantity >= 0 && lots[2].quantity >= 0 && lots[3].quantity >= 0 && lots[4].quantity >= 0 && lots[5].quantity >= 0 && lots[6].quantity >= 0 && lots[7].quantity >= 0 && lots[8].quantity >= 0 && lots[9].quantity >= 0 && lots[10].quantity >= 0 && lots[11].quantity >= 0 && lots[0].quantity + lots[1].quantity + lots[2].quantity + lots[3].quantity + lots[4].quantity + lots[5].quantity + lots[6].quantity + lots[7].quantity + lots[8].quantity + lots[9].quantity + lots[10].quantity + lots[11].quantity == stock) :
+          n == 11 ? (lots[0].quantity >= 0 && lots[1].quantity >= 0 && lots[2].quantity >= 0 && lots[3].quantity >= 0 && lots[4].quantity >= 0 && lots[5].quantity >= 0 && lots[6].quantity >= 0 && lots[7].quantity >= 0 && lots[8].quantity >= 0 && lots[9].quantity >= 0 && lots[10].quantity >= 0 && lots[0].quantity + lots[1].quantity + lots[2].quantity + lots[3].quantity + lots[4].quantity + lots[5].quantity + lots[6].quantity + lots[7].quantity + lots[8].quantity + lots[9].quantity + lots[10].quantity == stock) :
+          n == 10 ? (lots[0].quantity >= 0 && lots[1].quantity >= 0 && lots[2].quantity >= 0 && lots[3].quantity >= 0 && lots[4].quantity >= 0 && lots[5].quantity >= 0 && lots[6].quantity >= 0 && lots[7].quantity >= 0 && lots[8].quantity >= 0 && lots[9].quantity >= 0 && lots[0].quantity + lots[1].quantity + lots[2].quantity + lots[3].quantity + lots[4].quantity + lots[5].quantity + lots[6].quantity + lots[7].quantity + lots[8].quantity + lots[9].quantity == stock) :
+          (lots[0].quantity >= 0 && lots[1].quantity >= 0 && lots[2].quantity >= 0 && lots[3].quantity >= 0 && lots[4].quantity >= 0 && lots[5].quantity >= 0 && lots[6].quantity >= 0 && lots[7].quantity >= 0 && lots[8].quantity >= 0 && lots[0].quantity + lots[1].quantity + lots[2].quantity + lots[3].quantity + lots[4].quantity + lots[5].quantity + lots[6].quantity + lots[7].quantity + lots[8].quantity == stock)
+        )
+      );
+    }
+
+    // İlaç güncellemesi: değişen alanlar bir kez hesaplanır (kural motorunun 1000 ifade sınırı).
+    // Plan alanları canEditMeds; stok/parti alanları canManageStock veya (doz defteri için) canConfirmDoses ister.
+    function isAllowedMedicationUpdate(patientId, medId, changed) {
+      return changed.hasOnly([
+               'authorizedUids', 'name', 'dosage', 'dosageUnit',
+               'medType', 'shapeType', 'colorToken', 'appearanceTag',
+               'frequencyType', 'scheduledTimes', 'daysOfWeek', 'startDate', 'endDate',
+               'instructions', 'photoUri', 'boxCount', 'unitsPerBox',
+               'stockQuantity', 'lowStockThreshold', 'doseAmountPerIntake',
+               'expiryDate', 'batchNumber', 'lots', 'barcodeRaw', 'barcodeFormat',
+               'reminderEnabled', 'notifyCaregiverOnMiss', 'escalationMinutes',
+               'active', 'archived', 'archivedAtEpochMs', 'lastStockOpId', 'scheduleHistory', 'updatedAt'
+             ]) &&
+             (!changed.hasAny(['scheduleHistory']) ||
+              (request.resource.data.scheduleHistory is list && request.resource.data.scheduleHistory.size() <= 20)) &&
+             // Stok/parti değişimi: (1) lastStockOpId ile aynı işlemde yazılmış, bu ilaca ait bir stok
+             // geçmişi kaydına bağlı olmalı; (2) partiler geçerli ve toplamı stoğa eşit olmalı.
+             // Eski (tutarsız) kayıtlar bozulmasın: stok değişmiyorsa bu kontroller yapılmaz.
+             (!changed.hasAny(['lots', 'stockQuantity']) ||
+              (stockChangeHasHistory(patientId, medId, changed) &&
+               (!('lots' in request.resource.data) ||
+                areValidLots(request.resource.data.lots, request.resource.data.stockQuantity)))) && (
+               isPatientOwner(patientId) ||
+               (!changed.hasAny(['authorizedUids', 'stockQuantity', 'lots']) && canCaregiverEditMeds(patientId)) ||
+               (changed.hasOnly(['stockQuantity', 'lots', 'expiryDate', 'batchNumber', 'lastStockOpId', 'updatedAt']) &&
+                (canCaregiverManageStock(patientId) ||
+                 (canCaregiverConfirmDoses(patientId) &&
+                  stockHistoryAfter(patientId).reason in ['dose_taken', 'dose_undo']))) ||
+               (changed.hasOnly(['authorizedUids', 'updatedAt']) && isPatientCaregiver(patientId) &&
+                isCaregiverAddingOnlySelf(request.resource.data.authorizedUids, resource.data.authorizedUids))
+             );
+    }
+
+    function stockHistoryAfter(patientId) {
+      return getAfter(/databases/$(database)/documents/patientProfiles/$(patientId)/stockHistory/$(request.resource.data.lastStockOpId)).data;
+    }
+
+    function stockChangeHasHistory(patientId, medId, changed) {
+      return changed.hasAll(['lastStockOpId']) &&
+             stockHistoryAfter(patientId).medicationId == medId;
+    }
+
+    function medPath(patientId, medId) {
+      return /databases/$(database)/documents/patientProfiles/$(patientId)/medications/$(medId);
+    }
+
+    // Doz stok defteri: revizyon artıyorsa ilaç stoku tam (eski − yeni uygulanmış) kadar değişmeli ve
+    // deterministik geçmiş belgesi (dose_<logId>_r<rev>) aynı işlemde yazılmış olmalı.
+    function isValidDoseLedgerMove(patientId, logId, data, oldApplied, oldRev) {
+      let newRev = data.get('stockRev', 0);
+      let newApplied = data.get('stockApplied', oldApplied);
+      return (newRev == oldRev && newApplied == oldApplied) ||
+             (newRev == oldRev + 1 &&
+              data.get('stockPending', false) == false &&
+              existsAfter(/databases/$(database)/documents/patientProfiles/$(patientId)/stockHistory/$('dose_' + logId + '_r' + string(newRev))) &&
+              getAfter(medPath(patientId, data.medicationId)).data.stockQuantity -
+                get(medPath(patientId, data.medicationId)).data.stockQuantity == oldApplied - newApplied);
+    }
+
+    function existingDoseApplied(patientId, data) {
+      return 'stockApplied' in data ? data.stockApplied :
+             (data.status == 'taken' && exists(medPath(patientId, data.medicationId)) ?
+               get(medPath(patientId, data.medicationId)).data.doseAmountPerIntake : 0);
+    }
+
+    // Stok geçmişi kaydı, aynı işlemdeki ilaç stoku değişimiyle birebir eşleşmeli
+    function historyMatchesMedication(patientId, data) {
+      return get(medPath(patientId, data.medicationId)).data.stockQuantity == data.previousQuantity &&
+             getAfter(medPath(patientId, data.medicationId)).data.stockQuantity == data.newQuantity &&
+             data.newQuantity - data.previousQuantity == data.delta;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUidList(listVal, maxLen) {
+      return listVal is list && listVal.size() >= 1 && listVal.size() <= maxLen && listVal[0] is string;
+    }
+
+    function isValidStringList(listVal, maxLen) {
+      return listVal is list && listVal.size() <= maxLen && (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isValidIntList(listVal, maxLen) {
+      return listVal is list && listVal.size() <= maxLen && (listVal.size() == 0 || listVal[0] is int);
+    }
+
+    function isValidLocale(loc) {
+      return loc in ['en', 'tr', 'es', 'de', 'fr', 'pt-BR', 'ja', 'ko', 'ar', 'it'];
+    }
+
+    function isValidThemeMode(mode) {
+      return mode in ['light', 'dark', 'system'];
+    }
+
+    function isValidUiMode(mode) {
+      return mode in ['simple', 'standard', 'child'];
+    }
+
+    function isCaregiverAddingOnlySelf(incomingList, existingList) {
+      return request.auth.uid in incomingList &&
+             incomingList.hasAll(existingList) &&
+             incomingList.toSet().difference(existingList.toSet()).hasOnly([request.auth.uid]);
+    }
+
+    // --- RELATIONAL HELPERS ---
+    function patientDoc(patientId) {
+      return get(/databases/$(database)/documents/patientProfiles/$(patientId)).data;
+    }
+
+    function isPatientOwner(patientId) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/patientProfiles/$(patientId)) &&
+             patientDoc(patientId).ownerUid == request.auth.uid;
+    }
+
+    function isPatientCaregiver(patientId) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/patientProfiles/$(patientId)) &&
+             request.auth.uid in patientDoc(patientId).caregiverUids;
+    }
+
+    function caregiverLinkExists(patientId) {
+      return exists(/databases/$(database)/documents/caregiverLinks/$(patientId + '_' + request.auth.uid));
+    }
+
+    function caregiverLinkDoc(patientId) {
+      return get(/databases/$(database)/documents/caregiverLinks/$(patientId + '_' + request.auth.uid)).data;
+    }
+
+    function isActiveCaregiver(patientId) {
+      return isPatientCaregiver(patientId) &&
+             caregiverLinkExists(patientId) &&
+             caregiverLinkDoc(patientId).status == 'active';
+    }
+
+    function canCaregiverViewMeds(patientId) {
+      return isActiveCaregiver(patientId) &&
+             caregiverLinkDoc(patientId).canViewMeds == true;
+    }
+
+    function canCaregiverEditMeds(patientId) {
+      return isActiveCaregiver(patientId) &&
+             caregiverLinkDoc(patientId).canEditMeds == true;
+    }
+
+    function canCaregiverViewDoseLogs(patientId) {
+      let link = caregiverLinkDoc(patientId);
+      return isActiveCaregiver(patientId) &&
+             (('canViewDoseLogs' in link && link.canViewDoseLogs == true) ||
+              (!('canViewDoseLogs' in link) && link.canViewMeds == true));
+    }
+
+    function canCaregiverViewVitals(patientId) {
+      return isActiveCaregiver(patientId) &&
+             caregiverLinkDoc(patientId).canViewVitals == true;
+    }
+
+    function canCaregiverViewAppointments(patientId) {
+      return isActiveCaregiver(patientId) &&
+             caregiverLinkDoc(patientId).canViewAppointments == true;
+    }
+
+    // Ayrıntılı yetkiler. Alan yoksa (eski bağlantı) geriye dönük kural: doz onayı/stok = ilaç düzenleme,
+    // belirti/ruh hali = ölçümleri görme, ölçüm ekleme/randevu yönetimi = kapalı.
+    function canCaregiverConfirmDoses(patientId) {
+      let link = caregiverLinkDoc(patientId);
+      return isActiveCaregiver(patientId) && link.get('canConfirmDoses', link.canEditMeds) == true;
+    }
+
+    function canCaregiverManageStock(patientId) {
+      let link = caregiverLinkDoc(patientId);
+      return isActiveCaregiver(patientId) && link.get('canManageStock', link.canEditMeds) == true;
+    }
+
+    function canCaregiverAddVitals(patientId) {
+      return isActiveCaregiver(patientId) && caregiverLinkDoc(patientId).get('canAddVitals', false) == true;
+    }
+
+    function canCaregiverManageAppointments(patientId) {
+      return isActiveCaregiver(patientId) && caregiverLinkDoc(patientId).get('canManageAppointments', false) == true;
+    }
+
+    function canCaregiverViewSymptoms(patientId) {
+      let link = caregiverLinkDoc(patientId);
+      return isActiveCaregiver(patientId) && link.get('canViewSymptoms', link.canViewVitals) == true;
+    }
+
+    function hasValidFinePermissions(data) {
+      return (!('canConfirmDoses' in data) || data.canConfirmDoses is bool) &&
+             (!('canManageStock' in data) || data.canManageStock is bool) &&
+             (!('canAddVitals' in data) || data.canAddVitals is bool) &&
+             (!('canManageAppointments' in data) || data.canManageAppointments is bool) &&
+             (!('canViewSymptoms' in data) || data.canViewSymptoms is bool);
+    }
+
+    function finePermissionsMatchInvite(linkData, inv) {
+      return linkData.get('canConfirmDoses', null) == inv.get('canConfirmDoses', null) &&
+             linkData.get('canManageStock', null) == inv.get('canManageStock', null) &&
+             linkData.get('canAddVitals', null) == inv.get('canAddVitals', null) &&
+             linkData.get('canManageAppointments', null) == inv.get('canManageAppointments', null) &&
+             linkData.get('canViewSymptoms', null) == inv.get('canViewSymptoms', null);
+    }
+
+    function canCaregiverReceiveAlerts(patientId) {
+      let link = caregiverLinkDoc(patientId);
+      return isActiveCaregiver(patientId) &&
+             (!('canReceiveAlerts' in link) || link.canReceiveAlerts == true);
+    }
+
+    function linkMatchesAcceptedInvite(linkData) {
+      let acceptedInvite = getAfter(/databases/$(database)/documents/invitations/$(linkData.inviteId)).data;
+      return acceptedInvite.status == 'accepted' &&
+             acceptedInvite.acceptedByUid == request.auth.uid &&
+             acceptedInvite.patientId == linkData.patientId &&
+             acceptedInvite.familySpaceId == linkData.familySpaceId &&
+             linkData.patientOwnerUid == acceptedInvite.inviterUid &&
+             linkData.canViewMeds == acceptedInvite.canViewMeds &&
+             linkData.canEditMeds == acceptedInvite.canEditMeds &&
+             (!('canViewDoseLogs' in acceptedInvite) || linkData.canViewDoseLogs == acceptedInvite.canViewDoseLogs) &&
+             linkData.canViewVitals == acceptedInvite.canViewVitals &&
+             linkData.canViewAppointments == acceptedInvite.canViewAppointments &&
+             (!('canViewReports' in acceptedInvite) || linkData.canViewReports == acceptedInvite.canViewReports) &&
+             (!('canReceiveAlerts' in acceptedInvite) || linkData.canReceiveAlerts == acceptedInvite.canReceiveAlerts) &&
+             linkData.canViewEmergencyCard == acceptedInvite.canViewEmergencyCard &&
+             finePermissionsMatchInvite(linkData, acceptedInvite);
+    }
+
+    function isInviteRecipientAllowed(invData) {
+      return !('targetEmail' in invData) ||
+             invData.targetEmail == '' ||
+             (request.auth.token.email is string &&
+              request.auth.token.email.lower() == invData.targetEmail.lower());
+    }
+
+    function isInviteNotExpired(invData) {
+      return !('expiresAt' in invData) ||
+             (invData.expiresAt is timestamp && invData.expiresAt > request.time);
+    }
+
+    // --- ENTITY VALIDATION HELPERS ---
+    function isValidUserAccount(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.displayName, 1, 80) &&
+             (!('email' in data) || isBoundedString(data.email, 0, 160)) &&
+             (!('photoUrl' in data) || isBoundedString(data.photoUrl, 0, 500)) &&
+             (!('birthDate' in data) || isBoundedString(data.birthDate, 0, 32)) &&
+             isValidLocale(data.locale) &&
+             data.followDeviceLocale is bool &&
+             isValidThemeMode(data.themeMode) &&
+             isValidUiMode(data.uiMode) &&
+             data.use24Hour is bool &&
+             data.tempUnit in ['C', 'F'] &&
+             data.glucoseUnit in ['mg_dl', 'mmol_l'] &&
+             (!('weightUnit' in data) || data.weightUnit in ['kg', 'lb']) &&
+             (!('currencyCode' in data) || isBoundedString(data.currencyCode, 1, 10)) &&
+             (!('timezone' in data) || isBoundedString(data.timezone, 1, 80)) &&
+             data.subscriptionTier in ['free', 'trial', 'premium'] &&
+             (!('isPremium' in data) || data.isPremium is bool) &&
+             (!('subscriptionStatus' in data) || data.subscriptionStatus in ['free', 'trial', 'active', 'expired', 'canceled']) &&
+             (!('subscriptionPlatform' in data) || data.subscriptionPlatform in ['none', 'google_play', 'apple_app_store']) &&
+             (!('trialStartedAt' in data) || data.trialStartedAt is timestamp) &&
+             (!('trialEndsAt' in data) || data.trialEndsAt is timestamp) &&
+             (!('subscriptionExpiresAt' in data) || data.subscriptionExpiresAt is timestamp) &&
+             (!('trialConsumed' in data) || data.trialConsumed is bool) &&
+             (!('entitlementUpdatedAt' in data) || data.entitlementUpdatedAt is timestamp) &&
+             (!('hideMedNamesOnLockScreen' in data) || data.hideMedNamesOnLockScreen is bool) &&
+             (!('childLockPin' in data) || isBoundedString(data.childLockPin, 0, 12)) &&
+             (!('activePatientId' in data) || isBoundedString(data.activePatientId, 0, 128)) &&
+             data.onboardingCompleted is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFamilySpace(data) {
+      return isBoundedString(data.ownerUid, 1, 128) &&
+             isBoundedString(data.name, 1, 80) &&
+             isValidUidList(data.memberUids, 20) &&
+             data.ownerUid in data.memberUids &&
+             (!('lastInviteId' in data) || isBoundedString(data.lastInviteId, 1, 128)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPatientProfile(data) {
+      return isBoundedString(data.ownerUid, 1, 128) &&
+             isBoundedString(data.familySpaceId, 1, 128) &&
+             isBoundedString(data.fullName, 1, 80) &&
+             (!('birthDate' in data) || isBoundedString(data.birthDate, 0, 32)) &&
+             (!('photoUri' in data) || isBoundedString(data.photoUri, 0, 500)) &&
+             isValidUiMode(data.uiMode) &&
+             data.caregiverUids is list && data.caregiverUids.size() <= 10 &&
+             (data.caregiverUids.size() == 0 || data.caregiverUids[0] is string) &&
+             isValidUidList(data.authorizedUids, 11) &&
+             data.ownerUid in data.authorizedUids &&
+             data.waterGoalMl is int && data.waterGoalMl >= 250 && data.waterGoalMl <= 6000 &&
+             data.walkGoalMin is int && data.walkGoalMin >= 5 && data.walkGoalMin <= 300 &&
+             (!('bpSysMax' in data) || (data.bpSysMax is int && data.bpSysMax >= 80 && data.bpSysMax <= 260)) &&
+             (!('bpDiaMax' in data) || (data.bpDiaMax is int && data.bpDiaMax >= 40 && data.bpDiaMax <= 160)) &&
+             (!('glucoseMaxMgDl' in data) || (data.glucoseMaxMgDl is int && data.glucoseMaxMgDl >= 50 && data.glucoseMaxMgDl <= 600)) &&
+             (!('spo2Min' in data) || (data.spo2Min is int && data.spo2Min >= 70 && data.spo2Min <= 100)) &&
+             (!('tempMaxC' in data) || (data.tempMaxC is number && data.tempMaxC >= 35.0 && data.tempMaxC <= 43.0)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCaregiverLink(data) {
+      return isBoundedString(data.patientId, 1, 128) &&
+             isBoundedString(data.patientOwnerUid, 1, 128) &&
+             isBoundedString(data.caregiverUid, 1, 128) &&
+             isBoundedString(data.caregiverName, 1, 80) &&
+             (!('caregiverEmail' in data) || isBoundedString(data.caregiverEmail, 0, 160)) &&
+             isBoundedString(data.patientName, 1, 80) &&
+             isBoundedString(data.familySpaceId, 1, 128) &&
+             isBoundedString(data.inviteId, 1, 128) &&
+             (!('relationLabel' in data) || isBoundedString(data.relationLabel, 0, 40)) &&
+             data.status in ['active', 'revoked'] &&
+             data.canViewMeds is bool &&
+             data.canEditMeds is bool &&
+             (!('canViewDoseLogs' in data) || data.canViewDoseLogs is bool) &&
+             data.canViewVitals is bool &&
+             data.canViewAppointments is bool &&
+             (!('canViewReports' in data) || data.canViewReports is bool) &&
+             (!('canReceiveAlerts' in data) || data.canReceiveAlerts is bool) &&
+             data.canViewEmergencyCard is bool &&
+             hasValidFinePermissions(data) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidInvitation(data) {
+      return isBoundedString(data.inviterUid, 1, 128) &&
+             isBoundedString(data.inviterName, 1, 80) &&
+             isBoundedString(data.familySpaceId, 1, 128) &&
+             isBoundedString(data.patientId, 1, 128) &&
+             isBoundedString(data.patientName, 1, 80) &&
+             data.inviteType in ['caregiver_to_patient', 'patient_to_caregiver'] &&
+             (!('targetEmail' in data) || isBoundedString(data.targetEmail, 0, 160)) &&
+             (!('relationLabel' in data) || isBoundedString(data.relationLabel, 0, 40)) &&
+             data.status in ['pending', 'accepted', 'revoked'] &&
+             (!('acceptedByUid' in data) || isBoundedString(data.acceptedByUid, 1, 128)) &&
+             data.canViewMeds is bool &&
+             data.canEditMeds is bool &&
+             (!('canViewDoseLogs' in data) || data.canViewDoseLogs is bool) &&
+             data.canViewVitals is bool &&
+             data.canViewAppointments is bool &&
+             (!('canViewReports' in data) || data.canViewReports is bool) &&
+             (!('canReceiveAlerts' in data) || data.canReceiveAlerts is bool) &&
+             data.canViewEmergencyCard is bool &&
+             hasValidFinePermissions(data) &&
+             (!('expiresAt' in data) || data.expiresAt is timestamp) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMedication(data, patientId) {
+      return data.patientId == patientId &&
+             isBoundedString(data.ownerUid, 1, 128) &&
+             isValidUidList(data.authorizedUids, 11) &&
+             data.ownerUid in data.authorizedUids &&
+             isBoundedString(data.name, 1, 100) &&
+             isBoundedString(data.dosage, 1, 60) &&
+             (!('dosageUnit' in data) || isBoundedString(data.dosageUnit, 0, 24)) &&
+             (!('medType' in data) || data.medType in ['tablet', 'capsule', 'syrup', 'drop', 'injection', 'cream', 'spray', 'other']) &&
+             (!('shapeType' in data) || data.shapeType in ['pill_oval', 'pill_round', 'capsule', 'liquid_bottle', 'dropper', 'syringe', 'inhaler_spray', 'tube']) &&
+             (!('colorToken' in data) || data.colorToken in ['teal', 'mint', 'amber', 'coral', 'indigo', 'slate']) &&
+             (!('appearanceTag' in data) || isBoundedString(data.appearanceTag, 0, 80)) &&
+             data.frequencyType in ['daily', 'weekly', 'as_needed'] &&
+             isValidStringList(data.scheduledTimes, 12) &&
+             isValidIntList(data.daysOfWeek, 7) &&
+             isBoundedString(data.startDate, 4, 32) &&
+             (!('endDate' in data) || isBoundedString(data.endDate, 0, 32)) &&
+             (!('instructions' in data) || isBoundedString(data.instructions, 0, 300)) &&
+             (!('photoUri' in data) || isBoundedString(data.photoUri, 0, 500)) &&
+             (!('boxCount' in data) || (data.boxCount is int && data.boxCount >= 0 && data.boxCount <= 100)) &&
+             (!('unitsPerBox' in data) || (data.unitsPerBox is int && data.unitsPerBox >= 1 && data.unitsPerBox <= 1000)) &&
+             data.stockQuantity is int && data.stockQuantity >= 0 && data.stockQuantity <= 10000 &&
+             data.lowStockThreshold is int && data.lowStockThreshold >= 0 && data.lowStockThreshold <= 500 &&
+             data.doseAmountPerIntake is int && data.doseAmountPerIntake >= 1 && data.doseAmountPerIntake <= 50 &&
+             (!('expiryDate' in data) || isBoundedString(data.expiryDate, 0, 32)) &&
+             (!('batchNumber' in data) || isBoundedString(data.batchNumber, 0, 40)) &&
+             (!('lots' in data) || (data.lots is list && data.lots.size() <= 20 && (data.lots.size() == 0 || data.lots[0] is map))) &&
+             (!('barcodeRaw' in data) || isBoundedString(data.barcodeRaw, 0, 128)) &&
+             (!('barcodeFormat' in data) || isBoundedString(data.barcodeFormat, 0, 32)) &&
+             data.reminderEnabled is bool &&
+             (!('notifyCaregiverOnMiss' in data) || data.notifyCaregiverOnMiss is bool) &&
+             data.escalationMinutes is int && data.escalationMinutes >= 5 && data.escalationMinutes <= 240 &&
+             data.active is bool &&
+             (!('archived' in data) || data.archived is bool) &&
+             (!('archivedAtEpochMs' in data) || (data.archivedAtEpochMs is int && data.archivedAtEpochMs >= 0)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // Güncelleme: değişmeyen alanlar oluşturulurken doğrulandı; yalnız değişenler kontrol edilir (1000 ifade sınırı).
+    function isValidMedicationChanges(data, changed) {
+      return (!changed.hasAny(['authorizedUids']) || (isValidUidList(data.authorizedUids, 11) && data.ownerUid in data.authorizedUids)) &&
+             (!changed.hasAny(['name', 'dosage', 'dosageUnit', 'appearanceTag']) ||
+              (isBoundedString(data.name, 1, 100) && isBoundedString(data.dosage, 1, 60) &&
+               data.get('dosageUnit', '') is string && data.get('dosageUnit', '').size() <= 24 &&
+               data.get('appearanceTag', '') is string && data.get('appearanceTag', '').size() <= 80)) &&
+             (!changed.hasAny(['medType']) || data.medType in ['tablet', 'capsule', 'syrup', 'drop', 'injection', 'cream', 'spray', 'other']) &&
+             (!changed.hasAny(['shapeType']) || data.shapeType in ['pill_oval', 'pill_round', 'capsule', 'liquid_bottle', 'dropper', 'syringe', 'inhaler_spray', 'tube']) &&
+             (!changed.hasAny(['colorToken']) || data.colorToken in ['teal', 'mint', 'amber', 'coral', 'indigo', 'slate']) &&
+             (!changed.hasAny(['frequencyType', 'scheduledTimes', 'daysOfWeek', 'startDate', 'endDate']) ||
+              (data.frequencyType in ['daily', 'weekly', 'as_needed'] &&
+               isValidStringList(data.scheduledTimes, 12) && isValidIntList(data.daysOfWeek, 7) &&
+               isBoundedString(data.startDate, 4, 32) &&
+               data.get('endDate', '') is string && data.get('endDate', '').size() <= 32)) &&
+             (!changed.hasAny(['instructions', 'photoUri', 'expiryDate', 'batchNumber', 'barcodeRaw', 'barcodeFormat']) ||
+              (data.get('instructions', '') is string && data.get('instructions', '').size() <= 300 &&
+               data.get('photoUri', '') is string && data.get('photoUri', '').size() <= 500 &&
+               data.get('expiryDate', '') is string && data.get('expiryDate', '').size() <= 32 &&
+               data.get('batchNumber', '') is string && data.get('batchNumber', '').size() <= 40 &&
+               data.get('barcodeRaw', '') is string && data.get('barcodeRaw', '').size() <= 128 &&
+               data.get('barcodeFormat', '') is string && data.get('barcodeFormat', '').size() <= 32)) &&
+             (!changed.hasAny(['boxCount']) || (data.boxCount is int && data.boxCount >= 0 && data.boxCount <= 100)) &&
+             (!changed.hasAny(['unitsPerBox']) || (data.unitsPerBox is int && data.unitsPerBox >= 1 && data.unitsPerBox <= 1000)) &&
+             (!changed.hasAny(['stockQuantity']) || (data.stockQuantity is int && data.stockQuantity >= 0 && data.stockQuantity <= 10000)) &&
+             (!changed.hasAny(['lowStockThreshold', 'doseAmountPerIntake']) ||
+              (data.lowStockThreshold is int && data.lowStockThreshold >= 0 && data.lowStockThreshold <= 500 &&
+               data.doseAmountPerIntake is int && data.doseAmountPerIntake >= 1 && data.doseAmountPerIntake <= 50)) &&
+             (!changed.hasAny(['lots']) || (data.lots is list && data.lots.size() <= 20)) &&
+             (!changed.hasAny(['reminderEnabled', 'notifyCaregiverOnMiss', 'active', 'archived']) ||
+              (data.reminderEnabled is bool && data.get('notifyCaregiverOnMiss', false) is bool &&
+               data.active is bool && data.get('archived', false) is bool)) &&
+             (!changed.hasAny(['escalationMinutes']) || (data.escalationMinutes is int && data.escalationMinutes >= 5 && data.escalationMinutes <= 240)) &&
+             (!changed.hasAny(['archivedAtEpochMs']) || (data.archivedAtEpochMs is int && data.archivedAtEpochMs >= 0)) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDoseLog(data, patientId) {
+      return data.patientId == patientId &&
+             isBoundedString(data.medicationId, 1, 128) &&
+             isBoundedString(data.medicationName, 1, 100) &&
+             isBoundedString(data.dosage, 1, 60) &&
+             isBoundedString(data.ownerUid, 1, 128) &&
+             isValidUidList(data.authorizedUids, 11) &&
+             data.ownerUid in data.authorizedUids &&
+             isBoundedString(data.dateKey, 8, 16) &&
+             isBoundedString(data.scheduledTime, 4, 10) &&
+             data.scheduledEpochMs is int && data.scheduledEpochMs > 0 &&
+             data.status in ['taken', 'upcoming', 'snoozed', 'skipped', 'not_confirmed'] &&
+             (!('snoozeUntilEpochMs' in data) || data.snoozeUntilEpochMs is int) &&
+             isBoundedString(data.actorUid, 1, 128) &&
+             (!('note' in data) || isBoundedString(data.note, 0, 300)) &&
+             (!('stockApplied' in data) || (data.stockApplied is int && data.stockApplied >= 0 && data.stockApplied <= 50)) &&
+             (!('stockRev' in data) || (data.stockRev is int && data.stockRev >= 0)) &&
+             (!('stockPending' in data) || data.stockPending is bool) &&
+             (!('stockLots' in data) || (data.stockLots is map && data.stockLots.size() <= 20)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStockHistory(data, patientId) {
+      return data.patientId == patientId &&
+             isBoundedString(data.medicationId, 1, 128) &&
+             isBoundedString(data.medicationName, 1, 100) &&
+             isBoundedString(data.ownerUid, 1, 128) &&
+             isValidUidList(data.authorizedUids, 11) &&
+             data.ownerUid in data.authorizedUids &&
+             data.delta is int && data.delta >= -10000 && data.delta <= 10000 &&
+             data.previousQuantity is int && data.previousQuantity >= 0 &&
+             data.newQuantity is int && data.newQuantity >= 0 &&
+             data.reason in ['initial', 'dose_taken', 'refill', 'manual_verify', 'dose_undo'] &&
+             (!('opId' in data) || isBoundedString(data.opId, 0, 120)) &&
+             (!('pending' in data) || data.pending is bool) &&
+             (!('targetQuantity' in data) || (data.targetQuantity is int && data.targetQuantity >= 0 && data.targetQuantity <= 10000)) &&
+             isBoundedString(data.actorUid, 1, 128) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidVitalMeasurement(data, patientId) {
+      return data.patientId == patientId &&
+             isBoundedString(data.ownerUid, 1, 128) &&
+             isValidUidList(data.authorizedUids, 11) &&
+             data.ownerUid in data.authorizedUids &&
+             data.type in ['blood_pressure', 'blood_glucose', 'heart_rate', 'spo2', 'temperature', 'weight', 'height', 'bmi', 'sleep_hours'] &&
+             data.primaryValue is number && data.primaryValue >= 0 && data.primaryValue <= 2000 &&
+             (!('secondaryValue' in data) || (data.secondaryValue is number && data.secondaryValue >= 0 && data.secondaryValue <= 500)) &&
+             isBoundedString(data.unit, 1, 20) &&
+             isBoundedString(data.source, 1, 60) &&
+             (!('note' in data) || isBoundedString(data.note, 0, 300)) &&
+             data.thresholdExceeded is bool &&
+             data.measuredEpochMs is int && data.measuredEpochMs > 0 &&
+             isBoundedString(data.actorUid, 1, 128) &&
+             isValidTimestamp(data.createdAt) &&
+             (!('updatedAt' in data) || isValidTimestamp(data.updatedAt));
+    }
+
+    function isValidAppointment(data, patientId) {
+      return data.patientId == patientId &&
+             isBoundedString(data.ownerUid, 1, 128) &&
+             isValidUidList(data.authorizedUids, 11) &&
+             data.ownerUid in data.authorizedUids &&
+             isBoundedString(data.doctorName, 1, 100) &&
+             isBoundedString(data.clinicName, 1, 120) &&
+             (!('address' in data) || isBoundedString(data.address, 0, 240)) &&
+             isBoundedString(data.specialty, 1, 80) &&
+             data.appointmentEpochMs is int && data.appointmentEpochMs > 0 &&
+             (!('nextCheckupDate' in data) || isBoundedString(data.nextCheckupDate, 0, 32)) &&
+             (!('notes' in data) || isBoundedString(data.notes, 0, 500)) &&
+             (!('questions' in data) || isBoundedString(data.questions, 0, 600)) &&
+             (!('prepChecklist' in data) || (data.prepChecklist is list && data.prepChecklist.size() <= 30 && (data.prepChecklist.size() == 0 || data.prepChecklist[0] is map))) &&
+             data.reminderEnabled is bool &&
+             data.completed is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSymptomLog(data, patientId) {
+      return data.patientId == patientId &&
+             isBoundedString(data.ownerUid, 1, 128) &&
+             isValidUidList(data.authorizedUids, 11) &&
+             data.ownerUid in data.authorizedUids &&
+             data.mood in ['very_good', 'good', 'normal', 'bad', 'very_bad'] &&
+             isValidStringList(data.symptoms, 12) &&
+             (!('otherSymptomText' in data) || isBoundedString(data.otherSymptomText, 0, 120)) &&
+             data.severity is int && data.severity >= 1 && data.severity <= 5 &&
+             data.recordedEpochMs is int && data.recordedEpochMs > 0 &&
+             (!('note' in data) || isBoundedString(data.note, 0, 400)) &&
+             isBoundedString(data.actorUid, 1, 128) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRoutineLog(data, patientId) {
+      return data.patientId == patientId &&
+             isBoundedString(data.ownerUid, 1, 128) &&
+             isValidUidList(data.authorizedUids, 11) &&
+             data.ownerUid in data.authorizedUids &&
+             isBoundedString(data.dateKey, 8, 16) &&
+             data.waterMl is int && data.waterMl >= 0 && data.waterMl <= 15000 &&
+             data.walkMinutes is int && data.walkMinutes >= 0 && data.walkMinutes <= 1440 &&
+             data.activityDone is bool &&
+             (!('activityNote' in data) || isBoundedString(data.activityNote, 0, 200)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidEmergencyCard(data, patientId) {
+      return data.patientId == patientId &&
+             isBoundedString(data.ownerUid, 1, 128) &&
+             isBoundedString(data.contactName, 1, 80) &&
+             isBoundedString(data.contactPhone, 1, 40) &&
+             (!('contactRelation' in data) || isBoundedString(data.contactRelation, 0, 40)) &&
+             isBoundedString(data.allergies, 0, 500) &&
+             (!('healthNotes' in data) || isBoundedString(data.healthNotes, 0, 600)) &&
+             (!('importantInfo' in data) || isBoundedString(data.importantInfo, 0, 600)) &&
+             data.sharedWithUids is list && data.sharedWithUids.size() <= 10 &&
+             (data.sharedWithUids.size() == 0 || data.sharedWithUids[0] is string) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCaregiverAlert(data, patientId) {
+      return data.patientId == patientId &&
+             isBoundedString(data.patientName, 1, 80) &&
+             isBoundedString(data.ownerUid, 1, 128) &&
+             isValidUidList(data.authorizedUids, 11) &&
+             data.ownerUid in data.authorizedUids &&
+             data.alertType in ['dose_not_confirmed', 'low_stock', 'threshold_notice'] &&
+             isBoundedString(data.referenceId, 1, 128) &&
+             isBoundedString(data.title, 1, 140) &&
+             isBoundedString(data.detail, 1, 300) &&
+             data.acknowledged is bool &&
+             (!('notifiedCaregiversAt' in data) || data.notifiedCaregiversAt is timestamp) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- 1. PRIVATE USER ACCOUNTS & FCM TOKENS ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().subscriptionTier == 'free' &&
+                       incoming().isPremium == false &&
+                       incoming().subscriptionStatus == 'free' &&
+                       incoming().subscriptionPlatform == 'none' &&
+                       incoming().trialConsumed == false &&
+                       !('trialStartedAt' in incoming()) &&
+                       !('trialEndsAt' in incoming()) &&
+                       !('subscriptionExpiresAt' in incoming()) &&
+                       !('entitlementUpdatedAt' in incoming()) &&
+                       !('childLockPin' in incoming()) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'locale', 'followDeviceLocale', 'themeMode',
+                         'uiMode', 'use24Hour', 'tempUnit', 'glucoseUnit', 'subscriptionTier',
+                         'isPremium', 'subscriptionStatus', 'subscriptionPlatform', 'trialConsumed',
+                         'onboardingCompleted', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'photoUrl', 'birthDate', 'locale',
+                         'followDeviceLocale', 'themeMode', 'uiMode', 'use24Hour', 'tempUnit',
+                         'glucoseUnit', 'weightUnit', 'currencyCode', 'timezone', 'subscriptionTier', 'isPremium',
+                         'subscriptionStatus', 'subscriptionPlatform', 'trialConsumed',
+                         'hideMedNamesOnLockScreen', 'activePatientId', 'onboardingCompleted',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserAccount(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserAccount(incoming()) &&
+                       // Client can NEVER write subscriptionTier, isPremium, subscriptionStatus,
+                       // subscriptionPlatform, trial timestamps/locks, or childLockPin.
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'photoUrl', 'birthDate', 'locale',
+                         'followDeviceLocale', 'themeMode', 'uiMode', 'use24Hour',
+                         'tempUnit', 'glucoseUnit', 'weightUnit', 'currencyCode', 'timezone',
+                         'hideMedNamesOnLockScreen', 'activePatientId',
+                         'onboardingCompleted', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      // 1a. Device Push Notification Tokens (owner-only)
+      match /fcmTokens/{tokenId} {
+        allow get, list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+        allow create, update: if isSignedIn() &&
+                                 isValidId(userId) &&
+                                 isValidId(tokenId) &&
+                                 request.auth.uid == userId &&
+                                 incoming().keys().hasAll(['token', 'platform', 'updatedAt']) &&
+                                 incoming().keys().hasOnly(['token', 'platform', 'appVersion', 'updatedAt']) &&
+                                 isBoundedString(incoming().token, 20, 512) &&
+                                 incoming().platform in ['android', 'ios'] &&
+                                 (!('appVersion' in incoming()) || isBoundedString(incoming().appVersion, 1, 32)) &&
+                                 isValidTimestamp(incoming().updatedAt);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(tokenId) && request.auth.uid == userId;
+      }
+    }
+
+    // --- 1b. ACCOUNT DELETION REQUESTS ---
+    match /deletionRequests/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list: if isSignedIn() && request.auth.uid == uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(uid) &&
+                       request.auth.uid == uid &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'requested' &&
+                       incoming().keys().hasAll(['userId', 'status', 'requestedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'status', 'requestedAt']) &&
+                       isValidTimestamp(incoming().requestedAt);
+
+      allow update, delete: if false;
+    }
+
+    // --- 2. FAMILY SPACES ---
+    match /familySpaces/{familyId} {
+      allow get: if isSignedIn() && isValidId(familyId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+      allow create: if isSignedIn() &&
+                       isValidId(familyId) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().keys().hasAll(['ownerUid', 'name', 'memberUids', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'name', 'memberUids', 'lastInviteId', 'createdAt', 'updatedAt']) &&
+                       isValidFamilySpace(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(familyId) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidFamilySpace(incoming()) && (
+                         // Action 1: Owner updates name or members
+                         (existing().ownerUid == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'memberUids', 'updatedAt'])) ||
+                         // Action 2: Invited user joins family space atomically while accepting an invitation
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'lastInviteId', 'updatedAt']) &&
+                          'lastInviteId' in incoming() &&
+                          isCaregiverAddingOnlySelf(incoming().memberUids, existing().memberUids) &&
+                          getAfter(/databases/$(database)/documents/invitations/$(incoming().lastInviteId)).data.familySpaceId == familyId &&
+                          getAfter(/databases/$(database)/documents/invitations/$(incoming().lastInviteId)).data.acceptedByUid == request.auth.uid &&
+                          getAfter(/databases/$(database)/documents/invitations/$(incoming().lastInviteId)).data.status == 'accepted')
+                       );
+
+      allow delete: if isSignedIn() && isValidId(familyId) && existing().ownerUid == request.auth.uid;
+    }
+
+    // --- 3. PATIENT PROFILES & SUBCOLLECTIONS ---
+    match /patientProfiles/{patientId} {
+      allow get: if isSignedIn() && isValidId(patientId) && request.auth.uid in existing().authorizedUids;
+      allow list: if isSignedIn() && request.auth.uid in existing().authorizedUids;
+
+      allow create: if isSignedIn() &&
+                       isValidId(patientId) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().caregiverUids.size() == 0 &&
+                       incoming().authorizedUids.size() == 1 &&
+                       incoming().authorizedUids[0] == request.auth.uid &&
+                       exists(/databases/$(database)/documents/familySpaces/$(incoming().familySpaceId)) &&
+                       request.auth.uid in get(/databases/$(database)/documents/familySpaces/$(incoming().familySpaceId)).data.memberUids &&
+                       incoming().keys().hasAll(['ownerUid', 'familySpaceId', 'fullName', 'uiMode', 'caregiverUids', 'authorizedUids', 'waterGoalMl', 'walkGoalMin', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'familySpaceId', 'fullName', 'birthDate', 'photoUri', 'uiMode', 'caregiverUids', 'authorizedUids', 'waterGoalMl', 'walkGoalMin', 'bpSysMax', 'bpDiaMax', 'glucoseMaxMgDl', 'spo2Min', 'tempMaxC', 'createdAt', 'updatedAt']) &&
+                       isValidPatientProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(patientId) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().familySpaceId == existing().familySpaceId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidPatientProfile(incoming()) && (
+                         // Action 1: Owner updates profile, goals, thresholds, or revokes caregivers
+                         (existing().ownerUid == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'birthDate', 'photoUri', 'uiMode', 'caregiverUids', 'authorizedUids', 'waterGoalMl', 'walkGoalMin', 'bpSysMax', 'bpDiaMax', 'glucoseMaxMgDl', 'spo2Min', 'tempMaxC', 'updatedAt'])) ||
+                         // Action 2: Invited user joins as authorized caregiver atomically via CaregiverLink
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['caregiverUids', 'authorizedUids', 'updatedAt']) &&
+                          isCaregiverAddingOnlySelf(incoming().caregiverUids, existing().caregiverUids) &&
+                          isCaregiverAddingOnlySelf(incoming().authorizedUids, existing().authorizedUids) &&
+                          getAfter(/databases/$(database)/documents/caregiverLinks/$(patientId + '_' + request.auth.uid)).data.status == 'active' &&
+                          getAfter(/databases/$(database)/documents/caregiverLinks/$(patientId + '_' + request.auth.uid)).data.caregiverUid == request.auth.uid)
+                       );
+
+      allow delete: if isSignedIn() && isValidId(patientId) && existing().ownerUid == request.auth.uid;
+
+      // 3a. Medications
+      match /medications/{medId} {
+        allow list: if isSignedIn() && isValidId(patientId) &&
+                       request.auth.uid in existing().authorizedUids &&
+                       (isPatientOwner(patientId) || canCaregiverViewMeds(patientId));
+        allow get: if isSignedIn() && isValidId(patientId) && isValidId(medId) &&
+                      (isPatientOwner(patientId) || canCaregiverViewMeds(patientId));
+
+        allow create: if isSignedIn() && isValidId(patientId) && isValidId(medId) &&
+                         (isPatientOwner(patientId) || canCaregiverEditMeds(patientId)) &&
+                         incoming().ownerUid == patientDoc(patientId).ownerUid &&
+                         incoming().keys().hasAll(['patientId', 'ownerUid', 'authorizedUids', 'name', 'dosage', 'frequencyType', 'scheduledTimes', 'daysOfWeek', 'startDate', 'stockQuantity', 'lowStockThreshold', 'doseAmountPerIntake', 'reminderEnabled', 'escalationMinutes', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly([
+                           'patientId', 'ownerUid', 'authorizedUids', 'name', 'dosage', 'dosageUnit',
+                           'medType', 'shapeType', 'colorToken', 'appearanceTag',
+                           'frequencyType', 'scheduledTimes', 'daysOfWeek', 'startDate', 'endDate',
+                           'instructions', 'photoUri', 'boxCount', 'unitsPerBox',
+                           'stockQuantity', 'lowStockThreshold', 'doseAmountPerIntake',
+                           'expiryDate', 'batchNumber', 'lots', 'barcodeRaw', 'barcodeFormat',
+                           'reminderEnabled', 'notifyCaregiverOnMiss', 'escalationMinutes',
+                           'active', 'archived', 'archivedAtEpochMs', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMedication(incoming(), patientId) &&
+                         (!('lots' in incoming()) || areValidLots(incoming().lots, incoming().stockQuantity));
+
+        allow update: if isSignedIn() && isValidId(patientId) && isValidId(medId) &&
+                         incoming().patientId == existing().patientId &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidMedicationChanges(incoming(), incoming().diff(existing()).affectedKeys()) &&
+                         isAllowedMedicationUpdate(patientId, medId, incoming().diff(existing()).affectedKeys());
+
+        allow delete: if isSignedIn() && isValidId(patientId) && isValidId(medId) &&
+                         (isPatientOwner(patientId) || canCaregiverEditMeds(patientId));
+      }
+
+      // 3b. Dose Logs
+      match /doseLogs/{logId} {
+        allow list: if isSignedIn() && isValidId(patientId) &&
+                       request.auth.uid in existing().authorizedUids &&
+                       (isPatientOwner(patientId) || canCaregiverViewDoseLogs(patientId));
+        allow get: if isSignedIn() && isValidId(patientId) && isValidId(logId) &&
+                      (isPatientOwner(patientId) || canCaregiverViewDoseLogs(patientId));
+
+        allow create: if isSignedIn() && isValidId(patientId) && isValidId(logId) &&
+                         (isPatientOwner(patientId) || canCaregiverConfirmDoses(patientId)) &&
+                         incoming().ownerUid == patientDoc(patientId).ownerUid &&
+                         incoming().actorUid == request.auth.uid &&
+                         incoming().keys().hasAll(['patientId', 'medicationId', 'medicationName', 'dosage', 'ownerUid', 'authorizedUids', 'dateKey', 'scheduledTime', 'scheduledEpochMs', 'status', 'actorUid', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['patientId', 'medicationId', 'medicationName', 'dosage', 'ownerUid', 'authorizedUids', 'dateKey', 'scheduledTime', 'scheduledEpochMs', 'status', 'snoozeUntilEpochMs', 'actorUid', 'note', 'stockApplied', 'stockLots', 'stockRev', 'stockPending', 'createdAt', 'updatedAt']) &&
+                         isValidDoseLog(incoming(), patientId) &&
+                         isValidDoseLedgerMove(patientId, logId, incoming(), 0, 0);
+
+        allow update: if isSignedIn() && isValidId(patientId) && isValidId(logId) &&
+                         incoming().patientId == existing().patientId &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         isValidDoseLog(incoming(), patientId) &&
+                         incoming().medicationId == existing().medicationId &&
+                         isValidDoseLedgerMove(patientId, logId, incoming(),
+                           existingDoseApplied(patientId, existing()), existing().get('stockRev', 0)) && (
+                           (incoming().createdAt == existing().createdAt && (
+                             (isPatientOwner(patientId) &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['authorizedUids', 'status', 'snoozeUntilEpochMs', 'actorUid', 'note', 'stockApplied', 'stockLots', 'stockRev', 'stockPending', 'updatedAt'])) ||
+                             (canCaregiverConfirmDoses(patientId) &&
+                              incoming().actorUid == request.auth.uid &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'snoozeUntilEpochMs', 'actorUid', 'note', 'stockApplied', 'stockLots', 'stockRev', 'stockPending', 'updatedAt'])) ||
+                             // Bekleyen stok uzlaştırması (yalnız defter alanları)
+                             (canCaregiverConfirmDoses(patientId) &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['stockApplied', 'stockLots', 'stockRev', 'stockPending', 'updatedAt'])) ||
+                             (isPatientCaregiver(patientId) &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['authorizedUids', 'updatedAt']) &&
+                              isCaregiverAddingOnlySelf(incoming().authorizedUids, existing().authorizedUids))
+                           )) ||
+                           // Reconcile offline batch.set() against a system_scheduler not_confirmed placeholder
+                           (existing().actorUid == 'system_scheduler' &&
+                            existing().status == 'not_confirmed' &&
+                            (isPatientOwner(patientId) || canCaregiverConfirmDoses(patientId)) &&
+                            (isPatientOwner(patientId) || incoming().authorizedUids == existing().authorizedUids) &&
+                            incoming().actorUid == request.auth.uid &&
+                            incoming().medicationId == existing().medicationId &&
+                            incoming().dateKey == existing().dateKey &&
+                            incoming().scheduledTime == existing().scheduledTime &&
+                            incoming().status in ['taken', 'skipped', 'snoozed'])
+                         );
+
+        allow delete: if isSignedIn() && isValidId(patientId) && isValidId(logId) && isPatientOwner(patientId);
+      }
+
+      // 3c. Stock History
+      match /stockHistory/{entryId} {
+        allow list: if isSignedIn() && isValidId(patientId) &&
+                       request.auth.uid in existing().authorizedUids &&
+                       (isPatientOwner(patientId) || canCaregiverViewMeds(patientId));
+        allow get: if isSignedIn() && isValidId(patientId) && isValidId(entryId) &&
+                      (isPatientOwner(patientId) || canCaregiverViewMeds(patientId));
+
+        allow create: if isSignedIn() && isValidId(patientId) && isValidId(entryId) &&
+                         (isPatientOwner(patientId) ||
+                          (incoming().reason in ['dose_taken', 'dose_undo'] ? canCaregiverConfirmDoses(patientId) : canCaregiverManageStock(patientId))) &&
+                         incoming().ownerUid == patientDoc(patientId).ownerUid &&
+                         incoming().actorUid == request.auth.uid &&
+                         incoming().keys().hasAll(['patientId', 'medicationId', 'medicationName', 'ownerUid', 'authorizedUids', 'delta', 'previousQuantity', 'newQuantity', 'reason', 'actorUid', 'createdAt']) &&
+                         incoming().keys().hasOnly(['patientId', 'medicationId', 'medicationName', 'ownerUid', 'authorizedUids', 'delta', 'previousQuantity', 'newQuantity', 'reason', 'opId', 'doseLogId', 'actorUid', 'pending', 'targetQuantity', 'createdAt']) &&
+                         isValidStockHistory(incoming(), patientId) &&
+                         // Doz kaynaklı stok hareketi gerçek bir doz kaydının defter revizyonuna bağlı olmalı
+                         (!(incoming().reason in ['dose_taken', 'dose_undo']) ||
+                          ('doseLogId' in incoming() && isValidId(incoming().doseLogId) &&
+                           getAfter(/databases/$(database)/documents/patientProfiles/$(patientId)/doseLogs/$(incoming().doseLogId)).data.medicationId == incoming().medicationId &&
+                           entryId == 'dose_' + incoming().doseLogId + '_r' +
+                             string(getAfter(/databases/$(database)/documents/patientProfiles/$(patientId)/doseLogs/$(incoming().doseLogId)).data.stockRev))) &&
+                         (incoming().reason == 'initial' || incoming().get('pending', false) == true ||
+                          historyMatchesMedication(patientId, incoming()));
+
+        allow update: if isSignedIn() && isValidId(patientId) && isValidId(entryId) &&
+                         incoming().patientId == existing().patientId &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidStockHistory(incoming(), patientId) && (
+                           (isPatientOwner(patientId) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['authorizedUids'])) ||
+                           (isPatientCaregiver(patientId) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['authorizedUids']) &&
+                            isCaregiverAddingOnlySelf(incoming().authorizedUids, existing().authorizedUids)) ||
+                           // Çevrimdışı kuyruktaki düzeltmenin uygulanması (bir kez: pending true → false)
+                           (existing().get('pending', false) == true && incoming().pending == false &&
+                            (isPatientOwner(patientId) || canCaregiverManageStock(patientId)) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['pending', 'delta', 'previousQuantity', 'newQuantity']) &&
+                            (exists(medPath(patientId, incoming().medicationId)) ?
+                              historyMatchesMedication(patientId, incoming()) : incoming().delta == 0))
+                         );
+
+        allow delete: if isSignedIn() && isValidId(patientId) && isValidId(entryId) && isPatientOwner(patientId);
+      }
+
+      // 3d. Vital Measurements
+      match /vitalMeasurements/{vitalId} {
+        allow list: if isSignedIn() && isValidId(patientId) &&
+                       request.auth.uid in existing().authorizedUids &&
+                       (isPatientOwner(patientId) || canCaregiverViewVitals(patientId));
+        allow get: if isSignedIn() && isValidId(patientId) && isValidId(vitalId) &&
+                      (isPatientOwner(patientId) || canCaregiverViewVitals(patientId));
+
+        allow create: if isSignedIn() && isValidId(patientId) && isValidId(vitalId) &&
+                         ((isPatientOwner(patientId) && incoming().ownerUid == request.auth.uid) ||
+                          (canCaregiverAddVitals(patientId) && incoming().ownerUid == patientDoc(patientId).ownerUid)) &&
+                         // Çocuk modu sunucu sınırı: çocuk profillerine yetişkin BMI ölçümü yazılamaz
+                         !(incoming().type == 'bmi' && patientDoc(patientId).get('uiMode', 'standard') == 'child') &&
+                         incoming().actorUid == request.auth.uid &&
+                         incoming().keys().hasAll(['patientId', 'ownerUid', 'authorizedUids', 'type', 'primaryValue', 'unit', 'source', 'thresholdExceeded', 'measuredEpochMs', 'actorUid', 'createdAt']) &&
+                         incoming().keys().hasOnly(['patientId', 'ownerUid', 'authorizedUids', 'type', 'primaryValue', 'secondaryValue', 'unit', 'source', 'note', 'thresholdExceeded', 'measuredEpochMs', 'actorUid', 'createdAt', 'updatedAt']) &&
+                         isValidVitalMeasurement(incoming(), patientId);
+
+        allow update: if isSignedIn() && isValidId(patientId) && isValidId(vitalId) &&
+                         incoming().patientId == existing().patientId &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidVitalMeasurement(incoming(), patientId) && (
+                           (isPatientOwner(patientId) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['authorizedUids', 'type', 'primaryValue', 'secondaryValue', 'unit', 'source', 'note', 'thresholdExceeded', 'measuredEpochMs', 'updatedAt'])) ||
+                           // Bakıcı yalnız kendi eklediği ölçümü düzenleyebilir
+                           (canCaregiverAddVitals(patientId) && existing().actorUid == request.auth.uid &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['type', 'primaryValue', 'secondaryValue', 'unit', 'source', 'note', 'thresholdExceeded', 'measuredEpochMs', 'updatedAt'])) ||
+                           (isPatientCaregiver(patientId) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['authorizedUids']) &&
+                            isCaregiverAddingOnlySelf(incoming().authorizedUids, existing().authorizedUids))
+                         );
+
+        allow delete: if isSignedIn() && isValidId(patientId) && isValidId(vitalId) &&
+                         (isPatientOwner(patientId) || (canCaregiverAddVitals(patientId) && existing().actorUid == request.auth.uid));
+      }
+
+      // 3e. Appointments
+      match /appointments/{apptId} {
+        allow list: if isSignedIn() && isValidId(patientId) &&
+                       request.auth.uid in existing().authorizedUids &&
+                       (isPatientOwner(patientId) || canCaregiverViewAppointments(patientId));
+        allow get: if isSignedIn() && isValidId(patientId) && isValidId(apptId) &&
+                      (isPatientOwner(patientId) || canCaregiverViewAppointments(patientId));
+
+        allow create: if isSignedIn() && isValidId(patientId) && isValidId(apptId) &&
+                         ((isPatientOwner(patientId) && incoming().ownerUid == request.auth.uid) ||
+                          (canCaregiverManageAppointments(patientId) && incoming().ownerUid == patientDoc(patientId).ownerUid)) &&
+                         incoming().keys().hasAll(['patientId', 'ownerUid', 'authorizedUids', 'doctorName', 'clinicName', 'specialty', 'appointmentEpochMs', 'reminderEnabled', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['patientId', 'ownerUid', 'authorizedUids', 'doctorName', 'clinicName', 'address', 'specialty', 'appointmentEpochMs', 'nextCheckupDate', 'notes', 'questions', 'prepChecklist', 'reminderEnabled', 'completed', 'actorUid', 'createdAt', 'updatedAt']) &&
+                         (!('actorUid' in incoming()) || incoming().actorUid == request.auth.uid) &&
+                         isValidAppointment(incoming(), patientId);
+
+        allow update: if isSignedIn() && isValidId(patientId) && isValidId(apptId) &&
+                         incoming().patientId == existing().patientId &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidAppointment(incoming(), patientId) && (
+                           (isPatientOwner(patientId) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['authorizedUids', 'doctorName', 'clinicName', 'address', 'specialty', 'appointmentEpochMs', 'nextCheckupDate', 'notes', 'questions', 'prepChecklist', 'reminderEnabled', 'completed', 'actorUid', 'updatedAt']) &&
+                            (!('actorUid' in incoming()) || incoming().actorUid == request.auth.uid ||
+                             !incoming().diff(existing()).affectedKeys().hasAny(['actorUid']))) ||
+                           (canCaregiverManageAppointments(patientId) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['doctorName', 'clinicName', 'address', 'specialty', 'appointmentEpochMs', 'nextCheckupDate', 'notes', 'questions', 'prepChecklist', 'reminderEnabled', 'completed', 'actorUid', 'updatedAt']) &&
+                            (!('actorUid' in incoming()) || incoming().actorUid == request.auth.uid ||
+                             !incoming().diff(existing()).affectedKeys().hasAny(['actorUid']))) ||
+                           (isPatientCaregiver(patientId) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['authorizedUids', 'updatedAt']) &&
+                            isCaregiverAddingOnlySelf(incoming().authorizedUids, existing().authorizedUids))
+                         );
+
+        allow delete: if isSignedIn() && isValidId(patientId) && isValidId(apptId) &&
+                         (isPatientOwner(patientId) || canCaregiverManageAppointments(patientId));
+      }
+
+      // 3g. Family activity log: written only by Cloud Functions; readable by the listed viewers
+      // while they are still the owner or an active caregiver (revocation closes access immediately).
+      match /activityLog/{eventId} {
+        allow list: if isSignedIn() && isValidId(patientId) &&
+                       request.auth.uid in existing().viewerUids &&
+                       (isPatientOwner(patientId) || isPatientCaregiver(patientId));
+        allow get: if isSignedIn() && isValidId(patientId) && isValidId(eventId) &&
+                      request.auth.uid in existing().viewerUids &&
+                      (isPatientOwner(patientId) || isPatientCaregiver(patientId));
+        allow write: if false;
+      }
+
+      // 3f-alt. Symptom & Mood Journal Logs
+      match /symptomLogs/{logId} {
+        allow list: if isSignedIn() && isValidId(patientId) &&
+                       request.auth.uid in existing().authorizedUids &&
+                       (isPatientOwner(patientId) || canCaregiverViewSymptoms(patientId));
+        allow get: if isSignedIn() && isValidId(patientId) && isValidId(logId) &&
+                      (isPatientOwner(patientId) || canCaregiverViewSymptoms(patientId));
+
+        allow create: if isSignedIn() && isValidId(patientId) && isValidId(logId) &&
+                         isPatientOwner(patientId) &&
+                         incoming().ownerUid == request.auth.uid &&
+                         incoming().actorUid == request.auth.uid &&
+                         incoming().keys().hasAll(['patientId', 'ownerUid', 'authorizedUids', 'mood', 'symptoms', 'severity', 'recordedEpochMs', 'actorUid', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['patientId', 'ownerUid', 'authorizedUids', 'mood', 'symptoms', 'otherSymptomText', 'severity', 'recordedEpochMs', 'note', 'actorUid', 'createdAt', 'updatedAt']) &&
+                         isValidSymptomLog(incoming(), patientId);
+
+        allow update: if isSignedIn() && isValidId(patientId) && isValidId(logId) &&
+                         incoming().patientId == existing().patientId &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidSymptomLog(incoming(), patientId) && (
+                           (isPatientOwner(patientId) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['authorizedUids', 'mood', 'symptoms', 'otherSymptomText', 'severity', 'recordedEpochMs', 'note', 'updatedAt'])) ||
+                           (isPatientCaregiver(patientId) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['authorizedUids', 'updatedAt']) &&
+                            isCaregiverAddingOnlySelf(incoming().authorizedUids, existing().authorizedUids))
+                         );
+
+        allow delete: if isSignedIn() && isValidId(patientId) && isValidId(logId) && isPatientOwner(patientId);
+      }
+
+      // 3f. Daily Routine Logs
+      match /routineLogs/{logId} {
+        allow list: if isSignedIn() && isValidId(patientId) &&
+                       request.auth.uid in existing().authorizedUids &&
+                       (isPatientOwner(patientId) || canCaregiverViewVitals(patientId));
+        allow get: if isSignedIn() && isValidId(patientId) && isValidId(logId) &&
+                      (isPatientOwner(patientId) || canCaregiverViewVitals(patientId));
+
+        allow create: if isSignedIn() && isValidId(patientId) && isValidId(logId) &&
+                         isPatientOwner(patientId) &&
+                         incoming().ownerUid == request.auth.uid &&
+                         incoming().keys().hasAll(['patientId', 'ownerUid', 'authorizedUids', 'dateKey', 'waterMl', 'walkMinutes', 'activityDone', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['patientId', 'ownerUid', 'authorizedUids', 'dateKey', 'waterMl', 'walkMinutes', 'activityDone', 'activityNote', 'createdAt', 'updatedAt']) &&
+                         isValidRoutineLog(incoming(), patientId);
+
+        allow update: if isSignedIn() && isValidId(patientId) && isValidId(logId) &&
+                         incoming().patientId == existing().patientId &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidRoutineLog(incoming(), patientId) && (
+                           (isPatientOwner(patientId) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['authorizedUids', 'waterMl', 'walkMinutes', 'activityDone', 'activityNote', 'updatedAt'])) ||
+                           (isPatientCaregiver(patientId) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['authorizedUids', 'updatedAt']) &&
+                            isCaregiverAddingOnlySelf(incoming().authorizedUids, existing().authorizedUids))
+                         );
+
+        allow delete: if isSignedIn() && isValidId(patientId) && isValidId(logId) && isPatientOwner(patientId);
+      }
+
+      // 3g. Emergency Card (Explicit user-controlled sharing only)
+      match /emergencyCard/{cardId} {
+        allow list: if isSignedIn() && isValidId(patientId) &&
+                       (isPatientOwner(patientId) ||
+                        (isActiveCaregiver(patientId) &&
+                         caregiverLinkDoc(patientId).canViewEmergencyCard == true &&
+                         request.auth.uid in existing().sharedWithUids));
+        allow get: if isSignedIn() && isValidId(patientId) && isValidId(cardId) &&
+                      (isPatientOwner(patientId) ||
+                       (isActiveCaregiver(patientId) &&
+                        caregiverLinkDoc(patientId).canViewEmergencyCard == true &&
+                        request.auth.uid in existing().sharedWithUids));
+
+        allow create: if isSignedIn() && isValidId(patientId) && isValidId(cardId) &&
+                         isPatientOwner(patientId) &&
+                         incoming().ownerUid == request.auth.uid &&
+                         incoming().keys().hasAll(['patientId', 'ownerUid', 'contactName', 'contactPhone', 'allergies', 'sharedWithUids', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['patientId', 'ownerUid', 'contactName', 'contactPhone', 'contactRelation', 'allergies', 'healthNotes', 'importantInfo', 'sharedWithUids', 'createdAt', 'updatedAt']) &&
+                         isValidEmergencyCard(incoming(), patientId);
+
+        allow update: if isSignedIn() && isValidId(patientId) && isValidId(cardId) &&
+                         isPatientOwner(patientId) &&
+                         incoming().patientId == existing().patientId &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidEmergencyCard(incoming(), patientId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['contactName', 'contactPhone', 'contactRelation', 'allergies', 'healthNotes', 'importantInfo', 'sharedWithUids', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(patientId) && isValidId(cardId) && isPatientOwner(patientId);
+      }
+
+      // 3h. Caregiver Alerts
+      match /caregiverAlerts/{alertId} {
+        allow list: if isSignedIn() && isValidId(patientId) &&
+                       request.auth.uid in existing().authorizedUids &&
+                       (isPatientOwner(patientId) || canCaregiverReceiveAlerts(patientId));
+        allow get: if isSignedIn() && isValidId(patientId) && isValidId(alertId) &&
+                      (isPatientOwner(patientId) || canCaregiverReceiveAlerts(patientId));
+
+        allow create: if isSignedIn() && isValidId(patientId) && isValidId(alertId) &&
+                         (isPatientOwner(patientId) || isActiveCaregiver(patientId)) &&
+                         incoming().ownerUid == patientDoc(patientId).ownerUid &&
+                         incoming().keys().hasAll(['patientId', 'patientName', 'ownerUid', 'authorizedUids', 'alertType', 'referenceId', 'title', 'detail', 'acknowledged', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['patientId', 'patientName', 'ownerUid', 'authorizedUids', 'alertType', 'referenceId', 'title', 'detail', 'acknowledged', 'createdAt', 'updatedAt']) &&
+                         isValidCaregiverAlert(incoming(), patientId);
+
+        allow update: if isSignedIn() && isValidId(patientId) && isValidId(alertId) &&
+                         incoming().patientId == existing().patientId &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidCaregiverAlert(incoming(), patientId) && (
+                           ((isPatientOwner(patientId) || canCaregiverReceiveAlerts(patientId)) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['acknowledged', 'updatedAt'])) ||
+                           (isPatientOwner(patientId) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['authorizedUids', 'acknowledged', 'updatedAt'])) ||
+                           (isPatientCaregiver(patientId) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['authorizedUids', 'updatedAt']) &&
+                            isCaregiverAddingOnlySelf(incoming().authorizedUids, existing().authorizedUids))
+                         );
+
+        allow delete: if isSignedIn() && isValidId(patientId) && isValidId(alertId) && isPatientOwner(patientId);
+      }
+    }
+
+    // --- 4. CAREGIVER LINKS (8 GRANULAR PERMISSIONS) ---
+    match /caregiverLinks/{linkId} {
+      allow get: if isSignedIn() && isValidId(linkId) &&
+                    (existing().patientOwnerUid == request.auth.uid || existing().caregiverUid == request.auth.uid);
+      allow list: if isSignedIn() &&
+                     (existing().patientOwnerUid == request.auth.uid || existing().caregiverUid == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(linkId) &&
+                       linkId == incoming().patientId + '_' + incoming().caregiverUid &&
+                       incoming().caregiverUid == request.auth.uid &&
+                       incoming().status == 'active' &&
+                       incoming().keys().hasAll([
+                         'patientId', 'patientOwnerUid', 'caregiverUid', 'caregiverName',
+                         'patientName', 'familySpaceId', 'inviteId', 'status',
+                         'canViewMeds', 'canEditMeds', 'canViewDoseLogs', 'canViewVitals',
+                         'canViewAppointments', 'canViewReports', 'canReceiveAlerts',
+                         'canViewEmergencyCard', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'patientId', 'patientOwnerUid', 'caregiverUid', 'caregiverName',
+                         'caregiverEmail', 'patientName', 'familySpaceId', 'inviteId',
+                         'relationLabel', 'status', 'canViewMeds', 'canEditMeds',
+                         'canViewDoseLogs', 'canViewVitals', 'canViewAppointments',
+                         'canViewReports', 'canReceiveAlerts', 'canViewEmergencyCard',
+                         'canConfirmDoses', 'canManageStock', 'canAddVitals', 'canManageAppointments', 'canViewSymptoms',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCaregiverLink(incoming()) &&
+                       linkMatchesAcceptedInvite(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(linkId) &&
+                       incoming().patientId == existing().patientId &&
+                       incoming().patientOwnerUid == existing().patientOwnerUid &&
+                       incoming().caregiverUid == existing().caregiverUid &&
+                       incoming().inviteId == existing().inviteId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidCaregiverLink(incoming()) && (
+                         // Patient owner manages any of the 8 permissions or revokes
+                         (existing().patientOwnerUid == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'status', 'relationLabel', 'canViewMeds', 'canEditMeds',
+                            'canViewDoseLogs', 'canViewVitals', 'canViewAppointments',
+                            'canViewReports', 'canReceiveAlerts', 'canViewEmergencyCard',
+                            'canConfirmDoses', 'canManageStock', 'canAddVitals', 'canManageAppointments', 'canViewSymptoms',
+                            'updatedAt'
+                          ])) ||
+                         // Caregiver can leave / revoke their own link
+                         (existing().caregiverUid == request.auth.uid &&
+                          incoming().status == 'revoked' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(linkId) &&
+                       (existing().patientOwnerUid == request.auth.uid || existing().caregiverUid == request.auth.uid);
+    }
+
+    // --- 5. INVITATIONS ---
+    match /invitations/{inviteId} {
+      // Allow single-doc lookup by high-entropy secret code only when unexpired & target email matches (if set),
+      // or by owner/acceptor
+      allow get: if isSignedIn() && isValidId(inviteId) &&
+                    (existing().inviterUid == request.auth.uid ||
+                     existing().acceptedByUid == request.auth.uid ||
+                     (existing().status == 'pending' &&
+                      isInviteNotExpired(existing()) &&
+                      isInviteRecipientAllowed(existing())));
+
+      // Prevent scraping: list only invites sent or accepted by current user
+      allow list: if isSignedIn() &&
+                     (existing().inviterUid == request.auth.uid || existing().acceptedByUid == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(inviteId) &&
+                       incoming().inviterUid == request.auth.uid &&
+                       incoming().status == 'pending' &&
+                       !('acceptedByUid' in incoming()) &&
+                       'expiresAt' in incoming() &&
+                       incoming().expiresAt is timestamp &&
+                       incoming().expiresAt > request.time &&
+                       exists(/databases/$(database)/documents/patientProfiles/$(incoming().patientId)) &&
+                       patientDoc(incoming().patientId).ownerUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'inviterUid', 'inviterName', 'familySpaceId', 'patientId', 'patientName',
+                         'inviteType', 'status', 'canViewMeds', 'canEditMeds',
+                         'canViewDoseLogs', 'canViewVitals', 'canViewAppointments',
+                         'canViewReports', 'canReceiveAlerts', 'canViewEmergencyCard',
+                         'expiresAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'inviterUid', 'inviterName', 'familySpaceId', 'patientId', 'patientName',
+                         'inviteType', 'targetEmail', 'relationLabel', 'status',
+                         'canViewMeds', 'canEditMeds', 'canViewDoseLogs', 'canViewVitals',
+                         'canViewAppointments', 'canViewReports', 'canReceiveAlerts',
+                         'canViewEmergencyCard', 'canConfirmDoses', 'canManageStock', 'canAddVitals', 'canManageAppointments', 'canViewSymptoms', 'expiresAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidInvitation(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(inviteId) &&
+                       existing().status == 'pending' &&
+                       incoming().inviterUid == existing().inviterUid &&
+                       incoming().patientId == existing().patientId &&
+                       incoming().familySpaceId == existing().familySpaceId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidInvitation(incoming()) && (
+                         // Inviter revokes pending invite
+                         (existing().inviterUid == request.auth.uid &&
+                          incoming().status == 'revoked' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                         // Second user accepts pending invite (must not be expired & must satisfy optional targetEmail)
+                         (existing().inviterUid != request.auth.uid &&
+                          isInviteNotExpired(existing()) &&
+                          isInviteRecipientAllowed(existing()) &&
+                          incoming().status == 'accepted' &&
+                          incoming().acceptedByUid == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'acceptedByUid', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(inviteId) && existing().inviterUid == request.auth.uid;
+    }
+  }
+}

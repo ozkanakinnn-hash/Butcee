@@ -1,0 +1,44 @@
+name: CareLoop Firestore kuralları
+
+# Yalnız elle çalışır (Actions > bu iş akışı > Run workflow).
+# Firestore kurallarını ve indekslerini yükler; Cloud Functions YÜKLEMEZ.
+on:
+  workflow_dispatch:
+    inputs:
+      onay:
+        description: "Üretim Firebase projesine (careloop-tr-c8068) yüklemek için EVET yaz"
+        required: true
+        default: "HAYIR"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.inputs.onay == 'EVET' }}
+    defaults:
+      run:
+        working-directory: careloop/firebase
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: firebase-tools kur
+        run: npm i -g firebase-tools@14
+      - name: Servis hesabı anahtarını hazırla
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then echo "::error::FIREBASE_SERVICE_ACCOUNT gizli değişkeni yok."; exit 1; fi
+          umask 077
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+      - name: Firestore kurallarını yükle
+        run: firebase deploy --project careloop-tr-c8068 --only firestore:rules --non-interactive
+      - name: Firestore indekslerini yükle
+        run: firebase deploy --project careloop-tr-c8068 --only firestore:indexes --non-interactive
+      - name: Anahtarı sil
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"
