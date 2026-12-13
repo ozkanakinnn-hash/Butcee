@@ -123,3 +123,6 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Önce yalnız okuyarak `GET /edits/{e}/tracks` ile mevcut durumu gör, sonra edit'i sil.
 - Üretim AAB'si HER ZAMAN `-PprodAds=true` ile; `strings` ile manifestte `ca-app-pub-2835…` olduğunu doğrula (kod 8 test kimliğiyle derlenmişti).
 - Konsolda AD_ID hatası saat paketinden gelir → "İzin olmadan yayınla"; API commit'i bu uyarıda takılmadı.
+- Servis hesabı JSON'u Drive'da: `play-yukleme-servis-hesabi.json` (id `14Qo0RSj55iKmpY6oJ_bT-Y0_pvA1GmVh`, keystore ile aynı klasör). `download_file_content` → scratchpad → kullan → sil.
+- Mağaza girişi: `PUT /edits/{e}/listings/tr-TR` (title'ı mevcut değerden koru) + görseller `DELETE .../listings/tr-TR/{icon|featureGraphic|phoneScreenshots|wearScreenshots}` sonra `POST upload/.../listings/tr-TR/{tür}?uploadType=media`. **Telefon ekran görüntüsü en fazla 8** (fazlası validate'te 403).
+- Saat: ayrı AAB (`:wear:bundleRelease`, kod 1.000.000 + APP_VERSION_CODE), parça `wear:production`; saat görselleri 454×454 `wearScreenshots`.
