@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.content.Context
+import com.example.ui.components.AdBannerComponent
 import android.content.Intent
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -125,6 +126,7 @@ fun CalculatorsScreen(onNavigateBack: () -> Unit) {
           "Amounts follow the minimums announced by Türkiye's High Board of Religious Affairs; those who can are encouraged to give more."),
         fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
       )
+      AdBannerComponent()
     }
   }
   }

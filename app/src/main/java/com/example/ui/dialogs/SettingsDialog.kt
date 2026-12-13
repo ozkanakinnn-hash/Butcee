@@ -50,6 +50,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import com.example.i18n.tx
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -172,7 +174,7 @@ fun SettingsDialog(
               onDismiss()
             }
           ) {
-            Icon(imageVector = Icons.Default.Close, contentDescription = t("Kapat"))
+            Icon(imageVector = Icons.Default.Close, contentDescription = tx("Kapat", "Close"))
           }
         }
 
@@ -651,10 +653,52 @@ fun SettingsDialog(
               color = MaterialTheme.colorScheme.onSurfaceVariant
             )
           }
+
+          // Sürüm satırı: 5 kez dokununca "Reklam durumu" tanı penceresi açılır
+          var versionTaps by remember { mutableStateOf(0) }
+          var showAdDiag by remember { mutableStateOf(false) }
+          Text(
+            text = tx("Sürüm", "Version") + " " + com.example.BuildConfig.VERSION_NAME,
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(top = 10.dp)
+              .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null
+              ) {
+                versionTaps++
+                if (versionTaps >= 5) { versionTaps = 0; showAdDiag = true }
+              }
+              .testTag("settings_version")
+          )
+          if (showAdDiag) AdDiagDialog(onDismiss = { showAdDiag = false })
         }
       }
     }
   }
+}
+
+@Composable
+private fun AdDiagDialog(onDismiss: () -> Unit) {
+  val context = LocalContext.current
+  val diag by com.example.util.AdsConsent.diag.collectAsState()
+  val text = remember(diag) { com.example.util.AdsConsent.diagText() }
+  androidx.compose.material3.AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(tx("Reklam durumu", "Ad status")) },
+    text = { Text(text, fontSize = 13.sp, modifier = Modifier.testTag("ad_diag_text")) },
+    confirmButton = {
+      androidx.compose.material3.TextButton(onClick = {
+        val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("Reklam durumu", text))
+        android.widget.Toast.makeText(context, tx("Kopyalandı", "Copied"), android.widget.Toast.LENGTH_SHORT).show()
+      }) { Text(tx("Kopyala", "Copy")) }
+    },
+    dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(tx("Kapat", "Close")) } }
+  )
 }
 
 @Composable

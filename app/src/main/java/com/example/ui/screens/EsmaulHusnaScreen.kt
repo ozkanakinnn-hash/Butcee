@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import com.example.ui.components.AdBannerComponent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,6 +60,7 @@ fun EsmaulHusnaScreen(onNavigateBack: () -> Unit) {
         }
       }
     }
+    item { AdBannerComponent() }
     items(EsmaulHusna.names, key = { it.number }) { n ->
       Card(
         modifier = Modifier

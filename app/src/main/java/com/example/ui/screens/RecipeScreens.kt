@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.content.Intent
+import com.example.ui.components.AdBannerComponent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -173,6 +174,7 @@ fun RecipeBookScreen(onBack: () -> Unit, onOpenRecipe: (String) -> Unit) {
           }
         }
       }
+      item { AdBannerComponent() }
       item { Spacer(Modifier.height(12.dp)) }
     }
   }
@@ -339,6 +341,7 @@ fun RecipeDetailScreen(id: String, onBack: () -> Unit) {
           contentAlignment = Alignment.Center
         ) { Icon(Icons.Filled.Share, tx("Paylaş", "Share"), tint = Midnight.light) }
       }
+      AdBannerComponent()
       Spacer(Modifier.height(8.dp))
     }
   }

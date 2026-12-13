@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.content.Intent
+import com.example.ui.components.AdBannerComponent
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -191,6 +192,7 @@ fun KazaNamaziScreen(onNavigateBack: () -> Unit) {
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
       )
     }
+    item { AdBannerComponent() }
   }
 
   if (showCalc) {

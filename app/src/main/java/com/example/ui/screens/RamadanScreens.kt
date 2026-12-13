@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
+import com.example.ui.components.AdBannerComponent
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -194,6 +195,7 @@ fun RamadanCalendarScreen(onBack: () -> Unit, onOpenDay: (key: String, day: Int)
           "Dhikr total: ${scores.sumOf { it.zikir }} • A day counts as complete when prayers, Qur'an, dhikr and personal goals are all done."),
           fontSize = 12.sp, color = Midnight.text2)
       }
+      AdBannerComponent()
     }
   }
 }
@@ -308,6 +310,7 @@ fun RamadanDayScreen(
           modifier = Modifier.fillMaxWidth().testTag("ramadan_note"), minLines = 3, shape = RoundedCornerShape(12.dp), colors = midnightFieldColors()
         )
       }
+      AdBannerComponent()
       Spacer(Modifier.height(8.dp))
     }
   }

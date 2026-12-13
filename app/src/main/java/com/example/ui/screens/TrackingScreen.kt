@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.Canvas
+import com.example.ui.components.AdBannerComponent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -145,6 +146,7 @@ fun TrackingScreen(
 
     PerVakitCard(todayTimes, now, onOpenWizard)
     SettingsCard()
+    AdBannerComponent()
     Spacer(Modifier.height(8.dp))
   }
 
