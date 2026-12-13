@@ -116,3 +116,10 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Göze çarpan düzen: küçük harf aralıklı üst etiket + 2 satır büyük başlık (2. satır gradyan + ışıma) + kısa alt metin + telefon çerçevesi + telefondan taşan cam rozet (büyük sayı + etiket). Emoji yok; renkler uygulama temasıyla aynı.
 - Play Store'a buradan erişilemiyor; rakip afişleri canlı incelenemedi, genel kategori kalıpları uygulandı.
 - Play Developer API servis hesabı yok → AAB ve görseller kullanıcıya gönderilir, yüklemeyi kullanıcı yapar.
+
+## Play'e API ile yükleme (Aralık 2026'dan beri çalışıyor)
+- Servis hesabı `play-yukleme@ezan-vakit-10190.iam.gserviceaccount.com` (Play Console'da yalnız Ezan & Vakit için sürüm + mağaza izni). JSON anahtarı kullanıcıdan gelir (Drive veya sohbete dosya); scratchpad'e kopyala, iş bitince sil, depoya koyma.
+- Araç: `tools/play_api.py` (JWT → token; `requests` + `cryptography`). Akış: `POST /edits` → `POST upload/.../edits/{e}/bundles?uploadType=media` → `PUT /edits/{e}/tracks/production` (`status: completed`, `releaseNotes` tr-TR/en-US) → `:validate` → `:commit` (incelemeye otomatik gider).
+- Önce yalnız okuyarak `GET /edits/{e}/tracks` ile mevcut durumu gör, sonra edit'i sil.
+- Üretim AAB'si HER ZAMAN `-PprodAds=true` ile; `strings` ile manifestte `ca-app-pub-2835…` olduğunu doğrula (kod 8 test kimliğiyle derlenmişti).
+- Konsolda AD_ID hatası saat paketinden gelir → "İzin olmadan yayınla"; API commit'i bu uyarıda takılmadı.
