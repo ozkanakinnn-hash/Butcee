@@ -232,7 +232,14 @@ def poster(shot_path: Path, logo: Image.Image, name: str, over: str, l1: str, l2
     img.convert("RGB").save(out, "PNG", optimize=True)
 
 
-def feature_graphic(raw: Path, logo: Image.Image, out: Path):
+FG_TEXT = {
+    "tr": ("Vakit · Namaz takibi · Ramazan", ["Ezan bildirimi ve iftar sayacı", "30 günlük Ramazan takvimi ve 41 tarif", "Kıble, Kur'an, kaza ve zikirmatik"]),
+    "en": ("Prayer times · Tracker · Ramadan", ["Adhan alerts and iftar countdown", "30-day Ramadan calendar, 41 recipes", "Qibla, Quran, qada and dhikr"]),
+}
+
+
+def feature_graphic(raw: Path, logo: Image.Image, out: Path, lang: str = "tr"):
+    sub, bullets = FG_TEXT[lang]
     fw, fh = 1024, 500
     img = background(fw, fh, seed=3).convert("RGBA")
     img = crescent(img, 540, 80, 30)
@@ -240,15 +247,15 @@ def feature_graphic(raw: Path, logo: Image.Image, out: Path):
     lg = rounded(logo.resize((92, 92), Image.LANCZOS), 22)
     img.alpha_composite(lg, (56, 70))
     d.text((56, 190), "Ezan & Vakit", font=font("Inter Display:style=Bold", 62), fill=TEXT)
-    gradient_text(img, (56, 262), "Vakit · Namaz takibi · Ramazan", font("Inter Display:style=SemiBold", 30), (120, 215, 255), (22, 139, 250))
+    gradient_text(img, (56, 262), sub, font("Inter Display:style=SemiBold", 30), (120, 215, 255), (22, 139, 250))
     fs = font("Inter:style=Regular", 22)
-    for i, t in enumerate(["Ezan bildirimi ve iftar sayacı", "30 günlük Ramazan takvimi ve 41 tarif", "Kıble, Kur'an, kaza ve zikirmatik"]):
+    for i, t in enumerate(bullets):
         yy = 324 + i * 36
         d.ellipse([58, yy + 8, 66, yy + 16], fill=LIGHT)
         d.text((78, yy), t, font=fs, fill=TEXT2)
     # İki telefon
     for i, (name, x, y, wdt) in enumerate([("03_ramazan_takvim", 600, 70, 210), ("01_ana_sayfa", 790, 30, 220)]):
-        ph = phone(Image.open(raw / "tr" / f"{name}.png"), wdt)
+        ph = phone(Image.open(raw / lang / f"{name}.png"), wdt)
         if y + ph.height > fh:
             ph = ph.crop((0, 0, ph.width, fh - y))
         sh = Image.new("L", (fw, fh), 0)
@@ -270,6 +277,7 @@ def main(src, dst, logo_path):
             poster(shot, logo, "Ezan & Vakit", over, l1, l2, sub, bdg, dst / lang / f"{key}.png")
             print("ok", lang, key)
     feature_graphic(src, logo, dst / "feature_graphic_1024x500.png")
+    feature_graphic(src, logo, dst / "feature_graphic_1024x500_en.png", "en")
 
 
 if __name__ == "__main__":
