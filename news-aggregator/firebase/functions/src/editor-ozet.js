@@ -265,6 +265,26 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
       d.vr2 = true;
     }
   }
+  // Yurt dışı olaya Türkiye'nin elle seçilmiş fotoğrafı (İstanbul/Ankara) konmuşsa: dünya fotoğrafıyla değişir
+  {
+    const g = require('./gorsel');
+    const trFiles = new Set(['son-dakika', 'gundem', 'ekonomi', 'egitim', 'saglik'].flatMap((c) => g.CURATED[c] || []).map((f) => `File:${f}`.replace(/_/g, ' ').toLowerCase()));
+    const byIdEarly = new Map(stories.map((x) => [x.id, x]));
+    for (const [id, d] of Object.entries(done)) {
+      if (!d || !d.visual || d.visual.kind !== 'wikimedia' || !trFiles.has(String(d.visual.file || '').replace(/_/g, ' ').toLowerCase())) continue;
+      let st = byIdEarly.get(id);
+      if (!st) {
+        const doc = await db.doc(`articles/${id}`).get().catch(() => null);
+        const a = doc && doc.exists ? doc.data() : null;
+        st = a ? { cat: a.category_id && typeof a.category_id === 'object' ? a.category_id.id : '', title: a.title || '', ai_title: a.ai_title || '' } : null;
+      }
+      if (st && g.curatedCat(st) === 'dunya') {
+        d.visual = null;
+        d.vtries = 0;
+        purged.push(id);
+      }
+    }
+  }
   // Yanıltıcı olabilecek eski fotoğraf hemen kalkar; yenisi aşağıdaki denemelerde gelir.
   await Promise.allSettled(purged.map((id) => db.doc(`articles/${id}`).update({ visual: null })));
   // Görseli bulunamayan yayındaki olaylar: sonraki turlarda yeniden denenir (turda ≤6, olay başına ≤4)

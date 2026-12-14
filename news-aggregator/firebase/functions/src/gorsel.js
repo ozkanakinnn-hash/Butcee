@@ -192,6 +192,15 @@ async function pixabayImage(fetchImpl, keywords, { storyId, avoid = new Set(), n
   };
 }
 
+// Yurt dışı olay: Türkiye kategorisinin (İstanbul/Ankara) fotoğrafı yanıltır → dünya fotoğrafı
+const FOREIGN_TR = /(?<!\p{L})(abd|amerika|israil|filistin|gazze|lübnan|suriye|irak|iran|rusya|ukrayna|almanya|fransa|ingiltere|italya|ispanya|yunanistan|çin|japonya|hindistan|pakistan|mısır|suudi|katar|azerbaycan|ermenistan|gürcistan|avrupa|nato|bm|birleşmiş milletler|beyaz saray|kremlin|brüksel|washington|moskova|kiev|tahran|tel aviv|kudüs|beyrut|şam|bağdat|londra|paris|berlin|pekin)(?!\p{L})/iu; // "için" içindeki "çin" eşleşmesin
+const TURKEY_CATS = new Set(['son-dakika', 'gundem', 'genel', 'ekonomi', 'egitim', 'saglik']);
+function curatedCat(story) {
+  const cat = story.cat || 'genel';
+  const text = `${story.title || ''} ${story.ai_title || ''}`.toLocaleLowerCase('tr');
+  return TURKEY_CATS.has(cat) && FOREIGN_TR.test(text) ? 'dunya' : cat;
+}
+
 /** 3) Elle seçilmiş gerçek fotoğraf (olay kimliğine göre sabit seçim; yakında kullanılan atlanır). */
 async function curatedImage(fetchImpl, cat, storyId, opts = {}) {
   const list = CURATED[cat] || CURATED.genel;
@@ -228,7 +237,7 @@ async function findVisual(story, { entity = '', keywords = '', avoid = [], fetch
     ['varlik', () => entityImage(fetchImpl, entity, opts)],
     ['pixabay', () => pixabayImage(fetchImpl, keywords, { storyId: story.id, avoid: opts.avoid, now, upload, ...(pixabayKey !== undefined ? { apiKey: pixabayKey } : {}) })],
     ['arama', () => searchImage(fetchImpl, keywords, opts)],
-    ['secili', () => curatedImage(fetchImpl, story.cat, story.id, opts)],
+    ['secili', () => curatedImage(fetchImpl, curatedCat(story), story.id, opts)],
   ];
   for (const [step, fn] of steps) {
     try {
@@ -241,4 +250,4 @@ async function findVisual(story, { entity = '', keywords = '', avoid = [], fetch
   return null; // sahte görsel üretilmez; bir sonraki turda yeniden denenir
 }
 
-module.exports = { findVisual, pickImage, entityImage, searchImage, pixabayImage, pixabayRelevant, staleVisual, curatedImage, ownDrawing, CURATED, ALLOWED, UA };
+module.exports = { findVisual, pickImage, entityImage, searchImage, pixabayImage, pixabayRelevant, staleVisual, curatedCat, curatedImage, ownDrawing, CURATED, ALLOWED, UA };

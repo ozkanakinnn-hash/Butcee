@@ -206,3 +206,21 @@ test('akış penceresinden çıkmış yayındaki olayın görseli de belgesinden
   assert.ok(db.updates.some((u) => u.path === 'articles/eski' && u.v.visual && u.v.visual.kind === 'wikimedia'));
   assert.ok(db.updates.some((u) => u.path === 'articles/px' && u.v.visual === null), 'eski Pixabay görseli hemen kalkar');
 });
+
+test('yurt dışı olaya konmuş İstanbul fotoğrafı kaldırılıp dünya fotoğrafıyla yeniden seçilir', async () => {
+  const db = fakeDb({
+    'app_meta/ai': {},
+    'notify_state/news': { stories: [] },
+    'articles/lb': { verified: true, title: "Lübnan'da 14. gün", category_id: { id: 'son-dakika' } },
+    'articles/tr': { verified: true, title: 'Samsun ve Ordu\'da kar', category_id: { id: 'son-dakika' } },
+    'notify_state/brief': { day: '2026-01-01', count: 0, done: {
+      lb: { n: 3, at: NOW, ok: true, vat: NOW, vr2: true, visual: { kind: 'wikimedia', file: 'File:Istanbul siluet.jpg', rep: true } },
+      tr: { n: 3, at: NOW, ok: true, vat: NOW, vr2: true, visual: { kind: 'wikimedia', file: 'File:Istanbul siluet.jpg', rep: true } },
+    } },
+  });
+  const cats = [];
+  await eo.runBriefs(db, { now: NOW, generate: async () => { throw new Error('çağrılmamalı'); }, findVisual: async (s) => { cats.push(require('../src/gorsel').curatedCat(s)); return VIS(); } });
+  assert.ok(db.updates.some((u) => u.path === 'articles/lb' && u.v.visual === null));
+  assert.ok(!db.updates.some((u) => u.path === 'articles/tr' && u.v.visual === null), 'yurt içi olay dokunulmaz');
+  assert.deepEqual(cats, ['dunya']);
+});

@@ -105,3 +105,11 @@ test('Pixabay: anahtar varsa gerçek stok fotoğraf indirilip depoya kopyalanır
   const v2 = await g.findVisual({ id: 's9', cat: 'ekonomi' }, { entity: '', keywords: 'gold bars', fetchImpl, upload, avoid: [], pixabayKey: 'k' });
   assert.equal(v2.step, 'pixabay');
 });
+
+test('yurt dışı olay Türkiye fotoğrafı değil dünya fotoğrafı alır; "için" içindeki "çin" yurt dışı sayılmaz', () => {
+  const g = require('../src/gorsel');
+  assert.equal(g.curatedCat({ cat: 'son-dakika', title: "Lübnan'da 14. gün: Merkez Bankası önü kapandı" }), 'dunya');
+  assert.equal(g.curatedCat({ cat: 'son-dakika', title: "İsrail'in yeni başbakanı ABD'de temaslarda" }), 'dunya');
+  assert.equal(g.curatedCat({ cat: 'gundem', title: 'CHP Genel Başkanlığı için yeni aday' }), 'gundem');
+  assert.equal(g.curatedCat({ cat: 'spor', title: 'Real Madrid Osasuna maçı' }), 'spor');
+});
