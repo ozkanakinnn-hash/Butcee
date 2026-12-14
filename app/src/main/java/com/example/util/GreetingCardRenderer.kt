@@ -60,9 +60,14 @@ object GreetingCardRenderer {
   }
 
   // Yerleşim (540x960 tasarım ölçeği): kemerli fotoğraf görselde; metin 500'den, ayet paneli 728'den başlar
-  private const val TEXT_TOP = 500f
-  private const val PANEL_TOP = 728f
-  private const val FOOTER_Y = 912f
+  private const val CARD_GOLD = 0xFFE9C46A.toInt()
+  /** Görsellerdeki yazı alanı (540x960 ölçeğinde üst/alt sınır); tools/kart_arkaplan.py üretir. */
+  private val ZONES = mapOf(
+    GreetingOccasion.ASURE to (332 to 878), GreetingOccasion.BERAT to (340 to 875), GreetingOccasion.REGAIB to (340 to 875),
+    GreetingOccasion.CUMA to (339 to 875), GreetingOccasion.HICRI_YILBASI to (346 to 876), GreetingOccasion.KADIR to (328 to 878),
+    GreetingOccasion.KURBAN_BAYRAMI to (366 to 878), GreetingOccasion.MEVLID to (356 to 875), GreetingOccasion.MIRAC to (364 to 875),
+    GreetingOccasion.RAMAZAN to (316 to 876), GreetingOccasion.RAMAZAN_BAYRAMI to (360 to 878)
+  )
   private const val SIDE = 60f
   private val GOLD = 0xFFA8762A.toInt()
   private val GOLD_LIGHT = 0xFFF5D98F.toInt()
@@ -71,71 +76,78 @@ object GreetingCardRenderer {
     // Tüm kartlar gece mavisi sahne üzerinde: açık renk yazı, altın vurgu
     val st = com.example.data.CardStyle(0xFFF4F8FF, 0xFFC9D8F0, 0xFFF5DFA0, 0xB3061430, true)
     val f = fonts(context)
-    val amiri = f[0]; val playfair = f[1]; val inter = f[2]; val interBold = f[3]; val playfairItalic = f[4]
+    val playfair = f[1]; val inter = f[2]; val interBold = f[3]; val playfairItalic = f[4]
     val accent = GOLD_LIGHT
 
-    // 1. Arka plan: kodla çizilen Midnight sahnesi (gece göğü, mihrap kemeri, güne özel motif)
-    GreetingCardArt.draw(canvas, occasion, K)
+    // 1. Arka plan: kullanıcının tasarladığı kart görseli (yazısız; metinler aşağıda uygulamadan çizilir)
+    val bg = decode(context, occasion.bgRes, scale)
+    if (bg != null) {
+      canvas.drawBitmap(bg, null, RectF(0f, 0f, W.toFloat(), H.toFloat()), Paint(Paint.FILTER_BITMAP_FLAG))
+      bg.recycle()
+    } else canvas.drawColor(0xFF0B0F33.toInt())
+    val (zoneTop, zoneBottom) = ZONES[occasion] ?: (340 to 876)
 
-    // 2. Arapça hat + başlık + mesaj (panelin üstüne taşmayana kadar küçültülür)
+    // 2-3. Başlık (altın) + mesaj + ayet/hadis paneli; blok, yazı alanında dikey olarak ortalanır
     val width = (W - 2 * SIDE * K).toInt()
-    val arPaint = TextPaint().apply { isAntiAlias = true; typeface = amiri; color = st.arabic.toInt(); textSize = 40 * K }
-    val headPaint = TextPaint().apply { isAntiAlias = true; typeface = playfair; color = st.ink.toInt(); textSize = 28 * K }
-    val bodyPaint = TextPaint().apply { isAntiAlias = true; typeface = inter; color = st.muted.toInt(); textSize = 15 * K }
-    var ar: StaticLayout; var hd: StaticLayout; var bd: StaticLayout
-    val top = TEXT_TOP * K
-    val limit = (PANEL_TOP - 22) * K
-    while (true) {
-      ar = layout(occasion.arabic, arPaint, width, 1.2f)
-      hd = layout(message.headline.text, headPaint, width, 1.12f)
-      bd = layout(message.body.text, bodyPaint, width, 1.4f)
-      val total = ar.height + 2 * K + hd.height + 8 * K + bd.height
-      if (top + total <= limit || headPaint.textSize < 18 * K) break
-      arPaint.textSize *= 0.93f; headPaint.textSize *= 0.93f; bodyPaint.textSize *= 0.95f
+    val headPaint = TextPaint().apply {
+      isAntiAlias = true; typeface = playfair; textSize = 42 * K
+      setShadowLayer(8 * K, 0f, 2 * K, 0x99000000.toInt())
     }
-    var y = top
-    for ((l, gap) in listOf(ar to 2 * K, hd to 8 * K, bd to 0f)) {
-      canvas.save(); canvas.translate(SIDE * K, y); l.draw(canvas); canvas.restore()
-      y += l.height + gap
+    val bodyPaint = TextPaint().apply {
+      isAntiAlias = true; typeface = inter; color = 0xFFF1F4FF.toInt(); textSize = 19f * K
+      setShadowLayer(4 * K, 0f, 1 * K, 0x88000000.toInt())
     }
-
-    // 3. Ayet / hadis paneli
     val q = occasion.quote
-    val pLeft = 58 * K; val pRight = W - 58 * K
+    val pLeft = 50 * K; val pRight = W - 50 * K
     val inner = (pRight - pLeft - 44 * K).toInt()
-    val quotePaint = TextPaint().apply { isAntiAlias = true; typeface = playfairItalic; color = st.ink.toInt(); textSize = 16 * K }
-    val srcPaint = TextPaint().apply {
-      isAntiAlias = true; typeface = interBold; color = accent; textSize = 10.5f * K; letterSpacing = 0.19f
-    }
-    var ql: StaticLayout
-    var sl: StaticLayout
-    val maxPanelBottom = (FOOTER_Y - 30) * K
+    val quotePaint = TextPaint().apply { isAntiAlias = true; typeface = playfairItalic; color = st.ink.toInt(); textSize = 18 * K }
+    val srcPaint = TextPaint().apply { isAntiAlias = true; typeface = interBold; color = accent; textSize = 12f * K; letterSpacing = 0.19f }
+    val availTop = (zoneTop + 12) * K
+    val availBottom = (zoneBottom - 30) * K
+    var hd: StaticLayout; var bd: StaticLayout; var ql: StaticLayout; var sl: StaticLayout
+    val gap1 = 16 * K; val gap2 = 44 * K
     while (true) {
+      hd = layout(message.headline.text, headPaint, width, 1.05f)
+      bd = layout(message.body.text, bodyPaint, width - (30 * K).toInt(), 1.4f)
       ql = layout("“" + q.text.text + "”", quotePaint, inner, 1.35f)
       sl = layout(q.source.uppercase(Locale.forLanguageTag("tr")), srcPaint, inner, 1f)
-      val h = 20 * K + ql.height + 8 * K + sl.height + 14 * K
-      if (PANEL_TOP * K + h <= maxPanelBottom || quotePaint.textSize < 11 * K) break
-      quotePaint.textSize *= 0.93f
+      val total = hd.height + gap1 + bd.height + gap2 + 24 * K + ql.height + 10 * K + sl.height + 18 * K
+      if (total <= availBottom - availTop || headPaint.textSize < 24 * K) break
+      headPaint.textSize *= 0.95f; bodyPaint.textSize *= 0.96f; quotePaint.textSize *= 0.96f
     }
-    val panelH = 20 * K + ql.height + 8 * K + sl.height + 14 * K
-    val rect = RectF(pLeft, PANEL_TOP * K, pRight, PANEL_TOP * K + panelH)
-    canvas.drawRoundRect(rect, 16 * K, 16 * K, Paint().apply { isAntiAlias = true; color = st.panel.toInt() })
-    canvas.drawRoundRect(rect, 16 * K, 16 * K, Paint().apply { isAntiAlias = true; style = Paint.Style.STROKE; strokeWidth = 1.2f * K; color = GreetingCardArt.GOLD })
+    val panelH = 24 * K + ql.height + 10 * K + sl.height + 18 * K
+    val total = hd.height + gap1 + bd.height + gap2 + panelH
+    val top = availTop + maxOf(0f, (availBottom - availTop - total) * 0.42f)
+    headPaint.shader = android.graphics.LinearGradient(0f, top, 0f, top + hd.height,
+      intArrayOf(0xFFFFF0C2.toInt(), 0xFFF2CF79.toInt(), 0xFFD9A441.toInt()), null, android.graphics.Shader.TileMode.CLAMP)
+    hd = layout(message.headline.text, headPaint, width, 1.05f)
+    var y = top
+    canvas.save(); canvas.translate(SIDE * K, y); hd.draw(canvas); canvas.restore()
+    y += hd.height + gap1
+    canvas.save(); canvas.translate(SIDE * K + 15 * K, y); bd.draw(canvas); canvas.restore()
+    y += bd.height + gap2
+
+    val rect = RectF(pLeft, y, pRight, y + panelH)
+    canvas.drawRoundRect(rect, 16 * K, 16 * K, Paint().apply { isAntiAlias = true; color = 0xA6080C2E.toInt() })
+    canvas.drawRoundRect(rect, 16 * K, 16 * K, Paint().apply { isAntiAlias = true; style = Paint.Style.STROKE; strokeWidth = 1.3f * K; color = CARD_GOLD })
     // Panelin üstünde sekiz köşeli yıldız rozeti
-    val badge = StoryImageGenerator.eightPointStarPath(W / 2f, PANEL_TOP * K, 13 * K)
-    canvas.drawPath(badge, Paint().apply { isAntiAlias = true; color = 0xFF06152F.toInt() })
-    canvas.drawPath(badge, Paint().apply { isAntiAlias = true; style = Paint.Style.STROKE; strokeWidth = 1.6f * K; color = GreetingCardArt.GOLD })
-    var py = PANEL_TOP * K + 20 * K
+    val badge = StoryImageGenerator.eightPointStarPath(W / 2f, y, 13 * K)
+    canvas.drawPath(badge, Paint().apply { isAntiAlias = true; color = 0xFF0B0F33.toInt() })
+    canvas.drawPath(badge, Paint().apply { isAntiAlias = true; style = Paint.Style.STROKE; strokeWidth = 1.6f * K; color = CARD_GOLD })
+    var py = y + 24 * K
     canvas.save(); canvas.translate(pLeft + 22 * K, py); ql.draw(canvas); canvas.restore()
-    py += ql.height + 8 * K
+    py += ql.height + 10 * K
     canvas.save(); canvas.translate(pLeft + 22 * K, py); sl.draw(canvas); canvas.restore()
 
     // 4. Alt bilgi
+    // Alt köşede nesne olan kartlarda (rahle, kâse) ad yazılmaz; amblem görselde zaten var
+    if (occasion != GreetingOccasion.CUMA && occasion != GreetingOccasion.ASURE) {
     val name = context.getString(R.string.app_name).uppercase(Locale.forLanguageTag("tr"))
-    canvas.drawText(" $name", W / 2f, FOOTER_Y * K + 10 * K, Paint().apply {
+    canvas.drawText(" $name", W / 2f, (zoneBottom - 6) * K, Paint().apply {
       isAntiAlias = true; typeface = interBold; color = accent
       textSize = 11 * K; textAlign = Paint.Align.CENTER; letterSpacing = 0.36f
     })
+    }
   }
 
   private fun layout(text: String, paint: TextPaint, width: Int, mult: Float): StaticLayout =
@@ -145,6 +157,11 @@ object GreetingCardRenderer {
       .setIncludePad(false)
       .setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED)
       .build()
+
+  private fun decode(context: Context, resId: Int, scale: Float): Bitmap? = try {
+    val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = if (scale <= 0.5f) 2 else 1; inScaled = false }
+    android.graphics.BitmapFactory.decodeResource(context.resources, resId, opts)
+  } catch (_: Throwable) { null }
 
   private fun saveUri(context: Context, occasion: GreetingOccasion, message: GreetingMessage): Uri {
     val bmp = render(context, occasion, message, 1f)
