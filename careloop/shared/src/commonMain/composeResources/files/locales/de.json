@@ -496,5 +496,8 @@
   "stock_history_empty": "Noch keine Bestandsänderungen.",
   "sign_in_apple": "Mit Apple anmelden",
   "threshold_sources_title": "Quellen der Standardwerte",
-  "threshold_sources_note": "Die Standardgrenzen beruhen auf den folgenden allgemeinen Quellen. Legen Sie passende Werte mit Ihrer Ärztin oder Ihrem Arzt fest."
+  "threshold_sources_note": "Die Standardgrenzen beruhen auf den folgenden allgemeinen Quellen. Legen Sie passende Werte mit Ihrer Ärztin oder Ihrem Arzt fest.",
+  "med_suggest_title": "Suggestions",
+  "med_strength_pick": "Choose the strength on your prescription",
+  "med_suggest_note": "This list only speeds up typing; check the dose against your prescription."
 }

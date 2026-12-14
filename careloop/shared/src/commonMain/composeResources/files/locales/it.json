@@ -496,5 +496,8 @@
   "stock_history_empty": "Nessun movimento di scorta per ora.",
   "sign_in_apple": "Accedi con Apple",
   "threshold_sources_title": "Fonti dei valori predefiniti",
-  "threshold_sources_note": "I limiti predefiniti si basano sulle fonti generali qui sotto. Stabilisci i valori adatti a te con il tuo medico."
+  "threshold_sources_note": "I limiti predefiniti si basano sulle fonti generali qui sotto. Stabilisci i valori adatti a te con il tuo medico.",
+  "med_suggest_title": "Suggestions",
+  "med_strength_pick": "Choose the strength on your prescription",
+  "med_suggest_note": "This list only speeds up typing; check the dose against your prescription."
 }

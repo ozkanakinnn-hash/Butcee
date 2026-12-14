@@ -496,5 +496,8 @@
   "stock_history_empty": "Nenhuma movimentação de estoque ainda.",
   "sign_in_apple": "Iniciar sessão com a Apple",
   "threshold_sources_title": "Fontes dos valores padrão",
-  "threshold_sources_note": "Os limites padrão se baseiam nas fontes gerais abaixo. Defina os valores adequados para você com seu médico."
+  "threshold_sources_note": "Os limites padrão se baseiam nas fontes gerais abaixo. Defina os valores adequados para você com seu médico.",
+  "med_suggest_title": "Suggestions",
+  "med_strength_pick": "Choose the strength on your prescription",
+  "med_suggest_note": "This list only speeds up typing; check the dose against your prescription."
 }

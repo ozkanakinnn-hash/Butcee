@@ -496,5 +496,8 @@
   "stock_history_empty": "Henüz stok hareketi yok.",
   "sign_in_apple": "Apple ile giriş yap",
   "threshold_sources_title": "Varsayılan değerlerin kaynakları",
-  "threshold_sources_note": "Varsayılan sınırlar aşağıdaki genel kaynaklara dayanır. Size uygun değerleri hekiminizle belirleyin."
+  "threshold_sources_note": "Varsayılan sınırlar aşağıdaki genel kaynaklara dayanır. Size uygun değerleri hekiminizle belirleyin.",
+  "med_suggest_title": "Öneriler",
+  "med_strength_pick": "Reçetenizdeki gücü seçin",
+  "med_suggest_note": "Liste yalnızca yazmayı kolaylaştırır; dozu reçetenize göre kontrol edin."
 }

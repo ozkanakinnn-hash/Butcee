@@ -496,5 +496,8 @@
   "stock_history_empty": "아직 재고 변경 내역이 없습니다.",
   "sign_in_apple": "Apple로 로그인",
   "threshold_sources_title": "기본값의 출처",
-  "threshold_sources_note": "기본 한도는 아래의 일반적인 출처를 바탕으로 합니다. 본인에게 맞는 값은 의사와 상의하여 정하세요."
+  "threshold_sources_note": "기본 한도는 아래의 일반적인 출처를 바탕으로 합니다. 본인에게 맞는 값은 의사와 상의하여 정하세요.",
+  "med_suggest_title": "Suggestions",
+  "med_strength_pick": "Choose the strength on your prescription",
+  "med_suggest_note": "This list only speeds up typing; check the dose against your prescription."
 }

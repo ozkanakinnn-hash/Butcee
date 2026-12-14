@@ -496,5 +496,8 @@
   "stock_history_empty": "لا توجد حركات مخزون بعد.",
   "sign_in_apple": "تسجيل الدخول باستخدام Apple",
   "threshold_sources_title": "مصادر القيم الافتراضية",
-  "threshold_sources_note": "تستند الحدود الافتراضية إلى المصادر العامة أدناه. حدّد القيم المناسبة لك مع طبيبك."
+  "threshold_sources_note": "تستند الحدود الافتراضية إلى المصادر العامة أدناه. حدّد القيم المناسبة لك مع طبيبك.",
+  "med_suggest_title": "Suggestions",
+  "med_strength_pick": "Choose the strength on your prescription",
+  "med_suggest_note": "This list only speeds up typing; check the dose against your prescription."
 }

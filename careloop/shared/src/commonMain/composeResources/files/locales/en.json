@@ -496,5 +496,8 @@
   "stock_history_empty": "No stock changes yet.",
   "sign_in_apple": "Sign in with Apple",
   "threshold_sources_title": "Sources for the default values",
-  "threshold_sources_note": "The default limits are based on the general sources below. Set the values that suit you with your doctor."
+  "threshold_sources_note": "The default limits are based on the general sources below. Set the values that suit you with your doctor.",
+  "med_suggest_title": "Suggestions",
+  "med_strength_pick": "Choose the strength on your prescription",
+  "med_suggest_note": "This list only speeds up typing; check the dose against your prescription."
 }

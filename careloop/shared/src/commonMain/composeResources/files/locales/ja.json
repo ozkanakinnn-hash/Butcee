@@ -496,5 +496,8 @@
   "stock_history_empty": "在庫の変更はまだありません。",
   "sign_in_apple": "Appleでサインイン",
   "threshold_sources_title": "既定値の出典",
-  "threshold_sources_note": "既定の上限値は以下の一般的な情報源に基づいています。ご自身に合った値は医師と相談して決めてください。"
+  "threshold_sources_note": "既定の上限値は以下の一般的な情報源に基づいています。ご自身に合った値は医師と相談して決めてください。",
+  "med_suggest_title": "Suggestions",
+  "med_strength_pick": "Choose the strength on your prescription",
+  "med_suggest_note": "This list only speeds up typing; check the dose against your prescription."
 }

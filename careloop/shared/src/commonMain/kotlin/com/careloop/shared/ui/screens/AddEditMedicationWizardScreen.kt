@@ -41,6 +41,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import com.careloop.shared.logic.DrugCatalog
+import com.careloop.shared.logic.DrugEntry
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -120,6 +127,9 @@ fun AddEditMedicationWizardScreen(
     }
 
     var currentStep by rememberSaveable { mutableIntStateOf(1) }
+    val focusManager = LocalFocusManager.current
+    val dosageFocus = remember { FocusRequester() }
+    var pickedDrug by remember { mutableStateOf<DrugEntry?>(null) }
     var errorKeys by remember { mutableStateOf<List<String>>(emptyList()) }
 
     // Step 1 fields
@@ -406,7 +416,11 @@ fun AddEditMedicationWizardScreen(
                         )
                     }
                     Button(
-                        onClick = { validateAndAdvanceOrSave() },
+                        onClick = {
+                            // Klavye kapanır; doz gibi alanlar ve hata iletisi görünür kalır
+                            focusManager.clearFocus()
+                            validateAndAdvanceOrSave()
+                        },
                         shape = RoundedCornerShape(SoftCareMetrics.ButtonRadius),
                         modifier = Modifier
                             .weight(1.4f)
@@ -497,12 +511,84 @@ fun AddEditMedicationWizardScreen(
                                     Spacer(Modifier.height(6.dp))
                                     OutlinedTextField(
                                         value = name,
-                                        onValueChange = { name = it },
+                                        onValueChange = { name = it; pickedDrug = null },
                                         placeholder = { Text(strings.get("wizard_med_name_hint")) },
                                         singleLine = true,
+                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                                        keyboardActions = KeyboardActions(onNext = { dosageFocus.requestFocus() }),
                                         shape = RoundedCornerShape(16.dp),
                                         modifier = Modifier.fillMaxWidth().testTag("med_name_input")
                                     )
+                                    val suggestions = remember(name, pickedDrug) {
+                                        if (pickedDrug != null) emptyList() else DrugCatalog.search(name)
+                                            .filterNot { it.name.equals(name.trim(), ignoreCase = true) && it.strengths.size <= 1 }
+                                    }
+                                    if (suggestions.isNotEmpty()) {
+                                        Spacer(Modifier.height(6.dp))
+                                        Text(strings.get("med_suggest_title"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        suggestions.forEach { d ->
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        name = d.name
+                                                        pickedDrug = d
+                                                        medType = d.medType
+                                                        if (!shapeCustomized) shapeType = MedicationAppearanceCatalog.defaultShapeForType(d.medType)
+                                                        if (d.strengths.size == 1) {
+                                                            val (v, u) = DrugCatalog.splitStrength(d.strengths.first())
+                                                            dosageValue = v
+                                                            if (u in DOSAGE_UNITS) dosageUnit = u
+                                                            focusManager.clearFocus()
+                                                        } else {
+                                                            if (d.strengths.isEmpty()) {
+                                                                dosageValue = ""
+                                                                dosageUnit = d.defaultUnit
+                                                                dosageFocus.requestFocus()
+                                                            } else {
+                                                                focusManager.clearFocus()
+                                                            }
+                                                        }
+                                                    }
+                                                    .padding(vertical = 8.dp)
+                                                    .testTag("med_suggestion_${d.name}")
+                                            ) {
+                                                Text(d.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                                                Text(
+                                                    (listOf(d.ingredient) + d.strengths.take(4)).joinToString(" • "),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                    }
+                                    val picked = pickedDrug
+                                    if (picked != null && picked.strengths.size > 1) {
+                                        Spacer(Modifier.height(8.dp))
+                                        Text(strings.get("med_strength_pick"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Spacer(Modifier.height(4.dp))
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            picked.strengths.forEach { st ->
+                                                val (v, u) = DrugCatalog.splitStrength(st)
+                                                FilterChip(
+                                                    selected = dosageValue == v && dosageUnit == u,
+                                                    onClick = {
+                                                        dosageValue = v
+                                                        if (u in DOSAGE_UNITS) dosageUnit = u
+                                                    },
+                                                    label = { Text(st) },
+                                                    modifier = Modifier.testTag("med_strength_chip_$st")
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (picked != null) {
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(strings.get("med_suggest_note"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                     Spacer(Modifier.height(12.dp))
                                     Text(strings.get("dosage"), style = MaterialTheme.typography.labelLarge)
                                     Spacer(Modifier.height(6.dp))
@@ -511,8 +597,10 @@ fun AddEditMedicationWizardScreen(
                                         onValueChange = { dosageValue = it },
                                         placeholder = { Text("500") },
                                         singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                                         shape = RoundedCornerShape(16.dp),
-                                        modifier = Modifier.fillMaxWidth().testTag("med_dosage_input")
+                                        modifier = Modifier.fillMaxWidth().focusRequester(dosageFocus).testTag("med_dosage_input")
                                     )
                                     Spacer(Modifier.height(8.dp))
                                     Text(strings.get("wizard_dosage_unit"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
