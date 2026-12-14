@@ -1,6 +1,100 @@
 import 'package:flutter/material.dart';
 
-/// Uygulama teması: sade, yüksek kontrastlı; koyu modda tam siyah (#000000) zemin.
+/// 1.1.1 premium tasarım paleti (merkezî): bileşenler renkleri buradan okur — `HaberPalette.of(context)`.
+/// Koyu: referans tasarımın lacivert gece paleti. Açık: aynı yapının kâğıt/lacivert karşılığı (açık tema bozulmaz).
+@immutable
+class HaberPalette extends ThemeExtension<HaberPalette> {
+  const HaberPalette({
+    required this.background,
+    required this.card,
+    required this.surface2,
+    required this.accent,
+    required this.accentLight,
+    required this.text,
+    required this.text2,
+    required this.border,
+    required this.glow,
+  });
+
+  /// Referans: ana zemin #070B12, kart #101925, ikincil yüzey #142033, vurgu #2196F3, açık mavi #80CFFF,
+  /// metin #F5F7FA / #AAB5C5, kenarlık #263A52.
+  static const dark = HaberPalette(
+    background: Color(0xFF070B12),
+    card: Color(0xFF101925),
+    surface2: Color(0xFF142033),
+    accent: Color(0xFF2196F3),
+    accentLight: Color(0xFF80CFFF),
+    text: Color(0xFFF5F7FA),
+    text2: Color(0xFFAAB5C5),
+    border: Color(0xFF263A52),
+    glow: Color(0x662196F3),
+  );
+
+  static const light = HaberPalette(
+    background: Color(0xFFF6F8FB),
+    card: Colors.white,
+    surface2: Color(0xFFEAF1F9),
+    accent: Color(0xFF1677D2),
+    accentLight: Color(0xFF0B5CAD),
+    text: Color(0xFF0E1726),
+    text2: Color(0xFF5B6B80),
+    border: Color(0xFFD9E3EE),
+    glow: Color(0x331677D2),
+  );
+
+  final Color background;
+  final Color card;
+  final Color surface2;
+  final Color accent;
+  final Color accentLight;
+  final Color text;
+  final Color text2;
+  final Color border;
+  final Color glow;
+
+  static HaberPalette of(BuildContext context) =>
+      Theme.of(context).extension<HaberPalette>() ?? (Theme.of(context).brightness == Brightness.dark ? dark : light);
+
+  /// Seçili kapsül / birincil düğme geçişi.
+  LinearGradient get accentGradient => LinearGradient(
+    colors: [accent, Color.lerp(accent, const Color(0xFF0D47A1), 0.45)!],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  @override
+  HaberPalette copyWith({Color? background, Color? card, Color? surface2, Color? accent, Color? accentLight, Color? text, Color? text2, Color? border, Color? glow}) =>
+      HaberPalette(
+        background: background ?? this.background,
+        card: card ?? this.card,
+        surface2: surface2 ?? this.surface2,
+        accent: accent ?? this.accent,
+        accentLight: accentLight ?? this.accentLight,
+        text: text ?? this.text,
+        text2: text2 ?? this.text2,
+        border: border ?? this.border,
+        glow: glow ?? this.glow,
+      );
+
+  @override
+  HaberPalette lerp(ThemeExtension<HaberPalette>? other, double t) {
+    if (other is! HaberPalette) return this;
+    Color l(Color a, Color b) => Color.lerp(a, b, t)!;
+    return HaberPalette(
+      background: l(background, other.background),
+      card: l(card, other.card),
+      surface2: l(surface2, other.surface2),
+      accent: l(accent, other.accent),
+      accentLight: l(accentLight, other.accentLight),
+      text: l(text, other.text),
+      text2: l(text2, other.text2),
+      border: l(border, other.border),
+      glow: l(glow, other.glow),
+    );
+  }
+}
+
+/// Uygulama teması: sade, yüksek kontrastlı; koyu modda lacivert gece paleti ([HaberPalette.dark]).
 class AppTheme {
   AppTheme._();
 
@@ -21,8 +115,7 @@ class AppTheme {
   static const paper = Color(0xFFFAF8F3);
 
   /// Kart yüzeyi (pano kartları).
-  static Color card(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? const Color(0xFF121214) : Colors.white;
+  static Color card(BuildContext context) => HaberPalette.of(context).card;
 
   static ThemeData light() => _build(
     brightness: Brightness.light,
@@ -36,12 +129,12 @@ class AppTheme {
 
   static ThemeData dark() => _build(
     brightness: Brightness.dark,
-    background: Colors.black,
-    surfaceHigh: const Color(0xFF1C1C1E),
-    onSurface: const Color(0xFFF5F5F7),
-    muted: const Color(0xFF8E8E93),
-    divider: const Color(0xFF1F1F22),
-    accentColor: accentDark,
+    background: HaberPalette.dark.background,
+    surfaceHigh: HaberPalette.dark.surface2,
+    onSurface: HaberPalette.dark.text,
+    muted: HaberPalette.dark.text2,
+    divider: HaberPalette.dark.border,
+    accentColor: HaberPalette.dark.accentLight,
   );
 
   static ThemeData _build({
@@ -86,6 +179,7 @@ class AppTheme {
     );
 
     return base.copyWith(
+      extensions: [dark ? HaberPalette.dark : HaberPalette.light],
       scaffoldBackgroundColor: background,
       canvasColor: background,
       dividerColor: divider,
@@ -105,7 +199,7 @@ class AppTheme {
         labelStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w700),
         unselectedLabelStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w600),
         indicatorSize: TabBarIndicatorSize.tab,
-        indicator: BoxDecoration(color: dark ? const Color(0xFF1E3A66) : accent, borderRadius: BorderRadius.circular(20)),
+        indicator: BoxDecoration(color: dark ? HaberPalette.dark.accent : accent, borderRadius: BorderRadius.circular(20)),
         dividerHeight: 0,
         labelPadding: const EdgeInsets.symmetric(horizontal: 14),
         overlayColor: WidgetStateProperty.all(Colors.transparent),

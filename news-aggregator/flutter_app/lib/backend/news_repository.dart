@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../config.dart';
-import 'remote_config.dart';
 import 'schema/articles_record.dart';
 import 'schema/categories_record.dart';
 import 'schema/extra_records.dart';
@@ -68,60 +67,12 @@ class NewsRepository {
     DocumentSnapshot<Map<String, dynamic>>? startAfter,
     int pageSize = AppConfig.pageSize,
     bool fromCache = false,
-    bool? verified,
-  }) async {
-    // 1.2: yalnız doğrulanmış olaylar (yapay zekâ özeti + telifsiz görsel). Sunucu henüz hiç doğrulanmış olay
-    // yazmadıysa (ilk kurulum) uygulama boş kalmasın diye eski akışa düşülür.
-    final useVerified = verified ?? RemoteConfigService.instance.value.verifiedFeed;
-    if (useVerified) {
-      final v = await _fetchVerified(category: category, startAfter: startAfter, pageSize: pageSize, fromCache: fromCache);
-      if (v.items.isNotEmpty || startAfter != null || fromCache) return v;
-    }
-    Query<Map<String, dynamic>> base = _db.collection('articles');
-    final breakingTab = category != null && category.isBreaking;
-    if (breakingTab) {
-      base = base.orderBy('breaking_at', descending: true);
-    } else {
-      if (category != null) base = base.where('category_id', isEqualTo: category.reference);
-      base = base.orderBy('published_at', descending: true);
-    }
-    // Son Dakika olarak işaretlenmiş haberler Gündem'de gösterilmez; elenenler yüzünden sayfa kısa kalmasın diye
-    // en fazla 3 tur doldurulur. Yalnızca Gündem'de gizlenir (Gündem ile Son Dakika aynı haberleri tekrar etmesin). Konu sekmelerinde
-    // (Ekonomi, Spor…) son dakika olan haber de görünür; yoksa bu sekmeler boş kalıyordu.
-    final hideBreaking = category != null && !breakingTab && category.id == 'gundem';
-    // Tümü akışında yalnızca konu sekmesine ait haberler (Investing vb.) gösterilmez — son dakika değilse.
-    final allFeed = category == null;
-    final filtering = hideBreaking || allFeed;
-    final items = <ArticlesRecord>[];
-    // Aşama 8: Gündem'in ilk sayfasında editörün seçtiği haberler (sunucu: app_config/gundem, önem puanı ≥ 75) en üstte.
-    final picked = <String>{};
-    if (hideBreaking && startAfter == null && !fromCache) {
-      for (final a in await _editorPicks()) {
-        if (a.isBreaking || !picked.add(a.id)) continue;
-        items.add(a);
-      }
-    }
-    var cursor = startAfter;
-    var hasMore = true;
-    for (var round = 0; round < 3 && hasMore && items.length < pageSize; round++) {
-      var q = base.limit(pageSize);
-      if (cursor != null) q = q.startAfterDocument(cursor);
-      final snap = await q.get(fromCache ? const GetOptions(source: Source.cache) : null);
-      final page = snap.docs.map(ArticlesRecord.fromSnapshot);
-      items.addAll(
-        hideBreaking
-            ? page.where((a) => !a.isBreaking && !picked.contains(a.id))
-            : allFeed
-            ? page.where((a) => a.showInAllFeed)
-            : breakingTab
-            ? page.where((a) => a.isBreaking) // sunucu zaten süzer; cihazda da garantiye al
-            : page,
-      );
-      if (snap.docs.isNotEmpty) cursor = snap.docs.last;
-      hasMore = snap.docs.length == pageSize;
-      if (!filtering) break;
-    }
-    return ArticlePage(items, cursor, hasMore);
+  }) {
+    // 1.1.1 (Apple 4.2.2): uygulama YALNIZCA doğrulanmış olayları gösterir (yapay zekâ başlığı + özeti + lisanslı
+    // görsel). Yayıncı başlığı/fotoğrafıyla eski akış yoktur; doğrulanmış olay yoksa sekme boş durum gösterir.
+    // Gündem = tüm doğrulanmış olaylar; diğer sekmeler kendi kategorisi.
+    final cat = category == null || category.id == 'gundem' ? null : category;
+    return _fetchVerified(category: cat, startAfter: startAfter, pageSize: pageSize, fromCache: fromCache);
   }
 
   /// Doğrulanmış olaylar: `verified == true` (olayın lider haberi; aynı olay tek kart), en yeni doğrulanan önce.
@@ -141,46 +92,27 @@ class NewsRepository {
     return ArticlePage(items, snap.docs.isEmpty ? startAfter : snap.docs.last, snap.docs.length == pageSize);
   }
 
-  /// Editör seçimi (app_config/gundem): önem puanı 75 ve üstü, en fazla 10 haber, sunucudaki sırayla.
-  /// Belge yoksa ya da okunamazsa boş liste (Gündem eskisi gibi çalışır).
-  Future<List<ArticlesRecord>> _editorPicks() async {
+  /// Yapay zekâ editörünün seçimi — YALNIZ doğrulanmış olaylardan. Sıra: sunucudaki yapay zekâ editörünün önem
+  /// sırası (app_config/gundem; olayın herhangi bir haberi listedeyse eşleşir), kalanlar doğrulama puanına göre.
+  /// Başlık her zaman yapay zekâ başlığıdır (yayıncı başlığı değil).
+  Future<List<VerifiedPick>> fetchVerifiedPicks({int limit = 30}) async {
+    final page = await _fetchVerified(pageSize: limit);
+    final stories = page.items.where((a) => a.hasVerifiedContent).toList();
+    final order = <String, ({int rank, int onem})>{};
     try {
       final doc = await _db.doc('app_config/gundem').get();
       final raw = (doc.data()?['items'] as List?) ?? const [];
-      final ids = <String>[];
-      for (final e in raw) {
-        if (e is Map && e['id'] is String && ((e['onem'] as num?) ?? 0) >= 75) ids.add(e['id'] as String);
+      for (final (i, e) in raw.indexed) {
+        if (e is Map && e['id'] is String) order.putIfAbsent(e['id'] as String, () => (rank: i, onem: (e['onem'] as num?)?.toInt() ?? 0));
       }
-      if (ids.isEmpty) return const [];
-      final snap = await _db.collection('articles').where(FieldPath.documentId, whereIn: ids.take(10).toList()).get();
-      final byId = {for (final d in snap.docs) d.id: ArticlesRecord.fromSnapshot(d)};
-      return [
-        for (final id in ids)
-          if (byId[id] != null) byId[id]!,
-      ];
-    } catch (_) {
-      return const [];
-    }
+    } catch (_) {} // editör listesi okunamazsa doğrulama puanı sırası
+    return rankVerifiedPicks(stories, order);
   }
 
-  /// Yapay zekâ editörünün seçimi (app_config/gundem), sunucudaki önem sırasıyla.
-  Stream<List<EditorPick>> watchEditorPicks() => _db.doc('app_config/gundem').snapshots().map((d) {
-    final raw = (d.data()?['items'] as List?) ?? const [];
-    return [
-      for (final e in raw)
-        if (e is Map && e['id'] is String && '${e['title'] ?? ''}'.isNotEmpty) EditorPick.fromMap(e),
-    ];
-  });
+  /// Eski arayüz uyumluluğu: editör seçimleri (yalnız doğrulanmış olaylar, yapay zekâ başlığıyla).
+  Future<List<EditorPick>> fetchEditorPicks() async => [for (final p in await fetchVerifiedPicks()) p.toEditorPick()];
 
-  /// Editörün seçimi, tek sefer okuma (pano).
-  Future<List<EditorPick>> fetchEditorPicks() async {
-    final d = await _db.doc('app_config/gundem').get();
-    final raw = (d.data()?['items'] as List?) ?? const [];
-    return [
-      for (final e in raw)
-        if (e is Map && e['id'] is String && '${e['title'] ?? ''}'.isNotEmpty) EditorPick.fromMap(e),
-    ];
-  }
+  Stream<List<EditorPick>> watchEditorPicks() => Stream.fromFuture(fetchEditorPicks());
 
   /// Tek haber (editör seçiminden açılınca). Bulunamazsa null.
   Future<ArticlesRecord?> fetchArticle(String id) async {
@@ -211,9 +143,10 @@ class NewsRepository {
         .collection('articles')
         .where('cities', arrayContains: city)
         .orderBy('published_at', descending: true)
-        .limit(limit)
+        .limit(40)
         .get();
-    return snap.docs.map(ArticlesRecord.fromSnapshot).toList();
+    // Yalnız doğrulanmış olaylar (yayıncı başlığı listelenmez)
+    return snap.docs.map(ArticlesRecord.fromSnapshot).where((a) => a.verified && a.hasVerifiedContent).take(limit).toList();
   }
 
   /// Bir kategorinin son haberleri ("Takip ettiğin alanlar" bölümü).
@@ -231,11 +164,11 @@ class NewsRepository {
 
   /// Haber detayındaki "Aynı konuda diğer haberler": başlığın en ayırt edici kelimesiyle arama.
   Future<List<ArticlesRecord>> relatedArticles(ArticlesRecord a, {int limit = 4}) async {
-    final word = relatedKeyword(a.title);
+    final word = relatedKeyword(a.displayTitle);
     if (word == null) return const [];
     final found = await searchArticles(word, limit: 20);
-    final seen = <String>{a.title.trim().toLowerCase()};
-    return found.where((x) => x.id != a.id && seen.add(x.title.trim().toLowerCase())).take(limit).toList();
+    final seen = <String>{a.displayTitle.trim().toLowerCase()};
+    return found.where((x) => x.id != a.id && seen.add(x.displayTitle.trim().toLowerCase())).take(limit).toList();
   }
 
   /// Süper Lig takımları (bu sezon ligde olanlar, Türkçe alfabeye göre).
@@ -278,12 +211,14 @@ class NewsRepository {
         .collection('articles')
         .where('search_keywords', arrayContains: plan.key)
         .orderBy('published_at', descending: true)
-        .limit(limit)
+        .limit(100)
         .get();
+    // Yalnız doğrulanmış olaylar (lider kayıt): yayıncı başlıklarıyla toplayıcı arama sonucu gösterilmez.
     return snap.docs.map(ArticlesRecord.fromSnapshot).where((a) {
-      final hay = foldForSearch('${a.title} ${a.sourceName}');
+      if (!a.verified || !a.hasVerifiedContent) return false;
+      final hay = foldForSearch('${a.title} ${a.aiTitle} ${a.sourceName}');
       return plan.words.every(hay.contains);
-    }).toList();
+    }).take(limit).toList();
   }
 
   /// Kullanıcının konularına giden son bildirimler (en yeni önce; belge kimliği ters zaman damgası).
@@ -338,4 +273,55 @@ class NewsRepository {
   /// Piyasa verileri (bot 30 dakikada bir günceller).
   Stream<MarketSnapshot?> watchMarket() =>
       _db.doc('market/latest').snapshots().map((d) => d.exists ? MarketSnapshot.fromMap(d.data()!) : null);
+}
+
+
+/// Yapay zekâ editörünün seçtiği doğrulanmış olay (Bugün manşeti / Senin İçin).
+class VerifiedPick {
+  const VerifiedPick({required this.article, this.onem = 0, this.rank = 999});
+
+  final ArticlesRecord article;
+
+  /// Yapay zekâ editörünün önem puanı (0: listede yok).
+  final int onem;
+  final int rank;
+
+  int get sources => article.brief?.sourceCount ?? article.verify?.groups ?? 0;
+
+  EditorPick toEditorPick() => EditorPick(
+    id: article.id,
+    title: article.displayTitle,
+    url: article.originalUrl,
+    source: article.sourceName,
+    sources: sources,
+    categoryId: article.categoryId?.id ?? '',
+    onem: onem,
+    dogruluk: article.verify?.score ?? 0,
+  );
+}
+
+/// Sıralama (saf, test edilir): yapay zekâ editörünün listesindekiler onun sırasıyla önce; olayın lider kaydı ya da
+/// olaydaki herhangi bir haber listedeyse eşleşir. Kalanlar doğrulama puanı (eşitse yenilik) sırasıyla.
+List<VerifiedPick> rankVerifiedPicks(List<ArticlesRecord> stories, Map<String, ({int rank, int onem})> order) {
+  ({int rank, int onem})? match(ArticlesRecord a) {
+    ({int rank, int onem})? best;
+    for (final id in [a.id, a.storyId, ...a.storyItems.map((i) => i.id)]) {
+      final o = order[id];
+      if (o != null && (best == null || o.rank < best.rank)) best = o;
+    }
+    return best;
+  }
+
+  final picks = [
+    for (final a in stories)
+      if (match(a) case final m?) VerifiedPick(article: a, onem: m.onem, rank: m.rank) else VerifiedPick(article: a),
+  ];
+  picks.sort((x, y) {
+    final r = x.rank.compareTo(y.rank);
+    if (r != 0) return r;
+    final v = (y.article.verify?.score ?? 0).compareTo(x.article.verify?.score ?? 0);
+    if (v != 0) return v;
+    return (y.article.publishedAt ?? DateTime(0)).compareTo(x.article.publishedAt ?? DateTime(0));
+  });
+  return picks;
 }

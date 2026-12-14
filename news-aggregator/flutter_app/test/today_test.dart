@@ -48,6 +48,11 @@ Future<FakeFirebaseFirestore> _seed() async {
       {'id': 's3', 's': 'Spor Servisi', 't': 'İzmir derbisi ertelendi', 'ms': now.millisecondsSinceEpoch, 'w': 1},
     ],
     'story_conflict': {'yarali': ['12', '14']},
+    'verified': true,
+    'verified_at': Timestamp.fromDate(now.subtract(const Duration(minutes: 20))),
+    'ai_title': "İzmir'de fırtına nedeniyle okullar tatil edildi",
+    'brief': {'text': 'Fırtına özeti', 'n': 3},
+    'verify': {'score': 86, 'groups': 3},
   });
   await db.doc('articles/e1').set({
     'title': 'Merkez Bankası faizi sabit tuttu',
@@ -55,6 +60,20 @@ Future<FakeFirebaseFirestore> _seed() async {
     'original_url': 'https://x/e1',
     'category_id': db.doc('categories/ekonomi'),
     'published_at': Timestamp.fromDate(now.subtract(const Duration(minutes: 10))),
+    'verified': true,
+    'verified_at': Timestamp.fromDate(now.subtract(const Duration(minutes: 5))),
+    'ai_title': 'Merkez Bankası politika faizini değiştirmedi',
+    'brief': {'text': 'Faiz özeti', 'n': 4},
+    'verify': {'score': 90, 'groups': 4},
+  });
+  // Doğrulanmamış haber: panoda hiçbir yerde görünmez
+  await db.doc('articles/ham').set({
+    'title': 'Doğrulanmamış yayıncı başlığı',
+    'source_name': 'X',
+    'original_url': 'https://x/ham',
+    'category_id': db.doc('categories/ekonomi'),
+    'published_at': Timestamp.fromDate(now),
+    'cities': ['izmir'],
   });
   await db.doc('app_config/gundem').set({
     'items': [
@@ -74,10 +93,10 @@ void main() {
   });
 
   test('pano bölümleri: kullanıcı sırası, yeni bölümler sona, gizlenenler çıkar', () {
-    expect(resolveHomeSections().first, 'briefing');
+    expect(resolveHomeSections().take(2), ['picks', 'interests']);
     expect(
       resolveHomeSections(userOrder: ['saved', 'picks'], userHidden: {'local'}, remoteHidden: {'stories'}).take(3),
-      ['saved', 'picks', 'briefing'],
+      ['saved', 'picks', 'interests'],
     );
     final all = resolveHomeSections(userOrder: ['saved', 'picks'], userHidden: {'local'}, remoteHidden: {'stories'});
     expect(all.contains('local'), isFalse);
@@ -107,7 +126,7 @@ void main() {
     expect(find.byKey(const ValueKey('story-item-s2')), findsOneWidget);
   });
 
-  testWidgets('Bugün panosu: ilgi alanı, olay dosyası, yerel bölüm', (tester) async {
+  testWidgets('Bugün panosu: karşılama, editörün seçimi manşeti, Senin İçin, olay dosyası, yerel — yalnız doğrulanmış', (tester) async {
     tester.view.physicalSize = const Size(800, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -119,8 +138,15 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(seconds: 1));
     }
-    expect(find.byKey(const ValueKey('today-interests')), findsOneWidget);
-    expect(find.text('Merkez Bankası faizi sabit tuttu'), findsWidgets);
+    expect(find.byKey(const ValueKey('greeting-hero')), findsOneWidget);
+    expect(find.byKey(const ValueKey('editor-pick-carousel')), findsOneWidget);
+    expect(find.text('Editörün Seçimi'), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-for-you')), findsOneWidget);
+    expect(find.text('Senin İçin'), findsOneWidget);
+    // Yapay zekâ başlıkları; yayıncı başlığı ve doğrulanmamış haber yok
+    expect(find.text('Merkez Bankası politika faizini değiştirmedi'), findsWidgets);
+    expect(find.text('Merkez Bankası faizi sabit tuttu'), findsNothing);
+    expect(find.textContaining('Doğrulanmamış yayıncı başlığı'), findsNothing);
     expect(find.byKey(const ValueKey('today-stories')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-local')), findsOneWidget);
     expect(find.text("İZMİR'DEN HABERLER"), findsOneWidget);

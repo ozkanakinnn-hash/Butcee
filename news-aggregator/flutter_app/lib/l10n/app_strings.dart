@@ -428,11 +428,31 @@ class S {
     'Başlık ve özet, Haber Akışı\'nın yapay zekâ editörü tarafından yayıncıların başlıklarından kendi cümleleriyle yazılır; yayıncı metni ve fotoğrafı kullanılmaz. Fotoğraflar gerçektir ve özgür lisanslıdır (Wikimedia Commons, Pixabay); olayın kendisini değil konuyu gösterenler "Temsili görsel" diye işaretlenir, atıfları altındadır. Haberin tamamı yayıncıya aittir.',
     'Headline and summary are written by Haber Akışı\'s AI editor in its own words from publishers\' headlines; publisher text and photos are not used. Photos are real and freely licensed (Wikimedia Commons, Pixabay); photos showing the topic rather than the event itself are marked "Representative image", with credits below. The full story belongs to the publisher.',
   );
+  String get notVerifiedYet => _t(
+    'Bu haber henüz birden çok bağımsız kaynakla doğrulanmış olaylar arasında değil. Haberin tamamını yayıncının sayfasında okuyabilirsin.',
+    'This story is not yet among events confirmed by several independent sources. You can read it in full on the publisher\'s page.',
+  );
+  String get noVerifiedInCategory => _t(
+    'Bu konuda şu an doğrulanmış olay yok. Birden çok bağımsız kaynak teyit ettiğinde burada görünür.',
+    'No confirmed events on this topic right now. They appear here once several independent sources confirm them.',
+  );
+  String get goToAgenda => _t('Gündeme git', 'Go to agenda');
+  String get todayIntro => _t('Günün öne çıkan haberleri, editör seçimi ve sana özel gündem.', "Today's top stories, editor's pick and your own agenda.");
+  String get forYouTitle => _t('Senin İçin', 'For You');
+  String get forYouDesc => _t('İlgi alanlarına göre öne çıkan haberler', 'Top stories based on your interests');
+  String get editorPickLabel => _t('Editörün Seçimi', "Editor's Pick");
+  String get aboutAiEditor => _t('Yapay zekâ editörü nasıl seçer?', 'How does the AI editor choose?');
+  String get aboutAiEditorText => _t(
+    'Yapay zekâ editörü yüzlerce haberi önem ve kaynaklar arası teyide göre puanlar. Burada yalnızca birden çok bağımsız kaynağın verdiği olaylar yer alır; başlık ve özet editörün kendi cümleleridir. Kaynak sayısı bir doğruluk garantisi değildir; haberin tamamı yayıncının sayfasındadır.',
+    'The AI editor scores hundreds of stories by importance and cross-source confirmation. Only events reported by several independent sources appear here; headline and summary are the editor\'s own words. Source count is not a guarantee of accuracy; the full story is on the publisher\'s page.',
+  );
   String verifiedPct(int p) => _t('%$p doğrulandı', '$p% verified');
   String verifyDetail(int groups, int agencies) => agencies > 0
       ? _t('$groups bağımsız yayıncı, $agencies ajans/kamu kaynağı teyit etti', 'Confirmed by $groups independent outlets, $agencies agency/public')
       : _t('$groups bağımsız yayıncı teyit etti', 'Confirmed by $groups independent outlets');
   String get representativeImage => _t('Temsili görsel', 'Representative image');
+  String get representativeShort => _t('Temsili', 'Illustrative');
+  String get breakingShort => _t('Son Dakika', 'Breaking');
   String get archivePhoto => _t('Arşiv fotoğrafı', 'Archive photo');
   String photoCredit(String c) => _t('Fotoğraf: $c', 'Photo: $c');
   String get sourcesSection => _t('Kaynaklar', 'Sources');

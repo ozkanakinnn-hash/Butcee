@@ -40,7 +40,7 @@ class AppSettings extends ChangeNotifier {
   static const _hiddenSectionsKey = 'home_hidden_sections';
 
   /// "Bugün" panosunun bölümleri (varsayılan sıra). Uzaktan ayar (`app_config/main.home_sections`) değiştirebilir.
-  static const homeSectionIds = ['briefing', 'picks', 'interests', 'stories', 'local', 'continue', 'saved', 'shortcuts'];
+  static const homeSectionIds = ['picks', 'interests', 'briefing', 'shortcuts', 'stories', 'local', 'continue', 'saved'];
 
   /// Futbol takım seçimi bu ilgi alanına bağlıdır.
   static const footballCategoryId = 'futbol';
@@ -160,6 +160,18 @@ class AppSettings extends ChangeNotifier {
     } else {
       await _prefs.setString(_cityKey, id);
     }
+    notifyListeners();
+  }
+
+  // ── Bildirimler: en son görülen an (zildeki okunmamış noktası) ─────────
+  static const _notifSeenKey = 'notifications_seen_at';
+  DateTime? get notificationsSeenAt {
+    final ms = _prefs.getInt(_notifSeenKey);
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  Future<void> markNotificationsSeen([DateTime? at]) async {
+    await _prefs.setInt(_notifSeenKey, (at ?? DateTime.now()).millisecondsSinceEpoch);
     notifyListeners();
   }
 

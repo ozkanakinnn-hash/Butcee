@@ -4,6 +4,7 @@ import '../ads/ad_widgets.dart';
 import '../app_settings.dart';
 import '../backend/news_repository.dart';
 import '../l10n/app_strings.dart';
+import '../widgets/premium.dart';
 import '../widgets/responsive.dart';
 import '../backend/remote_config.dart';
 import '../services/weather_service.dart';
@@ -42,12 +43,12 @@ class _RootShellState extends State<RootShell> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final tabs = [
-      _Tab('news', Icons.newspaper_outlined, Icons.newspaper_rounded, s.newsTab, HomePage(settings: widget.settings, repository: widget.repository)),
+      _Tab('news', Icons.dashboard_outlined, Icons.dashboard_rounded, s.newsTab, HomePage(settings: widget.settings, repository: widget.repository)),
       _Tab('quakes', Icons.sensors_outlined, Icons.sensors_rounded, s.quakesTab, QuakesPage(repository: widget.repository)),
       _Tab('scores', Icons.sports_soccer_outlined, Icons.sports_soccer_rounded, s.scoresTab, ScoresPage(settings: widget.settings, repository: widget.repository)),
       if (RemoteConfigService.instance.value.showMarket)
-        _Tab('markets', Icons.show_chart_rounded, Icons.insights_rounded, s.markets, MarketsPage(repository: widget.repository, weather: WeatherService.shared)),
-      _Tab('library', Icons.bookmarks_outlined, Icons.bookmarks_rounded, s.myLibrary, const LibraryPage(embedded: true)),
+        _Tab('markets', Icons.trending_up_rounded, Icons.trending_up_rounded, s.markets, MarketsPage(repository: widget.repository, weather: WeatherService.shared)),
+      _Tab('library', Icons.bookmark_border_rounded, Icons.bookmark_rounded, s.myLibrary, const LibraryPage(embedded: true)),
     ];
     final index = _index.clamp(0, tabs.length - 1);
     final body = IndexedStack(index: index, children: [for (final t in tabs) t.page]);
@@ -83,14 +84,12 @@ class _RootShellState extends State<RootShell> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const BottomBannerAd(),
-          NavigationBar(
-            selectedIndex: index,
-            onDestinationSelected: (i) => setState(() => _index = i),
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            height: 68,
-            destinations: [
-              for (final t in tabs)
-                NavigationDestination(key: ValueKey('nav-${t.key}'), icon: Icon(t.icon), selectedIcon: Icon(t.selected), label: t.label),
+          // Yuvarlak köşeli lacivert panel; Android sistem çubuğuyla çakışmaz (SafeArea).
+          PremiumBottomNav(
+            index: index,
+            onTap: (i) => setState(() => _index = i),
+            items: [
+              for (final t in tabs) (key: ValueKey('nav-${t.key}'), icon: t.icon, selected: t.selected, label: t.label),
             ],
           ),
         ],

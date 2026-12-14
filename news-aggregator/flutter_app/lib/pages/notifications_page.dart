@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../widgets/responsive.dart';
@@ -33,6 +35,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
   @override
   void initState() {
     super.initState();
+    // Liste açıldı: zildeki "okunmamış" noktası söner.
+    unawaited(widget.settings.markNotificationsSeen());
     widget.settings.addListener(_onSettings);
   }
 

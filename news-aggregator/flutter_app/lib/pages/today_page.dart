@@ -1,10 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../app_settings.dart';
 import '../backend/news_repository.dart';
 import '../backend/remote_config.dart';
 import '../backend/schema/articles_record.dart';
-import '../backend/schema/categories_record.dart';
 import '../data/cities.dart';
 import '../l10n/app_strings.dart';
 import '../services/library_store.dart';
@@ -12,7 +13,7 @@ import '../theme.dart';
 import '../utils/time_ago.dart';
 import '../widgets/article_actions.dart';
 import '../widgets/home_highlights.dart';
-import '../widgets/info_strip.dart';
+import '../widgets/premium.dart';
 import '../widgets/responsive.dart';
 import 'briefing_page.dart';
 import 'city_picker_page.dart';
@@ -25,11 +26,14 @@ import 'story_page.dart';
 /// yönettiği merkez. Bölümler (sıra ve görünürlük) kullanıcı tarafından düzenlenir (Ayarlar → Ana sayfa düzeni);
 /// varsayılan sıra uzaktan ayardan (`app_config/main.home_sections`) gelebilir.
 class TodayPage extends StatefulWidget {
-  const TodayPage({super.key, required this.settings, required this.repository, this.onOpenMarkets, this.now});
+  const TodayPage({super.key, required this.settings, required this.repository, this.onOpenMarkets, this.onSeeAll, this.now});
 
   final AppSettings settings;
   final NewsRepository repository;
   final VoidCallback? onOpenMarkets;
+
+  /// "Senin İçin → Tümü": doğrulanmış olayların tam akışı (Gündem sekmesi).
+  final VoidCallback? onSeeAll;
   final DateTime? now;
 
   @override
@@ -45,33 +49,27 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
   Future<_TodayData> _load() async {
     final repo = widget.repository;
     final settings = widget.settings;
-    // Takip edilen alanlar (Son Dakika ve Gündem hariç; onların kendi sekmesi var), en fazla 4
-    final followed = [
-      for (final id in settings.interests)
-        if (CategoriesRecord.known[id] case final c? when !c.isBreaking && c.id != 'gundem') c,
-    ].take(4).toList();
-    final byCat = <CategoriesRecord, List<ArticlesRecord>>{};
-    await Future.wait([
-      for (final c in followed)
-        repo.latestInCategory(c, limit: 2).then((l) => byCat[c] = l).catchError((Object _) => <ArticlesRecord>[]),
-    ]);
-    List<ArticlesRecord> stories = const [];
+    // 1.1.1: panodaki her şey doğrulanmış olaylardan (yapay zekâ başlığı + lisanslı görsel); yayıncı başlığı yok.
+    List<VerifiedPick> picks = const [];
     try {
-      final picks = await repo.fetchEditorPicks();
-      final arts = await repo.fetchArticlesByIds(picks.map((p) => p.id).toList());
-      stories = arts.where((a) => a.storyItems.where((i) => !i.weak).length >= 2).take(3).toList();
+      picks = await repo.fetchVerifiedPicks();
     } catch (_) {}
+    // Manşet en fazla 3; az olay varken "Senin İçin" boş kalmasın (ör. 2 olay → 1 manşet + 1 kart)
+    final heroCount = picks.length <= 1 ? picks.length : math.min(3, math.max(1, picks.length - 3));
+    final hero = picks.take(heroCount).toList();
+    final rest = picks.skip(hero.length).toList();
+    final interests = settings.interests.toSet();
+    bool mine(VerifiedPick p) =>
+        interests.contains(p.article.categoryId?.id) || (p.article.isBreaking && interests.contains('son-dakika'));
+    final forYou = [...rest.where(mine), ...rest.where((p) => !mine(p))].take(6).toList();
+    final stories = picks.map((p) => p.article).where((a) => a.storyItems.where((i) => !i.weak).length >= 2).take(3).toList();
     List<ArticlesRecord> local = const [];
     if (settings.city.isNotEmpty) {
       try {
         local = await repo.fetchCityArticles(settings.city, limit: 4);
       } catch (_) {}
     }
-    return _TodayData(
-      byCategory: [for (final c in followed) if ((byCat[c] ?? const []).isNotEmpty) (c, byCat[c]!)],
-      stories: stories,
-      local: local,
-    );
+    return _TodayData(hero: hero, forYou: forYou, stories: stories, local: local);
   }
 
   Future<void> _refresh() async {
@@ -105,7 +103,7 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
                 padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 24),
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
-                  _Greeting(now: widget.now, showWeather: widget.settings.weatherEnabled),
+                  GreetingHero(now: widget.now, showWeather: widget.settings.weatherEnabled, onWeatherTap: widget.onOpenMarkets),
                   for (final id in sections) ?_section(context, id, data, loading: !snap.hasData),
                   Padding(
                     padding: const EdgeInsets.only(top: 16),
@@ -138,34 +136,25 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
           child: BriefingCard(evening: isEveningSlot(now)),
         );
       case 'picks':
-        return _Card(
-          child: EditorPicksSection(repository: widget.repository, interests: settings.interests, max: 4),
+        final hero = data?.hero ?? const [];
+        if (hero.isEmpty) return loading ? const _CardSkeleton(height: 206) : null;
+        return Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: EditorPickCarousel(picks: hero, repository: widget.repository),
         );
       case 'interests':
-        final rows = data?.byCategory ?? const [];
-        if (rows.isEmpty) return loading ? const _CardSkeleton() : null;
-        return _Card(
-          key: const ValueKey('today-interests'),
-          title: s.inYourInterests,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (c, list) in rows) ...[
-                Padding(
-                  padding: const EdgeInsets.only(top: 10, bottom: 2),
-                  child: Text(
-                    s.upper(c.localizedName(s.isEnglish)),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                ),
-                for (final a in list) _MiniRow(article: a, now: now),
-              ],
-            ],
-          ),
+        final list = data?.forYou ?? const [];
+        if (list.isEmpty) {
+          if (loading) return const _CardSkeleton(height: 116);
+          return null;
+        }
+        return Column(
+          key: const ValueKey('today-for-you'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PremiumSectionHeader(title: s.forYouTitle, subtitle: s.forYouDesc, onSeeAll: widget.onSeeAll),
+            for (final p in list) ForYouCard(article: p.article, repository: widget.repository, onem: p.onem, now: now),
+          ],
         );
       case 'stories':
         final list = data?.stories ?? const [];
@@ -267,59 +256,15 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
 }
 
 class _TodayData {
-  const _TodayData({required this.byCategory, required this.stories, required this.local});
+  const _TodayData({required this.hero, required this.forYou, required this.stories, required this.local});
 
-  final List<(CategoriesRecord, List<ArticlesRecord>)> byCategory;
+  /// Yapay zekâ editörünün manşetleri (doğrulanmış olaylar, editör sırasıyla).
+  final List<VerifiedPick> hero;
+
+  /// İlgi alanlarına uyanlar önce; manşettekiler tekrar edilmez.
+  final List<VerifiedPick> forYou;
   final List<ArticlesRecord> stories;
   final List<ArticlesRecord> local;
-}
-
-/// Tarih satırı + selamlama (serif) + hava.
-class _Greeting extends StatelessWidget {
-  const _Greeting({this.now, required this.showWeather});
-
-  final DateTime? now;
-  final bool showWeather;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final theme = Theme.of(context);
-    final t = now ?? DateTime.now();
-    final h = t.hour;
-    final greet = h < 5 ? s.goodNight : (h < 12 ? s.goodMorning : (h < 18 ? s.goodAfternoon : s.goodEvening));
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            s.upper(s.longDate(t)),
-            style: theme.textTheme.labelSmall?.copyWith(
-              letterSpacing: 0.8,
-              fontWeight: FontWeight.w600,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  greet,
-                  style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.primary),
-                ),
-              ),
-              if (showWeather) const WeatherChip(),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Container(height: 2, color: theme.colorScheme.primary),
-          const SizedBox(height: 2),
-          Container(height: 1, color: theme.colorScheme.primary),
-        ],
-      ),
-    );
-  }
 }
 
 /// Pano kartı: beyaz yüzey, yuvarlak köşe; başlık küçük büyük harf (gazete) + sağda eylem.
@@ -372,11 +317,13 @@ class _Card extends StatelessWidget {
 }
 
 class _CardSkeleton extends StatelessWidget {
-  const _CardSkeleton();
+  const _CardSkeleton({this.height = 96});
+
+  final double height;
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 96,
+    height: height,
     margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
@@ -405,7 +352,7 @@ class _MiniRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              article.title,
+              article.displayTitle,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.titleMedium?.copyWith(
@@ -445,7 +392,7 @@ class _StoryRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              items.first.title,
+              article.displayTitle,
               style: theme.textTheme.titleMedium?.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),

@@ -25,8 +25,8 @@ import 'story_page.dart';
 /// cümleleriyle: özet, öne çıkanlar, neden önemli), "Bu haberi kimler verdi?" / kaynak karşılaştırması, aynı konudaki
 /// diğer haberler. "Haberin tamamını oku" yayıncının sayfasını uygulama içinde açar (iPhone: Safari görünümü).
 ///
-/// Telif: yayıncı metni kopyalanmaz. Editör özeti yoksa yalnızca yayıncının RSS'teki kısa açıklaması, kaynağıyla
-/// birlikte alıntı olarak (en fazla ~280 karakter) gösterilir.
+/// Telif ve Apple 4.2.2: yayıncı metni ve fotoğrafı gösterilmez. Editör özeti olmayan (doğrulanmamış) haberde yalnız
+/// başlık, kaynak ve "haberin tamamını oku" yönlendirmesi vardır.
 class ArticleDetailPage extends StatefulWidget {
   const ArticleDetailPage({super.key, required this.article, this.repository, this.pick, this.now});
 
@@ -219,10 +219,6 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                             ],
                           ),
                         ),
-                        if (a.visual == null && a.imageUrl.isNotEmpty) ...[
-                          const SizedBox(width: 14),
-                          _Thumb(url: a.imageUrl, credit: a.sourceName),
-                        ],
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -246,13 +242,12 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                     const SizedBox(height: 16),
                     const Divider(height: 1),
                     const SizedBox(height: 16),
+                    // 1.1.1: yayıncının özeti/fotoğrafı gösterilmez; doğrulanmamış haberde yalnız kaynağa yönlendirme.
                     if (a.brief != null)
                       BriefCard(brief: a.brief!)
-                    else if (a.summary.isNotEmpty)
-                      _PublisherExcerpt(text: a.summary, source: a.sourceName)
                     else
                       Text(
-                        s.noSummary,
+                        s.notVerifiedYet,
                         key: const ValueKey('detail-summary'),
                         style: theme.textTheme.bodyLarge?.copyWith(height: 1.55, color: muted),
                       ),
@@ -471,56 +466,6 @@ class _WhoReported extends StatelessWidget {
   }
 }
 
-/// Başlığın sağındaki küçük görsel; altında kaynak adı (görselin sahibi).
-class _Thumb extends StatelessWidget {
-  const _Thumb({required this.url, required this.credit});
-
-  final String url;
-  final String credit;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final theme = Theme.of(context);
-    final w = MediaQuery.sizeOf(context).width >= 600 ? 150.0 : 112.0;
-    return SizedBox(
-      width: w,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ClipRRect(
-            key: const ValueKey('detail-thumb'),
-            borderRadius: BorderRadius.circular(12),
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: CachedNetworkImage(
-                cacheManager: AppStorage.images,
-                imageUrl: url,
-                fit: BoxFit.cover,
-                memCacheWidth: (w * 3).toInt(),
-                fadeInDuration: const Duration(milliseconds: 120),
-                placeholder: (_, _) => ColoredBox(color: theme.colorScheme.surfaceContainerHighest),
-                errorWidget: (_, _, _) => ColoredBox(color: theme.colorScheme.surfaceContainerHighest),
-              ),
-            ),
-          ),
-          if (credit.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                s.imageCredit(credit),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
-                style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontSize: 10),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Editör özeti kutusu: kendi cümleleriyle özet, öne çıkanlar, neden önemli; derlendiği yayıncı sayısı.
 class BriefCard extends StatelessWidget {
   const BriefCard({super.key, required this.brief});
@@ -593,39 +538,6 @@ class BriefCard extends StatelessWidget {
           style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.4),
         ),
       ],
-    );
-  }
-}
-
-/// Editör özeti yoksa: yayıncının RSS'teki kısa açıklaması, kaynağıyla alıntı olarak (kısaltılmış).
-class _PublisherExcerpt extends StatelessWidget {
-  const _PublisherExcerpt({required this.text, required this.source});
-
-  final String text;
-  final String source;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final t = text.length <= 280 ? text : '${text.substring(0, 279).trimRight()}…';
-    return Container(
-      key: const ValueKey('detail-excerpt'),
-      padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
-      decoration: BoxDecoration(border: Border(left: BorderSide(color: scheme.outlineVariant, width: 3))),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(s.publisherExcerpt, style: theme.textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
-          Text('“$t”', key: const ValueKey('detail-summary'), style: theme.textTheme.bodyLarge?.copyWith(height: 1.55, fontStyle: FontStyle.italic)),
-          if (source.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text('— $source', style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
-          ],
-        ],
-      ),
     );
   }
 }

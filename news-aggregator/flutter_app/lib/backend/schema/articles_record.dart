@@ -28,6 +28,7 @@ class ArticlesRecord {
       cities = ((data['cities'] as List?) ?? const []).whereType<String>().toList(),
       brief = ArticleBrief.tryParse(data['brief']),
       aiTitle = data['ai_title'] as String? ?? '',
+      verified = data['verified'] == true,
       verify = StoryVerification.tryParse(data['verify']),
       visual = StoryVisual.tryParse(data['visual']);
 
@@ -109,6 +110,13 @@ class ArticlesRecord {
 
   /// Yapay zekâ editörünün kendi cümlesiyle başlığı (yoksa yayıncı başlığı gösterilir).
   final String aiTitle;
+
+  /// Olayın lider kaydı doğrulanmış akışta mı (sunucu: verified == true).
+  final bool verified;
+
+  /// Uygulamada gösterilebilir doğrulanmış olay içeriği var mı (yapay zekâ başlığı + editör özeti)?
+  /// Yoksa yayıncı başlığı/fotoğrafı/özeti GÖSTERİLMEZ (Apple 4.2.2: toplayıcı görünümü yok).
+  bool get hasVerifiedContent => brief != null && (verified || verify != null);
   String get displayTitle => aiTitle.isNotEmpty ? aiTitle : title;
 
   /// Doğrulama (sunucu: puan.js dogrulukPuani): puan ve gerekçeler. Yalnız %80+ olaylar akışa girer.

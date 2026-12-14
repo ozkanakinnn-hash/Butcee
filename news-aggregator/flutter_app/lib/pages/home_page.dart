@@ -25,6 +25,8 @@ import '../widgets/article_card.dart';
 import '../widgets/verified_card.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/category_icons.dart';
+import '../widgets/premium.dart';
+import '../theme.dart';
 import 'match_detail_page.dart';
 import 'notifications_page.dart';
 import 'search_page.dart';
@@ -50,104 +52,129 @@ class HomePage extends StatelessWidget {
           builder: (context, _) {
             final tabs = orderTabs(all, settings.interests);
             // Sekme listesi değişirse TabController yeniden kurulsun.
+            final gundemIndex = tabs.indexWhere((c) => c.id == 'gundem');
+            // Sekme listesi değişirse TabController yeniden kurulsun.
             return DefaultTabController(
               key: ValueKey(tabs.map((c) => c.id).join(',')),
-              length: tabs.length + 2,
+              length: tabs.length + 1,
               child: Scaffold(
                 endDrawer: MarketPanel(settings: settings, repository: repository, weather: WeatherService.shared),
-                appBar: AppBar(
-                  title: Text(s.appName),
-                  actions: [
-                    IconButton(
-                      key: const ValueKey('home-search'),
-                      icon: const Icon(Icons.search_rounded),
-                      tooltip: s.search,
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(builder: (_) => SearchPage(settings: settings, repository: repository)),
+                body: SafeArea(
+                  bottom: false,
+                  child: Column(
+                    children: [
+                      _TopBar(settings: settings, repository: repository),
+                      CategoryChipBar(
+                        items: [
+                          (key: const ValueKey('tab-today'), label: s.todayTab, icon: Icons.calendar_today_outlined),
+                          for (final c in tabs)
+                            (
+                              key: ValueKey('tab-${c.id}'),
+                              label: c.localizedName(s.isEnglish),
+                              icon: c.isBreaking ? Icons.bolt_rounded : (c.id == 'gundem' ? null : iconForCategory(c.iconName)),
+                            ),
+                        ],
                       ),
-                    ),
-                    IconButton(
-                      key: const ValueKey('home-notifications'),
-                      icon: const Icon(Icons.notifications_none_rounded),
-                      tooltip: s.notifications,
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(builder: (_) => NotificationsPage(settings: settings, repository: repository)),
-                      ),
-                    ),
-                    Builder(
-                      builder: (context) => IconButton(
-                        icon: const Icon(Icons.menu_rounded),
-                        tooltip: s.menu,
-                        onPressed: () => Scaffold.of(context).openEndDrawer(),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                  ],
-                  bottom: PreferredSize(
-                    preferredSize: const Size.fromHeight(48),
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: SizedBox(
-                        height: 36,
-                        child: TabBar(
-                          isScrollable: true,
-                          tabAlignment: TabAlignment.start,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          tabs: [
-                            Tab(key: const ValueKey('tab-today'), text: s.todayTab),
+                      Expanded(
+                        child: TabBarView(
+                          children: [
+                            Builder(
+                              builder: (context) => TodayPage(
+                                key: const PageStorageKey('today'),
+                                settings: settings,
+                                repository: repository,
+                                onOpenMarkets: () => Scaffold.of(context).openEndDrawer(),
+                                // "Tümü": doğrulanmış olayların tam akışı (Gündem sekmesi)
+                                onSeeAll: () => DefaultTabController.of(context).animateTo(gundemIndex >= 0 ? gundemIndex + 1 : 1),
+                              ),
+                            ),
                             for (final c in tabs)
-                              Tab(
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (c.isBreaking) ...[
-                                      const Icon(Icons.bolt_rounded, size: 16),
-                                      const SizedBox(width: 2),
-                                    ],
-                                    Text(c.localizedName(s.isEnglish)),
-                                  ],
+                              Builder(
+                                builder: (context) => ArticleFeed(
+                                  key: PageStorageKey('feed-${c.id}'),
+                                  repository: repository,
+                                  layout: settings.feedLayout,
+                                  category: c,
+                                  onGoAgenda: c.id == 'gundem' || gundemIndex < 0
+                                      ? null
+                                      : () => DefaultTabController.of(context).animateTo(gundemIndex + 1),
+                                  header: c.id == AppSettings.footballCategoryId
+                                      ? _FootballHeader(settings: settings, repository: repository)
+                                      : (c.id == 'gundem' ? _AllHeader(settings: settings, repository: repository) : null),
                                 ),
                               ),
-                            Tab(text: s.all),
                           ],
                         ),
                       ),
-                    ),
+                    ],
                   ),
-                ),
-                body: TabBarView(
-                  children: [
-                    Builder(
-                      builder: (context) => TodayPage(
-                        key: const PageStorageKey('today'),
-                        settings: settings,
-                        repository: repository,
-                        onOpenMarkets: () => Scaffold.of(context).openEndDrawer(),
-                      ),
-                    ),
-                    for (final c in tabs)
-                      ArticleFeed(
-                        key: PageStorageKey('feed-${c.id}'),
-                        repository: repository,
-                        layout: settings.feedLayout,
-                        category: c,
-                        header: c.id == AppSettings.footballCategoryId
-                            ? _FootballHeader(settings: settings, repository: repository)
-                            : null,
-                      ),
-                    ArticleFeed(
-                      key: const PageStorageKey('feed-all'),
-                      repository: repository,
-                      layout: settings.feedLayout,
-                      header: _AllHeader(settings: settings, repository: repository),
-                    ),
-                  ],
                 ),
               ),
             );
           },
         );
       },
+    );
+  }
+}
+
+/// Üst çubuk: solda logo (serif "Haber Akışı"), sağda dairesel Ara ve Bildirim (okunmamış noktası) + Menü.
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.settings, required this.repository});
+
+  final AppSettings settings;
+  final NewsRepository repository;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final p = HaberPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 6, 6, 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                s.appName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontFamily: AppTheme.serif, fontSize: 27, fontWeight: FontWeight.w700, color: p.text, letterSpacing: -0.4),
+              ),
+            ),
+          ),
+          PremiumIconButton(
+            key: const ValueKey('home-search'),
+            icon: Icons.search_rounded,
+            tooltip: s.search,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SearchPage(settings: settings, repository: repository),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          NotificationBell(
+            settings: settings,
+            repository: repository,
+            tooltip: s.notifications,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => NotificationsPage(settings: settings, repository: repository),
+              ),
+            ),
+          ),
+          Builder(
+            builder: (context) => PremiumIconButton(
+              icon: Icons.menu_rounded,
+              tooltip: s.menu,
+              filled: false,
+              onTap: () => Scaffold.of(context).openEndDrawer(),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -174,7 +201,6 @@ class _AllHeader extends StatelessWidget {
 
   final AppSettings settings;
   final NewsRepository repository;
-
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<RemoteConfig>(
@@ -230,9 +256,8 @@ class _FootballHeader extends StatelessWidget {
         if (teams.isNotEmpty)
           ValueListenableBuilder<RemoteConfig>(
             valueListenable: RemoteConfigService.instance,
-            builder: (context, config, _) => config.showLiveScores
-                ? _MatchesStream(settings: settings, repository: repository)
-                : const SizedBox.shrink(),
+            builder: (context, config, _) =>
+                config.showLiveScores ? _MatchesStream(settings: settings, repository: repository) : const SizedBox.shrink(),
           ),
       ],
     );
@@ -289,16 +314,13 @@ class _MatchesStreamState extends State<_MatchesStream> {
 
 /// Tek bir sekmenin haber listesi: sonsuz kaydırma (20'şer) + aşağı çekip yenileme.
 class ArticleFeed extends StatefulWidget {
-  const ArticleFeed({
-    super.key,
-    required this.repository,
-    this.category,
-    this.header,
-    this.layout = FeedLayout.standard,
-  });
+  const ArticleFeed({super.key, required this.repository, this.category, this.header, this.layout = FeedLayout.standard, this.onGoAgenda});
 
   /// Haber dizilimi (Ayarlar → Haber dizilimi).
   final FeedLayout layout;
+
+  /// Boş kategoride "Gündeme git" (doğrulanmış olayların tam akışı).
+  final VoidCallback? onGoAgenda;
 
   final NewsRepository repository;
   final CategoriesRecord? category;
@@ -428,12 +450,19 @@ class _ArticleFeedState extends State<ArticleFeed> with AutomaticKeepAliveClient
           children: [
             ?widget.header,
             const SizedBox(height: 120),
-            Icon(_error != null ? Icons.cloud_off : icon, size: 48),
+            Icon(_error != null ? Icons.cloud_off : Icons.verified_outlined, size: 48),
             const SizedBox(height: 12),
-            Text(_error != null ? s.loadError : s.noArticles, textAlign: TextAlign.center),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Text(_error != null ? s.loadError : s.noVerifiedInCategory, textAlign: TextAlign.center),
+            ),
             if (_error != null)
               Center(
                 child: TextButton(onPressed: _loadMore, child: Text(s.retry)),
+              )
+            else if (widget.onGoAgenda != null)
+              Center(
+                child: TextButton(key: const ValueKey('go-agenda'), onPressed: widget.onGoAgenda, child: Text(s.goToAgenda)),
               ),
           ],
         ),
@@ -482,13 +511,12 @@ class _ArticleFeedState extends State<ArticleFeed> with AutomaticKeepAliveClient
                   onTap: () => openArticle(context, a),
                 )
               : ArticleCard(
-            article: a,
-            fallbackIcon: icon,
-            compact: layout == FeedLayout.compact,
-            featured:
-                a.imageUrl.isNotEmpty && (layout == FeedLayout.large || (layout == FeedLayout.standard && i == 0)),
-            onTap: () => openArticle(context, a),
-          );
+                  article: a,
+                  fallbackIcon: icon,
+                  compact: layout == FeedLayout.compact,
+                  featured: a.imageUrl.isNotEmpty && (layout == FeedLayout.large || (layout == FeedLayout.standard && i == 0)),
+                  onTap: () => openArticle(context, a),
+                );
           // Her N haberden sonra akış içi doğal reklam (yüklenemezse yer kaplamaz).
           if ((i + 1) % AdsConfig.nativeEvery != 0) return card;
           return Column(

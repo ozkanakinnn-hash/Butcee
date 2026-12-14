@@ -48,6 +48,7 @@ import 'package:haber_akisi/theme.dart';
 import 'package:haber_akisi/pages/search_page.dart';
 import 'package:haber_akisi/utils/search_text.dart';
 import 'package:haber_akisi/utils/storage.dart';
+import 'package:haber_akisi/widgets/premium.dart';
 import 'package:haber_akisi/widgets/verified_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -247,6 +248,26 @@ void main() {
                 await t.drag(find.byKey(const ValueKey('article-detail')), const Offset(0, -700));
                 await _settle(t);
               });
+      // Karşılama sahnesi: günün dört saati (05–12 · 12–18 · 18–22 · 22–05)
+      case '60-sahneler':
+        await _shot(
+          tester,
+          only,
+          _app(
+            Scaffold(
+              body: ListView(
+                children: [
+                  for (final h in [8, 14, 19, 23])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: GreetingHero(now: DateTime(2026, 12, 14, h), showWeather: false),
+                    ),
+                ],
+              ),
+            ),
+            dark: true,
+          ),
+        );
       case '41-detay-v2':
         await repo.watchCategories().first;
         final a1 = ArticlesRecord.fromSnapshot(await db.doc('articles/a1').get());
@@ -333,10 +354,9 @@ class _OfflineRepo extends NewsRepository {
     DocumentSnapshot<Map<String, dynamic>>? startAfter,
     int pageSize = 20,
     bool fromCache = false,
-    bool? verified,
   }) {
     if (!fromCache) return Future.error(StateError('çevrimdışı'));
-    return super.fetchArticles(category: category, startAfter: startAfter, pageSize: pageSize, verified: verified);
+    return super.fetchArticles(category: category, startAfter: startAfter, pageSize: pageSize);
   }
 }
 

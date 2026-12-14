@@ -56,11 +56,11 @@ void main() {
 
     expect(find.text('Merkez Bankası faizi sabit tuttu'), findsOneWidget);
     expect(find.byKey(const ValueKey('detail-summary')), findsOneWidget);
-    expect(find.textContaining('yüzde 40'), findsOneWidget);
     expect(find.textContaining('30 dk önce'), findsOneWidget);
-    // Editör özeti yok: yayıncının kısa açıklaması kaynağıyla alıntı olarak
-    expect(find.byKey(const ValueKey('detail-excerpt')), findsOneWidget);
-    expect(find.text('— AA'), findsOneWidget);
+    // 1.1.1 (Apple 4.2.2): doğrulanmamış haberde yayıncının açıklaması/fotoğrafı GÖSTERİLMEZ, yalnız kaynağa yönlendirme
+    expect(find.textContaining('yüzde 40'), findsNothing);
+    expect(find.byKey(const ValueKey('detail-excerpt')), findsNothing);
+    expect(find.textContaining('henüz birden çok bağımsız kaynakla doğrulanmış'), findsOneWidget);
     expect(find.text('Haberin tamamını oku'), findsOneWidget);
     expect(find.text('AA sitesinde, uygulama içinde'), findsOneWidget);
     expect(find.text('Bu haberi şimdilik tek yayıncı verdi.'), findsOneWidget);
@@ -74,7 +74,7 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('haber detayı: editör özeti (kendi cümleleri), öne çıkanlar, neden önemli; görsel sağda', (tester) async {
+  testWidgets('haber detayı: editör özeti (kendi cümleleri), öne çıkanlar, neden önemli; yayıncı fotoğrafı yok', (tester) async {
     final db = FakeFirebaseFirestore();
     await db.doc('articles/b1').set({
       'title': 'Çorum\'da deprem',
@@ -100,11 +100,8 @@ void main() {
     expect(find.text('Derinlik 7 kilometre'), findsOneWidget);
     expect(find.byKey(const ValueKey('detail-why')), findsOneWidget);
     expect(find.textContaining('3 yayıncının haberlerinden derlendi'), findsOneWidget);
-    expect(find.byKey(const ValueKey('detail-thumb')), findsOneWidget);
-    expect(find.text('Görsel: TRT Haber'), findsOneWidget);
-    final title = tester.getRect(find.text('Çorum\'da deprem'));
-    final thumb = tester.getRect(find.byKey(const ValueKey('detail-thumb')));
-    expect(thumb.left, greaterThan(title.left), reason: 'görsel başlığın sağında');
+    expect(find.byKey(const ValueKey('detail-thumb')), findsNothing, reason: 'yayıncı fotoğrafı kullanılmaz');
+    expect(find.text('Görsel: TRT Haber'), findsNothing);
   });
 
   testWidgets('haber detayı: editör puanları görünür', (tester) async {
@@ -149,10 +146,23 @@ void main() {
     await _categories(db, [('ekonomi', 'Ekonomi', '')]);
     await db.doc('app_config/gundem').set({
       'items': [
-        {'id': 'x1', 'title': 'Genel haber', 'source': 'AA', 'sources': 4, 'category_id': 'gundem', 'onem': 80},
-        {'id': 'x2', 'title': 'Borsa rekor kırdı', 'source': 'BloombergHT', 'sources': 5, 'category_id': 'ekonomi', 'onem': 77},
+        {'id': 'x1', 'title': 'Yayıncı başlığı 1', 'source': 'AA', 'sources': 4, 'category_id': 'gundem', 'onem': 80},
+        {'id': 'x2', 'title': 'Yayıncı başlığı 2', 'source': 'BloombergHT', 'sources': 5, 'category_id': 'ekonomi', 'onem': 77},
       ],
     });
+    // 1.1.1: editörün seçimi yalnız doğrulanmış olaylardan, yapay zekâ başlığıyla
+    for (final (id, cat, t, n) in [('x1', 'gundem', 'Genel haber', 4), ('x2', 'ekonomi', 'Borsa rekor kırdı', 5)]) {
+      await db.doc('articles/$id').set({
+        'title': 'Yayıncı $id',
+        'ai_title': t,
+        'source_name': id == 'x1' ? 'AA' : 'BloombergHT',
+        'category_id': db.doc('categories/$cat'),
+        'verified': true,
+        'verified_at': Timestamp.fromDate(DateTime(2026, 12, 14, 10)),
+        'brief': {'text': 'özet', 'n': n},
+        'verify': {'score': 85, 'groups': n},
+      });
+    }
     final repo = NewsRepository(firestore: db);
     await repo.watchCategories().first; // kategori adları önbelleğe
     await tester.pumpWidget(
