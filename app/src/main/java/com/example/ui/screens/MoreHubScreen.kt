@@ -2,8 +2,8 @@ package com.example.ui.screens
 
 import com.example.i18n.t
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,34 +15,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CompassCalibration
-import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Mosque
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.foundation.border
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import com.example.ui.theme.glassCard
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,8 +37,10 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.AppPreferences
 import com.example.ui.components.AdBannerComponent
-import com.example.ui.components.PrivacyFooter
+import com.example.ui.theme.Midnight
+import com.example.ui.theme.glassCard
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun MoreHubScreen(
   prefs: AppPreferences,
@@ -79,416 +68,120 @@ fun MoreHubScreen(
   onOpenSpiritual: () -> Unit = {},
   onOpenRamadanCalendar: () -> Unit = {},
   onOpenRecipes: () -> Unit = {},
+  onOpenNames: () -> Unit = {},
   modifier: Modifier = Modifier
 ) {
+  val isPremium by com.example.billing.PremiumManager.isPremium.collectAsState()
+  // Kur'an ve Hatim "Kur'an" sekmesinde; Ayarlar, Bildirim Sihirbazı ve Widget ekleme Ayarlar'da.
+  // Ramazan'da Ramazan bölümü en üste çıkar.
+  val ramadan = HubSection(
+    t("Ramazan"), listOf(
+      HubItem(t("Ramazan Takvimi"), t("30 gün, iftar & sahur"), R.drawable.ic_hub_ramadan, onOpenRamadanCalendar, "ramazan_takvimi"),
+      HubItem(t("Ramazan Rehberi"), t("Oruç, iftar ve sahur"), R.drawable.ic_hub_fasting, onOpenFastingGuide, "ramazan_rehberi"),
+      HubItem(t("İmsakiye"), t("Aylık vakit çizelgesi"), R.drawable.ic_hub_imsakiye, onOpenImsakiye, "imsakiye"),
+      HubItem(t("Oruç Takibi"), t("Tutulan ve kaza oruçlar"), R.drawable.ic_hub_fasting, onOpenFastingTracker, "oruc_takibi"),
+      HubItem(t("Tarifler"), t("İftar menüleri ve tarifler"), R.drawable.ic_hub_card, onOpenRecipes, "tarifler")
+    )
+  )
+  val sections = buildList {
+    add(HubSection(t("İbadet"), listOf(
+      HubItem(t("Kıble Bulucu"), t("Pusula ile Kâbe yönü"), R.drawable.ic_hub_qibla, onOpenQibla, "kible"),
+      HubItem(t("Ayet & Dua"), t("Günün ayeti, hadisi ve duası"), R.drawable.ic_quran_mushaf, onOpenSpiritual, "ayet_dua"),
+      HubItem(t("Zikirmatik"), t("Serbest • 33 • 99"), R.drawable.ic_hub_tasbih, onOpenZikirmatik, "zikirmatik"),
+      HubItem(t("Kaza Namazı"), t("Borcu hesapla, kıldıkça işaretle"), R.drawable.ic_hub_kaza, onOpenKaza, "kaza"),
+      HubItem(t("Esmaü'l-Hüsna"), t("Allah'ın 99 ismi"), R.drawable.ic_hub_esma, onOpenEsma, "esma"),
+      HubItem(t("Manevi Notlar"), t("Dua, niyet ve notlarınız"), R.drawable.ic_hub_notes, onOpenNotes, "notlar")
+    )))
+    if (isRamadan) add(0, ramadan)
+    add(HubSection(t("Dini Günler"), listOf(
+      HubItem(t("Takvim"), t("Dini günler ve kandiller"), R.drawable.ic_hub_kandil, onOpenCalendar, "takvim"),
+      HubItem(t("Kandil Duaları"), t("Mübarek gecelerin duaları"), R.drawable.ic_hub_kandil, onOpenKandil, "kandil"),
+      HubItem(t("Özel Gün Kartları"), t("Kandil ve bayram tebrikleri"), R.drawable.ic_hub_card, onOpenGreetingCards, "kartlar"),
+      HubItem(t("İsim Önerileri"), t("Anlamı güzel isimler"), R.drawable.ic_hub_notes, onOpenNames, "isimler")
+    )))
+    if (!isRamadan) add(ramadan)
+    add(HubSection(t("Araçlar"), listOf(
+      HubItem(t("Yakındaki Camiler"), t("Harita ve yol tarifi"), R.drawable.ic_hub_mosque, onOpenMosques, "camiler"),
+      HubItem(t("Fitre & Zekât"), t("Hesaplayıcılar"), R.drawable.ic_hub_calc, onOpenCalculators, "hesap"),
+      HubItem(t("Yedekle & Geri Yükle"), t("Verilerinizi taşıyın"), R.drawable.ic_hub_backup, onOpenBackup, "yedek")
+    )))
+  }
+
   LazyColumn(
     modifier = modifier
       .fillMaxSize()
-      .testTag("more_hub_screen")
+      .testTag("more_hub_screen"),
+    contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp)
   ) {
-    // Header
-    item {
-      Column(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
-      ) {
-        Text(
-          text = t("Dahası & Faydalı Araçlar"),
-          style = MaterialTheme.typography.titleLarge,
-          fontWeight = FontWeight.Bold,
-          color = MaterialTheme.colorScheme.onBackground
-        )
-        Text(
-          text = t("Kur'an-ı Kerim, Kıble bulucu, camiler ve zengin İslami modüller"),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-      }
-    }
-
-    // Grid row 1: Kur'an & Kıble
     item {
       Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-      ) {
-        // Ramazan dışında Kur'an alt sekmede; burada Oruç Rehberi gösterilir
-        if (isRamadan) HubCard(
-          title = t("Kur'an-ı Kerîm"),
-          subtitle = t("114 Sure • 30 Cüz\nArapça & Meâl"),
-          iconRes = R.drawable.ic_hub_quran,
-          onClick = onOpenQuran,
-          modifier = Modifier.weight(1f)
-        ) else HubCard(
-          title = t("Ramazan Rehberi"),
-          subtitle = t("Orucun Faydaları\nİftar & Sahur"),
-          iconRes = R.drawable.ic_hub_ramadan,
-          onClick = onOpenFastingGuide,
-          modifier = Modifier.weight(1f)
-        )
-        HubCard(
-          title = t("Kıble Bulucu"),
-          subtitle = t("Pusula Sensörü\nKâbe İstikameti"),
-          iconRes = R.drawable.ic_hub_qibla,
-          onClick = onOpenQibla,
-          modifier = Modifier.weight(1f)
-        )
-      }
-    }
-
-    // Takvim & Ayet-Dua (eski alt sekmeler)
-    item {
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-      ) {
-        HubCard(
-          title = t("Takvim"),
-          subtitle = t("Dini Günler\nOruç Takvimi"),
-          iconRes = R.drawable.ic_hub_imsakiye,
-          onClick = onOpenCalendar,
-          modifier = Modifier.weight(1f)
-        )
-        HubCard(
-          title = t("Ayet & Dua"),
-          subtitle = t("Günün Ayeti\nHadis & Dualar"),
-          iconRes = R.drawable.ic_quran_mushaf,
-          onClick = onOpenSpiritual,
-          modifier = Modifier.weight(1f)
-        )
-      }
-    }
-
-    // Ramazan Takvimi & Tarifler
-    item {
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-      ) {
-        HubCard(
-          title = t("Ramazan Takvimi"),
-          subtitle = t("30 Gün • Hedefler\nGünlük İlerleme"),
-          iconRes = R.drawable.ic_hub_ramadan,
-          onClick = onOpenRamadanCalendar,
-          modifier = Modifier.weight(1f)
-        )
-        HubCard(
-          title = t("Tarifler"),
-          subtitle = t("41 Tarif • Favoriler\nPorsiyon Hesabı"),
-          iconRes = R.drawable.ic_hub_fasting,
-          onClick = onOpenRecipes,
-          modifier = Modifier.weight(1f)
-        )
-      }
-    }
-
-    // Premium (reklamsız) kartı
-    item {
-      val isPremium by com.example.billing.PremiumManager.isPremium.collectAsState()
-      val cs = MaterialTheme.colorScheme
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 6.dp)
-          .clip(RoundedCornerShape(20.dp))
-          .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(cs.primaryContainer, cs.surface)))
-          .border(1.dp, cs.primary.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
-          .clickable { onOpenPremium() }
-          .padding(16.dp)
-          .testTag("hub_premium"),
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
       ) {
-        Text("", fontSize = 26.sp)
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-          Text(
-            if (isPremium) t("Premium etkin") else t("Reklamsız Premium'a geç"),
-            fontWeight = FontWeight.Bold, fontSize = 16.sp, color = cs.onSurface
-          )
-          Text(
-            if (isPremium) t("Desteğiniz için teşekkürler") else t("Reklamları kaldır, uygulamaya destek ol"),
-            fontSize = 12.sp, color = cs.onSurfaceVariant
-          )
+        Text(t("Dahası"), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Midnight.text, modifier = Modifier.weight(1f))
+        androidx.compose.material3.IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("hub_settings")) {
+          Icon(Icons.Default.Settings, contentDescription = t("Ayarlar"), tint = Midnight.light)
         }
-        Text("›", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = cs.primary)
       }
     }
 
-    // Kaza namazı • Kandil duaları • Hatim takibi • Bildirim sihirbazı
-    item {
+    if (!isPremium) item {
       Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+          .glassCard(glow = true).clickable { onOpenPremium() }.padding(16.dp).testTag("hub_premium"),
+        verticalAlignment = Alignment.CenterVertically
       ) {
-        HubCard(
-          title = t("Kaza Namazı"),
-          subtitle = t("Borç hesapla\nKıldıkça işaretle"),
-          iconRes = R.drawable.ic_hub_kaza,
-          onClick = onOpenKaza,
-          modifier = Modifier.weight(1f)
-        )
-        HubCard(
-          title = t("Kandil Duaları"),
-          subtitle = t("Mübarek geceler\nDua & ibadetler"),
-          iconRes = R.drawable.ic_hub_kandil,
-          onClick = onOpenKandil,
-          modifier = Modifier.weight(1f)
-        )
-      }
-    }
-    item {
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-      ) {
-        HubCard(
-          title = t("Hatim Takibi"),
-          subtitle = t("Cüz & Sure\nİlerleme"),
-          iconRes = R.drawable.ic_hub_hatim,
-          onClick = onOpenHatim,
-          modifier = Modifier.weight(1f)
-        )
-        HubCard(
-          title = t("Bildirim Sihirbazı"),
-          subtitle = t("Ezan gelmiyor mu?\nAyarla & test et"),
-          iconRes = R.drawable.ic_hub_bell,
-          onClick = onOpenWizard,
-          modifier = Modifier.weight(1f)
-        )
+        Icon(Icons.Default.AutoAwesome, null, tint = Color(0xFFF3D58A), modifier = Modifier.size(28.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+          Text(t("Reklamsız Premium'a geç"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Midnight.text)
+          Text(t("Reklamları kaldır, uygulamaya destek ol"), fontSize = 12.sp, color = Midnight.text2)
+        }
+        Icon(Icons.Default.ChevronRight, null, tint = Midnight.light)
       }
     }
 
-    // Grid row 2: Camiler & Oruç Takibi
-    item {
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-      ) {
-        HubCard(
-          title = t("Yakındaki Camiler"),
-          subtitle = "${prefs.province} / ${prefs.district}\nHarita & Navigasyon",
-          iconRes = R.drawable.ic_hub_mosque,
-          onClick = onOpenMosques,
-          modifier = Modifier.weight(1f)
-        )
-        HubCard(
-          title = t("Oruç Takibi"),
-          subtitle = t("Bugünkü Durum\nKaza & Nafile Sayacı"),
-          iconRes = R.drawable.ic_hub_fasting,
-          onClick = onOpenFastingTracker,
-          modifier = Modifier.weight(1f)
-        )
+    sections.forEach { sec ->
+      item(key = sec.title) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+          Text(
+            sec.title.uppercase(java.util.Locale.forLanguageTag("tr")), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            letterSpacing = 1.2.sp, color = Midnight.light, modifier = Modifier.padding(start = 6.dp, bottom = 8.dp)
+          )
+          Column(Modifier.fillMaxWidth().glassCard(radius = 20.dp)) {
+            sec.items.forEachIndexed { i, it ->
+              HubRow(it)
+              if (i < sec.items.lastIndex) Box(Modifier.padding(start = 66.dp).fillMaxWidth().height(1.dp).background(Midnight.border.copy(alpha = 0.45f)))
+            }
+          }
+        }
       }
     }
 
-    // Zikirmatik & Esmâü'l-Hüsnâ
-    item {
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-      ) {
-        HubCard(
-          title = t("Zikirmatik"),
-          subtitle = t("Serbest • 33 • 99\nTesbihat"),
-          iconRes = R.drawable.ic_hub_tasbih,
-          onClick = onOpenZikirmatik,
-          modifier = Modifier.weight(1f)
-        )
-        HubCard(
-          title = t("Esmâü'l-Hüsnâ"),
-          subtitle = t("Allah'ın 99 ismi\nAnlamlarıyla"),
-          iconRes = R.drawable.ic_hub_esma,
-          onClick = onOpenEsma,
-          modifier = Modifier.weight(1f)
-        )
-      }
-    }
-
-    // İmsakiye & Hesaplayıcılar
-    item {
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-      ) {
-        HubCard(
-          title = t("İmsakiye"),
-          subtitle = t("30 günlük vakitler\nPDF olarak paylaş"),
-          iconRes = R.drawable.ic_hub_imsakiye,
-          onClick = onOpenImsakiye,
-          modifier = Modifier.weight(1f)
-        )
-        HubCard(
-          title = t("Fitre • Zekât"),
-          subtitle = t("Fitre, fidye ve\nzekât hesaplayıcı"),
-          iconRes = R.drawable.ic_hub_calc,
-          onClick = onOpenCalculators,
-          modifier = Modifier.weight(1f)
-        )
-      }
-    }
-
-    // Özel Gün Kartları & Widget
-    item {
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-      ) {
-        HubCard(
-          title = t("Özel Gün Kartları"),
-          subtitle = t("Cuma • Kandil • Bayram\nSevdiklerinizle paylaşın"),
-          iconRes = R.drawable.ic_hub_card,
-          onClick = onOpenGreetingCards,
-          modifier = Modifier.weight(1f)
-        )
-        HubCard(
-          title = t("Ana Ekran Widget'ı"),
-          subtitle = t("Namaz Vakitleri\nManevi İklim"),
-          iconRes = R.drawable.ic_hub_widget,
-          onClick = onAddWidget,
-          modifier = Modifier.weight(1f)
-        )
-      }
-    }
-
-    // Grid row 3: Manevi Notlar & Ayarlar
-    item {
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-      ) {
-        HubCard(
-          title = t("Manevi Notlar"),
-          subtitle = t("Kişisel Dualar\nRamazan Günlüğü"),
-          iconRes = R.drawable.ic_hub_notes,
-          onClick = onOpenNotes,
-          modifier = Modifier.weight(1f)
-        )
-        HubCard(
-          title = t("Uygulama Ayarları"),
-          subtitle = t("Tema, Dil\nBildirim & Hatırlatıcı"),
-          iconRes = R.drawable.ic_hub_settings,
-          onClick = onOpenSettings,
-          modifier = Modifier.weight(1f)
-        )
-      }
-    }
-
-    item {
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-      ) {
-        HubCard(
-          title = t("Yedekle & Geri Yükle"),
-          subtitle = t("Zikir, kaza, hatim\nve notlarınızı koruyun"),
-          iconRes = R.drawable.ic_hub_backup,
-          onClick = onOpenBackup,
-          modifier = Modifier.weight(1f)
-        )
-        Spacer(modifier = Modifier.weight(1f))
-      }
-    }
-
-    // Google AdMob Banner
-    item {
-      AdBannerComponent()
-    }
-
-    // Footer
-    item {
-      PrivacyFooter()
-    }
+    item { AdBannerComponent() }
   }
 }
 
+private data class HubItem(val title: String, val subtitle: String, val icon: Int, val onClick: () -> Unit, val tag: String)
+private data class HubSection(val title: String, val items: List<HubItem>)
+
 @Composable
-private fun HubCard(
-  title: String,
-  subtitle: String,
-  iconRes: Int,
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier
-) {
-  val cs = MaterialTheme.colorScheme
-  Box(
-    modifier = modifier
-      .glassCard(radius = 20.dp)
-      .clickable { onClick() }
-      .testTag("hub_card_${title.lowercase()}")
+private fun HubRow(it: HubItem) {
+  Row(
+    Modifier.fillMaxWidth().clickable(onClick = it.onClick).padding(horizontal = 14.dp, vertical = 12.dp)
+      .testTag("hub_card_${it.tag}"),
+    verticalAlignment = Alignment.CenterVertically
   ) {
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 12.dp, vertical = 16.dp),
-      horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-      // Sekiz köşeli yıldız madalyon içinde tema renginde çizgi ikon
-      Box(modifier = Modifier.size(58.dp), contentAlignment = Alignment.Center) {
-        val fill = com.example.ui.theme.Midnight.well
-        val line = com.example.ui.theme.Midnight.light.copy(alpha = 0.55f)
-        androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-          val c = center
-          val r = size.minDimension / 2f - 1.dp.toPx()
-          val path = androidx.compose.ui.graphics.Path().apply {
-            for (k in 0 until 16) {
-              val a = Math.PI / 8 * k - Math.PI / 2
-              val rr = if (k % 2 == 0) r else r * 0.82f
-              val x = c.x + rr * kotlin.math.cos(a).toFloat()
-              val y = c.y + rr * kotlin.math.sin(a).toFloat()
-              if (k == 0) moveTo(x, y) else lineTo(x, y)
-            }
-            close()
-          }
-          drawPath(path, fill)
-          drawPath(path, line, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
-        }
-        Icon(
-          painter = painterResource(iconRes),
-          contentDescription = null,
-          tint = com.example.ui.theme.Midnight.light,
-          modifier = Modifier.size(28.dp)
-        )
-      }
-      Spacer(modifier = Modifier.height(10.dp))
-      Text(
-        text = title,
-        fontWeight = FontWeight.Bold,
-        fontSize = 15.sp,
-        color = cs.onSurface,
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        maxLines = 1
-      )
-      Spacer(modifier = Modifier.height(4.dp))
-      Text(
-        text = subtitle,
-        fontSize = 11.sp,
-        color = cs.onSurfaceVariant,
-        lineHeight = 15.sp,
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-      )
+    Box(
+      Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Midnight.well)
+        .border(1.dp, Midnight.border.copy(alpha = 0.6f), RoundedCornerShape(12.dp)),
+      contentAlignment = Alignment.Center
+    ) { Icon(painterResource(it.icon), null, tint = Midnight.light, modifier = Modifier.size(22.dp)) }
+    Spacer(Modifier.width(14.dp))
+    Column(Modifier.weight(1f)) {
+      Text(it.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Midnight.text, maxLines = 1)
+      Text(it.subtitle, fontSize = 12.sp, color = Midnight.text2, maxLines = 1)
     }
+    Icon(Icons.Default.ChevronRight, null, tint = Midnight.text2, modifier = Modifier.size(20.dp))
   }
 }

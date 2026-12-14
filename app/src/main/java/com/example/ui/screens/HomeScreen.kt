@@ -180,8 +180,6 @@ fun HomeScreen(
       )
     }
 
-    item { com.example.ui.components.NameSuggestionsCard() }
-
     item { AdBannerComponent() }
 
     item { PrivacyFooter() }

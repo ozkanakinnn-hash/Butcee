@@ -86,6 +86,7 @@ fun SettingsDialog(
   onChangeLocation: () -> Unit,
   onOpenWizard: () -> Unit = {},
   onOpenPremium: () -> Unit = {},
+  onAddWidget: () -> Unit = {},
   onAutoLocationEnabled: () -> Unit = {},
   onDismiss: () -> Unit
 ) {
@@ -327,6 +328,13 @@ fun SettingsDialog(
             modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
             shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
           ) { Text(t("Bildirim Sihirbazı • Ezan gelmiyor mu?"), fontWeight = FontWeight.Bold) }
+
+          // 2c. Ana ekran widget'ı ekleme (Dahası'ndan taşındı)
+          androidx.compose.material3.OutlinedButton(
+            onClick = onAddWidget,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("settings_add_widget"),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+          ) { Text(t("Ana Ekran Widget'ı Ekle"), fontWeight = FontWeight.Bold) }
 
           // 3. VAKİT BİLDİRİMLERİ & DAKİKA BARLARI (Requirement 6)
           SettingsSectionHeader(title = t("Namaz Vakitleri & Hatırlatıcı Barları"))

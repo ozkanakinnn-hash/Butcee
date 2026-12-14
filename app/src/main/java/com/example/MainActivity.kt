@@ -115,6 +115,7 @@ sealed class ActiveSubScreen {
   data object Recipes : ActiveSubScreen()
   data class Recipe(val id: String, val parent: ActiveSubScreen? = null) : ActiveSubScreen()
   data object Spiritual : ActiveSubScreen()
+  data object Names : ActiveSubScreen()
 }
 
 data class NavTabItem(
@@ -473,6 +474,7 @@ fun RamazanRehberiApp(
             onOpenCalendar = { activeSubScreen = ActiveSubScreen.Calendar },
             onOpenRamadanCalendar = { activeSubScreen = ActiveSubScreen.RamadanCal },
             onOpenRecipes = { activeSubScreen = ActiveSubScreen.Recipes },
+            onOpenNames = { activeSubScreen = ActiveSubScreen.Names },
             onOpenSpiritual = { activeSubScreen = ActiveSubScreen.Spiritual }
           )
         }
@@ -601,6 +603,9 @@ fun RamazanRehberiApp(
           is ActiveSubScreen.Spiritual -> SubScreenScaffold(t("Ayet & Dua"), onBack = { activeSubScreen = null }) {
             SpiritualScreen(prefs = prefs)
           }
+          is ActiveSubScreen.Names -> com.example.ui.components.MidnightSubScreen(t("İsim Önerileri"), onBack = { activeSubScreen = null }) {
+            androidx.compose.foundation.lazy.LazyColumn { item { com.example.ui.components.NameSuggestionsCard() } }
+          }
           is ActiveSubScreen.SpiritualNotes -> SpiritualNotesScreen(
             prefs = prefs,
             onNavigateBack = { activeSubScreen = null }
@@ -680,6 +685,10 @@ fun RamazanRehberiApp(
         onOpenWizard = {
           showSettingsDialog = false
           activeSubScreen = ActiveSubScreen.NotificationWizard
+        },
+        onAddWidget = {
+          showSettingsDialog = false
+          showWidgetPicker = true
         },
         onAutoLocationEnabled = { runAutoLocation() },
         onOpenPremium = {
