@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""App Store incelemesine gönderim: zorunlu alanları denetler, sürümü incelemeye gönderir.
+Ortam: ASC_KEY_ID, ASC_ISSUER_ID, KEY_PATH, BUNDLE_ID, VERSION. Zaten gönderilmişse bir şey yapmaz."""
+import os, sys
+sys.path.insert(0, os.path.dirname(__file__))
+from asc_store_setup import call
+
+vs = os.environ["VERSION"]
+app = call("GET", f"/apps?filter[bundleId]={os.environ['BUNDLE_ID']}")["data"][0]
+aid = app["id"]
+ver = call("GET", f"/apps/{aid}/appStoreVersions?filter[versionString]={vs}&filter[platform]=IOS")["data"][0]
+vid, state = ver["id"], ver["attributes"]["appStoreState"]
+print("Sürüm", vs, "durum:", state)
+if state not in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"):
+    print("Sürüm gönderilebilir durumda değil ya da zaten gönderilmiş; çıkılıyor."); sys.exit(0)
+
+missing = []
+b = call("GET", f"/appStoreVersions/{vid}/build")["data"]
+print("Bağlı yapı:", b and b["attributes"]["version"])
+if not b: missing.append("Sürüme bağlı yapı yok")
+rd = call("GET", f"/appStoreVersions/{vid}/appStoreReviewDetail", ok_fail=True)
+rda = (rd or {}).get("data") or {}
+attrs = rda.get("attributes", {}) if rda else {}
+for k, label in [("contactFirstName", "İnceleme iletişim adı"), ("contactLastName", "İnceleme iletişim soyadı"),
+                 ("contactPhone", "İnceleme iletişim telefonu"), ("contactEmail", "İnceleme iletişim e-postası")]:
+    if not attrs.get(k): missing.append(label)
+if attrs:
+    print("İnceleme notu var mı:", bool(attrs.get("notes")))
+cr = app["attributes"].get("contentRightsDeclaration")
+print("İçerik hakları beyanı:", cr)
+if not cr: missing.append("İçerik hakları beyanı (App Information > Content Rights)")
+if missing:
+    print("EKSİK ZORUNLU ALANLAR:"); [print(" -", m) for m in missing]
+    sys.exit(1)
+
+subs = call("GET", f"/reviewSubmissions?filter[app]={aid}&filter[state]=READY_FOR_REVIEW,WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES")["data"]
+if any(s["attributes"]["state"] in ("WAITING_FOR_REVIEW", "IN_REVIEW") for s in subs):
+    print("Zaten incelemede."); sys.exit(0)
+sub = next((s for s in subs if s["attributes"]["state"] in ("READY_FOR_REVIEW", "UNRESOLVED_ISSUES")), None)
+if sub is None:
+    sub = call("POST", "/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
+        "relationships": {"app": {"data": {"type": "apps", "id": aid}}}}})["data"]
+items = call("GET", f"/reviewSubmissions/{sub['id']}/items")["data"]
+if not items:
+    r = call("POST", "/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems",
+        "relationships": {"reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}},
+                          "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}}, ok_fail=True)
+    if r is None:
+        sys.exit("Sürüm gönderime eklenemedi; yukarıdaki Apple hata iletisi eksik alanları listeler.")
+r = call("PATCH", f"/reviewSubmissions/{sub['id']}", {"data": {"type": "reviewSubmissions", "id": sub["id"],
+    "attributes": {"submitted": True}}}, ok_fail=True)
+if r is None:
+    sys.exit("Gönderim reddedildi; yukarıdaki Apple hata iletisi eksik alanları listeler.")
+print("İNCELEMEYE GÖNDERİLDİ. Durum:", r["data"]["attributes"]["state"])
