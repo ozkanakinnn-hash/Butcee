@@ -249,10 +249,21 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     await Promise.allSettled(ids.map((id) => db.doc(`articles/${id}`).update(id === story.id
       ? { ...common, verified: published, verified_at: Timestamp.fromMillis(vat) }
       : common)));
-    done[story.id] = { ...done[story.id], ok: true, title: Boolean(v.title), visual: vis ? { ...vis, file: visual.file || '' } : null, score: verify.score, vat, pub: published, hints: v.hints };
+    done[story.id] = { ...done[story.id], ok: true, title: Boolean(v.title), visual: vis ? { ...vis, file: visual.file || '', ...(visual.pf ? { pf: visual.pf } : {}) } : null, score: verify.score, vat, pub: published, hints: v.hints };
     out.push({ id: story.id, status: published ? 'yayında' : 'yazıldı', ids: ids.length, gorsel: visual ? `${visual.kind}${visual.step ? `/${visual.step}` : ''}` : 'yok', dropped: v.dropped });
   }
 
+  // Eski (pf<2) süzgeçle seçilmiş Pixabay fotoğrafları yeniden seçilir: kişi/parti içeren stok fotoğraf yanıltıcıydı.
+  const purged = [];
+  for (const [id, d] of Object.entries(done)) {
+    if (d && d.visual && d.visual.kind === 'pixabay' && (d.visual.pf || 0) < 2) {
+      d.visual = null;
+      d.vtries = 0;
+      purged.push(id);
+    }
+  }
+  // Yanıltıcı olabilecek eski fotoğraf hemen kalkar; yenisi aşağıdaki denemelerde gelir.
+  await Promise.allSettled(purged.map((id) => db.doc(`articles/${id}`).update({ visual: null })));
   // Görseli bulunamayan (Wikimedia'ya ulaşılamadı) yayındaki olaylar: sonraki turlarda yeniden denenir (turda ≤3, olay başına ≤4)
   const byId = new Map(stories.map((x) => [x.id, x]));
   let retried = 0;
@@ -271,7 +282,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     const items = require('./importance').storyItems(story).filter((i) => !i.w);
     await Promise.allSettled([...new Set([id, ...items.map((i) => i.id)])].map((aid) => db.doc(`articles/${aid}`).update({ visual: vis })));
     if (visual.file) recentFiles.push(visual.file);
-    done[id] = { ...done[id], visual: { ...vis, file: visual.file || '' } };
+    done[id] = { ...done[id], visual: { ...vis, file: visual.file || '', ...(visual.pf ? { pf: visual.pf } : {}) } };
   }
 
   // Yayındakilerin puanı tazelenir: yeni kaynak / rakam çelişkisi / yayın yasağı → puan değişir; eşik altı → akıştan çıkar

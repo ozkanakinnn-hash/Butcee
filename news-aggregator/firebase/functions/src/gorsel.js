@@ -126,6 +126,15 @@ const hashOf = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0))
  * Kural gereği kalıcı doğrudan bağlantı yapılmaz: fotoğraf indirilir, Firebase Storage'a kopyalanır.
  * Anahtar: Firebase gizli anahtarı PIXABAY_API_KEY (yoksa adım atlanır).
  */
+const PIXABAY_BAD_TAGS = new RegExp('\\b(' + [
+  'woman', 'women', 'man', 'men', 'girl', 'boy', 'child', 'children', 'kid', 'kids', 'people', 'person', 'persons', 'human',
+  'portrait', 'model', 'face', 'baby', 'businessman', 'businesswoman', 'crowd', 'audience', 'fans',
+  'politics', 'political', 'politician', 'party', 'election', 'campaign', 'speech', 'speaker', 'congress', 'parliamentarian',
+  'president', 'minister', 'chancellor', 'leader', 'rally', 'protest', 'demonstration', 'demonstrators',
+  'soldier', 'soldiers', 'army', 'police', 'celebrity', 'actor', 'actress', 'singer', 'player', 'players', 'athlete', 'team',
+  'logo', 'brand', 'advertising', 'bundestag', 'cdu', 'spd', 'trump', 'biden', 'putin',
+].join('|') + ')\\b', 'i');
+
 async function pixabayImage(fetchImpl, keywords, { storyId, avoid = new Set(), now = Date.now(), upload, apiKey = process.env.PIXABAY_API_KEY } = {}) {
   const raw = String(apiKey || '').trim();
   const key = raw === '-' ? '' : raw; // "-": kurulumda konan boş yer tutucu
@@ -135,9 +144,9 @@ async function pixabayImage(fetchImpl, keywords, { storyId, avoid = new Set(), n
   const res = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT) });
   if (!res.ok) throw new Error(`Pixabay HTTP ${res.status}`);
   const hits = ((await res.json()).hits || []).filter((h) => h && h.largeImageURL && !avoid.has(`pixabay:${h.id}`));
-  // Kişi/çocuk ağırlıklı stok fotoğraflar haber görselinde yanıltıcı olabilir: etiketinde insan geçenler sona
-  const people = /\b(woman|man|girl|boy|child|kid|people|person|portrait|model|face|baby)\b/i;
-  const pick = hits.find((h) => !people.test(h.tags || '')) || null;
+  // Tanınabilir kişi, siyasetçi, parti, sporcu, asker ya da marka içeren stok fotoğraf başka bir olayı/kişiyi
+  // gösterir ve yanıltıcıdır (ör. CHP haberine Alman parti kongresi). Yalnız kişisiz nesne/mekân fotoğrafı alınır.
+  const pick = hits.find((h) => !PIXABAY_BAD_TAGS.test(h.tags || '')) || null;
   if (!pick) return null;
   const img = await fetchImpl(pick.largeImageURL, { signal: AbortSignal.timeout(TIMEOUT * 2) });
   if (!img.ok) throw new Error(`Pixabay görsel HTTP ${img.status}`);
@@ -146,7 +155,7 @@ async function pixabayImage(fetchImpl, keywords, { storyId, avoid = new Set(), n
   const stored = await (upload || require('./kart').uploadPng)(buf, { id: `px-${storyId}-${pick.id}`, now, contentType: 'image/jpeg', ext: 'jpg' });
   return {
     url: stored, kind: 'pixabay', credit: `${String(pick.user || 'Pixabay').slice(0, 40)} / Pixabay`, license: 'Pixabay Lisansı',
-    source_url: pick.pageURL || '', file: `pixabay:${pick.id}`,
+    source_url: pick.pageURL || '', file: `pixabay:${pick.id}`, pf: 2,
   };
 }
 

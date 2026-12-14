@@ -107,10 +107,10 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
     final category = CategoriesRecord.known[a.categoryId?.id];
     final now = widget.now ?? DateTime.now();
 
-    final kicker = [
+    final kicker = <String>{
       if (a.isBreaking) s.breakingLabel,
       if (category != null) category.localizedName(s.isEnglish).toLocaleUpperCase(s),
-    ];
+    }.toList(); // "SON DAKİKA · SON DAKİKA" tekrarı olmasın
 
     return Scaffold(
       appBar: AppBar(

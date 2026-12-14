@@ -78,6 +78,8 @@ test('Pixabay: anahtar varsa gerçek stok fotoğraf indirilip depoya kopyalanır
   const fetchImpl = async (url) => {
     if (/pixabay\.com\/api/.test(url)) return { ok: true, json: async () => ({ hits: [
       { id: 1, tags: 'woman, portrait', largeImageURL: 'https://cdn.pixabay.com/1.jpg', user: 'A', pageURL: 'https://pixabay.com/p1' },
+      { id: 3, tags: 'politics, bundestag, cdu', largeImageURL: 'https://cdn.pixabay.com/3.jpg', user: 'C', pageURL: 'https://pixabay.com/p3' },
+      { id: 4, tags: 'football, player, stadium', largeImageURL: 'https://cdn.pixabay.com/4.jpg', user: 'D', pageURL: 'https://pixabay.com/p4' },
       { id: 2, tags: 'gold, bars, bullion', largeImageURL: 'https://cdn.pixabay.com/2.jpg', user: 'Bora', pageURL: 'https://pixabay.com/p2' },
     ] }) };
     if (/cdn\.pixabay\.com\/2\.jpg/.test(url)) return { ok: true, arrayBuffer: async () => new Uint8Array(50_000).buffer };
@@ -87,7 +89,8 @@ test('Pixabay: anahtar varsa gerçek stok fotoğraf indirilip depoya kopyalanır
   const v = await g.pixabayImage(fetchImpl, 'gold bars', { storyId: 's9', upload, apiKey: 'k' });
   assert.equal(v.kind, 'pixabay');
   assert.equal(v.url, 'https://storage.test/px.jpg', 'Pixabay\'a doğrudan bağlantı yok, kendi depomuz');
-  assert.equal(v.credit, 'Bora / Pixabay');
+  assert.equal(v.credit, 'Bora / Pixabay', 'kişi, siyasetçi/parti ve sporcu içeren fotoğraflar atlanır');
+  assert.equal(v.pf, 2);
   assert.equal(uploads[0].contentType, 'image/jpeg');
   assert.equal(await g.pixabayImage(fetchImpl, 'gold bars', { storyId: 's9', upload, apiKey: '' }), null, 'anahtar yoksa atlanır');
   const v2 = await g.findVisual({ id: 's9', cat: 'ekonomi' }, { entity: '', keywords: 'gold bars', fetchImpl, upload, avoid: [], pixabayKey: 'k' });

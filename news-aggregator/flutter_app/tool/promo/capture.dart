@@ -215,6 +215,38 @@ void main() {
             ),
           ),
         );
+      // ── Canlı veri: PROMO_LIVE=live.json (sunucudaki gerçek doğrulanmış olaylar), PROMO_IMAGES=images.json ──
+      case '50-canli-akis':
+        await _shot(tester, only, _app(RootShell(settings: settings, repository: repo)));
+      case '51-canli-detay' || '52-canli-detay-alt' || '53-canli-detay-2' || '54-canli-akis-liste':
+        await repo.watchCategories().first;
+        final ids = _liveIds;
+        if (only == '54-canli-akis-liste') {
+          final list = [for (final id in ids.take(6)) ArticlesRecord.fromSnapshot(await db.doc('articles/$id').get())];
+          await _shot(
+            tester,
+            only,
+            _app(
+              Scaffold(
+                appBar: AppBar(title: const Text('Haber Akışı')),
+                body: ListView.separated(
+                  itemCount: list.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (context, i) => VerifiedStoryCard(article: list[i], categoryName: 'Gündem', onTap: () {}),
+                ),
+              ),
+            ),
+          );
+          break;
+        }
+        final pick = int.tryParse(Platform.environment['PROMO_PICK'] ?? '') ?? (only == '53-canli-detay-2' ? 1 : 0);
+        final a = ArticlesRecord.fromSnapshot(await db.doc('articles/${ids[pick]}').get());
+        await _shot(tester, only, _app(ArticleDetailPage(article: a, repository: repo)), after: only != '52-canli-detay-alt'
+            ? null
+            : (t) async {
+                await t.drag(find.byKey(const ValueKey('article-detail')), const Offset(0, -700));
+                await _settle(t);
+              });
       case '41-detay-v2':
         await repo.watchCategories().first;
         final a1 = ArticlesRecord.fromSnapshot(await db.doc('articles/a1').get());
@@ -636,6 +668,8 @@ Future<void> _seed(FakeFirebaseFirestore db) async {
     });
   }
 
+  await _seedLive(db);
+
   // 1.0.5: yapay zekâ editörünün seçimi (sunucu: gundem-rapor.js → app_config/gundem)
   await db.doc('app_config/gundem').set({
     'updated_ms': now.millisecondsSinceEpoch,
@@ -771,5 +805,41 @@ Future<void> _seed(FakeFirebaseFirestore db) async {
       'fixture_id': type == 'match' ? 9001 : '',
       'sent_at': Timestamp.fromDate(now.subtract(Duration(minutes: minutesAgo))),
     });
+  }
+}
+
+// ── Canlı veri (yalnız tanıtım/inceleme ekranı için; uygulamaya girmez) ──
+final _liveIds = <String>[];
+
+Object? _liveValue(Object? v, FakeFirebaseFirestore db) {
+  if (v is Map) {
+    if (v.containsKey('__ts')) return Timestamp.fromMillisecondsSinceEpoch(v['__ts'] as int);
+    if (v.containsKey('__ref')) return db.doc(v['__ref'] as String);
+    return {for (final e in v.entries) e.key as String: _liveValue(e.value, db)};
+  }
+  if (v is List) return [for (final x in v) _liveValue(x, db)];
+  return v;
+}
+
+Future<void> _seedLive(FakeFirebaseFirestore db) async {
+  final path = Platform.environment['PROMO_LIVE'];
+  if (path == null) return;
+  // Örnek doğrulanmış olaylar canlı akışa karışmasın.
+  for (final id in ['a1', 'a3', 'a4', 'a7']) {
+    await db.doc('articles/$id').update({'verified': false});
+  }
+  final names = {'spor': 'Spor', 'dunya': 'Dünya', 'ekonomi': 'Ekonomi', 'son-dakika': 'Son Dakika'};
+  for (final e in names.entries) {
+    final c = await db.doc('categories/${e.key}').get();
+    if (!c.exists) {
+      await db.doc('categories/${e.key}').set({'name': e.value, 'name_en': e.value, 'icon_name': 'newspaper', 'order_index': 20, 'special': '', 'placeholder_image_url': ''});
+    }
+  }
+  final list = (jsonDecode(File(path).readAsStringSync()) as List).cast<Map>();
+  for (final raw in list) {
+    final id = raw['__id'] as String;
+    final data = (_liveValue(raw, db) as Map<String, Object?>)..remove('__id');
+    await db.doc('articles/$id').set(data);
+    _liveIds.add(id);
   }
 }
