@@ -110,7 +110,10 @@ fun HomeScreen(
       else com.example.util.PrayerCalc.provinceCoords[prefs.province]
     if (coords != null) com.example.data.WeatherRepository.current(ctx, coords.first, coords.second)?.let { weather = it }
   }
-  HomeHeroBackdrop(prayerTimes = prayerTimes, weather = weather, modifier = Modifier.graphicsLayer {
+  // Selamlama ve görsel dakikada bir güncellenir (vakit geçişinde değişsin)
+  var nowMin by remember { mutableStateOf(com.example.ui.components.nowMinutesOfDay()) }
+  LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); nowMin = com.example.ui.components.nowMinutesOfDay() } }
+  HomeHeroBackdrop(prayerTimes = prayerTimes, weather = weather, nowMinutes = nowMin, modifier = Modifier.graphicsLayer {
     if (listState.firstVisibleItemIndex > 1) alpha = 0f
     else translationY = -(if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else size.height)
   })
@@ -135,7 +138,9 @@ fun HomeScreen(
         onOpenLocation = onOpenLocationDialog,
         onOpenWizard = onOpenWizard,
         onOpenSettings = onOpenSettings,
-        weather = weather
+        weather = weather,
+        prayerTimes = prayerTimes,
+        nowMinutes = nowMin
       )
     }
 

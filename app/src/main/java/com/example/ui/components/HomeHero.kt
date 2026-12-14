@@ -127,15 +127,11 @@ fun heroImageFor(pt: com.example.data.PrayerTimes?, weather: com.example.data.We
     com.example.data.WeatherKind.CLOUDY -> return R.drawable.home_mosque_bulutlu
     else -> {}
   }
-  fun m(s: String?, d: Int) = s?.split(":")?.takeIf { it.size >= 2 }?.let { (it[0].trim().toIntOrNull() ?: return@let null) * 60 + (it[1].trim().take(2).toIntOrNull() ?: 0) } ?: d
-  val c = java.util.Calendar.getInstance()
-  val now = nowMinutes ?: (c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE))
-  val imsak = m(pt?.imsak, 330); val ogle = m(pt?.ogle, 780); val aksam = m(pt?.aksam, 1110); val yatsi = m(pt?.yatsi, 1200)
-  return when {
-    now in imsak until ogle -> R.drawable.home_mosque_sabah
-    now in ogle until aksam -> if (weather?.kind == com.example.data.WeatherKind.CLEAR) R.drawable.home_mosque_acik else R.drawable.home_mosque_ogle
-    now in aksam until yatsi -> R.drawable.home_mosque_aksam
-    else -> R.drawable.home_mosque_yatsi
+  return when (dayPeriod(pt, nowMinutes)) {
+    DayPeriod.SABAH -> R.drawable.home_mosque_sabah
+    DayPeriod.OGLE -> if (weather?.kind == com.example.data.WeatherKind.CLEAR) R.drawable.home_mosque_acik else R.drawable.home_mosque_ogle
+    DayPeriod.AKSAM -> R.drawable.home_mosque_aksam
+    DayPeriod.YATSI -> R.drawable.home_mosque_yatsi
   }
 }
 
@@ -171,7 +167,9 @@ fun HomeHeader(
   onOpenLocation: () -> Unit,
   onOpenWizard: () -> Unit,
   onOpenSettings: () -> Unit,
-  weather: com.example.data.WeatherNow? = null
+  weather: com.example.data.WeatherNow? = null,
+  prayerTimes: com.example.data.PrayerTimes? = null,
+  nowMinutes: Int? = null
 ) {
   Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -198,7 +196,7 @@ fun HomeHeader(
     }
     Spacer(Modifier.height(14.dp))
     Text(
-      if (userName.isBlank()) timeGreeting() else "${t("Merhaba")}, ${userName.trim()} 👋",
+      if (userName.isBlank()) timeGreeting(prayerTimes, nowMinutes) else "${t("Merhaba")}, ${userName.trim()} 👋",
       fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Midnight.text, maxLines = 1,
       overflow = TextOverflow.Ellipsis,
       style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 4f), 12f))
@@ -234,11 +232,28 @@ private fun HeaderCircle(
   Box(m, contentAlignment = Alignment.Center) { content() }
 }
 
-fun timeGreeting(): String = when (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) {
-  in 5..10 -> t("Hayırlı Sabahlar")
-  in 11..16 -> t("Hayırlı Günler")
-  in 17..21 -> t("Hayırlı Akşamlar")
-  else -> t("Hayırlı Geceler")
+/** Günün bölümü namaz vakitlerine göre: imsak→öğle sabah, öğle→akşam gün, akşam→yatsı akşam, yatsı→imsak gece. */
+enum class DayPeriod { SABAH, OGLE, AKSAM, YATSI }
+
+fun nowMinutesOfDay(): Int = java.util.Calendar.getInstance().let { it.get(java.util.Calendar.HOUR_OF_DAY) * 60 + it.get(java.util.Calendar.MINUTE) }
+
+fun dayPeriod(pt: com.example.data.PrayerTimes?, nowMinutes: Int? = null): DayPeriod {
+  fun m(s: String?, d: Int) = s?.split(":")?.takeIf { it.size >= 2 }?.let { (it[0].trim().toIntOrNull() ?: return@let null) * 60 + (it[1].trim().take(2).toIntOrNull() ?: 0) } ?: d
+  val now = nowMinutes ?: nowMinutesOfDay()
+  val imsak = m(pt?.imsak, 330); val ogle = m(pt?.ogle, 780); val aksam = m(pt?.aksam, 1110); val yatsi = m(pt?.yatsi, 1200)
+  return when {
+    now in imsak until ogle -> DayPeriod.SABAH
+    now in ogle until aksam -> DayPeriod.OGLE
+    now in aksam until yatsi -> DayPeriod.AKSAM
+    else -> DayPeriod.YATSI
+  }
+}
+
+fun timeGreeting(pt: com.example.data.PrayerTimes? = null, nowMinutes: Int? = null): String = when (dayPeriod(pt, nowMinutes)) {
+  DayPeriod.SABAH -> t("Hayırlı Sabahlar")
+  DayPeriod.OGLE -> t("Hayırlı Günler")
+  DayPeriod.AKSAM -> t("Hayırlı Akşamlar")
+  DayPeriod.YATSI -> t("Hayırlı Geceler")
 }
 
 /** iOS PrayerHeroCard: sol bugün halkası + seri, sağ geri sayım paneli; tek cam kart. */

@@ -95,7 +95,7 @@ class HomePreviewShot {
           androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
             com.example.ui.components.HomeHeroBackdrop(prayerTimes = pt, weather = v.third, nowMinutes = v.second)
             androidx.compose.foundation.layout.Column {
-              com.example.ui.components.HomeHeader("Manisa / Saruhanlı", "", {}, {}, {}, weather = v.third)
+              com.example.ui.components.HomeHeader("Manisa / Saruhanlı", "", {}, {}, {}, weather = v.third, prayerTimes = pt, nowMinutes = v.second)
             }
           }
         }
