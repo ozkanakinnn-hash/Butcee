@@ -298,17 +298,14 @@ fun PrayerHeroCard(
             Text(t("kılındı"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Midnight.text2)
           }
         }
-        Row(
-          Modifier.clip(CircleShape).background(Midnight.well.copy(alpha = 0.9f)).border(1.dp, Midnight.border, CircleShape)
-            .clickable(onClick = onOpenTracking).padding(horizontal = 12.dp, vertical = 8.dp),
+        KildimButton(prayerTimes)
+        if (streak > 0) Row(
+          Modifier.clip(CircleShape).clickable(onClick = onOpenTracking).padding(horizontal = 8.dp, vertical = 2.dp),
           verticalAlignment = Alignment.CenterVertically
         ) {
-          Icon(if (streak > 0) Icons.Filled.LocalFireDepartment else Icons.Outlined.CheckCircle, null,
-            tint = if (streak > 0) Midnight.light else Midnight.text2, modifier = Modifier.size(14.dp))
-          Spacer(Modifier.width(6.dp))
-          Text(if (streak > 0) "$streak ${t("gün seri")}" else t("Kıldıkça işaretleyin"),
-            fontSize = if (streak > 0) 13.sp else 11.sp, fontWeight = FontWeight.Bold, color = Midnight.text,
-            maxLines = 2, textAlign = TextAlign.Center, lineHeight = 13.sp)
+          Icon(Icons.Filled.LocalFireDepartment, null, tint = Midnight.light, modifier = Modifier.size(14.dp))
+          Spacer(Modifier.width(4.dp))
+          Text("$streak ${t("gün seri")}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Midnight.text2)
         }
       }
       Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 6.dp)
@@ -391,11 +388,13 @@ fun HomeQuickActionsRow(
   refreshKey: Any?,
   onOpenKaza: () -> Unit,
   onOpenZikirmatik: () -> Unit,
+  onOpenQibla: () -> Unit = {},
+  qiblaAngle: Int? = null,
   modifier: Modifier = Modifier
 ) {
   val ctx = LocalContext.current
-  val haptic = LocalHapticFeedback.current
-  val version by PrayerLog.version.collectAsState()
+  @Suppress("UNUSED_EXPRESSION") tick
+  @Suppress("UNUSED_EXPRESSION") prayerTimes
   val kazaTotal = remember(refreshKey) { KazaStore(ctx).totalRemaining }
   val zikirTotal = remember(refreshKey) { ZikirStore(ctx).totalAllTime }
 
@@ -412,15 +411,7 @@ fun HomeQuickActionsRow(
       SideCard(R.drawable.ic_tasbih, t("Zikirmatik"), t("Toplam"), zikirTotal, buttonOnEnd = false, onClick = onOpenZikirmatik, tag = "shortcut_zikirmatik", modifier = Modifier.weight(1f))
     }
 
-    @Suppress("UNUSED_EXPRESSION") version
-    @Suppress("UNUSED_EXPRESSION") tick
-    val (target, day) = PrayerLog.markTarget(prayerTimes)
-    val done = PrayerLog.isPrayed(ctx, target, day)
-    val fill = if (done) listOf(Color(0xFF3FD49A), Color(0xFF1E9E6E), Color(0xFF0E5C43))
-               else listOf(Color(0xFF16B9FF), Color(0xFF168BFA), Color(0xFF0B3D8C))
-    val glow = if (done) Color(0xFF3FD49A) else Color(0xFF16B9FF)
-    val label = "${target.title}, " + if (done) tx("kılındı", "prayed") else tx("kıldım olarak işaretle", "mark as prayed")
-
+    val glow = Color(0xFF16B9FF)
     Box(
       Modifier.size(132.dp).clip(CircleShape).background(Midnight.bg)
         .border(1.dp, Midnight.accent.copy(alpha = 0.35f), CircleShape),
@@ -431,28 +422,59 @@ fun HomeQuickActionsRow(
           .size(110.dp)
           .shadow(14.dp, CircleShape, ambientColor = glow, spotColor = glow)
           .clip(CircleShape)
-          .background(Brush.radialGradient(fill, center = Offset.Unspecified))
+          .background(Brush.radialGradient(listOf(Color(0xFF16B9FF), Color(0xFF168BFA), Color(0xFF0B3D8C)), center = Offset.Unspecified))
           .border(1.5.dp, Color.White.copy(alpha = 0.55f), CircleShape)
-          .clickable {
-            PrayerLog.set(ctx, target, day, !done)
-            com.example.widget.WidgetUpdater.updateAll(ctx)
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-          }
-          .semantics { contentDescription = label }
-          .testTag("btn_kildim"),
+          .clickable(onClick = onOpenQibla)
+          .semantics { contentDescription = t("Kıble Bulucu") + (qiblaAngle?.let { ", $it°" } ?: "") }
+          .testTag("btn_qibla_center"),
         contentAlignment = Alignment.Center
       ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 8.dp)) {
-          if (done) Icon(Icons.Filled.CheckCircle, null, tint = Color.White, modifier = Modifier.size(24.dp))
-          else Icon(Icons.Filled.PanTool, null, tint = Color.White, modifier = Modifier.size(24.dp))
-          Text(target.title, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1)
-          Text(
-            if (done) tx("Kılındı", "Prayed") else tx("Kıldım", "Prayed it"),
-            fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.9f)
-          )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+          Icon(painterResource(R.drawable.ic_hub_qibla), null, tint = Color.White, modifier = Modifier.size(28.dp))
+          Text(t("Kıble"), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1)
+          if (qiblaAngle != null) Text("$qiblaAngle°", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.9f),
+            style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
         }
       }
     }
+  }
+}
+
+/** Kartın sol sütununda, halkanın altında: o anki vakti "Kıldım" olarak işaretler (tekrar dokununca geri alır). */
+@Composable
+private fun KildimButton(prayerTimes: PrayerTimes) {
+  val ctx = LocalContext.current
+  val haptic = LocalHapticFeedback.current
+  val version by PrayerLog.version.collectAsState()
+  @Suppress("UNUSED_EXPRESSION") version
+  val (target, day) = PrayerLog.markTarget(prayerTimes)
+  val done = PrayerLog.isPrayed(ctx, target, day)
+  val fill = if (done) listOf(Color(0xFF3FD49A), Color(0xFF1E9E6E)) else listOf(Color(0xFF16B9FF), Color(0xFF168BFA))
+  val label = "${target.title}, " + if (done) tx("kılındı", "prayed") else tx("kıldım olarak işaretle", "mark as prayed")
+  Row(
+    Modifier
+      .fillMaxWidth()
+      .height(46.dp)
+      .shadow(8.dp, CircleShape, ambientColor = fill[0], spotColor = fill[0])
+      .clip(CircleShape)
+      .background(Brush.horizontalGradient(fill))
+      .border(1.dp, Color.White.copy(alpha = 0.45f), CircleShape)
+      .clickable {
+        PrayerLog.set(ctx, target, day, !done)
+        com.example.widget.WidgetUpdater.updateAll(ctx)
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+      }
+      .semantics(mergeDescendants = true) { contentDescription = label }
+      .testTag("btn_kildim"),
+    horizontalArrangement = Arrangement.Center,
+    verticalAlignment = Alignment.CenterVertically
+  ) {
+    Icon(if (done) Icons.Filled.CheckCircle else Icons.Filled.PanTool, null, tint = Color.White, modifier = Modifier.size(18.dp))
+    Spacer(Modifier.width(6.dp))
+    Text(
+      "${target.title} · " + if (done) tx("Kılındı", "Prayed") else tx("Kıldım", "Prayed it"),
+      fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis
+    )
   }
 }
 

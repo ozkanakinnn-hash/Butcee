@@ -3,6 +3,7 @@ package com.example
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -13,6 +14,9 @@ import com.example.ui.theme.MidnightBackdrop
 import com.example.ui.theme.MyApplicationTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.MoreHoriz
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,7 +27,7 @@ import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w412dp-h2800dp-xhdpi")
+@Config(sdk = [34], qualifiers = "w412dp-h1500dp-xhdpi")
 class HomePreviewShot {
   @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
   @Test fun home() {
@@ -110,6 +114,46 @@ class HomePreviewShot {
       File("/tmp/claude-0/-home-user/7229c85a-3006-55e2-8a26-ef6db781f8b3/scratchpad/var_${list[i].first}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
   }
+
+  private fun tabs() = listOf(
+    NavTabItem("Ana Sayfa", icon = androidx.compose.material.icons.Icons.Default.Home, testTag = "a"),
+    NavTabItem("Kur'an-ı Kerim", iconRes = R.drawable.ic_quran_tab, testTag = "b"),
+    NavTabItem("Takip", icon = androidx.compose.material.icons.Icons.Default.CheckCircle, testTag = "c"),
+    NavTabItem("Dahası", icon = androidx.compose.material.icons.Icons.Default.MoreHoriz, testTag = "d"))
+
+  private fun shotTab(tab: Int, name: String) {
+    AppLanguage.current = "tr"
+    val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+    AppHolder.context = ctx
+    val prefs = AppPreferences(ctx).apply { province = "Manisa"; district = "Saruhanlı" }
+    val pt = PrayerTimes("06:21", "07:51", "12:52", "15:21", "17:42", "19:07", "14.12.2026", "Manisa", "Saruhanlı")
+    rule.mainClock.autoAdvance = false
+    rule.setContent {
+      MyApplicationTheme(darkTheme = true) {
+        MidnightBackdrop {
+          androidx.compose.material3.Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            bottomBar = { MidnightTabBar(tabs(), tab) {} }) { p ->
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().padding(p)) {
+              when (tab) {
+                1 -> com.example.ui.screens.QuranScreen(onSelectSurah = {}, onNavigateBack = {})
+                2 -> com.example.ui.screens.TrackingScreen(pt, "Manisa / Saruhanlı", {}, {})
+                else -> com.example.ui.screens.MoreHubScreen(prefs = prefs, onOpenQuran = {}, onOpenQibla = {}, onOpenMosques = {},
+                  onOpenFastingTracker = {}, onOpenNotes = {}, onOpenSettings = {})
+              }
+            }
+          }
+        }
+      }
+    }
+    rule.mainClock.advanceTimeBy(2000); rule.waitForIdle()
+    val root = rule.activity.window.decorView
+    val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+    root.draw(android.graphics.Canvas(bmp))
+    File("/tmp/claude-0/-home-user/7229c85a-3006-55e2-8a26-ef6db781f8b3/scratchpad/tab_$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+  }
+  @Test fun tabMore() = shotTab(3, "dahasi")
+  @Test fun tabQuran() = shotTab(1, "kuran")
+  @Test fun tabTracking() = shotTab(2, "takip")
 
   @Test fun cards() {
     AppLanguage.current = "tr"

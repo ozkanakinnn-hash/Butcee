@@ -725,7 +725,7 @@ object AppHolder {
 
 /** Midnight alt menü: yuvarlatılmış cam çubuk, seçili sekme mavi gradyan kapsül. */
 @Composable
-private fun MidnightTabBar(tabs: List<NavTabItem>, selected: Int, onSelect: (Int) -> Unit) {
+internal fun MidnightTabBar(tabs: List<NavTabItem>, selected: Int, onSelect: (Int) -> Unit) {
   androidx.compose.foundation.layout.Row(
     modifier = Modifier
       .fillMaxWidth()

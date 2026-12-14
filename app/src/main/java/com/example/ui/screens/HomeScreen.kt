@@ -175,7 +175,13 @@ fun HomeScreen(
         tick = countdown.totalSecondsRemaining / 60,
         refreshKey = zikirRefreshKey,
         onOpenKaza = onOpenKaza,
-        onOpenZikirmatik = onOpenZikirmatik
+        onOpenZikirmatik = onOpenZikirmatik,
+        onOpenQibla = onOpenQibla,
+        qiblaAngle = remember(prefs.province, prefs.latitude, prefs.longitude, prefs.useCoordinates) {
+          val c = if (prefs.useCoordinates && prefs.latitude != 0.0) prefs.latitude to prefs.longitude
+            else com.example.util.PrayerCalc.provinceCoords[prefs.province]
+          c?.let { com.example.qibla.QiblaCalculator.diyanetPublishedAngle(it.first, it.second) }
+        }
       )
     }
 
