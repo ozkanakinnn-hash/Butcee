@@ -253,13 +253,16 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     out.push({ id: story.id, status: published ? 'yayında' : 'yazıldı', ids: ids.length, gorsel: visual ? `${visual.kind}${visual.step ? `/${visual.step}` : ''}` : 'yok', dropped: v.dropped });
   }
 
-  // Eski (pf<4) süzgeçle seçilmiş Pixabay fotoğrafları yeniden seçilir: kişi/parti içeren stok fotoğraf yanıltıcıydı.
+  // Eski kuralla seçilmiş yanıltıcı olabilecek temsili görseller (kişi/parti/yabancı yer) yeniden seçilir.
   const purged = [];
   for (const [id, d] of Object.entries(done)) {
-    if (d && d.visual && d.visual.kind === 'pixabay' && (d.visual.pf || 0) < 4) {
+    if (d && d.visual && require('./gorsel').staleVisual(d.visual)) {
       d.visual = null;
       d.vtries = 0;
       purged.push(id);
+    } else if (d && !d.visual && d.vat && !d.vr2) {
+      d.vtries = 0; // bir kerelik: eski kuralla denemeleri tükenmiş görselsiz olaylar yeniden denenir
+      d.vr2 = true;
     }
   }
   // Yanıltıcı olabilecek eski fotoğraf hemen kalkar; yenisi aşağıdaki denemelerde gelir.

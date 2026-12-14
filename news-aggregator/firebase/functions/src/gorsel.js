@@ -89,6 +89,7 @@ async function searchImage(fetchImpl, keywords, opts = {}) {
   for (const p of pages) {
     const t = String(p.title || '').toLowerCase();
     if (words.length && !words.some((w) => t.includes(w))) continue;
+    if (PIXABAY_FOREIGN.test(t.replace(/[_-]/g, ' '))) continue; // temsili görsel başka ülkeye ait olmasın (ör. ABD kanun kitabı)
     const img = pickImage(p, opts);
     if (img) return img;
   }
@@ -145,9 +146,17 @@ const PIXABAY_FOREIGN = new RegExp('\\b(' + [
   'los angeles', 'san francisco', 'las vegas', 'london', 'england', 'british', 'paris', 'france', 'french', 'eiffel', 'italy',
   'rome', 'venice', 'milan', 'spain', 'madrid', 'barcelona', 'russia', 'moscow', 'kremlin', 'india', 'dubai', 'singapore',
   'thailand', 'bangkok', 'vietnam', 'ukraine', 'ukrainian', 'kyiv', 'kiev', 'poland', 'warsaw', 'israel', 'jerusalem', 'iran',
-  'tehran', 'egypt', 'cairo', 'greece', 'athens', 'brazil', 'mexico', 'africa', 'scotland', 'ireland', 'sweden', 'norway', 'amsterdam', 'netherlands', 'prague', 'vienna', 'austria', 'switzerland', 'canada', 'australia',
+  'tehran', 'united states', 'united kingdom', 'u\\.s\\.', 'egypt', 'cairo', 'greece', 'athens', 'brazil', 'mexico', 'africa', 'scotland', 'ireland', 'sweden', 'norway', 'amsterdam', 'netherlands', 'prague', 'vienna', 'austria', 'switzerland', 'canada', 'australia',
 ].join('|') + ')\\b', 'i');
 const QUERY_STOP = new Set(['and', 'the', 'with', 'for', 'from', 'news', 'city', 'photo', 'image', 'background']);
+
+/** Yayındaki temsili görsel yeni kurallara göre yanıltıcı mı? (eski Pixabay seçimi ya da yabancı yere ait arama sonucu) */
+function staleVisual(v) {
+  if (!v) return false;
+  if (v.kind === 'pixabay') return (v.pf || 0) < 4;
+  if (v.kind === 'wikimedia' && v.rep !== false) return PIXABAY_FOREIGN.test(String(v.file || v.source_url || '').replace(/[_-]/g, ' '));
+  return false;
+}
 
 /** Etiketler aranan konuyla gerçekten örtüşüyor mu? (anlamlı arama kelimelerinin en az yarısı etiketlerde) */
 function pixabayRelevant(tags, q) {
@@ -232,4 +241,4 @@ async function findVisual(story, { entity = '', keywords = '', avoid = [], fetch
   return null; // sahte görsel üretilmez; bir sonraki turda yeniden denenir
 }
 
-module.exports = { findVisual, pickImage, entityImage, searchImage, pixabayImage, pixabayRelevant, curatedImage, ownDrawing, CURATED, ALLOWED, UA };
+module.exports = { findVisual, pickImage, entityImage, searchImage, pixabayImage, pixabayRelevant, staleVisual, curatedImage, ownDrawing, CURATED, ALLOWED, UA };

@@ -93,6 +93,10 @@ test('Pixabay: anahtar varsa gerçek stok fotoğraf indirilip depoya kopyalanır
   assert.equal(v.url, 'https://storage.test/px.jpg', 'Pixabay\'a doğrudan bağlantı yok, kendi depomuz');
   assert.equal(v.credit, 'Bora / Pixabay', 'kişi, siyasetçi/parti ve sporcu içeren fotoğraflar atlanır');
   assert.equal(v.pf, 4);
+  assert.ok(g.staleVisual({ kind: 'wikimedia', rep: true, file: 'File:United_States_Code_2012_Official_Edition.jpg' }));
+  assert.ok(!g.staleVisual({ kind: 'wikimedia', rep: false, file: 'File:Meta_Platforms_Headquarters_Menlo_Park_California.jpg' }), 'olayın kendi kurumu kalır');
+  assert.ok(!g.staleVisual({ kind: 'wikimedia', rep: true, file: 'File:Modern_Istanbul_skyline.jpg' }));
+  assert.ok(!g.staleVisual({ kind: 'pixabay', pf: 4 }));
   assert.ok(g.pixabayRelevant('teacher, teaching, plant', 'teacher classroom'));
   assert.ok(!g.pixabayRelevant('city, night, neon', 'business leader obituary'));
   assert.ok(!g.pixabayRelevant('anything', 'news city'), 'yalnız genel kelimeler: eşleşme sayılmaz');
