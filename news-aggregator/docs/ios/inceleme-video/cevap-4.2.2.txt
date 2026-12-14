@@ -1,23 +1,16 @@
-=== App Store Connect → Uygulama İnceleme → mesaja "Reply" (İngilizce gönderilir) ===
+=== App Store Connect → App Review → mesaja "Reply" (İngilizce gönderilir) ===
 
 Hello,
 
-Thank you for the review. We have addressed Guideline 4.2.2 in version 1.0.5. Haber Akisi is now a personal news dashboard with app-specific functionality:
+Thank you for your review. In version 1.1.1 we redesigned Haber Akisi to address Guideline 4.2.2. The app no longer presents publishers' headlines, summaries or photos:
 
-- "Today" dashboard: a 5-minute briefing, Editor's picks ranked by our editorial system and personalised by interests, updates from followed categories, news from the reader's province, continue reading and saved stories. Readers can show, hide and reorder sections.
-- Story files: for events covered by several publishers, the app compares each publisher's headline side by side and highlights differing figures. Uncertain matches are kept separate.
-- Native article screen with summary, editor scores, source comparison and text size; the publisher's site is an optional last step.
-- Library: saved stories, favorites, reading history and hidden sources, with read/unread marking and bulk delete. Stored on device, available offline, no account needed.
-- Search with category, source and date filters.
-- Smart notifications (important news only, three levels, quiet hours), earthquake alerts, market and weather panel, live scores for followed teams.
-- iPad layout with a side navigation rail.
+- Only events confirmed by several independent sources (different media groups) are shown. Unverified items do not appear anywhere in the app.
+- Each event has a headline and summary written by our AI editor in its own words, key points, a "Why it matters" note and a verification rate with the number of independent sources.
+- Images are licensed photos (Wikimedia Commons, Pixabay) with credit and license; representative images are labelled. Publisher photos are not used.
+- A "Sources" list shows the publishers that reported the event; reading the full article on the publisher's page inside the app is an optional last step.
+- App-specific features: bulletin of the day (morning/midday/evening/night) personalised by interests, Breaking tab, earthquake list (AFAD/EMSC), markets and weather, offline Library, text-to-speech, Home Screen widget and an iPad layout.
 
-Details and review steps are in the App Review Information notes. No account is required.
+Review steps are in the App Review Information notes. No account is required.
 
 Best regards,
 Özkan Akın
-
-=== Türkçe karşılığı (bilgin için) ===
-4.2.2'yi 1.0.5'te giderdik: "Bugün" panosu (bülten, editörün seçimi, takip edilen alanlar, il haberleri, kaldığın yer;
-bölümler açılıp kapanır ve sıralanır), olay dosyası (yayıncı başlıkları yan yana, rakam farkı uyarısı), uygulama içi haber
-detayı, kitaplık (kaydedilen/favori/geçmiş/gizlenen, çevrimdışı), süzgeçli arama, akıllı bildirimler ve iPad düzeni.

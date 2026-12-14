@@ -1,7 +1,7 @@
-• Yeni "Bugün" panosu: 5 dakikada gündem, yapay zekâ editörünün seçimi, takip ettiğiniz alanlardaki gelişmeler, ilinizden haberler, kaldığınız yer ve kaydedilenler tek ekranda. Bölümleri açıp kapatabilir, sıralayabilirsiniz.
-• Olay dosyası: aynı olayı veren yayıncıların başlıklarını yan yana görün; kaynaklar farklı rakam verdiyse uyarı.
-• Yeni haber detay ekranı: özet, editör puanları, kaynak karşılaştırması, yazı boyutu ayarı.
-• Kitaplık: kaydedilenler, favoriler, okuma geçmişi ve gizlenen kaynaklar; okundu/okunmadı işaretleme ve toplu silme.
-• Aramada kategori, kaynak ve tarih süzgeçleri.
-• Yerel haberler: ilinizi seçin, ilinizdeki haberler panoda görünsün.
-• Yeni görünüm ve iPad düzeni.
+• Doğrulanmış gündem: yalnızca birden çok bağımsız kaynağın teyit ettiği olaylar
+• Yapay zekâ editör özeti, öne çıkanlar ve "Neden önemli?"
+• Günün bülteni: sabah, öğle, akşam ve gece
+• Yeni lacivert tasarım ve günün saatine göre değişen karşılama ekranı
+• Lisanslı gerçek fotoğraflar, kaynaklar uygulama içinde
+• Alt menüde Son Dakika, Deprem, Piyasalar ve Kitaplığım
+• Haberi sesli dinleme ve ana ekran widget'ı

@@ -96,6 +96,7 @@ void main() {
     await LibraryStore.load();
     final db = FakeFirebaseFirestore();
     await _seed(db);
+    await _seedLiveDocs(db);
     final repo = NewsRepository(firestore: db);
 
     switch (only) {
@@ -217,6 +218,13 @@ void main() {
           ),
         );
       // ── Canlı veri: PROMO_LIVE=live.json (sunucudaki gerçek doğrulanmış olaylar), PROMO_IMAGES=images.json ──
+      // Alt menü sekmeleri RootShell içinde (ör. 56-nav-quakes, 57-nav-markets, 58-nav-library)
+      case final String n when n.contains('-nav-'):
+        final key = n.split('-nav-').last;
+        await _shot(tester, only, _app(RootShell(settings: settings, repository: repo), dark: true), after: (t) async {
+          await t.tap(find.byKey(ValueKey('nav-$key')).first);
+          await _settle(t);
+        });
       case '55-son-dakika-sekme':
         await _shot(tester, only, _app(RootShell(settings: settings, repository: repo), dark: true), after: (t) async {
           await t.tap(find.byKey(const ValueKey('nav-breaking')));
@@ -342,6 +350,32 @@ Map<String, Object> _libraryPrefs() {
       '$img/logo-b.png', '', 130, now.subtract(const Duration(days: 1, hours: 2)));
   final a7 = e('a7', 'Altın fiyatları haftaya rekorla başladı: gram altında yeni zirve', 'Ekonomi Gazetesi',
       '$img/logo-b.png', '$img/haber-altin.jpg', 160, now.subtract(const Duration(days: 1, hours: 5)));
+  // PROMO_LIVE: kitaplık sunucudaki gerçek doğrulanmış olaylarla (yapay zekâ başlığı + lisanslı görsel)
+  final livePath = Platform.environment['PROMO_LIVE'];
+  if (livePath != null) {
+    final live = (jsonDecode(File(livePath).readAsStringSync()) as List).cast<Map>().where((m) => m['visual'] != null && m['ai_title'] != null).toList();
+    int ms(Object? v) => v is Map && v['__ts'] is int ? v['__ts'] as int : now.millisecondsSinceEpoch;
+    Map<String, Object> le(Map m, int i) => {
+      'id': m['__id'] as String,
+      't': m['ai_title'] as String,
+      'u': (m['original_url'] ?? '') as String,
+      'i': ((m['visual'] as Map)['url'] ?? '') as String,
+      'src': (m['source_name'] ?? '') as String,
+      'p': ms(m['published_at']),
+      'at': now.subtract(Duration(minutes: 5 + i * 37)).millisecondsSinceEpoch,
+      'x': {
+        'ai_title': m['ai_title'],
+        if (m['brief'] is Map) 'brief': {'text': (m['brief'] as Map)['text'], 'n': (m['brief'] as Map)['n']},
+        'visual': m['visual'],
+      },
+    };
+    final entries = [for (final (i, m) in live.take(5).indexed) le(m, i)];
+    return {
+      'flutter.library_saved': jsonEncode(entries),
+      'flutter.library_history': jsonEncode(entries.reversed.toList()),
+      'flutter.library_muted_sources': <String>[],
+    };
+  }
   return {
     'flutter.library_saved': jsonEncode([a1, a7, a4, a6]),
     'flutter.library_history': jsonEncode([a3, a2, a4, a6, a7]),
@@ -867,5 +901,17 @@ Future<void> _seedLive(FakeFirebaseFirestore db) async {
     final data = (_liveValue(raw, db) as Map<String, Object?>)..remove('__id');
     await db.doc('articles/$id').set(data);
     _liveIds.add(id);
+  }
+}
+
+/// Örnek deprem/piyasa yerine gerçek veri (_seed'in en sonunda; PROMO_LIVE_DOCS = {"quakes/latest": {...}, ...}).
+Future<void> _seedLiveDocs(FakeFirebaseFirestore db) async {
+  // Gerçek deprem ve piyasa verisi (PROMO_LIVE_DOCS = {"quakes/latest": {...}, ...})
+  final docsPath = Platform.environment['PROMO_LIVE_DOCS'];
+  if (docsPath != null) {
+    final docs = (jsonDecode(File(docsPath).readAsStringSync()) as Map).cast<String, Object?>();
+    for (final e in docs.entries) {
+      await db.doc(e.key).set((_liveValue(e.value, db) as Map).cast<String, Object?>());
+    }
   }
 }
