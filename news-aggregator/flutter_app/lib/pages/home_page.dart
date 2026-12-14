@@ -50,7 +50,8 @@ class HomePage extends StatelessWidget {
         return ListenableBuilder(
           listenable: settings,
           builder: (context, _) {
-            final tabs = orderTabs(all, settings.interests);
+            // 1.1.1: Son Dakika alt menüde ayrı sekme; üst kapsüllerde tekrar edilmez
+            final tabs = orderTabs(all, settings.interests).where((c) => !c.isBreaking).toList();
             // Sekme listesi değişirse TabController yeniden kurulsun.
             final gundemIndex = tabs.indexWhere((c) => c.id == 'gundem');
             // Sekme listesi değişirse TabController yeniden kurulsun.
