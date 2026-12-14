@@ -27,6 +27,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.animateContentSize
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -79,10 +84,10 @@ fun MoreHubScreen(
   val ramadan = HubSection(
     t("Ramazan"), listOf(
       HubItem(t("Ramazan Takvimi"), t("30 gün, iftar & sahur"), R.drawable.ic_hub_ramadan, onOpenRamadanCalendar, "ramazan_takvimi"),
-      HubItem(t("Ramazan Rehberi"), t("Oruç, iftar ve sahur"), R.drawable.ic_hub_fasting, onOpenFastingGuide, "ramazan_rehberi"),
+      HubItem(t("Ramazan Rehberi"), t("Oruç, iftar ve sahur"), R.drawable.ic_hub_guide, onOpenFastingGuide, "ramazan_rehberi"),
       HubItem(t("İmsakiye"), t("Aylık vakit çizelgesi"), R.drawable.ic_hub_imsakiye, onOpenImsakiye, "imsakiye"),
       HubItem(t("Oruç Takibi"), t("Tutulan ve kaza oruçlar"), R.drawable.ic_hub_fasting, onOpenFastingTracker, "oruc_takibi"),
-      HubItem(t("Tarifler"), t("İftar menüleri ve tarifler"), R.drawable.ic_hub_card, onOpenRecipes, "tarifler")
+      HubItem(t("Tarifler"), t("İftar menüleri ve tarifler"), R.drawable.ic_hub_food, onOpenRecipes, "tarifler")
     )
   )
   val sections = buildList {
@@ -90,7 +95,7 @@ fun MoreHubScreen(
       HubItem(t("Kıble Bulucu"), t("Pusula ile Kâbe yönü"), R.drawable.ic_hub_qibla, onOpenQibla, "kible"),
       HubItem(t("Ayet & Dua"), t("Günün ayeti, hadisi ve duası"), R.drawable.ic_quran_mushaf, onOpenSpiritual, "ayet_dua"),
       HubItem(t("Kur'an Dinle"), t("Hatim tilaveti, uygulama içinde"), R.drawable.ic_hub_quran, onOpenQuranAudio, "kuran_dinle"),
-      HubItem(t("Kâbe Canlı"), t("Mekke'den canlı yayın"), R.drawable.ic_hub_mosque, onOpenKabeLive, "kabe_canli"),
+      HubItem(t("Kâbe Canlı"), t("Mekke'den canlı yayın"), R.drawable.ic_hub_kaaba, onOpenKabeLive, "kabe_canli"),
       HubItem(t("Zikirmatik"), t("Serbest • 33 • 99"), R.drawable.ic_hub_tasbih, onOpenZikirmatik, "zikirmatik"),
       HubItem(t("Kaza Namazı"), t("Borcu hesapla, kıldıkça işaretle"), R.drawable.ic_hub_kaza, onOpenKaza, "kaza"),
       HubItem(t("Esmaü'l-Hüsna"), t("Allah'ın 99 ismi"), R.drawable.ic_hub_esma, onOpenEsma, "esma"),
@@ -98,12 +103,13 @@ fun MoreHubScreen(
     )))
     if (isRamadan) add(0, ramadan)
     add(HubSection(t("Dini Günler"), listOf(
-      HubItem(t("Takvim"), t("Dini günler ve kandiller"), R.drawable.ic_hub_kandil, onOpenCalendar, "takvim"),
+      HubItem(t("Takvim"), t("Dini günler ve kandiller"), R.drawable.ic_hub_calendar, onOpenCalendar, "takvim"),
       HubItem(t("Kandil Duaları"), t("Mübarek gecelerin duaları"), R.drawable.ic_hub_kandil, onOpenKandil, "kandil"),
       HubItem(t("Özel Gün Kartları"), t("Kandil ve bayram tebrikleri"), R.drawable.ic_hub_card, onOpenGreetingCards, "kartlar"),
-      HubItem(t("İsim Önerileri"), t("Anlamı güzel isimler"), R.drawable.ic_hub_notes, onOpenNames, "isimler")
+      HubItem(t("İsim Önerileri"), t("Anlamı güzel isimler"), R.drawable.ic_hub_name, onOpenNames, "isimler")
     )))
-    if (!isRamadan) add(ramadan)
+    // Ramazan dışında tek satıra toplanır, dokununca açılır
+    if (!isRamadan) add(ramadan.copy(collapsible = true))
     add(HubSection(t("Araçlar"), listOf(
       HubItem(t("Yakındaki Camiler"), t("Harita ve yol tarifi"), R.drawable.ic_hub_mosque, onOpenMosques, "camiler"),
       HubItem(t("Fitre & Zekât"), t("Hesaplayıcılar"), R.drawable.ic_hub_calc, onOpenCalculators, "hesap"),
@@ -152,8 +158,14 @@ fun MoreHubScreen(
             sec.title.uppercase(java.util.Locale.forLanguageTag("tr")), fontSize = 12.sp, fontWeight = FontWeight.Bold,
             letterSpacing = 1.2.sp, color = Midnight.light, modifier = Modifier.padding(start = 6.dp, bottom = 8.dp)
           )
-          Column(Modifier.fillMaxWidth().glassCard(radius = 20.dp)) {
-            sec.items.forEachIndexed { i, it ->
+          var open by androidx.compose.runtime.saveable.rememberSaveable(sec.title) { androidx.compose.runtime.mutableStateOf(!sec.collapsible) }
+          Column(Modifier.fillMaxWidth().glassCard(radius = 20.dp).animateContentSize()) {
+            if (sec.collapsible) {
+              HubRow(HubItem(t("Ramazan Bölümü"), t("Takvim, rehber, imsakiye, oruç takibi, tarifler"), R.drawable.ic_hub_ramadan,
+                { open = !open }, "ramazan_bolumu"), chevronDown = !open, chevronUp = open)
+              if (open) Box(Modifier.padding(start = 66.dp).fillMaxWidth().height(1.dp).background(Midnight.border.copy(alpha = 0.45f)))
+            }
+            if (open) sec.items.forEachIndexed { i, it ->
               HubRow(it)
               if (i < sec.items.lastIndex) Box(Modifier.padding(start = 66.dp).fillMaxWidth().height(1.dp).background(Midnight.border.copy(alpha = 0.45f)))
             }
@@ -167,10 +179,10 @@ fun MoreHubScreen(
 }
 
 private data class HubItem(val title: String, val subtitle: String, val icon: Int, val onClick: () -> Unit, val tag: String)
-private data class HubSection(val title: String, val items: List<HubItem>)
+private data class HubSection(val title: String, val items: List<HubItem>, val collapsible: Boolean = false)
 
 @Composable
-private fun HubRow(it: HubItem) {
+private fun HubRow(it: HubItem, chevronDown: Boolean = false, chevronUp: Boolean = false) {
   Row(
     Modifier.fillMaxWidth().clickable(onClick = it.onClick).padding(horizontal = 14.dp, vertical = 12.dp)
       .testTag("hub_card_${it.tag}"),
@@ -186,6 +198,7 @@ private fun HubRow(it: HubItem) {
       Text(it.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Midnight.text, maxLines = 1)
       Text(it.subtitle, fontSize = 12.sp, color = Midnight.text2, maxLines = 1)
     }
-    Icon(Icons.Default.ChevronRight, null, tint = Midnight.text2, modifier = Modifier.size(20.dp))
+    Icon(when { chevronDown -> Icons.Default.KeyboardArrowDown; chevronUp -> Icons.Default.KeyboardArrowUp; else -> Icons.Default.ChevronRight },
+      null, tint = Midnight.text2, modifier = Modifier.size(20.dp))
   }
 }

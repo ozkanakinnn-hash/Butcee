@@ -43,6 +43,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -384,7 +387,7 @@ fun RamazanRehberiApp(
     NavTabItem(t("Ana Sayfa"), icon = Icons.Default.Home, testTag = "nav_tab_home"),
     // Ramazan'da "Ramazan Rehberi", diğer aylarda "Kur'an-ı Kerim" sekmesi
     if (ramadanDay != null) NavTabItem(t("Ramazan Rehberi"), iconRes = R.drawable.ic_ramadan_guide, testTag = "nav_tab_guide")
-    else NavTabItem(t("Kur'an-ı Kerim"), iconRes = R.drawable.ic_quran_tab, testTag = "nav_tab_quran"),
+    else NavTabItem(t("Kur'an"), iconRes = R.drawable.ic_quran_tab, testTag = "nav_tab_quran"),
     NavTabItem(com.example.i18n.tx("Takip", "Tracking"), icon = Icons.Default.CheckCircle, testTag = "nav_tab_tracking"),
     NavTabItem(t("Dahası"), icon = Icons.Default.MoreHoriz, testTag = "nav_tab_more")
   )
@@ -443,7 +446,9 @@ fun RamazanRehberiApp(
           ) else QuranScreen(
             onSelectSurah = { surah: SurahInfo -> activeSubScreen = ActiveSubScreen.QuranReader(com.example.data.QuranText.firstPageOfSurah(surah.number), fromTab = true) },
             onOpenPage = { p -> activeSubScreen = ActiveSubScreen.QuranReader(p, fromTab = true) },
-            onNavigateBack = { currentTab = 0 }
+            onNavigateBack = { currentTab = 0 },
+            showBack = false,
+            onOpenQuranAudio = { activeSubScreen = ActiveSubScreen.QuranAudio }
           )
           2 -> com.example.ui.screens.TrackingScreen(
             todayTimes = prayerTimes,
@@ -739,20 +744,31 @@ internal fun MidnightTabBar(tabs: List<NavTabItem>, selected: Int, onSelect: (In
     tabs.forEachIndexed { index, tab ->
       val on = index == selected
       val tint = if (on) Color.White else com.example.ui.theme.Midnight.text2
+      // Seçili sekme: yalnız simgenin arkasında ince, ışıklı hap (tüm kutu değil)
       androidx.compose.foundation.layout.Column(
         modifier = Modifier
           .weight(1f)
           .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-          .then(if (on) Modifier.background(com.example.ui.theme.Midnight.selectedBrush) else Modifier)
           .clickable { onSelect(index) }
-          .padding(vertical = 7.dp)
+          .padding(vertical = 5.dp)
           .testTag(tab.testTag),
         horizontalAlignment = Alignment.CenterHorizontally
       ) {
-        if (tab.iconRes != null) Icon(painterResource(tab.iconRes), contentDescription = tab.title, tint = tint, modifier = Modifier.size(22.dp))
-        else if (tab.icon != null) Icon(tab.icon, contentDescription = tab.title, tint = tint, modifier = Modifier.size(22.dp))
+        Box(
+          Modifier
+            .then(if (on) Modifier.shadow(10.dp, CircleShape, ambientColor = Color(0xFF16B9FF), spotColor = Color(0xFF16B9FF)) else Modifier)
+            .clip(CircleShape)
+            .then(if (on) Modifier.background(com.example.ui.theme.Midnight.selectedBrush) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+          contentAlignment = Alignment.Center
+        ) {
+          if (tab.iconRes != null) Icon(painterResource(tab.iconRes), contentDescription = tab.title, tint = tint, modifier = Modifier.size(22.dp))
+          else if (tab.icon != null) Icon(tab.icon, contentDescription = tab.title, tint = tint, modifier = Modifier.size(22.dp))
+        }
+        androidx.compose.foundation.layout.Spacer(Modifier.height(3.dp))
         Text(
-          text = tab.title, color = tint, fontSize = 10.sp, maxLines = 1, softWrap = false,
+          text = tab.title, color = if (on) com.example.ui.theme.Midnight.light else com.example.ui.theme.Midnight.text2,
+          fontSize = 11.sp, maxLines = 1, softWrap = false,
           overflow = TextOverflow.Ellipsis, letterSpacing = (-0.2).sp,
           fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium
         )

@@ -27,7 +27,7 @@ import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w412dp-h1500dp-xhdpi")
+@Config(sdk = [34], qualifiers = "w412dp-h1700dp-xhdpi")
 class HomePreviewShot {
   @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
   @Test fun home() {
@@ -117,7 +117,7 @@ class HomePreviewShot {
 
   private fun tabs() = listOf(
     NavTabItem("Ana Sayfa", icon = androidx.compose.material.icons.Icons.Default.Home, testTag = "a"),
-    NavTabItem("Kur'an-ı Kerim", iconRes = R.drawable.ic_quran_tab, testTag = "b"),
+    NavTabItem("Kur'an", iconRes = R.drawable.ic_quran_tab, testTag = "b"),
     NavTabItem("Takip", icon = androidx.compose.material.icons.Icons.Default.CheckCircle, testTag = "c"),
     NavTabItem("Dahası", icon = androidx.compose.material.icons.Icons.Default.MoreHoriz, testTag = "d"))
 
@@ -135,7 +135,7 @@ class HomePreviewShot {
             bottomBar = { MidnightTabBar(tabs(), tab) {} }) { p ->
             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().padding(p)) {
               when (tab) {
-                1 -> com.example.ui.screens.QuranScreen(onSelectSurah = {}, onNavigateBack = {})
+                1 -> com.example.ui.screens.QuranScreen(onSelectSurah = {}, onNavigateBack = {}, showBack = false, onOpenQuranAudio = {})
                 2 -> com.example.ui.screens.TrackingScreen(pt, "Manisa / Saruhanlı", {}, {})
                 else -> com.example.ui.screens.MoreHubScreen(prefs = prefs, onOpenQuran = {}, onOpenQibla = {}, onOpenMosques = {},
                   onOpenFastingTracker = {}, onOpenNotes = {}, onOpenSettings = {})

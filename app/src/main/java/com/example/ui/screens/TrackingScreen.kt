@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -141,7 +142,7 @@ fun TrackingScreen(
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
       Kpi(tx("Seri", "Streak"), "${PrayerLog.streak(ctx)}", tx("En uzun ${PrayerLog.longestStreak(ctx)}", "Best ${PrayerLog.longestStreak(ctx)}"), Modifier.weight(1f), accent = true)
       Kpi(if (mode == 0) tx("Bu hafta", "This week") else tx("Bu ay", "This month"), "%$pct", "${st.prayed}/${st.total} ${tx("vakit", "prayers")}", Modifier.weight(1f))
-      Kpi(tx("Kaza", "Missed"), "$kazaLeft", tx("kalan", "remaining"), Modifier.weight(1f).clickable { onOpenKaza() })
+      Kpi(tx("Kaza", "Missed"), "$kazaLeft", tx("kalan ›", "remaining ›"), Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).clickable { onOpenKaza() }.testTag("tracking_kaza_kpi"))
     }
 
     PerVakitCard(todayTimes, now, onOpenWizard)
@@ -308,7 +309,21 @@ private fun PerVakitCard(todayTimes: PrayerTimes?, now: Calendar, onOpenWizard: 
   val weakest = rates.minByOrNull { it.second }
   Column(Modifier.fillMaxWidth().glassCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
     Caption(tx("Son 30 gün · vakit bazında", "Last 30 days · by prayer"))
-    rates.forEach { (v, r) ->
+    if (!tracked) {
+      // Boş durum: %0 çubukları yerine yönlendirme
+      Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("tracking_empty")) {
+        Box(Modifier.size(44.dp).clip(CircleShape).background(Midnight.well), contentAlignment = Alignment.Center) {
+          Icon(androidx.compose.material.icons.Icons.Filled.PanTool, null, tint = Midnight.light, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column {
+          Text(tx("Henüz işaret yok", "Nothing marked yet"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Midnight.text)
+          Text(tx("İlk vakti ana sayfadaki \"Kıldım\" düğmesiyle ya da yukarıdaki takvimde bir güne dokunarak işaretleyin. İstatistikler burada belirir.",
+            "Mark your first prayer with \"Prayed\" on the home screen or tap a day above. Your stats will appear here."),
+            fontSize = 12.sp, color = Midnight.text2)
+        }
+      }
+    } else rates.forEach { (v, r) ->
       Row(verticalAlignment = Alignment.CenterVertically) {
         Text(v.title, Modifier.width(64.dp), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Midnight.text)
         Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(Midnight.well)) {
@@ -325,10 +340,6 @@ private fun PerVakitCard(todayTimes: PrayerTimes?, now: Calendar, onOpenWizard: 
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Midnight.well).clickable { onOpenWizard() }.padding(12.dp),
         fontSize = 12.sp, color = Midnight.text
       )
-    }
-    if (!tracked) {
-      Text(tx("Ana sayfadaki halkadan \"Kıldım\" diyerek ya da takvimde bir güne dokunarak vakitleri işaretleyebilirsiniz.",
-        "Mark prayers with \"Prayed\" on the home ring, or tap a day in the calendar."), fontSize = 12.sp, color = Midnight.text2)
     }
   }
 }

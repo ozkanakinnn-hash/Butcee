@@ -38,6 +38,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import com.example.ui.theme.glassCard
+import com.example.i18n.tx
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -56,12 +60,17 @@ fun QuranScreen(
   onNavigateBack: () -> Unit,
   onOpenPage: (Int) -> Unit = {},
   initialTab: Int = 0,
+  showBack: Boolean = true,
+  onOpenQuranAudio: (() -> Unit)? = null,
   modifier: Modifier = Modifier
 ) {
   var tab by remember { androidx.compose.runtime.mutableIntStateOf(initialTab) }
   val hatim = com.example.ui.components.rememberHatimState()
   val context = androidx.compose.ui.platform.LocalContext.current
   val bookmark = remember(tab) { com.example.data.HatimStore(context).bookmarkPage }
+  val lastPage = remember(tab) { com.example.data.HatimStore(context).lastPage.coerceIn(1, 604) }
+  val gold = androidx.compose.ui.graphics.Color(0xFFE9C46A)
+  val amiri = remember { androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(R.font.amiri_bold)) }
   BackHandler { onNavigateBack() }
   var searchQuery by remember { mutableStateOf("") }
 
@@ -79,7 +88,6 @@ fun QuranScreen(
   LazyColumn(
     modifier = modifier
       .fillMaxSize()
-      .background(MaterialTheme.colorScheme.background)
       .testTag("quran_screen")
   ) {
     // Header
@@ -87,32 +95,34 @@ fun QuranScreen(
       Row(
         modifier = Modifier
           .fillMaxWidth()
-          .padding(start = 8.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+          .padding(start = if (showBack) 8.dp else 20.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
       ) {
-        IconButton(onClick = onNavigateBack) {
-          Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t("Geri"))
+        if (showBack) {
+          IconButton(onClick = onNavigateBack) {
+            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t("Geri"), tint = com.example.ui.theme.Midnight.text)
+          }
+          Spacer(modifier = Modifier.width(4.dp))
         }
-        Spacer(modifier = Modifier.width(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
           Icon(
             painter = painterResource(R.drawable.ic_quran_mushaf),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp)
+            tint = gold,
+            modifier = Modifier.size(26.dp)
           )
           Spacer(modifier = Modifier.width(8.dp))
           Column {
             Text(
               text = t("Kur'an-ı Kerîm"),
-              style = MaterialTheme.typography.titleLarge,
+              fontSize = 26.sp,
               fontWeight = FontWeight.Bold,
-              color = MaterialTheme.colorScheme.onBackground
+              color = com.example.ui.theme.Midnight.text
             )
             Text(
               text = t("114 Sure • 30 Cüz • Orijinal Sıralama"),
               style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant
+              color = com.example.ui.theme.Midnight.text2
             )
           }
         }
@@ -126,14 +136,43 @@ fun QuranScreen(
       return@LazyColumn
     }
 
-    // Yer imi
-    if (bookmark > 0) item {
-      Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    // Kaldığınız yerden devam + yer imi
+    item {
+      Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).glassCard(20.dp, glow = true)
+          .clickable { onOpenPage(lastPage) }.padding(16.dp).testTag("quran_resume_card")
       ) {
-        val en = com.example.i18n.AppLanguage.isEnglish
-        if (bookmark > 0) ResumeChip(if (en) "Bookmark • p. $bookmark" else "Yer imi • s. $bookmark", Modifier.weight(1f)) { onOpenPage(bookmark) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Column(Modifier.weight(1f)) {
+            Text(if (lastPage > 1) t("Kaldığınız yerden devam edin") else t("Okumaya başlayın"),
+              fontSize = 16.sp, fontWeight = FontWeight.Bold, color = com.example.ui.theme.Midnight.text)
+            Text(tx("Sayfa $lastPage / 604", "Page $lastPage / 604"), fontSize = 13.sp, color = com.example.ui.theme.Midnight.text2)
+          }
+          Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = com.example.ui.theme.Midnight.light)
+        }
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(com.example.ui.theme.Midnight.well)) {
+          Box(Modifier.fillMaxWidth(lastPage / 604f).height(6.dp).clip(CircleShape).background(com.example.ui.theme.Midnight.selectedBrush))
+        }
+        if (bookmark > 0) {
+          Spacer(Modifier.height(10.dp))
+          ResumeChip(tx("Yer imi • s. $bookmark", "Bookmark • p. $bookmark"), Modifier) { onOpenPage(bookmark) }
+        }
+      }
+    }
+    if (onOpenQuranAudio != null) item {
+      Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).glassCard(20.dp)
+          .clickable(onClick = onOpenQuranAudio).padding(horizontal = 16.dp, vertical = 14.dp).testTag("quran_listen_card"),
+        verticalAlignment = Alignment.CenterVertically
+      ) {
+        Icon(painterResource(R.drawable.ic_hub_quran), null, tint = gold, modifier = Modifier.size(26.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+          Text(t("Kur'an Dinle"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = com.example.ui.theme.Midnight.text)
+          Text(t("Hatim tilaveti, uygulama içinde"), fontSize = 12.sp, color = com.example.ui.theme.Midnight.text2)
+        }
+        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = com.example.ui.theme.Midnight.light)
       }
     }
 
@@ -142,7 +181,7 @@ fun QuranScreen(
       OutlinedTextField(
         value = searchQuery,
         onValueChange = { searchQuery = it },
-        placeholder = { Text(t("Sure adı, cüz no veya anlam ara (Örn: Yasin, 30. Cüz)...")) },
+        placeholder = { Text(t("Sure, cüz veya anlam ara"), maxLines = 1) },
         leadingIcon = {
           Icon(imageVector = Icons.Default.Search, contentDescription = null)
         },
@@ -168,22 +207,20 @@ fun QuranScreen(
         text = if (com.example.i18n.AppLanguage.isEnglish) "Surahs in Quran order (${filteredSurahs.size})" else "Kur'an Sırasına Göre Sureler (${filteredSurahs.size})",
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
+        color = com.example.ui.theme.Midnight.light,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp)
       )
     }
 
     // Surah Items
     items(filteredSurahs) { surah ->
-      Card(
+      Box(
         modifier = Modifier
           .fillMaxWidth()
           .padding(horizontal = 16.dp, vertical = 4.dp)
+          .glassCard(18.dp)
           .clickable { onSelectSurah(surah) }
-          .testTag("surah_item_${surah.number}"),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+          .testTag("surah_item_${surah.number}")
       ) {
         Row(
           modifier = Modifier
@@ -201,14 +238,15 @@ fun QuranScreen(
               modifier = Modifier
                 .size(38.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer),
+                .background(com.example.ui.theme.Midnight.well)
+                .border(1.dp, com.example.ui.theme.Midnight.border, CircleShape),
               contentAlignment = Alignment.Center
             ) {
               Text(
                 text = "${surah.number}",
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.primary
+                color = com.example.ui.theme.Midnight.light
               )
             }
 
@@ -220,21 +258,21 @@ fun QuranScreen(
                   text = surah.nameTurkish,
                   fontWeight = FontWeight.Bold,
                   fontSize = 15.sp,
-                  color = MaterialTheme.colorScheme.onSurface
+                  color = com.example.ui.theme.Midnight.text
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 // Cüz indicator badge requested by user
                 Box(
                   modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .background(com.example.ui.theme.Midnight.well)
                     .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
                   Text(
                     text = com.example.data.QuranData.juzLabel(surah),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = com.example.ui.theme.Midnight.light
                   )
                 }
               }
@@ -244,7 +282,7 @@ fun QuranScreen(
                 text = if (com.example.i18n.AppLanguage.isEnglish) "${com.example.data.QuranData.meaningOf(surah)} • ${surah.totalVerses} verses • ${if (surah.revelationType.startsWith("Mek")) "Meccan" else "Medinan"}"
                   else "${surah.meaningTurkish} • ${surah.totalVerses} Ayet • ${surah.revelationType}",
                 fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = com.example.ui.theme.Midnight.text2
               )
             }
           }
@@ -252,17 +290,15 @@ fun QuranScreen(
           // Right: Arabic Calligraphy
           Text(
             text = surah.nameArabic,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
+            fontSize = 21.sp,
+            fontFamily = amiri,
+            color = gold
           )
         }
       }
     }
 
-    item {
-      AdBannerComponent()
-    }
+    item { Spacer(Modifier.height(16.dp)) }
   }
 }
 
@@ -272,11 +308,11 @@ private fun ResumeChip(label: String, modifier: Modifier, onClick: () -> Unit) {
     text = label,
     fontSize = 12.sp,
     fontWeight = FontWeight.Bold,
-    color = MaterialTheme.colorScheme.primary,
+    color = com.example.ui.theme.Midnight.light,
     maxLines = 1,
     modifier = modifier
       .clip(RoundedCornerShape(12.dp))
-      .background(MaterialTheme.colorScheme.primaryContainer)
+      .background(com.example.ui.theme.Midnight.well)
       .clickable { onClick() }
       .padding(horizontal = 12.dp, vertical = 10.dp)
   )
