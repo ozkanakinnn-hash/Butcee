@@ -67,7 +67,18 @@ class ReminderReceiver : BroadcastReceiver() {
           else ->
             "${type.label} Ezanı" to "$place için ${type.label.lowercase()} namazı vakti girdi ($time)."
         }
-        NotificationHelper.sendEzanNotification(context, title, message, notificationId = type.requestCode)
+        // İmsak bildirimi sabah namazının vaktini başlatır; hepsine "Kıldım" düğmesi
+        val farz = when (type) {
+          ReminderScheduler.Type.PRAYER_IMSAK -> com.example.data.FarzVakit.SABAH
+          ReminderScheduler.Type.PRAYER_OGLE -> com.example.data.FarzVakit.OGLE
+          ReminderScheduler.Type.PRAYER_IKINDI -> com.example.data.FarzVakit.IKINDI
+          ReminderScheduler.Type.PRAYER_AKSAM -> com.example.data.FarzVakit.AKSAM
+          ReminderScheduler.Type.PRAYER_YATSI -> com.example.data.FarzVakit.YATSI
+          else -> null
+        }
+        com.example.i18n.AppLanguage.current = prefs.language
+        NotificationHelper.sendEzanNotification(context, title, message, notificationId = type.requestCode,
+          kildim = farz?.let { it to com.example.data.DayKey.of(targetDay) })
       } else if (isFastingDay) {
         val (title, message) = when (type) {
           ReminderScheduler.Type.SAHUR ->

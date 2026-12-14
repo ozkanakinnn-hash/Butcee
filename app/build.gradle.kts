@@ -143,6 +143,7 @@ dependencies {
   implementation(libs.converter.moshi)
   implementation(libs.firebase.messaging)
   implementation(libs.firebase.config)
+  implementation(libs.play.review.ktx)
   implementation(libs.play.services.ads)
   // Reklam onayı (GDPR/KVKK) — Google User Messaging Platform
   implementation(libs.ump)

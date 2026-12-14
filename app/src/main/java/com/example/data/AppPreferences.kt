@@ -93,6 +93,16 @@ class AppPreferences(context: Context) {
     set(value) = prefs.edit().putString("key_festival_preview", value).apply()
 
   /** Uygulama dili: "tr" veya "en". */
+  /** Vakit hesaplama yöntemi (Aladhan kodu). 13 = Diyanet (varsayılan; resmi Diyanet tablosu kullanılır). */
+  var calcMethod: Int
+    get() = prefs.getInt("key_calc_method", 13)
+    set(value) = prefs.edit().putInt("key_calc_method", value).apply()
+
+  /** İkindi hesabı (yalnız Diyanet dışı yöntemlerde): 0 = standart (Şafii/Maliki/Hanbeli), 1 = Hanefi. */
+  var asrSchool: Int
+    get() = prefs.getInt("key_asr_school", 0)
+    set(value) = prefs.edit().putInt("key_asr_school", value).apply()
+
   var language: String
     get() = prefs.getString("key_language", "tr") ?: "tr"
     set(value) = prefs.edit().putString("key_language", value).apply()

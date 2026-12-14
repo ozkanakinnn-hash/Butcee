@@ -53,11 +53,28 @@ class FastingWidget : AppWidgetProvider() {
 /** Widget'taki "Kıldım": o anki vakti (imsaktan önce dünün yatsısını) kılındı olarak işaretler / geri alır. */
 class PrayerMarkReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
+    // Bildirimdeki "Kıldım" düğmesi: belirli vakti işaretler (geri almaz), bildirimi kapatır.
+    val vakitName = intent.getStringExtra(EXTRA_VAKIT)
+    if (vakitName != null) {
+      val v = runCatching { com.example.data.FarzVakit.valueOf(vakitName) }.getOrNull()
+      val day = intent.getStringExtra(EXTRA_DAY) ?: com.example.data.DayKey.today()
+      if (v != null) com.example.data.PrayerLog.set(context, v, day, true)
+      val nid = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 0)
+      if (nid != 0) androidx.core.app.NotificationManagerCompat.from(context).cancel(nid)
+      WidgetUpdater.updateAll(context)
+      return
+    }
     val prefs = AppPreferences(context)
     val ts = WidgetUpdater.todayTimes(prefs)
     val (v, day) = com.example.data.PrayerLog.markTarget(ts)
     com.example.data.PrayerLog.toggle(context, v, day)
     WidgetUpdater.updateAll(context)
+  }
+
+  companion object {
+    const val EXTRA_VAKIT = "kildim_vakit"
+    const val EXTRA_DAY = "kildim_day"
+    const val EXTRA_NOTIFICATION_ID = "kildim_nid"
   }
 }
 

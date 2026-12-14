@@ -75,7 +75,8 @@ import com.example.ui.components.PrivacyFooter
 fun HomeScreen(
   prefs: AppPreferences,
   prayerTimes: PrayerTimes,
-  countdown: CountdownResult,
+  /** Saniyede bir değişir; yalnız okunduğu kart yeniden çizilsin diye lambda. */
+  countdown: () -> CountdownResult,
   holidayInfo: HolidayCountdownInfo,
   menu: RamadanMenu,
   spiritualItem: SpiritualItem,
@@ -167,7 +168,7 @@ fun HomeScreen(
     item {
       PrayerHeroCard(
         prayerTimes = prayerTimes,
-        countdown = countdown,
+        countdown = countdown(),
         ramadanWatermark = ramadanDay != null,
         onOpenTracking = onOpenTracking,
         onFireCannon = onFireCannon
@@ -178,7 +179,7 @@ fun HomeScreen(
     item {
       HomeQuickActionsRow(
         prayerTimes = prayerTimes,
-        tick = countdown.totalSecondsRemaining / 60,
+        tick = countdown().totalSecondsRemaining / 60,
         refreshKey = zikirRefreshKey,
         onOpenKaza = onOpenKaza,
         onOpenZikirmatik = onOpenZikirmatik,
@@ -192,7 +193,7 @@ fun HomeScreen(
     }
 
     if (showIftarMenu) item {
-      com.example.ui.components.FastingProgressCard(prayerTimes = prayerTimes, tick = countdown.totalSecondsRemaining)
+      com.example.ui.components.FastingProgressCard(prayerTimes = prayerTimes, tick = countdown().totalSecondsRemaining / 60)
     }
 
     item { PrayerTimesCard(prayerTimes = prayerTimes) }

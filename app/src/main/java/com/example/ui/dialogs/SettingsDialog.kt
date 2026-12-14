@@ -88,6 +88,7 @@ fun SettingsDialog(
   onOpenPremium: () -> Unit = {},
   onAddWidget: () -> Unit = {},
   onAutoLocationEnabled: () -> Unit = {},
+  onCalcMethodChanged: () -> Unit = {},
   onDismiss: () -> Unit
 ) {
   val context = LocalContext.current
@@ -311,6 +312,56 @@ fun SettingsDialog(
                 else autoLocLauncher.launch(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION, android.Manifest.permission.ACCESS_FINE_LOCATION))
               }
             )
+          }
+
+          // 2-c. Vakit hesaplama yöntemi (yurt dışında yaşayanlar için)
+          var calcMethod by remember { mutableStateOf(prefs.calcMethod) }
+          var asrSchool by remember { mutableStateOf(prefs.asrSchool) }
+          var methodOpen by remember { mutableStateOf(false) }
+          Column(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+              .clip(RoundedCornerShape(16.dp))
+              .background(MaterialTheme.colorScheme.surfaceVariant)
+              .clickable { methodOpen = !methodOpen }
+              .padding(horizontal = 14.dp, vertical = 10.dp)
+              .testTag("settings_calc_method")
+          ) {
+            Text(t("Vakit hesaplama yöntemi"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(
+              (com.example.data.PrayerRepository.METHODS.firstOrNull { it.first == calcMethod }?.second ?: "") +
+                if (calcMethod != com.example.data.PrayerRepository.DIYANET_METHOD)
+                  " • " + (if (asrSchool == 1) t("İkindi: Hanefi") else t("İkindi: Standart")) else "",
+              fontSize = 12.sp, color = MaterialTheme.colorScheme.primary
+            )
+            Text(t("Türkiye'de Diyanet önerilir. Yurt dışında bulunduğunuz yerdeki camiye göre seçebilirsiniz."),
+              fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (methodOpen) {
+              com.example.data.PrayerRepository.METHODS.forEach { (code, name) ->
+                Row(
+                  Modifier.fillMaxWidth().clickable {
+                    calcMethod = code; prefs.calcMethod = code; onCalcMethodChanged()
+                  }.padding(vertical = 2.dp).testTag("calc_method_$code"),
+                  verticalAlignment = Alignment.CenterVertically
+                ) {
+                  androidx.compose.material3.RadioButton(selected = calcMethod == code, onClick = {
+                    calcMethod = code; prefs.calcMethod = code; onCalcMethodChanged()
+                  })
+                  Text(name, fontSize = 13.sp)
+                }
+              }
+              if (calcMethod != com.example.data.PrayerRepository.DIYANET_METHOD) {
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                  listOf(0 to t("İkindi: Standart"), 1 to t("İkindi: Hanefi")).forEach { (v, label) ->
+                    androidx.compose.material3.FilterChip(
+                      selected = asrSchool == v,
+                      onClick = { asrSchool = v; prefs.asrSchool = v; onCalcMethodChanged() },
+                      label = { Text(label, fontSize = 12.sp) },
+                      modifier = Modifier.testTag("asr_school_$v")
+                    )
+                  }
+                }
+              }
+            }
           }
 
           Spacer(modifier = Modifier.height(16.dp))

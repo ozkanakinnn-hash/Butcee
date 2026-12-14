@@ -16,6 +16,19 @@ import kotlin.math.sin
 
 class PrayerRepository(private val context: Context) {
 
+  companion object {
+    const val DIYANET_METHOD = 13
+    /** Ayarlarda sunulan yöntemler: Aladhan kodu → ad. */
+    val METHODS = listOf(
+      13 to "Diyanet İşleri (Türkiye)",
+      3 to "Muslim World League",
+      2 to "ISNA (Kuzey Amerika)",
+      4 to "Ümmü'l-Kurâ (Mekke)",
+      5 to "Mısır Genel Araştırma",
+      12 to "UOIF (Fransa)",
+    )
+  }
+
   private val dateFormat = SimpleDateFormat("dd.MM.yyyy", Locale.ROOT)
   private val apiDateFormat = SimpleDateFormat("dd.MM.yyyy", Locale.ROOT)
 
@@ -25,16 +38,22 @@ class PrayerRepository(private val context: Context) {
    */
   suspend fun getPrayerTimes(city: String, district: String, country: String = "Turkey", lat: Double? = null, lon: Double? = null): PrayerTimes = withContext(Dispatchers.IO) {
     val todayStr = dateFormat.format(Date())
+    val appPrefs = AppPreferences(context)
+    val method = appPrefs.calcMethod
+    val diyanet = method == DIYANET_METHOD
+    val school = if (diyanet) 0 else appPrefs.asrSchool
+    // Diyanet dışı yöntemde önbellek anahtarı ayrı (yöntem değişince yeniden alınır)
+    val cacheTag = if (diyanet) "" else "m${method}s${school}|"
 
     // 1. Check local cache
-    val cached = getCachedPrayerTimes(city, district, todayStr)
+    val cached = getCachedPrayerTimes(cacheTag + city, district, todayStr)?.copy(city = city)
     if (cached != null) {
       return@withContext cached
     }
 
     // 2. Diyanet'in resmi ilçe tablosu (dakikası dakikasına Diyanet). GPS koordinat modunda
     //    (Diyanet listesinde olmayan yer) atlanır.
-    if (lat == null || lon == null) {
+    if (diyanet && (lat == null || lon == null)) {
       runCatching { DiyanetSource.today(context, country, city, district, todayStr) }.getOrNull()?.let { d ->
         val times = PrayerTimes(d.imsak, d.gunes, d.ogle, d.ikindi, d.aksam, d.yatsi, todayStr, city, district)
         saveCache(times)
@@ -48,10 +67,10 @@ class PrayerRepository(private val context: Context) {
       fun enc(v: String) = java.net.URLEncoder.encode(v, "UTF-8")
       val isTurkey = country.equals("Türkiye", true) || country.equals("Turkey", true)
       val urlStr = if (lat != null && lon != null) {
-        "https://api.aladhan.com/v1/timings/$day?latitude=$lat&longitude=$lon&method=13"
+        "https://api.aladhan.com/v1/timings/$day?latitude=$lat&longitude=$lon&method=$method&school=$school"
       } else {
         val address = if (isTurkey) "$district, $city, Turkey" else "$city, $country"
-        "https://api.aladhan.com/v1/timingsByAddress/$day?address=${enc(address)}&method=13"
+        "https://api.aladhan.com/v1/timingsByAddress/$day?address=${enc(address)}&method=$method&school=$school"
       }
       val url = URL(urlStr)
       val connection = (url.openConnection() as HttpURLConnection).apply {
@@ -73,7 +92,7 @@ class PrayerRepository(private val context: Context) {
           val asr = PrayerTimeUtils.cleanTimeString(timings.optString("Asr"), "16:20")
           var maghrib = PrayerTimeUtils.cleanTimeString(timings.optString("Maghrib"), "18:45")
           // Diyanet gibi yuvarla: güneş batışı yukarı yuvarlanır (+7 dk temkin)
-          runCatching {
+          if (diyanet) runCatching {
             val meta = root.getJSONObject("data").getJSONObject("meta")
             val la = meta.getDouble("latitude"); val lo = meta.getDouble("longitude")
             val tz = java.util.TimeZone.getTimeZone(meta.optString("timezone", "Europe/Istanbul"))
@@ -95,7 +114,7 @@ class PrayerRepository(private val context: Context) {
             city = city,
             district = district
           )
-          saveCache(times)
+          saveCache(times, cacheTag)
           return@withContext times
         }
       }
@@ -165,9 +184,9 @@ class PrayerRepository(private val context: Context) {
     )
   }
 
-  private fun saveCache(times: PrayerTimes) {
+  private fun saveCache(times: PrayerTimes, tag: String = "") {
     val prefs = context.getSharedPreferences("prayer_cache_v3", Context.MODE_PRIVATE)
-    val key = "${times.city}_${times.district}_${times.dateStr}"
+    val key = "${tag}${times.city}_${times.district}_${times.dateStr}"
     val json = JSONObject().apply {
       put("imsak", times.imsak)
       put("gunes", times.gunes)

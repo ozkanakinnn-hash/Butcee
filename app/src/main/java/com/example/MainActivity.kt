@@ -80,6 +80,7 @@ import com.google.android.gms.ads.MobileAds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -148,6 +149,26 @@ class MainActivity : ComponentActivity() {
     com.example.billing.PremiumManager.refresh()
   }
 
+  /** 7 günlük namaz serisine ulaşınca, sürüm başına en fazla bir kez Play puanlama penceresi. */
+  private fun maybeAskForReview() {
+    val sp = getSharedPreferences("review_prompt", MODE_PRIVATE)
+    val version = BuildConfig.VERSION_CODE
+    if (sp.getInt("asked_version", 0) == version) return
+    if (com.example.data.PrayerLog.streak(this) < 7) return
+    lifecycleScope.launch {
+      kotlinx.coroutines.delay(5000)
+      runCatching {
+        val manager = com.google.android.play.core.review.ReviewManagerFactory.create(this@MainActivity)
+        manager.requestReviewFlow().addOnSuccessListener { info ->
+          if (!isFinishing) {
+            sp.edit().putInt("asked_version", version).apply()
+            manager.launchReviewFlow(this@MainActivity, info)
+          }
+        }
+      }
+    }
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     AppHolder.context = applicationContext
@@ -188,6 +209,7 @@ class MainActivity : ComponentActivity() {
     val prefs = AppPreferences(this)
     com.example.i18n.AppLanguage.current = prefs.language
     val prayerRepo = PrayerRepository(this)
+    maybeAskForReview()
 
     setContent {
       var currentThemeMode by remember { mutableStateOf(prefs.themeMode) }
@@ -416,7 +438,7 @@ fun RamazanRehberiApp(
           0 -> HomeScreen(
             prefs = prefs,
             prayerTimes = prayerTimes,
-            countdown = countdown,
+            countdown = { countdown },
             holidayInfo = holidayInfo,
             menu = todayMenu,
             spiritualItem = todaySpiritual,
@@ -713,6 +735,7 @@ fun RamazanRehberiApp(
           showWidgetPicker = true
         },
         onAutoLocationEnabled = { runAutoLocation() },
+        onCalcMethodChanged = { loadPrayers() },
         onOpenPremium = {
           showSettingsDialog = false
           activeSubScreen = ActiveSubScreen.Premium
