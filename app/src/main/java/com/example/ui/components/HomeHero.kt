@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Cloud
@@ -90,16 +91,16 @@ fun HomeHeroBackdrop(
   val fadeEnd = if (dark) 0.3f else 0.55f
   val res = heroImageFor(prayerTimes, weather, nowMinutes)
   androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
-    val w = maxWidth * 0.62f
-    val h = w / 1.145f
+    // Yatay (4:3) görsel; cami kartın üstünde kalır
+    val w = maxWidth * 0.64f
+    val h = w / 1.34f
     Box(Modifier.align(Alignment.TopEnd).size(w, h)) {
       androidx.compose.animation.Crossfade(res, label = "hero") { r ->
         androidx.compose.foundation.Image(
           painter = painterResource(r),
           contentDescription = null,
           contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-          alignment = androidx.compose.ui.BiasAlignment(0f, 0.15f),
-          modifier = Modifier
+                    modifier = Modifier
             .fillMaxSize()
             .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
             .drawWithContent {
@@ -109,7 +110,7 @@ fun HomeHeroBackdrop(
                 blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
               )
               drawRect(
-                Brush.verticalGradient(0f to Color.Transparent, 0.1f to Color.Black, 0.75f to Color.Black, 1f to Color.Transparent),
+                Brush.verticalGradient(0f to Color.Transparent, 0.12f to Color.Black, 0.72f to Color.Black, 1f to Color.Transparent),
                 blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
               )
             }
@@ -119,16 +120,37 @@ fun HomeHeroBackdrop(
   }
 }
 
-/** Görsel yalnız vakte göre seçilir (hava durumu görseli değiştirmez, yalnız rozette görünür); Ocak ayında akşam vakti karlı görsel. */
-@Suppress("UNUSED_PARAMETER")
-fun heroImageFor(pt: com.example.data.PrayerTimes?, weather: com.example.data.WeatherNow?, nowMinutes: Int? = null, month: Int? = null): Int {
-  val m = month ?: java.util.Calendar.getInstance().get(java.util.Calendar.MONTH)
-  return when (dayPeriod(pt, nowMinutes)) {
-    DayPeriod.SABAH -> R.drawable.home_mosque_sabah
-    DayPeriod.OGLE -> R.drawable.home_mosque_ogle
-    DayPeriod.AKSAM -> if (m == java.util.Calendar.JANUARY) R.drawable.home_mosque_karli else R.drawable.home_mosque_aksam
-    DayPeriod.YATSI -> R.drawable.home_mosque_yatsi
-  }
+/**
+ * Ana sayfa görseli namaz vakitlerine bağlı 12 dilim (her mevsimde gökyüzüne uyar):
+ *  Gece Yarısı 00:00 → Seher (imsaktan 60 dk önce) → Gün Doğumu (imsak) → Sabah (güneş) → Kuşluk (güneşten 90 dk sonra)
+ *  → Öğle → İkindi → Akşamüstü (akşamdan 75 dk önce) → Gün Batımı (akşamdan 25 dk önce) → Akşam (akşam ezanı)
+ *  → Yatsı (yatsı ezanı) → Gece (yatsıdan 60 dk sonra). Ocak'ta Akşam dilimi karlı görsel.
+ */
+fun heroImageFor(pt: com.example.data.PrayerTimes?, @Suppress("UNUSED_PARAMETER") weather: com.example.data.WeatherNow?, nowMinutes: Int? = null, month: Int? = null): Int {
+  fun m(s: String?, d: Int) = s?.split(":")?.takeIf { it.size >= 2 }?.let { (it[0].trim().toIntOrNull() ?: return@let null) * 60 + (it[1].trim().take(2).toIntOrNull() ?: 0) } ?: d
+  val imsak = m(pt?.imsak, 330); val gunes = m(pt?.gunes, 420); val ogle = m(pt?.ogle, 780)
+  val ikindi = m(pt?.ikindi, 960); val aksam = m(pt?.aksam, 1110); val yatsi = m(pt?.yatsi, 1200)
+  val slots = listOf(
+    0 to R.drawable.home_hero_0000,
+    imsak - 60 to R.drawable.home_hero_0500,
+    imsak to R.drawable.home_hero_0630,
+    gunes to R.drawable.home_hero_0800,
+    gunes + 90 to R.drawable.home_hero_1000,
+    ogle to R.drawable.home_hero_1200,
+    ikindi to R.drawable.home_hero_1500,
+    aksam - 75 to R.drawable.home_hero_1700,
+    aksam - 25 to R.drawable.home_hero_1900,
+    aksam to R.drawable.home_hero_2030,
+    yatsi to R.drawable.home_hero_2130,
+    yatsi + 60 to R.drawable.home_hero_2300
+  )
+  // Başlangıçlar sıralı kalsın (kısa günlerde dilimler üst üste binmesin)
+  var prev = 0
+  val fixed = slots.map { (start, res) -> prev = maxOf(prev, start.coerceIn(0, 24 * 60)); prev to res }
+  val now = nowMinutes ?: nowMinutesOfDay()
+  val res = fixed.last { it.first <= now }.second
+  val mo = month ?: java.util.Calendar.getInstance().get(java.util.Calendar.MONTH)
+  return if (mo == java.util.Calendar.JANUARY && res == R.drawable.home_hero_2030) R.drawable.home_mosque_karli else res
 }
 
 /** Küçük hava durumu rozeti + zorunlu MET Norway atfı. */

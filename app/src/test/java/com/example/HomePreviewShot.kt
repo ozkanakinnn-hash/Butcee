@@ -27,7 +27,7 @@ import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w412dp-h2600dp-xhdpi")
+@Config(sdk = [34], qualifiers = "w412dp-h900dp-xhdpi")
 class HomePreviewShot {
   @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
   @Test fun home() {
@@ -60,7 +60,6 @@ class HomePreviewShot {
     ctx.getSharedPreferences("weather_cache", 0).edit().putString("key", "x").putLong("at", System.currentTimeMillis())
       .putString("symbol", System.getProperty("wsym") ?: "rain").putInt("temp", 7).apply()
     val prefs = AppPreferences(ctx).apply { province = "Manisa"; district = "Saruhanlı"; userName = "" }
-    prefs.toggleFastingDate(com.example.data.RamadanCalendar.dateKey(java.util.Calendar.getInstance()))
     val pt = PrayerTimes("06:21", "07:51", "12:52", "15:21", "17:42", "19:07", "14.12.2026", "Manisa", "Saruhanlı")
     val cd = CountdownResult("İkindi Vaktine Kalan", "İkindi", "15:21", 1, 24, 37, 5077, false, 0.42f, CountdownMode.PRAYER, "Akşam 17:42")
     rule.mainClock.autoAdvance = false
@@ -84,13 +83,9 @@ class HomePreviewShot {
     val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
     AppHolder.context = ctx
     val pt = PrayerTimes("06:21", "07:51", "12:52", "15:21", "17:42", "19:07", "14.12.2026", "Manisa", "Saruhanlı")
-    val list = listOf(
-      Triple("1_sabah", 8 * 60, null), Triple("2_ogle", 13 * 60, null as WeatherNow?),
-      Triple("3_ogle_acik", 13 * 60, WeatherNow(WeatherKind.CLEAR, 14, "clearsky_day")),
-      Triple("4_aksam", 18 * 60, null), Triple("5_yatsi", 21 * 60, null),
-      Triple("6_bulutlu", 13 * 60, WeatherNow(WeatherKind.CLOUDY, 9, "cloudy")),
-      Triple("7_yagmurlu", 13 * 60, WeatherNow(WeatherKind.RAIN, 7, "rain")),
-      Triple("8_karli", 13 * 60, WeatherNow(WeatherKind.SNOW, -2, "snow")))
+    val list = listOf("seher" to 5 * 60 + 30, "gundogumu" to 6 * 60 + 30, "sabah" to 8 * 60, "kusluk" to 10 * 60, "ogle" to 13 * 60, "ikindi" to 15 * 60 + 30,
+      "aksamustu" to 16 * 60 + 40, "gunbatimi" to 17 * 60 + 25, "aksam" to 18 * 60, "yatsi" to 19 * 60 + 30, "gece" to 21 * 60, "geceyarisi" to 1 * 60)
+      .mapIndexed { i, p -> Triple("" + (i + 10) + "_" + p.first, p.second, null as WeatherNow?) }
     var idx by androidx.compose.runtime.mutableStateOf(0)
     rule.mainClock.autoAdvance = false
     rule.setContent {
