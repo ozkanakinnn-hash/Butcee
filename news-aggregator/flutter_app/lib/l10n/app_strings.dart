@@ -433,6 +433,7 @@ class S {
       ? _t('$groups bağımsız yayıncı, $agencies ajans/kamu kaynağı teyit etti', 'Confirmed by $groups independent outlets, $agencies agency/public')
       : _t('$groups bağımsız yayıncı teyit etti', 'Confirmed by $groups independent outlets');
   String get representativeImage => _t('Temsili görsel', 'Representative image');
+  String get archivePhoto => _t('Arşiv fotoğrafı', 'Archive photo');
   String photoCredit(String c) => _t('Fotoğraf: $c', 'Photo: $c');
   String get sourcesSection => _t('Kaynaklar', 'Sources');
   String get sourcesSectionDesc => _t('Haberin tamamı yayıncının sayfasında, uygulama içinde açılır.', 'The full story opens in the app on the publisher\'s page.');

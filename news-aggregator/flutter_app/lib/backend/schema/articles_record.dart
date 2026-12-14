@@ -101,7 +101,7 @@ class ArticlesRecord {
     if (aiTitle.isNotEmpty) 'ai_title': aiTitle,
     if (verify != null) 'verify': {'score': verify!.score, 'groups': verify!.groups, 'agencies': verify!.agencies, 'notes': verify!.notes},
     if (visual != null)
-      'visual': {'url': visual!.url, 'kind': visual!.kind, 'credit': visual!.credit, 'license': visual!.license, 'source_url': visual!.sourceUrl},
+      'visual': {'url': visual!.url, 'kind': visual!.kind, 'credit': visual!.credit, 'license': visual!.license, 'source_url': visual!.sourceUrl, 'rep': ?visual!.rep},
   };
 
   /// Editör özeti (yoksa null: yayıncının kısa açıklaması alıntı olarak gösterilir).
@@ -170,7 +170,7 @@ class StoryVerification {
 
 /// `articles.visual`: telifsiz görsel. [kind]: wikimedia (özgür lisans, atıf zorunlu) · pexels (temsili) · cizim (kendi).
 class StoryVisual {
-  const StoryVisual({required this.url, required this.kind, this.credit = '', this.license = '', this.sourceUrl = ''});
+  const StoryVisual({required this.url, required this.kind, this.credit = '', this.license = '', this.sourceUrl = '', this.rep});
 
   static StoryVisual? tryParse(Object? v) {
     if (v is! Map || '${v['url'] ?? ''}'.isEmpty) return null;
@@ -180,6 +180,7 @@ class StoryVisual {
       credit: '${v['credit'] ?? ''}',
       license: '${v['license'] ?? ''}',
       sourceUrl: '${v['source_url'] ?? ''}',
+      rep: v['rep'] is bool ? v['rep'] as bool : null,
     );
   }
 
@@ -189,8 +190,11 @@ class StoryVisual {
   final String license;
   final String sourceUrl;
 
-  /// Pexels / kendi çizimimiz olayın kendisini göstermez: "Temsili görsel".
-  bool get representative => kind != 'wikimedia';
+  /// Sunucu: konuyu temsil eden fotoğraf (true) ya da olaydaki kurum / yer / kişinin kendi arşiv fotoğrafı (false).
+  final bool? rep;
+
+  /// Olayın kendisini göstermeyen fotoğraf: "Temsili görsel"; kurum / yer / kişinin kendisi: "Arşiv fotoğrafı".
+  bool get representative => rep ?? kind != 'wikimedia';
 }
 
 /// Olay dosyasındaki tek yayıncının haberi.

@@ -60,10 +60,15 @@ test('varlık görseli: Wikipedia sayfa görseli Commons\'ta ise kullanılır; y
   assert.equal(v2.file, 'File:Gold bars.jpg');
 });
 
-test('hiçbiri yoksa ya da Wikimedia hata verirse kendi çizimimiz', async () => {
+test('arama sonucu ilgisizse alınmaz; elle seçilmiş gerçek fotoğrafa düşülür; Wikimedia kapalıysa görsel yok (sahte yok)', async () => {
+  const f = fakeFetch([
+    [/generator=search/, { query: { pages: [info('File:Heimat bist du großer Dramen.jpg')] } }],
+    [/titles=File:/, { query: { pages: [info('File:Levent Financial District.jpg', { license: 'CC BY-SA 4.0' })] } }],
+  ]);
+  const v = await g.findVisual({ id: 's3', title: 'Borsa', cat: 'ekonomi' }, { entity: '', keywords: 'stock exchange', fetchImpl: f.fn });
+  assert.equal(v.step, 'secili');
+  assert.equal(v.kind, 'wikimedia');
+  assert.ok(g.CURATED.ekonomi.length >= 3);
   const down = async () => ({ ok: false, status: 503, json: async () => ({}) });
-  const v = await g.findVisual({ id: 's3', title: 'Bakanlık açıklama yaptı', cat: 'gundem' }, { entity: 'Bakanlık', keywords: 'government building', fetchImpl: down, upload: async () => 'https://storage/x.png' });
-  assert.equal(v.kind, 'cizim');
-  assert.equal(v.url, 'https://storage/x.png');
-  assert.match(v.note, /HTTP 503/);
+  assert.equal(await g.findVisual({ id: 's4', title: 'X', cat: 'gundem' }, { entity: 'Ankara', keywords: 'city', fetchImpl: down }), null);
 });

@@ -68,7 +68,7 @@ class StoryVisualImage extends StatelessWidget {
     final s = S.of(context);
     final theme = Theme.of(context);
     final credit = [
-      if (visual.representative) s.representativeImage,
+      visual.representative ? s.representativeImage : s.archivePhoto,
       if (visual.credit.isNotEmpty) s.photoCredit(visual.credit),
       if (visual.license.isNotEmpty) visual.license,
     ].join(' · ');

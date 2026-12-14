@@ -176,3 +176,16 @@ test('bildirim: doğrulama eşiği açıkken teyitsiz önemli olay bildirilmez',
   assert.ok(ids(on).length <= ids(off).length);
   assert.ok(!/t1/.test(ids(on)), 'teyitsiz olay bildirilmedi');
 });
+
+test('görsel bulunamayan yayındaki olay sonraki turda yeniden denenir', async () => {
+  const HIGH = { ...STORY, id: 'a1', srcs: ['TRT Haber', 'Anadolu Ajansı', 'NTV', 'Hürriyet'] };
+  const db = fakeDb({ 'app_meta/ai': {}, 'notify_state/news': { stories: [HIGH] } });
+  await eo.runBriefs(db, { now: NOW, findVisual: async () => null, generate: async () => ({ text: JSON.stringify({ ...GOOD, gorsel_varlik: 'Çorum' }), model: 'm' }) });
+  assert.equal(db.docs['notify_state/brief'].done.a1.visual, null);
+  db.updates.length = 0;
+  const seen = [];
+  const r = await eo.runBriefs(db, { now: NOW + 60_000, generate: async () => { throw new Error('çağrılmamalı'); }, findVisual: async (s, o) => { seen.push(o.entity); return VIS(); } });
+  assert.equal(r.status, 'tamam');
+  assert.deepEqual(seen, ['Çorum'], 'saklanan ipucuyla');
+  assert.ok(db.updates.some((u) => u.path === 'articles/a1' && u.v.visual && u.v.visual.kind === 'wikimedia'));
+});

@@ -242,19 +242,39 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     const items = require('./importance').storyItems(story).filter((i) => !i.w);
     const ids = [...new Set([story.id, ...items.map((i) => i.id)])];
     const brief = { ...v.brief, n: story.srcs.length, srcs: story.srcs.slice(0, 8), at: Timestamp.fromMillis(now), model: r.model || '', ai: true };
-    const vis = visual ? { url: visual.url, kind: visual.kind, credit: visual.credit || '', license: visual.license || '', source_url: visual.source_url || '' } : null;
+    const vis = visual ? { url: visual.url, kind: visual.kind, credit: visual.credit || '', license: visual.license || '', source_url: visual.source_url || '', rep: visual.step !== 'varlik' } : null;
     const common = { brief, verify, ...(v.title ? { ai_title: v.title } : {}), ...(vis ? { visual: vis } : {}) };
     const vat = prev.vat || now;
     const published = verify.score >= min;
     await Promise.allSettled(ids.map((id) => db.doc(`articles/${id}`).update(id === story.id
       ? { ...common, verified: published, verified_at: Timestamp.fromMillis(vat) }
       : common)));
-    done[story.id] = { ...done[story.id], ok: true, title: Boolean(v.title), visual: vis ? { ...vis, file: visual.file || '' } : null, score: verify.score, vat, pub: published };
+    done[story.id] = { ...done[story.id], ok: true, title: Boolean(v.title), visual: vis ? { ...vis, file: visual.file || '' } : null, score: verify.score, vat, pub: published, hints: v.hints };
     out.push({ id: story.id, status: published ? 'yayında' : 'yazıldı', ids: ids.length, gorsel: visual ? `${visual.kind}${visual.step ? `/${visual.step}` : ''}` : 'yok', dropped: v.dropped });
   }
 
-  // Yayındakilerin puanı tazelenir: yeni kaynak / rakam çelişkisi / yayın yasağı → puan değişir; eşik altı → akıştan çıkar
+  // Görseli bulunamayan (Wikimedia'ya ulaşılamadı) yayındaki olaylar: sonraki turlarda yeniden denenir (turda ≤3, olay başına ≤4)
   const byId = new Map(stories.map((x) => [x.id, x]));
+  let retried = 0;
+  for (const [id, d] of Object.entries(done)) {
+    if (retried >= 3) break;
+    if (!d.vat || d.visual || (d.vtries || 0) >= 4 || !byId.has(id)) continue;
+    const story = byId.get(id);
+    let visual = null;
+    try {
+      visual = await visualFn(story, { entity: (d.hints || {}).entity || '', keywords: (d.hints || {}).keywords || CATEGORY_KEYWORDS[story.cat] || 'news', avoid: [...recentFiles] });
+    } catch { visual = null; }
+    retried += 1;
+    done[id] = { ...d, vtries: (d.vtries || 0) + 1 };
+    if (!visual) continue;
+    const vis = { url: visual.url, kind: visual.kind, credit: visual.credit || '', license: visual.license || '', source_url: visual.source_url || '', rep: visual.step !== 'varlik' };
+    const items = require('./importance').storyItems(story).filter((i) => !i.w);
+    await Promise.allSettled([...new Set([id, ...items.map((i) => i.id)])].map((aid) => db.doc(`articles/${aid}`).update({ visual: vis })));
+    if (visual.file) recentFiles.push(visual.file);
+    done[id] = { ...done[id], visual: { ...vis, file: visual.file || '' } };
+  }
+
+  // Yayındakilerin puanı tazelenir: yeni kaynak / rakam çelişkisi / yayın yasağı → puan değişir; eşik altı → akıştan çıkar
   let refreshed = 0;
   for (const [id, d] of Object.entries(done)) {
     if (refreshed >= 25) break;
@@ -273,7 +293,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   const entries = Object.entries(done).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 400);
   const written = out.filter((o) => o.status === 'yayında' || o.status === 'yazıldı').length;
   const published = out.filter((o) => o.status === 'yayında').length;
-  if (!picks.length && !refreshed) return { status: count >= limit ? 'günlük sınır' : 'yok', count };
+  if (!picks.length && !refreshed && !retried) return { status: count >= limit ? 'günlük sınır' : 'yok', count };
   await stRef.set({
     day, count: count + used, written: (st.day === day ? st.written || 0 : 0) + written,
     published: (st.day === day ? st.published || 0 : 0) + published, refreshed, verify_min: min,

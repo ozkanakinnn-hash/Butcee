@@ -1,11 +1,13 @@
 'use strict';
 
 /**
- * Doğrulanmış olaylar için TELİFSİZ görsel (yayıncı fotoğrafı asla kullanılmaz). Sıra:
+ * Doğrulanmış olaylar için TELİFSİZ ve GERÇEK fotoğraf (yayıncı fotoğrafı asla; yapay zekâ / çizim "sahte" görsel de yok). Sıra:
  *  1) Wikipedia (tr) varlık sayfasının görseli — olaydaki yer / kurum / kişi (ör. "Türkiye Cumhuriyet Merkez Bankası").
  *     Dosya Wikimedia Commons'ta değilse (yerel "adil kullanım" görseli) KULLANILMAZ.
- *  2) Wikimedia Commons anahtar kelime araması (genel konu: "gold bars", "snow street").
- *  3) Kendi çizimimiz (kart.renderScene, yazısız) → Firebase Storage.
+ *  2) Wikimedia Commons anahtar kelime araması (genel konu: "gold bars", "snow street"); dosya adı aranan kelimelerden
+ *     en az birini içermeli (ilgisiz sonuç gelmesin).
+ *  3) Konuya göre ELLE SEÇİLMİŞ gerçek Commons fotoğrafları (CURATED; lisansı her seferinde yeniden denetlenir).
+ *  Hiçbiri olmazsa (Wikimedia'ya ulaşılamadı) görsel konmaz — sahte görsel üretilmez.
  * Lisans süzgeci: CC0, kamu malı, CC BY, CC BY-SA (ticari kullanım serbest; NC/ND yok). Atıf (yazar + lisans) belgeye yazılır,
  * uygulama görselin altında gösterir. Anahtar gerekmez; Wikimedia kuralı gereği tanımlayıcı User-Agent gönderilir.
  */
@@ -82,14 +84,61 @@ async function searchImage(fetchImpl, keywords, opts = {}) {
     action: 'query', generator: 'search', gsrsearch: `${q} filetype:bitmap`, gsrnamespace: '6', gsrlimit: '15', ...IMAGEINFO,
   });
   const pages = ((j.query && j.query.pages) || []).slice().sort((a, b) => (a.index || 0) - (b.index || 0));
+  // Alaka: dosya adında aranan kelimelerden en az biri (≥4 harf) geçmeli (ör. "gold bars" → "Gold ingot…")
+  const words = q.toLowerCase().split(/\s+/).filter((w) => w.length >= 4).map((w) => w.replace(/s$/, ''));
   for (const p of pages) {
+    const t = String(p.title || '').toLowerCase();
+    if (words.length && !words.some((w) => t.includes(w))) continue;
     const img = pickImage(p, opts);
     if (img) return img;
   }
   return null;
 }
 
-/** 3) Kendi çizimimiz (yazısız sahne) → Storage. */
+/**
+ * Kategoriye göre elle seçilmiş gerçek fotoğraflar (Wikimedia Commons, özgür lisans; Aralık 2026'da denetlendi).
+ * Lisans/boyut her kullanımda pickImage ile yeniden denetlenir; dosya silinmiş/lisansı değişmişse sıradakine geçilir.
+ */
+const CURATED = {
+  gundem: ['Building of the Grand National Assembly of Turkey.jpg', 'Grand National Assembly of Turkey.jpg', 'Türkiye Büyük Millet Meclisi 23 June 2015.jpg', 'Ankara Skyline (6225862196).jpg', 'Söğütözü, Ankara.jpg'],
+  'son-dakika': ['Istanbul siluet.jpg', 'Modern Istanbul skyline at sunset.jpg', 'Modern Istanbul skyline.jpg', 'Istanbul skyline at night.jpg', 'Bosphorus Bridge (235499411).jpeg'],
+  dunya: ['United Nations General Assembly.JPG', 'General Assembly of the United Nations.jpg', 'United Nations General Assembly Hall (2).jpg'],
+  ekonomi: ['View of Levent financial district from Istanbul Sapphire.jpg', 'Levent Financial District.jpg', 'New Turkish Lira-set.jpg', "View of Etiler from the Metrocity Towers in Istanbul's Levent financial district.jpg"],
+  spor: ['Istanbul Ataturk Olympic Stadium.JPG', 'Atatürk Olimpiyat.jpg', "Atatürk Olimpiyat Stadyumu'14 1.JPG"],
+  futbol: ['Tevfik Sırrı Gür Stadium.jpg', 'Mersin Tevfik Sırrı Gür stadium.jpg', "Atatürk Olimpiyat Stadyumu'14 3.JPG"],
+  basketbol: ['London Olympics 2012 Basketball Arena.jpg', 'The Basketball Arena (7890334604).jpg'],
+  teknoloji: ['Backlit keyboard.jpg', 'QWERTY keyboard.jpg', 'Keyboard and pen.JPG'],
+  bilim: ['Scientist Working in a Laboratory(GN09047).jpg', 'Scientist Working in a Laboratory(GN09046).jpg', 'Scientist Working in a Laboratory(GN09039).jpg'],
+  saglik: ['EtlikCityHospital March2023.jpg', 'Doctors stethoscope 1.jpg', 'Stethoscope in use.jpg', 'Hospital Corridor - geograph.org.uk - 7847563.jpg'],
+  egitim: ['Istanbul University - Main gate.jpg', 'MiddleEastTechnicalUniversityCampus800x470.jpg', 'Empty classroom 2020.jpg'],
+  otomobil: ['Traffic on the Bosphorus Bridge.jpg', 'Togg showroom.jpg', 'Electric Car recharging.jpg'],
+  'kultur-sanat': ['Istanbul Modern 1.jpg', 'Istanbul Modern Museum.jpg', 'Istanbul Modern Karakoy.jpg'],
+  savunma: ['Turkish air force F-16 in Jordan.jpg', 'Turkish Air Force - 52548863730.jpg'],
+  'cevre-iklim': ['Forest in Turkey.jpg', 'Acarlar Floodplain Forest (Acarlar Gölü Longozu), Karasu, Sakarya, Turkey 02.jpg'],
+  kripto: ['Bitcoin BTC golden coin with the symbol.jpg', 'Holding Bitcoin cryptocurrency coin.jpg', 'Bitcoin on Laptop Keyboard.jpg'],
+};
+CURATED['genel'] = [...CURATED['son-dakika'], ...CURATED.gundem];
+
+const hashOf = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+/** 3) Elle seçilmiş gerçek fotoğraf (olay kimliğine göre sabit seçim; yakında kullanılan atlanır). */
+async function curatedImage(fetchImpl, cat, storyId, opts = {}) {
+  const list = CURATED[cat] || CURATED.genel;
+  const start = hashOf(storyId) % list.length;
+  const order = [...list.slice(start), ...list.slice(0, start)].map((f) => `File:${f}`);
+  const fresh = order.filter((t) => !(opts.avoid && opts.avoid.has(t)));
+  const titles = (fresh.length ? fresh : order).slice(0, 5);
+  const j = await api(fetchImpl, COMMONS, { action: 'query', titles: titles.join('|'), ...IMAGEINFO });
+  const norm = (t) => String(t || '').replace(/_/g, ' ').toLowerCase();
+  const byTitle = new Map(((j.query && j.query.pages) || []).map((p) => [norm(p.title), p]));
+  for (const t of titles) {
+    const img = pickImage(byTitle.get(norm(t)), { allowAnyTitle: true, avoid: new Set() });
+    if (img) return img;
+  }
+  return null;
+}
+
+/** Kendi çizimimiz (yazısız sahne) → Storage. Artık zincirde kullanılmaz (sahte görsel yok); geriye uyum için durur. */
 async function ownDrawing(story, { now = Date.now(), upload } = {}) {
   const { topicIcon, renderScene, uploadPng } = require('./kart');
   const png = renderScene({ icon: topicIcon(story), seed: story.id, acil: false });
@@ -101,10 +150,15 @@ async function ownDrawing(story, { now = Date.now(), upload } = {}) {
  * Olay görseli: varlık → anahtar kelime → çizim. Hata bir sonrakine düşer.
  * @returns {Promise<{url, kind, credit, license, source_url, file, step: string}>}
  */
-async function findVisual(story, { entity = '', keywords = '', avoid = [], fetchImpl = fetch, now = Date.now(), upload } = {}) {
+async function findVisual(story, { entity = '', keywords = '', avoid = [], fetchImpl = fetch } = {}) {
   const opts = { avoid: new Set(avoid) };
   const errors = [];
-  for (const [step, fn] of [['varlik', () => entityImage(fetchImpl, entity, opts)], ['arama', () => searchImage(fetchImpl, keywords, opts)]]) {
+  const steps = [
+    ['varlik', () => entityImage(fetchImpl, entity, opts)],
+    ['arama', () => searchImage(fetchImpl, keywords, opts)],
+    ['secili', () => curatedImage(fetchImpl, story.cat, story.id, opts)],
+  ];
+  for (const [step, fn] of steps) {
     try {
       const img = await fn();
       if (img) return { ...img, step };
@@ -112,11 +166,7 @@ async function findVisual(story, { entity = '', keywords = '', avoid = [], fetch
       errors.push(`${step}: ${err.message}`);
     }
   }
-  try {
-    return { ...(await ownDrawing(story, { now, upload })), step: 'cizim', ...(errors.length ? { note: errors.join('; ').slice(0, 160) } : {}) };
-  } catch (err) {
-    return null;
-  }
+  return null; // sahte görsel üretilmez; bir sonraki turda yeniden denenir
 }
 
-module.exports = { findVisual, pickImage, entityImage, searchImage, ownDrawing, ALLOWED, UA };
+module.exports = { findVisual, pickImage, entityImage, searchImage, curatedImage, ownDrawing, CURATED, ALLOWED, UA };
