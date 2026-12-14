@@ -722,15 +722,22 @@ class StoryThumb extends StatelessWidget {
               fadeInDuration: const Duration(milliseconds: 120),
               placeholder: (_, _) => placeholder,
               errorWidget: (_, _, _) => placeholder,
-            ),
-          if (v != null && v.representative && showRepLabel)
-            Positioned(
-              left: 6,
-              bottom: 6,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(5)),
-                child: Text(s.representativeShort, style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w600)),
+              // "Temsili" etiketi yalnız fotoğraf gerçekten göründüğünde (yüklenemezse boş kutuda etiket olmaz)
+              imageBuilder: (context, provider) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image(image: provider, fit: BoxFit.cover),
+                  if (v.representative && showRepLabel)
+                    Positioned(
+                      left: 6,
+                      bottom: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                        decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(5)),
+                        child: Text(s.representativeShort, style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                ],
               ),
             ),
         ],
@@ -807,9 +814,12 @@ class PremiumSectionHeader extends StatelessWidget {
 
 /// "Senin İçin" kartı: solda görsel, sağda kategori · zaman, başlık, kaynak · kaynak sayısı · önem; kaydet ikonu.
 class ForYouCard extends StatelessWidget {
-  const ForYouCard({super.key, required this.article, required this.repository, this.onem = 0, this.now});
+  const ForYouCard({super.key, required this.article, required this.repository, this.onem = 0, this.now, this.imageRight = false});
 
   final ArticlesRecord article;
+
+  /// Kartlar sırayla yer değiştirir: görsel sağda / solda (Bugün → Senin İçin).
+  final bool imageRight;
   final NewsRepository repository;
   final int onem;
   final DateTime? now;
@@ -835,11 +845,13 @@ class ForYouCard extends StatelessWidget {
             padding: const EdgeInsets.all(10),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
+              textDirection: imageRight ? TextDirection.rtl : TextDirection.ltr,
               children: [
-                SizedBox(width: 128, height: 96, child: StoryThumb(article: a)),
+                SizedBox(key: ValueKey('for-you-thumb-${a.id}'), width: 128, height: 96, child: StoryThumb(article: a)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
+                    textDirection: TextDirection.ltr,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(

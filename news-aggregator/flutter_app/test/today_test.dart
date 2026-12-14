@@ -51,6 +51,7 @@ Future<FakeFirebaseFirestore> _seed() async {
     'verified': true,
     'verified_at': Timestamp.fromDate(now.subtract(const Duration(minutes: 20))),
     'ai_title': "İzmir'de fırtına nedeniyle okullar tatil edildi",
+    'visual': {'url': 'https://gorsel.test/s1.jpg', 'kind': 'wikimedia', 'rep': true},
     'brief': {'text': 'Fırtına özeti', 'n': 3},
     'verify': {'score': 86, 'groups': 3},
   });
@@ -63,8 +64,22 @@ Future<FakeFirebaseFirestore> _seed() async {
     'verified': true,
     'verified_at': Timestamp.fromDate(now.subtract(const Duration(minutes: 5))),
     'ai_title': 'Merkez Bankası politika faizini değiştirmedi',
+    'visual': {'url': 'https://gorsel.test/e1.jpg', 'kind': 'pixabay', 'rep': true},
     'brief': {'text': 'Faiz özeti', 'n': 4},
     'verify': {'score': 90, 'groups': 4},
+  });
+  // Doğrulanmış ama görseli henüz seçilmemiş olay: "Senin İçin"e girmez
+  await db.doc('articles/g1').set({
+    'title': 'Görselsiz yayıncı başlığı',
+    'source_name': 'NTV',
+    'original_url': 'https://x/g1',
+    'category_id': db.doc('categories/ekonomi'),
+    'published_at': Timestamp.fromDate(now.subtract(const Duration(minutes: 2))),
+    'verified': true,
+    'verified_at': Timestamp.fromDate(now.subtract(const Duration(minutes: 1))),
+    'ai_title': 'Görselsiz doğrulanmış olay',
+    'brief': {'text': 'özet', 'n': 3},
+    'verify': {'score': 88, 'groups': 3},
   });
   // Doğrulanmamış haber: panoda hiçbir yerde görünmez
   await db.doc('articles/ham').set({
@@ -147,6 +162,13 @@ void main() {
     expect(find.text('Merkez Bankası politika faizini değiştirmedi'), findsWidgets);
     expect(find.text('Merkez Bankası faizi sabit tuttu'), findsNothing);
     expect(find.textContaining('Doğrulanmamış yayıncı başlığı'), findsNothing);
+    expect(find.text('Görselsiz doğrulanmış olay'), findsNothing, reason: 'görselsiz olay Senin İçin\'e girmez');
+    // Kartlar sırayla yer değiştirir: ilk kartta görsel sağda, ikincide solda
+    final cards = find.byWidgetPredicate((w) => w is SizedBox && '${w.key}'.contains('for-you-thumb-'));
+    expect(cards, findsNWidgets(2));
+    final first = tester.getRect(cards.at(0));
+    final second = tester.getRect(cards.at(1));
+    expect(first.left, greaterThan(second.left));
     expect(find.byKey(const ValueKey('today-stories')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-local')), findsOneWidget);
     expect(find.text("İZMİR'DEN HABERLER"), findsOneWidget);

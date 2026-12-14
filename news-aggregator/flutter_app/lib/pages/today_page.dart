@@ -57,7 +57,9 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
     final interests = settings.interests.toSet();
     bool mine(VerifiedPick p) =>
         interests.contains(p.article.categoryId?.id) || (p.article.isBreaking && interests.contains('son-dakika'));
-    final forYou = [...picks.where(mine), ...picks.where((p) => !mine(p))].take(8).toList();
+    // Yalnız yapay zekânın hazırladığı ve lisanslı görseli seçilmiş olaylar (görselsiz olay bu bölüme girmez)
+    final withVisual = picks.where((p) => p.article.visual != null);
+    final forYou = [...withVisual.where(mine), ...withVisual.where((p) => !mine(p))].take(8).toList();
     final stories = picks.map((p) => p.article).where((a) => a.storyItems.where((i) => !i.weak).length >= 2).take(3).toList();
     List<ArticlesRecord> local = const [];
     if (settings.city.isNotEmpty) {
@@ -142,7 +144,9 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             PremiumSectionHeader(title: s.forYouTitle, subtitle: s.forYouDesc, onSeeAll: widget.onSeeAll),
-            for (final p in list) ForYouCard(article: p.article, repository: widget.repository, onem: p.onem, now: now),
+            // Sırayla yer değiştirir: ilk kartta görsel sağda, sonra solda…
+            for (final (i, p) in list.indexed)
+              ForYouCard(article: p.article, repository: widget.repository, onem: p.onem, now: now, imageRight: i.isEven),
           ],
         );
       case 'stories':
