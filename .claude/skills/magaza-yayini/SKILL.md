@@ -39,6 +39,12 @@ Bu klasör kendi kendine yeter. Yeni depoda: `bash .claude/skills/magaza-yayini/
 Flutter AAB (Haber Akışı): `flutter build appbundle --release --build-name/--build-number` + AdMob dart-define'ları (docs/play-store/admob.md).
 Flutter SDK güncellenince "AGP sürümü Flutter'ın asgarisinden düşük" hatası → önceki sürümü derleyen AGP ile `--android-skip-build-dependency-validation` (Aralık 2026, 1.1.0/202 böyle derlendi; AGP yükseltmesini ayrı ve test ederek yap).
 
+Play'e Claude yükler (Aralık 2026): servis hesabı `play-yukleme@ezan-vakit-10190.iam.gserviceaccount.com`, JSON'u Drive'da
+`play-yukleme-servis-hesabi.json` (id `14Qo0RSj55iKmpY6oJ_bT-Y0_pvA1GmVh`) → `download_file_content` dosyaya kaydeder → scratchpad (chmod 600)
+→ iş bitince sil. Araç: `tools/play_api.py` (dal `ccr-220041a8-fdjzbw`; PKG'yi değiştir). Akış: edits → bundles upload → tracks PUT
+(mevcut kanallar: önce GET ile bak; Haber Akışı = alpha + internal) → commit. Yeni uygulamada commit 403 "caller does not have permission"
+→ kullanıcı Play Console → Users and permissions → hesap → App permissions → Add app → Release to testing tracks. Validate de 403 verebilir; doğrudan commit.
+
 Play hataları: Billing kitaplığı ≥ 8 (`billing-ktx` 8.x); sürüm notu etiketi varsayılan dille aynı (`<tr-TR>`); yerel sembol uyarısı engelleyici değil; `USE_EXACT_ALARM` yalnız alarm uygulamalarına.
 
 ## B) App Store — Mac'siz yükleme (ÇALIŞAN yöntem, Kasım 2026)
