@@ -23,7 +23,7 @@ import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w412dp-h1500dp-xhdpi")
+@Config(sdk = [34], qualifiers = "w412dp-h2800dp-xhdpi")
 class HomePreviewShot {
   @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
   @Test fun home() {

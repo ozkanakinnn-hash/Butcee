@@ -116,6 +116,8 @@ sealed class ActiveSubScreen {
   data class Recipe(val id: String, val parent: ActiveSubScreen? = null) : ActiveSubScreen()
   data object Spiritual : ActiveSubScreen()
   data object Names : ActiveSubScreen()
+  data object QuranAudio : ActiveSubScreen()
+  data object KabeLive : ActiveSubScreen()
 }
 
 data class NavTabItem(
@@ -475,6 +477,8 @@ fun RamazanRehberiApp(
             onOpenRamadanCalendar = { activeSubScreen = ActiveSubScreen.RamadanCal },
             onOpenRecipes = { activeSubScreen = ActiveSubScreen.Recipes },
             onOpenNames = { activeSubScreen = ActiveSubScreen.Names },
+            onOpenQuranAudio = { activeSubScreen = ActiveSubScreen.QuranAudio },
+            onOpenKabeLive = { activeSubScreen = ActiveSubScreen.KabeLive },
             onOpenSpiritual = { activeSubScreen = ActiveSubScreen.Spiritual }
           )
         }
@@ -602,6 +606,18 @@ fun RamazanRehberiApp(
           is ActiveSubScreen.Recipe -> com.example.ui.screens.RecipeDetailScreen(id = subScreen.id, onBack = { activeSubScreen = subScreen.parent })
           is ActiveSubScreen.Spiritual -> SubScreenScaffold(t("Ayet & Dua"), onBack = { activeSubScreen = null }) {
             SpiritualScreen(prefs = prefs)
+          }
+          is ActiveSubScreen.QuranAudio -> {
+            val id = remember { com.example.util.VideoLinks.playlistId }
+            com.example.ui.screens.YouTubeScreen(t("Kur'an Dinle"),
+              t("Listeden bir cüz ya da sure seçip dinleyebilirsiniz. Liste YouTube'daki resmi oynatma listesinden gelir."),
+              "videoseries?list=$id", "https://www.youtube.com/playlist?list=$id", onBack = { activeSubScreen = null }, tag = "quran_audio")
+          }
+          is ActiveSubScreen.KabeLive -> {
+            val id = remember { com.example.util.VideoLinks.kabeVideoId }
+            com.example.ui.screens.YouTubeScreen(t("Kâbe Canlı"),
+              t("Mescid-i Haram'dan canlı yayın. Yayın kesilirse kısa süre sonra tekrar deneyin."),
+              id, "https://www.youtube.com/watch?v=$id", onBack = { activeSubScreen = null }, tag = "kabe_live")
           }
           is ActiveSubScreen.Names -> com.example.ui.components.MidnightSubScreen(t("İsim Önerileri"), onBack = { activeSubScreen = null }) {
             androidx.compose.foundation.lazy.LazyColumn { item { com.example.ui.components.NameSuggestionsCard() } }

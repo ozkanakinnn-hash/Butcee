@@ -69,6 +69,8 @@ fun MoreHubScreen(
   onOpenRamadanCalendar: () -> Unit = {},
   onOpenRecipes: () -> Unit = {},
   onOpenNames: () -> Unit = {},
+  onOpenQuranAudio: () -> Unit = {},
+  onOpenKabeLive: () -> Unit = {},
   modifier: Modifier = Modifier
 ) {
   val isPremium by com.example.billing.PremiumManager.isPremium.collectAsState()
@@ -87,6 +89,8 @@ fun MoreHubScreen(
     add(HubSection(t("İbadet"), listOf(
       HubItem(t("Kıble Bulucu"), t("Pusula ile Kâbe yönü"), R.drawable.ic_hub_qibla, onOpenQibla, "kible"),
       HubItem(t("Ayet & Dua"), t("Günün ayeti, hadisi ve duası"), R.drawable.ic_quran_mushaf, onOpenSpiritual, "ayet_dua"),
+      HubItem(t("Kur'an Dinle"), t("Hatim tilaveti, uygulama içinde"), R.drawable.ic_hub_quran, onOpenQuranAudio, "kuran_dinle"),
+      HubItem(t("Kâbe Canlı"), t("Mekke'den canlı yayın"), R.drawable.ic_hub_mosque, onOpenKabeLive, "kabe_canli"),
       HubItem(t("Zikirmatik"), t("Serbest • 33 • 99"), R.drawable.ic_hub_tasbih, onOpenZikirmatik, "zikirmatik"),
       HubItem(t("Kaza Namazı"), t("Borcu hesapla, kıldıkça işaretle"), R.drawable.ic_hub_kaza, onOpenKaza, "kaza"),
       HubItem(t("Esmaü'l-Hüsna"), t("Allah'ın 99 ismi"), R.drawable.ic_hub_esma, onOpenEsma, "esma"),

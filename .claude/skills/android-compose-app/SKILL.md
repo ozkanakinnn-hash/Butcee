@@ -249,3 +249,12 @@ gradle/actions/setup-gradle@v5 → `./gradlew assembleDebug` → upload-artifact
   (8.8888888, 7.7777777) döndürebilir. Yalnızca hiç Diyanet verisi yokken kullan, kaydı "resmi değil" işaretle,
   ekranda "Yaklaşık vakit" yaz ve Diyanet gelince üzerine yaz. Önbellekte her günün kaynağını tut.
 - `awqatsalah.diyanet.gov.tr` resmi API'si kayıt (kullanıcı adı/şifre) ister; uygulamaya gömülecek ortak şifre olmaz.
+
+## Uygulama içi YouTube oynatıcı (telifsiz, kurallara uygun) — Ezan & Vakit, Ara 2026
+- YouTube'un resmi IFrame oynatıcısı WebView'da, ekranda görünür pencerede: `loadDataWithBaseURL("https://<kendi-alan-adın>/", html)` + iframe `https://www.youtube-nocookie.com/embed/<id veya videoseries?list=ID>?playsinline=1&rel=0&origin=<alan>` + `referrerpolicy="strict-origin-when-cross-origin"` (Referer yoksa YouTube "Hata 153" verir).
+- YouTube kuralı: arka planda yalnız ses çalma YOK → `LifecycleEventObserver` ON_PAUSE'da `webView.onPause()`, dispose'da `destroy()`. Reklam engelleme yok. Yalnız resmi kanalların içeriği. Yanına "YouTube'da Aç" (`ACTION_VIEW`) düğmesi koy: gömme kapalıysa/tam ekran için.
+- Linkler Firebase Remote Config'ten (`quran_playlist_id`, `kabe_live_video_id`); tam link de yapıştırılabilir, kod kimliği regex ile çıkarır ve doğrular (`util/VideoLinks.kt`). Canlı yayın kimlikleri değişebildiği için uzaktan değiştirme şart.
+- Gizlilik politikasına YouTube maddesi ekle.
+
+## Konuma göre hava durumu (ücretsiz, ticari kullanım serbest)
+- MET Norway Locationforecast 2.0 (`api.met.no/weatherapi/locationforecast/2.0/compact?lat=&lon=`), CC BY 4.0: arayüzde "MET Norway" atfı zorunlu; User-Agent'ta uygulama adı + iletişim (site) zorunlu. Koordinatı 2 ondalığa yuvarla, 30 dk önbellek. Open-Meteo ücretsiz katmanı ticari değil → kullanma.
