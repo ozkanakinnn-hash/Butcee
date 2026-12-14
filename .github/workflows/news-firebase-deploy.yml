@@ -129,13 +129,16 @@ jobs:
         run: |
           # PIXABAY_API_KEY: GitHub sırrı varsa Firebase'e aktarılır; yoksa ve Firebase'de de yoksa boş bir değer konur
           # (kod anahtar boşsa Pixabay adımını atlar; böylece kurulum gizli anahtar eksikliğinden durmaz).
-          if [ -n "$PIXABAY" ]; then
-            printf '%s' "$PIXABAY" | npx -y firebase-tools@15 functions:secrets:set PIXABAY_API_KEY --data-file=- --project "$PROJECT_ID" --non-interactive --force >/dev/null && echo "PIXABAY_API_KEY Firebase'e aktarıldı"
+          F="$RUNNER_TEMP/px.txt"
+          if [ -n "$PIXABAY" ]; then printf '%s' "$PIXABAY" > "$F"; MSG="PIXABAY_API_KEY Firebase'e aktarıldı"
           elif ! npx -y firebase-tools@15 functions:secrets:get PIXABAY_API_KEY --project "$PROJECT_ID" --non-interactive >/dev/null 2>&1; then
-            printf '%s' "-" | npx -y firebase-tools@15 functions:secrets:set PIXABAY_API_KEY --data-file=- --project "$PROJECT_ID" --non-interactive --force >/dev/null && echo "PIXABAY_API_KEY yok: boş değer konuldu (Pixabay adımı atlanır)"
-          else
-            echo "PIXABAY_API_KEY Firebase'de zaten var"
-          fi
+            printf '%s' "-" > "$F"; MSG="PIXABAY_API_KEY yok: boş değer konuldu (Pixabay adımı atlanır)"
+          else echo "PIXABAY_API_KEY Firebase'de zaten var"; exit 0; fi
+          # Çıktı yalnızca durum satırları içerir (değer yazılmaz); hata nedeni görünsün
+          if npx -y firebase-tools@15 functions:secrets:set PIXABAY_API_KEY --data-file="$F" --project "$PROJECT_ID" --non-interactive --force 2>&1 | grep -viE "value|$PIXABAY" | tail -20; then :; fi
+          rm -f "$F"
+          npx -y firebase-tools@15 functions:secrets:get PIXABAY_API_KEY --project "$PROJECT_ID" --non-interactive 2>&1 | tail -5
+          npx -y firebase-tools@15 functions:secrets:get PIXABAY_API_KEY --project "$PROJECT_ID" --non-interactive >/dev/null 2>&1 && echo "$MSG" || { echo "::error::PIXABAY_API_KEY Firebase'e yazılamadı (yukarıdaki nedene bakın)"; exit 1; }
 
       - name: Kurallar, dizinler ve Cloud Functions'ı yayınla
         if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && !inputs.flood_onizle && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') }}
