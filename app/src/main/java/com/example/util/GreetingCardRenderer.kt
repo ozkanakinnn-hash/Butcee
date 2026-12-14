@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
@@ -26,8 +25,8 @@ import java.util.Locale
 
 /**
  * Özel gün tebrik kartı (Cuma, kandil, Ramazan, bayram...).
- * Her güne özel arka plan sahnesi (res/drawable-nodpi/card_bg_*.webp, uygulama temalarına göre:
- * Saray, İznik Çinisi, Zümrüt) üzerine Arapça hat (Amiri), başlık (Playfair Display),
+ * Her güne özel, kodla çizilen telifsiz sahne (GreetingCardArt: gece göğü, mihrap kemeri, hilal,
+ * kandil/fener/cami silueti) üzerine Arapça hat (Amiri), başlık (Playfair Display),
  * mesaj ve uygulama adı (Inter) çizilir. 1080x1920 (9:16, hikâye boyutu).
  */
 object GreetingCardRenderer {
@@ -69,19 +68,14 @@ object GreetingCardRenderer {
   private val GOLD_LIGHT = 0xFFF5D98F.toInt()
 
   private fun draw(context: Context, canvas: Canvas, occasion: GreetingOccasion, message: GreetingMessage, scale: Float) {
-    val st = occasion.style
+    // Tüm kartlar gece mavisi sahne üzerinde: açık renk yazı, altın vurgu
+    val st = com.example.data.CardStyle(0xFFF4F8FF, 0xFFC9D8F0, 0xFFF5DFA0, 0xB3061430, true)
     val f = fonts(context)
     val amiri = f[0]; val playfair = f[1]; val inter = f[2]; val interBold = f[3]; val playfairItalic = f[4]
-    val accent = if (st.dark) GOLD_LIGHT else GOLD
+    val accent = GOLD_LIGHT
 
-    // 1. Arka plan (fotoğraf, kemer, çerçeve, süslemeler)
-    val bg = decode(context, occasion.bgRes, scale)
-    if (bg != null) {
-      canvas.drawBitmap(bg, null, RectF(0f, 0f, W.toFloat(), H.toFloat()), Paint(Paint.FILTER_BITMAP_FLAG))
-      bg.recycle()
-    } else {
-      canvas.drawColor(if (st.dark) 0xFF0B0910.toInt() else 0xFFFBF6EC.toInt())
-    }
+    // 1. Arka plan: kodla çizilen Midnight sahnesi (gece göğü, mihrap kemeri, güne özel motif)
+    GreetingCardArt.draw(canvas, occasion, K)
 
     // 2. Arapça hat + başlık + mesaj (panelin üstüne taşmayana kadar küçültülür)
     val width = (W - 2 * SIDE * K).toInt()
@@ -126,11 +120,11 @@ object GreetingCardRenderer {
     val panelH = 20 * K + ql.height + 8 * K + sl.height + 14 * K
     val rect = RectF(pLeft, PANEL_TOP * K, pRight, PANEL_TOP * K + panelH)
     canvas.drawRoundRect(rect, 16 * K, 16 * K, Paint().apply { isAntiAlias = true; color = st.panel.toInt() })
-    canvas.drawRoundRect(rect, 16 * K, 16 * K, Paint().apply { isAntiAlias = true; style = Paint.Style.STROKE; strokeWidth = 1.2f * K; color = GOLD })
+    canvas.drawRoundRect(rect, 16 * K, 16 * K, Paint().apply { isAntiAlias = true; style = Paint.Style.STROKE; strokeWidth = 1.2f * K; color = GreetingCardArt.GOLD })
     // Panelin üstünde sekiz köşeli yıldız rozeti
     val badge = StoryImageGenerator.eightPointStarPath(W / 2f, PANEL_TOP * K, 13 * K)
-    canvas.drawPath(badge, Paint().apply { isAntiAlias = true; color = if (st.dark) 0xFF141018.toInt() else 0xFFFBF6EC.toInt() })
-    canvas.drawPath(badge, Paint().apply { isAntiAlias = true; style = Paint.Style.STROKE; strokeWidth = 1.6f * K; color = GOLD })
+    canvas.drawPath(badge, Paint().apply { isAntiAlias = true; color = 0xFF06152F.toInt() })
+    canvas.drawPath(badge, Paint().apply { isAntiAlias = true; style = Paint.Style.STROKE; strokeWidth = 1.6f * K; color = GreetingCardArt.GOLD })
     var py = PANEL_TOP * K + 20 * K
     canvas.save(); canvas.translate(pLeft + 22 * K, py); ql.draw(canvas); canvas.restore()
     py += ql.height + 8 * K
@@ -151,16 +145,6 @@ object GreetingCardRenderer {
       .setIncludePad(false)
       .setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED)
       .build()
-
-  private fun decode(context: Context, resId: Int, scale: Float): Bitmap? = try {
-    val opts = BitmapFactory.Options().apply {
-      inSampleSize = if (scale <= 0.5f) 2 else 1
-      inScaled = false
-    }
-    BitmapFactory.decodeResource(context.resources, resId, opts)
-  } catch (_: Throwable) {
-    null
-  }
 
   private fun saveUri(context: Context, occasion: GreetingOccasion, message: GreetingMessage): Uri {
     val bmp = render(context, occasion, message, 1f)

@@ -46,4 +46,13 @@ class HomePreviewShot {
     root.draw(android.graphics.Canvas(bmp))
     File("/tmp/claude-0/-home-user/7229c85a-3006-55e2-8a26-ef6db781f8b3/scratchpad/home_preview.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
   }
+
+  @Test fun cards() {
+    AppLanguage.current = "tr"
+    val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+    for (o in GreetingOccasion.entries) {
+      val b = com.example.util.GreetingCardRenderer.render(ctx, o, o.messages[0], 0.5f)
+      File("/tmp/claude-0/-home-user/7229c85a-3006-55e2-8a26-ef6db781f8b3/scratchpad/card_${o.name}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+  }
 }
