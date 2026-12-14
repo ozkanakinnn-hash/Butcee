@@ -104,6 +104,7 @@ fun TrackingScreen(
   locationLabel: String,
   onOpenKaza: () -> Unit,
   onOpenWizard: () -> Unit,
+  onOpenFastingTracker: () -> Unit = {},
   modifier: Modifier = Modifier
 ) {
   val ctx = LocalContext.current
@@ -145,6 +146,7 @@ fun TrackingScreen(
       Kpi(tx("Kaza", "Missed"), "$kazaLeft", tx("kalan ›", "remaining ›"), Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).clickable { onOpenKaza() }.testTag("tracking_kaza_kpi"))
     }
 
+    FastingTodayCard(onOpenFastingTracker)
     PerVakitCard(todayTimes, now, onOpenWizard)
     SettingsCard()
     AdBannerComponent()
@@ -293,6 +295,48 @@ private fun Kpi(title: String, value: String, sub: String, modifier: Modifier, a
     Caption(title)
     Text(value, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = if (accent) Midnight.light else Midnight.text, maxLines = 1)
     Text(sub, fontSize = 11.sp, color = Midnight.text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+  }
+}
+
+/** Bugün oruç tutuluyor mu? İşaretlenirse ana sayfada oruç ilerlemesi ve iftar menüsü önerisi çıkar. */
+@Composable
+private fun FastingTodayCard(onOpenFastingTracker: () -> Unit) {
+  val ctx = LocalContext.current
+  val prefs = remember { com.example.data.AppPreferences(ctx) }
+  val key = remember { com.example.data.RamadanCalendar.dateKey(Calendar.getInstance()) }
+  var fasting by remember { mutableStateOf(prefs.getFastingDates().contains(key)) }
+  val monthPrefix = key.take(7)
+  val monthCount = remember(fasting) { prefs.getFastingDates().count { it.startsWith(monthPrefix) } }
+  Column(Modifier.fillMaxWidth().glassCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Caption(tx("Oruç", "Fasting"))
+    Row(
+      Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+        .background(if (fasting) Midnight.accent.copy(alpha = 0.18f) else Midnight.well)
+        .border(1.dp, if (fasting) Midnight.light.copy(alpha = 0.6f) else Midnight.border.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+        .clickable { fasting = prefs.toggleFastingDate(key) }
+        .padding(horizontal = 12.dp, vertical = 10.dp)
+        .testTag("tracking_fasting_today"),
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      androidx.compose.material3.Checkbox(
+        checked = fasting, onCheckedChange = { fasting = prefs.toggleFastingDate(key) },
+        colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = Midnight.accent, uncheckedColor = Midnight.text2, checkmarkColor = Color.White)
+      )
+      Spacer(Modifier.width(6.dp))
+      Column(Modifier.weight(1f)) {
+        Text(tx("Bugün oruçluyum", "I'm fasting today"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Midnight.text)
+        Text(
+          if (fasting) tx("Ana sayfada iftara kalan süre ve iftar menüsü önerisi gösterilir.", "Home shows time to iftar and an iftar menu suggestion.")
+          else tx("İşaretlerseniz ana sayfada iftar menüsü önerisi çıkar.", "Tick to get an iftar menu suggestion on Home."),
+          fontSize = 12.sp, color = Midnight.text2
+        )
+      }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Text(tx("Bu ay $monthCount gün oruç", "$monthCount fasting days this month"), fontSize = 13.sp, color = Midnight.text, modifier = Modifier.weight(1f))
+      Text(tx("Oruç Takibi ›", "Fasting tracker ›"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Midnight.light,
+        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpenFastingTracker).padding(6.dp).testTag("tracking_open_fasting"))
+    }
   }
 }
 

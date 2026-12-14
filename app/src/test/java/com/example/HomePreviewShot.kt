@@ -27,7 +27,7 @@ import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w412dp-h1700dp-xhdpi")
+@Config(sdk = [34], qualifiers = "w412dp-h2600dp-xhdpi")
 class HomePreviewShot {
   @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
   @Test fun home() {
@@ -60,6 +60,7 @@ class HomePreviewShot {
     ctx.getSharedPreferences("weather_cache", 0).edit().putString("key", "x").putLong("at", System.currentTimeMillis())
       .putString("symbol", System.getProperty("wsym") ?: "rain").putInt("temp", 7).apply()
     val prefs = AppPreferences(ctx).apply { province = "Manisa"; district = "Saruhanlı"; userName = "" }
+    prefs.toggleFastingDate(com.example.data.RamadanCalendar.dateKey(java.util.Calendar.getInstance()))
     val pt = PrayerTimes("06:21", "07:51", "12:52", "15:21", "17:42", "19:07", "14.12.2026", "Manisa", "Saruhanlı")
     val cd = CountdownResult("İkindi Vaktine Kalan", "İkindi", "15:21", 1, 24, 37, 5077, false, 0.42f, CountdownMode.PRAYER, "Akşam 17:42")
     rule.mainClock.autoAdvance = false

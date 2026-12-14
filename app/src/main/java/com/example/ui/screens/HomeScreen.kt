@@ -191,10 +191,7 @@ fun HomeScreen(
 
     item { PrayerTimesCard(prayerTimes = prayerTimes) }
 
-    item { DailySpiritualCard(item = spiritualItem) }
-
-    item { HolidayCountdownCard(info = holidayInfo) }
-
+    // Oruçluysa (Ramazan ya da Takip'te "Bugün oruçluyum") iftar menüsü önerisi vakitlerin hemen altında
     if (showIftarMenu) item {
       IftarMenuCard(
         menu = menu,
@@ -202,6 +199,11 @@ fun HomeScreen(
         onViewAllMenus = onOpenAllMenus
       )
     }
+
+    item { DailySpiritualCard(item = spiritualItem) }
+
+    item { HolidayCountdownCard(info = holidayInfo) }
+
 
     item { AdBannerComponent() }
 

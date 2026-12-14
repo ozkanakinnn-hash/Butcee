@@ -454,7 +454,8 @@ fun RamazanRehberiApp(
             todayTimes = prayerTimes,
             locationLabel = listOf(prefs.province, prefs.district).filter { it.isNotBlank() }.joinToString(" / "),
             onOpenKaza = { activeSubScreen = ActiveSubScreen.KazaNamazi },
-            onOpenWizard = { activeSubScreen = ActiveSubScreen.NotificationWizard }
+            onOpenWizard = { activeSubScreen = ActiveSubScreen.NotificationWizard },
+            onOpenFastingTracker = { activeSubScreen = ActiveSubScreen.FastingTracker }
           )
           3 -> MoreHubScreen(
             prefs = prefs,
