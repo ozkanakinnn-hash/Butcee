@@ -4,7 +4,7 @@
  * Doğrulanmış olaylar için TELİFSİZ ve GERÇEK fotoğraf (yayıncı fotoğrafı asla; yapay zekâ / çizim "sahte" görsel de yok). Sıra:
  *  1) Wikipedia (tr) varlık sayfasının görseli — olaydaki yer / kurum / kişi (ör. "Türkiye Cumhuriyet Merkez Bankası").
  *     Dosya Wikimedia Commons'ta değilse (yerel "adil kullanım" görseli) KULLANILMAZ.
- *  2) Wikimedia Commons anahtar kelime araması (genel konu: "gold bars", "snow street"); dosya adı aranan kelimelerden
+ *  2) Pixabay gerçek stok fotoğrafı (anahtar varsa; Storage'a kopyalanır), sonra Wikimedia Commons anahtar kelime araması (genel konu: "gold bars", "snow street"); dosya adı aranan kelimelerden
  *     en az birini içermeli (ilgisiz sonuç gelmesin).
  *  3) Konuya göre ELLE SEÇİLMİŞ gerçek Commons fotoğrafları (CURATED; lisansı her seferinde yeniden denetlenir).
  *  Hiçbiri olmazsa (Wikimedia'ya ulaşılamadı) görsel konmaz — sahte görsel üretilmez.
@@ -121,6 +121,34 @@ CURATED['genel'] = [...CURATED['son-dakika'], ...CURATED.gundem];
 
 const hashOf = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
+/**
+ * 2b) Pixabay (gerçek stok fotoğraf, Pixabay Lisansı: ticari kullanım serbest, atıf zorunlu değil — yine de yazılır).
+ * Kural gereği kalıcı doğrudan bağlantı yapılmaz: fotoğraf indirilir, Firebase Storage'a kopyalanır.
+ * Anahtar: Firebase gizli anahtarı PIXABAY_API_KEY (yoksa adım atlanır).
+ */
+async function pixabayImage(fetchImpl, keywords, { storyId, avoid = new Set(), now = Date.now(), upload, apiKey = process.env.PIXABAY_API_KEY } = {}) {
+  const key = String(apiKey || '').trim();
+  const q = String(keywords || '').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).slice(0, 4).join(' ');
+  if (!key || q.length < 3) return null;
+  const url = `https://pixabay.com/api/?${new URLSearchParams({ key, q, image_type: 'photo', orientation: 'horizontal', safesearch: 'true', min_width: '1200', per_page: '20', lang: 'en' })}`;
+  const res = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT) });
+  if (!res.ok) throw new Error(`Pixabay HTTP ${res.status}`);
+  const hits = ((await res.json()).hits || []).filter((h) => h && h.largeImageURL && !avoid.has(`pixabay:${h.id}`));
+  // Kişi/çocuk ağırlıklı stok fotoğraflar haber görselinde yanıltıcı olabilir: etiketinde insan geçenler sona
+  const people = /\b(woman|man|girl|boy|child|kid|people|person|portrait|model|face|baby)\b/i;
+  const pick = hits.find((h) => !people.test(h.tags || '')) || null;
+  if (!pick) return null;
+  const img = await fetchImpl(pick.largeImageURL, { signal: AbortSignal.timeout(TIMEOUT * 2) });
+  if (!img.ok) throw new Error(`Pixabay görsel HTTP ${img.status}`);
+  const buf = Buffer.from(await img.arrayBuffer());
+  if (buf.length < 20_000) return null;
+  const stored = await (upload || require('./kart').uploadPng)(buf, { id: `px-${storyId}-${pick.id}`, now, contentType: 'image/jpeg', ext: 'jpg' });
+  return {
+    url: stored, kind: 'pixabay', credit: `${String(pick.user || 'Pixabay').slice(0, 40)} / Pixabay`, license: 'Pixabay Lisansı',
+    source_url: pick.pageURL || '', file: `pixabay:${pick.id}`,
+  };
+}
+
 /** 3) Elle seçilmiş gerçek fotoğraf (olay kimliğine göre sabit seçim; yakında kullanılan atlanır). */
 async function curatedImage(fetchImpl, cat, storyId, opts = {}) {
   const list = CURATED[cat] || CURATED.genel;
@@ -150,11 +178,12 @@ async function ownDrawing(story, { now = Date.now(), upload } = {}) {
  * Olay görseli: varlık → anahtar kelime → çizim. Hata bir sonrakine düşer.
  * @returns {Promise<{url, kind, credit, license, source_url, file, step: string}>}
  */
-async function findVisual(story, { entity = '', keywords = '', avoid = [], fetchImpl = fetch } = {}) {
+async function findVisual(story, { entity = '', keywords = '', avoid = [], fetchImpl = fetch, now = Date.now(), upload, pixabayKey } = {}) {
   const opts = { avoid: new Set(avoid) };
   const errors = [];
   const steps = [
     ['varlik', () => entityImage(fetchImpl, entity, opts)],
+    ['pixabay', () => pixabayImage(fetchImpl, keywords, { storyId: story.id, avoid: opts.avoid, now, upload, ...(pixabayKey !== undefined ? { apiKey: pixabayKey } : {}) })],
     ['arama', () => searchImage(fetchImpl, keywords, opts)],
     ['secili', () => curatedImage(fetchImpl, story.cat, story.id, opts)],
   ];
@@ -169,4 +198,4 @@ async function findVisual(story, { entity = '', keywords = '', avoid = [], fetch
   return null; // sahte görsel üretilmez; bir sonraki turda yeniden denenir
 }
 
-module.exports = { findVisual, pickImage, entityImage, searchImage, curatedImage, ownDrawing, CURATED, ALLOWED, UA };
+module.exports = { findVisual, pickImage, entityImage, searchImage, pixabayImage, curatedImage, ownDrawing, CURATED, ALLOWED, UA };

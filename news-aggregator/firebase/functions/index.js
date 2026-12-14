@@ -44,6 +44,8 @@ const TELEGRAM_BOT_TOKEN = defineSecret('TELEGRAM_BOT_TOKEN');
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
 // Groq (ücretsiz): Gemini yanıt veremeyince yedek. Kurulum: firebase functions:secrets:set GROQ_API_KEY
 const GROQ_API_KEY = defineSecret('GROQ_API_KEY');
+// Pixabay (ücretsiz, gerçek stok fotoğraf): doğrulanmış olay görselleri. Kurulum: firebase functions:secrets:set PIXABAY_API_KEY
+const PIXABAY_API_KEY = defineSecret('PIXABAY_API_KEY');
 // Faz 4: X performans ölçümü (Buffer kişisel API anahtarı, yalnız okuma). Yoksa "-" girilir; haftalık rapor atlanır.
 const BUFFER_API_KEY = defineSecret('BUFFER_API_KEY');
 const usable = (k) => Boolean(k && k.trim() && k.trim() !== '-');
@@ -55,7 +57,7 @@ exports.fetchRssFeeds = onSchedule(
     timeoutSeconds: 540, // dizi + yapay zekâ yedek modelleri turu 300 sn'yi aşmasın (haber çekimi kesilmesin)
     memory: '512MiB',
     retryCount: 0, // bir sonraki çalışma zaten 20 dk sonra
-    secrets: [TELEGRAM_BOT_TOKEN, GEMINI_API_KEY, GROQ_API_KEY, BUFFER_API_KEY],
+    secrets: [TELEGRAM_BOT_TOKEN, GEMINI_API_KEY, GROQ_API_KEY, PIXABAY_API_KEY, BUFFER_API_KEY],
   },
   async () => {
     const db = getFirestore();

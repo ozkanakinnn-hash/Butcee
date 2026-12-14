@@ -303,11 +303,11 @@ async function cardUrl({ id, title, kategori, kaynak, kaynakSayisi, breaking, no
 }
 
 /** PNG'yi Storage'a (cards/<gün>/<id>.png) yükler, herkese açık indirme bağlantısını döndürür. Hata fırlatır. */
-async function uploadPng(png, { id, now = Date.now(), bucket } = {}) {
+async function uploadPng(png, { id, now = Date.now(), bucket, contentType = 'image/png', ext = 'png' } = {}) {
   const b = bucket || require('firebase-admin/storage').getStorage().bucket();
-  const name = `cards/${dayKey(now)}/${String(id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60) || 'kart'}.png`;
+  const name = `cards/${dayKey(now)}/${String(id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60) || 'kart'}.${ext}`;
   const token = crypto.randomUUID();
-  await b.file(name).save(png, { contentType: 'image/png', resumable: false, metadata: { cacheControl: 'public, max-age=604800', metadata: { firebaseStorageDownloadTokens: token } } });
+  await b.file(name).save(png, { contentType, resumable: false, metadata: { cacheControl: 'public, max-age=604800', metadata: { firebaseStorageDownloadTokens: token } } });
   return `https://firebasestorage.googleapis.com/v0/b/${b.name}/o/${encodeURIComponent(name)}?alt=media&token=${token}`;
 }
 
