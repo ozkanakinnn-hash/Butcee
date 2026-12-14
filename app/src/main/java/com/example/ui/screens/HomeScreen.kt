@@ -39,6 +39,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
@@ -101,7 +104,10 @@ fun HomeScreen(
   val ramadanDay = remember { com.example.data.RamadanCalendar.dayOfRamadan() }
 
   val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-  Box(modifier.fillMaxSize()) {
+  // Kar taneleri Günün Manevi İklimi (ayet/hadis/dua) kartının üstüne yağmasın
+  val spiritualRect = remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+  val homeOrigin = remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+  Box(modifier.fillMaxSize().onGloballyPositioned { homeOrigin.value = it.positionInRoot() }) {
   // Görsel içerikle birlikte kayar (iOS ScrollView.background gibi)
   val ctx = androidx.compose.ui.platform.LocalContext.current
   var weather by remember { mutableStateOf(com.example.data.WeatherRepository.cached(ctx)) }
@@ -200,7 +206,9 @@ fun HomeScreen(
       )
     }
 
-    item { DailySpiritualCard(item = spiritualItem) }
+    item {
+      Box(Modifier.onGloballyPositioned { c -> spiritualRect.value = c.boundsInRoot() }) { DailySpiritualCard(item = spiritualItem) }
+    }
 
     item { HolidayCountdownCard(info = holidayInfo) }
 
@@ -211,5 +219,7 @@ fun HomeScreen(
 
     item { Spacer(Modifier.height(4.dp)) }
   }
+    // Ocak'ta kar yağışı (dokunmayı engellemez)
+  if (com.example.ui.components.SnowSeason.active()) com.example.ui.components.SnowfallOverlay(exclude = { spiritualRect.value?.translate(-homeOrigin.value) })
   }
 }

@@ -39,7 +39,7 @@ class HeroImageTest {
     assertEquals(R.drawable.home_hero_0500, heroImageFor(summer, null, 2 * 60 + 30, Calendar.JUNE))
   }
 
-  @Test fun ocakAksamKarli() {
-    assertEquals(R.drawable.home_mosque_karli, at(18, 0, Calendar.JANUARY))
+  @Test fun ocakAyiAyniGorsel() {
+    assertEquals(R.drawable.home_hero_2030, at(18, 0, Calendar.JANUARY))
   }
 }

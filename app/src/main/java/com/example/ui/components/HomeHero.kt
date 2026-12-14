@@ -124,7 +124,7 @@ fun HomeHeroBackdrop(
  * Ana sayfa görseli namaz vakitlerine bağlı 12 dilim (her mevsimde gökyüzüne uyar):
  *  Gece Yarısı 00:00 → Seher (imsaktan 60 dk önce) → Gün Doğumu (imsak) → Sabah (güneş) → Kuşluk (güneşten 90 dk sonra)
  *  → Öğle → İkindi → Akşamüstü (akşamdan 75 dk önce) → Gün Batımı (akşamdan 25 dk önce) → Akşam (akşam ezanı)
- *  → Yatsı (yatsı ezanı) → Gece (yatsıdan 60 dk sonra). Ocak'ta Akşam dilimi karlı görsel.
+ *  → Yatsı (yatsı ezanı) → Gece (yatsıdan 60 dk sonra). Ocak'ta görsel aynı; kar efekti Snow.kt'de.
  */
 fun heroImageFor(pt: com.example.data.PrayerTimes?, @Suppress("UNUSED_PARAMETER") weather: com.example.data.WeatherNow?, nowMinutes: Int? = null, month: Int? = null): Int {
   fun m(s: String?, d: Int) = s?.split(":")?.takeIf { it.size >= 2 }?.let { (it[0].trim().toIntOrNull() ?: return@let null) * 60 + (it[1].trim().take(2).toIntOrNull() ?: 0) } ?: d
@@ -149,8 +149,8 @@ fun heroImageFor(pt: com.example.data.PrayerTimes?, @Suppress("UNUSED_PARAMETER"
   val fixed = slots.map { (start, res) -> prev = maxOf(prev, start.coerceIn(0, 24 * 60)); prev to res }
   val now = nowMinutes ?: nowMinutesOfDay()
   val res = fixed.last { it.first <= now }.second
-  val mo = month ?: java.util.Calendar.getInstance().get(java.util.Calendar.MONTH)
-  return if (mo == java.util.Calendar.JANUARY && res == R.drawable.home_hero_2030) R.drawable.home_mosque_karli else res
+  @Suppress("UNUSED_EXPRESSION") month
+  return res
 }
 
 /** Küçük hava durumu rozeti + zorunlu MET Norway atfı. */
@@ -293,7 +293,7 @@ fun PrayerHeroCard(
   val current = PrayerLog.currentVakit(prayerTimes)
   val streak = PrayerLog.streak(ctx)
 
-  Box(modifier.fillMaxWidth().padding(horizontal = 16.dp).glassCard(radius = 30.dp, glow = true)) {
+  Box(modifier.fillMaxWidth().padding(horizontal = 16.dp).glassCard(radius = 30.dp, glow = true).snowCap(SnowSeason.active(), 30.dp, seed = 3, thickness = 9.dp)) {
     if (ramadanWatermark) CrescentWatermark(Modifier.matchParentSize().clip(RoundedCornerShape(30.dp)))
     Row(Modifier.padding(vertical = 18.dp, horizontal = 12.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
       Column(Modifier.weight(1f).padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally,
@@ -477,6 +477,7 @@ private fun KildimButton(prayerTimes: PrayerTimes) {
     Modifier
       .fillMaxWidth()
       .height(46.dp)
+      .snowCap(SnowSeason.active(), 23.dp, seed = 9, thickness = 6.dp)
       .shadow(8.dp, CircleShape, ambientColor = fill[0], spotColor = fill[0])
       .clip(CircleShape)
       .background(Brush.horizontalGradient(fill))
@@ -509,6 +510,7 @@ private fun SideCard(
     modifier
       .fillMaxHeight()
       .glassCard(radius = 26.dp)
+      .snowCap(SnowSeason.active(), 26.dp, seed = tag.length, thickness = 7.dp)
       .clickable(onClick = onClick)
       .padding(vertical = 14.dp)
       .padding(start = if (buttonOnEnd) 8.dp else 52.dp, end = if (buttonOnEnd) 52.dp else 8.dp)

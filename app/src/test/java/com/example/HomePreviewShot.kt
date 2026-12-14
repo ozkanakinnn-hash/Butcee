@@ -27,7 +27,7 @@ import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w412dp-h900dp-xhdpi")
+@Config(sdk = [34], qualifiers = "w412dp-h1500dp-xhdpi")
 class HomePreviewShot {
   @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
   @Test fun home() {
@@ -55,6 +55,7 @@ class HomePreviewShot {
 
   @Test fun heroes() {
     AppLanguage.current = "tr"
+    com.example.ui.components.SnowSeason.forceSnow = true
     val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
     AppHolder.context = ctx
     ctx.getSharedPreferences("weather_cache", 0).edit().putString("key", "x").putLong("at", System.currentTimeMillis())
