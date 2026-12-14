@@ -420,6 +420,9 @@ fun RamazanRehberiApp(
             onOpenQibla = { activeSubScreen = ActiveSubScreen.Qibla },
             onOpenMosques = { activeSubScreen = ActiveSubScreen.Mosques },
             onOpenZikirmatik = { activeSubScreen = ActiveSubScreen.Zikirmatik },
+            onOpenKaza = { activeSubScreen = ActiveSubScreen.KazaNamazi },
+            onOpenWizard = { activeSubScreen = ActiveSubScreen.NotificationWizard },
+            onOpenTracking = { currentTab = 2 },
             onOpenGreetingCards = { activeSubScreen = ActiveSubScreen.GreetingCards },
             zikirRefreshKey = activeSubScreen,
             onFireCannon = {

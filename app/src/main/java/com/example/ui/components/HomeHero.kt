@@ -1,0 +1,406 @@
+package com.example.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.PanTool
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.WbTwilight
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.withStyle
+import com.example.R
+import com.example.data.CountdownResult
+import com.example.data.KazaStore
+import com.example.data.PrayerLog
+import com.example.data.PrayerTimes
+import com.example.data.ZikirStore
+import com.example.i18n.t
+import com.example.i18n.tx
+import com.example.ui.theme.Midnight
+import com.example.ui.theme.glassCard
+
+/** iOS HomeHeroBackdrop: gece camisi görseli sağ üstte (genişliğin ~%62'si), sol/üst/alt kenarlar zemine karışır. */
+@Composable
+fun HomeHeroBackdrop(modifier: Modifier = Modifier) {
+  val dark = com.example.ui.theme.isAppInDarkTheme()
+  val fadeEnd = if (dark) 0.3f else 0.55f
+  androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth().height(300.dp)) {
+    val w = maxWidth * 0.62f
+    val h = w / 1.145f
+    androidx.compose.foundation.Image(
+      painter = painterResource(R.drawable.home_mosque_night),
+      contentDescription = null,
+      contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+      modifier = Modifier
+        .align(Alignment.TopEnd)
+        .size(w, h)
+        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+        .drawWithContent {
+          drawContent()
+          drawRect(
+            Brush.horizontalGradient(0f to Color.Transparent, fadeEnd to Color.Black),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
+          )
+          drawRect(
+            Brush.verticalGradient(0f to Color.Transparent, 0.1f to Color.Black, 0.75f to Color.Black, 1f to Color.Transparent),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
+          )
+        }
+    )
+  }
+}
+
+/** iOS ana sayfa başlığı: konum (kişi simgesi + aşağı ok), bildirim ve ayarlar düğmeleri, selamlama ve dua cümlesi. */
+@Composable
+fun HomeHeader(
+  location: String,
+  userName: String,
+  onOpenLocation: () -> Unit,
+  onOpenWizard: () -> Unit,
+  onOpenSettings: () -> Unit
+) {
+  Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Row(
+        Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).clickable(onClick = onOpenLocation)
+          .semantics(mergeDescendants = true) { contentDescription = "$location, ${t("Konum Seç")}" },
+        verticalAlignment = Alignment.CenterVertically
+      ) {
+        HeaderCircle(alpha = 0.75f) { Icon(Icons.Filled.Person, null, tint = Midnight.light, modifier = Modifier.size(20.dp)) }
+        Spacer(Modifier.width(10.dp))
+        Text(location, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Midnight.text, maxLines = 1,
+          overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Spacer(Modifier.width(6.dp))
+        Icon(Icons.Filled.KeyboardArrowDown, null, tint = Midnight.text2, modifier = Modifier.size(18.dp))
+      }
+      Spacer(Modifier.width(4.dp))
+      HeaderCircle(alpha = 0.55f, onClick = onOpenWizard, desc = t("Bildirim Sihirbazı"), tag = "home_wizard_button") {
+        Icon(Icons.Outlined.Notifications, null, tint = Midnight.light, modifier = Modifier.size(22.dp))
+      }
+      Spacer(Modifier.width(10.dp))
+      HeaderCircle(alpha = 0.55f, onClick = onOpenSettings, desc = t("Ayarlar"), tag = "home_settings_button") {
+        Icon(Icons.Outlined.Settings, null, tint = Midnight.light, modifier = Modifier.size(22.dp))
+      }
+    }
+    Spacer(Modifier.height(14.dp))
+    Text(
+      if (userName.isBlank()) timeGreeting() else "${t("Merhaba")}, ${userName.trim()} 👋",
+      fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Midnight.text, maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+      style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 4f), 12f))
+    )
+    Spacer(Modifier.height(6.dp))
+    Text(
+      remember { com.example.data.DailyWish.forToday() },
+      fontFamily = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(R.font.playfair_display_italic)),
+      fontSize = 16.sp, color = Midnight.text.copy(alpha = 0.88f), modifier = Modifier.width(250.dp).testTag("home_daily_wish")
+    )
+    Spacer(Modifier.height(12.dp))
+    Box(Modifier.width(140.dp).height(2.dp).clip(CircleShape)
+      .background(Brush.horizontalGradient(listOf(Midnight.accent, Color.Transparent))))
+    Spacer(Modifier.height(14.dp))
+  }
+}
+
+@Composable
+private fun HeaderCircle(
+  alpha: Float, onClick: (() -> Unit)? = null, desc: String? = null, tag: String? = null,
+  content: @Composable () -> Unit
+) {
+  var m = Modifier.size(40.dp).clip(CircleShape).background(Midnight.card.copy(alpha = alpha))
+    .border(1.dp, Midnight.border.copy(alpha = if (onClick != null) 0.7f else 1f), CircleShape)
+  if (onClick != null) m = m.clickable(onClick = onClick)
+  if (desc != null) m = m.semantics { contentDescription = desc }
+  if (tag != null) m = m.testTag(tag)
+  Box(m, contentAlignment = Alignment.Center) { content() }
+}
+
+fun timeGreeting(): String = when (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) {
+  in 5..10 -> t("Hayırlı Sabahlar")
+  in 11..16 -> t("Hayırlı Günler")
+  in 17..21 -> t("Hayırlı Akşamlar")
+  else -> t("Hayırlı Geceler")
+}
+
+/** iOS PrayerHeroCard: sol bugün halkası + seri, sağ geri sayım paneli; tek cam kart. */
+@Composable
+fun PrayerHeroCard(
+  prayerTimes: PrayerTimes,
+  countdown: CountdownResult,
+  ramadanWatermark: Boolean,
+  onOpenTracking: () -> Unit,
+  onFireCannon: () -> Unit,
+  modifier: Modifier = Modifier
+) {
+  val ctx = LocalContext.current
+  val version by PrayerLog.version.collectAsState()
+  var showDay by remember { mutableStateOf(false) }
+  @Suppress("UNUSED_EXPRESSION") version
+  val today = com.example.data.DayKey.today()
+  val prayed = PrayerLog.prayed(ctx, today)
+  val current = PrayerLog.currentVakit(prayerTimes)
+  val streak = PrayerLog.streak(ctx)
+
+  Box(modifier.fillMaxWidth().padding(horizontal = 16.dp).glassCard(radius = 30.dp, glow = true)) {
+    if (ramadanWatermark) CrescentWatermark(Modifier.matchParentSize().clip(RoundedCornerShape(30.dp)))
+    Row(Modifier.padding(vertical = 18.dp, horizontal = 12.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+      Column(Modifier.weight(1f).padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
+        Box(
+          Modifier.size(150.dp).clip(CircleShape).clickable { showDay = true }
+            .semantics { contentDescription = "${t("Bugün")} ${prayed.size} / 5 ${t("kılındı")}" }
+            .testTag("today_prayer_ring"),
+          contentAlignment = Alignment.Center
+        ) {
+          Box(Modifier.matchParentSize().background(Brush.radialGradient(listOf(Midnight.accent.copy(alpha = 0.18f), Color.Transparent))))
+          com.example.ui.screens.PrayerRing(
+            prayed, Modifier.size(140.dp), current = current?.takeIf { it !in prayed },
+            lineWidth = 12.dp, color = Midnight.bright, track = Midnight.well
+          )
+          Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.Filled.DarkMode, null, tint = Midnight.light, modifier = Modifier.size(18.dp))
+            Text(
+              androidx.compose.ui.text.buildAnnotatedString {
+                withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = Midnight.text)) { append("${prayed.size}") }
+                withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Midnight.text2)) { append("/5") }
+              }
+            )
+            Text(t("kılındı"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Midnight.text2)
+          }
+        }
+        Row(
+          Modifier.clip(CircleShape).background(Midnight.well.copy(alpha = 0.9f)).border(1.dp, Midnight.border, CircleShape)
+            .clickable(onClick = onOpenTracking).padding(horizontal = 12.dp, vertical = 8.dp),
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Icon(if (streak > 0) Icons.Filled.LocalFireDepartment else Icons.Outlined.CheckCircle, null,
+            tint = if (streak > 0) Midnight.light else Midnight.text2, modifier = Modifier.size(14.dp))
+          Spacer(Modifier.width(6.dp))
+          Text(if (streak > 0) "$streak ${t("gün seri")}" else t("Kıldıkça işaretleyin"),
+            fontSize = if (streak > 0) 13.sp else 11.sp, fontWeight = FontWeight.Bold, color = Midnight.text,
+            maxLines = 2, textAlign = TextAlign.Center, lineHeight = 13.sp)
+        }
+      }
+      Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 6.dp)
+        .background(Brush.verticalGradient(listOf(Color.Transparent, Midnight.border.copy(alpha = 0.8f), Color.Transparent))))
+      CountdownPanel(countdown, onFireCannon, Modifier.weight(1f))
+    }
+  }
+  if (showDay) com.example.ui.screens.DayMarkDialog(today, prayerTimes) { showDay = false }
+}
+
+@Composable
+private fun CountdownPanel(r: CountdownResult, onFireCannon: () -> Unit, modifier: Modifier) {
+  Column(
+    modifier.padding(horizontal = 8.dp).testTag("smart_countdown_card"),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(10.dp)
+  ) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Icon(Icons.Outlined.Alarm, null, tint = Midnight.light, modifier = Modifier.size(16.dp))
+      Spacer(Modifier.width(6.dp))
+      Text(t(r.title), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Midnight.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    Row(
+      horizontalArrangement = Arrangement.spacedBy(5.dp),
+      modifier = Modifier.semantics(mergeDescendants = true) {
+        contentDescription = "${r.hours} ${t("Saat")} ${r.minutes} ${t("Dakika")}"
+      }
+    ) {
+      TimeUnit(r.hours, t("Saat"), Modifier.weight(1f))
+      TimeUnit(r.minutes, t("Dakika"), Modifier.weight(1f))
+      TimeUnit(r.seconds, t("Saniye"), Modifier.weight(1f))
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Icon(Icons.Outlined.WbTwilight, null, tint = Midnight.light, modifier = Modifier.size(15.dp))
+      Spacer(Modifier.width(6.dp))
+      Text(t(r.targetTimeName), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Midnight.text2, maxLines = 1)
+    }
+    Text(r.targetTimeString, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Midnight.text, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
+    Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Midnight.well)) {
+      Box(Modifier.fillMaxWidth(r.progress.coerceIn(0.03f, 1f)).fillMaxHeight().clip(CircleShape)
+        .background(Brush.horizontalGradient(listOf(Midnight.accent, Midnight.bright))))
+    }
+    val pillMod = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Midnight.well.copy(alpha = 0.9f))
+      .border(1.dp, Midnight.border.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+    if (r.mode == com.example.data.CountdownMode.IFTAR && com.example.BuildConfig.DEBUG) {
+      Box(pillMod.clickable(onClick = onFireCannon).padding(vertical = 8.dp).testTag("fire_cannon_button"), contentAlignment = Alignment.Center) {
+        Text(t("Topu Test Et"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Midnight.light)
+      }
+    } else if (r.nextLabel.isNotBlank()) {
+      Row(pillMod.padding(vertical = 8.dp, horizontal = 6.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Outlined.CalendarMonth, null, tint = Midnight.text2, modifier = Modifier.size(12.dp))
+        Spacer(Modifier.width(5.dp))
+        Text("${t("Sonra")}: ${t(r.nextLabel)}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Midnight.text,
+          maxLines = 1, overflow = TextOverflow.Ellipsis)
+      }
+    }
+  }
+}
+
+@Composable
+private fun TimeUnit(v: Long, label: String, modifier: Modifier) {
+  Column(
+    modifier.clip(RoundedCornerShape(12.dp)).background(Midnight.well)
+      .border(1.dp, Midnight.border.copy(alpha = 0.8f), RoundedCornerShape(12.dp)).padding(vertical = 8.dp),
+    horizontalAlignment = Alignment.CenterHorizontally
+  ) {
+    Text(String.format("%02d", v), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Midnight.text, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"), maxLines = 1)
+    Text(label, fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Midnight.text2, maxLines = 1)
+  }
+}
+
+/**
+ * iOS'taki hızlı erişim satırı: [Kaza Namazı]  (ortada büyük "Kıldım" düğmesi)  [Zikirmatik].
+ * Ortadaki düğme vakti girmiş son farzı kılındı olarak işaretler; tekrar dokununca geri alır.
+ */
+@Composable
+fun HomeQuickActionsRow(
+  prayerTimes: PrayerTimes,
+  tick: Any?,
+  refreshKey: Any?,
+  onOpenKaza: () -> Unit,
+  onOpenZikirmatik: () -> Unit,
+  modifier: Modifier = Modifier
+) {
+  val ctx = LocalContext.current
+  val haptic = LocalHapticFeedback.current
+  val version by PrayerLog.version.collectAsState()
+  val kazaTotal = remember(refreshKey) { KazaStore(ctx).totalRemaining }
+  val zikirTotal = remember(refreshKey) { ZikirStore(ctx).totalAllTime }
+
+  Box(
+    modifier
+      .fillMaxWidth()
+      .height(132.dp)
+      .padding(horizontal = 16.dp)
+      .testTag("home_shortcuts_row"),
+    contentAlignment = Alignment.Center
+  ) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+      SideCard(R.drawable.ic_hub_kaza, t("Kaza Namazı"), t("Kalan"), kazaTotal, buttonOnEnd = true, onClick = onOpenKaza, tag = "shortcut_kaza", modifier = Modifier.weight(1f))
+      SideCard(R.drawable.ic_tasbih, t("Zikirmatik"), t("Toplam"), zikirTotal, buttonOnEnd = false, onClick = onOpenZikirmatik, tag = "shortcut_zikirmatik", modifier = Modifier.weight(1f))
+    }
+
+    @Suppress("UNUSED_EXPRESSION") version
+    @Suppress("UNUSED_EXPRESSION") tick
+    val (target, day) = PrayerLog.markTarget(prayerTimes)
+    val done = PrayerLog.isPrayed(ctx, target, day)
+    val fill = if (done) listOf(Color(0xFF3FD49A), Color(0xFF1E9E6E), Color(0xFF0E5C43))
+               else listOf(Color(0xFF16B9FF), Color(0xFF168BFA), Color(0xFF0B3D8C))
+    val glow = if (done) Color(0xFF3FD49A) else Color(0xFF16B9FF)
+    val label = "${target.title}, " + if (done) tx("kılındı", "prayed") else tx("kıldım olarak işaretle", "mark as prayed")
+
+    Box(
+      Modifier.size(132.dp).clip(CircleShape).background(Midnight.bg)
+        .border(1.dp, Midnight.accent.copy(alpha = 0.35f), CircleShape),
+      contentAlignment = Alignment.Center
+    ) {
+      Box(
+        Modifier
+          .size(110.dp)
+          .shadow(14.dp, CircleShape, ambientColor = glow, spotColor = glow)
+          .clip(CircleShape)
+          .background(Brush.radialGradient(fill, center = Offset.Unspecified))
+          .border(1.5.dp, Color.White.copy(alpha = 0.55f), CircleShape)
+          .clickable {
+            PrayerLog.set(ctx, target, day, !done)
+            com.example.widget.WidgetUpdater.updateAll(ctx)
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+          }
+          .semantics { contentDescription = label }
+          .testTag("btn_kildim"),
+        contentAlignment = Alignment.Center
+      ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 8.dp)) {
+          if (done) Icon(Icons.Filled.CheckCircle, null, tint = Color.White, modifier = Modifier.size(24.dp))
+          else Icon(Icons.Filled.PanTool, null, tint = Color.White, modifier = Modifier.size(24.dp))
+          Text(target.title, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1)
+          Text(
+            if (done) tx("Kılındı", "Prayed") else tx("Kıldım", "Prayed it"),
+            fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.9f)
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun SideCard(
+  icon: Int, title: String, label: String, value: Int, buttonOnEnd: Boolean,
+  onClick: () -> Unit, tag: String, modifier: Modifier = Modifier
+) {
+  Column(
+    modifier
+      .fillMaxHeight()
+      .glassCard(radius = 26.dp)
+      .clickable(onClick = onClick)
+      .padding(vertical = 14.dp)
+      .padding(start = if (buttonOnEnd) 8.dp else 52.dp, end = if (buttonOnEnd) 52.dp else 8.dp)
+      .testTag(tag),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.Center
+  ) {
+    Icon(painterResource(icon), null, tint = Midnight.light, modifier = Modifier.size(28.dp))
+    Spacer(Modifier.height(6.dp))
+    Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Midnight.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Text("$label: ", fontSize = 12.sp, color = Midnight.text2, maxLines = 1)
+      Text("$value", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Midnight.light, maxLines = 1)
+      Icon(Icons.Filled.ChevronRight, null, tint = Midnight.text2, modifier = Modifier.size(14.dp))
+    }
+  }
+}

@@ -46,7 +46,6 @@ import com.example.ui.theme.glassCard
 @Composable
 fun TodayPrayerCard(prayerTimes: PrayerTimes, tick: Any?, modifier: Modifier = Modifier) {
   val ctx = LocalContext.current
-  val haptic = LocalHapticFeedback.current
   val version by PrayerLog.version.collectAsState()
   @Suppress("UNUSED_EXPRESSION") version
   @Suppress("UNUSED_EXPRESSION") tick   // vakit değişince yeniden hesaplansın
@@ -55,8 +54,6 @@ fun TodayPrayerCard(prayerTimes: PrayerTimes, tick: Any?, modifier: Modifier = M
   val today = DayKey.today()
   val prayed = PrayerLog.prayed(ctx, today)
   val current = PrayerLog.currentVakit(prayerTimes)
-  val (target, targetDay) = PrayerLog.markTarget(prayerTimes)
-  val targetDone = PrayerLog.isPrayed(ctx, target, targetDay)
   val streak = PrayerLog.streak(ctx)
 
   Row(
@@ -85,21 +82,9 @@ fun TodayPrayerCard(prayerTimes: PrayerTimes, tick: Any?, modifier: Modifier = M
         if (streak > 0) tx("$streak gün seri", "$streak-day streak") else tx("Beş vakti tamamlayınca seri başlar", "Complete all five to start a streak"),
         fontSize = 12.sp, color = Midnight.text2
       )
-      val label = if (targetDone) tx("✓ ${target.title} kılındı", "✓ ${target.title} prayed") else tx("${target.title} · Kıldım", "${target.title} · Prayed")
       Text(
-        label,
-        Modifier
-          .clip(RoundedCornerShape(14.dp))
-          .then(if (targetDone) Modifier.background(Midnight.well) else Modifier.background(Midnight.selectedBrush))
-          .clickable {
-            PrayerLog.set(ctx, target, targetDay, !targetDone)
-            com.example.widget.WidgetUpdater.updateAll(ctx)
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-          }
-          .padding(horizontal = 14.dp, vertical = 8.dp)
-          .testTag("btn_kildim"),
-        fontSize = 13.sp, fontWeight = FontWeight.Bold,
-        color = if (targetDone) Midnight.light else Color.White
+        tx("Halkaya dokunarak günün vakitlerini işaretleyin", "Tap the ring to mark today's prayers"),
+        fontSize = 11.sp, color = Midnight.text2
       )
     }
   }
