@@ -126,7 +126,6 @@ enum L10n {
     "Standart (Şafii, Mâlikî, Hanbelî)": "Standard (Shafi'i, Maliki, Hanbali)",
     "Hanefi": "Hanafi",
     "Türkiye'de Diyanet'in resmi vakitleri kullanılır. Yurt dışında bulunduğunuz yerdeki caminin kullandığı yöntemi seçebilirsiniz.": "In Türkiye the official Diyanet times are used. Abroad, choose the method your local mosque follows.",
-    "Diyanet İşleri (Türkiye)": "Diyanet (Türkiye)",
     "ISNA (Kuzey Amerika)": "ISNA (North America)",
     "Ümmü'l-Kurâ (Mekke)": "Umm al-Qura (Makkah)",
     "Mısır Genel Araştırma": "Egyptian General Authority",

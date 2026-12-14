@@ -113,7 +113,7 @@ enum PrayerTimeUtils {
 enum CalcMethod {
   static let diyanet = 13
   static let all: [(code: Int, name: String)] = [
-    (13, "Diyanet İşleri (Türkiye)"), (3, "Muslim World League"), (2, "ISNA (Kuzey Amerika)"),
+    (13, "Diyanet (Türkiye)"), (3, "Muslim World League"), (2, "ISNA (Kuzey Amerika)"),
     (4, "Ümmü'l-Kurâ (Mekke)"), (5, "Mısır Genel Araştırma"), (12, "UOIF (Fransa)"),
   ]
   static var current: Int {
