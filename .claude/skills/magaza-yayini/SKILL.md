@@ -135,3 +135,11 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 ## Play abonelik ürünü API ile (monetization)
 - `POST /applications/{pkg}/pricing:convertRegionPrices` (USD fiyat → tüm bölgeler), sonra `POST /applications/{pkg}/subscriptions?productId=…&regionsVersion.version=2026/01` (eski sürümler ARS gibi yeni para birimlerini reddeder), sonra her temel plan için `…/basePlans/{id}:activate`.
 - Ezan & Vakit: `premium` (aylik P1M: TR 9,99 TL / 0,99 $; yillik P1Y: TR 99,99 TL / 9,99 $), uygulama kodu bu kimlikleri bekliyor.
+
+## Reklam tarzı Play afişleri ve ASO (Aralık 2026, 1.2.0)
+- Ham ekranlar: geçici Robolectric testi (`@Config(qualifiers="w411dp-h891dp-xxhdpi")`, uzun ekran için metotta `h1700dp`) → `app/build/play-raw/<dil>/<ad>.png` + `widgets/*.png` (WidgetArt). Test depoya girmez, işten sonra silinir.
+- `python3 -I tools/play_ads.py app/build/play-raw <çıktı>`: her afişte farklı vakit görseli (`home_hero_*`) bulanık arka plan + üstte ortalı 2 satır başlık (beyaz + mavi gradyan) + alt başlık + rozet → ortada telefon (alttan taşar) → gerçek ekrandan kırpılmış "fırlayan" cam kartlar (`CROP` kutuları, ham px; 3 px = 1 dp). Kırpma kutularını önce ızgaralı küçük önizlemeyle bul.
+- Kullanıcı tercihleri: aynı özelliği iki afişte gösterme; emoji yok (mağaza metinleri profesyonel, madde işareti "•"); başlıklar reklam gibi büyük ve ortalı; tema Midnight Blue.
+- ASO: başlıkta ana kelime ("Ezan & Vakit: Namaz Vakitleri"), kısa açıklamada 4-6 kelime doğal cümleyle, uzun açıklamada destek kelimeleri; rakip adı / "1 numara" / kelime doldurma yok. Plan ve metinler: `docs/store/aso-plan.md`, `docs/store/listing/{tr-TR,en-US}.txt`.
+- Yükleme betiği deseni: edits → 2 AAB (telefon + saat) → `production` ve `wear:production` (releaseNotes tr/en) → listings PUT (title/short/full) → phoneScreenshots DELETE+8 POST → featureGraphic → validate → commit. Commit sonrası Play incelemesine otomatik girer.
+- Drive `download_file_content` ikili dosyaları `tool-results/*.bin`'e yazar; keystore'u oradan kopyala, şifreyi `grep -oP` ile değişkene al, ekrana basma, sonra jks ve sa.json'u sil.

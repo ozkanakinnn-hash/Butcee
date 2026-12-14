@@ -90,3 +90,11 @@ Prayer tracker with one-tap "Prayed" on home and widget.
 30-day Ramadan calendar, daily goals and 41 iftar recipes.
 Refreshed qibla compass and improvements.
 </en-US>
+
+## Sürüm notu — 1.2.0 (kod 12) · mağaza metinleri artık `docs/store/listing/` ve `docs/store/aso-plan.md`
+
+**tr-TR**
+Yeni 1.2.0: Ana sayfa ve widget'lar namaz vakitlerine göre gün boyu değişen 12 görselle; hava durumu; Kur'an Dinle ve Kâbe Canlı; ezan bildiriminde "Kıldım" düğmesi; "Bugün oruçluyum" ve ana sayfada iftar menüsü; yurt dışı için hesaplama yöntemi ve Hanefi ikindi; Ocak ayında kar efekti; tasarım ve hız iyileştirmeleri.
+
+**en-US**
+New in 1.2.0: Home screen and widgets with 12 scenes that change with the prayer times; local weather; Quran audio and Kaaba live; "Prayed" button on the azan notification; fasting days with an iftar menu on Home; calculation methods and Hanafi Asr outside Türkiye; snow effect in January; design and speed improvements.
