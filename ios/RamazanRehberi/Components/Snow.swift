@@ -4,7 +4,7 @@ import SwiftUI
 
 private struct Flake { let x, speed, r, drift, phase, alpha, y0: Double }
 
-private struct SeededRandom {
+private struct SnowRandom {
   var state: UInt64
   mutating func next() -> Double {
     state = state &* 6364136223846793005 &+ 1442695040888963407
@@ -20,7 +20,7 @@ struct SnowfallOverlay: View {
 
   init(count: Int = 55) {
     self.count = count
-    var rnd = SeededRandom(state: 7)
+    var rnd = SnowRandom(state: 7)
     flakes = (0..<count).map { _ in
       Flake(x: rnd.next(), speed: 0.025 + rnd.next() * 0.035, r: 1.2 + rnd.next() * 2.4, drift: 0.008 + rnd.next() * 0.018,
             phase: rnd.next() * 6.28, alpha: 0.45 + rnd.next() * 0.5, y0: rnd.next())
@@ -51,7 +51,7 @@ struct SnowCapShape: Shape {
   var thickness: CGFloat
 
   func path(in rect: CGRect) -> Path {
-    var rnd = SeededRandom(state: seed &+ 11)
+    var rnd = SnowRandom(state: seed &+ 11)
     let c = corner * 0.7, th = thickness, w = rect.width
     var p = Path()
     p.move(to: CGPoint(x: c, y: 2))
