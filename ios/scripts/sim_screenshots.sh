@@ -37,6 +37,7 @@ shot 03_ana_sayfa_isimsiz -key_user_name ""
 shot 04_kuran -key_theme_mode DARK -debug_start_tab 1
 shot 05_okuyucu -key_theme_mode DARK -debug_route reader
 shot 06_takip -key_theme_mode DARK -debug_start_tab 2
+shot 06b_takip_oruc -key_theme_mode DARK -debug_start_tab 2 -debug_scroll fasting -key_fasting_dates "(\"$TODAY\")"
 shot 07_ayet_dua -key_theme_mode DARK -debug_route spiritual
 shot 08_dahasi -key_theme_mode DARK -debug_start_tab 3
 shot 09_kible -key_theme_mode DARK -debug_route qibla

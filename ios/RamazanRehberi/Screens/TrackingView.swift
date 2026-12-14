@@ -14,6 +14,7 @@ struct TrackingView: View {
   var body: some View {
     let _ = store.prayerLogVersion
     let now = Date()
+    ScrollViewReader { proxy in
     ScrollView {
       VStack(alignment: .leading, spacing: 12) {
         ScreenHeader(title: tr("Takip", "Tracking"), subtitle: store.locationLabel)
@@ -26,10 +27,19 @@ struct TrackingView: View {
         if mode == 0 { weekCard(now: now) } else { monthCard(now: now) }
         kpis(now: now)
         perVakitCard(now: now)
-        fastingCard(now: now)
+        fastingCard(now: now).id("fasting_card")
         settingsCard
       }
       .padding(16)
+    }
+    .onAppear {
+      #if DEBUG
+      // Ekran görüntüsü betiği için: -debug_scroll fasting
+      if UserDefaults.standard.string(forKey: "debug_scroll") == "fasting" {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { proxy.scrollTo("fasting_card", anchor: .center) }
+      }
+      #endif
+    }
     }
     .screen()
     .toolbar(.hidden, for: .navigationBar)
