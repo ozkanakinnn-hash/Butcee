@@ -119,18 +119,14 @@ fun HomeHeroBackdrop(
   }
 }
 
-/** Vakte göre (imsak→öğle sabah, öğle→akşam öğle, akşam→yatsı akşam, yatsı→imsak yatsı) görsel; yağmur/kar/kapalı hava önceliklidir. */
-fun heroImageFor(pt: com.example.data.PrayerTimes?, weather: com.example.data.WeatherNow?, nowMinutes: Int? = null): Int {
-  when (weather?.kind) {
-    com.example.data.WeatherKind.SNOW -> return R.drawable.home_mosque_karli
-    com.example.data.WeatherKind.RAIN -> return R.drawable.home_mosque_yagmurlu
-    com.example.data.WeatherKind.CLOUDY -> return R.drawable.home_mosque_bulutlu
-    else -> {}
-  }
+/** Görsel yalnız vakte göre seçilir (hava durumu görseli değiştirmez, yalnız rozette görünür); Ocak ayında akşam vakti karlı görsel. */
+@Suppress("UNUSED_PARAMETER")
+fun heroImageFor(pt: com.example.data.PrayerTimes?, weather: com.example.data.WeatherNow?, nowMinutes: Int? = null, month: Int? = null): Int {
+  val m = month ?: java.util.Calendar.getInstance().get(java.util.Calendar.MONTH)
   return when (dayPeriod(pt, nowMinutes)) {
     DayPeriod.SABAH -> R.drawable.home_mosque_sabah
-    DayPeriod.OGLE -> if (weather?.kind == com.example.data.WeatherKind.CLEAR) R.drawable.home_mosque_acik else R.drawable.home_mosque_ogle
-    DayPeriod.AKSAM -> R.drawable.home_mosque_aksam
+    DayPeriod.OGLE -> R.drawable.home_mosque_ogle
+    DayPeriod.AKSAM -> if (m == java.util.Calendar.JANUARY) R.drawable.home_mosque_karli else R.drawable.home_mosque_aksam
     DayPeriod.YATSI -> R.drawable.home_mosque_yatsi
   }
 }
