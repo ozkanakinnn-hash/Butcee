@@ -106,7 +106,7 @@ object AdsConsent {
     try { UserMessagingPlatform.showPrivacyOptionsForm(activity) { } } catch (_: Exception) { }
   }
 
-  val bannerUnitId: String get() = BuildConfig.ADMOB_BANNER_ID
+  val bannerUnitId: String get() = AdFlags.current.bannerUnit
 
   /** Test kimliği mi (Google örnek yayıncısı)? */
   val isTestUnit: Boolean get() = bannerUnitId.startsWith("ca-app-pub-3940256099942544")
@@ -124,6 +124,8 @@ object AdsConsent {
       appendLine("Reklam istenebilir: ${yn(d.canRequest)}")
       appendLine("SDK başlatıldı: ${yn(d.sdkStarted)}")
       appendLine("Premium: ${yn(com.example.billing.PremiumManager.isPremium.value)}")
+      val f = AdFlags.current
+      appendLine("Açık türler: " + listOfNotNull("banner".takeIf { f.banner }, "geçiş".takeIf { f.interstitial }, "yerel".takeIf { f.native }, "açılış".takeIf { f.appOpen }).joinToString().ifEmpty { "-" } + if (f.fromRemote) " (uzaktan)" else " (varsayılan)")
       appendLine("İstek / yüklenen: ${d.requests} / ${d.loaded}")
       appendLine("Son hata: ${d.lastError ?: "-"}")
       append("Son olay: $time")

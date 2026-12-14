@@ -126,6 +126,16 @@ data class NavTabItem(
 
 class MainActivity : ComponentActivity() {
 
+  override fun onStart() {
+    super.onStart()
+    com.example.util.FullScreenAds.onActivityStart(this)
+  }
+
+  override fun onStop() {
+    super.onStop()
+    com.example.util.FullScreenAds.onActivityStop()
+  }
+
   override fun onResume() {
     super.onResume()
     // Abonelik iptal/yenileme durumunu her dönüşte Google Play'den doğrula
@@ -150,6 +160,7 @@ class MainActivity : ComponentActivity() {
     com.example.billing.PremiumManager.init(this)
 
     // Reklam onayı (UMP) → izin varsa AdMob arka planda başlatılır
+    com.example.util.AdFlags.init()
     com.example.util.AdsConsent.gather(this)
 
     // Create Notification Channel for prayers and iftar
@@ -248,6 +259,15 @@ fun RamazanRehberiApp(
   val coroutineScope = rememberCoroutineScope()
   var currentTab by remember { mutableIntStateOf(0) }
   var activeSubScreen by remember { mutableStateOf<ActiveSubScreen?>(null) }
+  // Geçiş reklamı yalnız alt ekrandan ana ekrana dönüşte (Remote Config ile açıksa)
+  run {
+    val act = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    var hadSub by remember { mutableStateOf(false) }
+    LaunchedEffect(activeSubScreen == null) {
+      if (activeSubScreen == null && hadSub && act != null) com.example.util.FullScreenAds.onLeftSubScreen(act)
+      if (activeSubScreen != null) { hadSub = true; act?.let { com.example.util.FullScreenAds.preloadInterstitial(it) } }
+    }
+  }
 
   // Dialog Visibility states
   var showLocationDialog by remember { mutableStateOf(false) }

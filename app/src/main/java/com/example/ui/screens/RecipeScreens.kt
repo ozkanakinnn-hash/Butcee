@@ -174,6 +174,7 @@ fun RecipeBookScreen(onBack: () -> Unit, onOpenRecipe: (String) -> Unit) {
           }
         }
       }
+      item { com.example.ui.components.NativeAdCard() }
       item { AdBannerComponent() }
       item { Spacer(Modifier.height(12.dp)) }
     }

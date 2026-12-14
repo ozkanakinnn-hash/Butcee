@@ -35,7 +35,8 @@ fun AdBannerComponent(
   val canShowAds by AdsConsent.canShowAds.collectAsState()
   // Premium (reklamsız) üyelerde reklam gösterilmez
   val isPremium by com.example.billing.PremiumManager.isPremium.collectAsState()
-  if (!canShowAds || isPremium) return
+  val flags by com.example.util.AdFlags.flags.collectAsState()
+  if (!canShowAds || isPremium || !flags.banner) return
 
   BoxWithConstraints(
     modifier = modifier
@@ -45,7 +46,7 @@ fun AdBannerComponent(
     contentAlignment = Alignment.Center
   ) {
     val widthDp = maxWidth.value.toInt().coerceAtLeast(320)
-    AndroidView(
+    androidx.compose.runtime.key(flags.bannerUnit) { AndroidView(
       modifier = Modifier.fillMaxWidth(),
       factory = { context ->
         val handler = Handler(Looper.getMainLooper())
@@ -55,7 +56,7 @@ fun AdBannerComponent(
             try { AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, widthDp) }
             catch (_: Exception) { AdSize.BANNER }
           )
-          adUnitId = AdsConsent.bannerUnitId
+          adUnitId = flags.bannerUnit
           var attempt = 0
           val load = object : Runnable {
             override fun run() {
@@ -88,6 +89,6 @@ fun AdBannerComponent(
         (it.tag as? Handler)?.removeCallbacksAndMessages(null)
         it.destroy()
       }
-    )
+    ) }
   }
 }

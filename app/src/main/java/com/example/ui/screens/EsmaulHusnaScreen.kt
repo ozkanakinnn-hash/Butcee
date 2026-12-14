@@ -61,6 +61,7 @@ fun EsmaulHusnaScreen(onNavigateBack: () -> Unit) {
       }
     }
     item { AdBannerComponent() }
+    item { com.example.ui.components.NativeAdCard() }
     items(EsmaulHusna.names, key = { it.number }) { n ->
       Card(
         modifier = Modifier

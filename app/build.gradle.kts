@@ -26,6 +26,10 @@ android {
     val testBannerId = "ca-app-pub-3940256099942544/6300978111"
     manifestPlaceholders["admobAppId"] = testAppId
     buildConfigField("String", "ADMOB_BANNER_ID", "\"$testBannerId\"")
+    // Google örnek (test) birimleri; üretimde -PprodAds=true ile gerçekleri girer
+    buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
+    buildConfigField("String", "ADMOB_NATIVE_ID", "\"ca-app-pub-3940256099942544/2247696110\"")
+    buildConfigField("String", "ADMOB_APP_OPEN_ID", "\"ca-app-pub-3940256099942544/9257395921\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -56,6 +60,12 @@ android {
         ?: if (prodAds) project.findProperty("ADMOB_PROD_BANNER_ID") as String? else null
       if (!appId.isNullOrBlank()) manifestPlaceholders["admobAppId"] = appId
       if (!bannerId.isNullOrBlank()) buildConfigField("String", "ADMOB_BANNER_ID", "\"$bannerId\"")
+      if (prodAds) {
+        listOf("INTERSTITIAL", "NATIVE", "APP_OPEN").forEach { k ->
+          (project.findProperty("ADMOB_PROD_${k}_ID") as String?)?.takeIf { it.isNotBlank() }
+            ?.let { buildConfigField("String", "ADMOB_${k}_ID", "\"$it\"") }
+        }
+      }
       isCrunchPngs = false
       isMinifyEnabled = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -132,6 +142,7 @@ dependencies {
   // implementation(libs.coil.compose)
   implementation(libs.converter.moshi)
   implementation(libs.firebase.messaging)
+  implementation(libs.firebase.config)
   implementation(libs.play.services.ads)
   // Reklam onayı (GDPR/KVKK) — Google User Messaging Platform
   implementation(libs.ump)

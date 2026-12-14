@@ -126,3 +126,12 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Servis hesabı JSON'u Drive'da: `play-yukleme-servis-hesabi.json` (id `14Qo0RSj55iKmpY6oJ_bT-Y0_pvA1GmVh`, keystore ile aynı klasör). `download_file_content` → scratchpad → kullan → sil.
 - Mağaza girişi: `PUT /edits/{e}/listings/tr-TR` (title'ı mevcut değerden koru) + görseller `DELETE .../listings/tr-TR/{icon|featureGraphic|phoneScreenshots|wearScreenshots}` sonra `POST upload/.../listings/tr-TR/{tür}?uploadType=media`. **Telefon ekran görüntüsü en fazla 8** (fazlası validate'te 403).
 - Saat: ayrı AAB (`:wear:bundleRelease`, kod 1.000.000 + APP_VERSION_CODE), parça `wear:production`; saat görselleri 454×454 `wearScreenshots`.
+
+## AdMob 403 dersi ve uzaktan reklam anahtarları (Aralık 2026)
+- Reklam birimi **"İş ortağı teklifli sistemi" (Partner bidding)** türünde oluşturulursa doğrudan SDK isteği `code 3 … HTTP 403` alır (test kimlikleri çalışır). Tür sonradan değişmez → AdMob'da Reklam birimleri sayfasının sağ üstündeki "Reklam birimi yayınlama türü" menüsünü standarda çevirip YENİ birim oluştur. Oluşturma sonrası sayfada "üçüncü taraf uyumlulaştırma platformu" yazıyorsa yanlış tür.
+- Teşhis için uygulamada gizli "Reklam durumu" penceresi (Ayarlar → sürüm yazısına 5 dokunuş; `AdsConsent.diagText()`): onay durumu, istek/yüklenen, son hata kodu.
+- `util/AdFlags.kt`: Firebase Remote Config anahtarları (`ads_banner_enabled`=true, `ads_interstitial_enabled`/`ads_native_enabled`/`ads_app_open_enabled`=false, aralıklar, `ads_*_unit` ile birimi sürümsüz değiştirme). `util/FullScreenAds.kt` (geçiş: alt ekrandan dönüşte, ilk 2 dk yok, aralıklı; açılış: ≥30 sn arka plandan dönüşte), `ui/components/NativeAdCard.kt`.
+
+## Play abonelik ürünü API ile (monetization)
+- `POST /applications/{pkg}/pricing:convertRegionPrices` (USD fiyat → tüm bölgeler), sonra `POST /applications/{pkg}/subscriptions?productId=…&regionsVersion.version=2026/01` (eski sürümler ARS gibi yeni para birimlerini reddeder), sonra her temel plan için `…/basePlans/{id}:activate`.
+- Ezan & Vakit: `premium` (aylik P1M: TR 9,99 TL / 0,99 $; yillik P1Y: TR 99,99 TL / 9,99 $), uygulama kodu bu kimlikleri bekliyor.
