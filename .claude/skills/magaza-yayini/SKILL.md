@@ -36,6 +36,9 @@ Bu klasör kendi kendine yeter. Yeni depoda: `bash .claude/skills/magaza-yayini/
    Yeni kişisel hesapta üretim öncesi 12 testçi / 14 gün kapalı test zorunlu.
 7. Mağaza metni değiştiyse `docs/store/magaza-metni.md`'yi güncelle ve hangi satırı değiştireceğini söyle.
 
+Flutter AAB (Haber Akışı): `flutter build appbundle --release --build-name/--build-number` + AdMob dart-define'ları (docs/play-store/admob.md).
+Flutter SDK güncellenince "AGP sürümü Flutter'ın asgarisinden düşük" hatası → önceki sürümü derleyen AGP ile `--android-skip-build-dependency-validation` (Aralık 2026, 1.1.0/202 böyle derlendi; AGP yükseltmesini ayrı ve test ederek yap).
+
 Play hataları: Billing kitaplığı ≥ 8 (`billing-ktx` 8.x); sürüm notu etiketi varsayılan dille aynı (`<tr-TR>`); yerel sembol uyarısı engelleyici değil; `USE_EXACT_ALARM` yalnız alarm uygulamalarına.
 
 ## B) App Store — Mac'siz yükleme (ÇALIŞAN yöntem, Kasım 2026)
