@@ -72,6 +72,28 @@ def fill_age_rating():
         print("Yaş sınırı beyanı zaten dolu.")
 
 fill_age_rating()
+
+def ensure_free_pricing():
+    """Fiyat belirlenmemişse uygulamayı ÜCRETSİZ yapar (taban bölge: Türkiye)."""
+    sched = call("GET", f"/apps/{aid}/appPriceSchedule", ok_fail=True)
+    if sched and sched.get("data"):
+        mp = call("GET", f"/appPriceSchedules/{sched['data']['id']}/manualPrices", ok_fail=True)
+        if mp and mp.get("data"):
+            print("Fiyat zaten belirlenmiş."); return
+    pts = call("GET", f"/apps/{aid}/appPricePoints?filter[territory]=TUR&limit=5")["data"]
+    free = next((p for p in pts if float(p["attributes"].get("customerPrice") or 0) == 0), None)
+    if not free:
+        print("Ücretsiz fiyat noktası bulunamadı."); return
+    r = call("POST", "/appPriceSchedules", {
+        "data": {"type": "appPriceSchedules", "relationships": {
+            "app": {"data": {"type": "apps", "id": aid}},
+            "baseTerritory": {"data": {"type": "territories", "id": "TUR"}},
+            "manualPrices": {"data": [{"type": "appPrices", "id": "${p0}"}]}}},
+        "included": [{"type": "appPrices", "id": "${p0}", "attributes": {"startDate": None},
+                      "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": free["id"]}}}}]}, ok_fail=True)
+    print("Fiyat: ücretsiz olarak ayarlandı." if r else "Fiyat ayarlanamadı.")
+
+ensure_free_pricing()
 missing = []
 b = call("GET", f"/appStoreVersions/{vid}/build")["data"]
 print("Bağlı yapı:", b and b["attributes"]["version"])
