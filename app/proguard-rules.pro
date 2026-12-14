@@ -35,3 +35,8 @@
 -keep class com.android.vending.billing.** { *; }
 # Google UMP onay formu
 -keep class com.google.android.ump.** { *; }
+
+# WebView JS köprüsü (YouTube oynatıcısının onReady/onError olayları)
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
