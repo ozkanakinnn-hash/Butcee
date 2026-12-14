@@ -1,0 +1,31 @@
+Ezan & Vakit shows accurate prayer times, plays the azan (adhan) when each prayer time begins, and helps you track your prayers and fasting.
+
+PRAYER TIMES & AZAN
+• District-level prayer times for every city in Türkiye, based on Diyanet tables
+• Cities worldwide with selectable calculation methods (MWL, ISNA, Umm al-Qura, Egypt, UOIF) and Hanafi Asr
+• Azan notification at every prayer time, with a one-tap "Prayed" button
+• Live countdown to the next prayer, iftar and suhoor
+• Automatic location by GPS, 30 days of times offline
+
+A HOME SCREEN THAT CHANGES WITH THE DAY
+• 12 mosque scenes that follow the prayer times from Fajr to Isha
+• Local weather
+
+PRAYER & FASTING TRACKER
+• Mark your prayers, keep your streak, see your monthly rate
+• Mark today as a fasting day to see the iftar countdown and a daily iftar menu
+• Missed (qada) prayer tracker
+
+QIBLA & QURAN
+• Precise Qibla compass with Qibla angle and Qibla time
+• Quran reader (604 pages) with khatm tracker
+• Quran audio and Kaaba live stream inside the app
+
+MORE
+• Tasbih counter, 99 Names of Allah (Asma ul-Husna), duas
+• 30-day prayer timetable (imsakiye), share as PDF
+• Home-screen widgets and a Wear OS app
+• Midnight blue design, Turkish and English
+• No account needed; your records stay on your phone.
+
+Prayer times are based on the tables published by Türkiye's Presidency of Religious Affairs (Diyanet). This app is not affiliated with Diyanet.

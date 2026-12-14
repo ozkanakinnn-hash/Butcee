@@ -1,0 +1,43 @@
+Ezan & Vakit; namaz vakitlerini dakikası dakikasına gösteren, ezan vakti gelince sesli bildirim veren, kıldığın namazı ve orucunu takip etmeni sağlayan sade bir namaz vakti uygulamasıdır.
+
+NAMAZ VAKİTLERİ VE EZAN VAKTİ
+• Türkiye'deki tüm il ve ilçeler için Diyanet'in yayımladığı ilçe vakitleri
+• Her vakitte ezan sesiyle bildirim; bildirimden tek dokunuşla "Kıldım"
+• Saniye saniye geri sayım: sıradaki namaz vakti, iftar vakti ve sahur
+• GPS ile otomatik konum, internetsiz 30 gün doğru vakit
+• Yurt dışında: dünya şehirleri ve isteğe bağlı hesaplama yöntemleri (MWL, ISNA, Ümmü'l-Kurâ, Mısır, UOIF), Hanefi ikindi
+
+GÜN BOYU DEĞİŞEN ANA SAYFA
+• İmsaktan yatsıya, namaz vakitlerine göre değişen 12 cami görseli
+• Bulunduğun yerin hava durumu
+• Ocak ayında kar efekti
+
+NAMAZ VE ORUÇ TAKİBİ
+• Kıldığın vakitleri işaretle, seriyi ve aylık oranını gör
+• "Bugün oruçluyum" işaretle; ana sayfada iftara kalan süre ve günün iftar menüsü
+• Kaza namazı takibi: borcunu hesapla, kıldıkça tek dokunuşla düş
+
+KIBLE
+• Hassas kıble pusulası, kıble açısı ve kıble saati
+
+KUR'AN-I KERÎM
+• 604 sayfa Kur'an-ı Kerîm, okunuş ve meal, kaldığın yerden okuma, hatim takibi
+• Kur'an dinle: hatim tilaveti uygulama içinde
+• Kâbe canlı: Mekke'den canlı yayın
+
+İMSAKİYE VE RAMAZAN
+• 30 günlük imsakiye, PDF olarak paylaşma
+• Sahur ve iftar hatırlatıcıları, iftar topu, Ramazan rehberi ve 41 iftar tarifi
+
+DİĞER
+• Zikirmatik (tesbih), Esmâü'l-Hüsnâ, kandil duaları, günün ayeti, hadisi ve duası
+• Cuma hatırlatıcısı, bayram ve kandil tebrik kartları
+• Fitre, fidye ve zekât hesaplayıcı
+• Ana ekran widget'ları (vakit görselli) ve Wear OS saat uygulaması
+• Gece mavisi tasarım, Türkçe ve İngilizce
+• Yedekle ve geri yükle: telefon değiştirince kayıtların kaybolmaz
+
+GİZLİLİK
+Hesap gerekmez. Namaz, oruç ve zikir kayıtların yalnızca telefonunda saklanır.
+
+Not: Vakitler, Diyanet İşleri Başkanlığı'nın yayımladığı tablolar esas alınarak gösterilir. Bu uygulama Diyanet İşleri Başkanlığı ile bağlantılı değildir.
