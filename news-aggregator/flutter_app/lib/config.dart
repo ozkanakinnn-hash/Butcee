@@ -7,6 +7,10 @@ class AppConfig {
   /// Ana akışta her sayfada çekilecek haber sayısı (Firestore kuralı en fazla 50'ye izin verir).
   static const pageSize = 20;
 
+  /// Firestore kuralı: articles listesinde tek sorguda en fazla 50 kayıt (firestore.rules → allow list limit <= 50).
+  /// Aşan sorgu PERMISSION_DENIED alır (1.1.1'de arama bu yüzden bozulmuştu).
+  static const maxArticlesQuery = 50;
+
   /// Yasal sayfaların yayınlandığı site (Firebase Hosting: firebase/hosting/public).
   static const siteUrl = 'https://haber-68a3c.web.app';
 

@@ -143,7 +143,7 @@ class NewsRepository {
         .collection('articles')
         .where('cities', arrayContains: city)
         .orderBy('published_at', descending: true)
-        .limit(40)
+        .limit(AppConfig.maxArticlesQuery)
         .get();
     // Yalnız doğrulanmış olaylar (yayıncı başlığı listelenmez)
     return snap.docs.map(ArticlesRecord.fromSnapshot).where((a) => a.verified && a.hasVerifiedContent).take(limit).toList();
@@ -211,7 +211,7 @@ class NewsRepository {
         .collection('articles')
         .where('search_keywords', arrayContains: plan.key)
         .orderBy('published_at', descending: true)
-        .limit(100)
+        .limit(AppConfig.maxArticlesQuery)
         .get();
     // Yalnız doğrulanmış olaylar (lider kayıt): yayıncı başlıklarıyla toplayıcı arama sonucu gösterilmez.
     return snap.docs.map(ArticlesRecord.fromSnapshot).where((a) {
