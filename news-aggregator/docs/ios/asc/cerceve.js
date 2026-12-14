@@ -23,11 +23,9 @@ const slides = [
     'Transparent <b>sources</b>', 'Who reported it and when; full story on the publisher’s page'],
   ['04-son-dakika', 'son-dakika', 'Son dakika, <b>teyitli</b>', 'Yalnızca doğrulanmış önemli gelişmeler, lisanslı fotoğraflarla',
     'Breaking, <b>confirmed</b>', 'Only verified important developments, with licensed photos'],
-  ['05-deprem', 'deprem', 'Son 24 saatte <b>depremler</b>', 'AFAD ve EMSC verileriyle güncel liste',
-    'Earthquakes in the <b>last 24 hours</b>', 'Up-to-date list from AFAD and EMSC'],
-  ['06-piyasalar', 'piyasalar', 'Piyasalar ve <b>hava</b>', 'Dolar, euro, altın ve hava durumu tek ekranda',
+  ['05-piyasalar', 'piyasalar', 'Piyasalar ve <b>hava</b>', 'Dolar, euro, altın ve hava durumu tek ekranda',
     'Markets and <b>weather</b>', 'US dollar, euro, gold and weather at a glance'],
-  ['07-kitaplik', 'kitaplik', 'Kaydet, <b>internetsiz oku</b>', 'Kaydedilenler, favoriler ve okuma geçmişi',
+  ['06-kitaplik', 'kitaplik', 'Kaydet, <b>internetsiz oku</b>', 'Kaydedilenler, favoriler ve okuma geçmişi',
     'Save and <b>read offline</b>', 'Saved stories, favorites and reading history'],
 ];
 
