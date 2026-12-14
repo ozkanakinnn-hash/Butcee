@@ -45,7 +45,7 @@ final class PrayerService: ObservableObject {
     isLoading = true
     Task {
       // 1) Diyanet'in resmi ilçe tablosu (dakikası dakikasına). GPS koordinat modunda atlanır.
-      if needOfficial || !missing.isEmpty, !AppData.shared.useCoordinates {
+      if needOfficial || !missing.isEmpty, !AppData.shared.useCoordinates, CalcMethod.isDiyanet {
         Shared.defaults.set(Date().timeIntervalSince1970, forKey: Self.diyanetTryKey(city, district))
         _ = await DiyanetSource.fetchAndStore(country: countryName, province: city, district: district)
       }
@@ -74,7 +74,7 @@ final class PrayerService: ObservableObject {
   /// Diyanet'e yeniden sorulmalı mı: GPS modunda hayır; önümüzdeki 7 günün hepsi resmi tablodansa hayır;
   /// değilse en çok 3 saatte bir dene (Diyanet'in kapsamadığı yerlerde ağı yormamak için).
   static func shouldTryDiyanet(city: String, district: String, now: Date = Date()) -> Bool {
-    if AppData.shared.useCoordinates { return false }
+    if AppData.shared.useCoordinates || !CalcMethod.isDiyanet { return false }
     guard PrayerCache.needsOfficialRefresh(city: city, district: district, from: now) else { return false }
     let last = Shared.defaults.double(forKey: diyanetTryKey(city, district))
     return now.timeIntervalSince1970 - last > 3 * 3600
@@ -88,6 +88,7 @@ final class PrayerService: ObservableObject {
 
   private func fetchMonth(year: Int, month: Int, city: String, district: String, country: String) async {
     let isTurkey = country == "Turkey"
+    let method = String(CalcMethod.current), school = String(CalcMethod.isDiyanet ? 0 : CalcMethod.asrSchool)
     var comps: URLComponents
     if AppData.shared.useCoordinates, let c = Shared.defaults.array(forKey: "key_gps_coords") as? [Double], c.count == 2 {
       // GPS koordinatına göre (yurt dışı / ilçe eşleşmedi)
@@ -95,14 +96,16 @@ final class PrayerService: ObservableObject {
       comps.queryItems = [
         URLQueryItem(name: "latitude", value: String(c[0])),
         URLQueryItem(name: "longitude", value: String(c[1])),
-        URLQueryItem(name: "method", value: "13"),
+        URLQueryItem(name: "method", value: method),
+        URLQueryItem(name: "school", value: school),
       ]
     } else {
       let address = isTurkey ? "\(district), \(city), Turkey" : "\(city), \(country)"
       comps = URLComponents(string: "https://api.aladhan.com/v1/calendarByAddress/\(year)/\(month)")!
       comps.queryItems = [
         URLQueryItem(name: "address", value: address),
-        URLQueryItem(name: "method", value: "13"),
+        URLQueryItem(name: "method", value: method),
+        URLQueryItem(name: "school", value: school),
       ]
     }
     guard let url = comps.url else { return }
@@ -126,7 +129,8 @@ final class PrayerService: ObservableObject {
           gunes: PrayerTimeUtils.clean(tm["Sunrise"], fallback: "07:10"),
           ogle: PrayerTimeUtils.clean(tm["Dhuhr"], fallback: "13:05"),
           ikindi: PrayerTimeUtils.clean(tm["Asr"], fallback: "16:20"),
-          aksam: diyanetAksam(PrayerTimeUtils.clean(tm["Maghrib"], fallback: "18:45"), day: d, key: key),
+          aksam: CalcMethod.isDiyanet ? diyanetAksam(PrayerTimeUtils.clean(tm["Maghrib"], fallback: "18:45"), day: d, key: key)
+                                      : PrayerTimeUtils.clean(tm["Maghrib"], fallback: "18:45"),
           yatsi: PrayerTimeUtils.clean(tm["Isha"], fallback: "20:05"),
           dateStr: key, city: city, district: district, source: PrayerTimes.sourceAladhan))
       }

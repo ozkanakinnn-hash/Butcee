@@ -102,7 +102,37 @@ enum Ads {
     guard !started, UMPConsentInformation.sharedInstance.canRequestAds else { return }
     started = true
     GADMobileAds.sharedInstance().requestConfiguration.maxAdContentRating = .parentalGuidance
-    GADMobileAds.sharedInstance().start(completionHandler: nil)
+    GADMobileAds.sharedInstance().start { _ in Task { @MainActor in InterstitialAds.preload() } }
+  }
+}
+
+/// Geçiş reklamı (Android ile aynı kurallar): yalnız nötr ekran geçişlerinde, en az 4 dakika arayla,
+/// uygulama açılışında / dini ekranlarda / vakit sayacında asla. `Ads.enabled` ve `interstitialEnabled` kapalıyken hiçbir şey yapmaz.
+@MainActor
+enum InterstitialAds {
+  static let interstitialEnabled = false
+  static let minInterval: TimeInterval = 240
+  static var unitId: String { Bundle.main.object(forInfoDictionaryKey: "AdMobInterstitialId") as? String ?? "ca-app-pub-3940256099942544/4411468910" }
+  private static var ad: GADInterstitialAd?
+  private static var lastShown = Date()   // açılıştan hemen sonra gösterilmez
+
+  static func preload() {
+    guard Ads.enabled, interstitialEnabled, Ads.started, ad == nil, !AppData.shared.isPremium else { return }
+    GADInterstitialAd.load(withAdUnitID: unitId, request: GADRequest()) { a, _ in ad = a }
+  }
+
+  /// Nötr bir geçişte çağrılır (ör. Ayarlar kapanınca). Koşullar uymazsa sessizce geçer.
+  static func showIfDue() {
+    guard Ads.enabled, interstitialEnabled, !AppData.shared.isPremium,
+          Date().timeIntervalSince(lastShown) >= minInterval else { return }
+    guard let a = ad, let root = UIApplication.shared.connectedScenes
+      .compactMap({ ($0 as? UIWindowScene)?.keyWindow?.rootViewController }).first else { preload(); return }
+    var top = root
+    while let presented = top.presentedViewController { top = presented }
+    ad = nil
+    lastShown = Date()
+    a.present(fromRootViewController: top)
+    preload()
   }
 }
 

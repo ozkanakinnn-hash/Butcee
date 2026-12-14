@@ -44,7 +44,7 @@ struct MarkPrayedView: View {
           .font(.system(size: 12, weight: .semibold)).foregroundStyle(p.ink).lineLimit(1).minimumScaleFactor(0.7)
         markButton(p, current: current, done: done, en: en)
       }
-      .widgetBackground(p)
+      .widgetBackground(p, hero: e.date)
     }
   }
 

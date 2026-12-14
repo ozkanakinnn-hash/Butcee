@@ -6,7 +6,7 @@ options:
   developmentLanguage: tr
 settings:
   base:
-    MARKETING_VERSION: "1.0.1"
+    MARKETING_VERSION: "1.1.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: ""
@@ -16,6 +16,7 @@ settings:
     # AdMob iOS kimlikleri: gerçek kimlikler gelene kadar Google'ın test kimlikleri
     GAD_APP_ID: ca-app-pub-3940256099942544~1458002511
     GAD_BANNER_ID: ca-app-pub-3940256099942544/2934735716
+    GAD_INTERSTITIAL_ID: ca-app-pub-3940256099942544/4411468910
     ENABLE_USER_SCRIPT_SANDBOXING: NO
 packages:
   GoogleMobileAds:
@@ -74,6 +75,9 @@ targets:
       - path: RamazanRehberi/Core/PrayerRing.swift
       - path: RamazanRehberi/Core/PrayerActivity.swift
       - path: RamazanRehberi/Core/PrayerIntents.swift
+      - path: RamazanRehberi/Core/HeroTime.swift
+      - path: RamazanRehberi/Resources/Hero
+        buildPhase: resources
       - path: RamazanRehberi/Resources/Data/content.json
         buildPhase: resources
       - path: RamazanRehberi/Resources/Fonts

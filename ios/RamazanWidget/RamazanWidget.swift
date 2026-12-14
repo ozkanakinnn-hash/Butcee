@@ -1,5 +1,6 @@
 import WidgetKit
 import SwiftUI
+import ImageIO
 
 // MARK: - Veri
 
@@ -80,9 +81,23 @@ struct StarShape: Shape {
 struct WidgetBackdrop: View {
   let p: WPalette
   var glow: UnitPoint = .topTrailing
+  var hero: Date? = nil
   var body: some View {
     ZStack {
       LinearGradient(colors: [p.top, p.bottom], startPoint: .topLeading, endPoint: .bottomTrailing)
+      if let hero, let img = WidgetHero.image(at: hero) {
+        // Uygulamadaki gibi vakte göre gökyüzü görseli; yazılar okunsun diye koyu katman.
+        Image(uiImage: img).resizable().scaledToFill()
+        LinearGradient(colors: [p.bottom.opacity(0.55), p.bottom.opacity(0.35), p.bottom.opacity(0.85)],
+                       startPoint: .top, endPoint: .bottom)
+      } else {
+        stars
+      }
+    }
+  }
+
+  private var stars: some View {
+    ZStack {
       RadialGradient(colors: [p.accent.opacity(p.dark ? 0.22 : 0.14), .clear], center: glow, startRadius: 0, endRadius: 220)
       Canvas { ctx, size in
         let step: CGFloat = 52
@@ -97,6 +112,25 @@ struct WidgetBackdrop: View {
         }
       }
     }
+  }
+}
+
+/// Widget zemin görseli: vakte göre (HeroTime) 12 görselden biri; bellek sınırı için küçültülerek yüklenir.
+enum WidgetHero {
+  private static var cache: [String: UIImage] = [:]
+  static func image(at date: Date) -> UIImage? {
+    let times = PrayerCache.timesFor(date: date)
+    let name = HeroTime.imageName(times, now: HeroTime.nowMinutes(date))
+    if let c = cache[name] { return c }
+    guard let url = Bundle.main.url(forResource: name, withExtension: "webp"),
+          let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+    let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                 kCGImageSourceThumbnailMaxPixelSize: 700,
+                                 kCGImageSourceCreateThumbnailWithTransform: true]
+    guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+    let img = UIImage(cgImage: cg)
+    cache = [name: img]
+    return img
   }
 }
 
@@ -128,9 +162,9 @@ struct CrescentMark: View {
 }
 
 extension View {
-  @ViewBuilder func widgetBackground(_ p: WPalette, glow: UnitPoint = .topTrailing) -> some View {
-    if #available(iOS 17.0, *) { containerBackground(for: .widget) { WidgetBackdrop(p: p, glow: glow) } }
-    else { padding(16).background(WidgetBackdrop(p: p, glow: glow)) }   // iOS 16: sistem kenar boşluğu eklemez (17+ ekler)
+  @ViewBuilder func widgetBackground(_ p: WPalette, glow: UnitPoint = .topTrailing, hero: Date? = nil) -> some View {
+    if #available(iOS 17.0, *) { containerBackground(for: .widget) { WidgetBackdrop(p: p, glow: glow, hero: hero) } }
+    else { padding(16).background(WidgetBackdrop(p: p, glow: glow, hero: hero)) }   // iOS 16: sistem kenar boşluğu eklemez (17+ ekler)
   }
 }
 
@@ -180,7 +214,7 @@ struct NextPrayerView: View {
         }
         .frame(width: g.size.width, height: g.size.height)
       }
-      .widgetBackground(p)
+      .widgetBackground(p, hero: e.date)
     }
   }
 }
@@ -258,7 +292,7 @@ struct FiveTimesView: View {
       }
     }
     .padding(2)
-    .widgetBackground(p, glow: .top)
+    .widgetBackground(p, glow: .top, hero: e.date)
   }
 }
 
@@ -367,7 +401,7 @@ struct FastingView: View {
       }
     }
     .padding(2)
-    .widgetBackground(p, glow: .topLeading)
+    .widgetBackground(p, glow: .topLeading, hero: e.date)
   }
 
   /// Sıradaki kandil / bayram: (ad, "N gün kaldı")

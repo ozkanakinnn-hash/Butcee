@@ -30,6 +30,7 @@ struct PrayerHeroCard: View {
         if ramadanWatermark { CrescentWatermark().clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous)) }
       }
     )
+    .snowCap(SnowSeason.active(now), radius: 30, seed: 3, thickness: 9)
   }
 
   @State private var showMarkSheet = false
@@ -64,23 +65,60 @@ struct PrayerHeroCard: View {
       .accessibilityHint(Text(L10n.isEnglish ? "Mark today's prayers" : "Bugünün vakitlerini işaretle"))
       .accessibilityIdentifier("home_prayer_ring")
 
-      Button(action: openTracking) {
-        HStack(spacing: 6) {
-          Image(systemName: streak > 0 ? "flame.fill" : "checkmark.circle").font(.system(size: 12, weight: .bold))
-            .foregroundStyle(streak > 0 ? Midnight.light : p.onSurfaceVariant)
-          Text(streak > 0 ? "\(streak) \(t("gün seri"))" : t("Kıldıkça işaretleyin"))
-            .font(.system(size: 13, weight: .bold)).foregroundStyle(p.onBackground).lineLimit(1).minimumScaleFactor(0.7)
+      KildimButton(times: times, now: now)
+      if streak > 0 {
+        Button(action: openTracking) {
+          HStack(spacing: 5) {
+            Image(systemName: "flame.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(Midnight.light)
+            Text("\(streak) \(t("gün seri"))").font(.system(size: 13, weight: .bold)).foregroundStyle(p.onSurfaceVariant)
+          }
         }
-        .padding(.horizontal, 12).padding(.vertical, 8)
-        .background(Capsule().fill(Midnight.well.opacity(0.9)))
-        .overlay(Capsule().stroke(Midnight.border, lineWidth: 1))
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("home_streak")
       }
-      .buttonStyle(.plain)
     }
     .padding(.horizontal, 6)
     .sheet(isPresented: $showMarkSheet) {
       DayMarkSheet(dateKey: DateUtil.dateKey(now)).presentationDetents([.medium, .large])
     }
+  }
+}
+
+// MARK: - "Kıldım" düğmesi (ana kart, halkanın altında)
+
+/// Vakti girmiş son farzı (imsaktan önce dünün yatsısı) tek dokunuşla kılındı işaretler; tekrar dokununca geri alır.
+struct KildimButton: View {
+  @EnvironmentObject var store: AppData
+  let times: PrayerTimes
+  let now: Date
+
+  var body: some View {
+    let _ = store.prayerLogVersion
+    let target = PrayerLog.markTarget(times, now: now)
+    let done = PrayerLog.isPrayed(target.vakit, on: target.dateKey)
+    let fill = done ? [Color(hex: 0x3FD49A), Color(hex: 0x1E9E6E)] : [Color(hex: 0x16B9FF), Color(hex: 0x168BFA)]
+    return Button {
+      PrayerLog.toggle(target.vakit, on: target.dateKey)
+      if done { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+      else { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    } label: {
+      HStack(spacing: 6) {
+        Image(systemName: done ? "checkmark.circle.fill" : "hand.raised.fill").font(.system(size: 15, weight: .bold))
+        Text("\(target.vakit.name) · " + (done ? t("Kılındı") : t("Kıldım")))
+          .font(.system(size: 14, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
+      }
+      .foregroundStyle(.white)
+      .frame(maxWidth: .infinity, minHeight: 44)
+      .padding(.horizontal, 8)
+      .background(Capsule().fill(LinearGradient(colors: fill, startPoint: .leading, endPoint: .trailing)))
+      .overlay(Capsule().stroke(Color.white.opacity(0.45), lineWidth: 1))
+      .shadow(color: fill[0].opacity(0.5), radius: 8, y: 2)
+      .snowCap(SnowSeason.active(now), radius: 22, seed: 9, thickness: 6)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(Text("\(target.vakit.name), " + (done ? t("Kılındı") : t("Kıldım"))))
+    .accessibilityHint(Text(L10n.isEnglish ? "Marks this prayer as prayed; tap again to undo" : "Bu vakti kılındı olarak işaretler; geri almak için tekrar dokunun"))
+    .accessibilityIdentifier("home_mark_current_prayer")
   }
 }
 
@@ -228,41 +266,30 @@ struct QuickActionsRow: View {
     .frame(height: 132)
   }
 
-  /// Ortadaki büyük düğme: vakti girmiş son farz (imsaktan önce dünün yatsısı). Dokununca kılındı olarak işaretler; tekrar dokununca geri alır.
+  /// Ortadaki büyük düğme: Kıble Bulucu (Android ile aynı). "Kıldım" ana karttaki düğmede.
   private var vakitButton: some View {
-    let _ = store.prayerLogVersion
-    let target = PrayerLog.markTarget(times, now: now)
-    let done = PrayerLog.isPrayed(target.vakit, on: target.dateKey)
-    return Button {
-      PrayerLog.toggle(target.vakit, on: target.dateKey)
-      if done { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-      else { UINotificationFeedbackGenerator().notificationOccurred(.success) }
-    } label: {
+    NavigationLink(value: Route.qibla) {
       ZStack {
         Circle().fill(Midnight.bg).frame(width: 128, height: 128)
         Circle().stroke(Midnight.accent.opacity(0.35), lineWidth: 1).frame(width: 124, height: 124)
         Circle()
-          .fill(RadialGradient(colors: done ? [Color(hex: 0x3FD49A), Color(hex: 0x1E9E6E), Color(hex: 0x0E5C43)]
-                                            : [Color(hex: 0x16B9FF), Color(hex: 0x168BFA), Color(hex: 0x0B3D8C)],
+          .fill(RadialGradient(colors: [Color(hex: 0x16B9FF), Color(hex: 0x168BFA), Color(hex: 0x0B3D8C)],
                                center: UnitPoint(x: 0.5, y: 0.3), startRadius: 4, endRadius: 64))
           .frame(width: 108, height: 108)
           .overlay(Circle().stroke(Color.white.opacity(0.55), lineWidth: 1.5))
-          .shadow(color: (done ? Color(hex: 0x3FD49A) : Midnight.bright).opacity(0.45), radius: 14)
-        VStack(spacing: 3) {
-          Image(systemName: done ? "checkmark.circle.fill" : "hand.raised.fill")
-            .font(.system(size: 24, weight: .semibold)).foregroundStyle(Color.white.opacity(0.95))
-          Text(target.vakit.name).font(.system(size: 19, weight: .heavy)).foregroundStyle(.white)
+          .shadow(color: Midnight.bright.opacity(0.45), radius: 14)
+        VStack(spacing: 4) {
+          Image("ic_hub_qibla").resizable().renderingMode(.template).scaledToFit()
+            .foregroundStyle(Color.white.opacity(0.95)).frame(width: 30, height: 30)
+          Text(t("Kıble")).font(.system(size: 19, weight: .heavy)).foregroundStyle(.white)
             .lineLimit(1).minimumScaleFactor(0.7)
-          Text(done ? t("Kılındı") : t("Kıldım"))
-            .font(.system(size: 12, weight: .bold)).foregroundStyle(Color.white.opacity(0.9))
         }
         .padding(.horizontal, 10)
       }
     }
     .buttonStyle(.plain)
-    .accessibilityLabel(Text("\(target.vakit.name), " + (done ? t("Kılındı") : t("Kıldım"))))
-    .accessibilityHint(Text(L10n.isEnglish ? "Marks this prayer as prayed; tap again to undo" : "Bu vakti kılındı olarak işaretler; geri almak için tekrar dokunun"))
-    .accessibilityIdentifier("home_mark_current_prayer")
+    .accessibilityLabel(Text(t("Kıble Bulucu")))
+    .accessibilityIdentifier("home_qibla_center")
   }
 
   private func sideCard(icon: String, title: String, label: String, value: Int, inset: Edge) -> some View {
@@ -281,6 +308,7 @@ struct QuickActionsRow: View {
     .padding(.horizontal, 8)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .card(radius: 26)
+    .snowCap(SnowSeason.active(now), radius: 26, seed: UInt64(title.count), thickness: 7)
   }
 }
 

@@ -41,7 +41,6 @@ struct SpiritualView: View {
             Label(t("Kopyala"), systemImage: "doc.on.doc").frame(maxWidth: .infinity).padding(14).card(radius: 14)
           }
         }.buttonStyle(.plain)
-        AdBanner()
       }
       .padding(16)
     }
@@ -129,7 +128,6 @@ struct RamadanGuideView: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("open_recipes")
         SahurMenuCard(ramadanDay: ramadanDay, imsak: prayers.today.imsak).padding(.horizontal, -16)
-        AdBanner()
         PrivacyFooter()
       }
       .padding(16)

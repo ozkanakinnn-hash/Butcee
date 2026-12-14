@@ -50,7 +50,9 @@ struct HomeView: View {
       .padding(.horizontal, 16)
       .padding(.bottom, 20)
     }
-    .background(alignment: .top) { HomeHeroBackdrop() }
+    // Ocak: kar kartların arkasında yağar (ayet ve vakit yazılarının üstüne binmez)
+    .background { if SnowSeason.active(now) { SnowfallOverlay() } }
+    .background(alignment: .top) { HomeHeroBackdrop(imageName: HeroTime.imageName(prayers.today, now: Self.minuteOfDay(now))) }
     .background(MidnightBackdrop())
     .foregroundStyle(p.onBackground)
     .toolbar(.hidden, for: .navigationBar)
@@ -66,17 +68,17 @@ struct HomeView: View {
     .animation(.easeInOut, value: locator.lastMessage)
   }
 
-  static func timeGreeting(_ date: Date = Date()) -> String {
-    var hour = Calendar.current.component(.hour, from: date)
+  /// Gün içindeki dakika (mağaza görüntüleri için DEBUG'da `debug_hour` ile sabitlenebilir).
+  static func minuteOfDay(_ date: Date = Date()) -> Int {
     #if DEBUG
-    if UserDefaults.standard.object(forKey: "debug_hour") != nil { hour = UserDefaults.standard.integer(forKey: "debug_hour") }  // mağaza görüntüleri
+    if UserDefaults.standard.object(forKey: "debug_hour") != nil { return UserDefaults.standard.integer(forKey: "debug_hour") * 60 }
     #endif
-    switch hour {
-    case 5..<11: return t("Hayırlı Sabahlar")
-    case 11..<17: return t("Hayırlı Günler")
-    case 17..<22: return t("Hayırlı Akşamlar")
-    default: return t("Hayırlı Geceler")
-    }
+    return HeroTime.nowMinutes(date)
+  }
+
+  /// Selamlama namaz vakitlerine göre: imsak–öğle sabah, öğle–akşam gün, akşam–yatsı akşam, sonrası gece.
+  static func timeGreeting(_ times: PrayerTimes?, _ date: Date = Date()) -> String {
+    HeroTime.greeting(times, now: minuteOfDay(date))
   }
 
   private func header(name: String) -> some View {
@@ -103,7 +105,7 @@ struct HomeView: View {
       }
       VStack(alignment: .leading, spacing: 6) {
         // İsim girilmemişse günün saatine göre selamlama (ör. "Hayırlı Akşamlar")
-        Text(store.userName.isEmpty ? Self.timeGreeting() : "\(t("Merhaba")), \(name) 👋")
+        Text(store.userName.isEmpty ? Self.timeGreeting(prayers.today, ticker.now) : "\(t("Merhaba")), \(name) 👋")
           .font(.system(size: 30, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
           .shadow(color: .black.opacity(0.35), radius: 6, y: 2)
         Text(t("Sağlıklı, huzurlu ve bereketli bir gün geçirmeniz dileğiyle…"))
@@ -126,27 +128,34 @@ struct HomeView: View {
   }
 }
 
-/// Ana sayfa üst bölümü: gece mavisi cami görseli referanstaki gibi sağ üstte (ekran genişliğinin ~%62'si),
-/// hilal zil/ayarlar hizasında, cami tabanı ana kartın hemen üstünde. Sol, üst ve alt kenarlar zemine yumuşakça karışır.
+/// Ana sayfa üst bölümü: namaz vakitlerine göre gün boyu değişen 12 vakit görselinden biri, sağ üstte
+/// (ekran genişliğinin %64'ü). Sol, üst ve alt kenarlar zemine yumuşakça karışır (Android `HomeHeroBackdrop`).
 struct HomeHeroBackdrop: View {
   @Environment(\.colorScheme) private var scheme
+  let imageName: String
   var body: some View {
-    // Açık modda soldan geçiş daha uzun: koyu yazı gece görselinin üstüne binmesin
+    // Açık modda soldan geçiş daha uzun: koyu yazı görselin üstüne binmesin
     let fadeEnd = scheme == .light ? 0.55 : 0.3
     GeometryReader { g in
-      let w = g.size.width * 0.62
-      let h = w / 1.145   // görselin en-boy oranı (900×786)
-      BundleImage.image("home_mosque_night").resizable().aspectRatio(contentMode: .fill)
-        .frame(width: w, height: h)
-        .clipped()
-        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: fadeEnd)],
-                             startPoint: .leading, endPoint: .trailing))
-        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.1),
-                                     .init(color: .black, location: 0.75), .init(color: .clear, location: 1)],
-                             startPoint: .top, endPoint: .bottom))
-        .frame(maxWidth: .infinity, alignment: .topTrailing)
+      let w = g.size.width * 0.64
+      let h = w / 1.34   // görselin en-boy oranı (828×618)
+      ZStack {
+        BundleImage.image(imageName).resizable().aspectRatio(contentMode: .fill)
+          .frame(width: w, height: h)
+          .clipped()
+          .id(imageName)
+          .transition(.opacity)
+      }
+      .animation(.easeInOut(duration: 1.2), value: imageName)
+      .frame(width: w, height: h)
+      .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: fadeEnd)],
+                           startPoint: .leading, endPoint: .trailing))
+      .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12),
+                                   .init(color: .black, location: 0.72), .init(color: .clear, location: 1)],
+                           startPoint: .top, endPoint: .bottom))
+      .frame(maxWidth: .infinity, alignment: .topTrailing)
     }
-    .frame(height: 280)
+    .frame(height: 300)
     .allowsHitTesting(false)
     .accessibilityHidden(true)
   }

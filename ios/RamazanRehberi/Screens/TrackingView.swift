@@ -26,6 +26,7 @@ struct TrackingView: View {
         if mode == 0 { weekCard(now: now) } else { monthCard(now: now) }
         kpis(now: now)
         perVakitCard(now: now)
+        fastingCard(now: now)
         settingsCard
       }
       .padding(16)
@@ -219,6 +220,39 @@ struct TrackingView: View {
   }
 
   // MARK: Ayarlar
+
+  // MARK: Oruç
+
+  /// "Bugün oruçluyum": işaretlenirse ana sayfada iftara kalan süre ve günün iftar menüsü görünür.
+  private func fastingCard(now: Date) -> some View {
+    let key = DateUtil.dateKey(now)
+    let fasting = store.fastingDates.contains(key)
+    let monthCount = store.fastingDates.filter { $0.hasPrefix(String(key.prefix(7))) }.count
+    return VStack(alignment: .leading, spacing: 10) {
+      caption(tr("Oruç", "Fasting"))
+      Button { _ = store.toggleFastingDate(key) } label: {
+        HStack(spacing: 10) {
+          Image(systemName: fasting ? "checkmark.square.fill" : "square").font(.system(size: 22))
+            .foregroundStyle(fasting ? Midnight.accent : p.onSurfaceVariant)
+          VStack(alignment: .leading, spacing: 2) {
+            Text(tr("Bugün oruçluyum", "I'm fasting today")).font(.system(size: 15, weight: .bold)).foregroundStyle(p.onBackground)
+            Text(fasting ? tr("Ana sayfada iftara kalan süre ve iftar menüsü önerisi gösterilir.", "Home shows time to iftar and an iftar menu suggestion.")
+                         : tr("İşaretlerseniz ana sayfada iftar menüsü önerisi çıkar.", "Tick to get an iftar menu suggestion on Home."))
+              .font(.system(size: 12)).foregroundStyle(p.onSurfaceVariant).fixedSize(horizontal: false, vertical: true)
+          }
+          Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: 14).fill(fasting ? Midnight.accent.opacity(0.18) : Midnight.well))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(fasting ? Midnight.light.opacity(0.6) : Midnight.border.opacity(0.5), lineWidth: 1))
+      }
+      .buttonStyle(.plain)
+      .accessibilityAddTraits(fasting ? .isSelected : [])
+      .accessibilityIdentifier("tracking_fasting_today")
+      Text(tr("Bu ay \(monthCount) gün oruç", "\(monthCount) fasting days this month")).font(.system(size: 13)).foregroundStyle(p.onBackground)
+    }
+    .padding(16).card()
+  }
 
   private var settingsCard: some View {
     VStack(alignment: .leading, spacing: 10) {

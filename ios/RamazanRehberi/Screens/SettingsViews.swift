@@ -131,6 +131,7 @@ struct SettingsView: View {
         }
         NavigationLink(value: Route.notificationWizard) { Label(t("Bildirim Sihirbazı • Ezan gelmiyor mu?"), systemImage: "bell.badge") }
       }
+      CalcMethodSection()
       Section(t("Namaz Vakitleri & Hatırlatıcı Barları")) {
         Toggle(isOn: Binding(get: { store.notificationsEnabled }, set: { v in
           if v { NotificationScheduler.requestPermission() } else { store.notificationsEnabled = false }
@@ -205,6 +206,7 @@ struct SettingsView: View {
     .navigationTitle(t("Ayarlar & Özelleştirme"))
     .navigationBarTitleDisplayMode(.inline)
     .sheet(isPresented: $showLocation) { LocationPickerView() }
+    .onDisappear { InterstitialAds.showIfDue() }   // nötr geçiş; reklamlar kapalıyken hiçbir şey yapmaz
   }
 }
 
@@ -264,5 +266,36 @@ struct OnboardingView: View {
       Text(title).font(.headline).foregroundStyle(p.onPrimary).frame(maxWidth: .infinity).padding()
         .background(RoundedRectangle(cornerRadius: 16).fill(p.primary))
     }.padding(.horizontal, 40)
+  }
+}
+
+
+/// Vakit hesaplama yöntemi (Android ile aynı). Diyanet varsayılan; yurt dışındakiler için diğer kurumlar.
+struct CalcMethodSection: View {
+  @Environment(\.palette) var p
+  @State private var method = CalcMethod.current
+  @State private var school = CalcMethod.asrSchool
+
+  var body: some View {
+    Section {
+      Picker(t("Vakit hesaplama yöntemi"), selection: $method) {
+        ForEach(CalcMethod.all, id: \.code) { m in Text(t(m.name)).tag(m.code) }
+      }
+      .accessibilityIdentifier("settings_calc_method")
+      if method != CalcMethod.diyanet {
+        Picker(t("İkindi vakti"), selection: $school) {
+          Text(t("Standart (Şafii, Mâlikî, Hanbelî)")).tag(0)
+          Text(t("Hanefi")).tag(1)
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("settings_asr_school")
+      }
+    } header: {
+      Text(t("Vakit hesaplama"))
+    } footer: {
+      Text(t("Türkiye'de Diyanet'in resmi vakitleri kullanılır. Yurt dışında bulunduğunuz yerdeki caminin kullandığı yöntemi seçebilirsiniz."))
+    }
+    .onChange(of: method) { v in CalcMethod.current = v; PrayerService.shared.reload() }
+    .onChange(of: school) { v in CalcMethod.asrSchool = v; PrayerService.shared.reload() }
   }
 }

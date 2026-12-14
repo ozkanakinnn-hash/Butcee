@@ -29,6 +29,7 @@
   <string>Reklamların size daha uygun olması için. / To show you more relevant ads.</string>
   <key>GADApplicationIdentifier</key><string>$(GAD_APP_ID)</string>
   <key>AdMobBannerId</key><string>$(GAD_BANNER_ID)</string>
+  <key>AdMobInterstitialId</key><string>$(GAD_INTERSTITIAL_ID)</string>
   <key>SKAdNetworkItems</key>
   <array>
     <dict><key>SKAdNetworkIdentifier</key><string>cstr6suwn9.skadnetwork</string></dict>

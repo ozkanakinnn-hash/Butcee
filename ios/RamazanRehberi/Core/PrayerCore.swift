@@ -108,6 +108,28 @@ enum PrayerTimeUtils {
   }
 }
 
+/// Vakit hesaplama yöntemi (Aladhan kodu). 13 = Diyanet (varsayılan; resmi Diyanet tablosu kullanılır).
+/// Yurt dışında yaşayanlar bulundukları yerdeki camiye göre seçebilir (Android ile aynı liste).
+enum CalcMethod {
+  static let diyanet = 13
+  static let all: [(code: Int, name: String)] = [
+    (13, "Diyanet İşleri (Türkiye)"), (3, "Muslim World League"), (2, "ISNA (Kuzey Amerika)"),
+    (4, "Ümmü'l-Kurâ (Mekke)"), (5, "Mısır Genel Araştırma"), (12, "UOIF (Fransa)"),
+  ]
+  static var current: Int {
+    get { let v = Shared.defaults.integer(forKey: "key_calc_method"); return v == 0 ? diyanet : v }
+    set { Shared.defaults.set(newValue, forKey: "key_calc_method") }
+  }
+  /// İkindi (yalnız Diyanet dışı yöntemlerde): 0 standart, 1 Hanefi.
+  static var asrSchool: Int {
+    get { Shared.defaults.integer(forKey: "key_asr_school") }
+    set { Shared.defaults.set(newValue, forKey: "key_asr_school") }
+  }
+  static var isDiyanet: Bool { current == diyanet }
+  static var cacheTag: String { isDiyanet ? "" : "m\(current)s\(asrSchool)|" }
+  static var name: String { all.first { $0.code == current }?.name ?? all[0].name }
+}
+
 /// Önbellek: "il/ilçe" için günlük vakitler (widget da okur).
 enum PrayerCache {
   private static let key = "prayer_cache_v3"
@@ -134,7 +156,8 @@ enum PrayerCache {
     all()[cacheKey(city, district, dateKey)]
   }
 
-  static func cacheKey(_ c: String, _ d: String, _ k: String) -> String { "\(c)_\(d)_\(k)" }
+  /// Diyanet dışı yöntemde önbellek ayrı tutulur (yöntem değişince vakitler yeniden alınır; Diyanet kayıtları korunur).
+  static func cacheKey(_ c: String, _ d: String, _ k: String) -> String { CalcMethod.cacheTag + "\(c)_\(d)_\(k)" }
 
   /// Önümüzdeki [days] günden biri Diyanet'in resmi tablosundan gelmiyorsa true.
   /// Aladhan / yerel hesap ±1 dk sapabildiği için bu günler Diyanet'ten yeniden çekilmelidir.
