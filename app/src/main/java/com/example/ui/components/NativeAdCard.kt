@@ -66,8 +66,8 @@ fun NativeAdCard(modifier: Modifier = Modifier) {
   val loaded = ad ?: return
   val card = Midnight.card.toArgb()
   val border = Midnight.border.toArgb()
-  val text = Midnight.text.toArgb()
-  val text2 = Midnight.text2.toArgb()
+  val cText = Midnight.text.toArgb()
+  val cText2 = Midnight.text2.toArgb()
   val light = Midnight.light.toArgb()
   val accent = Midnight.accent.toArgb()
   val label = tx("Reklam", "Ad")
@@ -91,10 +91,10 @@ fun NativeAdCard(modifier: Modifier = Modifier) {
         setPadding(dp(5), dp(1), dp(5), dp(1))
         layoutParams = LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(2) }
       }
-      val headline = TextView(ctx).apply { setTextColor(text); textSize = 15f; typeface = Typeface.DEFAULT_BOLD; maxLines = 1 }
+      val headline = TextView(ctx).apply { setTextColor(cText); textSize = 15f; typeface = Typeface.DEFAULT_BOLD; maxLines = 1 }
       titles.addView(badge); titles.addView(headline)
       top.addView(icon); top.addView(titles)
-      val body = TextView(ctx).apply { setTextColor(text2); textSize = 13f; maxLines = 2; setPadding(0, dp(8), 0, dp(8)) }
+      val body = TextView(ctx).apply { setTextColor(cText2); textSize = 13f; maxLines = 2; setPadding(0, dp(8), 0, dp(8)) }
       val cta = Button(ctx).apply {
         setTextColor(0xFFFFFFFF.toInt()); isAllCaps = false; textSize = 14f
         background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(accent) }
