@@ -253,10 +253,10 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     out.push({ id: story.id, status: published ? 'yayında' : 'yazıldı', ids: ids.length, gorsel: visual ? `${visual.kind}${visual.step ? `/${visual.step}` : ''}` : 'yok', dropped: v.dropped });
   }
 
-  // Eski (pf<2) süzgeçle seçilmiş Pixabay fotoğrafları yeniden seçilir: kişi/parti içeren stok fotoğraf yanıltıcıydı.
+  // Eski (pf<3) süzgeçle seçilmiş Pixabay fotoğrafları yeniden seçilir: kişi/parti içeren stok fotoğraf yanıltıcıydı.
   const purged = [];
   for (const [id, d] of Object.entries(done)) {
-    if (d && d.visual && d.visual.kind === 'pixabay' && (d.visual.pf || 0) < 2) {
+    if (d && d.visual && d.visual.kind === 'pixabay' && (d.visual.pf || 0) < 3) {
       d.visual = null;
       d.vtries = 0;
       purged.push(id);
@@ -264,11 +264,11 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   }
   // Yanıltıcı olabilecek eski fotoğraf hemen kalkar; yenisi aşağıdaki denemelerde gelir.
   await Promise.allSettled(purged.map((id) => db.doc(`articles/${id}`).update({ visual: null })));
-  // Görseli bulunamayan (Wikimedia'ya ulaşılamadı) yayındaki olaylar: sonraki turlarda yeniden denenir (turda ≤3, olay başına ≤4)
+  // Görseli bulunamayan yayındaki olaylar: sonraki turlarda yeniden denenir (turda ≤6, olay başına ≤4)
   const byId = new Map(stories.map((x) => [x.id, x]));
   let retried = 0;
   for (const [id, d] of Object.entries(done)) {
-    if (retried >= 3) break;
+    if (retried >= 6) break;
     if (!d.vat || d.visual || (d.vtries || 0) >= 4 || !byId.has(id)) continue;
     const story = byId.get(id);
     let visual = null;

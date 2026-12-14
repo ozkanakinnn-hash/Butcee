@@ -134,6 +134,26 @@ const PIXABAY_BAD_TAGS = new RegExp('\\b(' + [
   'soldier', 'soldiers', 'army', 'police', 'celebrity', 'actor', 'actress', 'singer', 'player', 'players', 'athlete', 'team',
   'logo', 'brand', 'advertising', 'bundestag', 'cdu', 'spd', 'trump', 'biden', 'putin',
 ].join('|') + ')\\b', 'i');
+// Başka ülkeye/şehre ait ya da harita/bayrak: Türkiye'deki olayı yanlış yere taşır (ör. Berlin başbakanlığı, Osaka gecesi).
+const PIXABAY_FOREIGN = new RegExp('\\b(' + [
+  'map', 'maps', 'atlas', 'globe', 'flag', 'flags', 'europe', 'european', 'germany', 'german', 'berlin', 'chancellery', 'reichstag',
+  'munich', 'hamburg', 'japan', 'japanese', 'osaka', 'tokyo', 'kyoto', 'china', 'chinese', 'beijing', 'shanghai', 'hong kong',
+  'korea', 'seoul', 'usa', 'america', 'american', 'new york', 'manhattan', 'washington', 'capitol', 'white house', 'chicago',
+  'los angeles', 'san francisco', 'las vegas', 'london', 'england', 'british', 'paris', 'france', 'french', 'eiffel', 'italy',
+  'rome', 'venice', 'milan', 'spain', 'madrid', 'barcelona', 'russia', 'moscow', 'kremlin', 'india', 'dubai', 'singapore',
+  'thailand', 'bangkok', 'vietnam', 'amsterdam', 'netherlands', 'prague', 'vienna', 'austria', 'switzerland', 'canada', 'australia',
+].join('|') + ')\\b', 'i');
+const QUERY_STOP = new Set(['and', 'the', 'with', 'for', 'from', 'news', 'city', 'photo', 'image', 'background']);
+
+/** Etiketler aranan konuyla gerçekten örtüşüyor mu? (anlamlı arama kelimelerinin en az yarısı etiketlerde) */
+function pixabayRelevant(tags, q) {
+  const words = q.toLowerCase().split(/\s+/).filter((w) => w.length >= 3 && !QUERY_STOP.has(w));
+  if (!words.length) return false;
+  const tagWords = String(tags || '').toLowerCase().split(/[\s,]+/).filter(Boolean);
+  const stem = (w) => w.slice(0, Math.max(4, Math.min(w.length, 6)));
+  const hit = words.filter((w) => tagWords.some((t) => stem(t) === stem(w) || t.startsWith(stem(w)) || w.startsWith(stem(t))));
+  return hit.length >= Math.ceil(words.length / 2);
+}
 
 async function pixabayImage(fetchImpl, keywords, { storyId, avoid = new Set(), now = Date.now(), upload, apiKey = process.env.PIXABAY_API_KEY } = {}) {
   const raw = String(apiKey || '').trim();
@@ -146,7 +166,7 @@ async function pixabayImage(fetchImpl, keywords, { storyId, avoid = new Set(), n
   const hits = ((await res.json()).hits || []).filter((h) => h && h.largeImageURL && !avoid.has(`pixabay:${h.id}`));
   // Tanınabilir kişi, siyasetçi, parti, sporcu, asker ya da marka içeren stok fotoğraf başka bir olayı/kişiyi
   // gösterir ve yanıltıcıdır (ör. CHP haberine Alman parti kongresi). Yalnız kişisiz nesne/mekân fotoğrafı alınır.
-  const pick = hits.find((h) => !PIXABAY_BAD_TAGS.test(h.tags || '')) || null;
+  const pick = hits.find((h) => !PIXABAY_BAD_TAGS.test(h.tags || '') && !PIXABAY_FOREIGN.test(h.tags || '') && pixabayRelevant(h.tags, q)) || null;
   if (!pick) return null;
   const img = await fetchImpl(pick.largeImageURL, { signal: AbortSignal.timeout(TIMEOUT * 2) });
   if (!img.ok) throw new Error(`Pixabay görsel HTTP ${img.status}`);
@@ -155,7 +175,7 @@ async function pixabayImage(fetchImpl, keywords, { storyId, avoid = new Set(), n
   const stored = await (upload || require('./kart').uploadPng)(buf, { id: `px-${storyId}-${pick.id}`, now, contentType: 'image/jpeg', ext: 'jpg' });
   return {
     url: stored, kind: 'pixabay', credit: `${String(pick.user || 'Pixabay').slice(0, 40)} / Pixabay`, license: 'Pixabay Lisansı',
-    source_url: pick.pageURL || '', file: `pixabay:${pick.id}`, pf: 2,
+    source_url: pick.pageURL || '', file: `pixabay:${pick.id}`, pf: 3,
   };
 }
 
@@ -208,4 +228,4 @@ async function findVisual(story, { entity = '', keywords = '', avoid = [], fetch
   return null; // sahte görsel üretilmez; bir sonraki turda yeniden denenir
 }
 
-module.exports = { findVisual, pickImage, entityImage, searchImage, pixabayImage, curatedImage, ownDrawing, CURATED, ALLOWED, UA };
+module.exports = { findVisual, pickImage, entityImage, searchImage, pixabayImage, pixabayRelevant, curatedImage, ownDrawing, CURATED, ALLOWED, UA };
