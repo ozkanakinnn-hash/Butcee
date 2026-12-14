@@ -152,6 +152,25 @@ class HomePreviewShot {
   @Test fun tabQuran() = shotTab(1, "kuran")
   @Test fun tabTracking() = shotTab(2, "takip")
 
+  @Test fun widgets() {
+    AppLanguage.current = "tr"
+    val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+    AppHolder.context = ctx
+    val prefs = AppPreferences(ctx).apply { province = "Manisa"; district = "Saruhanlı" }
+    val base = com.example.widget.WidgetArt.palette(ctx, prefs)
+    val names = listOf("İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı")
+    val times = listOf("06:21", "07:51", "12:52", "15:21", "17:42", "19:07")
+    for ((tag, res) in listOf("ogle" to R.drawable.home_hero_1200, "gece" to R.drawable.home_hero_2300, "gunbatimi" to R.drawable.home_hero_1900)) {
+      val p = base.copy(hero = res)
+      fun save(b: Bitmap, n: String) = File("/tmp/claude-0/-home-user/7229c85a-3006-55e2-8a26-ef6db781f8b3/scratchpad/w_${tag}_$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+      save(com.example.widget.WidgetArt.nextPrayer(ctx, p, 170, 170, "Sıradaki", "İkindi", "15:21", .62f), "1next")
+      save(com.example.widget.WidgetArt.fasting(ctx, p, 170, 170, "Oruç günü", "İftara kalan", null, .68f, "İmsak 06:21", "İftar 17:42", "%68"), "2fast")
+      save(com.example.widget.WidgetArt.prayerTimes(ctx, p, 320, 150, "Manisa / Saruhanlı", "24 Cemaziyelâhir 1448", names, times, 3, .72f, "Sıradaki: Akşam 17:42"), "3times")
+      save(com.example.widget.WidgetArt.spiritual(ctx, p, 320, 150, "Günün Ayeti", "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ",
+        "Bilesiniz ki kalpler ancak Allah'ı anmakla huzur bulur.", "Ra'd Suresi, 28. Ayet"), "4spir")
+    }
+  }
+
   @Test fun cards() {
     AppLanguage.current = "tr"
     val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()

@@ -34,10 +34,15 @@ object WidgetArt {
   /** Widget renk paleti: uygulamanın renk teması + açık/koyu mod. */
   data class Palette(
     val top: Int, val bottom: Int, val accent: Int, val accentLight: Int,
-    val ink: Int, val muted: Int, val line: Int, val dark: Boolean
+    val ink: Int, val muted: Int, val line: Int, val dark: Boolean,
+    /** Ana sayfadaki gibi vakte göre değişen cami görseli (0 = çizim zemin). */
+    val hero: Int = 0
   )
 
   fun palette(context: Context, prefs: AppPreferences): Palette {
+    // Zemin: ana sayfayla aynı, namaz vakitlerine bağlı 12 görselden o anki; görsel üstünde yazı hep açık renk
+    val hero = runCatching { com.example.ui.components.heroImageFor(WidgetUpdater.todayTimes(prefs), null) }.getOrDefault(0)
+    if (hero != 0) return Palette(0xFF0B2246.toInt(), 0xFF06152F.toInt(), 0xFF168BFA.toInt(), 0xFF55C8FF.toInt(), 0xFFFFFFFF.toInt(), 0xC8F4F8FF.toInt(), 0x8055C8FF.toInt(), true, hero)
     val night = when (prefs.themeMode) {
       AppThemeMode.DARK -> true
       AppThemeMode.LIGHT -> false
@@ -65,7 +70,11 @@ object WidgetArt {
   /** Bitmap ölçeği: ekran yoğunluğu, bellek sınırı için en fazla 2.5. */
   private fun scale(ctx: Context) = min(ctx.resources.displayMetrics.density, 2.5f)
 
-  private class Art(ctx: Context, wDp: Int, hDp: Int, val p: Palette) {
+  private var heroCache: Pair<Int, Bitmap>? = null
+  private fun heroBitmap(ctx: Context, res: Int): Bitmap? = heroCache?.takeIf { it.first == res }?.second
+    ?: runCatching { android.graphics.BitmapFactory.decodeResource(ctx.resources, res) }.getOrNull()?.also { heroCache = res to it }
+
+  private class Art(val ctx: Context, wDp: Int, hDp: Int, val p: Palette) {
     val k = scale(ctx)
     val w = wDp * k; val h = hDp * k
     val bmp: Bitmap = Bitmap.createBitmap(w.toInt().coerceAtLeast(1), h.toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
@@ -81,11 +90,31 @@ object WidgetArt {
   private fun withAlpha(color: Int, a: Int) = (color and 0x00FFFFFF) or (a shl 24)
 
   /** Zemin: köşeleri yuvarlak gradyan + parıltı + sekiz köşeli yıldız deseni + ince kenar. */
-  private fun Art.background(glowX: Float, glowY: Float) {
+  private fun Art.background(glowX: Float, glowY: Float, uniform: Boolean = false) {
     val r = dp(24)
     val rect = RectF(0f, 0f, w, h)
     val clip = Path().apply { addRoundRect(rect, r, r, Path.Direction.CW) }
     c.save(); c.clipPath(clip)
+    val img = if (p.hero != 0) heroBitmap(ctx, p.hero) else null
+    if (img != null) {
+      // Görsel kaplar (cami sağda kalsın diye sağa yaslı kırpma), üstüne okunurluk için koyu geçiş
+      val sc = maxOf(w / img.width, h / img.height)
+      val dw = img.width * sc; val dh = img.height * sc
+      val left = w - dw; val top = (h - dh) * 0.4f
+      c.drawBitmap(img, null, RectF(left, top, left + dw, top + dh), Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+      val wide = w > h * 1.3f
+      c.drawRect(rect, Paint().apply {
+        shader = when {
+          uniform -> LinearGradient(0f, 0f, 0f, h, intArrayOf(0x8C061530.toInt(), 0xA6061530.toInt(), 0xCC061530.toInt()), floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP)
+          wide -> LinearGradient(0f, 0f, w, 0f, intArrayOf(0xE6061530.toInt(), 0x99061530.toInt(), 0x26061530), floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP)
+          else -> LinearGradient(0f, 0f, 0f, h, intArrayOf(0x33061530, 0x80061530.toInt(), 0xE0061530.toInt()), floatArrayOf(0f, .45f, 1f), Shader.TileMode.CLAMP)
+        }
+      })
+      c.restore()
+      c.drawRoundRect(RectF(dp(.6f), dp(.6f), w - dp(.6f), h - dp(.6f)), r, r,
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(1.1f); color = p.line })
+      return
+    }
     c.drawRect(rect, Paint().apply { shader = LinearGradient(0f, 0f, w * .35f, h, p.top, p.bottom, Shader.TileMode.CLAMP) })
     c.drawCircle(w * glowX, h * glowY, min(w, h) * .9f, Paint().apply {
       shader = RadialGradient(w * glowX, h * glowY, min(w, h) * .9f, withAlpha(p.accent, if (p.dark) 0x38 else 0x22), 0, Shader.TileMode.CLAMP)
@@ -110,6 +139,7 @@ object WidgetArt {
   }
 
   private fun Art.crescent(cx: Float, cy: Float, r: Float) {
+    if (p.hero != 0) return   // görselde zaten gökyüzü var
     c.drawCircle(cx, cy, r * 1.45f, paint(withAlpha(p.accent, 0x22)))
     val moon = Path().apply {
       addCircle(cx, cy, r, Path.Direction.CW)
@@ -121,6 +151,7 @@ object WidgetArt {
 
   /** İnce çizgili cami silüeti (alt kenarda). */
   private fun Art.mosqueLine(alpha: Int) {
+    if (p.hero != 0) return   // görselde zaten cami var
     val pt = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(1.1f); color = withAlpha(p.accent, alpha) }
     val base = h; val s = h / dp(160)
     fun minaret(x: Float) = c.drawPath(Path().apply {
@@ -345,7 +376,7 @@ object WidgetArt {
   fun spiritual(ctx: Context, p: Palette, wDp: Int, hDp: Int, kind: String, arabic: String, text: String, source: String): Bitmap {
     val a = Art(ctx, wDp, hDp, p)
     with(a) {
-      background(.5f, 1f)
+      background(.5f, 1f, uniform = true)
       val m = dp(12)
       fun arch(inset: Float) = Path().apply {
         val l = m + inset; val r = w - m - inset; val b = h - m - inset; val t0 = dp(12) + inset
