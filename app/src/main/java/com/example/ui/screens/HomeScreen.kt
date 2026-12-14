@@ -33,6 +33,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -99,7 +103,14 @@ fun HomeScreen(
   val listState = androidx.compose.foundation.lazy.rememberLazyListState()
   Box(modifier.fillMaxSize()) {
   // Görsel içerikle birlikte kayar (iOS ScrollView.background gibi)
-  HomeHeroBackdrop(Modifier.graphicsLayer {
+  val ctx = androidx.compose.ui.platform.LocalContext.current
+  var weather by remember { mutableStateOf(com.example.data.WeatherRepository.cached(ctx)) }
+  LaunchedEffect(prefs.province, prefs.latitude, prefs.longitude, prefs.useCoordinates) {
+    val coords = if (prefs.useCoordinates && prefs.latitude != 0.0) prefs.latitude to prefs.longitude
+      else com.example.util.PrayerCalc.provinceCoords[prefs.province]
+    if (coords != null) com.example.data.WeatherRepository.current(ctx, coords.first, coords.second)?.let { weather = it }
+  }
+  HomeHeroBackdrop(prayerTimes = prayerTimes, weather = weather, modifier = Modifier.graphicsLayer {
     if (listState.firstVisibleItemIndex > 1) alpha = 0f
     else translationY = -(if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else size.height)
   })
@@ -123,7 +134,8 @@ fun HomeScreen(
         userName = prefs.userName,
         onOpenLocation = onOpenLocationDialog,
         onOpenWizard = onOpenWizard,
-        onOpenSettings = onOpenSettings
+        onOpenSettings = onOpenSettings,
+        weather = weather
       )
     }
 

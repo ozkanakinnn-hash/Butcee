@@ -10,6 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material.icons.filled.AcUnit
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.NightsStay
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -73,32 +80,86 @@ import com.example.ui.theme.glassCard
 
 /** iOS HomeHeroBackdrop: gece camisi görseli sağ üstte (genişliğin ~%62'si), sol/üst/alt kenarlar zemine karışır. */
 @Composable
-fun HomeHeroBackdrop(modifier: Modifier = Modifier) {
+fun HomeHeroBackdrop(
+  modifier: Modifier = Modifier,
+  prayerTimes: com.example.data.PrayerTimes? = null,
+  weather: com.example.data.WeatherNow? = null,
+  nowMinutes: Int? = null
+) {
   val dark = com.example.ui.theme.isAppInDarkTheme()
   val fadeEnd = if (dark) 0.3f else 0.55f
-  androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth().height(300.dp)) {
+  val res = heroImageFor(prayerTimes, weather, nowMinutes)
+  androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
     val w = maxWidth * 0.62f
     val h = w / 1.145f
-    androidx.compose.foundation.Image(
-      painter = painterResource(R.drawable.home_mosque_night),
-      contentDescription = null,
-      contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-      modifier = Modifier
-        .align(Alignment.TopEnd)
-        .size(w, h)
-        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-        .drawWithContent {
-          drawContent()
-          drawRect(
-            Brush.horizontalGradient(0f to Color.Transparent, fadeEnd to Color.Black),
-            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
-          )
-          drawRect(
-            Brush.verticalGradient(0f to Color.Transparent, 0.1f to Color.Black, 0.75f to Color.Black, 1f to Color.Transparent),
-            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
-          )
-        }
-    )
+    Box(Modifier.align(Alignment.TopEnd).size(w, h)) {
+      androidx.compose.animation.Crossfade(res, label = "hero") { r ->
+        androidx.compose.foundation.Image(
+          painter = painterResource(r),
+          contentDescription = null,
+          contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+          alignment = androidx.compose.ui.BiasAlignment(0f, 0.15f),
+          modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            .drawWithContent {
+              drawContent()
+              drawRect(
+                Brush.horizontalGradient(0f to Color.Transparent, fadeEnd to Color.Black),
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
+              )
+              drawRect(
+                Brush.verticalGradient(0f to Color.Transparent, 0.1f to Color.Black, 0.75f to Color.Black, 1f to Color.Transparent),
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
+              )
+            }
+        )
+      }
+    }
+  }
+}
+
+/** Vakte göre (imsak→öğle sabah, öğle→akşam öğle, akşam→yatsı akşam, yatsı→imsak yatsı) görsel; yağmur/kar/kapalı hava önceliklidir. */
+fun heroImageFor(pt: com.example.data.PrayerTimes?, weather: com.example.data.WeatherNow?, nowMinutes: Int? = null): Int {
+  when (weather?.kind) {
+    com.example.data.WeatherKind.SNOW -> return R.drawable.home_mosque_karli
+    com.example.data.WeatherKind.RAIN -> return R.drawable.home_mosque_yagmurlu
+    com.example.data.WeatherKind.CLOUDY -> return R.drawable.home_mosque_bulutlu
+    else -> {}
+  }
+  fun m(s: String?, d: Int) = s?.split(":")?.takeIf { it.size >= 2 }?.let { (it[0].trim().toIntOrNull() ?: return@let null) * 60 + (it[1].trim().take(2).toIntOrNull() ?: 0) } ?: d
+  val c = java.util.Calendar.getInstance()
+  val now = nowMinutes ?: (c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE))
+  val imsak = m(pt?.imsak, 330); val ogle = m(pt?.ogle, 780); val aksam = m(pt?.aksam, 1110); val yatsi = m(pt?.yatsi, 1200)
+  return when {
+    now in imsak until ogle -> R.drawable.home_mosque_sabah
+    now in ogle until aksam -> if (weather?.kind == com.example.data.WeatherKind.CLEAR) R.drawable.home_mosque_acik else R.drawable.home_mosque_ogle
+    now in aksam until yatsi -> R.drawable.home_mosque_aksam
+    else -> R.drawable.home_mosque_yatsi
+  }
+}
+
+/** Küçük hava durumu rozeti + zorunlu MET Norway atfı. */
+@Composable
+fun WeatherPill(weather: com.example.data.WeatherNow, modifier: Modifier = Modifier) {
+  val icon = when (weather.kind) {
+    com.example.data.WeatherKind.SNOW -> Icons.Filled.AcUnit
+    com.example.data.WeatherKind.RAIN -> Icons.Filled.WaterDrop
+    com.example.data.WeatherKind.CLOUDY -> Icons.Filled.Cloud
+    com.example.data.WeatherKind.CLEAR -> if (weather.symbol.endsWith("night")) Icons.Filled.NightsStay else Icons.Filled.WbSunny
+  }
+  Row(
+    modifier.clip(RoundedCornerShape(14.dp)).background(Color(0x66081C3B)).border(1.dp, Midnight.border.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+      .padding(horizontal = 10.dp, vertical = 5.dp)
+      .semantics(mergeDescendants = true) {}
+      .testTag("home_weather_pill"),
+    verticalAlignment = Alignment.CenterVertically
+  ) {
+    Icon(icon, null, tint = Midnight.light, modifier = Modifier.size(16.dp))
+    Spacer(Modifier.width(5.dp))
+    Text("${weather.tempC}°", color = Midnight.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    Spacer(Modifier.width(6.dp))
+    Text("MET Norway", color = Midnight.text2, fontSize = 9.sp)
   }
 }
 
@@ -109,7 +170,8 @@ fun HomeHeader(
   userName: String,
   onOpenLocation: () -> Unit,
   onOpenWizard: () -> Unit,
-  onOpenSettings: () -> Unit
+  onOpenSettings: () -> Unit,
+  weather: com.example.data.WeatherNow? = null
 ) {
   Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -148,8 +210,13 @@ fun HomeHeader(
       fontSize = 16.sp, color = Midnight.text.copy(alpha = 0.88f), modifier = Modifier.width(250.dp).testTag("home_daily_wish")
     )
     Spacer(Modifier.height(12.dp))
-    Box(Modifier.width(140.dp).height(2.dp).clip(CircleShape)
-      .background(Brush.horizontalGradient(listOf(Midnight.accent, Color.Transparent))))
+    // Hava rozeti çizginin yanında; yükseklik eklemez (düzen aynı kalır)
+    Box(Modifier.fillMaxWidth().height(2.dp)) {
+      Box(Modifier.width(140.dp).height(2.dp).clip(CircleShape)
+        .background(Brush.horizontalGradient(listOf(Midnight.accent, Color.Transparent))))
+      if (weather != null) WeatherPill(weather, Modifier.align(Alignment.CenterStart).padding(start = 152.dp)
+        .wrapContentHeight(unbounded = true))
+    }
     Spacer(Modifier.height(14.dp))
   }
 }
