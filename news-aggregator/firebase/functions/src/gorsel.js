@@ -128,7 +128,10 @@ const hashOf = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0))
  */
 const PIXABAY_BAD_TAGS = new RegExp('\\b(' + [
   'woman', 'women', 'man', 'men', 'girl', 'boy', 'child', 'children', 'kid', 'kids', 'people', 'person', 'persons', 'human',
-  'portrait', 'model', 'face', 'baby', 'businessman', 'businesswoman', 'crowd', 'audience', 'fans',
+  'portrait', 'model', 'face', 'baby', 'businessman', 'businesswoman', 'businessmen', 'businesswomen', 'businesspeople', 'crowd', 'audience', 'fans',
+  // Belirli bir yere ait tanınabilir yapı: hangi ülkenin binası olduğu bilinmez (ör. Ukrayna bayraklı idare binası)
+  'administration', 'government', 'parliament', 'city hall', 'town hall', 'embassy', 'palace', 'monument', 'landmark',
+  'church', 'cathedral', 'mosque', 'temple', 'castle', 'courthouse', 'ministry', 'headquarters',
   'politics', 'political', 'politician', 'party', 'election', 'campaign', 'speech', 'speaker', 'congress', 'parliamentarian',
   'president', 'minister', 'chancellor', 'leader', 'rally', 'protest', 'demonstration', 'demonstrators',
   'soldier', 'soldiers', 'army', 'police', 'celebrity', 'actor', 'actress', 'singer', 'player', 'players', 'athlete', 'team',
@@ -141,7 +144,8 @@ const PIXABAY_FOREIGN = new RegExp('\\b(' + [
   'korea', 'seoul', 'usa', 'america', 'american', 'new york', 'manhattan', 'washington', 'capitol', 'white house', 'chicago',
   'los angeles', 'san francisco', 'las vegas', 'london', 'england', 'british', 'paris', 'france', 'french', 'eiffel', 'italy',
   'rome', 'venice', 'milan', 'spain', 'madrid', 'barcelona', 'russia', 'moscow', 'kremlin', 'india', 'dubai', 'singapore',
-  'thailand', 'bangkok', 'vietnam', 'amsterdam', 'netherlands', 'prague', 'vienna', 'austria', 'switzerland', 'canada', 'australia',
+  'thailand', 'bangkok', 'vietnam', 'ukraine', 'ukrainian', 'kyiv', 'kiev', 'poland', 'warsaw', 'israel', 'jerusalem', 'iran',
+  'tehran', 'egypt', 'cairo', 'greece', 'athens', 'brazil', 'mexico', 'africa', 'scotland', 'ireland', 'sweden', 'norway', 'amsterdam', 'netherlands', 'prague', 'vienna', 'austria', 'switzerland', 'canada', 'australia',
 ].join('|') + ')\\b', 'i');
 const QUERY_STOP = new Set(['and', 'the', 'with', 'for', 'from', 'news', 'city', 'photo', 'image', 'background']);
 
@@ -175,7 +179,7 @@ async function pixabayImage(fetchImpl, keywords, { storyId, avoid = new Set(), n
   const stored = await (upload || require('./kart').uploadPng)(buf, { id: `px-${storyId}-${pick.id}`, now, contentType: 'image/jpeg', ext: 'jpg' });
   return {
     url: stored, kind: 'pixabay', credit: `${String(pick.user || 'Pixabay').slice(0, 40)} / Pixabay`, license: 'Pixabay Lisansı',
-    source_url: pick.pageURL || '', file: `pixabay:${pick.id}`, pf: 3,
+    source_url: pick.pageURL || '', file: `pixabay:${pick.id}`, pf: 4,
   };
 }
 

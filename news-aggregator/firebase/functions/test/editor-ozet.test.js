@@ -189,3 +189,20 @@ test('görsel bulunamayan yayındaki olay sonraki turda yeniden denenir', async 
   assert.deepEqual(seen, ['Çorum'], 'saklanan ipucuyla');
   assert.ok(db.updates.some((u) => u.path === 'articles/a1' && u.v.visual && u.v.visual.kind === 'wikimedia'));
 });
+
+test('akış penceresinden çıkmış yayındaki olayın görseli de belgesinden yeniden denenir; eski Pixabay seçimi kaldırılır', async () => {
+  const db = fakeDb({
+    'app_meta/ai': {},
+    'notify_state/news': { stories: [] },
+    'articles/eski': { verified: true, title: 'Eski olay', category_id: { id: 'gundem' } },
+    'notify_state/brief': { day: '2026-01-01', count: 0, done: {
+      eski: { n: 3, at: NOW - 3_600_000, ok: true, vat: NOW - 3_600_000, visual: null, vtries: 1, hints: { entity: '', keywords: 'school' } },
+      px: { n: 3, at: NOW - 3_600_000, ok: true, vat: NOW - 3_600_000, visual: { kind: 'pixabay', url: 'u', pf: 3 } },
+    } },
+  });
+  const seen = [];
+  await eo.runBriefs(db, { now: NOW, generate: async () => { throw new Error('çağrılmamalı'); }, findVisual: async (s) => { seen.push(`${s.id}:${s.cat}`); return VIS(); } });
+  assert.ok(seen.includes('eski:gundem'), 'belgeden kurulan olay');
+  assert.ok(db.updates.some((u) => u.path === 'articles/eski' && u.v.visual && u.v.visual.kind === 'wikimedia'));
+  assert.ok(db.updates.some((u) => u.path === 'articles/px' && u.v.visual === null), 'eski Pixabay görseli hemen kalkar');
+});

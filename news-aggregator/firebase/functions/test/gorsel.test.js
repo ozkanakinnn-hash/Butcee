@@ -92,7 +92,7 @@ test('Pixabay: anahtar varsa gerçek stok fotoğraf indirilip depoya kopyalanır
   assert.equal(v.kind, 'pixabay');
   assert.equal(v.url, 'https://storage.test/px.jpg', 'Pixabay\'a doğrudan bağlantı yok, kendi depomuz');
   assert.equal(v.credit, 'Bora / Pixabay', 'kişi, siyasetçi/parti ve sporcu içeren fotoğraflar atlanır');
-  assert.equal(v.pf, 3);
+  assert.equal(v.pf, 4);
   assert.ok(g.pixabayRelevant('teacher, teaching, plant', 'teacher classroom'));
   assert.ok(!g.pixabayRelevant('city, night, neon', 'business leader obituary'));
   assert.ok(!g.pixabayRelevant('anything', 'news city'), 'yalnız genel kelimeler: eşleşme sayılmaz');

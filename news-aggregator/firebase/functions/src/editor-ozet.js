@@ -253,10 +253,10 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     out.push({ id: story.id, status: published ? 'yayında' : 'yazıldı', ids: ids.length, gorsel: visual ? `${visual.kind}${visual.step ? `/${visual.step}` : ''}` : 'yok', dropped: v.dropped });
   }
 
-  // Eski (pf<3) süzgeçle seçilmiş Pixabay fotoğrafları yeniden seçilir: kişi/parti içeren stok fotoğraf yanıltıcıydı.
+  // Eski (pf<4) süzgeçle seçilmiş Pixabay fotoğrafları yeniden seçilir: kişi/parti içeren stok fotoğraf yanıltıcıydı.
   const purged = [];
   for (const [id, d] of Object.entries(done)) {
-    if (d && d.visual && d.visual.kind === 'pixabay' && (d.visual.pf || 0) < 3) {
+    if (d && d.visual && d.visual.kind === 'pixabay' && (d.visual.pf || 0) < 4) {
       d.visual = null;
       d.vtries = 0;
       purged.push(id);
@@ -269,8 +269,16 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   let retried = 0;
   for (const [id, d] of Object.entries(done)) {
     if (retried >= 6) break;
-    if (!d.vat || d.visual || (d.vtries || 0) >= 4 || !byId.has(id)) continue;
-    const story = byId.get(id);
+    if (!d.vat || d.visual || (d.vtries || 0) >= 4) continue;
+    // Akış penceresinden çıkmış (ama hâlâ yayında olan) olay: belgesinden kurulur
+    let story = byId.get(id);
+    if (!story) {
+      const doc = await db.doc(`articles/${id}`).get().catch(() => null);
+      const a = doc && doc.exists ? doc.data() : null;
+      if (!a || a.verified !== true) continue;
+      const cat = a.category_id && typeof a.category_id === 'object' ? (a.category_id.id || String(a.category_id.path || '').split('/').pop()) : String(a.category_id || '');
+      story = { id, cat, title: a.title || '' };
+    }
     let visual = null;
     try {
       visual = await visualFn(story, { entity: (d.hints || {}).entity || '', keywords: (d.hints || {}).keywords || CATEGORY_KEYWORDS[story.cat] || 'news', avoid: [...recentFiles] });
@@ -279,7 +287,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     done[id] = { ...d, vtries: (d.vtries || 0) + 1 };
     if (!visual) continue;
     const vis = { url: visual.url, kind: visual.kind, credit: visual.credit || '', license: visual.license || '', source_url: visual.source_url || '', rep: visual.step !== 'varlik' };
-    const items = require('./importance').storyItems(story).filter((i) => !i.w);
+    const items = byId.has(id) ? require('./importance').storyItems(story).filter((i) => !i.w) : [];
     await Promise.allSettled([...new Set([id, ...items.map((i) => i.id)])].map((aid) => db.doc(`articles/${aid}`).update({ visual: vis })));
     if (visual.file) recentFiles.push(visual.file);
     done[id] = { ...done[id], visual: { ...vis, file: visual.file || '', ...(visual.pf ? { pf: visual.pf } : {}) } };
