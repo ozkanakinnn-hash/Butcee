@@ -475,3 +475,29 @@ test('sendNewsNotifications: Gemini kararıyla gönderir ve kararı saklar', asy
   assert.equal(Object.values(state.ai_decisions)[0].ok, true);
   assert.equal(state.aiPending, undefined, 'geçici alan kaydedilmez');
 });
+
+test('bildirim: yayıncı başlığı yerine yapay zekâ başlığı, yayıncı fotoğrafı yerine lisanslı görsel (yoksa görselsiz)', async () => {
+  const { polishWithAi } = require('../src/notify');
+  const docs = {
+    'articles/a1': { title: 'Yayıncının uzun ve tıklama tuzağı başlığı burada', ai_title: 'Merkez Bankası faizi sabit tuttu', visual: { url: 'https://depo/olay.jpg' } },
+    'articles/a2': { title: 'Başka yayıncı başlığı' },
+  };
+  const db = { doc: (p) => ({ get: async () => ({ data: () => docs[p] }) }) };
+  const out = await polishWithAi(db, [
+    { topic: 't', notification: { title: 'Ekonomi', body: 'Yayıncının uzun ve tıklama tuzağı başlığı burada\nAA · 3 kaynak', imageUrl: 'https://yayinci/foto.jpg' }, data: { article_id: 'a1', title: 'Yayıncının uzun ve tıklama tuzağı başlığı burada' } },
+    { topic: 't', notification: { title: 'Gündem', body: 'Başka yayıncı başlığı', imageUrl: 'https://yayinci/2.jpg' }, data: { article_id: 'a2', title: 'Başka yayıncı başlığı' } },
+  ]);
+  assert.equal(out[0].notification.body, 'Merkez Bankası faizi sabit tuttu\nAA · 3 kaynak');
+  assert.equal(out[0].data.title, 'Merkez Bankası faizi sabit tuttu');
+  assert.equal(out[0].notification.imageUrl, 'https://depo/olay.jpg');
+  assert.equal(out[1].notification.imageUrl, undefined, 'yayıncı fotoğrafı gönderilmez');
+  assert.equal(out[1].notification.body, 'Başka yayıncı başlığı', 'AI başlığı yoksa metin korunur');
+});
+
+test('bülten maddeleri: yapay zekâ başlığı ve lisanslı görsel; yayıncı fotoğrafı kaldırılır', async () => {
+  const { aiBriefing } = require('../src/notify');
+  const docs = { 'articles/x1': { ai_title: 'AI başlığı', verified: true, visual: { url: 'https://depo/v.jpg' } }, 'articles/x2': { title: 'Ham' } };
+  const db = { doc: (p) => ({ get: async () => ({ data: () => docs[p] }) }) };
+  const b = await aiBriefing(db, { id: 'b', items: [{ id: 'x1', title: 'Yayıncı', image: 'https://yayinci/1.jpg' }, { id: 'x2', title: 'Ham', image: 'https://yayinci/2.jpg' }] });
+  assert.deepEqual(b.items.map((i) => [i.title, i.image]), [['AI başlığı', 'https://depo/v.jpg'], ['Ham', '']]);
+});

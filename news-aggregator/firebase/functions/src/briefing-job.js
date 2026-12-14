@@ -91,8 +91,9 @@ async function ensureBriefing(db, { messaging, now = Date.now(), fromArticles = 
   const latest = await db.doc('briefings/latest').get();
   if (latest.exists && latest.data().id === id) await db.doc('briefings/latest').set({ notified: true }, { merge: true });
   try {
-    const res = await messaging.sendEach([toWire(msg)]);
-    await require('./notification-log').logSentMessages(db, [msg], res.responses, { now });
+    const [polished] = await require('./notify').polishWithAi(db, [msg]);
+    const res = await messaging.sendEach([toWire(polished)]);
+    await require('./notification-log').logSentMessages(db, [polished], res.responses, { now });
     logger.info('Bülten bildirimi yedek işle gönderildi', { id, sent: res.successCount });
     return { status: 'gönderildi', id, sent: res.successCount };
   } catch (err) {

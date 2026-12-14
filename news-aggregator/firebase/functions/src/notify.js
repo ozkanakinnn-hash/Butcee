@@ -579,6 +579,7 @@ function withAiSummary(message, aiSummary) {
 async function writeExtras(db, briefing, sourceUpdates = [], { notified = false, summarize } = {}) {
   let aiSummary = '';
   try {
+    if (briefing) briefing = await aiBriefing(db, briefing);
     if (briefing) {
       const { Timestamp } = require('firebase-admin/firestore');
       try {
@@ -601,6 +602,58 @@ async function writeExtras(db, briefing, sourceUpdates = [], { notified = false,
     logger.warn('Gündem/kaynak listesi yazılamadı', { error: err.message });
   }
   return aiSummary;
+}
+
+/**
+ * Bülten maddeleri: olayın yapay zekâ başlığı varsa yayıncı başlığının yerine; görsel yalnız lisanslı olay görseli
+ * (yoksa boş — yayıncı fotoğrafı kullanılmaz). Okunamayan madde olduğu gibi kalır (görseli kaldırılır).
+ */
+async function aiBriefing(db, briefing) {
+  const items = await Promise.all((briefing.items || []).map(async (i) => {
+    const out = { ...i, image: '' };
+    try {
+      const a = (await db.doc(`articles/${i.id}`).get()).data() || {};
+      if (a.ai_title) out.title = a.ai_title;
+      if (a.visual && a.visual.url) out.image = a.visual.url;
+      if (a.verified === true) out.verified = true;
+    } catch { /* madde korunur */ }
+    return out;
+  }));
+  return { ...briefing, items };
+}
+
+/**
+ * 1.1.1 (telif + Apple 4.2.2): bildirimde yayıncı başlığı ve fotoğrafı kullanılmaz. Olayın yapay zekâ başlığı
+ * (articles/{id}.ai_title) varsa gövdedeki yayıncı başlığının yerine konur; görsel yalnız olayın lisanslı görseli
+ * (visual.url) — yoksa bildirim görselsiz gider. Okunamazsa mesaj yalnız görselsiz hâle getirilir.
+ */
+async function polishWithAi(db, messages) {
+  const out = [];
+  for (const m of messages) {
+    const data = { ...(m.data || {}) };
+    const n = { ...(m.notification || {}) };
+    delete n.imageUrl;
+    const id = data.article_id;
+    if (id) {
+      try {
+        const a = (await db.doc(`articles/${id}`).get()).data() || {};
+        const ai = String(a.ai_title || '').trim();
+        const pub = String(data.title || a.title || '').trim();
+        if (ai && pub) {
+          const probe = pub.slice(0, 30);
+          n.body = String(n.body || '').split('\n').map((line) => {
+            const at = line.indexOf(probe);
+            if (at < 0) return line;
+            return line.slice(0, at) + trimText(ai, Math.max(60, line.length - at + 10));
+          }).join('\n');
+          data.title = ai;
+        }
+        if (a.visual && a.visual.url) n.imageUrl = a.visual.url;
+      } catch { /* görselsiz, yayıncı başlığı korunur */ }
+    }
+    out.push({ ...m, data, notification: n });
+  }
+  return out;
 }
 
 /** Bildirimleri gönderir ve durumu kaydeder. Hata bildirimi çekimi bozmaz. */
@@ -651,7 +704,7 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
     const hasBulletin = planned.messages.some((m) => m.topic === BULLETIN_TOPIC);
     const aiSummary = await writeExtras(db, briefing, sourceUpdates, { notified: hasBulletin, summarize });
     // Bülten bildirimine AI özeti eklenir (özet yoksa başlık listesi kalır).
-    const messages = planned.messages.map((m) => (m.topic === BULLETIN_TOPIC ? withAiSummary(m, aiSummary) : m));
+    const messages = await polishWithAi(db, planned.messages.map((m) => (m.topic === BULLETIN_TOPIC ? withAiSummary(m, aiSummary) : m)));
     if (messages.length === 0) {
       await ref.set(nextState); // kuyruk ve hikâyeler her çalışmada güncellenir (birleştirme değil: silinenler gitsin)
       return { sent: 0 };
@@ -682,6 +735,8 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
 }
 
 module.exports = {
+  polishWithAi,
+  aiBriefing,
   planDigest,
   similarToRecent,
   BREAKING_TITLE,

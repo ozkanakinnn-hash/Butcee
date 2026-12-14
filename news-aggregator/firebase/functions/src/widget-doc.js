@@ -11,9 +11,10 @@ const crypto = require('node:crypto');
 const { Timestamp } = require('firebase-admin/firestore');
 
 /** Belge içeriği (saf fonksiyon). */
-function buildWidget({ briefing = {}, quakes = {}, market = {}, live = [] } = {}, now = Date.now()) {
-  const items = (briefing.items || []).filter((i) => i && i.title).slice(0, 4)
-    .map((i) => ({ id: String(i.id || ''), t: String(i.title).slice(0, 140), s: String(i.source || ''), n: Number(i.source_count) || 0 }));
+function buildWidget({ briefing = {}, quakes = {}, market = {}, live = [], verified = [] } = {}, now = Date.now()) {
+  // 1.1.1: başlıklar doğrulanmış olaylardan, yapay zekâ başlığıyla (yayıncı başlığı yok). Hiç yoksa boş.
+  const items = verified.filter((a) => a && a.ai_title).slice(0, 4)
+    .map((a) => ({ id: String(a.id || ''), t: String(a.ai_title).slice(0, 140), s: String(a.source_name || ''), n: Number((a.brief && a.brief.n) || a.source_count) || 0 }));
   const qs = (quakes.items || []).filter((q) => q && Number.isFinite(q.mag) && now - (q.time_ms || 0) <= 24 * 3_600_000);
   const pack = (q) => (q ? { m: Math.round(q.mag * 10) / 10, p: String(q.place || 'Türkiye').slice(0, 60), at: q.time_ms, d: Number.isFinite(q.depth) ? Math.round(q.depth) : null } : null);
   const latestQuake = qs.slice().sort((a, b) => b.time_ms - a.time_ms)[0];
@@ -28,11 +29,13 @@ function buildWidget({ briefing = {}, quakes = {}, market = {}, live = [] } = {}
 }
 
 async function runWidget(db, { now = Date.now() } = {}) {
-  const [b, q, m, lv] = await Promise.all([
+  const [b, q, m, lv, vf] = await Promise.all([
     db.doc('briefings/latest').get(), db.doc('quakes/latest').get(), db.doc('market/latest').get(),
     db.collection('matches').where('is_live', '==', true).limit(3).get().catch(() => ({ docs: [] })),
+    db.collection('articles').where('verified', '==', true).orderBy('verified_at', 'desc').limit(4).get().catch(() => ({ docs: [] })),
   ]);
-  const doc = buildWidget({ briefing: b.data() || {}, quakes: q.data() || {}, market: m.data() || {}, live: lv.docs.map((d) => d.data()) }, now);
+  const verified = vf.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const doc = buildWidget({ briefing: b.data() || {}, quakes: q.data() || {}, market: m.data() || {}, live: lv.docs.map((d) => d.data()), verified }, now);
   const json = JSON.stringify(doc);
   const hash = crypto.createHash('sha1').update(json).digest('hex').slice(0, 16);
   const ref = db.doc('app_config/widget');

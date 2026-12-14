@@ -209,12 +209,13 @@ class LibraryEntry {
 
   bool matches(ArticlesRecord a) => id == idOf(a) || (url.isNotEmpty && url == a.originalUrl);
 
+  // 1.1.1: kitaplıkta yayıncı başlığı/özeti/fotoğrafı saklanmaz; yapay zekâ başlığı, editör özeti, lisanslı görsel.
   factory LibraryEntry.from(ArticlesRecord a) => LibraryEntry(
     id: idOf(a),
-    title: a.title,
+    title: a.displayTitle,
     url: a.originalUrl,
-    summary: a.summary,
-    imageUrl: a.imageUrl,
+    summary: a.brief?.text ?? '',
+    imageUrl: a.visual?.url ?? '',
     source: a.sourceName,
     logo: a.sourceLogoUrl,
     publishedAt: a.publishedAt,
