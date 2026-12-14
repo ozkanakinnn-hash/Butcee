@@ -439,6 +439,13 @@ class S {
   String get goToAgenda => _t('Gündeme git', 'Go to agenda');
   String get todayIntro => _t('Günün öne çıkan haberleri, editör seçimi ve sana özel gündem.', "Today's top stories, editor's pick and your own agenda.");
   String get forYouTitle => _t('Senin İçin', 'For You');
+  /// Günün bülteni başlığı, saat dilimine göre (sabah · ogle · aksam · gece).
+  String bulletinTitle(String slot) => switch (slot) {
+    'sabah' => _t('Sabah Bülteni', 'Morning Bulletin'),
+    'ogle' => _t('Öğle Bülteni', 'Midday Bulletin'),
+    'aksam' => _t('Akşam Bülteni', 'Evening Bulletin'),
+    _ => _t('Gece Bülteni', 'Night Bulletin'),
+  };
   String get forYouDesc => _t('İlgi alanlarına göre öne çıkan haberler', 'Top stories based on your interests');
   String get editorPickLabel => _t('Editörün Seçimi', "Editor's Pick");
   String get aboutAiEditor => _t('Yapay zekâ editörü nasıl seçer?', 'How does the AI editor choose?');

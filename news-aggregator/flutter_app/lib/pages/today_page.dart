@@ -143,7 +143,8 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
           key: const ValueKey('today-for-you'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PremiumSectionHeader(title: s.forYouTitle, subtitle: s.forYouDesc, onSeeAll: widget.onSeeAll),
+            // Günün bülteni: başlık saat dilimine göre (Sabah/Öğle/Akşam/Gece Bülteni) + yapay zekâ editörü açıklaması
+            BulletinHeader(now: widget.now, onSeeAll: widget.onSeeAll),
             // Sırayla yer değiştirir: ilk kartta görsel sağda, sonra solda…
             for (final (i, p) in list.indexed)
               ForYouCard(article: p.article, repository: widget.repository, onem: p.onem, now: now, imageRight: i.isEven),

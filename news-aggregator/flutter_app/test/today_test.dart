@@ -13,6 +13,7 @@ import 'package:haber_akisi/pages/today_page.dart';
 import 'package:haber_akisi/services/ai_assistant.dart';
 import 'package:haber_akisi/services/library_store.dart';
 import 'package:haber_akisi/theme.dart';
+import 'package:haber_akisi/widgets/premium.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Widget _app(Widget home) => MaterialApp(
@@ -120,6 +121,16 @@ void main() {
     expect(resolveHomeSections(remoteOrder: ['local', 'yok']).first, 'local');
   });
 
+  test('günün bülteni başlığı saat dilimine göre değişir', () {
+    final s = S.forLanguage('tr');
+    String at(int h) => s.bulletinTitle(heroSceneFor(DateTime(2026, 12, 14, h)));
+    expect(at(8), 'Sabah Bülteni');
+    expect(at(13), 'Öğle Bülteni');
+    expect(at(19), 'Akşam Bülteni');
+    expect(at(23), 'Gece Bülteni');
+    expect(at(3), 'Gece Bülteni');
+  });
+
   test('il adı ekleri ve konumdan il', () {
     expect(S.ablative('İzmir'), "İzmir'den");
     expect(S.ablative('Ankara'), "Ankara'dan");
@@ -157,7 +168,9 @@ void main() {
     expect(find.byKey(const ValueKey('greeting-hero')), findsOneWidget);
     expect(find.text('Editörün Seçimi'), findsNothing, reason: 'manşet bölümü kaldırıldı');
     expect(find.byKey(const ValueKey('today-for-you')), findsOneWidget);
-    expect(find.text('Senin İçin'), findsOneWidget);
+    expect(find.text('SENİN İÇİN'), findsOneWidget);
+    expect(find.byKey(const ValueKey('bulletin-header')), findsOneWidget);
+    expect(find.textContaining('Yapay zekâ editörümüz yüzlerce haberi'), findsOneWidget);
     // Yapay zekâ başlıkları; yayıncı başlığı ve doğrulanmamış haber yok
     expect(find.text('Merkez Bankası politika faizini değiştirmedi'), findsWidgets);
     expect(find.text('Merkez Bankası faizi sabit tuttu'), findsNothing);

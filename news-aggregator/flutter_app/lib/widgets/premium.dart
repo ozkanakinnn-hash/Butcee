@@ -754,10 +754,13 @@ String _meta(S s, ArticlesRecord a, {int onem = 0}) => [
 
 /// Bölüm başlığı: solda mavi çizgi, büyük başlık + açıklama, sağda "Tümü →".
 class PremiumSectionHeader extends StatelessWidget {
-  const PremiumSectionHeader({super.key, required this.title, this.subtitle, this.onSeeAll});
+  const PremiumSectionHeader({super.key, required this.title, this.subtitle, this.kicker, this.onSeeAll});
 
   final String title;
   final String? subtitle;
+
+  /// Başlığın üstündeki küçük etiket (ör. "SENİN İÇİN").
+  final String? kicker;
   final VoidCallback? onSeeAll;
 
   @override
@@ -768,13 +771,18 @@ class PremiumSectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 22, 14, 10),
       child: Row(
         children: [
-          Container(width: 4, height: subtitle == null ? 26 : 44, decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(2))),
+          Container(width: 4, height: subtitle == null && kicker == null ? 26 : 44, decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(2))),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(color: p.text, fontSize: 26, fontWeight: FontWeight.w800, height: 1.15)),
+                if (kicker != null)
+                  Text(
+                    s.upper(kicker!),
+                    style: TextStyle(color: p.accentLight, fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 1.0),
+                  ),
+                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.text, fontSize: 26, fontWeight: FontWeight.w800, height: 1.15)),
                 if (subtitle != null)
                   Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.text2, fontSize: 14.5)),
               ],
@@ -808,6 +816,74 @@ class PremiumSectionHeader extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Günün bülteni başlığı (Bugün → Senin İçin): "SENİN İÇİN" etiketi, saat dilimine göre değişen başlık
+/// (Sabah / Öğle / Akşam / Gece Bülteni), yapay zekâ editörü açıklaması ve "Tümü →". Dakikada bir dilim denetlenir.
+class BulletinHeader extends StatefulWidget {
+  const BulletinHeader({super.key, this.now, this.onSeeAll});
+
+  final DateTime? now;
+  final VoidCallback? onSeeAll;
+
+  @override
+  State<BulletinHeader> createState() => _BulletinHeaderState();
+}
+
+class _BulletinHeaderState extends State<BulletinHeader> {
+  Timer? _tick;
+  late String _slot = heroSceneFor(widget.now ?? DateTime.now());
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.now == null) {
+      _tick = Timer.periodic(const Duration(minutes: 1), (_) {
+        final slot = heroSceneFor(DateTime.now());
+        if (slot != _slot) setState(() => _slot = slot);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final p = HaberPalette.of(context);
+    final slot = widget.now == null ? _slot : heroSceneFor(widget.now!);
+    return Column(
+      key: const ValueKey('bulletin-header'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PremiumSectionHeader(title: s.bulletinTitle(slot), kicker: s.forYouTitle, onSeeAll: widget.onSeeAll),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(30, 0, 18, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(Icons.auto_awesome, size: 16, color: p.accentLight),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  s.editorPicksDesc,
+                  key: const ValueKey('bulletin-desc'),
+                  style: TextStyle(color: p.text2, fontSize: 14, height: 1.4),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
