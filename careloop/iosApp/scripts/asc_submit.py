@@ -14,6 +14,39 @@ print("Sürüm", vs, "durum:", state)
 if state not in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"):
     print("Sürüm gönderilebilir durumda değil ya da zaten gönderilmiş; çıkılıyor."); sys.exit(0)
 
+def fill_contact_and_rights():
+    """Eksik iletişim bilgilerini aynı hesaptaki başka bir uygulamanın inceleme bilgilerinden kopyalar;
+    içerik hakları beyanını 'üçüncü taraf içerik yok' olarak ayarlar (kullanıcı isteğiyle)."""
+    rd = call("GET", f"/appStoreVersions/{vid}/appStoreReviewDetail", ok_fail=True)
+    cur = ((rd or {}).get("data") or {})
+    cattrs = cur.get("attributes", {}) if cur else {}
+    keys = ["contactFirstName", "contactLastName", "contactPhone", "contactEmail"]
+    if not all(cattrs.get(k) for k in keys):
+        src = None
+        for other in call("GET", "/apps?limit=50")["data"]:
+            if other["id"] == aid: continue
+            for v in call("GET", f"/apps/{other['id']}/appStoreVersions?limit=5")["data"]:
+                d = call("GET", f"/appStoreVersions/{v['id']}/appStoreReviewDetail", ok_fail=True)
+                a = (((d or {}).get("data") or {}).get("attributes")) or {}
+                if all(a.get(k) for k in keys):
+                    src = a; break
+            if src: break
+        if src:
+            vals = {k: src[k] for k in keys}
+            print("İletişim bilgileri başka uygulamadan kopyalandı:", vals["contactFirstName"], vals["contactLastName"])
+            if cur:
+                call("PATCH", f"/appStoreReviewDetails/{cur['id']}", {"data": {"type": "appStoreReviewDetails", "id": cur["id"], "attributes": vals}})
+            else:
+                call("POST", "/appStoreReviewDetails", {"data": {"type": "appStoreReviewDetails", "attributes": vals,
+                    "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})
+        else:
+            print("Başka uygulamada tam iletişim bilgisi bulunamadı.")
+    if not app["attributes"].get("contentRightsDeclaration"):
+        call("PATCH", f"/apps/{aid}", {"data": {"type": "apps", "id": aid,
+            "attributes": {"contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT"}}})
+        app["attributes"]["contentRightsDeclaration"] = "DOES_NOT_USE_THIRD_PARTY_CONTENT"
+
+fill_contact_and_rights()
 missing = []
 b = call("GET", f"/appStoreVersions/{vid}/build")["data"]
 print("Bağlı yapı:", b and b["attributes"]["version"])
