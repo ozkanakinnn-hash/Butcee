@@ -7,6 +7,7 @@ import '../backend/schema/extra_records.dart';
 import '../l10n/app_strings.dart';
 import '../pages/interests_page.dart';
 import '../pages/library_page.dart';
+import '../pages/scores_page.dart';
 import '../pages/settings_page.dart';
 import '../services/library_store.dart';
 import '../services/weather_service.dart';
@@ -125,6 +126,18 @@ class MarketPanel extends StatelessWidget {
                   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SavedPage()));
                 },
               ),
+            ),
+            ListTile(
+              key: const ValueKey('menu-scores'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.sports_soccer_outlined),
+              title: Text(s.scoresTab),
+              onTap: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => ScoresPage(settings: settings, repository: repository)),
+                );
+              },
             ),
             ListTile(
               key: const ValueKey('menu-history'),

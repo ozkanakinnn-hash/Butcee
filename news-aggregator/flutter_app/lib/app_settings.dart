@@ -40,7 +40,7 @@ class AppSettings extends ChangeNotifier {
   static const _hiddenSectionsKey = 'home_hidden_sections';
 
   /// "Bugün" panosunun bölümleri (varsayılan sıra). Uzaktan ayar (`app_config/main.home_sections`) değiştirebilir.
-  static const homeSectionIds = ['picks', 'interests', 'briefing', 'shortcuts', 'stories', 'local', 'continue', 'saved'];
+  static const homeSectionIds = ['interests', 'briefing', 'shortcuts', 'stories', 'local', 'continue', 'saved'];
 
   /// Futbol takım seçimi bu ilgi alanına bağlıdır.
   static const footballCategoryId = 'futbol';

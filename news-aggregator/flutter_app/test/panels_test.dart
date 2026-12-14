@@ -74,6 +74,11 @@ void main() {
       'source_name': 'NTV',
       'original_url': 'https://x/$id',
       'published_at': Timestamp.fromDate(DateTime(2026, 11, 6, hour)),
+      // 1.1.1: arama yalnız doğrulanmış olayları gösterir
+      'verified': true,
+      'ai_title': title,
+      'brief': {'text': 'özet', 'n': 2},
+      'verify': {'score': 85},
       'search_keywords': [
         for (final w in foldForSearch('$title NTV').split(' '))
           for (var n = 3; n <= w.length && n <= 10; n++) w.substring(0, n),

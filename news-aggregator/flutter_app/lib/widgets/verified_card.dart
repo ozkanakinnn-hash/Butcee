@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import 'article_card.dart';
+
 import '../backend/schema/articles_record.dart';
 import '../l10n/app_strings.dart';
 import '../utils/storage.dart';
@@ -223,13 +225,21 @@ class VerifiedStoryCard extends StatelessWidget {
                     ),
                   ),
                 ],
-                const SizedBox(height: 8),
-                Text(
-                  [
-                    if (sources >= 2) s.sourcesCount(sources),
-                    timeAgo(a.publishedAt, s, now: now),
-                  ].where((e) => e.isNotEmpty).join(' · '),
-                  style: theme.textTheme.labelMedium?.copyWith(color: muted),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        [
+                          if (sources >= 2) s.sourcesCount(sources),
+                          timeAgo(a.publishedAt, s, now: now),
+                        ].where((e) => e.isNotEmpty).join(' · '),
+                        style: theme.textTheme.labelMedium?.copyWith(color: muted),
+                      ),
+                    ),
+                    // Kaydet / paylaş / kaynağı gizle (eski karttaki işlevler korunur)
+                    ArticleCardActions(article: a, color: muted),
+                  ],
                 ),
               ],
             ),

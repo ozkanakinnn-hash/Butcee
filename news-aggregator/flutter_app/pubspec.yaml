@@ -87,6 +87,8 @@ flutter:
   assets:
     - assets/brand/logo.png
     - assets/fonts/OFL.txt
+    # Karşılama alanı arka planı (Galata, günün dört saati): sabah · öğle · akşam · gece
+    - assets/images/hero/
 
   # Başlık yazı tipi (gazete görünümü): Newsreader, SIL Open Font License 1.1 (assets/fonts/OFL.txt)
   fonts:

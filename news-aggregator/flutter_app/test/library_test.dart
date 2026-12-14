@@ -80,6 +80,11 @@ void main() {
         'source_name': i.isEven ? 'NTV' : 'Kaynak X',
         'original_url': 'https://x/$i',
         'published_at': Timestamp.fromDate(DateTime(2026, 11, 6, 12).subtract(Duration(minutes: i))),
+        'verified': true,
+        'verified_at': Timestamp.fromDate(DateTime(2026, 11, 6, 12).subtract(Duration(minutes: i))),
+        'ai_title': 'Haber $i',
+        'brief': {'text': 'Özet $i', 'n': 3},
+        'verify': {'score': 85, 'groups': 3},
       });
     }
     await tester.pumpWidget(

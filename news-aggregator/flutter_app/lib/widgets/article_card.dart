@@ -91,7 +91,7 @@ class ArticleCard extends StatelessWidget {
         ? Row(
             children: [
               Expanded(child: metaLine),
-              _Actions(article: article, color: muted),
+              ArticleCardActions(article: article, color: muted),
             ],
           )
         : metaLine;
@@ -194,8 +194,9 @@ class ArticleCard extends StatelessWidget {
 }
 
 /// Kart altındaki seçenekler: kayıtlıysa küçük yer imi işareti + "⋮" (kaydet, paylaş, kaynağı gizle).
-class _Actions extends StatelessWidget {
-  const _Actions({required this.article, required this.color});
+/// Kart eylemleri: kaydedildi işareti + ⋮ menüsü (kaydet, paylaş, kaynağı gizle…).
+class ArticleCardActions extends StatelessWidget {
+  const ArticleCardActions({super.key, required this.article, required this.color});
 
   final ArticlesRecord article;
   final Color color;

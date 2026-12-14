@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../app_settings.dart';
@@ -54,14 +52,12 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
     try {
       picks = await repo.fetchVerifiedPicks();
     } catch (_) {}
-    // Manşet en fazla 3; az olay varken "Senin İçin" boş kalmasın (ör. 2 olay → 1 manşet + 1 kart)
-    final heroCount = picks.length <= 1 ? picks.length : math.min(3, math.max(1, picks.length - 3));
-    final hero = picks.take(heroCount).toList();
-    final rest = picks.skip(hero.length).toList();
+    // Editörün seçimi manşeti kaldırıldı (1.1.1): tüm doğrulanmış olaylar "Senin İçin"de, ilgi alanına uyanlar önce,
+    // her grupta yapay zekâ editörünün sırası korunur.
     final interests = settings.interests.toSet();
     bool mine(VerifiedPick p) =>
         interests.contains(p.article.categoryId?.id) || (p.article.isBreaking && interests.contains('son-dakika'));
-    final forYou = [...rest.where(mine), ...rest.where((p) => !mine(p))].take(6).toList();
+    final forYou = [...picks.where(mine), ...picks.where((p) => !mine(p))].take(8).toList();
     final stories = picks.map((p) => p.article).where((a) => a.storyItems.where((i) => !i.weak).length >= 2).take(3).toList();
     List<ArticlesRecord> local = const [];
     if (settings.city.isNotEmpty) {
@@ -69,7 +65,7 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
         local = await repo.fetchCityArticles(settings.city, limit: 4);
       } catch (_) {}
     }
-    return _TodayData(hero: hero, forYou: forYou, stories: stories, local: local);
+    return _TodayData(forYou: forYou, stories: stories, local: local);
   }
 
   Future<void> _refresh() async {
@@ -134,13 +130,6 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: BriefingCard(evening: isEveningSlot(now)),
-        );
-      case 'picks':
-        final hero = data?.hero ?? const [];
-        if (hero.isEmpty) return loading ? const _CardSkeleton(height: 206) : null;
-        return Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: EditorPickCarousel(picks: hero, repository: widget.repository),
         );
       case 'interests':
         final list = data?.forYou ?? const [];
@@ -256,12 +245,9 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
 }
 
 class _TodayData {
-  const _TodayData({required this.hero, required this.forYou, required this.stories, required this.local});
+  const _TodayData({required this.forYou, required this.stories, required this.local});
 
-  /// Yapay zekâ editörünün manşetleri (doğrulanmış olaylar, editör sırasıyla).
-  final List<VerifiedPick> hero;
-
-  /// İlgi alanlarına uyanlar önce; manşettekiler tekrar edilmez.
+  /// Doğrulanmış olaylar: ilgi alanlarına uyanlar önce (yapay zekâ editörünün sırası korunur).
   final List<VerifiedPick> forYou;
   final List<ArticlesRecord> stories;
   final List<ArticlesRecord> local;

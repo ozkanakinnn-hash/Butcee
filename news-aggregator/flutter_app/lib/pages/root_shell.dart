@@ -12,9 +12,9 @@ import 'home_page.dart';
 import 'library_page.dart';
 import 'markets_page.dart';
 import 'quakes_page.dart';
-import 'scores_page.dart';
+import 'breaking_page.dart';
 
-/// Alt menü (1.1.0): Gündem · Deprem · Skorlar · Piyasalar · Kitaplık. Ara ve Bildirimler Gündem'in üst çubuğunda,
+/// Alt menü (1.1.1): Gündem · Deprem · Son Dakika · Piyasalar · Kitaplık (Skorlar menüde). Ara ve Bildirimler Gündem'in üst çubuğunda,
 /// İlgi alanları menüde. Uygulamanın kendi verileri (deprem, canlı skor, piyasa) birinci düzey sekmelerde.
 /// Sekmeler durumunu korur (IndexedStack). Piyasa uzaktan kapatılırsa (app_config/main.show_market) sekmesi gizlenir.
 class RootShell extends StatefulWidget {
@@ -45,7 +45,8 @@ class _RootShellState extends State<RootShell> {
     final tabs = [
       _Tab('news', Icons.dashboard_outlined, Icons.dashboard_rounded, s.newsTab, HomePage(settings: widget.settings, repository: widget.repository)),
       _Tab('quakes', Icons.sensors_outlined, Icons.sensors_rounded, s.quakesTab, QuakesPage(repository: widget.repository)),
-      _Tab('scores', Icons.sports_soccer_outlined, Icons.sports_soccer_rounded, s.scoresTab, ScoresPage(settings: widget.settings, repository: widget.repository)),
+      // 1.1.1: Skorlar menüye taşındı; yerinde doğrulanmış son dakika olayları
+      _Tab('breaking', Icons.bolt_outlined, Icons.bolt_rounded, s.breakingShort, BreakingPage(settings: widget.settings, repository: widget.repository)),
       if (RemoteConfigService.instance.value.showMarket)
         _Tab('markets', Icons.trending_up_rounded, Icons.trending_up_rounded, s.markets, MarketsPage(repository: widget.repository, weather: WeatherService.shared)),
       _Tab('library', Icons.bookmark_border_rounded, Icons.bookmark_rounded, s.myLibrary, const LibraryPage(embedded: true)),

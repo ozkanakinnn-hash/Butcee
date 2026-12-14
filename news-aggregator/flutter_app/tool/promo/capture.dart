@@ -217,8 +217,13 @@ void main() {
           ),
         );
       // ── Canlı veri: PROMO_LIVE=live.json (sunucudaki gerçek doğrulanmış olaylar), PROMO_IMAGES=images.json ──
+      case '55-son-dakika-sekme':
+        await _shot(tester, only, _app(RootShell(settings: settings, repository: repo), dark: true), after: (t) async {
+          await t.tap(find.byKey(const ValueKey('nav-breaking')));
+          await _settle(t);
+        });
       case '50-canli-akis':
-        await _shot(tester, only, _app(RootShell(settings: settings, repository: repo)));
+        await _shot(tester, only, _app(RootShell(settings: settings, repository: repo), dark: true));
       case '51-canli-detay' || '52-canli-detay-alt' || '53-canli-detay-2' || '54-canli-akis-liste':
         await repo.watchCategories().first;
         final ids = _liveIds;

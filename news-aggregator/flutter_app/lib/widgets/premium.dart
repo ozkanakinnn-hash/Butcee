@@ -313,11 +313,30 @@ class _GreetingHeroState extends State<GreetingHero> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 700),
-            child: SizedBox.expand(
-              key: ValueKey('hero-scene-$scene'),
-              child: CustomPaint(painter: NewsSkyPainter(scene: scene, accent: p.accentLight)),
+          // Günün saatine göre Galata/Boğaz fotoğrafı, sağa yaslı; sol taraf koyu geçişle yazıya yer açar
+          Positioned(
+            top: 0,
+            bottom: 0,
+            right: 0,
+            width: MediaQuery.sizeOf(context).width * 0.72,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 700),
+              // Fotoğrafın kendisi de soldan yumuşakça belirir (sert kenar yok)
+              child: ShaderMask(
+                key: ValueKey('hero-scene-$scene'),
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (r) => const LinearGradient(
+                  colors: [Color(0x00000000), Color(0x33000000), Color(0xAA000000), Color(0xFF000000)],
+                  stops: [0.0, 0.22, 0.48, 0.72],
+                ).createShader(r),
+                child: Image.asset(
+                  'assets/images/hero/$scene.jpg',
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0.6, 0),
+                  filterQuality: FilterQuality.medium,
+                  errorBuilder: (_, _, _) => CustomPaint(painter: NewsSkyPainter(scene: scene, accent: p.accentLight)),
+                ),
+              ),
             ),
           ),
           CustomPaint(painter: _HeroScrim(base: base)),
@@ -372,7 +391,7 @@ class _GreetingHeroState extends State<GreetingHero> {
                 CustomPaint(size: const Size(150, 10), painter: _SwooshPainter(color: p.accentLight)),
                 const SizedBox(height: 8),
                 SizedBox(
-                  width: 290,
+                  width: math.min(290, MediaQuery.sizeOf(context).width * 0.72),
                   child: Text(
                     s.todayIntro,
                     maxLines: 2,
@@ -406,18 +425,27 @@ class _HeroScrim extends CustomPainter {
       rect,
       Paint()
         ..shader = LinearGradient(
-          colors: [base, base.withValues(alpha: 0.9), base.withValues(alpha: 0.45), base.withValues(alpha: 0.0)],
-          stops: const [0.0, 0.34, 0.58, 0.82],
+          // Uzun, çok duraklı geçiş: yazı alanı okunur, fotoğrafa doğru yavaşça açılır
+          colors: [
+            base,
+            base.withValues(alpha: 0.92),
+            base.withValues(alpha: 0.72),
+            base.withValues(alpha: 0.42),
+            base.withValues(alpha: 0.16),
+            base.withValues(alpha: 0.0),
+          ],
+          stops: const [0.0, 0.26, 0.42, 0.58, 0.74, 0.92],
         ).createShader(rect),
     );
-    final bottom = Rect.fromLTRB(0, size.height * 0.78, size.width, size.height);
+    final bottom = Rect.fromLTRB(0, size.height * 0.55, size.width, size.height);
     canvas.drawRect(
       bottom,
       Paint()
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [base.withValues(alpha: 0), base.withValues(alpha: 0.9)],
+          colors: [base.withValues(alpha: 0), base.withValues(alpha: 0.35), base],
+          stops: const [0.0, 0.55, 1.0],
         ).createShader(bottom),
     );
   }
@@ -447,8 +475,9 @@ class _SwooshPainter extends CustomPainter {
   bool shouldRepaint(covariant _SwooshPainter old) => old.color != color;
 }
 
-/// Karşılama sahnesi (vektör, görsel dosyası yok): günün saatine göre gökyüzü, güneş/ay, sade bir Türkiye silueti
-/// (kuleler, yayın kulesi, köprü) ve uygulamanın fikri — birbirine bağlı kaynak noktaları (ince takımyıldız).
+/// Karşılama sahnesi (vektör, görsel dosyası yok): günün saatine göre arka plan; sağda hafif eğik bir gazete
+/// (manşet, fotoğraf alanı, sütunlar) ve önünde süzülen "SON DAKİKA" bildirim kartı — haber uygulaması olduğu
+/// ilk bakışta anlaşılır. Gerçek haber içeriği yok (yalnızca biçim çizgileri).
 class NewsSkyPainter extends CustomPainter {
   const NewsSkyPainter({required this.scene, required this.accent});
 
@@ -457,10 +486,10 @@ class NewsSkyPainter extends CustomPainter {
   final Color accent;
 
   static const _skies = {
-    'sabah': [Color(0xFF1D3B6B), Color(0xFF5E7FB8), Color(0xFFE9A98B), Color(0xFFF6D3A6)],
-    'ogle': [Color(0xFF0F4C8F), Color(0xFF2F7CC9), Color(0xFF6FB1E8), Color(0xFFB9DDF7)],
-    'aksam': [Color(0xFF1A1645), Color(0xFF4B2A6B), Color(0xFFB4506A), Color(0xFFF08A4B)],
-    'gece': [Color(0xFF050914), Color(0xFF0A1630), Color(0xFF13254A), Color(0xFF1B3260)],
+    'sabah': [Color(0xFF14284A), Color(0xFF3F5F94), Color(0xFFD99A86)],
+    'ogle': [Color(0xFF0C3E78), Color(0xFF1F6FBF), Color(0xFF6DB3EA)],
+    'aksam': [Color(0xFF16123A), Color(0xFF47286A), Color(0xFFC4566A)],
+    'gece': [Color(0xFF050914), Color(0xFF0B1834), Color(0xFF172C55)],
   };
 
   @override
@@ -469,157 +498,120 @@ class NewsSkyPainter extends CustomPainter {
     final h = size.height;
     final rect = Offset.zero & size;
     final night = scene == 'gece';
+    final sky = _skies[scene] ?? _skies['gece']!;
     canvas.drawRect(
       rect,
       Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: _skies[scene] ?? _skies['gece']!,
-          stops: const [0.0, 0.45, 0.78, 1.0],
-        ).createShader(rect),
+        ..shader = LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: sky, stops: const [0.0, 0.55, 1.0])
+            .createShader(rect),
     );
-
-    final rnd = math.Random(11);
-    // Yıldızlar (gece) / ince bulut çizgileri (gündüz)
-    if (night) {
-      final star = Paint()..color = Colors.white;
-      for (var i = 0; i < 46; i++) {
-        final o = Offset(w * (0.35 + rnd.nextDouble() * 0.65), h * rnd.nextDouble() * 0.6);
-        star.color = Colors.white.withValues(alpha: 0.25 + rnd.nextDouble() * 0.6);
-        canvas.drawCircle(o, 0.5 + rnd.nextDouble() * 0.9, star);
-      }
-    } else {
-      final cloud = Paint()
-        ..color = Colors.white.withValues(alpha: scene == 'ogle' ? 0.35 : 0.22)
-        ..strokeWidth = 3
-        ..strokeCap = StrokeCap.round;
-      for (final (x, y, l) in [(0.55, 0.18, 0.16), (0.62, 0.23, 0.10), (0.80, 0.12, 0.13)]) {
-        canvas.drawLine(Offset(w * x, h * y), Offset(w * (x + l), h * y), cloud);
-      }
-    }
-
-    // Güneş / ay: saate göre konum
-    final (sx, sy) = switch (scene) {
-      'sabah' => (0.62, 0.62),
-      'ogle' => (0.70, 0.20),
-      'aksam' => (0.86, 0.70),
-      _ => (0.88, 0.20),
+    // Yumuşak ışık (sabah/akşam güneş, öğle parlaklık, gece ay ışığı)
+    final glowAt = Offset(w * (scene == 'aksam' ? 0.95 : 0.70), h * (scene == 'ogle' ? 0.05 : 0.85));
+    final glow = switch (scene) {
+      'sabah' => const Color(0xFFFFC59A),
+      'ogle' => const Color(0xFFFFF6D0),
+      'aksam' => const Color(0xFFFF9A5A),
+      _ => const Color(0xFF9FC2FF),
     };
-    final sun = Offset(w * sx, h * sy);
-    final glowColor = night ? const Color(0xFFBFD8FF) : (scene == 'ogle' ? const Color(0xFFFFF4C2) : const Color(0xFFFFC07A));
     canvas.drawCircle(
-      sun,
-      h * 0.42,
-      Paint()..shader = RadialGradient(colors: [glowColor.withValues(alpha: 0.55), glowColor.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: sun, radius: h * 0.42)),
+      glowAt,
+      h * 0.9,
+      Paint()..shader = RadialGradient(colors: [glow.withValues(alpha: night ? 0.22 : 0.42), glow.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: glowAt, radius: h * 0.9)),
     );
     if (night) {
-      // Hilal
-      final r = h * 0.075;
-      final moon = Path()
-        ..addOval(Rect.fromCircle(center: sun, radius: r))
-        ..addOval(Rect.fromCircle(center: sun.translate(r * 0.45, -r * 0.2), radius: r * 0.85))
-        ..fillType = PathFillType.evenOdd;
-      canvas.save();
-      canvas.clipPath(Path()..addOval(Rect.fromCircle(center: sun, radius: r)));
-      canvas.drawPath(moon, Paint()..color = const Color(0xFFF3F6FF));
-      canvas.restore();
-    } else {
-      canvas.drawCircle(sun, h * 0.065, Paint()..color = glowColor);
-    }
-
-    // Kaynak ağı: ince takımyıldız — birbirine bağlı kaynak noktaları (merkezde işaret yok)
-    final nodes = [
-      Offset(w * 0.60, h * 0.16),
-      Offset(w * 0.69, h * 0.30),
-      Offset(w * 0.80, h * 0.20),
-      Offset(w * 0.92, h * 0.30),
-      Offset(w * 0.86, h * 0.46),
-      Offset(w * 0.73, h * 0.50),
-      Offset(w * 0.64, h * 0.42),
-    ];
-    final links = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 1), (1, 5), (2, 4)];
-    final line = Paint()
-      ..color = accent.withValues(alpha: night ? 0.30 : 0.38)
-      ..strokeWidth = 0.9
-      ..style = PaintingStyle.stroke;
-    for (final (a, b) in links) {
-      canvas.drawLine(nodes[a], nodes[b], line);
-    }
-    for (final (i, n) in nodes.indexed) {
-      final big = i == 1 || i == 4;
-      canvas.drawCircle(n, big ? 7 : 5, Paint()..color = accent.withValues(alpha: 0.14));
-      canvas.drawCircle(n, big ? 2.6 : 1.9, Paint()..color = Colors.white.withValues(alpha: 0.9));
-    }
-
-    // Sade siluet: köprü, binalar, yayın kulesi
-    final silColor = night ? const Color(0xFF060A14) : Color.lerp(const Color(0xFF0B1426), (_skies[scene] ?? _skies['gece']!)[1], 0.15)!;
-    final sil = Paint()..color = silColor;
-    final ground = h * 0.86;
-    // Köprü (ince kablo + kuleler)
-    final bridge = Paint()
-      ..color = silColor.withValues(alpha: 0.8)
-      ..strokeWidth = 1.2
-      ..style = PaintingStyle.stroke;
-    final b1 = Offset(w * 0.46, ground - h * 0.16);
-    final b2 = Offset(w * 0.66, ground - h * 0.16);
-    canvas.drawLine(Offset(b1.dx, ground), b1, bridge..strokeWidth = 2);
-    canvas.drawLine(Offset(b2.dx, ground), b2, bridge);
-    canvas.drawPath(
-      Path()
-        ..moveTo(w * 0.38, ground - h * 0.06)
-        ..quadraticBezierTo(w * 0.42, ground - h * 0.12, b1.dx, b1.dy)
-        ..quadraticBezierTo(w * 0.56, ground - h * 0.03, b2.dx, b2.dy)
-        ..quadraticBezierTo(w * 0.70, ground - h * 0.12, w * 0.74, ground - h * 0.06),
-      bridge..strokeWidth = 1,
-    );
-    canvas.drawLine(Offset(w * 0.38, ground - h * 0.04), Offset(w * 0.74, ground - h * 0.04), bridge..strokeWidth = 1.6);
-    // Bina dizisi
-    final city = Path()..moveTo(w * 0.70, h);
-    var x = w * 0.70;
-    while (x < w) {
-      final bw = w * (0.014 + rnd.nextDouble() * 0.022);
-      final bh = h * (0.08 + rnd.nextDouble() * 0.16);
-      city
-        ..lineTo(x, ground - bh)
-        ..lineTo(x + bw, ground - bh);
-      x += bw;
-    }
-    city
-      ..lineTo(w, h)
-      ..close();
-    canvas.drawPath(city, sil);
-    // Yayın kulesi (haber konseptine uygun): incelen gövde, anten, tepe ışığı ve hafif sinyal halkaları
-    final tx = w * 0.82;
-    final towerTop = ground - h * 0.50;
-    canvas.drawPath(
-      Path()
-        ..moveTo(tx - 7, h)
-        ..lineTo(tx - 2.2, towerTop + h * 0.08)
-        ..lineTo(tx + 2.2, towerTop + h * 0.08)
-        ..lineTo(tx + 7, h)
-        ..close()
-        ..addRect(Rect.fromLTRB(tx - 5, towerTop + h * 0.16, tx + 5, towerTop + h * 0.19))
-        ..addRect(Rect.fromLTRB(tx - 0.8, towerTop, tx + 0.8, towerTop + h * 0.08)),
-      sil,
-    );
-    canvas.drawCircle(Offset(tx, towerTop), 1.8, Paint()..color = const Color(0xFFFF5A5A));
-    final signal = Paint()
-      ..color = accent.withValues(alpha: 0.35)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1;
-    for (final r in [8.0, 14.0]) {
-      canvas.drawArc(Rect.fromCircle(center: Offset(tx, towerTop), radius: r), -math.pi * 0.85, math.pi * 0.7, false, signal);
-    }
-    // Zemin: siluetin altı (sol tarafta yazı alanına taşmaz)
-    canvas.drawRect(Rect.fromLTRB(w * 0.70, ground, w, h), Paint()..color = silColor);
-    // Pencere ışıkları (akşam/gece)
-    if (scene == 'aksam' || night) {
-      final lights = Paint()..color = const Color(0xFFFFCB7D).withValues(alpha: 0.9);
-      for (var i = 0; i < 30; i++) {
-        canvas.drawCircle(Offset(w * (0.71 + rnd.nextDouble() * 0.29), ground - h * rnd.nextDouble() * 0.12), 0.9, lights);
+      final rnd = math.Random(5);
+      for (var i = 0; i < 36; i++) {
+        canvas.drawCircle(
+          Offset(w * (0.4 + rnd.nextDouble() * 0.6), h * rnd.nextDouble() * 0.7),
+          0.5 + rnd.nextDouble() * 0.8,
+          Paint()..color = Colors.white.withValues(alpha: 0.2 + rnd.nextDouble() * 0.5),
+        );
       }
     }
+
+    // ── Gazete ──
+    final paper = night ? const Color(0xFFDCD6C8) : const Color(0xFFF7F3EA);
+    final ink = const Color(0xFF1B2330);
+    final gw = math.min(h * 0.74, w * 0.36);
+    final gh = gw * 1.3;
+    canvas.save();
+    canvas.translate(w * 0.88, h * 0.46);
+    canvas.rotate(-0.10);
+    final page = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: gw, height: gh), const Radius.circular(4));
+    canvas.drawRRect(page.shift(const Offset(6, 8)), Paint()..color = Colors.black.withValues(alpha: 0.35)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
+    canvas.drawRRect(page, Paint()..color = paper);
+    // Katlama çizgisi
+    canvas.drawLine(Offset(-gw / 2, gh * 0.06), Offset(gw / 2, gh * 0.06), Paint()..color = Colors.black.withValues(alpha: 0.06)..strokeWidth = 2);
+    final left = -gw / 2 + gw * 0.08;
+    final right = gw / 2 - gw * 0.08;
+    var y = -gh / 2 + gh * 0.07;
+    // Künye: "GAZETE" yerine marka dışı, yalın biçim: büyük serif başlık
+    final tp = TextPainter(
+      text: TextSpan(text: 'GÜNDEM', style: TextStyle(fontFamily: AppTheme.serif, fontSize: gh * 0.11, fontWeight: FontWeight.w700, color: ink, letterSpacing: 1.5)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, Offset(-tp.width / 2, y));
+    y += tp.height + gh * 0.01;
+    final rule = Paint()..color = ink..strokeWidth = 1.4;
+    canvas.drawLine(Offset(left, y), Offset(right, y), rule);
+    canvas.drawLine(Offset(left, y + 3), Offset(right, y + 3), rule..strokeWidth = 0.6);
+    y += gh * 0.045;
+    // Manşet çubukları
+    final bar = Paint()..color = ink;
+    canvas.drawRRect(RRect.fromLTRBR(left, y, right, y + gh * 0.045, const Radius.circular(2)), bar);
+    y += gh * 0.065;
+    canvas.drawRRect(RRect.fromLTRBR(left, y, left + (right - left) * 0.7, y + gh * 0.045, const Radius.circular(2)), bar);
+    y += gh * 0.08;
+    // Fotoğraf alanı (soyut: dağ/ufuk + güneş) ve yanında sütun satırları
+    final photo = Rect.fromLTRB(left, y, left + (right - left) * 0.56, y + gh * 0.30);
+    canvas.drawRect(photo, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [sky[1], sky[2]]).createShader(photo));
+    canvas.drawPath(
+      Path()
+        ..moveTo(photo.left, photo.bottom)
+        ..lineTo(photo.left + photo.width * 0.35, photo.top + photo.height * 0.45)
+        ..lineTo(photo.left + photo.width * 0.6, photo.top + photo.height * 0.7)
+        ..lineTo(photo.left + photo.width * 0.8, photo.top + photo.height * 0.5)
+        ..lineTo(photo.right, photo.top + photo.height * 0.75)
+        ..lineTo(photo.right, photo.bottom)
+        ..close(),
+      Paint()..color = ink.withValues(alpha: 0.75),
+    );
+    canvas.drawCircle(Offset(photo.left + photo.width * 0.75, photo.top + photo.height * 0.28), photo.height * 0.1, Paint()..color = Colors.white.withValues(alpha: 0.85));
+    final text = Paint()..color = ink.withValues(alpha: 0.32)..strokeWidth = 2.2..strokeCap = StrokeCap.round;
+    for (var k = 0; k < 7; k++) {
+      final ly = photo.top + 4 + k * (photo.height - 8) / 6;
+      canvas.drawLine(Offset(photo.right + 8, ly), Offset(right - (k == 6 ? 18 : 0), ly), text);
+    }
+    y = photo.bottom + gh * 0.05;
+    for (var k = 0; k < 6 && y < gh / 2 - 6; k++) {
+      final mid = (left + right) / 2;
+      canvas.drawLine(Offset(left, y), Offset(mid - 6, y), text);
+      canvas.drawLine(Offset(mid + 6, y), Offset(right, y), text);
+      y += gh * 0.045;
+    }
+    canvas.restore();
+
+    // ── Süzülen "SON DAKİKA" bildirim kartı ──
+    // Sağ altta, açıklama metninin altında (yazının üstüne binmez)
+    final cw = w * 0.34;
+    final ch = h * 0.20;
+    final card = RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.62, h * 0.66, cw, ch), const Radius.circular(12));
+    canvas.drawRRect(card.shift(const Offset(0, 5)), Paint()..color = Colors.black.withValues(alpha: 0.35)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10));
+    canvas.drawRRect(card, Paint()..color = const Color(0xF2101925));
+    canvas.drawRRect(card, Paint()..color = accent.withValues(alpha: 0.55)..style = PaintingStyle.stroke..strokeWidth = 1);
+    final pill = TextPainter(
+      text: const TextSpan(text: 'SON DAKİKA', style: TextStyle(fontFamily: 'Roboto', color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final pr = RRect.fromLTRBR(card.left + 10, card.top + 9, card.left + 10 + pill.width + 12, card.top + 9 + pill.height + 5, const Radius.circular(6));
+    canvas.drawRRect(pr, Paint()..color = const Color(0xFFE53935));
+    pill.paint(canvas, Offset(pr.left + 6, pr.top + 2.5));
+    final line = Paint()..color = Colors.white.withValues(alpha: 0.85)..strokeWidth = 3..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(card.left + 12, pr.bottom + 11), Offset(card.right - 14, pr.bottom + 11), line);
+    canvas.drawLine(Offset(card.left + 12, pr.bottom + 20), Offset(card.left + cw * 0.62, pr.bottom + 20), line..color = Colors.white.withValues(alpha: 0.45));
+    // Canlı yayın noktası
+    canvas.drawCircle(Offset(card.right - 14, pr.center.dy), 4, Paint()..color = const Color(0xFFE53935));
+    canvas.drawCircle(Offset(card.right - 14, pr.center.dy), 7, Paint()..color = const Color(0x55E53935));
   }
 
   @override
@@ -753,208 +745,6 @@ String _meta(S s, ArticlesRecord a, {int onem = 0}) => [
   if (onem > 0) '${s.importance} $onem',
 ].join('  •  ');
 
-/// Yapay zekâ editörünün seçimi: büyük manşet kartı; birden çoksa yatay kaydırma + sayfa noktaları.
-class EditorPickCarousel extends StatefulWidget {
-  const EditorPickCarousel({super.key, required this.picks, required this.repository});
-
-  final List<VerifiedPick> picks;
-  final NewsRepository repository;
-
-  @override
-  State<EditorPickCarousel> createState() => _EditorPickCarouselState();
-}
-
-class _EditorPickCarouselState extends State<EditorPickCarousel> {
-  final _page = PageController();
-  int _index = 0;
-
-  @override
-  void dispose() {
-    _page.dispose();
-    super.dispose();
-  }
-
-  void _about() {
-    final s = S.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (_) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(s.aboutAiEditor, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-              const SizedBox(height: 10),
-              Text(s.aboutAiEditorText, style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.5)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = HaberPalette.of(context);
-    final picks = widget.picks;
-    if (picks.isEmpty) return const SizedBox.shrink();
-    return Column(
-      key: const ValueKey('editor-pick-carousel'),
-      children: [
-        SizedBox(
-          height: 206,
-          child: PageView.builder(
-            controller: _page,
-            itemCount: picks.length,
-            onPageChanged: (i) => setState(() => _index = i),
-            itemBuilder: (context, i) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: _PickHero(pick: picks[i], repository: widget.repository, onInfo: _about),
-            ),
-          ),
-        ),
-        if (picks.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < picks.length; i++)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    width: i == _index ? 20 : 8,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: i == _index ? p.accent : p.text2.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _PickHero extends StatelessWidget {
-  const _PickHero({required this.pick, required this.repository, required this.onInfo});
-
-  final VerifiedPick pick;
-  final NewsRepository repository;
-  final VoidCallback onInfo;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final p = HaberPalette.of(context);
-    final a = pick.article;
-    return Semantics(
-      button: true,
-      label: '${s.editorPickLabel}: ${a.displayTitle}',
-      child: GestureDetector(
-        onTap: () => openArticle(context, a, repository: repository),
-        child: Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: p.card,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: p.accent.withValues(alpha: 0.75), width: 1.2),
-            boxShadow: [BoxShadow(color: p.glow, blurRadius: 18, spreadRadius: -2)],
-          ),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // Görsel sağda; sola doğru karta kaynaşır
-              Positioned(
-                top: 0,
-                bottom: 0,
-                right: 0,
-                width: MediaQuery.sizeOf(context).width * 0.58,
-                child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (r) => const LinearGradient(colors: [Colors.transparent, Colors.black], stops: [0.0, 0.45]).createShader(r),
-                  child: StoryThumb(article: a, radius: 0, showRepLabel: false, iconSize: 64),
-                ),
-              ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [const Color(0xFF0A1220), const Color(0xF00A1220), const Color(0x330A1220)],
-                    stops: const [0.0, 0.5, 1.0],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.fromLTRB(8, 5, 12, 5),
-                          decoration: BoxDecoration(
-                            color: p.accent.withValues(alpha: 0.22),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: p.accent.withValues(alpha: 0.5)),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.auto_awesome, size: 17, color: p.accentLight),
-                              const SizedBox(width: 6),
-                              Text(s.editorPickLabel, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14.5)),
-                            ],
-                          ),
-                        ),
-                        const Spacer(),
-                        IconButton(
-                          key: const ValueKey('ai-editor-info'),
-                          tooltip: s.aboutAiEditor,
-                          visualDensity: VisualDensity.compact,
-                          onPressed: onInfo,
-                          icon: const Icon(Icons.info_outline_rounded, color: Colors.white70, size: 20),
-                        ),
-                      ],
-                    ),
-                    const Spacer(),
-                    Text(
-                      a.displayTitle,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800, height: 1.2, letterSpacing: -0.2),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _meta(s, a, onem: pick.onem),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Color(0xFFC9D3E0), fontSize: 13.5),
-                          ),
-                        ),
-                        if (a.visual?.representative ?? false)
-                          Text(s.representativeShort, style: const TextStyle(color: Colors.white60, fontSize: 10.5)),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Bölüm başlığı: solda mavi çizgi, büyük başlık + açıklama, sağda "Tümü →".
 class PremiumSectionHeader extends StatelessWidget {
   const PremiumSectionHeader({super.key, required this.title, this.subtitle, this.onSeeAll});
@@ -1056,19 +846,19 @@ class ForYouCard extends StatelessWidget {
                         children: [
                           Icon(breaking ? Icons.bolt_rounded : iconForCategory(cat?.iconName), size: 16, color: catColor),
                           const SizedBox(width: 4),
-                          Flexible(
+                          Text(
+                            breaking ? s.breakingShort : (cat?.localizedName(s.isEnglish) ?? ''),
+                            maxLines: 1,
+                            style: TextStyle(color: catColor, fontWeight: FontWeight.w700, fontSize: 13.5),
+                          ),
+                          Expanded(
                             child: Text(
-                              breaking ? s.breakingShort : (cat?.localizedName(s.isEnglish) ?? ''),
+                              '  •  ${timeAgo(a.breakingAt ?? a.publishedAt, s, now: now)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: catColor, fontWeight: FontWeight.w700, fontSize: 13.5),
+                              style: TextStyle(color: p.text2, fontSize: 13),
                             ),
                           ),
-                          Text(
-                            '  •  ${timeAgo(a.breakingAt ?? a.publishedAt, s, now: now)}',
-                            style: TextStyle(color: p.text2, fontSize: 13),
-                          ),
-                          const Spacer(),
                           _SaveButton(article: a),
                         ],
                       ),
