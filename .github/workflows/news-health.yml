@@ -1,0 +1,68 @@
+name: Haber Akışı - Sağlık kontrolü
+
+# Saatte bir: sunucu (Firebase Cloud Functions) haber çekiyor mu? Son 90 dakikada yeni haber yoksa
+# (faturalandırma kapanması, kota, çökme…) Telegram'a uyarı gönderir ve çalışma başarısız olur (GitHub e-postası).
+# Firebase'den bağımsızdır: sunucu tamamen dursa bile çalışır. Yalnız okur; Firestore'a yazmaz.
+# NOT: GitHub zamanlanmış çalışmaları yalnızca deponun VARSAYILAN dalındaki iş akışlarında tetikler.
+# Gizli değişkenler: FIREBASE_SERVICE_ACCOUNT (zorunlu, mevcut), TELEGRAM_BOT_TOKEN (isteğe bağlı; yoksa yalnız GitHub uyarısı).
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: news-health
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Haber akışı canlı mı?
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          TG: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          MAX_MIN: "90"
+        run: |
+          if [ -z "$SA" ]; then echo "::warning::FIREBASE_SERVICE_ACCOUNT yok"; exit 0; fi
+          mkdir -p "$RUNNER_TEMP/h" && cd "$RUNNER_TEMP/h"
+          printf '%s' "$SA" > sa.json
+          npm init -y >/dev/null && npm i -s firebase-admin@13 >/dev/null 2>&1
+          cat > check.js <<'JS'
+          const { initializeApp, cert } = require('firebase-admin/app');
+          const { getFirestore } = require('firebase-admin/firestore');
+          let sa = require('fs').readFileSync('sa.json', 'utf8');
+          try { sa = JSON.parse(sa); } catch { sa = JSON.parse(sa.replace(/\n/g, '\\n')); }
+          if (sa.private_key) sa.private_key = sa.private_key.replace(/\\n/g, '\n');
+          initializeApp({ credential: cert(sa), projectId: sa.project_id });
+          const db = getFirestore();
+          (async () => {
+            const snap = await db.collection('articles').orderBy('published_at', 'desc').limit(1).get();
+            const last = snap.docs[0] && snap.docs[0].get('published_at');
+            const ms = last ? last.toMillis() : 0;
+            const ageMin = Math.round((Date.now() - ms) / 60000);
+            const maxMin = Number(process.env.MAX_MIN) || 90;
+            console.log(`En yeni haber: ${ms ? new Date(ms).toISOString() : 'yok'} (${ageMin} dk önce)`);
+            if (ageMin <= maxMin) return;
+            const msg = `⚠️ Haber Akışı sunucusu ${ageMin} dakikadır yeni haber çekmiyor. Olası neden: Google Cloud faturalandırması kapalı, kota ya da çökme. Kontrol: console.cloud.google.com/billing ve durum raporu.`;
+            const tg = (process.env.TG || '').trim();
+            if (tg) {
+              const owner = ((await db.doc('app_meta/social').get()).data() || {}).owner_chat_id;
+              if (owner) {
+                const r = await fetch(`https://api.telegram.org/bot${tg}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: owner, text: msg }) });
+                console.log(`Telegram uyarısı: ${r.status}`);
+              }
+            }
+            console.log(`::error::${msg}`);
+            process.exitCode = 1;
+          })().catch((e) => { console.log(`::error::Denetim çalışmadı: ${e.message}`); process.exitCode = 1; });
+          JS
+          node check.js
+          rm -f sa.json

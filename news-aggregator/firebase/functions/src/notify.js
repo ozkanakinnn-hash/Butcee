@@ -379,7 +379,10 @@ function buildBulletinMessage(slot, stories, now, briefingId = '') {
  * Çalışma sonuçlarından gönderilecek bildirimleri seçer (saf fonksiyon; test edilir).
  * @returns {{messages: object[], nextState: object}}
  */
-function planNotifications({ results, categories, state = {}, now = Date.now(), ai = null }) {
+function planNotifications({ results, categories, state = {}, now = Date.now(), ai = null, verifyMin = 0 }) {
+  // 1.2: yalnız doğrulanmış olaylar bildirilir (app_meta/ai.verify_min; 0 = kapalı). Deprem uyarıları ayrı modülde, etkilenmez.
+  const { dogrulukPuani } = require('./puan');
+  const verified = (x) => !verifyMin || dogrulukPuani(x, { now }).puan >= verifyMin;
   const messages = [];
   const next = {};
 
@@ -403,7 +406,7 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
   // Aşama 2: önem (0–100) ve ayrı doğruluk (0–100) puanı hikâyeye yazılır (bilgi; karar mantığı değişmez)
   { const { puanla } = require('./puan'); for (const x of stories) { try { puanla(x, { now }); } catch { /* puan yazılamazsa önemli değil */ } } }
   for (const [key, profile] of Object.entries(PROFILES)) {
-    const { messages: m, state: s } = planDigest(profile, state[key] || {}, byCategory, now, stories);
+    const { messages: m, state: s } = planDigest(profile, state[key] || {}, byCategory, now, verifyMin ? stories.filter(verified) : stories);
     messages.push(...m);
     next[key] = s;
   }
@@ -436,6 +439,7 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
     .map((s) => ({ s, score: scoreStory(s, { now, maxAgeMs: MAJOR_MAX_AGE_MS }) }))
     .filter(({ score }) => score.level <= LEVEL.IMPORTANT)
     .filter(({ s }) => !require('./guard').blockReason(s, now)) // Faz 1 yayın güvenliği
+    .filter(({ s }) => verified(s)) // 1.2: teyitli (doğrulanmış) olay
     .filter(({ score }) => !night || score.night)
     .map((e) => ({ ...e, gate: shouldRenotify(e.s, e.score, { now }) }))
     .filter((e) => e.gate.ok)
@@ -617,7 +621,9 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
     const snap = await ref.get();
     const state = snap.data() || {};
     const aiEnabled = (await aiNotifyEnabled(db)) && Boolean(process.env.GEMINI_API_KEY || judge);
-    let planned = planNotifications({ results, categories, state, now, ai: { enabled: aiEnabled } });
+    const aiCfg = (await db.doc('app_meta/ai').get().catch(() => null))?.data?.() || {};
+    const verifyMin = aiCfg.notify_verified === false ? 0 : Number(aiCfg.verify_min) || require('./editor-ozet').VERIFY_DEFAULT;
+    let planned = planNotifications({ results, categories, state, now, ai: { enabled: aiEnabled }, verifyMin });
     const pending = planned.nextState.aiPending || [];
     if (aiEnabled && pending.length) {
       // Gemini'ye bugün gönderilenlerle birlikte adayları sor, kararlarla planı yeniden kur (plan saf fonksiyondur).
@@ -625,7 +631,7 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
       const sentToday = ((state.breaking || {}).day === istanbulClock(now).day && (state.breaking || {}).sent_titles) || [];
       const { decisions, error } = await judgeCandidates(pending, sentToday, { db, now, generate: judge });
       if (error) logger.warn('AI bildirim editörü yanıt vermedi, kurallar kullanıldı', { error });
-      planned = planNotifications({ results, categories, state, now, ai: { enabled: true, decisions } });
+      planned = planNotifications({ results, categories, state, now, ai: { enabled: true, decisions }, verifyMin });
       logger.info('AI bildirim kararları', { decisions: Object.entries(decisions).map(([id, d]) => `${id.slice(0, 6)}:${d.ok ? 'GÖNDER' : 'hayır'}${d.kritik ? '/kritik' : ''} ${d.neden}`) });
     }
     delete planned.nextState.aiPending;

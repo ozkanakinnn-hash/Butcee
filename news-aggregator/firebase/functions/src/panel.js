@@ -36,6 +36,7 @@ const COMMANDS = [
   ['kanal_ac', 'Telegram kanalına haber gönderimini aç'],
   ['akis_ac', 'X akışlarını aç'],
   ['akis_kapat', 'X akışlarını kapat'],
+  ['esik', 'Doğrulanmış akış eşiği (ör. /esik 70; şu anki için /esik)'],
   ['yz_groq', 'Yapay zekâ: Groq ana, Gemini yedek'],
   ['yz_gemini', 'Yapay zekâ: Gemini ana, Groq yedek'],
   ['yardim', 'Komut listesi'],
@@ -165,6 +166,19 @@ async function handleUpdate(db, update, opts = {}) {
       case 'yasak_kaldir': reply = await require('./yasak').removeByIndex(db, c.arg, now); break;
       case 'gonderici_buffer': reply = await setFlag(db, { gonderici: 'buffer' }, '✅ X gönderimi: Buffer API (hata olursa Make yedeği).'); break;
       case 'gonderici_make': reply = await setFlag(db, { gonderici: 'make' }, '✅ X gönderimi: yalnız Make senaryosu.'); break;
+      case 'esik': {
+        const v = Number(String(c.arg || '').replace('%', ''));
+        if (!c.arg) {
+          const cur = ((await db.doc('app_meta/ai').get()).data() || {}).verify_min || require('./editor-ozet').VERIFY_DEFAULT;
+          reply = `✅ Doğrulanmış akış eşiği: %${cur}. Değiştirmek: /esik 70 (50–95)`;
+        } else if (!Number.isFinite(v) || v < 50 || v > 95) {
+          reply = 'Eşik 50 ile 95 arasında olmalı. Örnek: /esik 70';
+        } else {
+          await db.doc('app_meta/ai').set({ verify_min: Math.round(v) }, { merge: true });
+          reply = `✅ Doğrulanmış akış eşiği %${Math.round(v)} oldu. Bir sonraki turda (≤20 dk) akış buna göre güncellenir.`;
+        }
+        break;
+      }
       case 'yz_groq': await db.doc('app_meta/ai').set({ primary: 'groq' }, { merge: true }); reply = '🤖 Yapay zekâ: Groq ANA, Gemini yedek.'; break;
       case 'yz_gemini': await db.doc('app_meta/ai').set({ primary: 'gemini' }, { merge: true }); reply = '🤖 Yapay zekâ: Gemini ANA, Groq yedek.'; break;
       case 'x_ac': reply = await setFlag(db, { x_enabled: true }, '✅ X otomatik paylaşımı AÇILDI.'); break;

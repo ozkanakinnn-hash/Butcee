@@ -164,7 +164,9 @@ async function main() {
     } else line('  Widget belgesi: henüz yok');
     const mh = (await db.doc('market/history').get()).data();
     line(`  Piyasa geçmişi: ${mh ? Object.entries(mh.series || {}).map(([k, v]) => `${k}=${v.length}`).join(', ') : 'henüz yok'}`);
-    line(`  Editör özeti (notify_state/brief): gün ${bs.day || '-'} | deneme ${bs.count || 0}, yazılan ${bs.written || 0} | son: ${bs.last || '-'}`);
+    line(`  Doğrulanmış akış (notify_state/brief): gün ${bs.day || '-'} | eşik %${bs.verify_min || '-'} | yapay zekâ çağrısı ${bs.count || 0}, özet ${bs.written || 0}, yayına giren ${bs.published || 0}, puanı tazelenen ${bs.refreshed || 0}`);
+    const vis = Object.values(bs.done || {}).filter((d) => d.visual).reduce((m, d) => ({ ...m, [d.visual.kind]: (m[d.visual.kind] || 0) + 1 }), {});
+    line(`  görseller: ${JSON.stringify(vis)} | yayındaki olay: ${Object.values(bs.done || {}).filter((d) => d.pub).length} | son: ${bs.last || '-'}`);
   }
   {
     // Doğruluk dağılımı (son 24 saatin hikâyeleri): %80 eşiği günde kaç olay bırakır?

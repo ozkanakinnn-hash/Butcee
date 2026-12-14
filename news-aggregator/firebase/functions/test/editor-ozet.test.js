@@ -55,6 +55,8 @@ test('istem: yalnız başlıklar ve kısa açıklama; kopyalama ve uydurma yasa�
   assert.match(p, /Verilmeyen rakam/);
 });
 
+const VIS = async () => ({ url: 'https://upload.wikimedia.org/x.jpg', kind: 'wikimedia', credit: 'Ali Veli', license: 'CC BY-SA 4.0', source_url: 'https://commons.wikimedia.org/wiki/File:X.jpg', file: 'File:X.jpg', step: 'arama' });
+
 function fakeDb(docs) {
   const updates = [];
   return {
@@ -68,9 +70,9 @@ function fakeDb(docs) {
 }
 
 test('tur: özet olaydaki tüm haber belgelerine yazılır, durum kaydedilir; günlük sınır ve kota hatası', async () => {
-  const db = fakeDb({ 'app_meta/ai': {}, 'notify_state/news': { stories: [STORY] } });
-  const r = await eo.runBriefs(db, { now: NOW, generate: async () => ({ text: JSON.stringify(GOOD), model: 'm' }) });
-  assert.equal(r.out[0].status, 'yazıldı');
+  const db = fakeDb({ 'app_meta/ai': { verify_min: 50 }, 'notify_state/news': { stories: [STORY] } });
+  const r = await eo.runBriefs(db, { now: NOW, findVisual: VIS, generate: async () => ({ text: JSON.stringify(GOOD), model: 'm' }) });
+  assert.equal(r.out[0].status, 'yayında');
   assert.deepEqual(db.updates.map((u) => u.path).sort(), ['articles/a1', 'articles/b2', 'articles/c3']);
   const b = db.updates[0].v.brief;
   assert.equal(b.ai, true);
@@ -78,14 +80,14 @@ test('tur: özet olaydaki tüm haber belgelerine yazılır, durum kaydedilir; g�
   assert.deepEqual(b.srcs, STORY.srcs);
   assert.equal(db.docs['notify_state/brief'].count, 1);
   // Aynı tur tekrar: özetlendiği için yok
-  assert.equal((await eo.runBriefs(db, { now: NOW + 60_000, generate: async () => { throw new Error('çağrılmamalı'); } })).status, 'yok');
+  assert.equal((await eo.runBriefs(db, { now: NOW + 60_000, findVisual: VIS, generate: async () => { throw new Error('çağrılmamalı'); } })).status, 'yok');
 
   const db2 = fakeDb({ 'app_meta/ai': { brief_daily: 1 }, 'notify_state/news': { stories: [STORY] }, 'notify_state/brief': { day: '2026-12-08', count: 1 } });
   assert.equal((await eo.runBriefs(db2, { now: NOW })).status, 'günlük sınır');
 
-  const db3 = fakeDb({ 'app_meta/ai': {}, 'notify_state/news': { stories: [STORY, { ...STORY, id: 'z9' }] } });
+  const db3 = fakeDb({ 'app_meta/ai': { verify_min: 50 }, 'notify_state/news': { stories: [STORY, { ...STORY, id: 'z9' }] } });
   let calls = 0;
-  const r3 = await eo.runBriefs(db3, { now: NOW, generate: async () => { calls += 1; return { text: '', error: 'kota koruması: devre kesici açık' }; } });
+  const r3 = await eo.runBriefs(db3, { now: NOW, findVisual: VIS, generate: async () => { calls += 1; return { text: '', error: 'kota koruması: devre kesici açık' }; } });
   assert.equal(calls, 1, 'kota hatasında tur durur');
   assert.match(r3.out[0].status, /yapay zekâ yok/);
   assert.equal(db3.updates.length, 0);
@@ -97,21 +99,21 @@ test('tur: özet olaydaki tüm haber belgelerine yazılır, durum kaydedilir; g�
 test('kopyaya takılan özet bir kez yeniden yazdırılır; kopya ifade istemde gösterilir', async () => {
   const COPY = { ...GOOD, ozet: `${STORY.more[0].t} ve vatandaşlar sokağa çıktı, bölgede inceleme sürüyor.` };
   assert.equal(eo.copiedPhrase(COPY.ozet, [STORY.more[0].t]), 'Çorum sallandı: AFAD büyüklüğü olarak duyurdu');
-  const db = fakeDb({ 'app_meta/ai': {}, 'notify_state/news': { stories: [STORY] } });
+  const db = fakeDb({ 'app_meta/ai': { verify_min: 50 }, 'notify_state/news': { stories: [STORY] } });
   const prompts = [];
   const answers = [COPY, GOOD];
-  const r = await eo.runBriefs(db, { now: NOW, generate: async (p) => { prompts.push(p); return { text: JSON.stringify(answers.shift()), model: 'm' }; } });
+  const r = await eo.runBriefs(db, { now: NOW, findVisual: VIS, generate: async (p) => { prompts.push(p); return { text: JSON.stringify(answers.shift()), model: 'm' }; } });
   assert.equal(prompts.length, 2);
   assert.match(prompts[1], /REDDEDİLDİ/);
   assert.match(prompts[1], /Çorum sallandı: AFAD büyüklüğü olarak duyurdu/);
-  assert.equal(r.out[0].status, 'yazıldı');
+  assert.equal(r.out[0].status, 'yayında');
   assert.ok(r.out[0].dropped.includes('yeniden yazıldı'));
   assert.equal(db.docs['notify_state/brief'].count, 2, 'yeniden yazım sayaca eklenir');
 
   // İkinci deneme de kopyaysa yazılmaz, üçüncü deneme yok
-  const db2 = fakeDb({ 'app_meta/ai': {}, 'notify_state/news': { stories: [STORY] } });
+  const db2 = fakeDb({ 'app_meta/ai': { verify_min: 50 }, 'notify_state/news': { stories: [STORY] } });
   let n = 0;
-  const r2 = await eo.runBriefs(db2, { now: NOW, generate: async () => { n += 1; return { text: JSON.stringify(COPY) }; } });
+  const r2 = await eo.runBriefs(db2, { now: NOW, findVisual: VIS, generate: async () => { n += 1; return { text: JSON.stringify(COPY) }; } });
   assert.equal(n, 2);
   assert.equal(r2.out[0].status, 'atıldı');
   assert.equal(db2.updates.length, 0);
@@ -121,4 +123,56 @@ test('istem: kelime sırası kuralı ve iyi/kötü örnek', () => {
   const p = eo.buildPrompt(STORY);
   assert.match(p, /kelime\s+sırasını izleme/);
   assert.match(p, /KÖTÜ \(kopya\)/);
+});
+
+test('doğrulanmış yayın: eşik altı özetlenmez; lider belgeye verified + başlık + görsel; puan düşünce akıştan çıkar', async () => {
+  const LOW = { ...STORY, id: 'low', srcs: ['NTV', 'Hürriyet'] };
+  const HIGH = { ...STORY, id: 'a1', srcs: ['TRT Haber', 'Anadolu Ajansı', 'NTV', 'Hürriyet'] };
+  assert.ok(eo.verifyOf(HIGH, NOW).score >= 80);
+  assert.ok(eo.verifyOf(LOW, NOW).score < 80);
+  const db = fakeDb({ 'app_meta/ai': {}, 'notify_state/news': { stories: [LOW, HIGH] } });
+  const vis = [];
+  const r = await eo.runBriefs(db, { now: NOW, generate: async () => ({ text: JSON.stringify({ ...GOOD, baslik: 'Çorum sarsıldı: can kaybı bildirilmedi', gorsel_varlik: 'Çorum', gorsel_anahtar: 'earthquake city' }), model: 'm' }),
+    findVisual: async (story, o) => { vis.push(o); return VIS(); } });
+  assert.deepEqual(r.out.map((o) => o.id), ['a1'], 'eşik altı olay özetlenmedi');
+  assert.equal(r.out[0].status, 'yayında');
+  assert.deepEqual(vis[0], { entity: 'Çorum', keywords: 'earthquake city', avoid: [] });
+  const lead = db.updates.find((u) => u.path === 'articles/a1').v;
+  assert.equal(lead.verified, true);
+  assert.equal(lead.ai_title, 'Çorum sarsıldı: can kaybı bildirilmedi');
+  assert.equal(lead.visual.kind, 'wikimedia');
+  assert.equal(lead.visual.license, 'CC BY-SA 4.0');
+  assert.ok(lead.verify.score >= 80 && lead.verify.agencies === 2);
+  const other = db.updates.find((u) => u.path === 'articles/b2').v;
+  assert.equal(other.verified, undefined, 'yalnız lider belge akışta (çift kayıt yok)');
+  assert.deepEqual(db.docs['notify_state/brief'].recent_files, ['File:X.jpg']);
+
+  // Rakam çelişkisi çıktı → puan düştü → akıştan çıkar (özet yeniden yazılmaz)
+  db.docs['notify_state/news'] = { stories: [LOW, { ...HIGH, nums: { olu: [3, 5] } }] };
+  db.updates.length = 0;
+  const r2 = await eo.runBriefs(db, { now: NOW + 60_000, findVisual: VIS, generate: async () => { throw new Error('çağrılmamalı'); } });
+  assert.equal(r2.refreshed, 1);
+  assert.equal(db.updates[0].path, 'articles/a1');
+  assert.equal(db.updates[0].v.verified, false);
+});
+
+test('başlık doğrulaması ve görsel ipuçları: kopya başlık atılır, sert görsel kelimesi temizlenir', () => {
+  const v = eo.validate({ ...GOOD, baslik: STORY.more[0].t + ' ve sonrası açıklandı', gorsel_varlik: '"Çorum"', gorsel_anahtar: 'injured victim street' }, STORY);
+  assert.equal(v.title, '');
+  assert.ok(v.dropped.some((d) => /başlık: kopya/.test(d)));
+  assert.equal(v.hints.entity, 'Çorum');
+  assert.equal(v.hints.keywords, '');
+});
+
+test('bildirim: doğrulama eşiği açıkken teyitsiz önemli olay bildirilmez', () => {
+  const notify = require('../src/notify');
+  const now = Date.parse('2026-12-14T12:00:00Z');
+  const mk = (id, srcs) => ({ id, title: `Büyük patlama ${id}`, cat: 'gundem', url: `https://x/${id}`, srcs, first_ms: now - 600_000, last_ms: now - 60_000, seen: srcs.map(() => now - 300_000), more: [] });
+  const state = { stories: [mk('t1', ['NTV', 'Habertürk', 'Sözcü']), mk('t2', ['Anadolu Ajansı', 'TRT Haber', 'NTV', 'Hürriyet'])] };
+  const plan = (verifyMin) => notify.planNotifications({ results: [], categories: [], state, now, verifyMin });
+  const ids = (p) => p.messages.map((m) => JSON.stringify(m)).join(' ');
+  const off = plan(0);
+  const on = plan(80);
+  assert.ok(ids(on).length <= ids(off).length);
+  assert.ok(!/t1/.test(ids(on)), 'teyitsiz olay bildirilmedi');
 });

@@ -60,7 +60,7 @@ function dogrulukPuani(story, { now = Date.now() } = {}) {
   if (block) { p -= 25; notlar.push(block); }
   if (srcs.length === 1 && t <= 1) p = Math.min(p, 30);
   p = clamp(p, 0, 100);
-  return { puan: p, notlar };
+  return { puan: p, notlar, gruplar: gruplar.size, ajanslar: ajanslar.size };
 }
 
 /** Hikâyeye iki puanı yazar (yerinde). */

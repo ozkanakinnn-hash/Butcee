@@ -33,6 +33,12 @@ function parse(input) {
       out.groq_models = list.slice(0, 5);
       continue;
     }
+    if (k === 'verify_min') {
+      const n = Number(v);
+      if (!Number.isFinite(n) || n < 50 || n > 95) throw new Error('verify_min 50–95 olmalı');
+      out.verify_min = Math.round(n);
+      continue;
+    }
     if (k === 'yz_ana') {
       if (!['groq', 'gemini'].includes(v)) throw new Error('yz_ana groq ya da gemini olmalı');
       out.yz_ana = v;
@@ -66,6 +72,8 @@ if (require.main === module) {
     const ai = {};
     if (changes.groq_models) ai.groq_models = changes.groq_models;
     if (changes.yz_ana) ai.primary = changes.yz_ana;
+    if (changes.verify_min) ai.verify_min = changes.verify_min;
+    delete changes.verify_min;
     delete changes.groq_models;
     delete changes.yz_ana;
     if (Object.keys(ai).length) {

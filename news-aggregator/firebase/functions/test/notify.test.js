@@ -197,7 +197,8 @@ test('gönderim: durum kaydedilir, FCM hatası çekimi bozmaz', async () => {
   const saved = [];
   const logged = [];
   const db = {
-    doc: () => ({ get: async () => ({ data: () => ({}) }), set: async (v) => saved.push(v) }),
+    // Doğrulama eşiği kapalı (bu test gönderim/kayıt akışını dener; eşik editor-ozet testinde)
+    doc: (p) => ({ get: async () => ({ data: () => (p === 'app_meta/ai' ? { notify_verified: false } : {}) }), set: async (v) => saved.push(v) }),
     collection: () => ({ doc: (id) => ({ id }) }),
     batch: () => ({ set: (ref, data) => logged.push({ id: ref.id, data }), commit: async () => {} }),
   };
@@ -453,7 +454,7 @@ test('AI kapalıyken de kritik haber günlük sınıra sayılır (gece/can güve
 
 test('sendNewsNotifications: Gemini kararıyla gönderir ve kararı saklar', async () => {
   const t = (id, src) => art(id, 'gundem', '2026-11-06T11:40:00Z', { source_name: src, title: 'Seçim takvimi açıklandı' });
-  const docs = new Map([['app_meta/ai', { enabled: true }]]);
+  const docs = new Map([['app_meta/ai', { enabled: true, notify_verified: false }]]);
   const db = {
     doc: (p) => ({ get: async () => ({ data: () => docs.get(p), exists: docs.has(p) }), set: async (v) => docs.set(p, v), update: async () => {} }),
     collection: () => ({ doc: () => ({ set: async () => {} }), where: () => ({ limit: () => ({ get: async () => ({ empty: true, docs: [] }) }) }) }),
