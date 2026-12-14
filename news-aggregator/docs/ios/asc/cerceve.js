@@ -23,8 +23,8 @@ const slides = [
     'Transparent <b>sources</b>', 'Who reported it and when; full story on the publisher’s page'],
   ['04-son-dakika', 'son-dakika', 'Son dakika, <b>teyitli</b>', 'Yalnızca doğrulanmış önemli gelişmeler, lisanslı fotoğraflarla',
     'Breaking, <b>confirmed</b>', 'Only verified important developments, with licensed photos'],
-  ['05-piyasalar', 'piyasalar', 'Piyasalar ve <b>hava</b>', 'Dolar, euro, altın ve hava durumu tek ekranda',
-    'Markets and <b>weather</b>', 'US dollar, euro, gold and weather at a glance'],
+  ['05-piyasalar', 'piyasalar', 'Piyasalar <b>tek ekranda</b>', 'Dolar, euro ve altın; son 14 günün grafiği',
+    'Markets <b>at a glance</b>', 'US dollar, euro and gold with a 14-day chart'],
   ['06-kitaplik', 'kitaplik', 'Kaydet, <b>internetsiz oku</b>', 'Kaydedilenler, favoriler ve okuma geçmişi',
     'Save and <b>read offline</b>', 'Saved stories, favorites and reading history'],
 ];
