@@ -185,10 +185,10 @@ async function pixabayImage(fetchImpl, keywords, { storyId, avoid = new Set(), n
   if (!img.ok) throw new Error(`Pixabay görsel HTTP ${img.status}`);
   const buf = Buffer.from(await img.arrayBuffer());
   if (buf.length < 20_000) return null;
-  const stored = await (upload || require('./kart').uploadPng)(buf, { id: `px-${storyId}-${pick.id}`, now, contentType: 'image/jpeg', ext: 'jpg' });
+  const stored = await (upload || require('./kart').uploadPng)(buf, { id: `px-${storyId}-${pick.id}`, now, contentType: 'image/jpeg', ext: 'jpg', dir: 'visuals' });
   return {
     url: stored, kind: 'pixabay', credit: `${String(pick.user || 'Pixabay').slice(0, 40)} / Pixabay`, license: 'Pixabay Lisansı',
-    source_url: pick.pageURL || '', file: `pixabay:${pick.id}`, pf: 4,
+    source_url: pick.pageURL || '', file: `pixabay:${pick.id}`, pf: 4, stored: true,
   };
 }
 
@@ -230,6 +230,51 @@ async function ownDrawing(story, { now = Date.now(), upload } = {}) {
  * Olay görseli: varlık → anahtar kelime → çizim. Hata bir sonrakine düşer.
  * @returns {Promise<{url, kind, credit, license, source_url, file, step: string}>}
  */
+/**
+ * Wikimedia görselini kendi depomuza kopyalar (Wikimedia otomatik/yoğun doğrudan bağlantıyı sınırlar; inceleyen ve
+ * kullanıcı cihazında görsel her zaman yüklensin). Lisans ve atıf aynen korunur. Kopyalanamazsa özgün adres kalır.
+ */
+async function storeWikimedia(fetchImpl, img, { storyId, now = Date.now(), upload } = {}) {
+  if (!img || img.kind !== 'wikimedia' || img.stored) return img;
+  try {
+    const res = await fetchImpl(img.url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(TIMEOUT * 2) });
+    if (!res.ok) return img;
+    const type = String((res.headers && res.headers.get && res.headers.get('content-type')) || 'image/jpeg');
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length < 10_000) return img;
+    const png = /png/i.test(type);
+    const id = `wm-${storyId}-${require('node:crypto').createHash('sha1').update(img.url).digest('hex').slice(0, 10)}`;
+    const url = await (upload || require('./kart').uploadPng)(buf, { id, now, contentType: png ? 'image/png' : 'image/jpeg', ext: png ? 'png' : 'jpg', dir: 'visuals' });
+    return { ...img, url, stored: true, original_url: img.url };
+  } catch {
+    return img;
+  }
+}
+
+/**
+ * Yayındaki eski görseli kalıcı depoya taşır: Wikimedia bağlantısı → kopya; 7 günde silinen cards/ klasöründeki
+ * kopya → visuals/ (30 gün). Taşınamazsa null.
+ */
+async function persistVisual(fetchImpl, v, { storyId, now = Date.now(), upload } = {}) {
+  if (!v || !v.url || v.stored) return null;
+  if (/wikimedia\.org/.test(v.url)) {
+    const r = await storeWikimedia(fetchImpl, { ...v, kind: 'wikimedia' }, { storyId, now, upload });
+    return r.stored ? r : null;
+  }
+  if (/\/o\/cards%2F/.test(v.url)) {
+    try {
+      const res = await fetchImpl(v.url, { signal: AbortSignal.timeout(TIMEOUT * 2) });
+      if (!res.ok) return null;
+      const buf = Buffer.from(await res.arrayBuffer());
+      const url = await (upload || require('./kart').uploadPng)(buf, { id: `mv-${storyId}`, now, contentType: 'image/jpeg', ext: 'jpg', dir: 'visuals' });
+      return { ...v, url, stored: true };
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 async function findVisual(story, { entity = '', keywords = '', avoid = [], fetchImpl = fetch, now = Date.now(), upload, pixabayKey } = {}) {
   const opts = { avoid: new Set(avoid) };
   const errors = [];
@@ -242,7 +287,7 @@ async function findVisual(story, { entity = '', keywords = '', avoid = [], fetch
   for (const [step, fn] of steps) {
     try {
       const img = await fn();
-      if (img) return { ...img, step };
+      if (img) return { ...(await storeWikimedia(fetchImpl, img, { storyId: story.id, now, upload })), step };
     } catch (err) {
       errors.push(`${step}: ${err.message}`);
     }
@@ -250,4 +295,4 @@ async function findVisual(story, { entity = '', keywords = '', avoid = [], fetch
   return null; // sahte görsel üretilmez; bir sonraki turda yeniden denenir
 }
 
-module.exports = { findVisual, pickImage, entityImage, searchImage, pixabayImage, pixabayRelevant, staleVisual, curatedCat, curatedImage, ownDrawing, CURATED, ALLOWED, UA };
+module.exports = { findVisual, pickImage, entityImage, searchImage, pixabayImage, pixabayRelevant, staleVisual, curatedCat, storeWikimedia, persistVisual, curatedImage, ownDrawing, CURATED, ALLOWED, UA };

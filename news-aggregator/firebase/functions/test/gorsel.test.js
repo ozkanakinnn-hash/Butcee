@@ -113,3 +113,29 @@ test('yurt dışı olay Türkiye fotoğrafı değil dünya fotoğrafı alır; "i
   assert.equal(g.curatedCat({ cat: 'gundem', title: 'CHP Genel Başkanlığı için yeni aday' }), 'gundem');
   assert.equal(g.curatedCat({ cat: 'spor', title: 'Real Madrid Osasuna maçı' }), 'spor');
 });
+
+test('Wikimedia görseli kalıcı depoya kopyalanır (lisans/atıf korunur); eski 7 günlük kopya taşınır; hata → özgün kalır', async () => {
+  const g = require('../src/gorsel');
+  const uploads = [];
+  const upload = async (buf, o) => { uploads.push(o); return `https://depo/${o.dir}/${o.id}.${o.ext}`; };
+  const big = new Uint8Array(30_000).buffer;
+  const fetchImpl = async (url, opt) => {
+    if (/upload\.wikimedia\.org/.test(url)) {
+      assert.match(opt.headers['User-Agent'], /HaberAkisi/);
+      return { ok: true, headers: { get: () => 'image/jpeg' }, arrayBuffer: async () => big };
+    }
+    if (/cards%2F/.test(url)) return { ok: true, arrayBuffer: async () => big };
+    return { ok: false };
+  };
+  const img = { url: 'https://upload.wikimedia.org/a.jpg', kind: 'wikimedia', credit: 'X', license: 'CC BY-SA 4.0' };
+  const s = await g.storeWikimedia(fetchImpl, img, { storyId: 's1', upload });
+  assert.equal(s.stored, true);
+  assert.match(s.url, /^https:\/\/depo\/visuals\//);
+  assert.equal(s.license, 'CC BY-SA 4.0');
+  assert.equal(s.original_url, img.url);
+  const bad = await g.storeWikimedia(async () => ({ ok: false }), img, { storyId: 's1', upload });
+  assert.equal(bad.url, img.url, 'kopyalanamazsa özgün adres');
+  const moved = await g.persistVisual(fetchImpl, { url: 'https://firebasestorage.googleapis.com/v0/b/x/o/cards%2F2026-12-14%2Fpx.jpg', kind: 'pixabay' }, { storyId: 's2', upload });
+  assert.match(moved.url, /visuals/);
+  assert.equal(await g.persistVisual(fetchImpl, { url: 'https://depo/visuals/a.jpg', stored: true }, { upload }), null);
+});

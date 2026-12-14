@@ -249,7 +249,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     await Promise.allSettled(ids.map((id) => db.doc(`articles/${id}`).update(id === story.id
       ? { ...common, verified: published, verified_at: Timestamp.fromMillis(vat) }
       : common)));
-    done[story.id] = { ...done[story.id], ok: true, title: Boolean(v.title), visual: vis ? { ...vis, file: visual.file || '', ...(visual.pf ? { pf: visual.pf } : {}) } : null, score: verify.score, vat, pub: published, hints: v.hints };
+    done[story.id] = { ...done[story.id], ok: true, title: Boolean(v.title), visual: vis ? { ...vis, file: visual.file || '', ...(visual.pf ? { pf: visual.pf } : {}), ...(visual.stored ? { stored: true } : {}) } : null, score: verify.score, vat, pub: published, hints: v.hints };
     out.push({ id: story.id, status: published ? 'yayında' : 'yazıldı', ids: ids.length, gorsel: visual ? `${visual.kind}${visual.step ? `/${visual.step}` : ''}` : 'yok', dropped: v.dropped });
   }
 
@@ -313,7 +313,23 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     const items = byId.has(id) ? require('./importance').storyItems(story).filter((i) => !i.w) : [];
     await Promise.allSettled([...new Set([id, ...items.map((i) => i.id)])].map((aid) => db.doc(`articles/${aid}`).update({ visual: vis })));
     if (visual.file) recentFiles.push(visual.file);
-    done[id] = { ...done[id], visual: { ...vis, file: visual.file || '', ...(visual.pf ? { pf: visual.pf } : {}) } };
+    done[id] = { ...done[id], visual: { ...vis, file: visual.file || '', ...(visual.pf ? { pf: visual.pf } : {}), ...(visual.stored ? { stored: true } : {}) } };
+  }
+
+  // Eski görselleri kalıcı depoya taşı (Wikimedia bağlantısı ya da 7 günde silinen klasör): turda ≤8
+  let persisted = 0;
+  for (const [id, d] of Object.entries(done)) {
+    if (persisted >= 8) break;
+    if (!d || !d.visual || d.visual.stored || !d.visual.url) continue;
+    persisted += 1;
+    const moved = await require('./gorsel').persistVisual(fetchImpl, d.visual, { storyId: id, now }).catch(() => null);
+    if (!moved) {
+      d.visual = { ...d.visual, stored: true, persist_failed: true }; // bir kez denenir
+      continue;
+    }
+    const vis = { url: moved.url, kind: d.visual.kind, credit: d.visual.credit || '', license: d.visual.license || '', source_url: d.visual.source_url || '', rep: d.visual.rep !== false };
+    await db.doc(`articles/${id}`).update({ visual: vis }).catch(() => {});
+    d.visual = { ...d.visual, url: moved.url, stored: true };
   }
 
   // Yayındakilerin puanı tazelenir: yeni kaynak / rakam çelişkisi / yayın yasağı → puan değişir; eşik altı → akıştan çıkar

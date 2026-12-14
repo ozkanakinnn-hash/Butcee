@@ -303,9 +303,9 @@ async function cardUrl({ id, title, kategori, kaynak, kaynakSayisi, breaking, no
 }
 
 /** PNG'yi Storage'a (cards/<gün>/<id>.png) yükler, herkese açık indirme bağlantısını döndürür. Hata fırlatır. */
-async function uploadPng(png, { id, now = Date.now(), bucket, contentType = 'image/png', ext = 'png' } = {}) {
+async function uploadPng(png, { id, now = Date.now(), bucket, contentType = 'image/png', ext = 'png', dir = 'cards' } = {}) {
   const b = bucket || require('firebase-admin/storage').getStorage().bucket();
-  const name = `cards/${dayKey(now)}/${String(id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60) || 'kart'}.${ext}`;
+  const name = `${dir}/${dayKey(now)}/${String(id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60) || 'kart'}.${ext}`;
   const token = crypto.randomUUID();
   await b.file(name).save(png, { contentType, resumable: false, metadata: { cacheControl: 'public, max-age=604800', metadata: { firebaseStorageDownloadTokens: token } } });
   return `https://firebasestorage.googleapis.com/v0/b/${b.name}/o/${encodeURIComponent(name)}?alt=media&token=${token}`;
@@ -316,6 +316,8 @@ async function cleanupCards(now = Date.now(), bucket) {
   try {
     const b = bucket || require('firebase-admin/storage').getStorage().bucket();
     for (let d = 7; d <= 10; d += 1) await b.deleteFiles({ prefix: `cards/${dayKey(now - d * 86_400_000)}/` });
+    // Olay görselleri (lisanslı kopyalar) kitaplık/arama için 30 gün tutulur
+    for (let d = 30; d <= 33; d += 1) await b.deleteFiles({ prefix: `visuals/${dayKey(now - d * 86_400_000)}/` });
   } catch {
     // önemli değil
   }
