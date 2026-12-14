@@ -46,7 +46,10 @@ class ArticlesRecord {
     String sourceName = '',
     String sourceLogoUrl = '',
     DateTime? publishedAt,
+    Map<String, dynamic> extra = const {},
   }) => ArticlesRecord._(null, {
+    // Çevrimdışı okuma: kaydedilen haberin editör özeti, yapay zekâ başlığı, doğrulama ve görseli (bkz. offlineExtra)
+    ...extra,
     'title': title,
     'summary': summary,
     'image_url': imageUrl,
@@ -90,6 +93,16 @@ class ArticlesRecord {
 
   /// Haberde geçen iller (yerel haberler).
   final List<String> cities;
+
+  /// Cihazda saklanacak (JSON'a uygun) özet alanları: internetsiz okumada detay ekranı bunlarla dolar.
+  Map<String, dynamic> get offlineExtra => {
+    if (brief != null)
+      'brief': {'text': brief!.text, 'points': brief!.points, 'why': brief!.why, 'n': brief!.sourceCount, 'srcs': brief!.sources},
+    if (aiTitle.isNotEmpty) 'ai_title': aiTitle,
+    if (verify != null) 'verify': {'score': verify!.score, 'groups': verify!.groups, 'agencies': verify!.agencies, 'notes': verify!.notes},
+    if (visual != null)
+      'visual': {'url': visual!.url, 'kind': visual!.kind, 'credit': visual!.credit, 'license': visual!.license, 'source_url': visual!.sourceUrl},
+  };
 
   /// Editör özeti (yoksa null: yayıncının kısa açıklaması alıntı olarak gösterilir).
   final ArticleBrief? brief;

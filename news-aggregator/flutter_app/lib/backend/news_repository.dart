@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../config.dart';
+import 'remote_config.dart';
 import 'schema/articles_record.dart';
 import 'schema/categories_record.dart';
 import 'schema/extra_records.dart';
@@ -67,7 +68,15 @@ class NewsRepository {
     DocumentSnapshot<Map<String, dynamic>>? startAfter,
     int pageSize = AppConfig.pageSize,
     bool fromCache = false,
+    bool? verified,
   }) async {
+    // 1.2: yalnız doğrulanmış olaylar (yapay zekâ özeti + telifsiz görsel). Sunucu henüz hiç doğrulanmış olay
+    // yazmadıysa (ilk kurulum) uygulama boş kalmasın diye eski akışa düşülür.
+    final useVerified = verified ?? RemoteConfigService.instance.value.verifiedFeed;
+    if (useVerified) {
+      final v = await _fetchVerified(category: category, startAfter: startAfter, pageSize: pageSize, fromCache: fromCache);
+      if (v.items.isNotEmpty || startAfter != null || fromCache) return v;
+    }
     Query<Map<String, dynamic>> base = _db.collection('articles');
     final breakingTab = category != null && category.isBreaking;
     if (breakingTab) {
@@ -113,6 +122,23 @@ class NewsRepository {
       if (!filtering) break;
     }
     return ArticlePage(items, cursor, hasMore);
+  }
+
+  /// Doğrulanmış olaylar: `verified == true` (olayın lider haberi; aynı olay tek kart), en yeni doğrulanan önce.
+  /// Dizinler: (verified, verified_at) ve (verified, category_id, verified_at).
+  Future<ArticlePage> _fetchVerified({
+    CategoriesRecord? category,
+    DocumentSnapshot<Map<String, dynamic>>? startAfter,
+    int pageSize = AppConfig.pageSize,
+    bool fromCache = false,
+  }) async {
+    Query<Map<String, dynamic>> q = _db.collection('articles').where('verified', isEqualTo: true);
+    if (category != null) q = q.where('category_id', isEqualTo: category.reference);
+    q = q.orderBy('verified_at', descending: true).limit(pageSize);
+    if (startAfter != null) q = q.startAfterDocument(startAfter);
+    final snap = await q.get(fromCache ? const GetOptions(source: Source.cache) : null);
+    final items = snap.docs.map(ArticlesRecord.fromSnapshot).toList();
+    return ArticlePage(items, snap.docs.isEmpty ? startAfter : snap.docs.last, snap.docs.length == pageSize);
   }
 
   /// Editör seçimi (app_config/gundem): önem puanı 75 ve üstü, en fazla 10 haber, sunucudaki sırayla.

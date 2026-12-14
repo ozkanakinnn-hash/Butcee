@@ -424,6 +424,10 @@ class S {
     'The editor\'s brief is written in its own words by Haber Akışı\'s AI editor from publishers\' headlines; publisher text is not copied. The full story and image belong to the publisher.',
   );
   String get editorBrief => _t('Editör özeti', 'Editor\'s brief');
+  String get contentNoticeVerified => _t(
+    'Başlık ve özet, Haber Akışı\'nın yapay zekâ editörü tarafından yayıncıların başlıklarından kendi cümleleriyle yazılır; yayıncı metni ve fotoğrafı kullanılmaz. Görseller özgür lisanslıdır (Wikimedia Commons) ya da Haber Akışı\'nın kendi çizimidir; atıfları görselin altındadır. Haberin tamamı yayıncıya aittir.',
+    'Headline and summary are written by Haber Akışı\'s AI editor in its own words from publishers\' headlines; publisher text and photos are not used. Images are freely licensed (Wikimedia Commons) or Haber Akışı\'s own illustrations, credited below the image. The full story belongs to the publisher.',
+  );
   String verifiedPct(int p) => _t('%$p doğrulandı', '$p% verified');
   String verifyDetail(int groups, int agencies) => agencies > 0
       ? _t('$groups bağımsız yayıncı, $agencies ajans/kamu kaynağı teyit etti', 'Confirmed by $groups independent outlets, $agencies agency/public')

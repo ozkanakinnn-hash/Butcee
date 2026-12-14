@@ -301,9 +301,10 @@ class _OfflineRepo extends NewsRepository {
     DocumentSnapshot<Map<String, dynamic>>? startAfter,
     int pageSize = 20,
     bool fromCache = false,
+    bool? verified,
   }) {
     if (!fromCache) return Future.error(StateError('çevrimdışı'));
-    return super.fetchArticles(category: category, startAfter: startAfter, pageSize: pageSize);
+    return super.fetchArticles(category: category, startAfter: startAfter, pageSize: pageSize, verified: verified);
   }
 }
 

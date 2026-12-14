@@ -186,7 +186,11 @@ class LibraryEntry {
     this.logo = '',
     this.publishedAt,
     required this.at,
+    this.extra = const {},
   });
+
+  /// Çevrimdışı okuma için editör özeti / yapay zekâ başlığı / doğrulama / görsel (ArticlesRecord.offlineExtra).
+  final Map<String, dynamic> extra;
 
   final String id;
   final String title;
@@ -215,6 +219,7 @@ class LibraryEntry {
     logo: a.sourceLogoUrl,
     publishedAt: a.publishedAt,
     at: DateTime.now(),
+    extra: a.offlineExtra,
   );
 
   ArticlesRecord toRecord() => ArticlesRecord.local(
@@ -226,6 +231,7 @@ class LibraryEntry {
     sourceName: source,
     sourceLogoUrl: logo,
     publishedAt: publishedAt,
+    extra: extra,
   );
 
   Map<String, dynamic> toJson() => {
@@ -238,6 +244,7 @@ class LibraryEntry {
     if (logo.isNotEmpty) 'l': logo,
     if (publishedAt != null) 'p': publishedAt!.millisecondsSinceEpoch,
     'at': at.millisecondsSinceEpoch,
+    if (extra.isNotEmpty) 'x': extra,
   };
 
   factory LibraryEntry.fromJson(Map<String, dynamic> j) => LibraryEntry(
@@ -250,5 +257,6 @@ class LibraryEntry {
     logo: j['l'] as String? ?? '',
     publishedAt: j['p'] == null ? null : DateTime.fromMillisecondsSinceEpoch(j['p'] as int),
     at: DateTime.fromMillisecondsSinceEpoch(j['at'] as int? ?? 0),
+    extra: (j['x'] is Map) ? Map<String, dynamic>.from(j['x'] as Map) : const {},
   );
 }

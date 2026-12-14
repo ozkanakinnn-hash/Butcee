@@ -38,6 +38,7 @@ class RemoteConfig {
     this.liveStaleMinutes = 20,
     this.homeSections = const [],
     this.hiddenSections = const {},
+    this.verifiedFeed = true,
   });
 
   factory RemoteConfig.fromMap(Map<String, dynamic>? d) {
@@ -58,8 +59,12 @@ class RemoteConfig {
       liveStaleMinutes: number('live_stale_minutes', 20).clamp(5, 240),
       homeSections: [for (final e in (d['home_sections'] as List?) ?? const []) if (e is String) e],
       hiddenSections: {for (final e in (d['home_hidden_sections'] as List?) ?? const []) if (e is String) e},
+      verifiedFeed: flag('verified_feed', true),
     );
   }
+
+  /// 1.2: akışta yalnız doğrulanmış olaylar (sunucu: editor-ozet.js `verified`). Uzaktan kapatılabilir (app_config/main.verified_feed).
+  final bool verifiedFeed;
 
   final bool showLiveScores;
   final bool showMarket;

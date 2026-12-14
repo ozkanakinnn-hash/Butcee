@@ -22,6 +22,7 @@ import '../widgets/remote_banner.dart';
 import '../l10n/app_strings.dart';
 import '../widgets/article_actions.dart';
 import '../widgets/article_card.dart';
+import '../widgets/verified_card.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/category_icons.dart';
 import 'match_detail_page.dart';
@@ -472,7 +473,15 @@ class _ArticleFeedState extends State<ArticleFeed> with AutomaticKeepAliveClient
           if (i == items.length) return _footer(s);
           final a = items[i];
           final layout = widget.layout;
-          final card = ArticleCard(
+          // 1.2: doğrulanmış olay (yapay zekâ özeti + telifsiz görsel) büyük kartla
+          final verifiedCard = a.verify != null && a.brief != null;
+          final card = verifiedCard
+              ? VerifiedStoryCard(
+                  article: a,
+                  categoryName: (widget.category ?? CategoriesRecord.known[a.categoryId?.id])?.localizedName(s.isEnglish) ?? '',
+                  onTap: () => openArticle(context, a),
+                )
+              : ArticleCard(
             article: a,
             fallbackIcon: icon,
             compact: layout == FeedLayout.compact,

@@ -288,7 +288,7 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                         ),
                     ],
                     const SizedBox(height: 24),
-                    Text(s.contentNotice, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+                    Text(a.verify != null ? s.contentNoticeVerified : s.contentNotice, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
                   ],
                 ),
               ),
