@@ -165,6 +165,15 @@ project_id haber-68a3c) → `scripts/durum-raporu.js`: Make/AI durumu, son payla
 4. Sonraki sürüm 1.0.5 (Android 201 / iOS 1.0.5) — `sonraki-surum.md`'den.
 5. İsteğe bağlı: iOS AdMob kimlikleri; `haberIsleVePaylas`/`notifyBreakingNews` silinmesi (gözlemden sonra).
 
+### ▶▶▶ EN GÜNCEL — 14 Aralık 2026 (oturum session_01Q1LBDmhKMzavhRnuEuhwVP) — İLK BUNU OKU
+- 1.1.1: yalnız doğrulanmış olaylar + AI başlık/özet + lisanslı görseller (4.2.2 ret düzeltmesi), lacivert premium tasarım (Galata saat fotoğrafları, günün bülteni, zigzag Senin İçin, alt menüde Son Dakika; Skorlar menüde).
+- Sunucu 1.1.1 deploy edildi; görseller Storage `visuals/` (30 gün); verify_min=75.
+- Android 1.1.1 (204) Play alpha + internal'da (üretime yayın kullanıcı onayı ister).
+- iOS 1.1.1 (20) metadata + 6 iPhone 6.9" + 3 iPad 13" görsel + inceleme notu + 62 sn video yüklendi; gönderim `flutter_app/ios/SUBMIT_VERSION` ile.
+- Arama hatası dersi: articles kuralı `limit <= 50` → `AppConfig.maxArticlesQuery` + `test/query_limits_test.dart`.
+- Açık: iOS AdMob gizli anahtarları (ADMOB_IOS_APP_ID, ADMOB_*_ID_IOS) boş → iOS'ta test reklamı çıkar, gelir yok.
+- Apple'a ret cevabı: `docs/ios/inceleme-video/cevap-4.2.2.txt` (kullanıcı App Store Connect'te Reply ile yapıştırır).
+
 ### ▶▶ EN GÜNCEL — 2 Aralık 2026 gece (oturum session_01Q1LBDmhKMzavhRnuEuhwVP) — İLK BUNU OKU
 **Apple 4.2.2 için 1.0.5 (Android 201) yazıldı.** Kullanıcı kararları: tasarım = A (Gazete) + B (Modern pano) karışımı;
 sunucuya `story_items` eklensin; her şey 1.0.5'te; bekleyen işler (yerel haber, uzaktan düzen, küçük düzeltmeler, iOS reklam) dahil.
