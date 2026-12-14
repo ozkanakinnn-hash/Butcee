@@ -1,8 +1,10 @@
-[REVIEW] ✔ akışı kaydır
-[REVIEW] ✔ kategori sekmeleri
-[REVIEW] ✔ haberi yayıncının sitesinde aç
-[REVIEW] ✔ piyasa ve hava paneli
+[REVIEW] ✔ Bugün: günün bülteni
+[REVIEW] ✔ doğrulanmış olay: yapay zekâ özeti ve kaynaklar
+[REVIEW] ✔ yapay zekâ editörü açıklaması ve kategori kapsülleri
+[REVIEW] ✔ Son Dakika
+[REVIEW] ✔ Deprem
+[REVIEW] ✔ Piyasalar
+[REVIEW] ✔ Kitaplığım
 [REVIEW] ✔ arama
 [REVIEW] ✔ bildirimler
-[REVIEW] ✔ ilgi alanları
-[REVIEW] ✔ ayarlar
+[REVIEW] ✔ menü: skorlar
