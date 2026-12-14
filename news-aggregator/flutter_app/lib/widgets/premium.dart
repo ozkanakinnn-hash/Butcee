@@ -917,6 +917,8 @@ class ForYouCard extends StatelessWidget {
         child: InkWell(
           key: ValueKey('for-you-${a.id}'),
           onTap: () => openArticle(context, a, repository: repository),
+          // Uzun basış: paylaş, kaynağı gizle, favori… (eski karttaki ⋮ menüsü)
+          onLongPress: () => showArticleOptions(context, a),
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: Row(

@@ -367,7 +367,8 @@ class _OfflineRepo extends NewsRepository {
 
 Widget _app(Widget home, {bool dark = false}) => MaterialApp(
   debugShowCheckedModeBanner: false,
-  theme: dark ? AppTheme.dark() : AppTheme.light(),
+  // PROMO_DARK=1: tüm ekranlar koyu (1.1.1 varsayılanı)
+  theme: dark || Platform.environment['PROMO_DARK'] == '1' ? AppTheme.dark() : AppTheme.light(),
   locale: const Locale('tr'),
   supportedLocales: AppSettings.supportedLocales,
   localizationsDelegates: const [

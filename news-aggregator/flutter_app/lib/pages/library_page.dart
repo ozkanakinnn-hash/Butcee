@@ -27,7 +27,7 @@ class SavedPage extends StatelessWidget {
           return ListView.separated(
             padding: const EdgeInsets.only(bottom: 24),
             itemCount: list.length + 1,
-            separatorBuilder: (_, i) => i == 0 ? const SizedBox.shrink() : const Divider(indent: 20, endIndent: 20),
+            separatorBuilder: (_, i) => i == 0 ? const SizedBox.shrink() : const SizedBox(height: 0),
             itemBuilder: (context, i) {
               if (i == 0) return _Hint(text: s.savedHint(list.length));
               final e = list[i - 1];
@@ -99,7 +99,7 @@ class HistoryPage extends StatelessWidget {
               rows.add(_GroupTitle(group));
               lastGroup = group;
             } else {
-              rows.add(const Divider(indent: 20, endIndent: 20));
+              rows.add(const SizedBox(height: 0));
             }
             final a = e.toRecord();
             rows.add(ArticleCard(article: a, dimWhenRead: false, onTap: () => openArticle(context, a)));
@@ -389,7 +389,7 @@ class _EditableEntryListState extends State<EditableEntryList> {
               child: ListView.separated(
                 padding: const EdgeInsets.only(bottom: 24),
                 itemCount: list.length,
-                separatorBuilder: (_, _) => const Divider(indent: 20, endIndent: 20),
+                separatorBuilder: (_, _) => const SizedBox(height: 0),
                 itemBuilder: (context, i) {
                   final e = list[i];
                   final a = e.toRecord();
@@ -476,7 +476,7 @@ class _HistoryBody extends StatelessWidget {
             rows.add(_GroupTitle(group));
             lastGroup = group;
           } else {
-            rows.add(const Divider(indent: 20, endIndent: 20));
+            rows.add(const SizedBox(height: 0));
           }
           final a = e.toRecord();
           rows.add(ArticleCard(article: a, dimWhenRead: false, onTap: () => openArticle(context, a)));

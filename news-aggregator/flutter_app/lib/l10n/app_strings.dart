@@ -602,7 +602,6 @@ class S {
   String get reset => _t('Sıfırla', 'Reset');
   String get sectionPaused => _t('Şu an geçici olarak kapalı', 'Temporarily unavailable');
   String sectionName(String id) => switch (id) {
-    'briefing' => _t('5 dakikada gündem', '5-minute briefing'),
     'interests' => _t('Takip ettiğin alanlar', 'Your interests'),
     'stories' => _t('Olay dosyaları', 'Story files'),
     'local' => _t('Yerel haberler', 'Local news'),

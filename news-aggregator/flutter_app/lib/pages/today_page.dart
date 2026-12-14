@@ -13,7 +13,6 @@ import '../widgets/article_actions.dart';
 import '../widgets/home_highlights.dart';
 import '../widgets/premium.dart';
 import '../widgets/responsive.dart';
-import 'briefing_page.dart';
 import 'city_picker_page.dart';
 import 'home_layout_page.dart';
 import 'library_page.dart';
@@ -87,7 +86,7 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
           userOrder: widget.settings.homeSectionOrder,
           userHidden: widget.settings.hiddenHomeSections,
           remoteOrder: config.homeSections,
-          remoteHidden: {...config.hiddenSections, if (!config.showBriefing) 'briefing'},
+          remoteHidden: config.hiddenSections,
         );
         final gutter = readableGutter(MediaQuery.sizeOf(context).width, maxWidth: 760);
         return RefreshIndicator(
@@ -128,11 +127,6 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
     final settings = widget.settings;
     final now = widget.now ?? DateTime.now();
     switch (id) {
-      case 'briefing':
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: BriefingCard(evening: isEveningSlot(now)),
-        );
       case 'interests':
         final list = data?.forYou ?? const [];
         if (list.isEmpty) {

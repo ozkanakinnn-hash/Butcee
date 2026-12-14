@@ -113,7 +113,7 @@ void main() {
     expect(
       // 'picks' (eski Editörün seçimi) artık yok: kayıtlı sırada olsa da atlanır
       resolveHomeSections(userOrder: ['saved', 'picks'], userHidden: {'local'}, remoteHidden: {'stories'}).take(3),
-      ['saved', 'interests', 'briefing'],
+      ['saved', 'interests', 'shortcuts'],
     );
     final all = resolveHomeSections(userOrder: ['saved', 'picks'], userHidden: {'local'}, remoteHidden: {'stories'});
     expect(all.contains('local'), isFalse);

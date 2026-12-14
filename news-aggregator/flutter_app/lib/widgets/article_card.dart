@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
+
 import '../backend/schema/articles_record.dart';
 import '../l10n/app_strings.dart';
 import '../services/library_store.dart';
@@ -38,10 +40,7 @@ class ArticleCard extends StatelessWidget {
   final bool dimWhenRead;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: LibraryStore.instance,
-    builder: (context, _) => _build(context),
-  );
+  Widget build(BuildContext context) => ListenableBuilder(listenable: LibraryStore.instance, builder: (context, _) => _build(context));
 
   Widget _build(BuildContext context) {
     final theme = Theme.of(context);
@@ -71,11 +70,14 @@ class ArticleCard extends StatelessWidget {
           : Icon(fallbackIcon ?? Icons.article_outlined, color: muted),
     );
 
-    Widget image({double? memWidth}) => article.imageUrl.isEmpty
+    // 1.1.1: yayıncı fotoğrafı gösterilmez — olayın lisanslı görseli; cihazdaki kayıtlarda (kitaplık) saklanan görsel.
+    final imgUrl = article.visual?.url ?? (article.reference == null ? article.imageUrl : '');
+    final summary = article.brief?.text ?? '';
+    Widget image({double? memWidth}) => imgUrl.isEmpty
         ? placeholder
         : CachedNetworkImage(
             cacheManager: AppStorage.images,
-            imageUrl: article.imageUrl,
+            imageUrl: imgUrl,
             fit: BoxFit.cover,
             memCacheWidth: memWidth?.toInt(),
             // Varsayılan 0,5 sn belirme + 1 sn yer tutucu sönmesi görselleri "geç geliyor" gösteriyordu.
@@ -96,97 +98,118 @@ class ArticleCard extends StatelessWidget {
           )
         : metaLine;
 
+    // Lacivert kart: ince kenarlık, yuvarlak köşe (Bugün → Senin İçin ile aynı dil)
+    final palette = HaberPalette.of(context);
+    Widget boxed(Widget child) => Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+      child: Material(
+        color: palette.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: palette.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
+    );
+
     if (compact) {
-      return InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                article.title,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.28, color: titleColor),
-              ),
-              const SizedBox(height: 2),
-              meta,
-            ],
+      return boxed(
+        InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  article.displayTitle,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.28, color: titleColor),
+                ),
+                const SizedBox(height: 2),
+                meta,
+              ],
+            ),
           ),
         ),
       );
     }
 
     if (featured) {
-      return InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: AspectRatio(aspectRatio: 16 / 9, child: image(memWidth: 1080)),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                article.title,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  color: titleColor,
-                  fontWeight: FontWeight.w800,
-                  height: 1.22,
-                  letterSpacing: -0.2,
+      return boxed(
+        InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: AspectRatio(aspectRatio: 16 / 9, child: image(memWidth: 1080)),
                 ),
-              ),
-              if (article.summary.isNotEmpty) ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: 12),
                 Text(
-                  article.summary,
-                  maxLines: 2,
+                  article.displayTitle,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(color: muted, height: 1.35),
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: titleColor,
+                    fontWeight: FontWeight.w800,
+                    height: 1.22,
+                    letterSpacing: -0.2,
+                  ),
                 ),
+                if (summary.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    summary,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: muted, height: 1.35),
+                  ),
+                ],
+                const SizedBox(height: 4),
+                meta,
               ],
-              const SizedBox(height: 4),
-              meta,
-            ],
+            ),
           ),
         ),
       );
     }
 
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    article.title,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.28, color: titleColor),
-                  ),
-                  const SizedBox(height: 4),
-                  meta,
-                ],
+    return boxed(
+      InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      article.displayTitle,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.28, color: titleColor),
+                    ),
+                    const SizedBox(height: 4),
+                    meta,
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 14),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(width: 92, height: 92, child: image(memWidth: 276)),
-            ),
-          ],
+              const SizedBox(width: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(width: 92, height: 92, child: image(memWidth: 276)),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -271,10 +294,7 @@ class _Meta extends StatelessWidget {
             style: style,
           ),
         ),
-        if (article.alsoBy.length >= 2) ...[
-          const SizedBox(width: 8),
-          _SourcesChip(sources: article.alsoBy),
-        ],
+        if (article.alsoBy.length >= 2) ...[const SizedBox(width: 8), _SourcesChip(sources: article.alsoBy)],
       ],
     );
   }
@@ -318,10 +338,7 @@ class _SourcesChip extends StatelessWidget {
       ),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(
-          color: scheme.primaryContainer,
-          borderRadius: BorderRadius.circular(10),
-        ),
+        decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(10)),
         child: Text(
           s.inSources(sources.length),
           style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w700),
@@ -335,10 +352,7 @@ class _SourcesChip extends StatelessWidget {
 /// kaydırınca görsel beklemeden hazır olur. Hatalar sessizce yok sayılır.
 void prefetchArticleImages(BuildContext context, Iterable<ArticlesRecord> articles, {int count = 10}) {
   final urls = <String>{
-    for (final a in articles.take(count)) ...[
-      if (a.imageUrl.isNotEmpty) a.imageUrl,
-      if (a.sourceLogoUrl.isNotEmpty) a.sourceLogoUrl,
-    ],
+    for (final a in articles.take(count)) ...[if (a.imageUrl.isNotEmpty) a.imageUrl, if (a.sourceLogoUrl.isNotEmpty) a.sourceLogoUrl],
   };
   for (final url in urls) {
     // Ön yükleme hatası akışı etkilememeli (ör. "çevrimdışı" sayılmamalı).

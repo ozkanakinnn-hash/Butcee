@@ -88,100 +88,110 @@ class _NotificationsPageState extends State<NotificationsPage> {
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: s.settings,
-            onPressed: () =>
-                Navigator.of(context)
-                    .push(MaterialPageRoute<void>(builder: (_) => SettingsPage(settings: widget.settings))),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SettingsPage(settings: widget.settings))),
           ),
         ],
       ),
-      body: ReadableWidth(child: StreamBuilder<List<CategoriesRecord>>(
-        stream: _categories,
-        builder: (context, catSnap) {
-          final names = {
-            for (final c in catSnap.data ?? const <CategoriesRecord>[]) c.id: c.localizedName(s.isEnglish),
-          };
-          return StreamBuilder<List<NotificationRecord>>(
-            stream: _stream,
-            builder: (context, snap) {
-              if (_topics.isEmpty) {
-                return Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(s.notificationsOff, style: TextStyle(color: muted)),
-                );
-              }
-              if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-              final list = snap.data!;
-              if (list.isEmpty) {
-                return Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(s.noNotifications, style: TextStyle(color: muted)),
-                );
-              }
-              return ListView.separated(
-                padding: const EdgeInsets.only(top: 8, bottom: 24),
-                itemCount: list.length,
-                separatorBuilder: (_, _) => const Divider(indent: 24, endIndent: 24),
-                itemBuilder: (context, i) {
-                  final n = list[i];
-                  final label = n.isMatch
-                      ? s.matchLabel
-                      : n.isBreaking
-                      ? s.breakingLabel
-                      : (names[n.categoryId] ?? n.categoryId).toLocaleUpperCase(s);
-                  return InkWell(
-                    onTap: () => _open(n),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (n.source.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Text(
-                                n.source.toLocaleUpperCase(s),
-                                style: theme.textTheme.labelMedium?.copyWith(color: muted, letterSpacing: 0.4),
-                              ),
-                            ),
-                          Text(
-                            n.headline,
-                            style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, height: 1.25),
-                          ),
-                          if (n.isMatch && n.body.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Text(n.body, style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
-                            ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Text(
-                                label,
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  color: n.isBreaking ? AppTheme.breaking : muted,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 8),
-                                child: Container(
-                                  width: 5,
-                                  height: 5,
-                                  decoration: BoxDecoration(color: AppTheme.breaking, shape: BoxShape.circle),
-                                ),
-                              ),
-                              Text(timeAgo(n.sentAt, s), style: theme.textTheme.labelMedium?.copyWith(color: muted)),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
+      body: ReadableWidth(
+        child: StreamBuilder<List<CategoriesRecord>>(
+          stream: _categories,
+          builder: (context, catSnap) {
+            final names = {for (final c in catSnap.data ?? const <CategoriesRecord>[]) c.id: c.localizedName(s.isEnglish)};
+            return StreamBuilder<List<NotificationRecord>>(
+              stream: _stream,
+              builder: (context, snap) {
+                if (_topics.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(s.notificationsOff, style: TextStyle(color: muted)),
                   );
-                },
-              );
-            },
-          );
-        }),
+                }
+                if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+                final list = snap.data!;
+                if (list.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(s.noNotifications, style: TextStyle(color: muted)),
+                  );
+                }
+                return ListView.separated(
+                  padding: const EdgeInsets.only(top: 8, bottom: 24),
+                  itemCount: list.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, i) {
+                    final n = list[i];
+                    final label = n.isMatch
+                        ? s.matchLabel
+                        : n.isBreaking
+                        ? s.breakingLabel
+                        : (names[n.categoryId] ?? n.categoryId).toLocaleUpperCase(s);
+                    final pal = HaberPalette.of(context);
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Material(
+                        color: pal.card,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                          side: BorderSide(color: pal.border),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => _open(n),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (n.source.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Text(
+                                      n.source.toLocaleUpperCase(s),
+                                      style: theme.textTheme.labelMedium?.copyWith(color: muted, letterSpacing: 0.4),
+                                    ),
+                                  ),
+                                Text(
+                                  n.headline,
+                                  style: TextStyle(color: pal.text, fontSize: 17, fontWeight: FontWeight.w700, height: 1.28),
+                                ),
+                                if (n.isMatch && n.body.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Text(n.body, style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
+                                  ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    Text(
+                                      label,
+                                      style: theme.textTheme.labelMedium?.copyWith(
+                                        color: n.isBreaking ? AppTheme.breaking : muted,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                                      child: Container(
+                                        width: 5,
+                                        height: 5,
+                                        decoration: BoxDecoration(color: AppTheme.breaking, shape: BoxShape.circle),
+                                      ),
+                                    ),
+                                    Text(timeAgo(n.sentAt, s), style: theme.textTheme.labelMedium?.copyWith(color: muted)),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }

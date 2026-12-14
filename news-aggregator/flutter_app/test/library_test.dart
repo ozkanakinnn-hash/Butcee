@@ -97,8 +97,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Haber 1'), findsOneWidget);
 
-    // Kaynağı gizle (⋮ → "Kaynak X haberlerini gösterme")
-    await tester.tap(find.byKey(const ValueKey('more-a1')));
+    // Kaynağı gizle (karta uzun bas → "Kaynak X haberlerini gösterme")
+    await tester.longPress(find.byKey(const ValueKey('for-you-a1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('option-mute')));
     await tester.pumpAndSettle();
@@ -106,12 +106,10 @@ void main() {
     expect(find.text('Haber 3'), findsNothing);
     expect(find.text('Haber 0'), findsOneWidget);
 
-    // Kaydet (⋮ → Kaydet); kartta yer imi işareti belirir
-    await tester.tap(find.byKey(const ValueKey('more-a0')));
+    // Kaydet (karttaki yer imi düğmesi); düğme dolu yer imine döner
+    await tester.tap(find.byKey(const ValueKey('save-a0')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('option-save')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('saved-mark-a0')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('save-a0')), matching: find.byIcon(Icons.bookmark_rounded)), findsOneWidget);
     expect(LibraryStore.instance.saved.single.id, 'a0');
     expect(find.text('Kaydedilenlere eklendi'), findsOneWidget);
   });

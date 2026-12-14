@@ -40,7 +40,7 @@ class AppSettings extends ChangeNotifier {
   static const _hiddenSectionsKey = 'home_hidden_sections';
 
   /// "Bugün" panosunun bölümleri (varsayılan sıra). Uzaktan ayar (`app_config/main.home_sections`) değiştirebilir.
-  static const homeSectionIds = ['interests', 'briefing', 'shortcuts', 'stories', 'local', 'continue', 'saved'];
+  static const homeSectionIds = ['interests', 'shortcuts', 'stories', 'local', 'continue', 'saved'];
 
   /// Futbol takım seçimi bu ilgi alanına bağlıdır.
   static const footballCategoryId = 'futbol';
@@ -72,18 +72,15 @@ class AppSettings extends ChangeNotifier {
   }
 
   // ── Tema ─────────────────────────────────────────────────────────────────
+  /// 1.1.1: varsayılan koyu (lacivert gece teması); "Sistem" ve "Açık" ayarlardan seçilebilir.
   ThemeMode get themeMode => switch (_prefs.getString(_themeKey)) {
     'light' => ThemeMode.light,
-    'dark' => ThemeMode.dark,
-    _ => ThemeMode.system,
+    'system' => ThemeMode.system,
+    _ => ThemeMode.dark,
   };
 
   Future<void> setThemeMode(ThemeMode mode) async {
-    if (mode == ThemeMode.system) {
-      await _prefs.remove(_themeKey);
-    } else {
-      await _prefs.setString(_themeKey, mode.name);
-    }
+    await _prefs.setString(_themeKey, mode.name);
     notifyListeners();
   }
 

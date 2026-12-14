@@ -20,9 +20,7 @@ import '../widgets/info_strip.dart';
 import '../widgets/responsive.dart';
 import '../widgets/remote_banner.dart';
 import '../l10n/app_strings.dart';
-import '../widgets/article_actions.dart';
 import '../widgets/article_card.dart';
-import '../widgets/verified_card.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/category_icons.dart';
 import '../widgets/premium.dart';
@@ -487,7 +485,7 @@ class _ArticleFeedState extends State<ArticleFeed> with AutomaticKeepAliveClient
         padding: EdgeInsets.symmetric(horizontal: gutter),
         physics: const AlwaysScrollableScrollPhysics(),
         itemCount: items.length + 2,
-        separatorBuilder: (_, i) => i <= 1 ? const SizedBox.shrink() : const Divider(indent: 20, endIndent: 20),
+        separatorBuilder: (_, _) => const SizedBox.shrink(),
         itemBuilder: (context, index) {
           if (index == 0) {
             if (!offline) return widget.header ?? const SizedBox.shrink();
@@ -502,22 +500,8 @@ class _ArticleFeedState extends State<ArticleFeed> with AutomaticKeepAliveClient
           final i = index - 1;
           if (i == items.length) return _footer(s);
           final a = items[i];
-          final layout = widget.layout;
-          // 1.2: doğrulanmış olay (yapay zekâ özeti + telifsiz görsel) büyük kartla
-          final verifiedCard = a.verify != null && a.brief != null;
-          final card = verifiedCard
-              ? VerifiedStoryCard(
-                  article: a,
-                  categoryName: (widget.category ?? CategoriesRecord.known[a.categoryId?.id])?.localizedName(s.isEnglish) ?? '',
-                  onTap: () => openArticle(context, a),
-                )
-              : ArticleCard(
-                  article: a,
-                  fallbackIcon: icon,
-                  compact: layout == FeedLayout.compact,
-                  featured: a.imageUrl.isNotEmpty && (layout == FeedLayout.large || (layout == FeedLayout.standard && i == 0)),
-                  onTap: () => openArticle(context, a),
-                );
+          // 1.1.1: tüm akışlar Bugün'deki kart tasarımıyla; görsel sırayla sağda / solda
+          final card = ForYouCard(article: a, repository: widget.repository, imageRight: i.isEven);
           // Her N haberden sonra akış içi doğal reklam (yüklenemezse yer kaplamaz).
           if ((i + 1) % AdsConfig.nativeEvery != 0) return card;
           return Column(
