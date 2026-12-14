@@ -47,6 +47,31 @@ def fill_contact_and_rights():
         app["attributes"]["contentRightsDeclaration"] = "DOES_NOT_USE_THIRD_PARTY_CONTENT"
 
 fill_contact_and_rights()
+
+def fill_age_rating():
+    """Yaş sınırı beyanı: CareLoop'ta şiddet/reklam/kumar vb. yok; ilaç takibi = hafif tıbbi bilgi, sağlık konusu var."""
+    enums = ["alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "gunsOrOtherWeapons",
+             "horrorOrFearThemes", "matureOrSuggestiveThemes", "medicalOrTreatmentInformation",
+             "profanityOrCrudeHumor", "sexualContentGraphicAndNudity", "sexualContentOrNudity",
+             "violenceCartoonOrFantasy", "violenceRealistic", "violenceRealisticProlongedGraphicOrSadistic"]
+    bools = ["advertising", "ageAssurance", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat",
+             "parentalControls", "unrestrictedWebAccess", "userGeneratedContent"]
+    override = {"medicalOrTreatmentInformation": "INFREQUENT_OR_MILD", "healthOrWellnessTopics": True}
+    infos = call("GET", f"/apps/{aid}/appInfos")["data"]
+    info = next((i for i in infos if i["attributes"].get("appStoreState") not in ("READY_FOR_SALE", "REPLACED_WITH_NEW_INFO")), infos[0])
+    decl = call("GET", f"/appInfos/{info['id']}/ageRatingDeclaration")["data"]
+    cur = decl["attributes"]
+    attrs = {}
+    for k in enums + bools:
+        if k in cur and cur[k] is None:
+            attrs[k] = override.get(k, "NONE" if k in enums else False)
+    if attrs:
+        r = call("PATCH", f"/ageRatingDeclarations/{decl['id']}", {"data": {"type": "ageRatingDeclarations", "id": decl["id"], "attributes": attrs}}, ok_fail=True)
+        print("Yaş sınırı beyanı dolduruldu:" if r else "Yaş sınırı beyanı doldurulamadı:", sorted(attrs))
+    else:
+        print("Yaş sınırı beyanı zaten dolu.")
+
+fill_age_rating()
 missing = []
 b = call("GET", f"/appStoreVersions/{vid}/build")["data"]
 print("Bağlı yapı:", b and b["attributes"]["version"])

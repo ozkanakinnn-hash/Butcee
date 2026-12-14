@@ -26,7 +26,7 @@ def call(method, path, body=None, ok_fail=False):
             data = r.read()
             return json.loads(data) if data else {}
     except urllib.error.HTTPError as e:
-        msg = f"API hatası {e.code} ({method} {path}): {e.read().decode(errors='replace')[:1200]}"
+        msg = f"API hatası {e.code} ({method} {path}): {e.read().decode(errors='replace')[:6000]}"
         if ok_fail:
             print("UYARI:", msg); return None
         sys.exit(msg)
