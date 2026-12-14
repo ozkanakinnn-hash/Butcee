@@ -20,28 +20,24 @@ TEXT, TEXT2, LIGHT, ACCENT, BORDER = (244, 248, 255), (169, 196, 229), (85, 200,
 # (üst etiket, başlık 1, vurgulu başlık 2, kısa alt başlık, (rozet sayı, rozet etiketi))
 POSTERS = {
     "tr": {
-        "01_ana_sayfa": ("EZAN VAKİTLERİ", "Ezanı", "kaçırma", "İlçene özel vakit, ezan bildirimi ve canlı sayaç", ("5", "vakit takibi")),
-        "02_takip": ("NAMAZ TAKİBİ", "Serini", "bozma", "Kıldıklarını işaretle, eksikler kazaya eklensin", ("%94", "bu ay")),
-        "03_ramazan_takvim": ("RAMAZAN", "30 gün,", "tek ekranda", "Namaz, Kur'an, zikir ve hedef ilerlemen", ("30", "gün")),
-        "04_ramazan_gun": ("HER GÜN YENİ", "Ramazan'ı", "dolu dolu yaşa", "İmsak, iftar, hedefler, ayet ve dua", ("12.", "gün")),
-        "05_tarif": ("İFTAR SOFRASI", "Bugün", "ne pişirsem?", "Porsiyona göre tarif, adım adım hazırlanış", ("41", "tarif")),
-        "06_kible": ("KIBLE", "Yönünü", "anında bul", "Hassas pusula ve kıble saati", ("141°", "kıble açısı")),
-        "07_kuran": ("KUR'AN-I KERÎM", "Kaldığın", "yerden oku", "Sure ve cüz listesi, hatim takibi", ("604", "sayfa")),
-        "08_kaza": ("KAZA NAMAZI", "Borcunu", "kolayca kapat", "Hesapla, kıldıkça tek dokunuşla düş", ("6", "vakit")),
-        "09_acik_mod": ("TASARIM", "Gece mavisi,", "göz yormaz", "Açık ve koyu tema, Türkçe ve İngilizce", ("2", "tema")),
-        "10_rehber": ("RAMAZAN REHBERİ", "Orucunu", "planla", "Oruç takibi, sahur ve iftar hatırlatıcısı", ("30", "günlük menü")),
+        "01_ana_sayfa": ("EZAN VAKİTLERİ", "Ezanı", "kaçırma", "İlçene özel vakit, gün boyu değişen görsel", ("12", "vakit görseli")),
+        "02_takip": ("NAMAZ TAKİBİ", "Serini", "bozma", "Kıldığını işaretle, oruç günlerini takip et", ("5", "vakit")),
+        "03_kuran": ("KUR'AN-I KERÎM", "Kaldığın", "yerden oku", "Sure listesi, hatim takibi ve Kur'an dinle", ("604", "sayfa")),
+        "04_kible": ("KIBLE", "Yönünü", "anında bul", "Hassas pusula ve kıble saati", ("141°", "kıble açısı")),
+        "05_dahasi": ("HEPSİ BİR ARADA", "İhtiyacın", "tek yerde", "Kâbe canlı, Kur'an dinle, zikirmatik ve daha fazlası", ("4", "widget")),
+        "06_kaza": ("KAZA NAMAZI", "Borcunu", "kolayca kapat", "Hesapla, kıldıkça tek dokunuşla düş", ("6", "vakit")),
+        "07_esma": ("ESMÂÜ'L-HÜSNÂ", "Allah'ın", "güzel isimleri", "Arapça yazılışı ve anlamlarıyla", ("99", "isim")),
+        "08_imsakiye": ("İMSAKİYE", "30 günlük", "vakit tablosu", "Diyanet tablosu, PDF olarak paylaş", ("30", "gün")),
     },
     "en": {
-        "01_ana_sayfa": ("PRAYER TIMES", "Never miss", "the adhan", "District-accurate times, adhan alerts, live countdown", ("5", "daily prayers")),
-        "02_takip": ("PRAYER TRACKER", "Keep your", "streak", "Mark prayers; missed ones go to your qada list", ("94%", "this month")),
-        "03_ramazan_takvim": ("RAMADAN", "30 days,", "one screen", "Your prayer, Qur'an, dhikr and goal progress", ("30", "days")),
-        "04_ramazan_gun": ("EVERY DAY", "Make the most", "of Ramadan", "Imsak, iftar, goals, verse and prayer", ("12", "day")),
-        "05_tarif": ("IFTAR TABLE", "What to", "cook today?", "Recipes by servings, step by step", ("41", "recipes")),
-        "06_kible": ("QIBLA", "Find the", "qibla instantly", "Precise compass and qibla time", ("141°", "qibla angle")),
-        "07_kuran": ("THE HOLY QUR'AN", "Pick up", "where you left", "Surah and juz lists, khatm tracking", ("604", "pages")),
-        "08_kaza": ("QADA PRAYERS", "Make up", "missed prayers", "Calculate and reduce with one tap", ("6", "prayers")),
-        "09_acik_mod": ("DESIGN", "Midnight blue,", "easy on the eyes", "Light and dark themes, Turkish and English", ("2", "themes")),
-        "10_rehber": ("RAMADAN GUIDE", "Plan your", "fast", "Fasting log, suhoor and iftar reminders", ("30", "daily menus")),
+        "01_ana_sayfa": ("PRAYER TIMES", "Never miss", "the adhan", "District-accurate times, artwork that changes all day", ("12", "daily scenes")),
+        "02_takip": ("PRAYER TRACKER", "Keep your", "streak", "Mark your prayers and track fasting days", ("5", "prayers")),
+        "03_kuran": ("THE HOLY QURAN", "Continue", "where you left", "Surah list, khatm tracker and Quran audio", ("604", "pages")),
+        "04_kible": ("QIBLA", "Find the", "qibla instantly", "Precise compass and qibla time", ("141°", "qibla angle")),
+        "05_dahasi": ("ALL IN ONE", "Everything", "in one place", "Kaaba live, Quran audio, tasbih and more", ("4", "widgets")),
+        "06_kaza": ("MISSED PRAYERS", "Make up", "with ease", "Calculate, then tap as you pray", ("6", "prayers")),
+        "07_esma": ("THE 99 NAMES", "Beautiful", "Names of Allah", "Arabic script with meanings", ("99", "names")),
+        "08_imsakiye": ("TIMETABLE", "30-day", "prayer timetable", "Diyanet times, share as PDF", ("30", "days")),
     },
 }
 
@@ -176,9 +172,40 @@ def badge(img, x, y, num, label):
     return img
 
 
+# Her afişe günün farklı bir saatinin vakit görseli (uygulamadaki 12 görselden)
+HERO_DIR = Path(__file__).resolve().parent.parent / "app/src/main/res/drawable-nodpi"
+HERO = {"01_ana_sayfa": "2300", "02_takip": "0630", "03_kuran": "0800", "04_kible": "1200",
+        "05_dahasi": "1500", "06_kaza": "1700", "07_esma": "1900", "08_imsakiye": "2130"}
+
+
+def hero_background(w, h, slot, band=0.62):
+    """Arka plan: üst bantta vakit görseli (cover), metin okunsun diye koyulaştırılmış, alta doğru zemine erir."""
+    base = background(w, h).convert("RGBA")
+    hero = Image.open(HERO_DIR / f"home_hero_{slot}.webp").convert("RGB")
+    bh = int(h * band)
+    s = max(w / hero.width, bh / hero.height)
+    hero = hero.resize((int(hero.width * s) + 1, int(hero.height * s) + 1), Image.LANCZOS)
+    left = (hero.width - w) // 2
+    hero = hero.crop((left, 0, left + w, bh)).filter(ImageFilter.GaussianBlur(1.2)).convert("RGBA")
+    # koyulaştırma: üstte metin için daha koyu, ortada görsel görünsün, altta zemine geçiş
+    shade = Image.new("RGBA", (w, bh))
+    sd = ImageDraw.Draw(shade)
+    for y in range(bh):
+        t = y / bh
+        a = int(170 - 90 * min(t / 0.55, 1)) if t < 0.55 else int(80 + 175 * ((t - 0.55) / 0.45) ** 1.3)
+        sd.line([(0, y), (w, y)], fill=(4, 14, 34, min(a, 255)))
+    hero = Image.alpha_composite(hero, shade)
+    base.alpha_composite(hero, (0, 0))
+    return base
+
+
 def poster(shot_path: Path, logo: Image.Image, name: str, over: str, l1: str, l2: str, sub: str, bdg, out: Path):
-    img = background(W, H).convert("RGBA")
-    img = crescent(img, W - 150, 170, 58)
+    slot = HERO.get(shot_path.stem)
+    if slot:
+        img = hero_background(W, H, slot)
+    else:
+        img = background(W, H).convert("RGBA")
+        img = crescent(img, W - 150, 170, 58)
     d = ImageDraw.Draw(img)
     # Marka
     lg = rounded(logo.resize((64, 64), Image.LANCZOS), 16)
@@ -233,8 +260,8 @@ def poster(shot_path: Path, logo: Image.Image, name: str, over: str, l1: str, l2
 
 
 FG_TEXT = {
-    "tr": ("Vakit · Namaz takibi · Ramazan", ["Ezan bildirimi ve iftar sayacı", "30 günlük Ramazan takvimi ve 41 tarif", "Kıble, Kur'an, kaza ve zikirmatik"]),
-    "en": ("Prayer times · Tracker · Ramadan", ["Adhan alerts and iftar countdown", "30-day Ramadan calendar, 41 recipes", "Qibla, Quran, qada and dhikr"]),
+    "tr": ("Vakit · Namaz takibi · Kur'an", ["Ezan bildirimi, bildirimden \"Kıldım\"", "Gün boyu değişen vakit görselleri", "Kıble, Kur'an dinle, Kâbe canlı, kaza"]),
+    "en": ("Prayer times · Tracker · Quran", ["Adhan alerts with a \"Prayed\" button", "Artwork that changes through the day", "Qibla, Quran audio, Kaaba live, qada"]),
 }
 
 
@@ -242,7 +269,17 @@ def feature_graphic(raw: Path, logo: Image.Image, out: Path, lang: str = "tr"):
     sub, bullets = FG_TEXT[lang]
     fw, fh = 1024, 500
     img = background(fw, fh, seed=3).convert("RGBA")
-    img = crescent(img, 540, 80, 30)
+    hero = Image.open(HERO_DIR / "home_hero_2030.webp").convert("RGB")
+    sc = fw / hero.width
+    hero = hero.resize((fw, int(hero.height * sc) + 1), Image.LANCZOS)
+    top = (hero.height - fh) // 2
+    hero = hero.crop((0, max(top, 0), fw, max(top, 0) + fh)).convert("RGBA") if hero.height >= fh else hero.convert("RGBA")
+    shade = Image.new("RGBA", hero.size)
+    sd = ImageDraw.Draw(shade)
+    for x in range(fw):  # solda metin için koyu, sağa doğru görsel açılır
+        t = x / fw
+        sd.line([(x, 0), (x, hero.height)], fill=(4, 14, 34, int(225 - 120 * min(t / 0.7, 1))))
+    img.alpha_composite(Image.alpha_composite(hero, shade), (0, 0))
     d = ImageDraw.Draw(img)
     lg = rounded(logo.resize((92, 92), Image.LANCZOS), 22)
     img.alpha_composite(lg, (56, 70))
@@ -254,7 +291,7 @@ def feature_graphic(raw: Path, logo: Image.Image, out: Path, lang: str = "tr"):
         d.ellipse([58, yy + 8, 66, yy + 16], fill=LIGHT)
         d.text((78, yy), t, font=fs, fill=TEXT2)
     # İki telefon
-    for i, (name, x, y, wdt) in enumerate([("03_ramazan_takvim", 600, 70, 210), ("01_ana_sayfa", 790, 30, 220)]):
+    for i, (name, x, y, wdt) in enumerate([("02_takip", 600, 70, 210), ("01_ana_sayfa", 790, 30, 220)]):
         ph = phone(Image.open(raw / lang / f"{name}.png"), wdt)
         if y + ph.height > fh:
             ph = ph.crop((0, 0, ph.width, fh - y))
