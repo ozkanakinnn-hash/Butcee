@@ -35,6 +35,7 @@ private val dictionary: Map<String, String> = mapOf(
     "Konum Değiştir" to "Change location",
     "• Değiştir" to "• Change",
     "Kıble Bulucu" to "Qibla Finder",
+    "Sağlıklı Oruç" to "Healthy fasting",
     "Kur'an Dinle" to "Listen to Quran",
     "Kâbe Canlı" to "Kaaba Live",
     "Hatim tilaveti, uygulama içinde" to "Full recitation, in the app",

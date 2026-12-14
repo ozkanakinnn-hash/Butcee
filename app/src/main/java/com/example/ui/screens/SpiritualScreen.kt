@@ -319,7 +319,6 @@ fun SpiritualScreen(
 
     // Google AdMob Banner
     item {
-      AdBannerComponent()
     }
 
     item {

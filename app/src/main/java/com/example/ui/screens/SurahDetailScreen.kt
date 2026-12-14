@@ -376,7 +376,6 @@ fun SurahDetailScreen(
 
     // AdMob Banner & Bottom Spacing
     item {
-      AdBannerComponent()
       Spacer(modifier = Modifier.height(20.dp))
     }
   }

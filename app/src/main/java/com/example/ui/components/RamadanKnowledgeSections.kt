@@ -43,7 +43,7 @@ import com.example.i18n.t
 @Composable
 fun FastingBenefitsSection(modifier: Modifier = Modifier) {
   var tab by remember { mutableIntStateOf(0) }
-  val tabs = listOf(t("Dini Faydaları"), t("Tıbbi Faydaları"))
+  val tabs = listOf(t("Dini Faydaları"), t("Sağlıklı Oruç"))
   val items = if (tab == 0) FastingKnowledge.religiousBenefits else FastingKnowledge.medicalBenefits
 
   Card(

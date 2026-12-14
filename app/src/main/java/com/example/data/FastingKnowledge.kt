@@ -68,23 +68,8 @@ object FastingKnowledge {
   val medicalBenefits = listOf(
     Benefit(
       Bi("Sindirim sistemine dinlenme", "Rest for the digestive system"),
-      Bi("Gün boyu süren ara, mide ve bağırsaklara dinlenme fırsatı verir.",
-        "The daytime break gives the stomach and intestines a chance to rest.")
-    ),
-    Benefit(
-      Bi("Kan şekeri ve insülin dengesi", "Blood sugar and insulin balance"),
-      Bi("Aralıklı açlık dönemlerinin insülin duyarlılığını artırabildiği araştırmalarda gösterilmiştir.",
-        "Studies show that periods of intermittent fasting can improve insulin sensitivity.")
-    ),
-    Benefit(
-      Bi("Hücresel yenilenme", "Cellular renewal"),
-      Bi("Açlık süresince vücudun hücre içi temizlik ve yenilenme süreçleri (otofaji) desteklenebilir.",
-        "During fasting the body's cellular clean-up and renewal processes (autophagy) may be supported.")
-    ),
-    Benefit(
-      Bi("Kilo ve kolesterol kontrolü", "Weight and cholesterol control"),
-      Bi("Dengeli iftar ve sahurla birlikte kilo, bel çevresi ve kan yağları üzerinde olumlu etkiler görülebilir.",
-        "Together with balanced iftar and suhoor meals, positive effects on weight, waist and blood lipids may be seen.")
+      Bi("Öğün aralarının düzenli olması sindirime ara verir; iftarda ölçülü yemek bu faydayı korur.",
+        "Regular meal breaks give digestion a pause; eating moderately at iftar keeps that benefit.")
     ),
     Benefit(
       Bi("Kötü alışkanlıklardan uzaklaşma", "Breaking bad habits"),

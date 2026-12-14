@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.layout.Box
+import com.example.ui.theme.glassCard
 import android.content.Context
 import com.example.ui.components.AdBannerComponent
 import android.content.Intent
@@ -134,10 +136,10 @@ fun CalculatorsScreen(onNavigateBack: () -> Unit) {
 
 @Composable
 private fun ResultCard(label: String, value: String, note: String? = null) {
-  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+  Box(Modifier.fillMaxWidth().glassCard(18.dp)) {
     Column(Modifier.padding(16.dp)) {
-      Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-      Text(value, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag("calc_result"))
+      Text(label, fontSize = 13.sp, color = com.example.ui.theme.Midnight.text2)
+      Text(value, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = com.example.ui.theme.Midnight.light, modifier = Modifier.testTag("calc_result"))
       if (note != null) Text(note, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
   }
