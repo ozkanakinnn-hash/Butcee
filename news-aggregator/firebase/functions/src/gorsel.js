@@ -127,7 +127,8 @@ const hashOf = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0))
  * Anahtar: Firebase gizli anahtarı PIXABAY_API_KEY (yoksa adım atlanır).
  */
 async function pixabayImage(fetchImpl, keywords, { storyId, avoid = new Set(), now = Date.now(), upload, apiKey = process.env.PIXABAY_API_KEY } = {}) {
-  const key = String(apiKey || '').trim();
+  const raw = String(apiKey || '').trim();
+  const key = raw === '-' ? '' : raw; // "-": kurulumda konan boş yer tutucu
   const q = String(keywords || '').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).slice(0, 4).join(' ');
   if (!key || q.length < 3) return null;
   const url = `https://pixabay.com/api/?${new URLSearchParams({ key, q, image_type: 'photo', orientation: 'horizontal', safesearch: 'true', min_width: '1200', per_page: '20', lang: 'en' })}`;
