@@ -164,10 +164,12 @@ func run()->void:
 	field.zones=explicit_zones
 	var old_cash:int=game.state.cash_due
 	drag("plate",0,"order",int(order.id))
-	check(game.state.cash_due>old_cash and not game.state.plates[0].base and not "serve_land" in audio,"serve accepted once before visual landing")
+	check(game.state.cash_due==old_cash and not game.state.plates[0].base and not "serve_land" in audio,"serve accepted once before visual landing")
 	field.observe(0.5)
 	check(audio.count("serve_land")==1 and audio.count("bite")==1,"landing and bite both synchronized")
+	game.settle_payments(Model.PAYMENT_DELAY)
 	var earned:int=game.state.cash_due
+	check(earned>old_cash,"payment only after meal timer")
 	field.observe(3.0)
 	check(game.state.cash_due==earned and audio.count("bite")==1,"no double reward or bite")
 	for dims in [Vector2(1800,840),Vector2(2100,840),Vector2(1380,1000)]:

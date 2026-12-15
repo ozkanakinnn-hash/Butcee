@@ -9,10 +9,12 @@ mode="${3:-beta1}"
 case "$mode" in
   beta1) ver=0.9.0-beta.1; code=11; offline_preset="Android GDD2 Beta 1 Offline Debug"; native_preset="Android Debug" ;;
   classic) ver=0.9.0-beta.2; code=12; offline_preset="Android Classic Layout QA Offline Debug"; native_preset="Android Classic Layout QA AdMob Debug" ;;
+  gestures) ver=0.9.0-beta.3; code=13; offline_preset="Android Counter Gestures QA Offline Debug"; native_preset="Android Counter Gestures QA AdMob Debug" ;;
   *) echo "Unknown QA build variant: $mode" >&2; exit 2 ;;
 esac
 beta="beta1"
 [[ "$mode" != classic ]] || beta="beta2"
+[[ "$mode" != gestures ]] || beta="beta3"
 base="waffle-ustasi-v09-$beta"
 report="Waffle-v09-$beta"
 offline_id="com.waffleustasi.game.offline.gdd2$beta"

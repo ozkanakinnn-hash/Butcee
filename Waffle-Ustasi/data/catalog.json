@@ -2651,8 +2651,8 @@
   "days": [
     {
       "day": 1,
-      "seconds": 100,
-      "spawn": 23,
+      "seconds": 120,
+      "spawn": 18,
       "customers": 1,
       "goal": 3,
       "goal_gold": 30,
@@ -2660,8 +2660,8 @@
     },
     {
       "day": 2,
-      "seconds": 100,
-      "spawn": 23,
+      "seconds": 120,
+      "spawn": 18,
       "customers": 2,
       "goal": 3,
       "goal_gold": 32,
@@ -2669,8 +2669,8 @@
     },
     {
       "day": 3,
-      "seconds": 100,
-      "spawn": 23,
+      "seconds": 120,
+      "spawn": 18,
       "customers": 2,
       "goal": 3,
       "goal_gold": 34,
@@ -2678,8 +2678,8 @@
     },
     {
       "day": 4,
-      "seconds": 100,
-      "spawn": 23,
+      "seconds": 120,
+      "spawn": 18,
       "customers": 2,
       "goal": 3,
       "goal_gold": 36,
@@ -2687,8 +2687,8 @@
     },
     {
       "day": 5,
-      "seconds": 100,
-      "spawn": 23,
+      "seconds": 120,
+      "spawn": 18,
       "customers": 2,
       "goal": 3,
       "goal_gold": 38,
@@ -2697,7 +2697,7 @@
     {
       "day": 6,
       "seconds": 120,
-      "spawn": 19,
+      "spawn": 18,
       "customers": 2,
       "goal": 3,
       "goal_gold": 40,
@@ -2706,7 +2706,7 @@
     {
       "day": 7,
       "seconds": 120,
-      "spawn": 19,
+      "spawn": 18,
       "customers": 2,
       "goal": 3,
       "goal_gold": 42,
@@ -2715,7 +2715,7 @@
     {
       "day": 8,
       "seconds": 120,
-      "spawn": 19,
+      "spawn": 18,
       "customers": 2,
       "goal": 3,
       "goal_gold": 44,
@@ -2724,7 +2724,7 @@
     {
       "day": 9,
       "seconds": 120,
-      "spawn": 19,
+      "spawn": 18,
       "customers": 2,
       "goal": 3,
       "goal_gold": 46,
@@ -2733,7 +2733,7 @@
     {
       "day": 10,
       "seconds": 120,
-      "spawn": 19,
+      "spawn": 18,
       "customers": 2,
       "goal": 3,
       "goal_gold": 48,
@@ -2741,7 +2741,7 @@
     },
     {
       "day": 11,
-      "seconds": 145,
+      "seconds": 120,
       "spawn": 18,
       "customers": 2,
       "goal": 3,
@@ -2750,7 +2750,7 @@
     },
     {
       "day": 12,
-      "seconds": 145,
+      "seconds": 120,
       "spawn": 18,
       "customers": 2,
       "goal": 3,
@@ -2759,7 +2759,7 @@
     },
     {
       "day": 13,
-      "seconds": 145,
+      "seconds": 120,
       "spawn": 18,
       "customers": 2,
       "goal": 3,
@@ -2768,7 +2768,7 @@
     },
     {
       "day": 14,
-      "seconds": 145,
+      "seconds": 120,
       "spawn": 18,
       "customers": 2,
       "goal": 3,
@@ -2777,7 +2777,7 @@
     },
     {
       "day": 15,
-      "seconds": 145,
+      "seconds": 120,
       "spawn": 18,
       "customers": 2,
       "goal": 3,
@@ -2786,7 +2786,7 @@
     },
     {
       "day": 16,
-      "seconds": 145,
+      "seconds": 120,
       "spawn": 18,
       "customers": 3,
       "goal": 4,
@@ -2795,7 +2795,7 @@
     },
     {
       "day": 17,
-      "seconds": 145,
+      "seconds": 120,
       "spawn": 18,
       "customers": 3,
       "goal": 4,
@@ -2804,7 +2804,7 @@
     },
     {
       "day": 18,
-      "seconds": 145,
+      "seconds": 120,
       "spawn": 18,
       "customers": 3,
       "goal": 4,
@@ -2813,7 +2813,7 @@
     },
     {
       "day": 19,
-      "seconds": 145,
+      "seconds": 120,
       "spawn": 18,
       "customers": 3,
       "goal": 4,
@@ -2822,7 +2822,7 @@
     },
     {
       "day": 20,
-      "seconds": 145,
+      "seconds": 120,
       "spawn": 18,
       "customers": 3,
       "goal": 4,
@@ -2831,7 +2831,7 @@
     },
     {
       "day": 21,
-      "seconds": 149,
+      "seconds": 120,
       "spawn": 18,
       "customers": 3,
       "goal": 4,
@@ -2840,7 +2840,7 @@
     },
     {
       "day": 22,
-      "seconds": 149,
+      "seconds": 120,
       "spawn": 18,
       "customers": 3,
       "goal": 4,
@@ -2849,7 +2849,7 @@
     },
     {
       "day": 23,
-      "seconds": 149,
+      "seconds": 120,
       "spawn": 17,
       "customers": 3,
       "goal": 4,
@@ -2858,7 +2858,7 @@
     },
     {
       "day": 24,
-      "seconds": 149,
+      "seconds": 120,
       "spawn": 17,
       "customers": 3,
       "goal": 4,
@@ -2867,7 +2867,7 @@
     },
     {
       "day": 25,
-      "seconds": 149,
+      "seconds": 120,
       "spawn": 17,
       "customers": 3,
       "goal": 4,
@@ -2876,7 +2876,7 @@
     },
     {
       "day": 26,
-      "seconds": 149,
+      "seconds": 120,
       "spawn": 17,
       "customers": 3,
       "goal": 4,
@@ -2885,7 +2885,7 @@
     },
     {
       "day": 27,
-      "seconds": 149,
+      "seconds": 120,
       "spawn": 17,
       "customers": 3,
       "goal": 4,
@@ -2894,7 +2894,7 @@
     },
     {
       "day": 28,
-      "seconds": 149,
+      "seconds": 120,
       "spawn": 17,
       "customers": 3,
       "goal": 4,
@@ -2903,7 +2903,7 @@
     },
     {
       "day": 29,
-      "seconds": 149,
+      "seconds": 120,
       "spawn": 17,
       "customers": 3,
       "goal": 4,
@@ -2912,7 +2912,7 @@
     },
     {
       "day": 30,
-      "seconds": 149,
+      "seconds": 120,
       "spawn": 17,
       "customers": 3,
       "goal": 4,
@@ -2921,7 +2921,7 @@
     },
     {
       "day": 31,
-      "seconds": 153,
+      "seconds": 120,
       "spawn": 17,
       "customers": 3,
       "goal": 5,
@@ -2930,7 +2930,7 @@
     },
     {
       "day": 32,
-      "seconds": 153,
+      "seconds": 120,
       "spawn": 17,
       "customers": 3,
       "goal": 5,
@@ -2939,7 +2939,7 @@
     },
     {
       "day": 33,
-      "seconds": 153,
+      "seconds": 120,
       "spawn": 17,
       "customers": 3,
       "goal": 5,
@@ -2948,7 +2948,7 @@
     },
     {
       "day": 34,
-      "seconds": 153,
+      "seconds": 120,
       "spawn": 17,
       "customers": 3,
       "goal": 5,
@@ -2957,7 +2957,7 @@
     },
     {
       "day": 35,
-      "seconds": 153,
+      "seconds": 120,
       "spawn": 16,
       "customers": 3,
       "goal": 5,
@@ -2966,7 +2966,7 @@
     },
     {
       "day": 36,
-      "seconds": 153,
+      "seconds": 120,
       "spawn": 16,
       "customers": 3,
       "goal": 5,
@@ -2975,7 +2975,7 @@
     },
     {
       "day": 37,
-      "seconds": 153,
+      "seconds": 120,
       "spawn": 16,
       "customers": 3,
       "goal": 5,
@@ -2984,7 +2984,7 @@
     },
     {
       "day": 38,
-      "seconds": 153,
+      "seconds": 120,
       "spawn": 16,
       "customers": 3,
       "goal": 5,
@@ -2993,7 +2993,7 @@
     },
     {
       "day": 39,
-      "seconds": 153,
+      "seconds": 120,
       "spawn": 16,
       "customers": 3,
       "goal": 5,
@@ -3002,7 +3002,7 @@
     },
     {
       "day": 40,
-      "seconds": 153,
+      "seconds": 120,
       "spawn": 16,
       "customers": 4,
       "goal": 5,
@@ -3011,7 +3011,7 @@
     },
     {
       "day": 41,
-      "seconds": 157,
+      "seconds": 120,
       "spawn": 16,
       "customers": 4,
       "goal": 5,
@@ -3020,7 +3020,7 @@
     },
     {
       "day": 42,
-      "seconds": 157,
+      "seconds": 120,
       "spawn": 16,
       "customers": 4,
       "goal": 5,
@@ -3029,7 +3029,7 @@
     },
     {
       "day": 43,
-      "seconds": 157,
+      "seconds": 120,
       "spawn": 16,
       "customers": 4,
       "goal": 5,
@@ -3038,7 +3038,7 @@
     },
     {
       "day": 44,
-      "seconds": 157,
+      "seconds": 120,
       "spawn": 16,
       "customers": 4,
       "goal": 5,
@@ -3047,7 +3047,7 @@
     },
     {
       "day": 45,
-      "seconds": 157,
+      "seconds": 120,
       "spawn": 16,
       "customers": 4,
       "goal": 5,
@@ -3056,7 +3056,7 @@
     },
     {
       "day": 46,
-      "seconds": 157,
+      "seconds": 120,
       "spawn": 16,
       "customers": 4,
       "goal": 6,
@@ -3065,7 +3065,7 @@
     },
     {
       "day": 47,
-      "seconds": 157,
+      "seconds": 120,
       "spawn": 15,
       "customers": 4,
       "goal": 6,
@@ -3074,7 +3074,7 @@
     },
     {
       "day": 48,
-      "seconds": 157,
+      "seconds": 120,
       "spawn": 15,
       "customers": 4,
       "goal": 6,
@@ -3083,7 +3083,7 @@
     },
     {
       "day": 49,
-      "seconds": 157,
+      "seconds": 120,
       "spawn": 15,
       "customers": 4,
       "goal": 6,
@@ -3092,7 +3092,7 @@
     },
     {
       "day": 50,
-      "seconds": 157,
+      "seconds": 120,
       "spawn": 15,
       "customers": 4,
       "goal": 6,
@@ -3101,7 +3101,7 @@
     },
     {
       "day": 51,
-      "seconds": 161,
+      "seconds": 120,
       "spawn": 15,
       "customers": 4,
       "goal": 6,
@@ -3110,7 +3110,7 @@
     },
     {
       "day": 52,
-      "seconds": 161,
+      "seconds": 120,
       "spawn": 15,
       "customers": 4,
       "goal": 6,
@@ -3119,7 +3119,7 @@
     },
     {
       "day": 53,
-      "seconds": 161,
+      "seconds": 120,
       "spawn": 15,
       "customers": 4,
       "goal": 6,
@@ -3128,7 +3128,7 @@
     },
     {
       "day": 54,
-      "seconds": 161,
+      "seconds": 120,
       "spawn": 15,
       "customers": 4,
       "goal": 6,
@@ -3137,7 +3137,7 @@
     },
     {
       "day": 55,
-      "seconds": 161,
+      "seconds": 120,
       "spawn": 15,
       "customers": 4,
       "goal": 6,
@@ -3146,7 +3146,7 @@
     },
     {
       "day": 56,
-      "seconds": 161,
+      "seconds": 120,
       "spawn": 15,
       "customers": 4,
       "goal": 6,
@@ -3155,7 +3155,7 @@
     },
     {
       "day": 57,
-      "seconds": 161,
+      "seconds": 120,
       "spawn": 15,
       "customers": 4,
       "goal": 6,
@@ -3164,7 +3164,7 @@
     },
     {
       "day": 58,
-      "seconds": 161,
+      "seconds": 120,
       "spawn": 15,
       "customers": 4,
       "goal": 6,
@@ -3173,7 +3173,7 @@
     },
     {
       "day": 59,
-      "seconds": 161,
+      "seconds": 120,
       "spawn": 14,
       "customers": 4,
       "goal": 6,
@@ -3182,7 +3182,7 @@
     },
     {
       "day": 60,
-      "seconds": 161,
+      "seconds": 120,
       "spawn": 14,
       "customers": 4,
       "goal": 6,
@@ -3191,7 +3191,7 @@
     },
     {
       "day": 61,
-      "seconds": 165,
+      "seconds": 120,
       "spawn": 14,
       "customers": 4,
       "goal": 7,
@@ -3200,7 +3200,7 @@
     },
     {
       "day": 62,
-      "seconds": 165,
+      "seconds": 120,
       "spawn": 14,
       "customers": 4,
       "goal": 7,
@@ -3209,7 +3209,7 @@
     },
     {
       "day": 63,
-      "seconds": 165,
+      "seconds": 120,
       "spawn": 14,
       "customers": 4,
       "goal": 7,
@@ -3218,7 +3218,7 @@
     },
     {
       "day": 64,
-      "seconds": 165,
+      "seconds": 120,
       "spawn": 14,
       "customers": 4,
       "goal": 7,
@@ -3227,7 +3227,7 @@
     },
     {
       "day": 65,
-      "seconds": 165,
+      "seconds": 120,
       "spawn": 14,
       "customers": 4,
       "goal": 7,
@@ -3236,7 +3236,7 @@
     },
     {
       "day": 66,
-      "seconds": 165,
+      "seconds": 120,
       "spawn": 14,
       "customers": 4,
       "goal": 7,
@@ -3245,7 +3245,7 @@
     },
     {
       "day": 67,
-      "seconds": 165,
+      "seconds": 120,
       "spawn": 14,
       "customers": 4,
       "goal": 7,
@@ -3254,7 +3254,7 @@
     },
     {
       "day": 68,
-      "seconds": 165,
+      "seconds": 120,
       "spawn": 14,
       "customers": 4,
       "goal": 7,
@@ -3263,7 +3263,7 @@
     },
     {
       "day": 69,
-      "seconds": 165,
+      "seconds": 120,
       "spawn": 14,
       "customers": 4,
       "goal": 7,
@@ -3272,7 +3272,7 @@
     },
     {
       "day": 70,
-      "seconds": 165,
+      "seconds": 120,
       "spawn": 14,
       "customers": 4,
       "goal": 7,
@@ -3281,7 +3281,7 @@
     },
     {
       "day": 71,
-      "seconds": 169,
+      "seconds": 120,
       "spawn": 13,
       "customers": 4,
       "goal": 7,
@@ -3290,7 +3290,7 @@
     },
     {
       "day": 72,
-      "seconds": 169,
+      "seconds": 120,
       "spawn": 13,
       "customers": 4,
       "goal": 7,
@@ -3299,7 +3299,7 @@
     },
     {
       "day": 73,
-      "seconds": 169,
+      "seconds": 120,
       "spawn": 13,
       "customers": 4,
       "goal": 7,
@@ -3308,7 +3308,7 @@
     },
     {
       "day": 74,
-      "seconds": 169,
+      "seconds": 120,
       "spawn": 13,
       "customers": 4,
       "goal": 7,
@@ -3317,7 +3317,7 @@
     },
     {
       "day": 75,
-      "seconds": 169,
+      "seconds": 120,
       "spawn": 13,
       "customers": 4,
       "goal": 7,
@@ -3326,7 +3326,7 @@
     },
     {
       "day": 76,
-      "seconds": 169,
+      "seconds": 120,
       "spawn": 13,
       "customers": 4,
       "goal": 8,
@@ -3335,7 +3335,7 @@
     },
     {
       "day": 77,
-      "seconds": 169,
+      "seconds": 120,
       "spawn": 13,
       "customers": 4,
       "goal": 8,
@@ -3344,7 +3344,7 @@
     },
     {
       "day": 78,
-      "seconds": 169,
+      "seconds": 120,
       "spawn": 13,
       "customers": 4,
       "goal": 8,
@@ -3353,7 +3353,7 @@
     },
     {
       "day": 79,
-      "seconds": 169,
+      "seconds": 120,
       "spawn": 13,
       "customers": 4,
       "goal": 8,
@@ -3362,7 +3362,7 @@
     },
     {
       "day": 80,
-      "seconds": 169,
+      "seconds": 120,
       "spawn": 13,
       "customers": 4,
       "goal": 8,
@@ -3371,7 +3371,7 @@
     },
     {
       "day": 81,
-      "seconds": 173,
+      "seconds": 120,
       "spawn": 13,
       "customers": 4,
       "goal": 8,
@@ -3380,7 +3380,7 @@
     },
     {
       "day": 82,
-      "seconds": 173,
+      "seconds": 120,
       "spawn": 13,
       "customers": 4,
       "goal": 8,
@@ -3389,7 +3389,7 @@
     },
     {
       "day": 83,
-      "seconds": 173,
+      "seconds": 120,
       "spawn": 12,
       "customers": 4,
       "goal": 8,
@@ -3398,7 +3398,7 @@
     },
     {
       "day": 84,
-      "seconds": 173,
+      "seconds": 120,
       "spawn": 12,
       "customers": 4,
       "goal": 8,
@@ -3407,7 +3407,7 @@
     },
     {
       "day": 85,
-      "seconds": 173,
+      "seconds": 120,
       "spawn": 12,
       "customers": 4,
       "goal": 8,
@@ -3416,7 +3416,7 @@
     },
     {
       "day": 86,
-      "seconds": 173,
+      "seconds": 120,
       "spawn": 12,
       "customers": 4,
       "goal": 8,
@@ -3425,7 +3425,7 @@
     },
     {
       "day": 87,
-      "seconds": 173,
+      "seconds": 120,
       "spawn": 12,
       "customers": 4,
       "goal": 8,
@@ -3434,7 +3434,7 @@
     },
     {
       "day": 88,
-      "seconds": 173,
+      "seconds": 120,
       "spawn": 12,
       "customers": 4,
       "goal": 8,
@@ -3443,7 +3443,7 @@
     },
     {
       "day": 89,
-      "seconds": 173,
+      "seconds": 120,
       "spawn": 12,
       "customers": 4,
       "goal": 8,
@@ -3452,7 +3452,7 @@
     },
     {
       "day": 90,
-      "seconds": 173,
+      "seconds": 120,
       "spawn": 12,
       "customers": 4,
       "goal": 8,
@@ -3461,7 +3461,7 @@
     },
     {
       "day": 91,
-      "seconds": 177,
+      "seconds": 120,
       "spawn": 12,
       "customers": 4,
       "goal": 9,
@@ -3470,7 +3470,7 @@
     },
     {
       "day": 92,
-      "seconds": 177,
+      "seconds": 120,
       "spawn": 12,
       "customers": 4,
       "goal": 9,
@@ -3479,7 +3479,7 @@
     },
     {
       "day": 93,
-      "seconds": 177,
+      "seconds": 120,
       "spawn": 12,
       "customers": 4,
       "goal": 9,
@@ -3488,7 +3488,7 @@
     },
     {
       "day": 94,
-      "seconds": 177,
+      "seconds": 120,
       "spawn": 12,
       "customers": 4,
       "goal": 9,
@@ -3497,7 +3497,7 @@
     },
     {
       "day": 95,
-      "seconds": 177,
+      "seconds": 120,
       "spawn": 11,
       "customers": 4,
       "goal": 9,
@@ -3506,7 +3506,7 @@
     },
     {
       "day": 96,
-      "seconds": 177,
+      "seconds": 120,
       "spawn": 11,
       "customers": 4,
       "goal": 9,
@@ -3515,7 +3515,7 @@
     },
     {
       "day": 97,
-      "seconds": 177,
+      "seconds": 120,
       "spawn": 11,
       "customers": 4,
       "goal": 9,
@@ -3524,7 +3524,7 @@
     },
     {
       "day": 98,
-      "seconds": 177,
+      "seconds": 120,
       "spawn": 11,
       "customers": 4,
       "goal": 9,
@@ -3533,7 +3533,7 @@
     },
     {
       "day": 99,
-      "seconds": 177,
+      "seconds": 120,
       "spawn": 11,
       "customers": 4,
       "goal": 9,
@@ -3542,7 +3542,7 @@
     },
     {
       "day": 100,
-      "seconds": 177,
+      "seconds": 120,
       "spawn": 11,
       "customers": 4,
       "goal": 9,

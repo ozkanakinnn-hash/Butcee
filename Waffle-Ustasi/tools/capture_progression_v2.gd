@@ -89,7 +89,7 @@ func run()->void:
 	scene.game.state.spawn_in=99999;scene.game.state.incident_in=99999
 	scene.game.state.stock.strawberry=1
 	scene.game.state.stock.milk_choc=1
-	scene.game.state.time=150
+	scene.game.state.time=120
 	scene.selected_order=101;scene.selected_plate=0
 	await prepare_capture();await hold(24)
 	await screenshot("Waffle-Ustasi-GDD2-Otomatik-Tezgah.png")
@@ -106,7 +106,7 @@ func run()->void:
 	await hold(15)
 	await screenshot("Waffle-Ustasi-GDD2-Yan-Urun-Otomasyonu.png")
 	await drag(pos("plate",0),pos("order",101));await hold(23)
-	await drag(pos("plate",1),pos("order",101));await hold(30)
+	await drag(pos("plate",1),pos("order",101));await hold(44)
 	check(scene.game.state.served==1 and scene.game.state.cash_due==0 and scene.game.state.gold>opened,"complete sale automatically collected")
 	var second:=0
 	if not scene.game.state.plates[0].base:second=1

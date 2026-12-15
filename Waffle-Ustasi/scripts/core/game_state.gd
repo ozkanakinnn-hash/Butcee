@@ -5,6 +5,10 @@ const Engagement = preload("res://scripts/core/engagement.gd")
 const MAX_STOCK := 3
 const MENU_LIMIT := 8
 const ARRIVAL_SECONDS := 0.72
+const DAY_SECONDS := 120.0
+const LAST_ORDERS_SECONDS := 10.0
+# Matches CharacterMotion.HANDOFF + EAT. Money is not collectible while eating.
+const PAYMENT_DELAY := 1.72
 const COMBO_CHANCE := 0.25
 const COMBO_EXTRA_PATIENCE := 12.0
 const MISSING_DISCOUNT := 25
@@ -46,7 +50,7 @@ func fresh() -> Dictionary:
 		"auto_fruit_time":0.0,"sales":0,"tips":0,"missed":0,"waste":0,"served":0,
 		"satisfaction":100,"ad_date":"","ad_count":0,"ad_receipts":[],"language":"tr",
 		"incident":{},"incident_in":40.0,"incident_count":0,"stolen":0,"unpaid":0,"security_cost":0,"gifts":0,
-		"goal_paid":false,"goal_bonus":0,"auto_refill_time":0.0,"cash_due":0,"counter_menu":[],"legacy_counter":false,"day_ledger":{},"engagement":Engagement.fresh()}
+		"goal_paid":false,"goal_bonus":0,"auto_refill_time":0.0,"cash_due":0,"meal_payments":[],"counter_menu":[],"legacy_counter":false,"day_ledger":{},"engagement":Engagement.fresh()}
 
 func owned(id: String) -> bool:
 	return id in state.upgrades
@@ -230,7 +234,8 @@ func start_day(date: String = "") -> bool:
 	automation_events.clear()
 	state.legacy_counter=false
 	state.cash_due=0
-	state.time = float(day_rules().seconds)
+	state.meal_payments=[]
+	state.time = DAY_SECONDS
 	state.closing = 0.0
 	state.spawn_in = 0.0
 	state.orders = []
@@ -276,9 +281,14 @@ func max_customers() -> int:
 	# Capacity limits demand. Unlocking a recipe never forces more concurrent customers.
 	return mini(int(day_rules().customers),2 if not owned("second_iron") else 3 if not owned("auto_fruit") else 4)
 
+func occupied_customer_slots()->int:
+	# A guest remains at the counter until payment; arrivals cannot hide their meal.
+	return state.orders.size()+state.meal_payments.size()
+
 func _spawn() -> void:
-	if state.orders.size() >= max_customers():
+	if occupied_customer_slots() >= max_customers():
 		return
+	if state.phase!="day" or state.time<=LAST_ORDERS_SECONDS:return
 	var recipes := eligible_recipes(true)
 	if recipes.is_empty():
 		return
@@ -296,7 +306,7 @@ func _spawn() -> void:
 		"en":profile.en,"profile":profile.id,"portrait":int(profile.portrait),"patience":patience,"max_patience":patience,
 		"voice":profile.get("voice","adult_m"),"behavior":profile.get("behavior","casual"),"tip_bonus":int(profile.get("tip_bonus",0)),"mistakes":0})
 	state.next_order += 1
-	state.spawn_in = float(day_rules().spawn)
+	state.spawn_in = float(day_rules().spawn)*rng.randf_range(0.90,1.10)
 
 func choose_recipe(profile: Dictionary, recipes: Array) -> Dictionary:
 	# Prefer eligible recipes, never force an unavailable ingredient or station.
@@ -504,11 +514,27 @@ func pack_plate(plate_index:int) -> bool:
 	state.plates[plate_index].packed=true
 	return true
 
-func _pay(price: int, tip: int, perfect: bool=false, event_order: bool=false, discounted:bool=false) -> void:
-	state.cash_due += price+tip
+func receive_payment(amount:int,order_id:int=-1)->void:
+	if amount<=0:return
+	state.cash_due+=amount
+	if order_id>=0:automation_notice("payment",{"amount":amount,"order_id":order_id})
 	if owned("register_pro"):
-		var amount:=collect_cash()
-		if amount>0:automation_notice("cash",{"amount":amount})
+		var collected:=collect_cash()
+		if collected>0:automation_notice("cash",{"amount":collected})
+
+func settle_payments(delta:float)->void:
+	# Stored receipts settle exactly once, even on resume or at closing.
+	for i in range(state.meal_payments.size()-1,-1,-1):
+		var receipt:Dictionary=state.meal_payments[i]
+		receipt.time=maxf(0.0,float(receipt.time)-delta)
+		if receipt.time<=0.000001:
+			state.meal_payments.remove_at(i)
+			receive_payment(int(receipt.amount),int(receipt.order_id))
+
+func _pay(price: int, tip: int, perfect: bool=false, event_order: bool=false, discounted:bool=false, order_id:int=-1) -> void:
+	if order_id>=0:
+		state.meal_payments.append({"order_id":order_id,"amount":price+tip,"time":PAYMENT_DELAY})
+	else:receive_payment(price+tip)
 	state.sales += price
 	state.tips += tip
 	state.served += 1
@@ -599,6 +625,8 @@ func serve(order_id: int, plate_index: int) -> bool:
 			order.mistakes=int(order.get("mistakes",0))+1
 			Engagement.reset_streak(state.engagement)
 		order.delivered=delivered
+		var served_food:Dictionary=state.plates[plate_index].duplicate(true)
+		if offer.get("auto_packed",false):served_food.packed=true
 		state.plates[plate_index]=empty_plate()
 		var complete:bool=delivered.size()==parts.size()
 		last_service=offer.merged({"complete":complete,"remaining":parts.size()-delivered.size(),"order_id":order_id,"total":0,"tip":0},true)
@@ -621,7 +649,11 @@ func serve(order_id: int, plate_index: int) -> bool:
 			last_service.tip=0
 			Engagement.reset_streak(state.engagement)
 		else:
-			_pay(price,tip,perfect,event_order and not discounted,discounted)
+			_pay(price,tip,perfect,event_order and not discounted,discounted,order_id)
+			# The meal remains visible across a pause/resume or UI rebuild.
+			state.meal_payments[-1].actor={"id":order_id,"portrait":int(order.get("portrait",0)),"voice":str(order.get("voice","adult_m"))}
+			state.meal_payments[-1].food=served_food
+			state.meal_payments[-1].discounted=discounted
 		state.orders.remove_at(i)
 		return true
 	return false
@@ -637,7 +669,7 @@ func spawn_incident(kind: String) -> bool:
 			if state.day<7: return false
 			state.incident={"kind":"thief","time":10.0,"max_time":10.0}
 		"nonpayer":
-			if state.day<12 or state.orders.size()>=max_customers(): return false
+			if state.day<12 or occupied_customer_slots()>=max_customers(): return false
 			var available: Array=eligible_recipes(true).filter(func(r): return r.get("kind","waffle")=="waffle" and not r.get("packed",false))
 			if available.is_empty(): return false
 			var rec: Dictionary=available[0]
@@ -735,6 +767,7 @@ func _end_day() -> void:
 	state.missed += state.orders.size()
 	state.satisfaction = maxi(0,int(state.satisfaction)-10*state.orders.size())
 	state.orders = []
+	settle_payments(INF) # finish the earned receipts even if served at the final second
 	collect_cash() # close the register without losing honest earned revenue
 	var ledger:Dictionary=state.get("day_ledger",{})
 	var opening:int=int(ledger.get("opening_gold",-1)) if int(ledger.get("day",-1))==int(state.day) else -1
@@ -753,20 +786,29 @@ func next_day() -> bool:
 func tick(delta: float) -> void:
 	if not active() or delta <= 0.0:
 		return
-	if state.phase == "day":
-		state.time = maxf(0.0,state.time-delta)
-		if state.time <= 0.0:
-			state.phase = "closing"
-			state.closing = 15.0
+	# Closing is part of the 120 seconds, never an extra grace period.
+	# Clamp to remaining time so oversized ticks cannot advance a new day.
+	var remaining:float=float(state.time if state.phase=="day" else state.closing)
+	delta=minf(delta,maxf(0.0,remaining))
+	if delta<=0.0:
+		_end_day()
+		return
+	settle_payments(delta)
+	if state.phase=="day":
+		state.time=maxf(0.0,remaining-delta)
+		if state.time<=LAST_ORDERS_SECONDS+0.000001:
+			state.phase="closing"
+			state.closing=state.time
+			state.time=0.0
 		else:
-			state.spawn_in -= delta
-			if state.spawn_in <= 0.0:
-				_spawn()
+			state.spawn_in-=delta
+			if state.spawn_in<=0.0:_spawn()
 	else:
-		state.closing = maxf(0.0,state.closing-delta)
-		if state.closing <= 0.0 or state.orders.is_empty() and state.incident.is_empty():
-			_end_day()
-			return
+		state.closing=maxf(0.0,remaining-delta)
+	if state.phase=="closing" and state.closing<=0.000001:
+		state.closing=0.0
+		_end_day()
+		return
 	if not state.incident.is_empty():
 		state.incident.time-=delta
 		if state.incident.time<=0.0:

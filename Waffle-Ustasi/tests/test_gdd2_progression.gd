@@ -61,7 +61,8 @@ func run()->void:
 	check(full.selected_special_recipe("drink",11).is_empty(),"already delivered side not manufactured again")
 	for id in ["milk_choc","strawberry"]:full.add_topping(id,0)
 	check(full.serve(11,0) and full.state.served==1 and full.state.cash_due==0,"automatic register completes combined receipt")
-	check(full.automation_events.any(func(e):return e.kind=="cash"),"automatic cash movement notice")
+	full.settle_payments(Model.PAYMENT_DELAY)
+	check(full.automation_events.any(func(e):return e.kind=="cash"),"automatic cash movement notice after eating")
 	full.state.stock.milk_choc=0;full.state.stock.dark_choc=0
 	full.state.stock.strawberry=0
 	full.state.auto_refill_time=2.99;full.state.auto_fruit_time=1.49

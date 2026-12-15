@@ -65,7 +65,7 @@ func run()->void:
 	scene.game.state.orders=[];scene.game.state.spawn_in=99999;scene.game.state.incident_in=99999
 	prepare_fixture(0,["milk_choc","strawberry"])
 	prepare_fixture(1,["banana"])
-	scene.game.state.time=150
+	scene.game.state.time=120
 	scene.game.state.engagement.quality="high"
 	scene.game.state.engagement.sound=false
 	scene.game.state.engagement.voice=false
@@ -84,14 +84,14 @@ func run()->void:
 	await hold(37)
 	await tap(pos("plate",0));await tap(pos("station","drink"));await hold(17)
 	await drag(pos("ingredient","vanilla_shake"),pos("plate",0));await hold(18)
-	await drag(pos("plate",0),pos("order",101));await hold(24)
+	await drag(pos("plate",0),pos("order",101));await hold(44)
 	check(scene.game.state.served==1 and scene.game.state.cash_due>=117,"single combined payment")
 	await screenshot("Waffle-Ustasi-GDD2-Sepet-Tamamlandi.png")
 	await hold(45)
 	await tap(pos("cash",0))
 	check(scene.game.state.cash_due==0,"collected receipt")
 	await hold(12)
-	await drag(pos("plate",1),pos("order",102));await hold(34)
+	await drag(pos("plate",1),pos("order",102));await hold(44)
 	check(scene.game.last_service.discount==40 and scene.game.state.cash_due==27,"wrong edible order paid 60 percent")
 	await screenshot("Waffle-Ustasi-GDD2-Indirimli-Servis.png")
 	await hold(43)

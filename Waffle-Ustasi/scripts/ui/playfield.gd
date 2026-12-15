@@ -34,6 +34,17 @@ var start_pos := Vector2.ZERO
 var last_pos := Vector2.ZERO
 var travel := 0.0
 var max_displacement:=0.0
+# A single held knife gesture can complete several actual cuts. No finish
+# action is repeated on release after a successful crossing.
+const CUT_WORK_RECT:=Rect2(45,683,248,130)
+const CUT_CENTER:=Vector2(139,743)
+var cut_gesture:=false
+var cut_axis:=Vector2.RIGHT
+var cut_side:=0
+var held_cuts:=0
+var stir_distance:=0.0
+var stir_segments:=0
+var stirred:=false
 var redraw_elapsed:=0.0
 var moved_since_draw:=false
 var clock := 0.0
@@ -150,7 +161,7 @@ func customer_layout()->Dictionary:
 func lane_pose(v:Dictionary,lane:Dictionary,ratio:float,low:bool=false)->Dictionary:
 	var pose:=CharacterMotion.customer_pose(v,ratio,low)
 	var progress:=smoothstep(0.0,CharacterMotion.ENTER,minf(float(v.age),CharacterMotion.ENTER))
-	var shift:=0.0 if float(v.age)>=CharacterMotion.ENTER else 12.0*(1.0-progress)*float(v.get("direction",1.0))
+	var shift:=0.0 if float(v.age)>=CharacterMotion.ENTER else 24.0*(1.0-progress)*float(v.get("direction",1.0))
 	pose.center=Vector2(float(lane.cx)-12.0+shift,CUSTOMER_CENTER_Y+float(pose.center.y)-CharacterMotion.WAIT_CENTER_Y)
 	return pose
 
@@ -257,6 +268,12 @@ func observe(delta:float) -> void:
 			"clean":
 				machine_flashes["waste"]=0.65
 				equipment_motion.start("clean:"+str(event.iron),"clean",{"iron":event.iron})
+			"payment":
+				var from:=Vector2(900,347)
+				var paid_id:=int(event.order_id)
+				if layout.has(paid_id):from.x=float(layout[paid_id].cx)
+				begin_motion("payment",{"amount":int(event.amount)},from,Vector2(1654,508),0.48)
+				sound_requested.emit("cash")
 			"cash":
 				auto_cash=int(event.amount)
 				machine_flashes["cash"]=0.9
@@ -318,6 +335,8 @@ func draw_departures(layout:Dictionary) -> void:
 			badge(t("İndirimli","Discounted"),Rect2(c+Vector2(-64,-90),Vector2(128,33)),Color("ad672c"),17)
 		if p.stage=="thanks" and v.get("profile","")!="nonpayer" and not v.get("discounted",false):
 			txt("♥",Rect2(c+Vector2(63,-78),Vector2(42,46)),36,Color(1,0.40,0.37,float(p.alpha)))
+		if p.stage in ["receive","eat","carry"] and v.get("profile","")!="nonpayer":
+			badge(t("Yiyor","Eating") if p.stage=="eat" else t("Teslim alıyor","Receiving"),Rect2(float(lane.cx)-76,24,152,36),Color("4d8244"),19)
 
 func draw_security_scene(layout:Dictionary)->void:
 	var low:bool=game.state.engagement.quality=="low"
@@ -356,6 +375,16 @@ func configure(g: RefCounted) -> void:
 	flight_motion.clear()
 	character_motion.reset(game.state)
 	visuals.clear();departures.clear()
+	for receipt in game.state.meal_payments:
+		var actor:Dictionary=receipt.get("actor",{})
+		var food:Dictionary=receipt.get("food",{})
+		if actor.is_empty() or food.is_empty():continue
+		var v:=CharacterMotion.new_customer(actor,CUSTOMER_LANE_CENTER)
+		v.voice=voice_for(actor);v.served=true;v.food=food.duplicate(true)
+		v.discounted=receipt.get("discounted",false)
+		var d:=CharacterMotion.departure(v)
+		d.age=clampf(Model.PAYMENT_DELAY-float(receipt.time),0.0,Model.PAYMENT_DELAY)
+		departures.append(d)
 	dialogue=JSON.parse_string(FileAccess.get_file_as_string("res://data/dialogue.json"))
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -607,8 +636,10 @@ func draw_customers(layout:Dictionary) -> void:
 		if int(order.id)==selected_order:present=true
 	if not present:selected_order=-1
 	if count==0:
-		style(Rect2(674,40,452,48),Color(0.13,0.25,0.25,0.85),Color("ceb07a"),12,1)
-		txt(t("Yeni müşteri yolda","New customer coming"),Rect2(674,40,452,48),24)
+		# Do not paint an arrival banner over the last customer eating/paying.
+		if layout.is_empty():
+			style(Rect2(674,40,452,48),Color(0.13,0.25,0.25,0.85),Color("ceb07a"),12,1)
+			txt(t("Son siparişler","Last orders") if game.state.phase=="closing" else t("Yeni müşteri yolda","New customer coming"),Rect2(674,40,452,48),24)
 		return
 	var spacing:=customer_spacing(layout.size())
 	var entries:Array[Dictionary]=[]
@@ -658,7 +689,9 @@ func draw_patience(cx:float,actor:float,ratio:float)->void:
 	var fill:=Color("e9383a") if ratio<=RED_THRESHOLD else Color("ffd24a") if ratio<=0.45 else Color("52d72e")
 	if height>1:
 		style(Rect2(inner.position.x,inner.end.y-height,inner.size.x,height),fill,fill,7,0)
-	txt("♥",Rect2(x-10,r.end.y-4,45,44),40,Color("e22637"))
+	if ratio<=RED_THRESHOLD:
+		draw_arc(r.get_center(),17,0,TAU,28,Color(1,0.20,0.14,0.30+0.25*sin(clock*9.0)),3,true)
+	txt("!" if ratio<=RED_THRESHOLD else "♥",Rect2(x-10,r.end.y-4,45,44),40,Color("e22637"))
 
 func machine_light(center:Vector2,working:bool=false)->void:
 	draw_circle(center,7,Color("243a38"))
@@ -683,14 +716,15 @@ func draw_security() -> void:
 			draw_arc(Vector2(1651,498),8,PI,TAU,12,Color("f3d99b"),3,true)
 	else:Art.prop(self,5,Rect2(1558,388,195,139))
 	if game.state.cash_due>0:
-		for i in range(3):
-			var c:=Vector2(1583+i*32,494+sin(clock*4+i)*4)
-			draw_circle(c,13,Color("ffd36a"));draw_arc(c,10,0,TAU,18,Color("9c6326"),2,true)
-		badge("+"+str(game.state.cash_due)+" G",Rect2(1552,521,207,44),Color("4d8244"),23)
+		var coin_r:=Rect2(1552,494,207,71)
+		if not (pointer!=-2 and origin.get("kind","")=="cash_coins" and travel>18):
+			for i in range(3):draw_coin(Vector2(1583+i*32,505+sin(clock*4+i)*3),13)
+		badge("+"+str(game.state.cash_due)+" G",Rect2(1552,527,207,38),Color("4d8244"),23)
 	elif machine_flashes.has("cash"):
 		badge("+"+str(auto_cash)+" G • "+t("Oto","Auto"),Rect2(1552,521,207,44),Color("4d8244"),21)
 	else:badge(t("Oto kasa","Auto register") if game.owned("register_pro") else t("Kasa","Register"),Rect2(1552,521,207,44),Color("34764e") if game.owned("register_pro") else Color("774c2d"),23)
 	hit("cash",0,cash_r)
+	if game.state.cash_due>0:hit("cash_coins",0,Rect2(1552,494,207,71))
 	var risk_r:=Rect2(1540,575,230,99)
 	if kind=="thief" or kind=="payment" or nonpayer or kind=="help":
 		style(risk_r,Color("59372a"),Color("e8ae70"),12,2)
@@ -761,7 +795,7 @@ func draw_cutting_board() -> void:
 	var cuts:int=int(game.state.fruit_work.get(id,0))
 	var ready:bool=game.fruit_ready()
 	var center:=Vector2(139,743)
-	var moving:bool=pointer!=-2 and origin.get("kind","")=="cut_board" and ready and max_displacement>35
+	var moving:bool=pointer!=-2 and origin.get("kind","")=="cut_board" and ready and not cut_gesture and max_displacement>35
 	var p:=equipment_motion.progress("slice")
 	var slicing:=equipment_motion.active("slice")
 	if not id.is_empty() and not moving:
@@ -771,11 +805,13 @@ func draw_cutting_board() -> void:
 		var data:=equipment_motion.payload("slice")
 		draw_cut_fruit(str(data.id),Motion.arc(data.get("from",center),center,clampf(p/0.3,0.0,1.0),19),42,2)
 	var cut:=sin(clampf((p-0.12)/0.60,0.0,1.0)*PI) if slicing else 0.0
-	rotated_tool(3,Vector2(235,716)+Vector2(-61,22)*cut,Vector2(130,73) if game.owned("fruit_fast") else Vector2(112,64),-0.36+0.44*cut)
+	var knife_held:bool=pointer!=-2 and cut_gesture and travel>8
+	if not knife_held:rotated_tool(3,Vector2(235,716)+Vector2(-61,22)*cut,Vector2(130,73) if game.owned("fruit_fast") else Vector2(112,64),-0.36+0.44*cut)
 	if slicing and game.state.engagement.quality!="low":
 		rotated_tool(11,Vector2(273,720)+Vector2(-61,22)*cut,Vector2(57,48),-0.32)
 	var msg:=t("Meyveyi buraya sürükle","Drag fruit here") if id.is_empty() else t("Kesmek için kaydır","Swipe to slice")
 	if ready:msg=t("Dilimleri kaba sürükle","Drag slices to bin")
+	elif not id.is_empty():msg=t("Bıçağı tut, kes","Hold knife, slice")
 	style(Rect2(318,695,254,83),Color(0.10,0.28,0.28,0.94),Color("d0b27d"),11,2)
 	txt(msg,Rect2(321,695,248,46),19)
 	if not id.is_empty():
@@ -783,6 +819,7 @@ func draw_cutting_board() -> void:
 	else:txt(t("Çiğ meyve","Whole fruit"),Rect2(323,741,244,30),17)
 	hit("cut_board",0,r)
 	if not id.is_empty():
+		if not ready:hit("knife",0,Rect2(210,679,83,80))
 		var clear_rect:=Rect2(512,782,60,34)
 		badge("×",clear_rect,Color("875235"),22)
 		hit("board_clear",0,clear_rect)
@@ -1179,6 +1216,15 @@ func draw_motion() -> void:
 			"fruit_transfer":draw_cut_fruit(str(f.payload.id),c,37*scale_,game.slice_goal())
 			"return_raw":draw_whole_fruit(str(f.payload.id),c,68*scale_)
 			"return_bowl":draw_ladle(c)
+			"payment":
+				for i in range(3):draw_coin(c+Vector2((i-1)*20,0),12)
+				badge("+"+str(f.payload.amount)+" G",Rect2(c-Vector2(70,49),Vector2(140,30)),Color("4d8244"),19)
+
+func draw_coin(c:Vector2,r:float)->void:
+	draw_circle(c,r,Color("f9c64b"))
+	draw_arc(c,r-2,0,TAU,24,Color("9c6326"),2,true)
+	draw_arc(c,r-5,0,TAU,20,Color("ffe59b"),1.5,true)
+	txt("G",Rect2(c-Vector2(r,r),Vector2.ONE*r*2),int(r*1.25),Color("8c5924"))
 
 func begin_motion(kind:String,payload:Dictionary,from:Vector2,to:Vector2,duration:float=0.32) -> void:
 	motion_kind=kind;motion_payload=payload.duplicate(true);motion_from=from;motion_to=to
@@ -1218,7 +1264,13 @@ func draw_drag() -> void:
 		if target.get("kind","")=="cut_board" and game.ingredient(str(origin.id)).group=="fruit":draw_whole_fruit(str(origin.id),c,69)
 		else:draw_portion(str(origin.id),c,43)
 	elif kind=="prep" and game.ingredient(str(origin.id)).get("group","")=="fruit":draw_whole_fruit(str(origin.id),c,69)
-	elif kind=="cut_board" and game.fruit_ready():draw_cut_fruit(game.board_id(),c,37,game.slice_goal())
+	elif kind=="cut_board" and game.fruit_ready() and not cut_gesture:draw_cut_fruit(game.board_id(),c,37,game.slice_goal())
+	if cut_gesture:
+		rotated_tool(3,drag_display+Vector2(33,-22),Vector2(120,73),0.15)
+	elif kind=="cash_coins":
+		for i in range(3):draw_coin(c+Vector2(i*17-17,0),13)
+	elif kind=="station" and origin.id in ["drink","sundae"]:
+		atlas_sprite(TOPPINGS_B,5,17 if origin.id=="drink" else 18,Rect2(c-Vector2(48,48),Vector2(96,96)))
 	if kind=="ingredient" and sauce_plate>=0 and not sauce_trace.is_empty():
 		draw_sauce_path(sauce_trace,plate_rect(sauce_plate).get_center(),153.0*0.24,153.0/160.0,Color.html(game.ingredient(str(origin.id)).color))
 	elif kind=="bowl":draw_ladle(c)
@@ -1227,11 +1279,14 @@ func relevant_drop(source:Dictionary,target:Dictionary)->bool:
 	if source.is_empty() or target.is_empty():return false
 	match str(source.kind):
 		"bowl":return target.kind=="iron"
-		"iron":return target.kind=="plate"
+		"iron":return target.kind=="plate" or (target.kind=="iron" and source.id==target.id)
 		"ingredient":return target.kind in ["plate","cut_board"]
 		"prep":return target.kind=="cut_board"
 		"cut_board":return target.kind in ["cut_board","ingredient","prep"]
-		"plate":return target.kind=="order" or (target.kind=="station" and target.id=="pack")
+		"plate":return target.kind in ["order","discard_plate"] or (target.kind=="station" and target.id=="pack")
+		"knife":return target.kind in ["knife","cut_board"]
+		"cash_coins":return target.kind=="cash"
+		"station":return target.kind=="plate" and source.id in ["drink","sundae"]
 	return false
 
 func drop_status(source:Dictionary,target:Dictionary)->String:
@@ -1243,6 +1298,7 @@ func drop_status(source:Dictionary,target:Dictionary)->String:
 			return "valid" if i>=0 and i<game.state.irons.size() and game.state.batter>0 and game.state.irons[i].phase=="empty" else "blocked"
 		"iron":
 			var i:=int(source.id);var p:=int(target.id)
+			if target.kind=="iron":return "valid" if game.state.irons[i].phase=="batter" else "blocked"
 			return "valid" if i>=0 and i<game.state.irons.size() and p>=0 and p<game.state.plates.size() and game.state.irons[i].phase=="ready" and not game.state.plates[p].base else "blocked"
 		"ingredient":
 			var id:=str(source.id)
@@ -1258,8 +1314,13 @@ func drop_status(source:Dictionary,target:Dictionary)->String:
 		"cut_board":
 			if target.kind=="cut_board":return "valid" if not game.board_id().is_empty() and not game.fruit_ready() else "blocked"
 			return "valid" if game.can_transfer_fruit(str(target.id)) else "blocked"
+		"knife":return "valid" if cut_gesture else "blocked"
+		"cash_coins":return "valid" if game.state.cash_due>0 else "blocked"
+		"station":
+			return "valid" if int(target.id)<game.state.plates.size() and not game.state.plates[int(target.id)].base else "blocked"
 		"plate":
 			var i:=int(source.id)
+			if target.kind=="discard_plate":return "valid" if game.state.plates[i].base else "blocked"
 			if target.kind=="station":return "valid" if game.can_pack_plate(i) else "blocked"
 			var offer:Dictionary=game.delivery_offer(int(target.id),i)
 			return str(offer.status)
@@ -1361,15 +1422,60 @@ func press(p: Vector2, id: int) -> void:
 	drag_display=p
 	travel=0.0
 	max_displacement=0.0
+	cut_gesture=z.kind in ["cut_board","knife"] and not game.board_id().is_empty() and not game.fruit_ready() and CUT_WORK_RECT.has_point(p)
+	cut_axis=Vector2.RIGHT
+	cut_side=cut_side_at(p,cut_axis)
+	held_cuts=0
+	stir_distance=0.0;stir_segments=0;stirred=false
 	sauce_trace=[];sauce_plate=-1
 	queue_redraw()
+
+func cut_side_at(p:Vector2,axis:Vector2)->int:
+	var displacement:float=(p-CUT_CENTER).dot(axis)
+	return 1 if displacement>=24 else -1 if displacement<=-24 else 0
+
+func held_action(previous:Vector2,p:Vector2)->void:
+	# A stroke needs opposite sides of the fruit, not jitter or motion off the board.
+	if cut_gesture and not game.fruit_ready():
+		if not CUT_WORK_RECT.has_point(p) or not CUT_WORK_RECT.has_point(previous):
+			cut_side=0
+		else:
+			if held_cuts==0 and travel<135.0 and (p-start_pos).length()>25.0:
+				var d:=p-start_pos
+				var axis:=Vector2.RIGHT if absf(d.x)>=absf(d.y) else Vector2.DOWN
+				if axis!=cut_axis:
+					cut_axis=axis
+					cut_side=cut_side_at(start_pos,axis)
+			var side:=cut_side_at(p,cut_axis)
+			if side!=0:
+				if cut_side!=0 and side!=cut_side:
+					var perpendicular:=Vector2(-cut_axis.y,cut_axis.x)
+					if absf((previous-CUT_CENTER).dot(perpendicular))<=42 and absf((p-CUT_CENTER).dot(perpendicular))<=42:
+						var fruit:String=game.board_id()
+						if game.cut_fruit():
+							held_cuts+=1
+							equipment_motion.start("slice","slice",{"id":fruit,"from":CUT_CENTER,"silent":true})
+							sound_requested.emit("slice")
+							if game.fruit_ready():report(true,t("Dilimler hazır • kaba taşı","Slices ready • transfer"),"","slice",true)
+				cut_side=side
+	if origin.get("kind","")=="bowl" and not stirred:
+		var center:=Vector2(122,540)
+		if previous.distance_to(center)<74.0 and p.distance_to(center)<74.0 and previous.distance_to(p)>4.0:
+			stir_distance+=previous.distance_to(p)
+			stir_segments+=1
+			if stir_distance>=155.0 and stir_segments>=3 and game.mix():
+				stirred=true
+				equipment_motion.start("mix","mix")
+				report(true,t("Hamur hazır","Batter ready"),"bowl","mix",true)
 
 func move(p: Vector2, id: int) -> void:
 	if pointer!=id:
 		return
 	travel+=last_pos.distance_to(p)
 	max_displacement=maxf(max_displacement,start_pos.distance_to(p))
+	var previous:=last_pos
 	last_pos=p
+	held_action(previous,p)
 	record_sauce(p)
 	var displacement:=drag_display-p
 	if displacement.length()>28.0:drag_display=p+displacement.normalized()*28.0
@@ -1398,6 +1504,7 @@ func cancel(id: int) -> void:
 		sauce_trace=[];sauce_plate=-1
 		travel=0.0
 		max_displacement=0.0
+		cut_gesture=false;held_cuts=0;stirred=false
 		queue_redraw()
 
 func release(p: Vector2, id: int) -> void:
@@ -1411,11 +1518,21 @@ func release(p: Vector2, id: int) -> void:
 	var circular:bool=source.get("kind","") in ["bowl","prep","cut_board"] or (source.get("kind","")=="ingredient" and game.ingredient(str(source.id)).get("group","")=="fruit")
 	var moved:=max_displacement>=35.0 or (circular and travel>=60.0)
 	if moved:target=assisted_target(source,p)
+	if target.get("kind","")=="knife" and source.get("kind","") in ["ingredient","prep"]:target={"kind":"cut_board","id":0,"rect":target.rect}
+	var was_cut:=cut_gesture
+	var action_done:=held_cuts>0
+	var was_stirred:=stirred
+	cut_gesture=false;held_cuts=0;stirred=false
 	pointer=-2
 	origin={}
 	if not game.active() or not input_enabled or source.is_empty():
 		return
-	if moved:
+	if was_cut:
+		# Releasing a held knife cannot move the finished slices or cut again.
+		if not moved and not action_done and source.kind in ["knife","cut_board"]:cut_board()
+		elif moved and not action_done:report(false,t("Bıçağı meyvenin üzerinden geçir","Move the knife across the fruit"))
+	elif was_stirred and target.get("kind","")!="iron":pass
+	elif moved:
 		perform_drag(source,target)
 	elif not target.is_empty() and source.kind==target.kind and source.id==target.id:
 		perform_tap(source)
@@ -1448,6 +1565,16 @@ func perform_drag(source: Dictionary, target: Dictionary) -> void:
 		var ok: bool=game.mix()
 		if ok:equipment_motion.start("mix","mix")
 		report(ok,t("Hamur hazır","Batter ready") if ok else t("Hamur tamponu dolu","Batter buffer full"),"bowl","mix",ok)
+	elif src=="iron" and dst=="iron" and source.id==target.id and game.state.irons[int(source.id)].phase=="batter":
+		perform_tap(source)
+	elif src=="cash_coins" and dst=="cash":
+		perform_tap({"kind":"cash","id":0})
+	elif src=="station" and dst=="plate" and source.id in ["drink","sundae"]:
+		selected_plate=int(target.id)
+		perform_tap(source)
+	elif src=="plate" and dst=="discard_plate":
+		selected_plate=int(source.id)
+		perform_tap(target)
 	elif src=="iron" and dst=="plate":
 		selected_plate=int(target.id)
 		var ok: bool=game.plate_base(int(source.id),selected_plate)
@@ -1519,7 +1646,7 @@ func perform_tap(z: Dictionary) -> void:
 			report(ok,msg if ok else t("Önce gerekli hazırlığı yap","Complete the required step first"),"iron"+str(i),cue,ok)
 		"ingredient": add_ingredient(str(z.id))
 		"prep": prepare(str(z.id))
-		"cut_board":cut_board()
+		"cut_board","knife":cut_board()
 		"board_clear":
 			var ok:bool=game.clear_fruit()
 			if ok:equipment_motion.tracks.erase("slice")
@@ -1527,7 +1654,7 @@ func perform_tap(z: Dictionary) -> void:
 		"plate": selected_plate=int(z.id)
 		"order":
 			selected_order=int(z.id)
-		"cash":
+		"cash","cash_coins":
 			var amount:int=game.collect_cash()
 			if amount>0:report(true,"+"+str(amount)+" G","","cash")
 		"station":
@@ -1657,13 +1784,13 @@ func serve(from_drag:bool=false) -> void:
 			if int(result.discount)>0:speak("wrong",false,profile)
 			return
 		selected_order=-1
-		if was_nonpayer:report(true,t("Misafir yedi ama ödemedi!","Guest ate but has not paid!"),"","serve_land",true)
+		if was_nonpayer:report(true,t("Ödeme riski • zabıta","Payment risk • support"),"","serve_land",true)
 		elif result.get("discounted",false):
-			report(true,t("İndirimli servis • +","Discounted service • +")+str(result.total)+" G","","serve_land",true)
+			report(true,t("İndirimli servis • ödeme bekleniyor","Discounted service • payment pending"),"","serve_land",true)
 			speak("wrong",false,profile)
 		else:
 			sparkle_time=0.7
-			report(true,t("Sipariş tamamlandı! +","Order complete! +")+str(int(result.total)+int(result.tip))+" G","","serve_land",true)
+			report(true,t("Sipariş teslim edildi • ödeme bekleniyor","Order delivered • payment pending"),"","serve_land",true)
 	else:
 		if visuals.has(served_id):visuals[served_id].wrong_left=0.90
 		if from_drag and plate.get("base",false):begin_motion("return_plate",plate.merged({"_plate":selected_plate},true),last_pos,plate_rect(selected_plate).get_center())

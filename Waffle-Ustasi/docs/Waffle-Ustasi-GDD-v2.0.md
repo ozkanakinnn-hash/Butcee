@@ -28,7 +28,7 @@ Android/iOS ortak Godot 4 projesi, yatay düzen, çevrimdışı oyun, mevcut kay
 | 16 | Yanlış sipariş | v1.0'daki her hatayı reddetme kuralından farklı: eksik veya tarifle uyumsuz ama yenebilir içerik tesliminde azaltılmış ödeme ve olumsuz tepki. Örnek ayarlanabilir teklif: eksik malzemede %25, yanlış/fazlada %40 kesinti; en yüksek uygulanır, bahşiş yok. Doğru ürün tam fiyat; yanlış ürün türü, çiğ/yanmış taban, zorunlu paket eksikliği reddedilir. Geçersiz hedef satış oluşturmaz. |
 | 17 | Stok | Her gerçek kullanımda stok azalır; görünür doluluk ve düşük stok sinyali. Ücretsiz manuel ikmalin zaman maliyeti korunur; stok yoksa işlem yapılamaz. Açık istasyonlar ve ikmal kapasitesi sipariş oluştururken dikkate alınır. |
 | 18 | Güvenlik | Oyuncunun önceden istediği farklı özel karakterler korunur. Ödeme yapmadan kaçmaya çalışan müşteri ve hırsız davranışa göre ayırt edilir. Sosyal durum tek başına suça bağlanmaz. Ücretli alarm ve zabıta tıklamasında maliyet önceden gösterilir; geçerli olaya tek harcama; hırsız tahsil edilmemiş parayı hedefler ve mevcut bakiye kurallarına uyulur. Ödeme yapmayan müşteri kaçarsa gelir yazılmaz; maddi zorluk içindeki müşteri için gönüllü ikram seçeneği öneridir. |
-| 19 | Gün sonu | Servis kapanır, eldeki siparişler için mevcut kapanış kuralları, satılan ürün, kaçan sipariş, bahşiş, gider, net kazanç, kasa bakiyesi; tekrar açılışta iki kez ödül verilmez. Mağaza yalnız gün aralarında açılır. |
+| 19 | Gün sonu | Her gün tam 120 sn; son 10 sn yeni müşteri yok, yalnız mevcut siparişler; kalan süre sıfırda servis kapanır, satılan ürün, kaçan sipariş, bahşiş, gider, net kazanç, kasa bakiyesi; tekrar açılışta iki kez ödül verilmez. Mağaza yalnız gün aralarında açılır. |
 | 20 | Yeni ürünler | Başlangıçta 5 aktif malzeme, aynı anda en çok 8; 50 katalog malzemesi silinmez. Yeni meyve, waffle türü, içecek, dondurma gerektiğinde istasyon açılmasıyla, mevcut altın/token yollarıyla erişilebilir. Kilitli ürün alış isteği oluşmaz. |
 | 21 | Otomasyon | Manuel → hızlandırılmış/yarı otomatik → otomatik. Hamur, pişirme, kesme, stok, soslama, paketleme, yan ürün ve tahsilat. Makine yalnız stok ve kapasite varsa çalışır; seçim ve teslim oyuncuda kalır; menüde/oyun kapalıyken üretim yok. |
 | 22 | Fiziksel dükkân gelişimi | Satın alınan ekipmanın görünüşü ve işlevi bir sonraki gün değişir; ikinci makine, büyük kap, kesici, otomatik dozlayıcı, paketleme ve kasa görselleri. Güçlendirmeler yalnız sayı değişiminden ibaret değildir. Satın alınmayan cihaz aktif değildir. |
@@ -38,11 +38,11 @@ Android/iOS ortak Godot 4 projesi, yatay düzen, çevrimdışı oyun, mevcut kay
 ## Bir oyun gününün hedef akışı
 1. Ana menüden gün başlatılır. Aktif malzeme seti, açılmış cihazlar ve açık tabaklar hazırdır.
 2. Müşteri yürüyerek gelir; ürün ve içerikler görsel kartta belirir. Yan sipariş varsa ayrıca ikonla gösterilir.
-3. Oyuncu hazır hamuru mevcut kontrollerle döker, mevcut pişirme sistemini çalıştırır. Bu sırada stok azsa gerçek kesme/ikmal işleri yapabilir.
+3. Oyuncu kâse üzerinde karıştırır, kepçeyi makineye sürükler, kapağı aşağı çeker veya dokunur; gerçek pişirme süresini bekler. Bu sırada stok azsa bıçağı tek dokunuşla tutup meyve üzerinden ileri geri geçirir; kesilen meyve kendi kabına taşınır.
 4. Pişen tabanı servis tablasına taşır; istenen çikolata, meyve ve sosu fiziksel olarak ekler. Gereken ürünü katlar/kutular.
 5. Oyuncu tabağı müşteriye verir, gerekiyorsa yan ürünleri de verir. Müşteri doğru/eksik ürüne tepki verir, yerinde tüketir veya paketi alır.
-6. Tahsil edilebilir para oluşur; oyuncu toplar. Güvenlik olaylarına davranışa göre ücretli müdahale eder. Yeni müşteri gelir.
-7. Gün sonunda kazanç özeti açılır. Oyuncu altınını veya isteğe bağlı reklam tokenini uygun yükseltmeye harcar. Bir sonraki gün ekipman görünüşü ve işlevi değişir.
+6. Normal misafir teslimden 1,72 sn sonra öder; altın önce tezgâhta görünür, oyuncu parayı kasaya sürükler veya dokunur. Oto kasa varsa kendiliğinden tahsil edilir. Güvenlik olaylarına davranışa göre ücretli müdahale eder. Yeni müşteri gelir.
+7. İki dakika sonunda teslim edilmiş ödemeler kapatılır; gün sonu kazanç özeti açılır. Oyuncu altınını veya isteğe bağlı reklam tokenini uygun yükseltmeye harcar. Bir sonraki gün ekipman görünüşü ve işlevi değişir.
 
 ## Geliştirme sırası ve kapılar
 A — Ekran ve görsel kalite (1,2,3,5): özgün tezgâh sahnesi, gerçek çalışır müşteri/sipariş alanları. Kullanıcıya Godot'tan gerçek oyun ekranı gösterilir; konseptten ayrı olduğu belirtilir. Onay almadan B'ye geçilmez.

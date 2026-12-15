@@ -56,7 +56,9 @@ func _initialize() -> void:
 	for id in recipe.items:
 		check(g.add_topping(id,0),"add correct topping "+id)
 		check(not g.add_topping(id,0),"duplicate topping blocked "+id)
-	check(g.serve(int(order.id),0) and g.state.cash_due>=int(recipe.price),"correct order pays into register tray")
+	check(g.serve(int(order.id),0) and g.state.cash_due==0,"correct order awaits meal payment")
+	g.tick(Model.PAYMENT_DELAY)
+	check(g.state.cash_due>=int(recipe.price),"meal payment reaches register tray")
 	g.collect_cash()
 	check(not g.serve(int(order.id),0),"cannot replay service")
 	check(g.mix() and g.pour(0) and g.begin_cook(0),"second manual waffle")
@@ -66,10 +68,10 @@ func _initialize() -> void:
 	g.state.orders=[{"id":999,"recipe":"classic","patience":1.0,"max_patience":50.0}]
 	g.tick(1.1)
 	check(g.state.missed>=1,"patient customer expires")
-	g.state.time=0.1
+	g.state.time=10.1
 	g.tick(1.0)
 	check(g.state.phase=="closing","day enters closing")
-	g.tick(16.0)
+	g.tick(10.0)
 	check(g.state.phase=="summary" and g.next_day() and g.state.phase=="shop","summary and next day")
 	var auto := Model.new(123)
 	auto.state.day=21

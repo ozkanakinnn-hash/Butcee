@@ -123,7 +123,8 @@ func run()->void:
 	g.state.plates[0].items=rec.items.duplicate()
 	field.selected_order=101;field.serve()
 	check(field.motion_kind=="serve" and field.visuals[101].food.items==rec.items and not g.state.plates[0].base,"accepted dish snapshot preserves true recipe")
-	var cash:int=g.state.cash_due
+	var cash_before:int=g.state.cash_due
+	check(cash_before==wallet,"meal has not been paid at delivery")
 	field.observe(0.12);await redraw()
 	check(field.departures.size()==1 and field.departures[0].served and not field.visuals.has(101),"served actor transferred to departure")
 	check(audio.count("bite")==0,"bite not before dish reaches actor")
@@ -137,8 +138,10 @@ func run()->void:
 			before=g.state.duplicate(true)
 			await redraw()
 			check(g.state==before,"render leaves model unchanged "+str(dims)+" "+quality)
+	g.settle_payments(Model.PAYMENT_DELAY)
+	var cash:int=g.state.cash_due
 	field.observe(3.0)
-	check(field.departures.is_empty() and g.state.cash_due==cash and audio.count("bite")==1,"served motion expires with one payment and one bite")
+	check(cash>cash_before and field.departures.is_empty() and g.state.cash_due==cash and audio.count("bite")==1,"served motion expires with one payment and one bite")
 	g.state.orders.clear();field.observe(0.1)
 	check(field.departures.size()==1 and not field.departures[0].served,"unserved departure")
 	field.observe(2.0)

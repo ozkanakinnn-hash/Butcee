@@ -26,7 +26,7 @@ func run()->void:
 	scene.game.start_day()
 	scene.game.state.gold=1250
 	scene.game.state.tokens=5
-	scene.game.state.time=150
+	scene.game.state.time=120
 	scene.game.state.cash_due=52
 	scene.game.state.engagement.quality="high"
 	scene.game.state.engagement.voice=false

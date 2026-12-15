@@ -61,7 +61,9 @@ func run()->void:
 	check(not saved.is_empty() and saved.orders[0].delivered.main.price==45 and saved.cash_due==0,"partial basket restored")
 	g.state=saved
 	plate(g,1,"drink",["vanilla_shake"])
-	check(g.serve(500,1) and g.last_service.complete and g.state.served==1 and g.state.sales==117 and g.state.cash_due==129,"second item completes basket, price plus one tip")
+	check(g.serve(500,1) and g.last_service.complete and g.state.served==1 and g.state.sales==117 and g.state.cash_due==0,"second item completes basket, waits to pay")
+	g.settle_payments(Model.PAYMENT_DELAY)
+	check(g.state.cash_due==129,"price plus one tip after meal")
 	check(g.collect_cash()==129 and g.collect_cash()==0 and not g.serve(500,0),"receipt and cash cannot replay")
 	g.state.orders=[order(501,"recipe_vanilla_shake")]
 	plate(g,0,"drink",["vanilla_shake"])
@@ -70,18 +72,24 @@ func run()->void:
 	check(g.delivery_offer(501,0).discount==25,"missing topping discount")
 	var sales:int=g.state.sales
 	var tips:int=g.state.tips
-	check(g.serve(501,0) and g.state.sales==sales+72+34 and g.state.tips==tips and g.state.cash_due==106,"discounted basket uses actual component price and no tip")
+	check(g.serve(501,0) and g.state.sales==sales+72+34 and g.state.tips==tips and g.state.cash_due==0,"discounted basket uses actual component price and no tip")
+	g.settle_payments(Model.PAYMENT_DELAY)
+	check(g.state.cash_due==106,"discounted payment after meal")
 	g.collect_cash()
 	g.state.orders=[order(502)]
 	plate(g,0,"waffle",["banana"])
 	check(g.delivery_offer(502,0).discount==40,"extra and missing use largest discount")
-	check(g.serve(502,0) and g.state.cash_due==27 and g.last_service.discounted,"wrong edible waffle accepted at 60 percent")
+	check(g.serve(502,0) and g.state.cash_due==0 and g.last_service.discounted,"wrong edible waffle accepted at 60 percent")
+	g.settle_payments(Model.PAYMENT_DELAY)
+	check(g.state.cash_due==27,"discounted payment after consumption")
 	g.collect_cash()
 	g.state.orders=[order(503,"","packed_classic")]
 	plate(g,0,"waffle",["milk_choc","strawberry"])
 	check(not g.serve(503,0) and g.state.plates[0].base and g.state.cash_due==0,"required package absent rejected")
 	g.pack_plate(0)
-	check(g.serve(503,0) and g.state.cash_due>0,"required package accepted")
+	check(g.serve(503,0) and g.state.cash_due==0,"required package accepted")
+	g.settle_payments(Model.PAYMENT_DELAY)
+	check(g.state.cash_due>0,"packed order pays after handoff interval")
 	g.collect_cash()
 	g.state.orders=[order(504,"","recipe_vanilla_shake")]
 	plate(g,0,"drink",[])
@@ -144,17 +152,19 @@ func run()->void:
 	f.observe(Motion.EAT);await redraw(f)
 	check(f.visuals[600].partial_food.is_empty() and not zone(f,"order",600).is_empty(),"partial meal returns to waiting")
 	drag(f,zone(f,"plate",1),zone(f,"order",600))
-	check(g.state.orders.is_empty() and g.state.cash_due>0 and f.visuals[600].served,"final side closes customer")
+	check(g.state.orders.is_empty() and g.state.cash_due==0 and f.visuals[600].served,"final side closes customer")
 	f.observe(0.1);await redraw(f)
 	check(f.departures.size()==1 and f.departures[0].food.kind=="drink","one final actor, actual side")
-	f.observe(4.0);g.collect_cash()
+	g.settle_payments(Model.PAYMENT_DELAY);f.observe(4.0);g.collect_cash()
 	g.state.orders=[order(601)];g.state.orders[0].patience=10.0
 	plate(g,0,"waffle",["banana"])
 	f.observe(0.1);await redraw(f)
 	check(audio.count("order_warning")>=1 and f.drop_status(zone(f,"plate",0),zone(f,"order",601))=="wrong","urgent sound and amber discount preview")
 	drag(f,zone(f,"plate",0),zone(f,"order",601))
 	f.observe(0.1);await redraw(f)
-	check(f.departures[-1].discounted and g.state.cash_due==27,"actual wrong product animation and reduced cash")
+	check(f.departures[-1].discounted and g.state.cash_due==0,"actual wrong product animation before payment")
+	g.settle_payments(Model.PAYMENT_DELAY)
+	check(g.state.cash_due==27,"reduced cash after meal")
 	var d:Dictionary=f.departures[-1].duplicate(true);d.age=Motion.HANDOFF+Motion.EAT+0.1
 	check(Motion.departure_pose(d).pose==Motion.POSE_ANGRY,"discounted service has disappointed reaction")
 	f.free()

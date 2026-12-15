@@ -60,7 +60,7 @@ func _decode(candidate: String) -> Dictionary:
 	if historical_menu:
 		parsed.counter_menu=[]
 		parsed.legacy_counter=parsed.get("phase","") in ["day","closing"]
-	for key in ["cash_due","legacy_counter","fruit_board","day_ledger"]:
+	for key in ["cash_due","legacy_counter","fruit_board","day_ledger","meal_payments"]:
 		if not parsed.has(key):parsed[key]=defaults_copy[key]
 	for key in defaults_copy:
 		if not parsed.has(key) or typeof(parsed[key]) != typeof(defaults_copy[key]) and not (typeof(parsed[key]) in [TYPE_FLOAT,TYPE_INT] and typeof(defaults_copy[key]) in [TYPE_FLOAT,TYPE_INT]):
@@ -72,6 +72,36 @@ func _decode(candidate: String) -> Dictionary:
 			return {}
 	if parsed.cash_due<0 or parsed.counter_menu.size()>MODEL.MENU_LIMIT or parsed.gold < 0 or parsed.tokens < 0 or parsed.day < 1 or not parsed.phase in ["day","shop","closing","summary"]:
 		return {}
+	# Earlier versions could run longer days. Never grant extra time during migration.
+	parsed.time=clampf(float(parsed.time),0.0,MODEL.DAY_SECONDS)
+	parsed.closing=clampf(float(parsed.closing),0.0,MODEL.LAST_ORDERS_SECONDS)
+	if parsed.phase=="day" and parsed.time<=MODEL.LAST_ORDERS_SECONDS:
+		parsed.phase="closing"
+		parsed.closing=parsed.time
+		parsed.time=0.0
+	if parsed.meal_payments.size()>4 or (not parsed.meal_payments.is_empty() and not parsed.phase in ["day","closing"]):return {}
+	var receipt_ids:Dictionary={}
+	for receipt in parsed.meal_payments:
+		if not receipt is Dictionary or not whole(receipt.get("order_id",0),1) or not whole(receipt.get("amount",-1),1):return {}
+		var oid:=int(receipt.order_id)
+		var timer:Variant=receipt.get("time",null)
+		if receipt_ids.has(oid) or not typeof(timer) in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(timer)) or timer<=0 or timer>MODEL.PAYMENT_DELAY+0.0001:return {}
+		receipt_ids[oid]=true
+		receipt.order_id=oid
+		receipt.amount=int(receipt.amount)
+		# Optional view data is never allowed to change the receipt or its amount.
+		var actor:Variant=receipt.get("actor",{})
+		var food:Variant=receipt.get("food",{})
+		if not actor is Dictionary or not whole(actor.get("portrait",-1)) or not actor.get("voice",null) is String or not food is Dictionary or not food.get("base",false) is bool or not food.get("items",null) is Array or not food.get("kind","") in ["waffle","drink","sundae"] or not food.get("packed",null) is bool:
+			receipt.erase("actor");receipt.erase("food")
+		else:
+			actor.id=oid
+			actor.portrait=clampi(int(actor.portrait),0,27)
+			if not food.items.all(func(id):return id is String and not validator.ingredient(id).is_empty()):
+				receipt.erase("food");receipt.erase("actor")
+			elif food.has("sauce_paths"):
+				# Standard render is enough when resuming; custom paths are not monetary data.
+				food.erase("sauce_paths")
 	# Older saves carry no opening/closing balance snapshot. Do not fabricate one.
 	var ledger:Dictionary=parsed.day_ledger
 	if not ledger.is_empty():
@@ -125,7 +155,7 @@ func _decode(candidate: String) -> Dictionary:
 		var order_ids:Dictionary={}
 		for order in parsed.orders:
 			var oid:Variant=order.id
-			if not typeof(oid) in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(oid)) or float(oid)!=floorf(float(oid)) or oid<=0 or order_ids.has(int(oid)):return {}
+			if not typeof(oid) in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(oid)) or float(oid)!=floorf(float(oid)) or oid<=0 or order_ids.has(int(oid)) or receipt_ids.has(int(oid)):return {}
 			order_ids[int(oid)]=true
 			if not order.get("recipe",null) is String or validator.recipe(order.recipe).is_empty():return {}
 			var side:Variant=order.get("side_recipe","")

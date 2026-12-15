@@ -58,7 +58,7 @@ func run()->void:
 	scene.game.set_counter_menu(["milk_choc","strawberry","banana","caramel","sprinkles"])
 	scene.game.start_day()
 	scene.game.state.stock.strawberry=0
-	scene.game.state.time=150
+	scene.game.state.time=120
 	scene.game.state.spawn_in=9999
 	scene.game.state.incident_in=9999
 	scene.game.state.engagement.quality="high"

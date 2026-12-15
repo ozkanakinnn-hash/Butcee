@@ -74,7 +74,7 @@ func advance(delta:float,irons:Array)->void:
 				tracks.erase(key);continue
 		a.age=minf(float(a.duration),old_age+dt)
 		var cue:Array=CUES.get(a.kind,[])
-		if not cue.is_empty():
+		if not cue.is_empty() and not a.payload.get("silent",false):
 			var at:=float(cue[0])*float(a.duration)
 			if old_age<at and float(a.age)>=at:cues.append(str(cue[1]))
 		if float(a.age)>=float(a.duration):tracks.erase(key)
