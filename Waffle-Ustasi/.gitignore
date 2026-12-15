@@ -1,0 +1,10 @@
+.godot/
+.export/
+build/
+*.apk
+*.aab
+*.ipa
+*.keystore
+*.p12
+*.mobileprovision
+.DS_Store

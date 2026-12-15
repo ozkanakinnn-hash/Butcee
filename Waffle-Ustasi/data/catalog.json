@@ -1,0 +1,31 @@
+{
+  "ingredients": [
+    {"id":"milk_choc","name":"Sütlü çikolata","en":"Milk chocolate","color":"78412b","group":"spread","unlock":""},
+    {"id":"strawberry","name":"Çilek","en":"Strawberry","color":"e84d61","group":"fruit","unlock":""},
+    {"id":"banana","name":"Muz","en":"Banana","color":"f6ca63","group":"fruit","unlock":""},
+    {"id":"caramel","name":"Karamel","en":"Caramel","color":"b87532","group":"sauce","unlock":""},
+    {"id":"sprinkles","name":"Renkli şeker","en":"Sprinkles","color":"7966bd","group":"extra","unlock":""},
+    {"id":"kiwi","name":"Kivi","en":"Kiwi","color":"78a74d","group":"fruit","unlock":"kiwi"},
+    {"id":"blueberry","name":"Yaban mersini","en":"Blueberries","color":"5367b9","group":"fruit","unlock":"blueberry"},
+    {"id":"white_choc","name":"Beyaz çikolata","en":"White chocolate","color":"d4bd83","group":"spread","unlock":"white_choc"}
+  ],
+  "recipes":[
+    {"id":"classic","name":"Çilekli klasik","en":"Berry classic","items":["milk_choc","strawberry"],"price":45},
+    {"id":"banana","name":"Muzlu karamel","en":"Banana caramel","items":["banana","caramel"],"price":45},
+    {"id":"party","name":"Renkli çilek","en":"Party berry","items":["milk_choc","strawberry","sprinkles"],"price":53},
+    {"id":"kiwi","name":"Kivi şöleni","en":"Kiwi delight","items":["milk_choc","kiwi"],"price":54},
+    {"id":"berry","name":"Orman meyveli","en":"Forest berries","items":["white_choc","blueberry","strawberry"],"price":66},
+    {"id":"white","name":"Beyaz çikolatalı muz","en":"White chocolate banana","items":["white_choc","banana"],"price":54}
+  ],
+  "upgrades":[
+    {"id":"kiwi","name":"Kivi kabı","en":"Kiwi bin","day":2,"requires":[],"gold":250,"tokens":5,"effect":"Yeni tarif / New recipe"},
+    {"id":"fast_cook","name":"Hızlı pişirme","en":"Fast cooking","day":6,"requires":[],"gold":750,"tokens":15,"effect":"10 s → 7 s"},
+    {"id":"second_iron","name":"İkinci makine","en":"Second iron","day":8,"requires":["fast_cook"],"gold":1200,"tokens":24,"effect":"1 → 2"},
+    {"id":"second_plate","name":"İkinci servis tablası","en":"Second plate","day":8,"requires":[],"gold":700,"tokens":14,"effect":"1 → 2"},
+    {"id":"white_choc","name":"Beyaz çikolata","en":"White chocolate","day":11,"requires":["kiwi"],"gold":600,"tokens":12,"effect":"Yeni tarif / New recipe"},
+    {"id":"auto_batter","name":"Otomatik hamur","en":"Auto batter","day":11,"requires":[],"gold":1800,"tokens":36,"effect":"2 saniyede tampon / 2 s buffer"},
+    {"id":"auto_cook","name":"Otomatik pişirme","en":"Auto cooking","day":15,"requires":["fast_cook","auto_batter"],"gold":2200,"tokens":44,"effect":"İdeal pişirmede durur / Stops at ideal"},
+    {"id":"blueberry","name":"Yaban mersini kabı","en":"Blueberry bin","day":18,"requires":["kiwi"],"gold":800,"tokens":16,"effect":"Yeni tarif / New recipe"},
+    {"id":"auto_fruit","name":"Otomatik meyve","en":"Auto fruit","day":21,"requires":["kiwi"],"gold":2500,"tokens":50,"effect":"3 saniyede 1 porsiyon / 1 serving per 3 s"}
+  ]
+}
