@@ -65,6 +65,27 @@ static func departure(v:Dictionary)->Dictionary:
 	d.duration=SERVED_DURATION if d.served and not d.get("food",{}).is_empty() else UNSERVED_DURATION
 	return d
 
+# Atlas-specific hand/face anchors in the playfield coordinate system. Each
+# atlas has a different silhouette; never anchor meal art to the head center.
+static func meal_offset(v:Dictionary,u:float,food:Dictionary)->Vector2:
+	var hold:=Vector2(42,103)
+	var bite:=Vector2(70,54)
+	match str(v.get("profile","")):
+		"elder_f":hold=Vector2(61,105);bite=Vector2(78,57)
+		"adult_m":hold=Vector2(46,106);bite=Vector2(78,63)
+		"adult_f":hold=Vector2(47,107);bite=Vector2(75,54)
+		"young_m":hold=Vector2(21,105);bite=Vector2(64,49)
+		"young_f":hold=Vector2(31,109);bite=Vector2(88,52)
+		"elder_m":hold=Vector2(41,104);bite=Vector2(76,63)
+		"nonpayer":hold=Vector2(46,60);bite=Vector2(64,-10)
+	if food.get("packed",false):return hold
+	var lift:=smoothstep(0.0,1.0,absf(sin(u*TAU*1.5)))
+	return hold.lerp(bite,lift)
+
+static func meal_scale(food:Dictionary,u:float)->float:
+	# A cup is held and sipped, not bitten into successively smaller cups.
+	return 0.84 if food.get("kind","")=="drink" else 1.0-0.24*floorf(u*3.99)
+
 static func departure_pose(v:Dictionary,low:bool=false)->Dictionary:
 	var a:=maxf(0.0,float(v.age))
 	var cx:=float(v.cx)
@@ -85,13 +106,13 @@ static func departure_pose(v:Dictionary,low:bool=false)->Dictionary:
 		pose=POSE_ORDER if stage=="carry" else POSE_EAT
 		var u:=clampf((a-HANDOFF)/EAT,0,1)
 		# Visible actual item moves up toward mouth and is consumed in steps.
-		food_scale=1.0-0.24*floorf(u*3.99)
-		food_pos=center+Vector2(7,-12-absf(sin(u*TAU*2))*18.0)
-		if v.food.get("packed",false):food_scale=1.0;food_pos=center+Vector2(0,40)
+		food_scale=meal_scale(v.food,u)
+		food_pos=center+meal_offset(v,u,v.food)
+		if v.food.get("packed",false):food_scale=1.0
 	elif has_food and a<HANDOFF+EAT+THANKS:
 		stage="thanks";pose=POSE_ANGRY if discounted else POSE_HAPPY if not nonpayer else POSE_ORDER
 		center.y-=sin((a-HANDOFF-EAT)/THANKS*PI)*6.0 if not low else 0.0
-		if v.food.get("packed",false):food_scale=1.0;food_pos=center+Vector2(0,40)
+		if v.food.get("packed",false):food_scale=1.0;food_pos=center+meal_offset(v,0.0,v.food)
 	else:
 		var start:=HANDOFF+EAT+THANKS if has_food else 0.0
 		var duration:=EXIT if has_food else float(v.get("duration",UNSERVED_DURATION))
@@ -102,7 +123,7 @@ static func departure_pose(v:Dictionary,low:bool=false)->Dictionary:
 		center.y-=absf(sin(a*TAU*4))*5.0 if not low else 0.0
 		alpha=1.0-smoothstep(0.35,1.0,u)
 		if has_food and v.food.get("packed",false):
-			food_scale=0.9;food_pos=center+Vector2(0,38)
+			food_scale=0.9;food_pos=center+meal_offset(v,0.0,v.food)*Vector2(direction,1)
 	return {"stage":stage,"pose":pose,"center":center,"alpha":alpha,"food_scale":food_scale,"food_pos":food_pos}
 
 static func partial_pose(v:Dictionary,center:Vector2)->Dictionary:
@@ -110,7 +131,7 @@ static func partial_pose(v:Dictionary,center:Vector2)->Dictionary:
 	var age:float=float(v.get("partial_age",0.0))
 	if food.is_empty() or age<HANDOFF or age>=HANDOFF+EAT or food.get("packed",false):return {}
 	var u:=clampf((age-HANDOFF)/EAT,0.0,1.0)
-	return {"center":center+Vector2(-19,-12-absf(sin(u*TAU*2))*18.0),"scale":1.0-0.24*floorf(u*3.99),"pose":POSE_EAT}
+	return {"center":center+meal_offset(v,u,food),"scale":meal_scale(food,u),"pose":POSE_EAT}
 
 # Security animation state is deliberately separate from the game model and order lifecycle.
 var security:Dictionary={}

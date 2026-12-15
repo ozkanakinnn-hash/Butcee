@@ -69,6 +69,10 @@ func run()->void:
 	d.age=Motion.HANDOFF+0.1
 	var first_bite:=Motion.departure_pose(d)
 	check(first_bite.stage=="eat" and first_bite.pose==Motion.POSE_EAT,"eating pose after transfer")
+	for profile in Motion.PROFILES:
+		var anchor:=Motion.meal_offset({"profile":profile},0.16,d.food)
+		check(anchor.x>15 and anchor.y>40 and anchor.y<120,"visible meal at hand and mouth "+profile)
+	check(Motion.meal_scale({"kind":"drink"},0.1)==Motion.meal_scale({"kind":"drink"},0.8),"drink cup remains intact while sipping")
 	d.age=Motion.HANDOFF+0.69
 	check(Motion.departure_pose(d).food_scale<first_bite.food_scale,"bite portions decrease")
 	d.age=Motion.HANDOFF+Motion.EAT+0.1

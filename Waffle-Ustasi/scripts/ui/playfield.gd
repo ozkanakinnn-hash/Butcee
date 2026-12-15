@@ -198,9 +198,9 @@ func advance_partial(v:Dictionary,delta:float)->void:
 func draw_partial(v:Dictionary,c:Vector2,alpha:float=1.0)->void:
 	var partial:=CharacterMotion.partial_pose(v,c)
 	if not partial.is_empty():
-		draw_plate_food(v.partial_food,partial.center,82.0*float(partial.scale),Color(1,1,1,alpha))
+		draw_plate_food(v.partial_food,partial.center,68.0*float(partial.scale),Color(1,1,1,alpha))
 	var carried:Dictionary=v.get("carried",{})
-	if not carried.is_empty():draw_plate_food(carried,c+Vector2(-52,48),82.0,Color(1,1,1,alpha))
+	if not carried.is_empty():draw_plate_food(carried,c+Vector2(-43,103),72.0,Color(1,1,1,alpha))
 
 func draw_actor(v:Dictionary,pose:int,c:Vector2,dimensions:Vector2,alpha:float=1.0,flip:bool=false)->void:
 	var tint:=Color(1,1,1,clampf(alpha,0.0,1.0))
@@ -226,7 +226,7 @@ func draw_departures() -> void:
 		var food:Dictionary=v.get("food",{})
 		if not food.is_empty() and float(p.food_scale)>0.01:
 			var dish_pos:Vector2=p.food_pos+(c-p.center)
-			draw_plate_food(food,dish_pos,87.0*float(p.food_scale),Color(1,1,1,float(p.alpha)))
+			draw_plate_food(food,dish_pos,68.0*float(p.food_scale),Color(1,1,1,float(p.alpha)))
 		draw_partial(v,c,float(p.alpha))
 		if p.stage=="thanks" and v.get("discounted",false):
 			badge(t("İndirimli","Discounted"),Rect2(c+Vector2(-64,-90),Vector2(128,33)),Color("ad672c"),17)
@@ -1442,7 +1442,8 @@ func serve(from_drag:bool=false) -> void:
 				v.partial_food=plate.duplicate(true)
 				v.partial_age=0.0
 				if int(result.discount)>0:v.wrong_left=1.2
-		begin_motion("serve",plate,last_pos if from_drag else plate_rect(selected_plate).get_center(),Vector2(target_x,289),CharacterMotion.HANDOFF)
+		var meal_target:=Vector2(target_x,CharacterMotion.WAIT_CENTER_Y)+CharacterMotion.meal_offset(visuals.get(served_id,{}),0.0,plate)
+		begin_motion("serve",plate,last_pos if from_drag else plate_rect(selected_plate).get_center(),meal_target,CharacterMotion.HANDOFF)
 		if not result.complete:
 			var msg:=t("Ürün teslim edildi • diğer ürün bekleniyor","Item delivered • other item pending")
 			if int(result.discount)>0:msg=t("İndirimli ürün • diğer ürün bekleniyor","Discounted item • other item pending")
