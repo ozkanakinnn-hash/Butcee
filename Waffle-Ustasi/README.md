@@ -60,6 +60,8 @@ Not: Godot 4.7.2 ile geliştirici ortamında test edildi. Başka Godot 4 alt sü
 
 ## Mobil yapı
 
+**Derleme aşaması:** Waffle'a özel otomatik CI betiği ve yalnız proje altında duran etkinleştirilmemiş workflow taslağı hazır; [Android APK ve cihaz test planı](docs/PHASE-08-ANDROID-TEST.md). Yeni APK henüz oluşturulmadı.
+
 **0.8 alpha.4 çevrimdışı test paketi için:** `python tools/build_android_alpha4.py` ön kontrolü ve tüm şartlar geçince `python tools/build_android_alpha4.py --build`. Yeni paket kimliği `com.waffleustasi.game.offline.v08`, önceki paket ve veriden ayrıdır. Bu ortamda SDK/JDK/export şablonu eksik; yeni APK henüz yok.
 
 Android: Godot 4.7.2 ile eşleşen export templates, Android SDK/JDK ve debug imza yapılandırması gerekir. Çevrimdışı test APK'sı üretildi ve imzası doğrulandı. Bu APK gerçek reklam SDK'sı içermez; cihaz üzerinde kurulum/oynanış doğrulaması bekliyor. v0.7.0 çevrimdışı test paketinin kimliği `com.waffleustasi.game.offline.v07`: önceki geçici debug imzası erişilebilir olmadığından v0.6.0'ı silmeden yan yana kurulabilir; Android uygulama verileri ayrı tutulur.
