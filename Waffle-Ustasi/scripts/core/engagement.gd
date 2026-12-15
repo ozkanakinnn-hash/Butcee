@@ -49,7 +49,7 @@ static func fresh() -> Dictionary:
 		"daily":metrics(),"weekly":metrics(),"lifetime":metrics(),
 		"daily_claimed":[],"weekly_claimed":[],"lifetime_claimed":[],
 		"streak":0,"owned":BASE.values(),"equipped":BASE.duplicate(true),
-		"sound":true,"music":true,"active_event":""}
+		"sound":true,"music":true,"voice":true,"sfx_volume":80,"music_volume":45,"voice_volume":85,"quality":"high","active_event":""}
 
 static func valid_date(date: String) -> bool:
 	if date.length()!=10 or date.substr(4,1)!="-" or date.substr(7,1)!="-":
@@ -196,6 +196,10 @@ static func validate(e: Dictionary) -> bool:
 	for k in base:
 		if not e.has(k):return false
 		if typeof(e[k])!=typeof(base[k]) and not (typeof(base[k])==TYPE_INT and typeof(e[k])==TYPE_FLOAT):return false
+	for k in ["sfx_volume","music_volume","voice_volume"]:
+		if e[k]<0 or e[k]>100:return false
+		e[k]=int(e[k])
+	if not e.quality in ["low","medium","high"]:return false
 	for k in ["date","login_date","week"]:
 		if not str(e[k]).is_empty() and not valid_date(str(e[k])):return false
 	if not str(e.login_date).is_empty() and str(e.login_date)>str(e.date):return false

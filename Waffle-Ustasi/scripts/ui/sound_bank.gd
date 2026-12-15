@@ -1,10 +1,15 @@
 extends Node
-## Original synthesized sounds; no external audio files, licenses or network.
+## Offline original music, recorded CC0 foley and Turkish character dialogue.
 ## Small mono PCM streams are generated once, then reused.
 const RATE := 16000
 var effects: Dictionary={}
 var player: AudioStreamPlayer
 var music_player: AudioStreamPlayer
+var voice_player: AudioStreamPlayer
+var cooking_player: AudioStreamPlayer
+var bite_player: AudioStreamPlayer
+var voice_enabled:=true
+var cooking:=false
 var sound_enabled:=true
 var music_enabled:=true
 var music_suspended:=false
@@ -14,33 +19,70 @@ func _ready() -> void:
 	player.volume_db=-11.0
 	music_player=AudioStreamPlayer.new();add_child(music_player)
 	music_player.volume_db=-22.0
+	voice_player=AudioStreamPlayer.new();add_child(voice_player)
+	cooking_player=AudioStreamPlayer.new();add_child(cooking_player)
+	bite_player=AudioStreamPlayer.new();add_child(bite_player)
+	cooking_player.finished.connect(func():
+		if cooking and sound_enabled and not music_suspended:cooking_player.play())
 	if DisplayServer.get_name()=="headless":return
 	prepare()
 
 func prepare() -> void:
 	if not effects.is_empty():return
-	for key in ["tap","mix","pour","cook","ready","topping","cash","error","gift"]:
-		effects[key]=make_effect(key)
+	for key in ["tap","mix","pour","cook","ready","topping","cash","error","gift","slice","bite","alarm","support"]:
+		var path: String="res://assets/audio/foley/"+key+".ogg"
+		effects[key]=load(path) if ResourceLoader.exists(path) else make_effect(key)
+	cooking_player.stream=effects["cook"]
 	music_player.stream=make_music()
-	if music_enabled and not music_suspended:music_player.play()
+	if DisplayServer.get_name()!="headless" and music_enabled and not music_suspended:music_player.play()
 
 func apply_settings(sfx: bool, music: bool) -> void:
 	sound_enabled=sfx;music_enabled=music
 	if not is_instance_valid(music_player):return
-	if not sound_enabled:player.stop()
+	if not sound_enabled:player.stop();cooking_player.stop();bite_player.stop()
 	if not music_enabled:music_player.stop()
-	elif not music_suspended and not music_player.playing and music_player.stream!=null:music_player.play()
+	elif DisplayServer.get_name()!="headless" and not music_suspended and not music_player.playing and music_player.stream!=null:music_player.play()
+
+func apply_preferences(e: Dictionary) -> void:
+	apply_settings(e.sound,e.music)
+	voice_enabled=e.voice
+	if not is_instance_valid(voice_player):return
+	player.volume_db=linear_to_db(maxf(0.0001,float(e.sfx_volume)/100.0)*0.65)
+	cooking_player.volume_db=player.volume_db-9.0
+	bite_player.volume_db=player.volume_db-3.0
+	music_player.volume_db=linear_to_db(maxf(0.0001,float(e.music_volume)/100.0)*0.34)
+	voice_player.volume_db=linear_to_db(maxf(0.0001,float(e.voice_volume)/100.0)*0.8)
+	if not voice_enabled:voice_player.stop()
+	if not sound_enabled:cooking_player.stop()
+	Engine.max_fps={"low":30,"medium":45,"high":60}.get(e.quality,60)
+
+func set_cooking(active: bool) -> void:
+	cooking=active
+	if not is_instance_valid(cooking_player):return
+	if not active or not sound_enabled or music_suspended:cooking_player.stop()
+	elif DisplayServer.get_name()!="headless" and not cooking_player.playing and cooking_player.stream!=null:cooking_player.play()
+
+func play_voice(category: String, variant: int, urgent: bool, english: bool) -> void:
+	if DisplayServer.get_name()=="headless" or english or not voice_enabled or music_suspended or not is_instance_valid(voice_player):return
+	if voice_player.playing and not urgent:return
+	var path:="res://assets/audio/voice/%s_%d.ogg" % [category,variant]
+	if not ResourceLoader.exists(path):return
+	voice_player.stream=load(path)
+	voice_player.pitch_scale=1.07 if category=="hurry" else 0.94 if category=="vip" else 1.0
+	voice_player.play()
 
 func suspend(suspend_audio: bool) -> void:
 	music_suspended=suspend_audio
 	if not is_instance_valid(music_player):return
 	music_player.stream_paused=suspend_audio
-	if suspend_audio:player.stop()
-	elif music_enabled and not music_player.playing and music_player.stream!=null:music_player.play()
+	if suspend_audio:
+		player.stop();voice_player.stop();cooking_player.stop();bite_player.stop();bite_player.stop()
+	elif DisplayServer.get_name()!="headless" and music_enabled and not music_player.playing and music_player.stream!=null:music_player.play()
 
 func play_event(key: String) -> void:
-	if not sound_enabled or music_suspended or not is_instance_valid(player) or not effects.has(key):return
-	player.stream=effects[key];player.play()
+	if DisplayServer.get_name()=="headless" or not sound_enabled or music_suspended or not is_instance_valid(player) or not effects.has(key):return
+	if key=="bite":bite_player.stream=effects[key];bite_player.play()
+	else:player.stream=effects[key];player.play()
 
 static func pcm(samples: PackedFloat32Array, looped: bool=false) -> AudioStreamWAV:
 	var bytes:=PackedByteArray()
@@ -59,7 +101,7 @@ static func make_effect(key: String) -> AudioStreamWAV:
 	var seconds:=0.18
 	match key:
 		"cook":seconds=0.55
-		"cash","ready","gift":seconds=0.45
+		"cash","ready","gift","alarm","support":seconds=0.45
 		"mix","pour":seconds=0.32
 	var samples:=PackedFloat32Array()
 	samples.resize(roundi(seconds*RATE))
@@ -77,16 +119,18 @@ static func make_effect(key: String) -> AudioStreamWAV:
 			"cash":v=0.4*sin(TAU*(740.0 if t<0.14 else 990.0)*t)+0.18*sin(TAU*1480.0*t)
 			"ready":v=0.38*sin(TAU*(660.0 if t<0.15 else 880.0)*t)
 			"gift":v=0.35*sin(TAU*(520.0 if t<0.12 else 650.0 if t<0.24 else 780.0)*t)
+			"alarm":v=0.28*sin(TAU*(510.0*t+180.0*t*t))*sin(TAU*5.0*t)
+			"support":v=0.28*sin(TAU*(440.0 if t<0.2 else 660.0)*t)
 			"error":v=0.4*sin(TAU*(210.0*t-80.0*t*t))
 			_:v=0.35*sin(TAU*380.0*t)
 		samples[i]=v*env
 	return pcm(samples)
 
 static func make_music() -> AudioStreamWAV:
-	# Original 16-beat mellow loop. Soft plucks, bass and a gentle chord.
+	# Original 32-beat mellow loop. Soft plucks, bass and a gentle chord.
 	const BEAT:=0.58
-	var melody:=[64,67,69,67,62,65,69,65,60,64,67,64,62,65,67,62]
-	var bass:=[48,48,48,48,50,50,50,50,53,53,53,53,55,55,55,55]
+	var melody:=[64,67,69,67,62,65,69,65,60,64,67,64,62,65,67,62,69,72,76,72,67,71,74,71,65,69,72,69,67,65,62,60]
+	var bass:=[48,48,48,48,50,50,50,50,53,53,53,53,55,55,55,55,57,57,57,57,55,55,55,55,53,53,53,53,55,55,48,48]
 	var samples:=PackedFloat32Array();samples.resize(roundi(float(melody.size())*BEAT*RATE))
 	for i in range(samples.size()):
 		var t:=float(i)/RATE
@@ -95,5 +139,5 @@ static func make_music() -> AudioStreamWAV:
 		var f:=440.0*pow(2.0,(float(melody[beat])-69.0)/12.0)
 		var low:=440.0*pow(2.0,(float(bass[beat])-69.0)/12.0)
 		var chord:=440.0*pow(2.0,(float(bass[beat]+7)-69.0)/12.0)
-		samples[i]=env*(0.25*sin(TAU*f*local)+0.07*sin(TAU*f*2.0*local)+0.16*sin(TAU*low*local)+0.08*sin(TAU*chord*local))
+		samples[i]=env*(0.25*sin(TAU*f*local)+0.07*sin(TAU*f*2.0*local)+0.16*sin(TAU*low*local)+0.08*sin(TAU*chord*local))+0.035*exp(-18.0*local)*sin(TAU*92.0*local)*minf(local/0.008,1.0)
 	return pcm(samples,true)

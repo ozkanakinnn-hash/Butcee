@@ -1,0 +1,16 @@
+{
+  "regular": [{"tr":"Merhaba usta, bir waffle alabilir miyim?","en":"Hello! May I have a waffle?"},{"tr":"Bugün de tatlı bir şeyler yiyelim.","en":"Let's have something sweet today."}],
+  "hurry": [{"tr":"Usta, biraz acelem var!","en":"I'm in a bit of a hurry!"},{"tr":"Siparişim hazır olunca haber ver.","en":"Let me know when it's ready."}],
+  "loyal": [{"tr":"Her zamanki lezzetinden istiyorum!","en":"I'd love your usual delicious treat!"},{"tr":"Buranın waffle'ı bir başka.","en":"The waffles here are special."}],
+  "vip": [{"tr":"Bugün bana özel bir tarif hazırlar mısın?","en":"Could you prepare something special today?"},{"tr":"Özenli bir sunum bekliyorum.","en":"I'm looking forward to a lovely presentation."}],
+  "family": [{"tr":"Birlikte tatlı yemeye geldik!","en":"We're here for a sweet treat together!"},{"tr":"Tarifimiz kartta, teşekkürler usta.","en":"Our order is on the card, thank you."}],
+  "special": [{"tr":"Bu tarifin tadını çok merak ediyorum.","en":"I'm curious to try this recipe."},{"tr":"Şu malzemeleri kullanabilir misin?","en":"Could you use these toppings?"}],
+  "happy": [{"tr":"Ellerine sağlık, harika olmuş!","en":"Wonderful, thank you!"},{"tr":"Çok lezzetli, yine geleceğim.","en":"Delicious! I'll be back."}],
+  "impatient": [{"tr":"Siparişim biraz gecikti.","en":"My order is taking a while."},{"tr":"Biraz daha bekleyeceğim.","en":"I'll wait a little longer."}],
+  "wrong": [{"tr":"Bu benim siparişim değil galiba.","en":"I think this isn't my order."},{"tr":"Tarif kartına tekrar bakabilir misin?","en":"Could you check the order card again?"}],
+  "help": [{"tr":"Bir ikram mümkün mü?","en":"Would a little help be possible?"}],
+  "thief": [{"tr":"Dikkat, kasa!","en":"Watch the register!"}],
+  "payment": [{"tr":"Ödeme henüz yapılmadı.","en":"The payment is still due."}],
+  "support": [{"tr":"Durum kontrol altında.","en":"Everything is under control."}],
+  "leave": [{"tr":"Üzgünüm, artık gitmem gerekiyor.","en":"Sorry, I need to go now."}]
+}

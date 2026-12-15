@@ -2,6 +2,7 @@ extends Control
 ## Original visual layer and touch gestures. GameState remains the authority.
 signal action_finished(ok: bool, feedback: String)
 signal sound_requested(key: String)
+signal voice_requested(category: String, variant: int, urgent: bool, english: bool)
 const Model = preload("res://scripts/core/game_state.gd")
 const Decor = preload("res://scripts/ui/decor_layer.gd")
 const Engagement = preload("res://scripts/core/engagement.gd")
@@ -43,9 +44,90 @@ var sparkle_position:=Vector2.ZERO
 var topping_time:=0.0
 var topping_position:=Vector2.ZERO
 var topping_color:=Color.WHITE
+var topping_id:=""
+var visuals:Dictionary={}
+var departures:Array[Dictionary]=[]
+var dialogue:Dictionary={}
+var subtitle:=""
+var subtitle_time:=0.0
+var speech_cooldown:=0.0
+var last_incident:=""
+var last_stock:Dictionary={}
+var last_batter:=-1
+var auto_flash:=0.0
+var action_fx:=""
+var action_time:=0.0
+
+func speak(category: String, urgent: bool=false) -> void:
+	if dialogue.is_empty() or not dialogue.has(category) or (speech_cooldown>0.0 and not urgent):return
+	var lines:Array=dialogue[category]
+	var index:=int(clock*10.0)%lines.size()
+	subtitle=t(lines[index].tr,lines[index].en)
+	subtitle_time=3.1
+	speech_cooldown=3.4
+	voice_requested.emit(category,index,urgent,game.state.language=="en")
+
+func observe(delta:float) -> void:
+	if game==null or not input_enabled:return
+	subtitle_time=maxf(0.0,subtitle_time-delta)
+	speech_cooldown=maxf(0.0,speech_cooldown-delta)
+	action_time=maxf(0.0,action_time-delta)
+	auto_flash=maxf(0.0,auto_flash-delta)
+	var seen:Dictionary={}
+	var count:int=game.state.orders.size()
+	for i in range(count):
+		var order:Dictionary=game.state.orders[i]
+		var id:=int(order.id)
+		seen[id]=true
+		var cx:=670.0+(float(i)-(float(count)-1.0)/2.0)*minf(320.0,1300.0/float(count))
+		if not visuals.has(id):
+			visuals[id]={"age":0.0,"cx":cx,"portrait":int(order.get("portrait",(id-1)%4)),"impatient":false,"served":false}
+			var category:String=order.get("behavior","regular")
+			if category=="quick":category="hurry"
+			speak(category if dialogue.has(category) else "regular")
+		var v:Dictionary=visuals[id]
+		v.age+=delta
+		v.cx=lerpf(float(v.cx),cx,minf(1.0,delta*9.0))
+		if not v.impatient and float(order.patience)/maxf(1.0,float(order.max_patience))<0.25:
+			v.impatient=true;speak("impatient")
+	for id in visuals.keys():
+		if not seen.has(id):
+			var v:Dictionary=visuals[id].duplicate()
+			v.age=0.0;departures.append(v)
+			if not v.served:speak("leave")
+			visuals.erase(id)
+	for i in range(departures.size()-1,-1,-1):
+		departures[i].age+=delta
+		if departures[i].age>1.25:departures.remove_at(i)
+	while departures.size()>5:departures.pop_front()
+	var kind:String=game.state.incident.get("kind","")
+	if kind!=last_incident:
+		if not kind.is_empty():speak(kind,true)
+		last_incident=kind
+	if last_batter>=0 and game.state.batter>last_batter and game.owned("auto_batter"):
+		auto_flash=0.65
+	for id in game.state.stock:
+		if last_stock.has(id) and game.state.stock[id]>last_stock[id]:
+			auto_flash=0.65
+	last_stock=game.state.stock.duplicate()
+	last_batter=game.state.batter
+
+func draw_departures() -> void:
+	for v in departures:
+		var a:=float(v.age)/1.25
+		var center:=Vector2(float(v.cx)+a*120.0,218.0-a*35.0)
+		var tint:=Color(1,1,1,1.0-a)
+		portrait_sprite(int(v.portrait),Rect2(center-Vector2(105,103),Vector2(210,207)),tint)
+		if v.served:
+			sprite(7,Rect2(center+Vector2(-26,28-a*58),Vector2(65,65)*(1.0-a*0.5)),tint)
+			txt("♥",Rect2(center+Vector2(65,-55),Vector2(50,48)),38,Color(1,0.5,0.4,1.0-a))
+		else:
+			txt("…",Rect2(center+Vector2(65,-55),Vector2(50,48)),38,Color(1,0.8,0.4,1.0-a))
+
 
 func configure(g: RefCounted) -> void:
 	game = g
+	dialogue=JSON.parse_string(FileAccess.get_file_as_string("res://data/dialogue.json"))
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -57,6 +139,7 @@ func t(tr: String, en: String) -> String:
 
 func _process(delta: float) -> void:
 	clock += delta
+	observe(delta)
 	bounce = maxf(0.0,bounce-delta)
 	toast_time = maxf(0.0,toast_time-delta)
 	sparkle_time=maxf(0.0,sparkle_time-delta)
@@ -70,8 +153,12 @@ func _draw() -> void:
 	offset = (size-Vector2(W,H)*field_scale)/2.0
 	draw_set_transform(offset,0.0,Vector2.ONE*field_scale)
 	draw_texture_rect(BACKGROUND,Rect2(0,0,W,H),false)
+	if game.state.engagement.quality!="low":
+		var dusk:=1.0-clampf(float(game.state.time)/maxf(1.0,float(game.day_rules().seconds)),0.0,1.0)
+		draw_rect(Rect2(0,0,W,340),Color(0.30,0.13,0.28,dusk*0.17))
 	Decor.draw(self,game.state.engagement,W,H,game.state.language=="en")
 	zones.clear()
+	draw_departures()
 	draw_customers()
 	draw_security()
 	draw_counter()
@@ -114,9 +201,9 @@ func ingredient_sprite(id: String, rect: Rect2, tint: Color=Color.WHITE) -> void
 		"b": atlas_sprite(TOPPINGS_B,5,int(item.cell),rect,tint)
 		_: sprite(int(item.cell),rect,tint)
 
-func portrait_sprite(index: int, rect: Rect2) -> void:
-	if index<4: sprite(index,rect)
-	else: atlas_sprite(CUSTOMERS,5,clampi(index-4,0,24),rect)
+func portrait_sprite(index: int, rect: Rect2, tint:Color=Color.WHITE) -> void:
+	if index<4: sprite(index,rect,tint)
+	else: atlas_sprite(CUSTOMERS,5,clampi(index-4,0,24),rect,tint)
 
 func selected_recipe() -> Dictionary:
 	for order in game.state.orders:
@@ -186,7 +273,11 @@ func draw_customers() -> void:
 			var iid: String=ingredients[j]
 			ingredient_sprite(iid,Rect2(offset_x+j*48,48,49,49))
 		badge(str(recipe.price)+" G",Rect2(bubble.end.x-78,66,65,33),Color("865421"),20)
-		portrait_sprite(portrait_id,body_rect)
+		var age:float=visuals.get(int(order.id),{}).get("age",1.0)
+		var enter:=clampf(age/0.55,0.0,1.0)
+		body_rect.position.x+=(1.0-enter)*82.0
+		portrait_sprite(portrait_id,body_rect,Color(1,1,1,0.35+0.65*enter))
+		if ratio<0.25:txt("!",Rect2(cx+69,137,36,45),38,Color("ff7659"))
 		var bar:=Rect2(cx-102,316,204,20)
 		var behavior:String=order.get("behavior","")
 		var profile:String=order.get("name","") if game.state.language=="tr" else order.get("en","")
@@ -203,7 +294,8 @@ func draw_security() -> void:
 	var kind: String=incident.get("kind","")
 	var nonpayer: bool=game.pending_nonpayer()>=0
 	if kind=="thief":
-		portrait_sprite(27,Rect2(1357,50,126,126))
+		portrait_sprite(27,Rect2(1357+sin(clock*10)*7,50,126,126))
+		draw_circle(Vector2(1370,60),9+sin(clock*12)*3,Color("ff644e"))
 		txt(t("Hırsız kasaya yaklaştı!","Thief near the till!"),Rect2(1483,58,279,44),24,GOLD)
 		progress(Rect2(1487,110,265,22),float(incident.time)/float(incident.max_time),Color("eb6652"))
 	elif kind=="payment" or nonpayer:
@@ -222,6 +314,8 @@ func draw_security() -> void:
 		txt(t("Kasa güvende","Register safe"),Rect2(1478,65,280,36),24,GREEN)
 		txt(t("Günlük hedef","Daily goal")+" "+str(game.state.served)+"/"+str(game.goal_target()),Rect2(1480,106,277,34),22)
 		progress(Rect2(1487,146,265,17),float(game.state.served)/float(game.goal_target()),GREEN)
+	if action_fx in ["alarm","support","gift"] and action_time>0.0:
+		portrait_sprite(28,Rect2(1357+action_time*30,50,126,126),Color(1,1,1,minf(1.0,action_time*2)))
 	var alarm_r:=Rect2(1357,184,402,60)
 	var municipal_r:=Rect2(1357,252,402,60)
 	badge(t("ALARM","ALARM")+" • "+str(game.alarm_cost())+" G",alarm_r,Color("b95237") if kind=="thief" and game.state.gold>=game.alarm_cost() else Color("514238"),25)
@@ -294,7 +388,7 @@ func draw_irons() -> void:
 			else:
 				sprite(7,Rect2(sr.get_center()+Vector2(-50,-1),Vector2(100,100)),Color("61443a") if phase=="burnt" else Color.WHITE)
 		if phase=="cooking":
-			for j in range(3):
+			for j in range(1 if game.state.engagement.quality=="low" else 5):
 				var p:=sr.get_center()+Vector2(-24+j*24,-40-fmod(clock*34+j*20,63))
 				draw_circle(p,8.0+4.0*sin(clock*3+j),Color(1,0.95,0.82,0.42))
 		txt(str(i+1),Rect2(r.position+Vector2(4,5),Vector2(155,33)),24)
@@ -410,9 +504,34 @@ func draw_footer() -> void:
 	badge(feedback,Rect2(28,790,W-56,45),color,25)
 
 func draw_feedback_effects() -> void:
+	if subtitle_time>0.0:
+		badge(subtitle,Rect2(305,341,1000,43),Color("61433a"),23)
+	if action_time>0.0:
+		var a:=1.0-action_time
+		if action_fx=="mix":
+			var c:=Vector2(130,528)
+			draw_arc(c,38,clock*12,clock*12+4.0,22,Color("fff1c9"),7,true)
+			draw_line(c+Vector2(cos(clock*18),sin(clock*18))*30,c+Vector2(12,-55),Color("c5d2d6"),9,true)
+		elif action_fx=="pour":
+			var i:=int(bounce_target.trim_prefix("iron")) if bounce_target.begins_with("iron") else 0
+			var end:=Vector2(305+i*171,543)
+			var pos:=Vector2(130,480).lerp(end,a)
+			draw_circle(pos,12,Color("ffe9ab"))
+			draw_line(pos-Vector2(20,15),pos,Color("ffe2a5"),9,true)
+		elif action_fx=="slice":
+			for z in zones:
+				if z.kind=="ingredient" and str(z.id)==bounce_target:
+					var c:Vector2=z.rect.get_center()
+					draw_line(c+Vector2(-32,-35+sin(a*18)*19),c+Vector2(28,12+sin(a*18)*19),Color("e4e9ea"),10,true)
+		if action_fx=="topping" and topping_id!="":
+			ingredient_sprite(topping_id,Rect2(topping_position+Vector2(-27,-110+a*100),Vector2(54,54)),Color(1,1,1,action_time))
+	if auto_flash>0.0:
+		var c:=Color(0.39,0.94,0.57,auto_flash)
+		draw_arc(Vector2(130,518),73,0,TAU,32,c,5,true)
+		badge(t("Hazırlık yenilendi","Preparation replenished"),Rect2(730,369,320,30),Color("34764e"),18)
 	if sparkle_time>0.0:
 		var age:=0.7-sparkle_time
-		for i in range(7):
+		for i in range(3 if game.state.engagement.quality=="low" else 9):
 			var p:=sparkle_position+Vector2(cos(i*TAU/7.0)*age*110.0,-age*120.0+sin(i*TAU/7.0)*age*60.0)
 			draw_circle(p,6.0+2.0*sin(age*11+i),Color(1.0,0.81,0.35,sparkle_time/0.7))
 	if topping_time>0.0:
@@ -522,6 +641,7 @@ func report(ok: bool, message: String, target: String="", sound_key: String="tap
 	toast_time=2.3
 	bounce=0.36
 	bounce_target=target
+	if ok:action_fx=sound_key;action_time=1.0
 	sound_requested.emit(sound_key if ok else "error")
 	action_finished.emit(ok,message)
 
@@ -593,7 +713,8 @@ func perform_tap(z: Dictionary) -> void:
 			report(ok,t("İstasyon hazır","Station ready") if ok else t("Boş tabla veya uygun ürün gerekli","Empty plate or suitable product required"))
 		"incident":
 			var ok: bool=game.incident_action(str(z.id))
-			report(ok,t("Olay çözüldü","Incident resolved") if ok else t("Uygun olay veya yeterli altın yok","No matching incident or insufficient gold"))
+			report(ok,t("Olay çözüldü","Incident resolved") if ok else t("Uygun olay veya yeterli altın yok","No matching incident or insufficient gold"),"", "alarm" if z.id=="alarm" else "support" if z.id=="municipal" else "gift")
+			if ok:speak("support",true)
 		"serve": serve()
 		"discard_plate":
 			var ok: bool=game.discard_plate(selected_plate)
@@ -603,26 +724,33 @@ func add_ingredient(id: String) -> void:
 	var ok: bool=game.add_topping(id,selected_plate)
 	if ok:
 		topping_time=0.48
+		topping_id=id
 		topping_position=Vector2(1542,518) if game.state.plates.size()==1 else Vector2(1436+selected_plate*209,518)
 		topping_color=Color(game.ingredient(id).get("color","ffffff"))
 	report(ok,t("Malzeme eklendi","Topping added") if ok else t("Taban, stok veya boş malzeme alanı gerekli","Base, stock or unused topping required"),id,"topping")
 
 func prepare(id: String) -> void:
 	var ok: bool=game.prep(id)
-	report(ok,t("Hazırlık ilerledi","Preparation advanced") if ok else t("Kap dolu","Bin full"),id)
+	report(ok,t("Hazırlık ilerledi","Preparation advanced") if ok else t("Kap dolu","Bin full"),id,"slice" if game.ingredient(id).group=="fruit" else "tap")
 
 func serve() -> void:
 	var before: int=game.state.gold
+	var served_id:=selected_order
 	for z in zones:
 		if z.kind=="order" and z.id==selected_order:sparkle_position=z.rect.get_center()
 	var ok: bool=game.serve(selected_order,selected_plate)
 	if ok:
+		if visuals.has(served_id):visuals[served_id].served=true
 		var earned: int=game.state.gold-before
 		selected_order=-1
 		if game.state.incident.get("kind","")=="payment":
-			report(true,t("Misafir yedi ama ödemedi!","Guest ate but has not paid!"))
+			report(true,t("Misafir yedi ama ödemedi!","Guest ate but has not paid!"),"","bite")
+			speak("payment",true)
 		else:
 			sparkle_time=0.7
 			report(true,t("Harika servis! +","Great service! +")+str(earned)+" G","","cash")
+			sound_requested.emit("bite")
+			speak("happy",true)
 	else:
 		report(false,t("Siparişi ve malzemeleri kontrol et","Check order and toppings"))
+		speak("wrong")

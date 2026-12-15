@@ -17,6 +17,7 @@ var status := ""
 var root: VBoxContainer
 var hud: Label
 var message: Label
+var install_notice:=""
 var save_clock := 0.0
 var refresh_clock := 0.0
 var corrupt_save := false
@@ -49,7 +50,7 @@ func _ready() -> void:
 	sound_bank.sound_enabled=game.state.engagement.sound
 	sound_bank.music_enabled=game.state.engagement.music
 	add_child(sound_bank)
-	sound_bank.apply_settings(game.state.engagement.sound,game.state.engagement.music)
+	sound_bank.apply_preferences(game.state.engagement)
 	if not corrupt_save and game.sync_calendar():commit_save()
 	if corrupt_save:
 		status = trn("Kayıt okunamadı. Yeni kayıt için onay gerekli.","Save unreadable. Confirm before starting a new save.")
@@ -227,6 +228,13 @@ func update_hud() -> void:
 		trn("Memnuniyet","Satisfaction"),game.state.satisfaction,trn("Altın","Gold"),game.state.gold,
 		trn("Token","Tokens"),game.state.tokens]
 
+func buy_upgrade(item:Dictionary,currency:String) -> void:
+	var ok:bool=game.buy(item.id,currency)
+	if ok:
+		install_notice=trn(item.name,item.en)
+		sound_bank.play_event("gift")
+	tx(ok)
+
 func build_shop() -> void:
 	var navigation:=row(root)
 	for entry in [["upgrades",trn("Geliştirmeler","Upgrades")],["rewards",trn("Ödüller","Rewards")],["decor",trn("Dekorasyon","Decor")],["settings",trn("Ayarlar","Settings")]]:
@@ -245,6 +253,14 @@ func build_shop() -> void:
 		return
 	label(root,trn("Waffle Ustası • Tezgâhı geliştir","Waffle Master • Upgrade the counter"),40)
 	label(root,trn("Altın veya token ile satın al. Reklam zorunlu değil.","Buy with gold or tokens. Ads are optional."),27)
+	if not install_notice.is_empty():
+		var notice:=label(root,trn("✓ Kuruldu: ","✓ Installed: ")+install_notice,28)
+		notice.modulate.a=0.05
+		var tween:=notice.create_tween()
+		tween.tween_property(notice,"modulate:a",1.0,0.3)
+		tween.tween_interval(1.4)
+		tween.tween_property(notice,"modulate:a",0.0,0.35)
+		install_notice=""
 	var filters:=row(root)
 	for entry in [["available",trn("Yakındaki","Upcoming")],["machines",trn("Makineler","Machines")],["materials",trn("Malzemeler","Materials")],["all",trn("Tümü","All")]]:
 		button(filters,entry[1],func():shop_filter=entry[0];build(),true,Color("41754b") if shop_filter==entry[0] else Color("75432e"))
@@ -288,8 +304,8 @@ func build_shop() -> void:
 		else:
 			label(card,"%s %s%s" % [trn("Gün","Day"),item.day,(" • "+", ".join(prerequisites)) if not prerequisites.is_empty() else ""],23)
 			var buttons := row(card)
-			button(buttons,"%s %s" % [item.gold,trn("altın","gold")],func(): tx(game.buy(item.id,"gold")),game.can_buy(item.id,"gold"),Color("8d642a"))
-			button(buttons,"%s token" % item.tokens,func(): tx(game.buy(item.id,"tokens")),game.can_buy(item.id,"tokens"),Color("64538e"))
+			button(buttons,"%s %s" % [item.gold,trn("altın","gold")],func(): buy_upgrade(item,"gold"),game.can_buy(item.id,"gold"),Color("8d642a"))
+			button(buttons,"%s token" % item.tokens,func(): buy_upgrade(item,"tokens"),game.can_buy(item.id,"tokens"),Color("64538e"))
 	_build_shop_bottom()
 
 func _build_shop_bottom() -> void:
@@ -387,11 +403,29 @@ func build_decor(parent: Node) -> void:
 func build_settings(parent: Node) -> void:
 	var body:=scroll_body(parent)
 	label(body,trn("Ses ve müzik","Sound and music"),38)
-	for entry in [["sound",trn("Ses efektleri","Sound effects")],["music",trn("Arka plan müziği","Background music")]]:
+	for entry in [["sound",trn("Ses efektleri","Sound effects")],["music",trn("Arka plan müziği","Background music")],["voice",trn("Türkçe karakter sesi","Turkish character voice")]]:
 		var key:String=entry[0]
 		button(body,entry[1]+" • "+(trn("Açık","On") if game.state.engagement[key] else trn("Kapalı","Off")),func():
 			game.state.engagement[key]=not game.state.engagement[key]
-			sound_bank.apply_settings(game.state.engagement.sound,game.state.engagement.music)
+			sound_bank.apply_preferences(game.state.engagement)
+			tx(true),not ads.busy())
+	for entry in [["sfx_volume",trn("Efekt seviyesi","Effect volume")],["music_volume",trn("Müzik seviyesi","Music volume")],["voice_volume",trn("Konuşma seviyesi","Voice volume")]]:
+		var key:String=entry[0]
+		label(body,entry[1],24)
+		var slider:=HSlider.new()
+		slider.min_value=0;slider.max_value=100;slider.step=5;slider.value=game.state.engagement[key]
+		slider.custom_minimum_size.y=46
+		body.add_child(slider)
+		slider.value_changed.connect(func(value:float):
+			game.state.engagement[key]=int(value)
+			sound_bank.apply_preferences(game.state.engagement)
+			commit_save())
+	label(body,trn("Grafik kalitesi / FPS","Graphics quality / FPS"),28)
+	for entry in [["low","30 FPS"],["medium","45 FPS"],["high","60 FPS"]]:
+		var key:String=entry[0]
+		button(body,entry[1]+(" ✓" if game.state.engagement.quality==key else ""),func():
+			game.state.engagement.quality=key
+			sound_bank.apply_preferences(game.state.engagement)
 			tx(true),not ads.busy())
 	label(body,trn("Reklam sadece isteğe bağlıdır. Kozmetik gerçek para satışı bu sürümde kapalı.","Ads are optional. Real-money cosmetic sales are disabled in this version."),24)
 
@@ -490,7 +524,9 @@ func build_counter() -> void:
 	playfield.selected_order=selected_order
 	playfield.selected_plate=clampi(selected_plate,0,game.state.plates.size()-1)
 	playfield.action_finished.connect(_field_action)
-	if is_instance_valid(sound_bank):playfield.sound_requested.connect(sound_bank.play_event)
+	if is_instance_valid(sound_bank):
+		playfield.sound_requested.connect(sound_bank.play_event)
+		playfield.voice_requested.connect(sound_bank.play_voice)
 
 func _field_action(ok: bool, feedback: String) -> void:
 	status=feedback
@@ -535,15 +571,16 @@ func _process(delta: float) -> void:
 			build()
 	_update_ad_offer()
 	if paused or corrupt_save or not game.active():
+		if is_instance_valid(sound_bank):sound_bank.set_cooking(false)
 		return
 	game.tick(delta)
 	for i in range(game.state.irons.size()):
 		var phase:String=game.state.irons[i].phase
 		if i>=iron_phases.size():iron_phases.append("")
 		if phase!=iron_phases[i] and is_instance_valid(sound_bank):
-			if phase=="cooking":sound_bank.play_event("cook")
 			if phase=="ready":sound_bank.play_event("ready")
 		iron_phases[i]=phase
+	if is_instance_valid(sound_bank):sound_bank.set_cooking(game.state.irons.any(func(iron):return iron.phase=="cooking"))
 	refresh_clock += delta
 	save_clock += delta
 	if not game.active():

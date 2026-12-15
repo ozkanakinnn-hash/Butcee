@@ -54,6 +54,8 @@ func _decode(candidate: String) -> Dictionary:
 			parsed[key] = int(parsed[key])
 	if parsed.gold < 0 or parsed.tokens < 0 or parsed.day < 1 or not parsed.phase in ["day","shop","closing","summary"]:
 		return {}
+	for key in ["voice","sfx_volume","music_volume","voice_volume","quality"]:
+		if not parsed.engagement.has(key):parsed.engagement[key]=defaults.engagement[key]
 	if not MODEL.Engagement.validate(parsed.engagement):
 		return {}
 	return parsed
