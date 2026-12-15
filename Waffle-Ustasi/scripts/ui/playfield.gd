@@ -722,7 +722,7 @@ func draw_security() -> void:
 		badge("+"+str(game.state.cash_due)+" G",Rect2(1552,527,207,38),Color("4d8244"),23)
 	elif machine_flashes.has("cash"):
 		badge("+"+str(auto_cash)+" G • "+t("Oto","Auto"),Rect2(1552,521,207,44),Color("4d8244"),21)
-	else:badge(t("Oto kasa","Auto register") if game.owned("register_pro") else t("Kasa","Register"),Rect2(1552,521,207,44),Color("34764e") if game.owned("register_pro") else Color("774c2d"),23)
+	elif game.owned("register_pro"):machine_light(Vector2(1725,531),false)
 	hit("cash",0,cash_r)
 	if game.state.cash_due>0:hit("cash_coins",0,Rect2(1552,494,207,71))
 	var risk_r:=Rect2(1540,575,230,99)
@@ -759,7 +759,7 @@ func draw_counter() -> void:
 	if game.owned("auto_waste"):
 		var r:=Rect2(1396,514,122,118)
 		atlas_sprite(TOPPINGS_B,5,24,Rect2(r.position+Vector2(8,0),Vector2(106,88)))
-		badge(t("Atık oto","Auto waste"),Rect2(r.position+Vector2(0,88),Vector2(122,30)),Color("34764e") if machine_flashes.has("waste") else Color("70472e"),18)
+		machine_light(r.position+Vector2(105,91),machine_flashes.has("waste"))
 	draw_cutting_board()
 
 func draw_whole_fruit(id:String,c:Vector2,diameter:float)->void:
@@ -770,9 +770,17 @@ func draw_whole_fruit(id:String,c:Vector2,diameter:float)->void:
 		Art.fit_region(self,RAW_FRUIT,region,Rect2(c-Vector2.ONE*diameter/2.0,Vector2.ONE*diameter),Color.WHITE,true)
 	else:draw_piece(id,c,diameter)
 
+# One visibly separated portion per completed knife crossing.
+static func slice_centers(c:Vector2,diameter:float,cuts:int)->Array[Vector2]:
+	var positions:Array[Vector2]=[]
+	var count:=clampi(cuts,0,3)
+	for n in range(count):
+		positions.append(c+Vector2((float(n)-float(count-1)*0.5)*diameter*1.05,4.0*sin(float(n)*2.2)))
+	return positions
+
 func draw_cut_fruit(id:String,c:Vector2,diameter:float,cuts:int)->void:
-	for n in range(clampi(cuts+1,2,4)):
-		draw_piece(id,c+Vector2((n-float(cuts)/2.0)*diameter*0.48,sin(n*2.2)*diameter*0.18),diameter)
+	for pos in slice_centers(c,diameter,cuts):
+		draw_piece(id,pos,diameter)
 
 func draw_cutting_board() -> void:
 	var r:=Rect2(35,670,548,151)
@@ -784,10 +792,6 @@ func draw_cutting_board() -> void:
 			var data:=equipment_motion.payload("slice")
 			var refilled:=str(data.get("id",""))
 			if not refilled.is_empty():draw_cut_fruit(refilled,Motion.arc(Vector2(173,747),Vector2(274,781),equipment_motion.progress("slice"),12),38,2)
-		var info:=t("Hızlı otomatik kesici","Rapid auto slicer") if game.owned("fruit_pro") else t("Otomatik kesici","Auto slicer")
-		style(Rect2(318,695,254,83),Color(0.10,0.28,0.28,0.94),Color("d0b27d"),11,2)
-		txt(info,Rect2(321,695,248,44),20)
-		txt(("1,5" if game.owned("fruit_pro") else "3")+t(" sn / ikmal"," s / refill"),Rect2(321,739,248,33),17)
 		hit("cut_board",0,r)
 		return
 	MotionArt.tool(self,2,Rect2(35,670,286,151),Color.WHITE,true)
@@ -809,19 +813,14 @@ func draw_cutting_board() -> void:
 	if not knife_held:rotated_tool(3,Vector2(235,716)+Vector2(-61,22)*cut,Vector2(130,73) if game.owned("fruit_fast") else Vector2(112,64),-0.36+0.44*cut)
 	if slicing and game.state.engagement.quality!="low":
 		rotated_tool(11,Vector2(273,720)+Vector2(-61,22)*cut,Vector2(57,48),-0.32)
-	var msg:=t("Meyveyi buraya sürükle","Drag fruit here") if id.is_empty() else t("Kesmek için kaydır","Swipe to slice")
-	if ready:msg=t("Dilimleri kaba sürükle","Drag slices to bin")
-	elif not id.is_empty():msg=t("Bıçağı tut, kes","Hold knife, slice")
-	style(Rect2(318,695,254,83),Color(0.10,0.28,0.28,0.94),Color("d0b27d"),11,2)
-	txt(msg,Rect2(321,695,248,46),19)
-	if not id.is_empty():
-		progress(Rect2(329,744,226,18),float(cuts)/game.slice_goal(),Color("84ce80"))
-	else:txt(t("Çiğ meyve","Whole fruit"),Rect2(323,741,244,30),17)
 	hit("cut_board",0,r)
 	if not id.is_empty():
 		if not ready:hit("knife",0,Rect2(210,679,83,80))
 		var clear_rect:=Rect2(512,782,60,34)
-		badge("×",clear_rect,Color("875235"),22)
+		style(clear_rect,Color("875235"),Color("ecd2a0"),8,2)
+		var center_clear:=clear_rect.get_center()
+		draw_line(center_clear-Vector2(8,8),center_clear+Vector2(8,8),CREAM,3,true)
+		draw_line(center_clear+Vector2(8,-8),center_clear+Vector2(-8,8),CREAM,3,true)
 		hit("board_clear",0,clear_rect)
 
 func rotated_tool(i:int,c:Vector2,dimensions:Vector2,angle:float,tint:Color=Color.WHITE)->void:
@@ -867,9 +866,15 @@ func draw_bowl() -> void:
 		rotated_tool(1,Vector2(139,504)+swish,Vector2(136,136),sin(a)*0.20 if mixing else -0.09)
 	if mixing:
 		draw_arc(Vector2(122,541),36,a,a+3.2,22,Color(1.0,0.93,0.69,0.60),2.5,true)
-	badge(str(game.state.batter)+"/"+str(game.batter_cap()),Rect2(66,617,116,40),Color("83502a"))
-	if tier>0:
-		badge(t("Hızlı mikser","Rapid mixer") if tier>=3 else t("Oto mikser","Auto mixer"),Rect2(33,405,177,31),Color("26754d"),17)
+	# Recessed physical batter reservoir: its visible surface grows with stock.
+	var reserve:=Rect2(60,619,128,30)
+	style(reserve,Color("b8a69b"),Color("f3dec6"),9,3)
+	style(reserve.grow(-5),Color("574a44"),Color("806b65"),6,2)
+	var fill:=stock_fill_rect(reserve.grow(-7),game.state.batter,game.batter_cap())
+	if fill.has_area():
+		style(fill,Color("f2cb83"),Color("ffe6aa"),5,2)
+		draw_line(fill.position+Vector2(4,3),Vector2(fill.end.x-4,fill.position.y+3),Color("fff0cc"),2,true)
+	if tier>0:machine_light(Vector2(187,426),mixing)
 	hit("bowl",0,r)
 
 func draw_irons() -> void:
@@ -898,7 +903,7 @@ func draw_irons() -> void:
 			var face:=Rect2(r.position+Vector2(42,190),Vector2(109,24))
 			if tier>=3:face=Rect2(r.position+Vector2(19,186),Vector2(156,28))
 			machine_base(face,phase=="cooking" or phase=="ready")
-			txt(("AUTO " if tier>=2 else "")+str(int(game.cook_time()))+" s",Rect2(face.position+Vector2(5,0),Vector2(face.size.x-23,face.size.y)),16)
+
 		if phase in ["cooking","ready","burnt"]:
 			draw_steam(Vector2(r.position.x+96.5,r.position.y+135),phase,i)
 		if equipment_motion.active("clean:"+str(i)):
@@ -906,8 +911,8 @@ func draw_irons() -> void:
 			rotated_tool(9,Vector2(r.position.x+45+112*u,r.position.y+139),Vector2(85,44),-0.2)
 		var color:=GREEN if phase=="ready" else Color("d95340") if phase=="burnt" else GOLD
 		progress(Rect2(r.position+Vector2(16,218),Vector2(161,15)),1.0 if phase=="ready" else float(iron.elapsed)/game.cook_time(),color)
-		var names:Dictionary={"empty":t("Hamur dök","Pour"),"batter":t("Kapağı kapat","Close"),"cooking":t("Pişiyor","Cooking"),"ready":t("Hazır!","Ready!"),"burnt":t("Temizle","Clean")}
-		badge(names[phase],Rect2(r.position+Vector2(5,239),Vector2(183,32)),Color("387b45") if phase=="ready" else Color("70472e"),20)
+		# Actual cooking phase is visible via lid, food, steam and indicator light.
+		machine_light(r.position+Vector2(96.5,248),phase=="ready")
 		hit("iron",i,r)
 
 func draw_steam(c:Vector2,phase:String,index:int)->void:
@@ -933,52 +938,102 @@ func draw_special_stations() -> void:
 		var automatic:bool=game.equipment_tier(station)>=2
 		if automatic:
 			machine_base(Rect2(r.position+Vector2(10,71),Vector2(102,17)),machine_flashes.has(item[0]))
-		badge(item[3]+(" • A" if automatic else ""),Rect2(r.position+Vector2(0,88),Vector2(122,30)),Color("34764e") if automatic else Color("70472e"),18)
+
 		hit("station",item[0],r)
 
 func ingredient_rect(index: int) -> Rect2:
 	return Rect2(625.0+float(index%4)*160.0,392.0+floorf(float(index)/4.0)*137.0,154,132)
 
+# Stock is the model's actual count, not a timer, label, or decorative bar.
+# A partially filled tray exposes the same recessed metal surface.
+static func stock_fill_rect(interior:Rect2,stock:int,capacity:int)->Rect2:
+	var fraction:=clampf(float(stock)/maxi(1,capacity),0,1)
+	return Rect2(interior.position,Vector2(interior.size.x*fraction,interior.size.y))
+
+static func stock_piece_centers(interior:Rect2,stock:int,capacity:int)->Array[Vector2]:
+	var result:Array[Vector2]=[]
+	var cap:=maxi(1,capacity)
+	for n in range(clampi(stock,0,cap)):
+		var x:=interior.position.x+interior.size.x*(float(n)+0.5)/cap
+		result.append(Vector2(x,interior.get_center().y))
+	return result
+
+# Re-use the food itself from the original illustrated atlas. Only crop
+# the central contents, not the surrounding container or any UI pixels.
+func stock_food(id:String,target:Rect2)->void:
+	var item:Dictionary=game.ingredient(id)
+	var texture:Texture2D=SPRITES
+	var columns:=4
+	if item.atlas=="a":texture=TOPPINGS_A;columns=5
+	elif item.atlas=="b":texture=TOPPINGS_B;columns=5
+	var index:int=item.cell
+	var cell:=texture.get_size()/float(columns)
+	var row:=floori(float(index)/columns)
+	var src:=Rect2(Vector2(index%columns,row)*cell,cell)
+	if texture==TOPPINGS_B:
+		var edges:Array=[0.0,239.0,466.0,696.0,944.0,1254.0]
+		var sy:float=texture.get_height()/1254.0
+		src.position.y=edges[row]*sy
+		src.size.y=(edges[row+1]-edges[row])*sy
+	var crop:=Rect2(src.position+src.size*Vector2(0.25,0.32),src.size*Vector2(0.50,0.32))
+	draw_texture_rect_region(texture,target,crop)
+
+func draw_stock_tray(item:Dictionary,r:Rect2,stock:int,capacity:int)->void:
+	var id:String=item.id
+	draw_contact_shadow(r.get_center()+Vector2(0,32),Vector2(r.size.x*0.45,9),0.30)
+	style(Rect2(r.position+Vector2(0,7),r.size),Color("74616d"),Color("48343c"),12,3)
+	style(r,Color("bdb4b8"),Color("f5e2df"),12,3)
+	var inside:=r.grow(-8)
+	style(inside,Color("4d454e"),Color("827681"),8,2)
+	draw_line(inside.position+Vector2(6,3),Vector2(inside.end.x-6,inside.position.y+3),Color("a99ca5"),2,true)
+	if stock<=0:return
+	var fill:=stock_fill_rect(inside.grow(-4),stock,capacity)
+	if item.group=="fruit":
+		var centers:=stock_piece_centers(inside.grow(-3),stock,capacity)
+		var d:=minf(51.0,inside.size.x/float(capacity)*1.37)
+		for k in range(centers.size()):
+			var pos:=centers[k]
+			draw_piece(id,pos+Vector2(0,-11),d)
+			draw_piece(id,pos+Vector2(0,12),d)
+	else:
+		# Smaller piles reveal the empty tray bottom; no count indicators.
+		var color:=Color.html(item.color)
+		style(fill,color.darkened(0.28),color.lightened(0.1),6,2)
+		if fill.size.x>8:stock_food(id,fill.grow(-3))
+
 func draw_ingredients() -> void:
 	var items:=visible_ingredients()
 	for i in range(Model.MENU_LIMIT):
+		if i>=items.size():continue
 		var r:=ingredient_rect(i)
-		if i>=items.size():
-			continue
 		var item:Dictionary=items[i]
 		var id:String=item.id
 		var stock:int=int(game.state.stock.get(id,0))
-		var unlocked:bool=game.unlocked(item)
-		var ir:=Rect2(r.position+Vector2(-3,-7),Vector2(160,110))
 		var group:String=item.group
 		var pump:bool=game.owned("spread_pump") and group=="spread" or game.owned("sauce_pump") and group=="sauce"
-		if game.owned("large_bins"):
-			machine_base(Rect2(r.position+Vector2(3,68),Vector2(148,29)),machine_flashes.has("stock:"+id))
-		if stock>0:
-			if pump:
-				ingredient_sprite(id,Rect2(ir.position+Vector2(-8,11),Vector2(104,88)),Color.WHITE)
-			else:ingredient_sprite(id,ir,Color.WHITE)
-		else:
-			style(Rect2(ir.position+Vector2(12,14),Vector2(136,78)),Color("777d78"),Color("d2d6ca"),12,4)
-			style(Rect2(ir.position+Vector2(20,22),Vector2(120,60)),Color("4d5651"),Color("9aa59f"),9,2)
-			txt(t("Boş","Empty"),Rect2(ir.position+Vector2(20,22),Vector2(120,60)),19)
+		var tray:=Rect2(r.position+Vector2(5,5),Vector2(144,80))
+		if pump:tray.size.x=91
+		draw_stock_tray(item,tray,stock,game.stock_cap())
 		if pump:
 			atlas_sprite(TOPPINGS_B,5,22 if group=="spread" else 23,Rect2(r.position+Vector2(76,-5),Vector2(77,91)))
 			machine_light(r.position+Vector2(118,75),machine_flashes.has("stock:"+id))
+		if game.owned("large_bins"):
+			machine_light(r.position+Vector2(139,91),machine_flashes.has("stock:"+id))
 		if machine_flashes.has("stock:"+id):
-			draw_arc(r.position+Vector2(76,49),61,0,TAU,24,Color("99e39a"),3,true)
-		for n in range(game.stock_cap()):
-			style(Rect2(r.position+Vector2(8+n*17,87),Vector2(13,7)),Color("90d29a") if n<stock else Color("4d5148"),Color("d5b789"),3,1)
-		badge(str(stock),Rect2(r.position+Vector2(118,4),Vector2(32,28)),Color("265c59") if stock>0 else Color("ac483c"),19)
-		if not unlocked:continue
+			draw_arc(tray.get_center(),tray.size.y*0.5,0,TAU,24,Color("99e39a"),3,true)
+		if not game.unlocked(item):continue
 		hit("ingredient",id,Rect2(r.position,Vector2(154,99)))
 		var prep_rect:=Rect2(r.position+Vector2(1,102),Vector2(152,30))
 		var automated:bool=pump or group=="fruit" and game.owned("auto_fruit") or group=="extra" and game.owned("auto_bins") or group=="drink" and game.owned("auto_shake") or group=="ice" and game.owned("auto_ice")
-		var prep_text:String=t("Oto ikmal","Auto refill") if automated else t("İkmal","Refill")
-		if item.group=="fruit" and not game.owned("auto_fruit"):
-			prep_text=t("Aktar","Transfer") if game.board_id()==id and game.fruit_ready() else t("Kes","Slice")+" "+str(game.state.fruit_work.get(id,0))+"/"+str(game.slice_goal())
-		badge(prep_text,prep_rect,Color("28615c") if stock<game.stock_cap() else Color("6a5237"),19)
-		if item.group=="fruit" and not game.owned("auto_fruit") and not game.fruit_ready():draw_whole_fruit(id,prep_rect.position+Vector2(13,15),25)
+		# Physical ingredient supply, still the original refill/drag target.
+		# The raw fruit also identifies an empty tray without any text.
+		var supply:=Rect2(prep_rect.get_center()-Vector2(33,14),Vector2(66,29))
+		style(supply,Color("a77650"),Color("e6b98b"),10,2)
+		if group=="fruit":
+			draw_whole_fruit(id,supply.get_center(),34)
+		else:
+			ingredient_sprite(id,Rect2(supply.get_center()-Vector2(22,20),Vector2(44,40)))
+		if automated:machine_light(supply.end-Vector2(6,6),machine_flashes.has("stock:"+id))
 		hit("prep",id,prep_rect)
 
 func plate_rect(i:int) -> Rect2:
