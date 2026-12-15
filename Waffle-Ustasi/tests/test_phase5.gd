@@ -57,8 +57,9 @@ func run() -> void:
 	check(g.serve(200,0) and e.lifetime.event_served==1 and e.streak==1 and e.daily.perfect==1 and e.daily.served==1,"correct first-time event service counts once")
 	check(not g.serve(200,0) and e.daily.served==1,"duplicate service cannot inflate tasks")
 	g.state.orders.append({"id":201,"recipe":"classic","patience":50.0,"max_patience":50.0,"mistakes":0})
-	g.state.plates[0]={"base":true,"items":["banana"],"kind":"waffle","packed":false}
+	g.state.plates[0]={"base":true,"items":["banana"],"kind":"drink","packed":false}
 	check(not g.serve(201,0) and e.streak==0 and g.state.orders[0].mistakes==1,"wrong order breaks perfect streak")
+	g.state.plates[0].kind="waffle"
 	g.state.plates[0].items=["milk_choc","strawberry"]
 	check(g.serve(201,0) and e.daily.served==2 and e.daily.perfect==1,"corrected order pays but not perfect")
 	for i in range(5):g._pay(45,10,true)

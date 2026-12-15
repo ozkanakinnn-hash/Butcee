@@ -50,7 +50,9 @@ func _initialize() -> void:
 	var order: Dictionary = g.state.orders[0]
 	var recipe := g.recipe(order.recipe)
 	var initial: int = g.state.gold
-	check(not g.serve(int(order.id),0) and g.state.gold==initial,"incomplete recipe rejected")
+	g.state.plates[0].kind="drink"
+	check(not g.serve(int(order.id),0) and g.state.gold==initial,"incompatible product kind rejected")
+	g.state.plates[0].kind="waffle"
 	for id in recipe.items:
 		check(g.add_topping(id,0),"add correct topping "+id)
 		check(not g.add_topping(id,0),"duplicate topping blocked "+id)

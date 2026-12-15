@@ -79,7 +79,41 @@ func _decode(candidate: String) -> Dictionary:
 			if not iron is Dictionary or not iron.get("phase","") in ["empty","batter","cooking","ready","burnt"] or not typeof(iron.get("elapsed",null)) in [TYPE_FLOAT,TYPE_INT]:return {}
 		for order in parsed.orders:
 			if not order is Dictionary or not order.has("id") or not order.has("recipe") or not typeof(order.get("patience",null)) in [TYPE_FLOAT,TYPE_INT] or not typeof(order.get("max_patience",null)) in [TYPE_FLOAT,TYPE_INT]:return {}
+		var order_ids:Dictionary={}
+		for order in parsed.orders:
+			var oid:Variant=order.id
+			if not typeof(oid) in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(oid)) or float(oid)!=floorf(float(oid)) or oid<=0 or order_ids.has(int(oid)):return {}
+			order_ids[int(oid)]=true
+			if not order.get("recipe",null) is String or validator.recipe(order.recipe).is_empty():return {}
+			var side:Variant=order.get("side_recipe","")
+			if not side is String:return {}
+			if not side.is_empty():
+				var main:=validator.recipe(order.recipe)
+				var secondary:=validator.recipe(side)
+				if main.get("kind","waffle")!="waffle" or secondary.get("kind","") not in ["drink","sundae"] or order.get("kind","")=="nonpayer":return {}
+			var arrival:Variant=order.get("arrival",0.0)
+			if not typeof(arrival) in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(arrival)) or arrival<0 or arrival>MODEL.ARRIVAL_SECONDS+0.0001:return {}
+			var delivered:Variant=order.get("delivered",{})
+			if not delivered is Dictionary:return {}
+			var parts:=validator.order_components(order)
+			if delivered.size()>=parts.size():return {}
+			for key in delivered:
+				if not parts.has(key) or not delivered[key] is Dictionary:return {}
+				var entry:Dictionary=delivered[key]
+				var discount:Variant=entry.get("discount",-1)
+				var price:Variant=entry.get("price",-1)
+				if not typeof(discount) in [TYPE_INT,TYPE_FLOAT] or float(discount)!=floorf(float(discount)) or int(discount) not in [0,MODEL.MISSING_DISCOUNT,MODEL.INCORRECT_DISCOUNT]:return {}
+				if not typeof(price) in [TYPE_INT,TYPE_FLOAT] or price!=MODEL.discounted_price(int(validator.recipe(parts[key]).price),int(discount)):return {}
 	validator.state=parsed
+	if parsed.phase in ["day","closing"]:
+		for order in parsed.orders:
+			var side:String=str(order.get("side_recipe",""))
+			if not side.is_empty():
+				var rec:=validator.recipe(side)
+				for required in rec.get("requires",[]):
+					if not validator.owned(required):return {}
+				for id in rec.items:
+					if not validator.unlocked(validator.ingredient(id)):return {}
 	var board:Variant=parsed.fruit_board.get("id",null)
 	if not board is String:return {}
 	if not board.is_empty():

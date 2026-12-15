@@ -130,12 +130,17 @@ func observe(delta:float) -> void:
 		if not visuals.has(id):
 			visuals[id]=CharacterMotion.new_customer(order,cx)
 			visuals[id].voice=voice_for(order)
+			if order.has("arrival"):visuals[id].age=CharacterMotion.ENTER-float(order.arrival)
+		var v:Dictionary=visuals[id]
+		CharacterMotion.update_customer(v,cx,delta)
+		if order.has("arrival"):v.age=maxf(v.age,CharacterMotion.ENTER-float(order.arrival))
+		if game.order_ready(order) and not v.get("announced",false):
+			v.announced=true
 			var category:String=order.get("behavior","regular")
 			if category=="quick":category="hurry"
 			speak(category if dialogue.has(category) else "regular",false,voice_for(order))
-		var v:Dictionary=visuals[id]
-		CharacterMotion.update_customer(v,cx,delta)
-		if float(order.patience)/maxf(1.0,float(order.max_patience))<=RED_THRESHOLD:
+		advance_partial(v,delta)
+		if game.order_ready(order) and float(order.patience)/maxf(1.0,float(order.max_patience))<=RED_THRESHOLD:
 			any_red=true
 			if not v.impatient:
 				v.impatient=true
@@ -156,10 +161,11 @@ func observe(delta:float) -> void:
 		var d:Dictionary=departures[i]
 		var old_age:float=d.age
 		d.age+=maxf(0.0,delta)
+		advance_partial(d,delta)
 		if d.get("served",false) and not d.get("food",{}).is_empty() and not d.food.get("packed",false) and old_age<CharacterMotion.HANDOFF and d.age>=CharacterMotion.HANDOFF:
 			sound_requested.emit("bite")
 		var thanks_at:=CharacterMotion.HANDOFF+CharacterMotion.EAT
-		if d.get("served",false) and not d.get("food",{}).is_empty() and old_age<thanks_at and d.age>=thanks_at and d.get("profile","")!="nonpayer":
+		if d.get("served",false) and not d.get("food",{}).is_empty() and old_age<thanks_at and d.age>=thanks_at and d.get("profile","")!="nonpayer" and not d.get("discounted",false):
 			speak("happy",false,str(d.get("voice","adult_m")))
 		if d.age>=float(d.duration):departures.remove_at(i)
 	while departures.size()>CharacterMotion.MAX_DEPARTURES:departures.pop_front()
@@ -177,6 +183,24 @@ func observe(delta:float) -> void:
 				equipment_motion.start("slice","slice",{"id":id,"from":Vector2(136,746)})
 		last_stock[id]=game.state.stock[id]
 	last_batter=game.state.batter
+
+func advance_partial(v:Dictionary,delta:float)->void:
+	var meal:Dictionary=v.get("partial_food",{})
+	if meal.is_empty():return
+	var old:float=v.get("partial_age",0.0)
+	v.partial_age=old+maxf(0.0,delta)
+	if old<CharacterMotion.HANDOFF and v.partial_age>=CharacterMotion.HANDOFF:
+		if meal.get("packed",false):v.carried=meal.duplicate(true)
+		else:sound_requested.emit("bite")
+	if v.partial_age>=CharacterMotion.HANDOFF+CharacterMotion.EAT:
+		v.partial_food={}
+
+func draw_partial(v:Dictionary,c:Vector2,alpha:float=1.0)->void:
+	var partial:=CharacterMotion.partial_pose(v,c)
+	if not partial.is_empty():
+		draw_plate_food(v.partial_food,partial.center,82.0*float(partial.scale),Color(1,1,1,alpha))
+	var carried:Dictionary=v.get("carried",{})
+	if not carried.is_empty():draw_plate_food(carried,c+Vector2(-52,48),82.0,Color(1,1,1,alpha))
 
 func draw_actor(v:Dictionary,pose:int,c:Vector2,dimensions:Vector2,alpha:float=1.0,flip:bool=false)->void:
 	var tint:=Color(1,1,1,clampf(alpha,0.0,1.0))
@@ -203,7 +227,10 @@ func draw_departures() -> void:
 		if not food.is_empty() and float(p.food_scale)>0.01:
 			var dish_pos:Vector2=p.food_pos+(c-p.center)
 			draw_plate_food(food,dish_pos,87.0*float(p.food_scale),Color(1,1,1,float(p.alpha)))
-		if p.stage=="thanks" and v.get("profile","")!="nonpayer":
+		draw_partial(v,c,float(p.alpha))
+		if p.stage=="thanks" and v.get("discounted",false):
+			badge(t("İndirimli","Discounted"),Rect2(c+Vector2(-64,-90),Vector2(128,33)),Color("ad672c"),17)
+		if p.stage=="thanks" and v.get("profile","")!="nonpayer" and not v.get("discounted",false):
 			txt("♥",Rect2(c+Vector2(63,-78),Vector2(42,46)),36,Color(1,0.40,0.37,float(p.alpha)))
 
 func draw_security_scene()->void:
@@ -352,7 +379,8 @@ func portrait_sprite(index: int, rect: Rect2, tint:Color=Color.WHITE) -> void:
 func selected_recipe() -> Dictionary:
 	for order in game.state.orders:
 		if int(order.id)==selected_order:
-			return game.recipe(order.recipe)
+			var pending:Array=game.pending_recipes(order)
+			return game.recipe(pending[0]) if not pending.is_empty() else {}
 	return {}
 
 func visible_ingredients() -> Array:
@@ -432,6 +460,34 @@ func draw_order_bubble(r:Rect2, recipe:Dictionary, selected:bool, payment_risk:b
 	if payment_risk or urgent:txt("!",Rect2(icon_left+26,r.end.y-42,25,23),22,Color("c14635"))
 	if selected:txt("✓",Rect2(r.position.x+5,r.position.y+4,25,26),22,Color("258852"))
 
+func draw_combo_card(r:Rect2,order:Dictionary,ratio:float,selected:bool)->void:
+	var border:=Color("d84c3a").lerp(Color("ffad88"),roundf((0.35+0.35*sin(clock*7.5))*8.0)/8.0) if ratio<=RED_THRESHOLD else Color("288d78") if selected else Color("bd986e")
+	style(r,Color("fff8e7"),border,14,4 if selected or ratio<=RED_THRESHOLD else 2)
+	var parts:Dictionary=game.order_components(order)
+	var delivered:Dictionary=order.get("delivered",{})
+	var total:int=0
+	var row_index:=0
+	for key in parts:
+		var rec:Dictionary=game.recipe(parts[key])
+		var done:bool=delivered.has(key)
+		total+=int(delivered[key].price) if done else int(rec.price)
+		var row:=Rect2(r.position+Vector2(8,5+row_index*43),Vector2(r.size.x-16,41))
+		style(row,Color("dcebd4") if done else Color("f1e3c7"),Color.TRANSPARENT,8,0)
+		var icon:=Rect2(row.position+Vector2(1,0),Vector2(45,41))
+		var item_plate:Dictionary={"base":true,"kind":rec.get("kind","waffle"),"items":rec.items,"packed":rec.get("packed",false)}
+		draw_plate_food(item_plate,icon.get_center(),43)
+		var items:Array=rec.items
+		for j in range(items.size()):
+			var ir:=Rect2(row.position+Vector2(49+j*32,5),Vector2(29,30))
+			if not MotionArt.piece(self,str(items[j]),ir):ingredient_sprite(str(items[j]),ir)
+		var marker:=Rect2(row.end.x-57,row.position.y+2,55,37)
+		txt("✓" if done else "○",marker,26,Color("338451") if done else Color("947448"))
+		row_index+=1
+	var meter:=Rect2(r.position+Vector2(10,r.size.y-10),r.size-Vector2(100,r.size.y-5))
+	style(meter,Color("ddd5c2"),Color.TRANSPARENT,3,0)
+	if ratio>0:style(Rect2(meter.position,Vector2(meter.size.x*ratio,meter.size.y)),Color("d84c3a") if ratio<=RED_THRESHOLD else Color("409b70"),Color.TRANSPARENT,3,0)
+	txt(str(total)+" G",Rect2(r.end.x-86,r.end.y-20,77,20),17,Color("72502e"))
+
 func draw_customers() -> void:
 	var count:int=game.state.orders.size()
 	var present:=false
@@ -459,14 +515,21 @@ func draw_customers() -> void:
 		for e in entries:
 			var pose:Dictionary=e.pose
 			if (pose.stage=="enter")!=walking:continue
-			draw_actor(e.v,int(pose.pose),pose.center,Vector2.ONE*ACTOR_SIZE*float(pose.scale),float(pose.alpha),false)
+			var partial:=CharacterMotion.partial_pose(e.v,pose.center)
+			var actor_pose:int=CharacterMotion.POSE_EAT if not partial.is_empty() else int(pose.pose)
+			draw_actor(e.v,actor_pose,pose.center,Vector2.ONE*ACTOR_SIZE*float(pose.scale),float(pose.alpha),false)
+			draw_partial(e.v,pose.center,float(pose.alpha))
 	for e in entries:
 		var order:Dictionary=e.order
 		var cx:float=e.cx
 		var ratio:float=e.ratio
 		var selected:=selected_order==int(order.id)
 		var bubble:=order_card_rect(cx,spacing)
-		draw_order_bubble(bubble,game.recipe(order.recipe),selected,order.get("kind","")=="nonpayer",ratio<=RED_THRESHOLD,ratio)
+		if not game.order_ready(order):
+			badge(t("Müşteri geliyor","Customer arriving"),Rect2(bubble.position,bubble.size*Vector2(1,0.46)),Color("388274"),21)
+			continue
+		if not str(order.get("side_recipe","")).is_empty():draw_combo_card(bubble,order,ratio,selected)
+		else:draw_order_bubble(bubble,game.recipe(order.recipe),selected,order.get("kind","")=="nonpayer",ratio<=RED_THRESHOLD,ratio)
 		if order.get("behavior","")=="vip":
 			badge(t("Özel müşteri","VIP"),Rect2(cx-72,340,144,25),Color("91691f"),17)
 		# The target always matches the corresponding visible order lane.
@@ -708,8 +771,12 @@ func draw_plate_food(plate:Dictionary,center:Vector2,diameter:float,tint:Color=C
 		if plate.items.is_empty():atlas_sprite(TOPPINGS_B,5,17,target,tint)
 		else:ingredient_sprite(str(plate.items[0]),target,tint)
 	elif plate.get("kind","waffle")=="sundae":
-		if plate.items.is_empty():atlas_sprite(TOPPINGS_B,5,18,target,tint)
-		else:ingredient_sprite(str(plate.items[0]),target,tint)
+		var ice:Array=plate.items.filter(func(id):return game.ingredient(id).get("group","")=="ice")
+		if ice.is_empty():atlas_sprite(TOPPINGS_B,5,18,target,tint)
+		else:ingredient_sprite(str(ice[0]),target,tint)
+		for j in range(plate.items.size()):
+			var id:String=plate.items[j]
+			if not id in ice:draw_piece(id,center+Vector2((j-1)*diameter*0.12,-diameter*0.15),diameter*0.16,tint)
 	else:
 		Art.food(self,0,target,tint)
 		draw_toppings(plate.items,center,diameter*0.24,diameter/160.0,tint.a,plate_index,plate.get("sauce_paths",{}))
@@ -933,6 +1000,9 @@ func draw_drag() -> void:
 			var c_:=Vector2(r.position.x+7 if sx>0 else r.end.x-7,r.position.y+7 if sy>0 else r.end.y-7)
 			draw_line(c_,c_+Vector2(19*sx,0),color,4,true)
 			draw_line(c_,c_+Vector2(0,19*sy),color,4,true)
+	if kind=="plate" and target.get("kind","")=="order" and status=="wrong":
+		var offer:Dictionary=game.delivery_offer(int(target.id),int(origin.id))
+		badge(t("İndirim","Discount")+" %"+str(offer.get("discount",0)),Rect2(target.rect.get_center().x-75,322,150,35),Color("b36e2b"),20)
 	var c:=drag_display+Vector2(0,-35)
 	if kind=="plate" and drag_plate.get("base",false):
 		draw_contact_shadow(drag_display+Vector2(0,10),Vector2(62,18),0.26)
@@ -987,20 +1057,8 @@ func drop_status(source:Dictionary,target:Dictionary)->String:
 		"plate":
 			var i:=int(source.id)
 			if target.kind=="station":return "valid" if game.can_pack_plate(i) else "blocked"
-			if i<0 or i>=game.state.plates.size():return "blocked"
-			var p:Dictionary=game.state.plates[i]
-			if not p.base:return "blocked"
-			for order in game.state.orders:
-				if int(order.id)!=int(target.id) or float(order.patience)<=0:continue
-				if order.get("kind","")=="nonpayer" and not game.state.incident.is_empty():return "blocked"
-				var rec:Dictionary=game.recipe(order.recipe)
-				if rec.is_empty():return "blocked"
-				var packed:bool=rec.get("packed",false)
-				var actual:bool=p.get("packed",false)
-				var match_pack:bool=(packed and (actual or game.owned("auto_pack"))) or (not packed and not actual)
-				var correct:bool=p.get("kind","waffle")==rec.get("kind","waffle") and p.items.size()==rec.items.size() and rec.items.all(func(id):return id in p.items) and match_pack
-				return "valid" if correct else "wrong"
-			return "blocked"
+			var offer:Dictionary=game.delivery_offer(int(target.id),i)
+			return str(offer.status)
 	return "none"
 
 func can_preview_drop(source:Dictionary,target:Dictionary)->bool:
@@ -1348,7 +1406,7 @@ func start_pour(i:int,source:Vector2)->void:
 	equipment_motion.phases[i]="batter"
 
 func serve(from_drag:bool=false) -> void:
-	var before:int=game.state.gold+game.state.cash_due
+	if selected_plate<0 or selected_plate>=game.state.plates.size():return
 	var served_id:=selected_order
 	var was_nonpayer:=false
 	var profile:="adult_m"
@@ -1363,28 +1421,44 @@ func serve(from_drag:bool=false) -> void:
 		if z.kind=="order" and z.id==selected_order:sparkle_position=z.rect.get_center()
 	var ok:bool=game.serve(selected_order,selected_plate)
 	if ok:
+		var result:Dictionary=game.last_service
+		if result.get("auto_packed",false):plate.packed=true
 		equipment_motion.cancel_plate(selected_plate)
 		cancel_plate_flight(selected_plate)
 		var target_x:=sparkle_position.x
 		if target_x<1.0:target_x=900.0
 		if not visuals.has(served_id) and not served_order.is_empty():
 			visuals[served_id]=CharacterMotion.new_customer(served_order,target_x)
+			visuals[served_id].age=CharacterMotion.ENTER
 			visuals[served_id].voice=profile
 		if visuals.has(served_id):
-			visuals[served_id].served=true
-			visuals[served_id].food=plate.duplicate(true)
-			target_x=float(visuals[served_id].cx)
+			var v:Dictionary=visuals[served_id]
+			target_x=float(v.cx)
+			if result.complete:
+				v.served=true
+				v.food=plate.duplicate(true)
+				v.discounted=result.get("discounted",false)
+			else:
+				v.partial_food=plate.duplicate(true)
+				v.partial_age=0.0
+				if int(result.discount)>0:v.wrong_left=1.2
 		begin_motion("serve",plate,last_pos if from_drag else plate_rect(selected_plate).get_center(),Vector2(target_x,289),CharacterMotion.HANDOFF)
-		var earned:int=game.state.gold+game.state.cash_due-before
+		if not result.complete:
+			var msg:=t("Ürün teslim edildi • diğer ürün bekleniyor","Item delivered • other item pending")
+			if int(result.discount)>0:msg=t("İndirimli ürün • diğer ürün bekleniyor","Discounted item • other item pending")
+			report(true,msg,"","serve_land",true)
+			if int(result.discount)>0:speak("wrong",false,profile)
+			return
 		selected_order=-1
-		if was_nonpayer:
-			report(true,t("Misafir yedi ama ödemedi!","Guest ate but has not paid!"),"","serve_land",true)
+		if was_nonpayer:report(true,t("Misafir yedi ama ödemedi!","Guest ate but has not paid!"),"","serve_land",true)
+		elif result.get("discounted",false):
+			report(true,t("İndirimli servis • +","Discounted service • +")+str(result.total)+" G","","serve_land",true)
+			speak("wrong",false,profile)
 		else:
 			sparkle_time=0.7
-			report(true,t("Harika servis! +","Great service! +")+str(earned)+" G","","serve_land",true)
+			report(true,t("Sipariş tamamlandı! +","Order complete! +")+str(int(result.total)+int(result.tip))+" G","","serve_land",true)
 	else:
 		if visuals.has(served_id):visuals[served_id].wrong_left=0.90
-		if from_drag:begin_motion("return_plate",plate.merged({"_plate":selected_plate},true),last_pos,plate_rect(selected_plate).get_center())
-		report(false,t("Siparişi ve malzemeleri kontrol et","Check order and toppings"))
+		if from_drag and plate.get("base",false):begin_motion("return_plate",plate.merged({"_plate":selected_plate},true),last_pos,plate_rect(selected_plate).get_center())
+		report(false,t("Ürün türünü, paketini ve müşteriyi kontrol et","Check product type, packaging and customer"))
 		speak("wrong",false,profile)
-

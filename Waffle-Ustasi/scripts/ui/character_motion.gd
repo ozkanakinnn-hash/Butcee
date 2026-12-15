@@ -5,7 +5,7 @@ const ENTER:=0.72
 const ENTRY_X:=260.0
 const WAIT_CENTER_Y:=215.0
 const HANDOFF:=0.48
-const EAT:=0.76
+const EAT:=1.24
 const THANKS:=0.48
 const EXIT:=0.72
 const SERVED_DURATION:=HANDOFF+EAT+THANKS+EXIT
@@ -29,7 +29,7 @@ static func new_customer(order:Dictionary,cx:float)->Dictionary:
 	var id:=int(order.id)
 	return {"id":id,"age":0.0,"cx":cx,"portrait":int(order.get("portrait",0)),
 		"profile":profile(order),"impatient":false,"served":false,"wrong_left":0.0,
-		"direction":1.0 if id%2==0 else -1.0,"food":{},"dismissed":false}
+		"direction":1.0 if id%2==0 else -1.0,"food":{},"dismissed":false,"announced":false,"partial_food":{},"partial_age":0.0,"carried":{}}
 
 static func update_customer(v:Dictionary,cx:float,delta:float)->void:
 	var dt:=maxf(0.0,delta)
@@ -71,6 +71,7 @@ static func departure_pose(v:Dictionary,low:bool=false)->Dictionary:
 	var direction:=float(v.get("direction",1.0))
 	var has_food:bool=v.get("served",false) and not v.get("food",{}).is_empty()
 	var nonpayer:bool=v.get("profile","")=="nonpayer"
+	var discounted:bool=v.get("discounted",false)
 	var stage:="leave"
 	var pose:=POSE_ANGRY if not v.get("dismissed",false) else POSE_ORDER
 	var alpha:=1.0
@@ -88,7 +89,7 @@ static func departure_pose(v:Dictionary,low:bool=false)->Dictionary:
 		food_pos=center+Vector2(7,-12-absf(sin(u*TAU*2))*18.0)
 		if v.food.get("packed",false):food_scale=1.0;food_pos=center+Vector2(0,40)
 	elif has_food and a<HANDOFF+EAT+THANKS:
-		stage="thanks";pose=POSE_HAPPY if not nonpayer else POSE_ORDER
+		stage="thanks";pose=POSE_ANGRY if discounted else POSE_HAPPY if not nonpayer else POSE_ORDER
 		center.y-=sin((a-HANDOFF-EAT)/THANKS*PI)*6.0 if not low else 0.0
 		if v.food.get("packed",false):food_scale=1.0;food_pos=center+Vector2(0,40)
 	else:
@@ -103,6 +104,13 @@ static func departure_pose(v:Dictionary,low:bool=false)->Dictionary:
 		if has_food and v.food.get("packed",false):
 			food_scale=0.9;food_pos=center+Vector2(0,38)
 	return {"stage":stage,"pose":pose,"center":center,"alpha":alpha,"food_scale":food_scale,"food_pos":food_pos}
+
+static func partial_pose(v:Dictionary,center:Vector2)->Dictionary:
+	var food:Dictionary=v.get("partial_food",{})
+	var age:float=float(v.get("partial_age",0.0))
+	if food.is_empty() or age<HANDOFF or age>=HANDOFF+EAT or food.get("packed",false):return {}
+	var u:=clampf((age-HANDOFF)/EAT,0.0,1.0)
+	return {"center":center+Vector2(-19,-12-absf(sin(u*TAU*2))*18.0),"scale":1.0-0.24*floorf(u*3.99),"pose":POSE_EAT}
 
 # Security animation state is deliberately separate from the game model and order lifecycle.
 var security:Dictionary={}

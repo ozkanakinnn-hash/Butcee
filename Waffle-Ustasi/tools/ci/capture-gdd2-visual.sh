@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Independent visual capture for GDD v2 stages 1 and 2; no Android/iOS build or production signing.
+# Independent visual capture for GDD v2 stages 1, 2 and 3; no Android/iOS build or production signing.
 set -euo pipefail
 project="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$project"
@@ -23,7 +23,7 @@ PY
 godot="$work/godot"
 "$godot" --version
 "$godot" --headless --path "$project" --editor --import --quit
-for suite in tests/test_gdd2_visual.gd tests/test_gdd2_kitchen.gd; do
+for suite in tests/test_gdd2_visual.gd tests/test_gdd2_kitchen.gd tests/test_gdd2_service.gd; do
   "$godot" --headless --path "$project" --script "$suite" 2>&1 | tee -a "$work/test.log"
 done
 if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$work/test.log"; then exit 3; fi
@@ -57,7 +57,19 @@ else
   rm -f "$out/Waffle-Ustasi-GDD2-Mutfak-Oynanis.mp4"
   cp "$work/kitchen.avi" "$out/Waffle-Ustasi-GDD2-Mutfak-Oynanis.avi"
 fi
+# Stage C: real combined service, discounted order, register and security actions.
+LIBGL_ALWAYS_SOFTWARE=1 timeout 240 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \
+  "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
+  --resolution 1280x720 --fixed-fps 24 --write-movie "$work/service.avi" --script tools/capture_service_v2.gd -- "$out" 2>&1 | tee "$out/service.log"
+if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/service.log"; then exit 3; fi
+test -s "$work/service.avi"
+if command -v ffmpeg >/dev/null && ffmpeg -hide_banner -loglevel error -y -i "$work/service.avi" -an -c:v libx264 -crf 23 -preset fast -movflags +faststart "$out/Waffle-Ustasi-GDD2-Servis-Oynanis.mp4" && test -s "$out/Waffle-Ustasi-GDD2-Servis-Oynanis.mp4"; then
+  echo "Encoded actual Godot service movie."
+else
+  rm -f "$out/Waffle-Ustasi-GDD2-Servis-Oynanis.mp4"
+  cp "$work/service.avi" "$out/Waffle-Ustasi-GDD2-Servis-Oynanis.avi"
+fi
 (cd "$out" && find . -maxdepth 1 -type f \( -name '*.png' -o -name '*.mp4' -o -name '*.avi' \) -print0 | sort -z | xargs -0 sha256sum > sha256.txt)
 ls -lh "$out"
 cp "$work/test.log" "$out/test.log"
-printf 'Source commit: %s\nActual Godot desktop viewport; prepared later-day QA fixture and scripted single-order touch sequence. Not an Android/iOS device screenshot or physical device recording.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"
+printf 'Source commit: %s\nActual Godot desktop viewport; prepared later-day QA fixtures and scripted kitchen/service touch sequences. Not an Android/iOS device screenshot or physical device recording.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"

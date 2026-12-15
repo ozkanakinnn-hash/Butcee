@@ -17,7 +17,9 @@ func act(g:RefCounted) -> void:
 	if s.orders.is_empty():return
 	if g.pending_nonpayer()>=0 and g.incident_action("municipal"):return
 	var o:Dictionary=s.orders[0]
-	var r:Dictionary=g.recipe(o.recipe)
+	var pending:Array=g.pending_recipes(o)
+	if pending.is_empty():return
+	var r:Dictionary=g.recipe(pending[0])
 	var want:String=r.get("kind","waffle")
 	var plate_idx:=-1
 	for j in range(s.plates.size()):

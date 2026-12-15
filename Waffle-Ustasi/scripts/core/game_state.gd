@@ -4,6 +4,11 @@ const SCHEMA := 3
 const Engagement = preload("res://scripts/core/engagement.gd")
 const MAX_STOCK := 3
 const MENU_LIMIT := 8
+const ARRIVAL_SECONDS := 0.72
+const COMBO_CHANCE := 0.25
+const COMBO_EXTRA_PATIENCE := 12.0
+const MISSING_DISCOUNT := 25
+const INCORRECT_DISCOUNT := 40
 const MENU_PRIORITY := ["strawberry","banana","kiwi","blueberry","milk_choc","white_choc","hazelnut","sprinkles","caramel"]
 const IDEAL_WINDOW := 3.0
 const TOKEN_REWARD := 3
@@ -12,6 +17,7 @@ const CATALOG_PATH := "res://data/catalog.json"
 var catalog: Dictionary
 var state: Dictionary
 var rng := RandomNumberGenerator.new()
+var last_service:Dictionary={}
 # Immutable catalog indexes avoid dozens of scans per animation / refill.
 var ingredient_index:Dictionary={}
 var recipe_index:Dictionary={}
@@ -160,6 +166,7 @@ func start_day(date: String = "") -> bool:
 	state.engagement.active_event=Engagement.event_for(actual_date) if actual_date>=str(state.engagement.date) else ""
 	Engagement.reset_streak(state.engagement)
 	state.phase = "day"
+	last_service={}
 	state.legacy_counter=false
 	state.cash_due=0
 	state.time = float(day_rules().seconds)
@@ -218,7 +225,13 @@ func _spawn() -> void:
 	var profile: Dictionary=profiles[rng.randi_range(0,profiles.size()-1)]
 	var chosen: Dictionary=choose_recipe(profile,recipes)
 	var patience: float=float(profile.patience)*float(profile.get("patience_factor",1.0))
-	state.orders.append({"id":state.next_order,"recipe":chosen.id,"name":profile.name,
+	var side:Dictionary={}
+	if chosen.get("kind","waffle")=="waffle" and owned("second_plate"):
+		var sides:Array=recipes.filter(func(r):return r.get("kind","waffle") in ["drink","sundae"])
+		if not sides.is_empty() and rng.randf()<COMBO_CHANCE:
+			side=sides[rng.randi_range(0,sides.size()-1)]
+			patience+=COMBO_EXTRA_PATIENCE
+	state.orders.append({"id":state.next_order,"recipe":chosen.id,"side_recipe":str(side.get("id","")),"delivered":{},"arrival":ARRIVAL_SECONDS,"name":profile.name,
 		"en":profile.en,"profile":profile.id,"portrait":int(profile.portrait),"patience":patience,"max_patience":patience,
 		"voice":profile.get("voice","adult_m"),"behavior":profile.get("behavior","casual"),"tip_bonus":int(profile.get("tip_bonus",0)),"mistakes":0})
 	state.next_order += 1
@@ -407,14 +420,14 @@ func pack_plate(plate_index:int) -> bool:
 	state.plates[plate_index].packed=true
 	return true
 
-func _pay(price: int, tip: int, perfect: bool=false, event_order: bool=false) -> void:
+func _pay(price: int, tip: int, perfect: bool=false, event_order: bool=false, discounted:bool=false) -> void:
 	state.cash_due += price+tip
 	if owned("register_pro"):collect_cash()
 	state.sales += price
 	state.tips += tip
 	state.served += 1
 	Engagement.record_service(state.engagement,tip,perfect,event_order)
-	state.satisfaction = mini(100,int(state.satisfaction)+2)
+	state.satisfaction = maxi(0,int(state.satisfaction)-3) if discounted else mini(100,int(state.satisfaction)+2)
 	if not state.goal_paid and state.served>=goal_target():
 		state.goal_paid=true
 		state.goal_bonus=int(day_rules().goal_gold)
@@ -427,39 +440,102 @@ func collect_cash() -> int:
 	state.gold+=amount
 	return amount
 
+## The optional side is a different product kind. Both components may be delivered
+## in either order. Only a fully completed basket creates a single receivable.
+func order_components(order:Dictionary)->Dictionary:
+	var parts:Dictionary={"main":str(order.get("recipe",""))}
+	var side:=str(order.get("side_recipe",""))
+	if not side.is_empty():parts.side=side
+	return parts
+
+func pending_recipes(order:Dictionary)->Array:
+	var result:Array=[]
+	var delivered:Dictionary=order.get("delivered",{})
+	var parts:=order_components(order)
+	for key in parts:
+		if not delivered.has(key):result.append(parts[key])
+	return result
+
+func order_ready(order:Dictionary)->bool:
+	return float(order.get("patience",0.0))>0.0 and float(order.get("arrival",0.0))<=0.0
+
+static func discounted_price(price:int,discount:int)->int:
+	return maxi(0,roundi(price*(100-discount)/100.0))
+
+func delivery_offer(order_id:int,plate_index:int)->Dictionary:
+	if not active() or plate_index<0 or plate_index>=state.plates.size():return {"status":"blocked"}
+	var plate:Dictionary=state.plates[plate_index]
+	if not plate.base:return {"status":"blocked"}
+	for order in state.orders:
+		if int(order.id)!=order_id or not order_ready(order):continue
+		if order.get("kind","")=="nonpayer" and not state.incident.is_empty():return {"status":"blocked"}
+		var parts:=order_components(order)
+		var delivered:Dictionary=order.get("delivered",{})
+		for key in parts:
+			if delivered.has(key):continue
+			var item:=recipe(parts[key])
+			if item.is_empty():continue
+			var kind:=str(item.get("kind","waffle"))
+			if plate.get("kind","waffle")!=kind:continue
+			var needs_pack:bool=item.get("packed",false)
+			var actual_pack:bool=plate.get("packed",false)
+			if (needs_pack and not actual_pack and not owned("auto_pack")) or (not needs_pack and actual_pack):return {"status":"blocked","reason":"pack"}
+			# A cup/bowl without its actual drink/ice base is not edible.
+			if kind=="drink" and not plate.items.any(func(id):return ingredient(str(id)).get("group","")=="drink"):return {"status":"blocked","reason":"empty"}
+			if kind=="sundae" and not plate.items.any(func(id):return ingredient(str(id)).get("group","")=="ice"):return {"status":"blocked","reason":"empty"}
+			var extra:bool=plate.items.any(func(id):return not id in item.items)
+			var missing:bool=item.items.any(func(id):return not id in plate.items)
+			var discount:=INCORRECT_DISCOUNT if extra else MISSING_DISCOUNT if missing else 0
+			return {"status":"wrong" if discount>0 else "valid","component":key,"recipe":item.id,"discount":discount,"price":discounted_price(int(item.price),discount),"auto_packed":needs_pack and not actual_pack}
+		for key in delivered:
+			if recipe(parts[key]).get("kind","waffle")==plate.get("kind","waffle"):return {"status":"blocked","reason":"already_delivered"}
+		return {"status":"blocked","reason":"kind"}
+	return {"status":"blocked","reason":"target"}
+
 func serve(order_id: int, plate_index: int) -> bool:
-	if not active() or plate_index < 0 or plate_index >= state.plates.size():
-		return false
-	var plate: Dictionary = state.plates[plate_index]
-	if not plate.base:
+	last_service={}
+	var offer:=delivery_offer(order_id,plate_index)
+	if offer.status=="blocked":
+		# An attempted incompatible delivery can break the perfect streak, but
+		# expired/absent customers, duplicate targets and invalid plates do not transact.
+		if offer.get("reason","") in ["pack","kind","empty"]:
+			for order in state.orders:
+				if int(order.id)==order_id and order_ready(order):return _wrong_order(order)
 		return false
 	for i in range(state.orders.size()):
-		var order: Dictionary = state.orders[i]
-		if int(order.id) != order_id or order.patience <= 0:
-			continue
-		var item := recipe(order.recipe)
-		if plate.get("kind","waffle")!=item.get("kind","waffle") or plate.items.size()!=item.items.size():
-			return _wrong_order(order)
-		for id in item.items:
-			if not id in plate.items:
-				return _wrong_order(order)
-		var needs_pack: bool=item.get("packed",false)
-		if needs_pack and not plate.get("packed",false) and not owned("auto_pack"):
-			return _wrong_order(order)
-		if not needs_pack and plate.get("packed",false):
-			return _wrong_order(order)
-		var tip := customer_tip(order)
-		var perfect: bool=int(order.get("mistakes",0))==0 and float(order.patience)/maxf(1.0,float(order.max_patience))>=0.45
+		var order:Dictionary=state.orders[i]
+		if int(order.id)!=order_id:continue
+		var parts:=order_components(order)
+		var delivered:Dictionary=order.get("delivered",{}).duplicate(true)
+		var discount:int=offer.discount
+		delivered[offer.component]={"price":int(offer.price),"discount":discount}
+		if discount>0:
+			order.mistakes=int(order.get("mistakes",0))+1
+			Engagement.reset_streak(state.engagement)
+		order.delivered=delivered
+		state.plates[plate_index]=empty_plate()
+		var complete:bool=delivered.size()==parts.size()
+		last_service=offer.merged({"complete":complete,"remaining":parts.size()-delivered.size(),"order_id":order_id,"total":0,"tip":0},true)
+		if not complete:return true
+		var price:=0
+		var discounted:=false
+		var event_order:=false
+		for key in delivered:
+			price+=int(delivered[key].price)
+			discounted=discounted or int(delivered[key].discount)>0
+			event_order=event_order or recipe(parts[key]).has("event")
+		var tip:=0 if discounted else customer_tip(order)
+		var perfect:bool=not discounted and int(order.get("mistakes",0))==0 and float(order.patience)/maxf(1.0,float(order.max_patience))>=0.45
+		last_service.total=price
+		last_service.tip=tip
+		last_service.discounted=discounted
 		if order.get("kind","")=="nonpayer":
-			# Food has been consumed. Payment remains a receivable until the timer expires.
-			if not state.incident.is_empty():
-				return false
-			state.incident={"kind":"payment","time":8.0,"max_time":8.0,"price":int(item.price),"tip":0}
+			state.incident={"kind":"payment","time":8.0,"max_time":8.0,"price":price,"tip":0,"discounted":discounted}
+			last_service.tip=0
 			Engagement.reset_streak(state.engagement)
 		else:
-			_pay(int(item.price),tip,perfect,item.has("event"))
+			_pay(price,tip,perfect,event_order and not discounted,discounted)
 		state.orders.remove_at(i)
-		state.plates[plate_index]=empty_plate()
 		return true
 	return false
 
@@ -478,7 +554,7 @@ func spawn_incident(kind: String) -> bool:
 			var available: Array=eligible_recipes(true).filter(func(r): return r.get("kind","waffle")=="waffle" and not r.get("packed",false))
 			if available.is_empty(): return false
 			var rec: Dictionary=available[0]
-			state.orders.append({"id":state.next_order,"recipe":rec.id,"name":"Dilenci (ödeme riski)","en":"Non-paying guest","portrait":26,"kind":"nonpayer","patience":52.0,"max_patience":52.0})
+			state.orders.append({"id":state.next_order,"recipe":rec.id,"name":"Ödeme riski olan müşteri","en":"Payment-risk customer","portrait":26,"kind":"nonpayer","arrival":ARRIVAL_SECONDS,"patience":52.0,"max_patience":52.0})
 			state.next_order+=1
 		_: return false
 	state.incident_count+=1
@@ -514,8 +590,9 @@ func incident_action(action: String) -> bool:
 		state.security_cost+=cost
 		if kind=="payment":
 			var price: int=int(state.incident.price)
+			var discounted:bool=state.incident.get("discounted",false)
 			state.incident={}
-			_pay(price,0)
+			_pay(price,0,false,false,discounted)
 		else:
 			var oid:=pending_nonpayer()
 			for i in range(state.orders.size()):
@@ -594,7 +671,9 @@ func tick(delta: float) -> void:
 			_schedule_incident()
 	for i in range(state.orders.size()-1,-1,-1):
 		var order: Dictionary = state.orders[i]
-		order.patience -= delta
+		var arrival:float=maxf(0.0,float(order.get("arrival",0.0)))
+		if order.has("arrival"):order.arrival=maxf(0.0,arrival-delta)
+		order.patience -= maxf(0.0,delta-arrival)
 		if order.patience <= 0.0:
 			state.orders.remove_at(i)
 			state.missed += 1
@@ -641,7 +720,8 @@ func tick(delta: float) -> void:
 	if owned("tray_auto"):
 		var demand:=0
 		for order in state.orders:
-			if recipe(order.recipe).get("kind","waffle")=="waffle": demand+=1
+			for rec_id in pending_recipes(order):
+				if recipe(rec_id).get("kind","waffle")=="waffle": demand+=1
 		for plate in state.plates:
 			if plate.base and plate.get("kind","waffle")=="waffle": demand-=1
 		for i in range(state.irons.size()):

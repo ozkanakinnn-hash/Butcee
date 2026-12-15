@@ -109,12 +109,13 @@ func run()->void:
 	g.state.orders[0].patience=8.0;field.observe(0.1)
 	check(audio.count("order_warning")==1 and field.visuals[101].impatient,"red warning remains independent")
 	g.state.orders[0].patience=40.0
-	g.state.plates[0]={"base":true,"items":[],"kind":"waffle","packed":false}
+	g.state.plates[0]={"base":true,"items":[],"kind":"drink","packed":false}
 	field.selected_order=101;field.selected_plate=0
 	var wallet:int=g.state.cash_due
 	field.serve()
-	check(g.state.plates[0].base and g.state.cash_due==wallet and field.visuals[101].wrong_left>0,"wrong recipe not paid; emotional response")
+	check(g.state.plates[0].base and g.state.cash_due==wallet and field.visuals[101].wrong_left>0,"wrong product kind not paid; emotional response")
 	var rec:Dictionary=g.recipe("classic")
+	g.state.plates[0].kind="waffle"
 	g.state.plates[0].items=rec.items.duplicate()
 	field.selected_order=101;field.serve()
 	check(field.motion_kind=="serve" and field.visuals[101].food.items==rec.items and not g.state.plates[0].base,"accepted dish snapshot preserves true recipe")
@@ -173,6 +174,7 @@ func run()->void:
 	check(g.spawn_incident("nonpayer"),"second nonpayer event")
 	field.observe(0.1)
 	var nonpayer:Dictionary=g.state.orders[0]
+	g.tick(Model.ARRIVAL_SECONDS)
 	var recipe:Dictionary=g.recipe(nonpayer.recipe)
 	g.state.plates[0]={"base":true,"items":recipe.items.duplicate(),"kind":"waffle","packed":false}
 	field.selected_order=int(nonpayer.id);field.selected_plate=0;field.serve();field.observe(0.15)
