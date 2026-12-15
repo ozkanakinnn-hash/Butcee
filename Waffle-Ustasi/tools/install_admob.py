@@ -75,11 +75,13 @@ def install_editor(local):
     print(f"Installed verified editor plugin {VERSION}: {TARGET}")
 
 
-def install_native(local_dir):
+def install_native(local_dir, selected="both"):
     cfg = TARGET / "plugin.cfg"
     if not cfg.is_file() or f'version="{VERSION}"' not in cfg.read_text(encoding="utf-8"):
         raise SystemExit("Install the pinned editor version first.")
     for platform, spec in NATIVE.items():
+        if selected != "both" and selected != platform:
+            continue
         dest = TARGET / platform / "bin"
         if dest.exists():
             print(f"{platform}: bin already exists; left unchanged (remove manually to reinstall).")
@@ -123,12 +125,14 @@ if __name__ == "__main__":
     parser.add_argument("--native", action="store_true", help="Install both verified Godot 4.7.2 plugin binary archives.")
     parser.add_argument("--native-only", action="store_true", help="Use the already installed pinned editor plugin.")
     parser.add_argument("--native-dir", type=Path, help="Directory containing both original native ZIPs.")
+    parser.add_argument("--platform", choices=["both", "android", "ios"], default="both",
+                        help="Install only the requested verified native platform (default: both).")
     parser.add_argument("--enable", action="store_true", help="Enable AdMob in local project.godot.")
     args = parser.parse_args()
     if not args.native_only:
         install_editor(args.archive)
     if args.native or args.native_only:
-        install_native(args.native_dir)
+        install_native(args.native_dir, args.platform)
     if args.enable:
         enable_editor()
     print("Next: verify Android SDK / Godot export templates or macOS Xcode and export DEBUG only.")

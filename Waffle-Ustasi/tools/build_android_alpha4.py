@@ -15,7 +15,9 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parent.parent
 VERSION = "4.7.2.stable"
 PRESET = "Android Alpha 4 Offline Debug"
+BETA_PRESET = "Android GDD2 Beta 1 Offline Debug"
 DEFAULT_APK = PROJECT / "build" / "waffle-ustasi-v08-alpha4-debug.apk"
+BETA_APK = PROJECT / "build" / "waffle-ustasi-v09-beta1-offline.apk"
 
 
 def command(tool, *args):
@@ -117,7 +119,8 @@ def main():
     parser.add_argument("--templates")
     parser.add_argument("--java-home")
     parser.add_argument("--build", action="store_true", help="actually export after successful preflight")
-    parser.add_argument("--output", type=Path, default=DEFAULT_APK)
+    parser.add_argument("--preset", choices=[PRESET, BETA_PRESET], default=PRESET)
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     results, problems, signer, align = preflight(args.godot, args.sdk, args.templates, args.java_home)
     for key, value in results.items():
@@ -130,7 +133,7 @@ def main():
     print("PRECHECK PASSED")
     if not args.build:
         return 0
-    output = args.output.expanduser().resolve()
+    output = (args.output or (BETA_APK if args.preset == BETA_PRESET else DEFAULT_APK)).expanduser().resolve()
     if output.exists() or output.suffix.lower() != ".apk":
         print("Refusing to overwrite an existing file or non-APK path.")
         return 2
@@ -141,7 +144,7 @@ def main():
     if imp.returncode:
         print("Resource import failed, no verified APK.")
         return 3
-    exported = subprocess.run([args.godot, "--headless", "--path", str(PROJECT), "--export-debug", PRESET, str(output)], check=False)
+    exported = subprocess.run([args.godot, "--headless", "--path", str(PROJECT), "--export-debug", args.preset, str(output)], check=False)
     if exported.returncode or not output.is_file():
         print("Export failed, no verified APK.")
         return 3

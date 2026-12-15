@@ -2,6 +2,7 @@ extends Node
 ## Offline original music, recorded CC0 foley and Turkish character dialogue.
 ## Small mono PCM streams are generated once, then reused.
 const RATE := 16000
+const MIX_BUS:="WaffleMix"
 var effects: Dictionary={}
 var sync_effects:Dictionary={}
 var kitchen_players:Array[AudioStreamPlayer]=[]
@@ -43,11 +44,28 @@ func _ready() -> void:
 		var channel:=AudioStreamPlayer.new()
 		add_child(channel)
 		kitchen_players.append(channel)
+	# Independent channels can overlap. Route only this game's audio through
+	# one shared peak limiter instead of raising the Master output/clipping.
+	for channel in [player,music_player,voice_player,cooking_player,bite_player,warning_player,ready_player]+kitchen_players:
+		channel.bus=MIX_BUS if ensure_mix_bus()>=0 else "Master"
 	cooking_player.finished.connect(func():
 		if cooking and sound_enabled and not sfx_muted and not music_suspended:cooking_player.play())
 	persona_index=JSON.parse_string(FileAccess.get_file_as_string("res://data/voice_personas.json"))
 	if DisplayServer.get_name()=="headless":return
 	prepare()
+
+static func ensure_mix_bus()->int:
+	var index:=AudioServer.get_bus_index(MIX_BUS)
+	if index>=0:return index
+	AudioServer.add_bus()
+	index=AudioServer.bus_count-1
+	AudioServer.set_bus_name(index,MIX_BUS)
+	AudioServer.set_bus_send(index,"Master")
+	var limiter:=AudioEffectHardLimiter.new()
+	limiter.ceiling_db=-1.5
+	limiter.release=0.12
+	AudioServer.add_bus_effect(index,limiter)
+	return index
 
 func prepare() -> void:
 	if not effects.is_empty():return
@@ -89,7 +107,9 @@ func apply_preferences(e: Dictionary) -> void:
 	music_base_db=linear_to_db(maxf(0.0001,float(e.music_volume)/100.0)*0.34)
 	music_player.volume_db=music_base_db
 	voice_player.volume_db=linear_to_db(maxf(0.0001,float(e.voice_volume)/100.0)*0.8)
-	if not voice_enabled or voice_muted:voice_player.stop()
+	if not voice_enabled or voice_muted:
+		voice_player.stop()
+		voice_remaining=0.0
 	if not sound_enabled:cooking_player.stop()
 	Engine.max_fps={"low":30,"medium":45,"high":60}.get(e.quality,60)
 
@@ -127,6 +147,7 @@ func _process(delta:float) -> void:
 		if voice_remaining<=0 and is_instance_valid(voice_player):voice_player.stop()
 
 func suspend(suspend_audio: bool) -> void:
+	if music_suspended==suspend_audio:return
 	music_suspended=suspend_audio
 	if not is_instance_valid(music_player):return
 	music_player.stream_paused=suspend_audio

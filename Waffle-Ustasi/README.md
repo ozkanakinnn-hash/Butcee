@@ -1,6 +1,6 @@
 # Waffle Ustası — Godot 4 prototipi
 
-**0.8.0-alpha.4 / 15 Aralık 2026 — oynanış, ses senkronizasyonu ve performans, grafik revizyonu 4. aşama (kaynak).** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
+**0.9.0-beta.1 / 15 Aralık 2026 — GDD v2.0 E son kalite ve mobil QA (test adayı, yayın değil).** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
 
 ## Çalıştırma
 
@@ -106,3 +106,5 @@ Mobil (ayrı geliştirme kopyasında): `python tools/install_admob.py --native -
 - v0.5.2: [Görsel sipariş baloncukları ve isteğe bağlı müşteri sesleri](docs/PHASE-05-ORDER-BUBBLES.md).
 
 **GDD v2.0 / D — dükkân ilerlemesi:** [GDD2-STAGE-04.md](docs/GDD2-STAGE-04.md). Günlük gelir/gider ve kapanış defteri, atomik sekiz yuvalı malzeme değişimi, görünür makine kademeleri, seçili yan ürün otomasyonu, güvenli otomatik tabla ve geri yükleme. Godot gerçek ekran doğrulaması ayrı; yeni APK ve gerçek Android/iOS cihaz testi E aşamasındadır.
+
+**GDD v2.0 / E — son kalite ve mobil QA:** [GDD2-STAGE-05.md](docs/GDD2-STAGE-05.md). Bağımsız ses kanallarında tepe sınırlayıcı, reklam/izin zaman aşımı, arka plan dönüş güvenliği, ödül kayıt tekrar denemesi, atomik yedek, 56 yeni otomatik kontrol. Beta offline ve demo SDK test reçeteleri ayrı; APK yalnız imza/manifest/ABI doğrulama kaydıyla başarılı sayılır. iOS ve fiziksel cihaz testleri, gerçek reklam ve mağaza yayını bekler.

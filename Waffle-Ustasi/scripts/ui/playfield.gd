@@ -149,11 +149,10 @@ func observe(delta:float) -> void:
 				v.impatient=true
 				speak("impatient",false,voice_for(order))
 	# Independent sound event; shared cooldown avoids overlapping customer beeps.
-	if any_red and (not alert_active or warning_left<=0):
+	if any_red and warning_left<=0:
 		sound_requested.emit("order_warning")
 		warning_left=WARNING_INTERVAL
 	alert_active=any_red
-	if not alert_active:warning_left=0.0
 	for id in visuals.keys():
 		if not seen.has(id):
 			var v:Dictionary=CharacterMotion.departure(visuals[id])

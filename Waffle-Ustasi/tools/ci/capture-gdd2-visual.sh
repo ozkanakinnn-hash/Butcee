@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Independent visual capture for GDD v2 stages 1–4; no Android/iOS build or production signing.
+# Visual/logic capture for GDD v2 stages A–E; explicit opt-in QA APK only, no production signing.
 set -euo pipefail
 project="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$project"
@@ -23,7 +23,7 @@ PY
 godot="$work/godot"
 "$godot" --version
 "$godot" --headless --path "$project" --editor --import --quit
-for suite in tests/test_gdd2_visual.gd tests/test_gdd2_kitchen.gd tests/test_gdd2_service.gd tests/test_gdd2_progression.gd; do
+for suite in tests/test_gdd2_visual.gd tests/test_gdd2_kitchen.gd tests/test_gdd2_service.gd tests/test_gdd2_progression.gd tests/test_gdd2_release_quality.gd; do
   "$godot" --headless --path "$project" --script "$suite" 2>&1 | tee -a "$work/test.log"
 done
 if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$work/test.log"; then exit 3; fi
@@ -73,12 +73,22 @@ fi
 # production, checkout and reconciled day summary. No APK release is implied.
 LIBGL_ALWAYS_SOFTWARE=1 timeout 240 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \
   "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
-  --resolution 1280x720 --fixed-fps 24 --script tools/capture_progression_v2.gd -- "$out" 2>&1 | tee "$out/progression.log"
+  --resolution 1280x720 --fixed-fps 24 --verbose --script tools/capture_progression_v2.gd -- "$out" 2>&1 | tee "$out/progression.log"
 if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/progression.log"; then exit 3; fi
 for screen in Ilk-Tezgah Gelistirme-Magazasi Malzeme-Secimi Otomatik-Tezgah Otomatik-Tabla Yan-Urun-Otomasyonu Gun-Sonu; do
   test -s "$out/Waffle-Ustasi-GDD2-$screen.png"
 done
-(cd "$out" && find . -maxdepth 1 -type f \( -name '*.png' -o -name '*.mp4' -o -name '*.avi' \) -print0 | sort -z | xargs -0 sha256sum > sha256.txt)
+# Explicit commit subject marker for this authorized QA build only. A plain
+# push still performs visual tests, and the existing root workflow is untouched.
+# Native/SDK failure is recorded as such; never publish an unverified APK.
+if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '[waffle-gdd2-qa-apk]'; then
+  echo "OFFLINE_BUILD=not_verified" > "$out/Waffle-v09-beta1-build-status.txt"
+  if ! timeout 450 bash tools/ci/android-gdd2-beta1.sh "$godot" "$out" > "$out/Waffle-v09-beta1-build.log" 2>&1; then
+    echo "BUILD_PIPELINE=failed_or_timed_out (see Waffle-v09-beta1-build.log)" >> "$out/Waffle-v09-beta1-build-status.txt"
+  fi
+  cat "$out/Waffle-v09-beta1-build-status.txt"
+fi
+(cd "$out" && find . -maxdepth 1 -type f \( -name '*.png' -o -name '*.mp4' -o -name '*.avi' -o -name '*.apk' \) -print0 | sort -z | xargs -0 sha256sum > sha256.txt)
 ls -lh "$out"
 cp "$work/test.log" "$out/test.log"
 printf 'Source commit: %s\nActual Godot desktop viewport; prepared later-day QA fixtures and scripted kitchen/service/progression touch sequences. Not an Android/iOS device screenshot or physical device recording.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"

@@ -5,6 +5,9 @@ var path: String
 var validator:=MODEL.new()
 var defaults:Dictionary=validator.fresh()
 
+static func whole(value:Variant,minimum:int=0)->bool:
+	return typeof(value) in [TYPE_INT,TYPE_FLOAT] and is_finite(float(value)) and float(value)==floorf(float(value)) and value>=minimum and float(value)<9007199254740992.0
+
 func _init(custom_path: String = PATH) -> void:
 	path = custom_path
 
@@ -20,7 +23,10 @@ func save(state: Dictionary) -> bool:
 	var backup := target + ".bak"
 	# Keep previous complete file until new content has been closed.
 	if not _decode(path).is_empty():
-		if DirAccess.copy_absolute(target,backup) != OK:
+		var backup_temp:=backup+".tmp"
+		if DirAccess.copy_absolute(target,backup_temp) != OK:
+			return false
+		if DirAccess.rename_absolute(backup_temp,backup) != OK:
 			return false
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(temp),target) == OK
 
@@ -31,7 +37,7 @@ func _decode(candidate: String) -> Dictionary:
 	if json.parse(FileAccess.get_file_as_string(candidate)) != OK:
 		return {}
 	var parsed: Variant = json.data
-	if not parsed is Dictionary or not parsed.get("schema",0) is float and not parsed.get("schema",0) is int or int(parsed.get("schema",0)) not in [1,2,MODEL.SCHEMA]:
+	if not parsed is Dictionary or not whole(parsed.get("schema",0),1) or int(parsed.get("schema",0)) not in [1,2,MODEL.SCHEMA]:
 		return {}
 	var historical_menu:bool=not parsed.has("counter_menu")
 	var defaults_copy:Dictionary=defaults.duplicate(true)
@@ -60,7 +66,10 @@ func _decode(candidate: String) -> Dictionary:
 		if not parsed.has(key) or typeof(parsed[key]) != typeof(defaults_copy[key]) and not (typeof(parsed[key]) in [TYPE_FLOAT,TYPE_INT] and typeof(defaults_copy[key]) in [TYPE_FLOAT,TYPE_INT]):
 			return {}
 		if typeof(defaults_copy[key]) == TYPE_INT:
+			if not whole(parsed[key]):return {}
 			parsed[key] = int(parsed[key])
+		elif typeof(defaults_copy[key])==TYPE_FLOAT and not is_finite(float(parsed[key])):
+			return {}
 	if parsed.cash_due<0 or parsed.counter_menu.size()>MODEL.MENU_LIMIT or parsed.gold < 0 or parsed.tokens < 0 or parsed.day < 1 or not parsed.phase in ["day","shop","closing","summary"]:
 		return {}
 	# Older saves carry no opening/closing balance snapshot. Do not fabricate one.
@@ -74,6 +83,32 @@ func _decode(candidate: String) -> Dictionary:
 	for key in ["voice","sfx_volume","music_volume","voice_volume","quality"]:
 		if not parsed.engagement.has(key):parsed.engagement[key]=defaults_copy.engagement[key]
 	if not parsed.language in ["tr","en"] or parsed.satisfaction<0 or parsed.satisfaction>100 or parsed.ad_count<0 or parsed.ad_count>MODEL.AD_LIMIT:return {}
+	if (not parsed.ad_date.is_empty() and not MODEL.Engagement.valid_date(parsed.ad_date)) or (parsed.ad_date.is_empty() and parsed.ad_count>0):return {}
+	var receipts:Dictionary={}
+	for receipt in parsed.ad_receipts:
+		if not receipt is String or receipt.is_empty() or receipts.has(receipt):return {}
+		receipts[receipt]=true
+	var known_upgrades:Dictionary={}
+	for id in parsed.upgrades:
+		if not id is String or validator.upgrade(id).is_empty() or known_upgrades.has(id):return {}
+		known_upgrades[id]=true
+	# JSON numbers can be fractional or malformed. Reject corrupt inventory
+	# before any arithmetic, rather than silently losing gold or crashing prep.
+	for id in parsed.stock:
+		if not id is String or validator.ingredient(id).is_empty() or not whole(parsed.stock[id]) or parsed.stock[id]>5:return {}
+		parsed.stock[id]=int(parsed.stock[id])
+		if not parsed.fruit_work.has(id):parsed.fruit_work[id]=0
+	for id in parsed.fruit_work:
+		if not id is String or validator.ingredient(id).is_empty() or not whole(parsed.fruit_work[id]) or parsed.fruit_work[id]>3:return {}
+		parsed.fruit_work[id]=int(parsed.fruit_work[id])
+	if not parsed.incident.is_empty():
+		var incident:Dictionary=parsed.incident
+		if not incident.get("kind","") in ["help","thief","payment"]:return {}
+		for key in ["time","max_time"]:
+			var value:Variant=incident.get(key,null)
+			if not typeof(value) in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(value)) or value<=0:return {}
+		if incident.time>incident.max_time:return {}
+		if incident.kind=="payment" and (not whole(incident.get("price",-1)) or not whole(incident.get("tip",0)) or not incident.get("discounted",false) is bool):return {}
 	if parsed.phase in ["day","closing"]:
 		if parsed.plates.size()<1 or parsed.plates.size()>2 or parsed.irons.size()<1 or parsed.irons.size()>2:return {}
 		for plate in parsed.plates:

@@ -7,6 +7,7 @@ const IOS_REWARDED := "ca-app-pub-3940256099942544/1712485313"
 const REQUIRED := ["PoingGodotAdMob","PoingGodotAdMobRewardedAd","PoingGodotAdMobConsentInformation","PoingGodotAdMobUserMessagingPlatform"]
 var active := -1
 var suspended := false
+var foreground := true
 var callback: Callable
 var sdk_ready := false
 var loader: RefCounted
@@ -92,15 +93,21 @@ func _show(id: int, loaded: RefCounted) -> void:
 	if id != active:
 		loaded.destroy()
 		return
+	if not foreground:
+		loaded.destroy()
+		_fail(id,"background")
+		return
 	ad = loaded
 	var full = ad.full_screen_content_callback
 	full.on_ad_failed_to_show_full_screen_content = func(_err): _fail(id,"show_error")
 	full.on_ad_dismissed_full_screen_content = func(): _dismiss(id)
+	full.on_ad_showed_full_screen_content = func():
+		if id == active:callback.call(id,"showing")
 	var reward: RefCounted = _script("api/listeners/OnUserEarnedRewardListener.gd").new()
 	reward.on_user_earned_reward = func(_item):
 		if id == active:
 			callback.call(id,"earned")
-	callback.call(id,"showing")
+	callback.call(id,"presenting")
 	ad.show(reward)
 
 func _dismiss(id: int) -> void:

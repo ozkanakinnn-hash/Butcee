@@ -42,6 +42,11 @@ const MAX_FRAME_DELTA:=0.25
 var sim_accumulator:=0.0
 var preference_save_delay:=-1.0
 var foreground:=true
+var app_resumed:=true
+var app_focused:=true
+var save_retry_pending:=false
+var save_retry_clock:=0.0
+var reward_save_pending:=false
 var ad_ui_clock:=0.0
 var ui_theme_cache:Dictionary={}
 var upgrade_icon_cache:Dictionary={}
@@ -64,35 +69,71 @@ func _ready() -> void:
 	sound_bank.music_enabled=game.state.engagement.music
 	add_child(sound_bank)
 	sound_bank.apply_preferences(game.state.engagement)
+	ads.set_foreground(foreground)
+	_sync_audio_suspend()
 	if not corrupt_save and game.sync_calendar():commit_save()
 	if corrupt_save:
 		status = trn("Kayıt okunamadı. Yeni kayıt için onay gerekli.","Save unreadable. Confirm before starting a new save.")
 	build()
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		foreground=false
-		paused = true
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED:app_resumed=false
+		NOTIFICATION_APPLICATION_FOCUS_OUT:app_focused=false
+		NOTIFICATION_APPLICATION_RESUMED:app_resumed=true
+		NOTIFICATION_APPLICATION_FOCUS_IN:app_focused=true
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			if is_node_ready():commit_save()
+			return
+		_:return
+	var was_foreground:=foreground
+	foreground=app_resumed and app_focused
+	ads.set_foreground(foreground)
+	if not is_node_ready():return
+	if not foreground and was_foreground:
+		if game.active():paused=true
 		sim_accumulator=0.0
-		if is_instance_valid(sound_bank):sound_bank.suspend(true)
 		if is_instance_valid(playfield):
 			playfield.input_enabled=false
 			playfield.cancel(playfield.pointer)
 		if is_instance_valid(root) and game.active():
 			build.call_deferred()
 		commit_save()
-	if what in [NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_APPLICATION_FOCUS_IN]:
-		foreground=true
-		if is_instance_valid(sound_bank):sound_bank.suspend(paused and game.active())
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		commit_save()
+	_sync_audio_suspend()
+	if foreground and not was_foreground:
+		_apply_safe_area()
+		_update_ad_offer()
 
-func commit_save() -> void:
+func _sync_audio_suspend()->void:
+	if is_instance_valid(sound_bank):
+		sound_bank.suspend(not foreground or ads.busy() or (paused and game.active()))
+
+func _exit_tree()->void:
+	ads.shutdown()
+	if is_instance_valid(sound_bank):sound_bank.suspend(true)
+
+func commit_save() -> bool:
 	preference_save_delay=-1.0
-	if not corrupt_save and not store.save(game.state):
-		status = trn("Kayıt başarısız!","Save failed!")
+	if corrupt_save:return false
+	if not store.save(game.state):
+		save_retry_pending=true
+		save_retry_clock=2.0
+		status = trn("Kayıt yapılamadı, tekrar denenecek.","Save failed; retrying.")
+		if reward_save_pending:
+			status=trn("Ödül bellekte; kaydedilene kadar yeni reklam kapalı.","Reward in memory; new ads paused until saved.")
 		if is_instance_valid(message):
 			message.text = status
+		return false
+	var recovered:=save_retry_pending
+	save_retry_pending=false
+	if reward_save_pending:
+		reward_save_pending=false
+		status=trn("+3 token kaydedildi","+3 tokens saved")
+		if is_instance_valid(message):message.text=status
+	elif recovered:
+		status=trn("Kayıt tamamlandı.","Save completed.")
+		if is_instance_valid(message):message.text=status
+	return true
 
 func theme_style(color: Color, border_color: Color = Color("ba7947")) -> StyleBoxFlat:
 	var key:=str([color.to_html(),border_color.to_html()])
@@ -167,7 +208,7 @@ func toggle_pause() -> void:
 	paused = not paused
 	in_main_menu=paused
 	sim_accumulator=0.0
-	if is_instance_valid(sound_bank):sound_bank.suspend(paused)
+	_sync_audio_suspend()
 	commit_save()
 	build()
 
@@ -647,7 +688,9 @@ func _update_ad_offer() -> void:
 		title = trn("Test videosu +3 token","Test video +3 tokens")
 	elif not ads.available():
 		title = trn("Reklam şu an yok","Ads unavailable")
-	if ads.busy():
+	if reward_save_pending:
+		title=trn("Ödül kaydediliyor…","Saving reward…")
+	elif ads.busy():
 		title = trn("Reklam işlemi sürüyor…","Ad in progress…")
 	elif remaining <= 0:
 		title = trn("Günlük reklam hakkı doldu","Daily reward limit reached")
@@ -656,17 +699,20 @@ func _update_ad_offer() -> void:
 	else:
 		title += " (%s/5)" % remaining
 	if ad_button.text!=title:ad_button.text = title
-	var disabled:=not ads.can_request() or remaining<=0 or corrupt_save
+	var disabled:=not ads.can_request() or remaining<=0 or corrupt_save or reward_save_pending
 	if ad_button.disabled!=disabled:ad_button.disabled=disabled
 
 func _ad_changed() -> void:
+	_sync_audio_suspend()
+	if not ads.busy() and ads.last_error=="timeout" and not reward_save_pending:
+		status=trn("Reklam yanıt vermedi. Oyun devam eder; yeniden açarak tekrar deneyebilirsin.","Ad timed out. Keep playing; restart to try again.")
 	if not is_instance_valid(root):
 		return
 	if game.state.phase in ["shop","summary"]:
 		build()
 
 func _request_ad() -> void:
-	if corrupt_save or game.state.phase not in ["shop","summary"] or game.ad_remaining(Time.get_date_string_from_system())<=0:
+	if corrupt_save or reward_save_pending or not foreground or game.state.phase not in ["shop","summary"] or game.ad_remaining(Time.get_date_string_from_system())<=0:
 		return
 	if not ads.request():
 		return
@@ -688,8 +734,8 @@ func _ad_finished(receipt: String, complete: bool) -> void:
 	var ok := game.reward_ad(receipt,Time.get_date_string_from_system(),complete)
 	status = trn("+3 token eklendi","+3 tokens added") if ok else trn("Ödül yok; reklam tamamlanmadı veya kullanılamıyor. Oyuna devam edebilirsin.","No reward; ad incomplete or unavailable. You can keep playing.")
 	if ok:
+		reward_save_pending=true
 		commit_save()
-	build()
 
 func build_counter() -> void:
 	if paused:
@@ -789,6 +835,9 @@ func advance_simulation(delta:float) -> int:
 
 func _process(delta: float) -> void:
 	ads.poll()
+	if save_retry_pending and foreground:
+		save_retry_clock-=delta
+		if save_retry_clock<=0:commit_save()
 	if preference_save_delay>=0:
 		preference_save_delay-=delta
 		if preference_save_delay<=0:commit_save()
