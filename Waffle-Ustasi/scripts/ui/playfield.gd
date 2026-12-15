@@ -1,0 +1,468 @@
+extends Control
+## Original visual layer and touch gestures. GameState remains the authority.
+signal action_finished(ok: bool, feedback: String)
+const Model = preload("res://scripts/core/game_state.gd")
+const BACKGROUND = preload("res://assets/art/shop-background.png")
+const SPRITES = preload("res://assets/art/waffle-sprites.png")
+const W := 1800.0
+const H := 840.0
+const CREAM := Color("fff2cf")
+const BROWN := Color("54281c")
+const GOLD := Color("ffcc64")
+const GREEN := Color("4ba66a")
+const INGREDIENTS := ["milk_choc","strawberry","banana","caramel","sprinkles","kiwi","blueberry","white_choc"]
+var game: RefCounted
+var selected_plate := 0
+var selected_order := -1
+var pointer := -2
+var origin: Dictionary = {}
+var start_pos := Vector2.ZERO
+var last_pos := Vector2.ZERO
+var travel := 0.0
+var clock := 0.0
+var bounce := 0.0
+var bounce_target := ""
+var toast := ""
+var toast_time := 0.0
+var toast_ok := true
+var field_scale := 1.0
+var offset := Vector2.ZERO
+var zones: Array[Dictionary] = []
+var input_enabled := true
+var styles: Dictionary = {}
+
+func configure(g: RefCounted) -> void:
+	game = g
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	focus_mode = Control.FOCUS_ALL
+	queue_redraw()
+
+func t(tr: String, en: String) -> String:
+	return en if game.state.language == "en" else tr
+
+func _process(delta: float) -> void:
+	clock += delta
+	bounce = maxf(0.0,bounce-delta)
+	toast_time = maxf(0.0,toast_time-delta)
+	queue_redraw()
+
+func _draw() -> void:
+	if game == null or size.x <= 0 or size.y <= 0:
+		return
+	field_scale = minf(size.x/W,size.y/H)
+	offset = (size-Vector2(W,H)*field_scale)/2.0
+	draw_set_transform(offset,0.0,Vector2.ONE*field_scale)
+	draw_texture_rect(BACKGROUND,Rect2(0,0,W,H),false)
+	zones.clear()
+	draw_customers()
+	draw_counter()
+	draw_footer()
+	draw_drag()
+	draw_set_transform(Vector2.ZERO)
+
+func style(rect: Rect2, color: Color, border: Color = Color("a75b35"), radius: int = 18, line_width: int = 3) -> void:
+	var key := str([color.to_html(),border.to_html(),radius,line_width])
+	if not styles.has(key):
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = color
+		sb.border_color = border
+		sb.set_corner_radius_all(radius)
+		sb.set_border_width_all(line_width)
+		styles[key]=sb
+	draw_style_box(styles[key],rect)
+
+func txt(value: String, rect: Rect2, fs: int=26, color: Color=CREAM, align: HorizontalAlignment=HORIZONTAL_ALIGNMENT_CENTER) -> void:
+	var font := get_theme_default_font()
+	var baseline := rect.position.y+(rect.size.y-font.get_height(fs))*0.5+font.get_ascent(fs)
+	draw_string(font,Vector2(rect.position.x,baseline),value,align,rect.size.x,fs,color)
+
+func sprite(index: int, rect: Rect2, tint: Color=Color.WHITE) -> void:
+	var cell := SPRITES.get_size()/4.0
+	var src := Rect2(Vector2(index%4,index/4)*cell,cell)
+	# Integer row instead of fractional div; crop a tiny amount to avoid adjacent cell bleed.
+	src.position.y = floori(float(index)/4.0)*cell.y
+	src = src.grow(-1.0)
+	var target_size := Vector2.ONE*minf(rect.size.x,rect.size.y)
+	var dest := Rect2(rect.get_center()-target_size/2.0,target_size)
+	draw_texture_rect_region(SPRITES,dest,src,tint)
+
+func hit(kind: String, value: Variant, rect: Rect2) -> void:
+	zones.append({"kind":kind,"id":value,"rect":rect})
+
+func zone_at(point: Vector2) -> Dictionary:
+	for i in range(zones.size()-1,-1,-1):
+		if zones[i].rect.has_point(point):
+			return zones[i]
+	return {}
+
+func progress(rect: Rect2, ratio: float, fg: Color) -> void:
+	style(rect,Color("3a2529"),Color("a86c43"),8,2)
+	var fill := Rect2(rect.position+Vector2(3,3),Vector2(maxf(0.0,(rect.size.x-6)*clampf(ratio,0,1)),rect.size.y-6))
+	if fill.size.x > 1:
+		style(fill,fg,fg,5,0)
+
+func badge(value: String, rect: Rect2, color: Color=Color("5d3324"), fs: int=25) -> void:
+	style(rect,color,Color("f5bd74"),12,2)
+	txt(value,rect,fs)
+
+func draw_customers() -> void:
+	var order_count: int = game.state.orders.size()
+	var present := false
+	for order in game.state.orders:
+		if int(order.id)==selected_order:
+			present=true
+	if not present:
+		selected_order=-1
+	if order_count==0:
+		badge(t("Yeni müşteri yolda","New customer coming"),Rect2(610,118,580,64),Color("77432d"),31)
+		return
+	var spacing := minf(415.0,1560.0/float(order_count))
+	for key in range(order_count):
+		var order: Dictionary=game.state.orders[key]
+		var recipe: Dictionary=game.recipe(order.recipe)
+		var cx: float=W/2.0+(float(key)-(float(order_count)-1.0)/2.0)*spacing
+		var selected: bool=selected_order==int(order.id)
+		var body_rect:=Rect2(cx-105,115+sin(clock*2.0+key)*4.0,210,207)
+		var bubble:=Rect2(cx-spacing/2.0+12,9,spacing-24,111)
+		var portrait_id: int=int(order.get("portrait",int(order.id-1)%4))%4
+		style(bubble,Color("fff0d5"),Color("61bf7c") if selected else Color("914722"),18,5 if selected else 3)
+		txt(t(recipe.name,recipe.en),Rect2(bubble.position,Vector2(bubble.size.x,38)),24,BROWN)
+		var ingredients: Array=recipe.items
+		var offset_x := cx-(ingredients.size()*54.0+62)/2.0
+		for j in range(ingredients.size()):
+			var iid: String=ingredients[j]
+			var id: int=INGREDIENTS.find(iid)
+			sprite(id+8,Rect2(offset_x+j*54,47,57,57))
+		badge(str(recipe.price)+" G",Rect2(bubble.end.x-78,66,65,33),Color("865421"),20)
+		sprite(portrait_id,body_rect)
+		var bar:=Rect2(cx-102,316,204,20)
+		var ratio: float=order.patience/order.max_patience
+		progress(bar,ratio,GREEN if ratio>0.45 else GOLD if ratio>0.2 else Color("df514d"))
+		hit("order",int(order.id),Rect2(cx-spacing/2,0,spacing,338))
+
+func draw_counter() -> void:
+	var section := Rect2(28,340,W-56,445)
+	style(section,Color(0.34,0.15,0.08,0.25),Color("f5bd74"),25,3)
+	badge(t("HAMUR + PİŞİRME","BATTER + COOK"),Rect2(42,347,520,48),Color("713e28"),25)
+	badge(t("MALZEMELER","TOPPINGS"),Rect2(580,347,735,48),Color("713e28"),25)
+	badge(t("SERVİS","SERVE"),Rect2(1333,347,424,48),Color("713e28"),25)
+	draw_bowl()
+	draw_irons()
+	draw_ingredients()
+	draw_plates()
+
+func draw_bowl() -> void:
+	var r:=Rect2(44,403,172,291)
+	style(r,Color(0.25,0.10,0.04,0.46),Color("dc9a5c"),20,2)
+	var image_rect:=Rect2(52,435,156,170)
+	if pointer != -2 and origin.get("kind","")=="bowl" and travel>12:
+		image_rect.position+=Vector2(sin(clock*25)*4,cos(clock*20)*4)
+	sprite(6,image_rect)
+	badge(str(game.state.batter)+"/2",Rect2(84,603,94,42),Color("83502a"))
+	txt(t("Karıştır","Mix"),Rect2(45,650,170,40),25)
+	if game.owned("auto_batter"):
+		badge(t("OTOMATİK","AUTO"),Rect2(52,409,156,33),Color("26754d"),21)
+	hit("bowl",0,r)
+
+func draw_irons() -> void:
+	var count: int=game.state.irons.size()
+	var grid_x := 226.0
+	var cell_w := 164.0
+	for i in range(2):
+		var r:=Rect2(grid_x+i*(cell_w+7),403,cell_w,291)
+		style(r,Color(0.24,0.10,0.04,0.47),Color("dc9a5c"),20,2)
+		if i>=count:
+			sprite(4,Rect2(r.position+Vector2(6,44),Vector2(152,152)),Color(0.55,0.55,0.55,0.8))
+			badge(t("Kilitli","Locked"),Rect2(r.position+Vector2(12,203),Vector2(140,42)),Color("4b3e3a"),23)
+			continue
+		var iron: Dictionary=game.state.irons[i]
+		var phase: String=iron.phase
+		var title := ""
+		var tint := Color.WHITE
+		var img := 5
+		match phase:
+			"empty": title=t("Hamur dök","Pour")
+			"batter": title=t("Pişir","Cook")
+			"cooking": title=t("Pişiyor","Cooking");img=4
+			"ready": title=t("Tabağa al","Plate")
+			"burnt": title=t("Temizle","Clean");tint=Color("b88362")
+		var sr:=Rect2(r.position+Vector2(5,43),Vector2(154,154))
+		if bounce_target=="iron"+str(i) and bounce>0:
+			sr.position.y-=sin(bounce*14.0)*7.0
+		sprite(img,sr,tint)
+		if phase in ["ready","burnt","batter"]:
+			if phase=="batter":
+				draw_circle(sr.get_center()+Vector2(0,26),37,Color("f5dc9d"))
+			else:
+				sprite(7,Rect2(sr.get_center()+Vector2(-50,-1),Vector2(100,100)),Color("61443a") if phase=="burnt" else Color.WHITE)
+		if phase=="cooking":
+			for j in range(3):
+				var p:=sr.get_center()+Vector2(-24+j*24,-40-fmod(clock*34+j*20,63))
+				draw_circle(p,8.0+4.0*sin(clock*3+j),Color(1,0.95,0.82,0.42))
+		txt(str(i+1),Rect2(r.position+Vector2(4,5),Vector2(155,33)),24)
+		progress(Rect2(r.position+Vector2(10,201),Vector2(144,16)),iron.elapsed/(game.cook_time()+Model.IDEAL_WINDOW),GREEN if phase=="ready" else GOLD)
+		badge(title,Rect2(r.position+Vector2(5,232),Vector2(154,47)),Color("2e8d54") if phase=="ready" else Color("80522f"),22)
+		hit("iron",i,r)
+	if game.owned("auto_cook"):
+		badge(t("İdeal noktada otomatik durur","Auto-stop at ideal"),Rect2(230,708,326,45),Color("23764b"),21)
+	else:
+		badge(t("Altın renginde tabağa al","Plate when golden"),Rect2(230,708,326,45),Color("74502c"),21)
+
+func ingredient_rect(index: int) -> Rect2:
+	var x:=583.0+float(index%4)*182.0
+	var y:=403.0+floorf(float(index)/4.0)*181.0
+	return Rect2(x,y,174,176)
+
+func draw_ingredients() -> void:
+	for i in range(INGREDIENTS.size()):
+		var id: String=INGREDIENTS[i]
+		var item: Dictionary=game.ingredient(id)
+		var r:=ingredient_rect(i)
+		var unlocked: bool=game.unlocked(item)
+		var stock: int=int(game.state.stock.get(id,0))
+		style(r,Color(0.23,0.11,0.05,0.55),Color("e8ae70"),16,2)
+		var image_rect:=Rect2(r.position+Vector2(7,2),Vector2(160,112))
+		if bounce_target==id and bounce>0.0:
+			image_rect.position.y-=8*sin(bounce*16)
+		sprite(i+8,image_rect,Color.WHITE if unlocked and stock>0 else Color(0.5,0.48,0.46,0.85))
+		var title: String=t(item.name,item.en)
+		txt(title,Rect2(r.position+Vector2(3,99),Vector2(168,29)),21)
+		if not unlocked:
+			badge(t("KİLİTLİ","LOCKED"),Rect2(r.position+Vector2(13,133),Vector2(148,34)),Color("534443"),20)
+			continue
+		badge(str(stock)+"/"+str(Model.MAX_STOCK),Rect2(r.position+Vector2(116,6),Vector2(52,28)),Color("683d26"),20)
+		hit("ingredient",id,Rect2(r.position,Vector2(174,129)))
+		var prep_rect:=Rect2(r.position+Vector2(7,133),Vector2(160,35))
+		var prep_text:=t("İkmal","Refill")
+		if item.group=="fruit" and not game.owned("auto_fruit"):
+			prep_text=t("Kes","Slice")+" "+str(game.state.fruit_work.get(id,0))+"/3"
+		if item.group=="fruit" and game.owned("auto_fruit"):
+			prep_text=t("Otomatik","Auto")
+		badge(prep_text,prep_rect,Color("76532f") if stock<Model.MAX_STOCK else Color("514738"),21)
+		hit("prep",id,prep_rect)
+
+func draw_plates() -> void:
+	var count: int=game.state.plates.size()
+	for i in range(count):
+		var r:=Rect2(1335+i*209,408,414 if count==1 else 202,255)
+		var plate: Dictionary=game.state.plates[i]
+		style(r,Color(0.28,0.11,0.035,0.5),GREEN if selected_plate==i else Color("d8a366"),18,5 if selected_plate==i else 2)
+		var center := r.get_center()+Vector2(0,-17)
+		var rad := minf(r.size.x*0.39,100.0)
+		draw_circle(center,rad,Color("b98459"))
+		draw_circle(center,rad-5,Color("fff0d3"))
+		draw_circle(center,rad-14,Color("f8d8b3"))
+		if plate.base:
+			sprite(7,Rect2(center-Vector2(rad,rad),Vector2(rad*2,rad*2)))
+			draw_toppings(plate.items,center,rad*0.55)
+		else:
+			txt(t("BOŞ","EMPTY"),Rect2(center-Vector2(rad*0.75,24),Vector2(rad*1.5,48)),24,BROWN)
+		txt(t("Tabla","Plate")+" "+str(i+1),Rect2(r.position+Vector2(0,211),Vector2(r.size.x,35)),25)
+		hit("plate",i,r)
+	var serve_r:=Rect2(1335,676,414,54)
+	var clear_r:=Rect2(1335,738,414,42)
+	badge(t("Teslim et","Serve"),serve_r,Color("26814b") if selected_order>=0 else Color("654d35"),29)
+	hit("serve",0,serve_r)
+	badge(t("Tablayı temizle","Clear plate"),clear_r,Color("8b4e33"),23)
+	hit("discard_plate",0,clear_r)
+
+func draw_toppings(items: Array, center: Vector2, rad: float) -> void:
+	# Deterministic topping marks on cooked lattice. Each ingredient has its own color/pattern.
+	for j in range(items.size()):
+		var item: Dictionary=game.ingredient(items[j])
+		var color := Color.html(item.color)
+		for k in range(6):
+			var angle:=float(k)*TAU/6.0+float(j)*0.58
+			var p:=center+Vector2(cos(angle),sin(angle))*rad*(0.45+0.18*(k%2))
+			if item.group in ["spread","sauce"]:
+				draw_line(p,p+Vector2(13,9),color,7,true)
+			elif item.group=="extra":
+				draw_line(p,p+Vector2(9,-6),color.lightened(0.3),5,true)
+			else:
+				draw_circle(p,9,color)
+				draw_circle(p+Vector2(-2,-2),3,color.lightened(0.4))
+
+func draw_footer() -> void:
+	var feedback: String
+	if toast_time>0.0:
+		feedback=toast
+	else:
+		feedback=t("Karıştır → dök → pişir → süsle → müşteriye sürükle","Mix → pour → cook → top → drag to customer")
+		if game.state.plates[selected_plate].base and selected_order>=0:
+			feedback=t("Tarif kartındaki malzemeleri tablaya sürükle","Drag toppings from the order card onto the plate")
+	var color := Color("337b48") if toast_time>0 and toast_ok else Color("913e32") if toast_time>0 else Color("653720")
+	badge(feedback,Rect2(28,790,W-56,45),color,25)
+
+func draw_drag() -> void:
+	if pointer==-2 or travel<14.0:
+		return
+	var kind: String=origin.get("kind","")
+	var index: int=-1
+	match kind:
+		"bowl": index=6
+		"iron":
+			if int(origin.id)<game.state.irons.size() and game.state.irons[int(origin.id)].phase=="ready":
+				index=7
+		"ingredient": index=INGREDIENTS.find(str(origin.id))+8
+		"plate": index=7 if game.state.plates[int(origin.id)].base else -1
+	if index>=0:
+		var target:=zone_at(last_pos)
+		if not target.is_empty() and target.kind!=kind:
+			style(target.rect,Color(1,1,1,0.10),Color("ffe58c"),15,4)
+		draw_line(start_pos,last_pos,Color(1,0.94,0.66,0.6),4,true)
+		sprite(index,Rect2(last_pos-Vector2(70,70),Vector2(140,140)),Color(1,1,1,0.9))
+
+func logical_position(p: Vector2) -> Vector2:
+	return (p-offset)/maxf(field_scale,0.001)
+
+func _gui_input(event: InputEvent) -> void:
+	if not input_enabled or game==null or not game.active():
+		return
+	# Godot synthesizes primary mouse events for touch so native menus remain tappable.
+	# Ignore the original touch events when synthesis is enabled, avoiding a double action.
+	if event is InputEventScreenTouch and not ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch"):
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			press(logical_position(touch.position),touch.index)
+		else:
+			if touch.canceled:
+				cancel(touch.index)
+			else:
+				release(logical_position(touch.position),touch.index)
+		accept_event()
+	elif event is InputEventScreenDrag and not ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch"):
+		var drag := event as InputEventScreenDrag
+		move(logical_position(drag.position),drag.index)
+		accept_event()
+	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			press(logical_position(event.position),-1)
+		else:
+			release(logical_position(event.position),-1)
+		accept_event()
+	elif event is InputEventMouseMotion:
+		move(logical_position(event.position),-1)
+
+func press(p: Vector2, id: int) -> void:
+	if pointer!=-2 or not input_enabled or game==null or not game.active():
+		return
+	var z:=zone_at(p)
+	if z.is_empty():
+		return
+	pointer=id
+	origin=z
+	start_pos=p
+	last_pos=p
+	travel=0.0
+
+func move(p: Vector2, id: int) -> void:
+	if pointer!=id:
+		return
+	travel+=last_pos.distance_to(p)
+	last_pos=p
+
+func cancel(id: int) -> void:
+	if pointer==id:
+		pointer=-2
+		origin={}
+		travel=0.0
+
+func release(p: Vector2, id: int) -> void:
+	if pointer!=id:
+		return
+	move(p,id)
+	var source:=origin
+	var target:=zone_at(p)
+	var moved:=travel>=35.0
+	pointer=-2
+	origin={}
+	if not game.active() or not input_enabled or source.is_empty():
+		return
+	if moved:
+		perform_drag(source,target)
+	elif not target.is_empty() and source.kind==target.kind and source.id==target.id:
+		perform_tap(source)
+	# A tap released outside its original hit region is cancelled.
+	travel=0.0
+
+func report(ok: bool, message: String, target: String="") -> void:
+	toast=message
+	toast_ok=ok
+	toast_time=2.3
+	bounce=0.36
+	bounce_target=target
+	action_finished.emit(ok,message)
+
+func perform_drag(source: Dictionary, target: Dictionary) -> void:
+	var src: String=source.kind
+	var dst: String=target.get("kind","")
+	if src=="bowl" and dst=="iron":
+		var i:=int(target.id)
+		var ok: bool=game.pour(i)
+		report(ok,t("Hamur döküldü","Batter poured") if ok else t("Makine dolu veya hamur yok","Iron occupied or no batter"),"iron"+str(i))
+	elif src=="bowl" and dst=="bowl":
+		var ok: bool=game.mix()
+		report(ok,t("Hamur hazır","Batter ready") if ok else t("Hamur tamponu dolu","Batter buffer full"),"bowl")
+	elif src=="iron" and dst=="plate":
+		selected_plate=int(target.id)
+		var ok: bool=game.plate_base(int(source.id),selected_plate)
+		report(ok,t("Waffle tablaya alındı","Waffle plated") if ok else t("İdeal pişirme veya boş tabla gerekli","Ideal cook or empty plate required"),"iron"+str(source.id))
+	elif src=="ingredient" and dst=="plate":
+		selected_plate=int(target.id)
+		add_ingredient(str(source.id))
+	elif src=="ingredient" and dst=="ingredient" and source.id==target.id and game.ingredient(str(source.id)).group=="fruit":
+		prepare(str(source.id))
+	elif src=="plate" and dst=="order":
+		selected_plate=int(source.id)
+		selected_order=int(target.id)
+		serve()
+	elif src=="prep" and dst=="prep" and source.id==target.id:
+		prepare(str(source.id))
+	else:
+		report(false,t("Geçersiz bırakma • malzeme harcanmadı","Invalid drop • nothing consumed"))
+
+func perform_tap(z: Dictionary) -> void:
+	match str(z.kind):
+		"bowl":
+			var ok: bool=game.mix()
+			report(ok,t("Hamur hazır","Batter ready") if ok else t("Hamur tamponu dolu","Batter buffer full"),"bowl")
+		"iron":
+			var i:=int(z.id)
+			var iron: Dictionary=game.state.irons[i]
+			var ok:=false
+			var msg:=""
+			match iron.phase:
+				"empty": ok=game.pour(i);msg=t("Hamur döküldü","Batter poured")
+				"batter": ok=game.begin_cook(i);msg=t("Pişirme başladı","Cooking started")
+				"ready": ok=game.plate_base(i,selected_plate);msg=t("Waffle tablaya alındı","Waffle plated")
+				"burnt": ok=game.discard_iron(i);msg=t("Makine temiz","Iron cleaned")
+				"cooking": msg=t("İdeal rengi bekle","Wait for golden color")
+			report(ok,msg if ok else t("Önce gerekli hazırlığı yap","Complete the required step first"),"iron"+str(i))
+		"ingredient": add_ingredient(str(z.id))
+		"prep": prepare(str(z.id))
+		"plate": selected_plate=int(z.id)
+		"order": selected_order=int(z.id)
+		"serve": serve()
+		"discard_plate":
+			var ok: bool=game.discard_plate(selected_plate)
+			report(ok,t("Tabla temizlendi","Plate cleared") if ok else t("Tabla zaten boş","Plate already empty"))
+
+func add_ingredient(id: String) -> void:
+	var ok: bool=game.add_topping(id,selected_plate)
+	report(ok,t("Malzeme eklendi","Topping added") if ok else t("Taban, stok veya boş malzeme alanı gerekli","Base, stock or unused topping required"),id)
+
+func prepare(id: String) -> void:
+	var ok: bool=game.prep(id)
+	report(ok,t("Hazırlık ilerledi","Preparation advanced") if ok else t("Kap dolu","Bin full"),id)
+
+func serve() -> void:
+	var before: int=game.state.gold
+	var ok: bool=game.serve(selected_order,selected_plate)
+	if ok:
+		var earned: int=game.state.gold-before
+		selected_order=-1
+		report(true,t("Harika servis! +","Great service! +")+str(earned)+" G")
+	else:
+		report(false,t("Siparişi ve malzemeleri kontrol et","Check order and toppings"))

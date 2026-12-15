@@ -20,3 +20,6 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/default_filters/use_nearest_mipmap_filter=false
 environment/defaults/default_clear_color=Color(0.18, 0.09, 0.06, 1)
+
+[input_devices]
+pointing/emulate_mouse_from_touch=true

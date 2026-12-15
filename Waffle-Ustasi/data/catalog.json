@@ -9,6 +9,12 @@
     {"id":"blueberry","name":"Yaban mersini","en":"Blueberries","color":"5367b9","group":"fruit","unlock":"blueberry"},
     {"id":"white_choc","name":"Beyaz çikolata","en":"White chocolate","color":"d4bd83","group":"spread","unlock":"white_choc"}
   ],
+  "customers": [
+    {"id":"regular","name":"Müdavim","en":"Regular","patience":65,"portrait":0},
+    {"id":"traveler","name":"Gezgin","en":"Traveler","patience":50,"portrait":1},
+    {"id":"enthusiast","name":"Waffle tutkunu","en":"Waffle fan","patience":55,"portrait":2},
+    {"id":"quick","name":"Acelem var","en":"In a hurry","patience":42,"portrait":3}
+  ],
   "recipes":[
     {"id":"classic","name":"Çilekli klasik","en":"Berry classic","items":["milk_choc","strawberry"],"price":45},
     {"id":"banana","name":"Muzlu karamel","en":"Banana caramel","items":["banana","caramel"],"price":45},

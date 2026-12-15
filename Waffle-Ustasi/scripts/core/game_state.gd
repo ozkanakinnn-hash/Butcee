@@ -125,10 +125,12 @@ func _spawn() -> void:
 	if recipes.is_empty():
 		return
 	var chosen: Dictionary = recipes[rng.randi_range(0,recipes.size()-1)]
-	var patient := rng.randi_range(0,1) == 1
-	var patience := 65.0 if patient else 50.0
-	state.orders.append({"id":state.next_order,"recipe":chosen.id,"name":"Müdavim" if patient else "Gezgin",
-		"en":"Regular" if patient else "Traveler","patience":patience,"max_patience":patience})
+	var profiles: Array = catalog.customers
+	var profile_count := 2 if state.day<=5 else 3 if state.day<=10 else 4
+	var profile: Dictionary=profiles[rng.randi_range(0,profile_count-1)]
+	var patience: float=float(profile.patience)
+	state.orders.append({"id":state.next_order,"recipe":chosen.id,"name":profile.name,
+		"en":profile.en,"profile":profile.id,"portrait":int(profile.portrait),"patience":patience,"max_patience":patience})
 	state.next_order += 1
 	state.spawn_in = 23.0 if state.day <= 5 else 18.0
 

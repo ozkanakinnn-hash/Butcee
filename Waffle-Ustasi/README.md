@@ -1,24 +1,26 @@
 # Waffle Ustası — Godot 4 prototipi
 
-**0.1.0 / 15 Aralık 2026.** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
+**0.2.0 / 15 Aralık 2026.** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
 
 ## Çalıştırma
 
 1. Godot 4 editöründe bu klasördeki `project.godot` dosyasını içe aktar.
 2. F6 yerine F5 ile ana sahneyi çalıştır. Geliştirme mağazasından **Günü başlat**.
-3. Hamur karıştır → makineye dök → pişir → ideal durumda servis tablasına al.
-4. Müşteri kartını seç, tarifteki malzemeleri ekle, seçili müşteriye teslim et. Yanlış tarif ödenmez.
+3. Hamur kasesine dokun veya kase içinde karıştır → kaseden makineye sürükle → makineye dokunup pişir → ideal durumda makineden servis tablasına sürükle.
+4. Müşteri siparişindeki malzemeleri tablaya sürükle; meyve ikmali için üç kesme hareketi yap. Tabağı doğru müşteriye sürükleyerek teslim et. Yanlış tarif ödenmez. Dokunarak seçim/teslim alternatifi de var.
 5. Gün sonunda mağazada altın veya token seçerek gelişimi aç. **Test reklamı** sadece simülasyondur; gerçek reklam veya harici bağlantı içermez.
 
 ## Dosya haritası
 
 - `docs/Waffle-Ustasi-GDD-v1.0.md` ve PDF: önceki ayrıntılı tasarım şartnamesi, korunmuş orijinal dosyalar.
 - `design/references/waffle-counter-approved.png`: onaylı konsept; ayrı animasyon/sprite üretimi henüz yapılmadı.
-- `data/catalog.json`: 8 malzeme, 6 tarif, 9 geliştirme; 5 başlangıç malzemesi.
+- `data/catalog.json`: 8 malzeme, 6 tarif, 9 geliştirme ve 4 müşteri profili; 5 başlangıç malzemesi.
 - `scripts/core/game_state.gd`: ekonomi, sipariş, stok, zaman, üretim, otomasyon.
 - `scripts/core/save_store.gd`: şemalı yerel kayıt, geçici dosya ve yedek.
 - `scripts/platform/ads_adapter.gd`: ödüllü reklam mock adaptörü.
-- `scripts/counter.gd`: yatay dokunmaya uygun, Türkçe/İngilizce geçişli prototip UI.
+- `scripts/counter.gd`: mağaza, HUD ve gün sonu ekranları; TR/EN geçişi.
+- `scripts/ui/playfield.gd`: duyarlı özgün grafik tezgâh, sürükle/bırak ve dokunma hareketleri, pişirme/servis efektleri.
+- `assets/art/`: üretilen dükkân arka planı ve saydam 16 hücreli sprite atlası.
 - `export_presets.cfg`: Android Debug ve iOS başlangıç dışa aktarma reçeteleri.
 - `tests/`: motor üzerinde yürütülen model ve ekran boyutu kontrolleri.
 
@@ -28,6 +30,7 @@
 godot --headless --path . --editor --import --quit
 godot --headless --path . --script tests/test_game.gd
 godot --headless --path . --script tests/test_ui.gd
+godot --headless --path . --script tests/test_playfield.gd
 godot --headless --path . --quit-after 30
 ```
 
@@ -41,4 +44,4 @@ iOS: eşleşen export templates, macOS/Xcode, geçerli Apple Developer team ID v
 
 ## Durum
 
-İlk oynanabilir mekanik prototip. Gerçek reklam SDK'sı, onaylı tasarımın ayrı çizim/animasyon/ses katmanlarına dönüştürülmesi, fiziksel kaydırma/basılı tutma etkileşimleri, 100 gün dengesi, tam katalog ve gerçek mobil cihaz doğrulaması sonraki aşamadır. Ayrıntılı durum ve güvenlik notları: `docs/IMPLEMENTATION.md`.
+İkinci aşama oynanabilir grafik prototipi. Arka plan ve 16 ayrı atlas bölgesi ile hamur karıştırma, sürükle/bırak, pişirme, kesme ve servis akışı geliştirildi. Kare kare karakter animasyonları, ses/ASMR, gerçek reklam SDK’sı, 100 gün dengesi, tam katalog ve gerçek mobil cihaz doğrulaması devam ediyor. Ayrıntılar: `docs/PHASE-02.md` ve önceki aşama için `docs/IMPLEMENTATION.md`.
