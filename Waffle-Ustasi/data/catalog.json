@@ -1,37 +1,3299 @@
 {
   "ingredients": [
-    {"id":"milk_choc","name":"Sütlü çikolata","en":"Milk chocolate","color":"78412b","group":"spread","unlock":""},
-    {"id":"strawberry","name":"Çilek","en":"Strawberry","color":"e84d61","group":"fruit","unlock":""},
-    {"id":"banana","name":"Muz","en":"Banana","color":"f6ca63","group":"fruit","unlock":""},
-    {"id":"caramel","name":"Karamel","en":"Caramel","color":"b87532","group":"sauce","unlock":""},
-    {"id":"sprinkles","name":"Renkli şeker","en":"Sprinkles","color":"7966bd","group":"extra","unlock":""},
-    {"id":"kiwi","name":"Kivi","en":"Kiwi","color":"78a74d","group":"fruit","unlock":"kiwi"},
-    {"id":"blueberry","name":"Yaban mersini","en":"Blueberries","color":"5367b9","group":"fruit","unlock":"blueberry"},
-    {"id":"white_choc","name":"Beyaz çikolata","en":"White chocolate","color":"d4bd83","group":"spread","unlock":"white_choc"}
+    {
+      "id": "milk_choc",
+      "name": "Sütlü çikolata",
+      "en": "Milk chocolate",
+      "color": "78412b",
+      "group": "spread",
+      "unlock": "",
+      "atlas": "base",
+      "cell": 8
+    },
+    {
+      "id": "strawberry",
+      "name": "Çilek",
+      "en": "Strawberry",
+      "color": "e84d61",
+      "group": "fruit",
+      "unlock": "",
+      "atlas": "base",
+      "cell": 9
+    },
+    {
+      "id": "banana",
+      "name": "Muz",
+      "en": "Banana",
+      "color": "f6ca63",
+      "group": "fruit",
+      "unlock": "",
+      "atlas": "base",
+      "cell": 10
+    },
+    {
+      "id": "caramel",
+      "name": "Karamel",
+      "en": "Caramel",
+      "color": "b87532",
+      "group": "sauce",
+      "unlock": "",
+      "atlas": "base",
+      "cell": 11
+    },
+    {
+      "id": "sprinkles",
+      "name": "Renkli şeker",
+      "en": "Sprinkles",
+      "color": "7966bd",
+      "group": "extra",
+      "unlock": "",
+      "atlas": "base",
+      "cell": 12
+    },
+    {
+      "id": "kiwi",
+      "name": "Kivi",
+      "en": "Kiwi",
+      "color": "78a74d",
+      "group": "fruit",
+      "unlock": "kiwi",
+      "atlas": "base",
+      "cell": 13
+    },
+    {
+      "id": "blueberry",
+      "name": "Yaban mersini",
+      "en": "Blueberries",
+      "color": "5367b9",
+      "group": "fruit",
+      "unlock": "blueberry",
+      "atlas": "base",
+      "cell": 14
+    },
+    {
+      "id": "white_choc",
+      "name": "Beyaz çikolata",
+      "en": "White chocolate",
+      "color": "d4bd83",
+      "group": "spread",
+      "unlock": "white_choc",
+      "atlas": "base",
+      "cell": 15
+    },
+    {
+      "id": "raspberry",
+      "name": "Frambuaz",
+      "en": "Raspberries",
+      "color": "d64a6f",
+      "group": "fruit",
+      "unlock": "mat_raspberry",
+      "atlas": "a",
+      "cell": 0
+    },
+    {
+      "id": "blackberry",
+      "name": "Böğürtlen",
+      "en": "Blackberries",
+      "color": "56356a",
+      "group": "fruit",
+      "unlock": "mat_blackberry",
+      "atlas": "a",
+      "cell": 1
+    },
+    {
+      "id": "mango",
+      "name": "Mango",
+      "en": "Mango",
+      "color": "f6a32d",
+      "group": "fruit",
+      "unlock": "mat_mango",
+      "atlas": "a",
+      "cell": 2
+    },
+    {
+      "id": "pineapple",
+      "name": "Ananas",
+      "en": "Pineapple",
+      "color": "f7cf49",
+      "group": "fruit",
+      "unlock": "mat_pineapple",
+      "atlas": "a",
+      "cell": 3
+    },
+    {
+      "id": "peach",
+      "name": "Şeftali",
+      "en": "Peach",
+      "color": "eaa063",
+      "group": "fruit",
+      "unlock": "mat_peach",
+      "atlas": "a",
+      "cell": 4
+    },
+    {
+      "id": "cherry",
+      "name": "Kiraz",
+      "en": "Cherries",
+      "color": "c53145",
+      "group": "fruit",
+      "unlock": "mat_cherry",
+      "atlas": "a",
+      "cell": 5
+    },
+    {
+      "id": "apple",
+      "name": "Elma",
+      "en": "Apple",
+      "color": "da6c55",
+      "group": "fruit",
+      "unlock": "mat_apple",
+      "atlas": "a",
+      "cell": 6
+    },
+    {
+      "id": "pear",
+      "name": "Armut",
+      "en": "Pear",
+      "color": "b5ba59",
+      "group": "fruit",
+      "unlock": "mat_pear",
+      "atlas": "a",
+      "cell": 7
+    },
+    {
+      "id": "grape",
+      "name": "Üzüm",
+      "en": "Grapes",
+      "color": "96bc5c",
+      "group": "fruit",
+      "unlock": "mat_grape",
+      "atlas": "a",
+      "cell": 8
+    },
+    {
+      "id": "orange",
+      "name": "Portakal",
+      "en": "Orange",
+      "color": "f18b24",
+      "group": "fruit",
+      "unlock": "mat_orange",
+      "atlas": "a",
+      "cell": 9
+    },
+    {
+      "id": "lemon",
+      "name": "Limon",
+      "en": "Lemon",
+      "color": "eac84a",
+      "group": "fruit",
+      "unlock": "mat_lemon",
+      "atlas": "a",
+      "cell": 10
+    },
+    {
+      "id": "coconut",
+      "name": "Hindistan cevizi",
+      "en": "Coconut",
+      "color": "eee1ca",
+      "group": "fruit",
+      "unlock": "mat_coconut",
+      "atlas": "a",
+      "cell": 11
+    },
+    {
+      "id": "pomegranate",
+      "name": "Nar",
+      "en": "Pomegranate",
+      "color": "c44257",
+      "group": "fruit",
+      "unlock": "mat_pomegranate",
+      "atlas": "a",
+      "cell": 12
+    },
+    {
+      "id": "fig",
+      "name": "İncir",
+      "en": "Fig",
+      "color": "965a73",
+      "group": "fruit",
+      "unlock": "mat_fig",
+      "atlas": "a",
+      "cell": 13
+    },
+    {
+      "id": "watermelon",
+      "name": "Karpuz",
+      "en": "Watermelon",
+      "color": "e6505b",
+      "group": "fruit",
+      "unlock": "mat_watermelon",
+      "atlas": "a",
+      "cell": 14
+    },
+    {
+      "id": "passionfruit",
+      "name": "Çarkıfelek",
+      "en": "Passion fruit",
+      "color": "dfb44f",
+      "group": "fruit",
+      "unlock": "mat_passionfruit",
+      "atlas": "a",
+      "cell": 15
+    },
+    {
+      "id": "dark_choc",
+      "name": "Bitter çikolata",
+      "en": "Dark chocolate",
+      "color": "46251c",
+      "group": "spread",
+      "unlock": "mat_dark_choc",
+      "atlas": "a",
+      "cell": 16
+    },
+    {
+      "id": "pistachio_cream",
+      "name": "Fıstık kreması",
+      "en": "Pistachio cream",
+      "color": "7d9c49",
+      "group": "spread",
+      "unlock": "mat_pistachio_cream",
+      "atlas": "a",
+      "cell": 17
+    },
+    {
+      "id": "hazelnut_cream",
+      "name": "Fındık kreması",
+      "en": "Hazelnut cream",
+      "color": "b17b41",
+      "group": "spread",
+      "unlock": "mat_hazelnut_cream",
+      "atlas": "a",
+      "cell": 18
+    },
+    {
+      "id": "vanilla_cream",
+      "name": "Vanilya kreması",
+      "en": "Vanilla cream",
+      "color": "e8cf9f",
+      "group": "spread",
+      "unlock": "mat_vanilla_cream",
+      "atlas": "a",
+      "cell": 19
+    },
+    {
+      "id": "cookie_cream",
+      "name": "Kurabiye kreması",
+      "en": "Cookie cream",
+      "color": "a88a71",
+      "group": "spread",
+      "unlock": "mat_cookie_cream",
+      "atlas": "a",
+      "cell": 20
+    },
+    {
+      "id": "strawberry_sauce",
+      "name": "Çilek sosu",
+      "en": "Strawberry sauce",
+      "color": "df394f",
+      "group": "sauce",
+      "unlock": "mat_strawberry_sauce",
+      "atlas": "a",
+      "cell": 21
+    },
+    {
+      "id": "blueberry_sauce",
+      "name": "Meyve sosu",
+      "en": "Berry sauce",
+      "color": "67439b",
+      "group": "sauce",
+      "unlock": "mat_blueberry_sauce",
+      "atlas": "a",
+      "cell": 22
+    },
+    {
+      "id": "honey",
+      "name": "Bal",
+      "en": "Honey",
+      "color": "e4a23f",
+      "group": "sauce",
+      "unlock": "mat_honey",
+      "atlas": "a",
+      "cell": 23
+    },
+    {
+      "id": "chocolate_sauce",
+      "name": "Çikolata sosu",
+      "en": "Chocolate sauce",
+      "color": "643924",
+      "group": "sauce",
+      "unlock": "mat_chocolate_sauce",
+      "atlas": "a",
+      "cell": 24
+    },
+    {
+      "id": "cookie_crumble",
+      "name": "Kakaolu bisküvi",
+      "en": "Cookie crumble",
+      "color": "674337",
+      "group": "extra",
+      "unlock": "mat_cookie_crumble",
+      "atlas": "b",
+      "cell": 0
+    },
+    {
+      "id": "hazelnut",
+      "name": "Fındık",
+      "en": "Hazelnut",
+      "color": "ae7839",
+      "group": "extra",
+      "unlock": "mat_hazelnut",
+      "atlas": "b",
+      "cell": 1
+    },
+    {
+      "id": "pistachio",
+      "name": "Antep fıstığı",
+      "en": "Pistachio",
+      "color": "7f9f3b",
+      "group": "extra",
+      "unlock": "mat_pistachio",
+      "atlas": "b",
+      "cell": 2
+    },
+    {
+      "id": "almond",
+      "name": "Badem",
+      "en": "Almond",
+      "color": "bc8853",
+      "group": "extra",
+      "unlock": "mat_almond",
+      "atlas": "b",
+      "cell": 3
+    },
+    {
+      "id": "walnut",
+      "name": "Ceviz",
+      "en": "Walnut",
+      "color": "b07844",
+      "group": "extra",
+      "unlock": "mat_walnut",
+      "atlas": "b",
+      "cell": 4
+    },
+    {
+      "id": "coconut_flakes",
+      "name": "Hindistan cevizi",
+      "en": "Coconut flakes",
+      "color": "efede1",
+      "group": "extra",
+      "unlock": "mat_coconut_flakes",
+      "atlas": "b",
+      "cell": 5
+    },
+    {
+      "id": "biscuit",
+      "name": "Bisküvi",
+      "en": "Biscuit",
+      "color": "c79a58",
+      "group": "extra",
+      "unlock": "mat_biscuit",
+      "atlas": "b",
+      "cell": 6
+    },
+    {
+      "id": "marshmallow",
+      "name": "Marşmelov",
+      "en": "Marshmallow",
+      "color": "e8b2cb",
+      "group": "extra",
+      "unlock": "mat_marshmallow",
+      "atlas": "b",
+      "cell": 7
+    },
+    {
+      "id": "choco_chips",
+      "name": "Damla çikolata",
+      "en": "Choc chips",
+      "color": "573229",
+      "group": "extra",
+      "unlock": "mat_choco_chips",
+      "atlas": "b",
+      "cell": 8
+    },
+    {
+      "id": "granola",
+      "name": "Granola",
+      "en": "Granola",
+      "color": "c39452",
+      "group": "extra",
+      "unlock": "mat_granola",
+      "atlas": "b",
+      "cell": 9
+    },
+    {
+      "id": "vanilla_ice",
+      "name": "Vanilyalı dondurma",
+      "en": "Vanilla ice",
+      "color": "edd8af",
+      "group": "ice",
+      "unlock": "mat_vanilla_ice",
+      "atlas": "b",
+      "cell": 10
+    },
+    {
+      "id": "strawberry_ice",
+      "name": "Çilekli dondurma",
+      "en": "Strawberry ice",
+      "color": "ed89a2",
+      "group": "ice",
+      "unlock": "mat_strawberry_ice",
+      "atlas": "b",
+      "cell": 11
+    },
+    {
+      "id": "chocolate_ice",
+      "name": "Çikolatalı dondurma",
+      "en": "Chocolate ice",
+      "color": "a56d4f",
+      "group": "ice",
+      "unlock": "mat_chocolate_ice",
+      "atlas": "b",
+      "cell": 12
+    },
+    {
+      "id": "mango_ice",
+      "name": "Mangolu dondurma",
+      "en": "Mango ice",
+      "color": "f8b23d",
+      "group": "ice",
+      "unlock": "mat_mango_ice",
+      "atlas": "b",
+      "cell": 13
+    },
+    {
+      "id": "vanilla_shake",
+      "name": "Vanilyalı shake",
+      "en": "Vanilla shake",
+      "color": "e8d0a4",
+      "group": "drink",
+      "unlock": "mat_vanilla_shake",
+      "atlas": "b",
+      "cell": 14
+    },
+    {
+      "id": "strawberry_shake",
+      "name": "Çilekli shake",
+      "en": "Strawberry shake",
+      "color": "ed85a0",
+      "group": "drink",
+      "unlock": "mat_strawberry_shake",
+      "atlas": "b",
+      "cell": 15
+    },
+    {
+      "id": "chocolate_shake",
+      "name": "Çikolatalı shake",
+      "en": "Chocolate shake",
+      "color": "97634c",
+      "group": "drink",
+      "unlock": "mat_chocolate_shake",
+      "atlas": "b",
+      "cell": 16
+    }
   ],
   "customers": [
-    {"id":"regular","name":"Müdavim","en":"Regular","patience":65,"portrait":0},
-    {"id":"traveler","name":"Gezgin","en":"Traveler","patience":50,"portrait":1},
-    {"id":"enthusiast","name":"Waffle tutkunu","en":"Waffle fan","patience":55,"portrait":2},
-    {"id":"quick","name":"Acelem var","en":"In a hurry","patience":42,"portrait":3}
+    {
+      "id": "regular",
+      "name": "Müdavim",
+      "en": "Regular",
+      "patience": 65,
+      "portrait": 0,
+      "day": 1
+    },
+    {
+      "id": "traveler",
+      "name": "Gezgin",
+      "en": "Traveler",
+      "patience": 50,
+      "portrait": 1,
+      "day": 1
+    },
+    {
+      "id": "enthusiast",
+      "name": "Waffle tutkunu",
+      "en": "Waffle fan",
+      "patience": 55,
+      "portrait": 2,
+      "day": 6
+    },
+    {
+      "id": "quick",
+      "name": "Acelem var",
+      "en": "In a hurry",
+      "patience": 42,
+      "portrait": 3,
+      "day": 11
+    },
+    {
+      "id": "florist",
+      "name": "Çiçekçi",
+      "en": "Florist",
+      "patience": 42,
+      "portrait": 4,
+      "day": 6
+    },
+    {
+      "id": "retiree",
+      "name": "Emekli",
+      "en": "Retiree",
+      "patience": 49,
+      "portrait": 5,
+      "day": 10
+    },
+    {
+      "id": "courier",
+      "name": "Kurye",
+      "en": "Courier",
+      "patience": 56,
+      "portrait": 6,
+      "day": 14
+    },
+    {
+      "id": "bookworm",
+      "name": "Kitap kurdu",
+      "en": "Bookworm",
+      "patience": 63,
+      "portrait": 7,
+      "day": 18
+    },
+    {
+      "id": "tourist",
+      "name": "Turist",
+      "en": "Tourist",
+      "patience": 44,
+      "portrait": 8,
+      "day": 22
+    },
+    {
+      "id": "athlete",
+      "name": "Sporcu",
+      "en": "Athlete",
+      "patience": 51,
+      "portrait": 9,
+      "day": 26
+    },
+    {
+      "id": "student",
+      "name": "Öğrenci",
+      "en": "Student",
+      "patience": 58,
+      "portrait": 10,
+      "day": 30
+    },
+    {
+      "id": "manager",
+      "name": "Yönetici",
+      "en": "Manager",
+      "patience": 65,
+      "portrait": 11,
+      "day": 34
+    },
+    {
+      "id": "baker",
+      "name": "Fırıncı",
+      "en": "Baker",
+      "patience": 46,
+      "portrait": 12,
+      "day": 38
+    },
+    {
+      "id": "gardener",
+      "name": "Bahçıvan",
+      "en": "Gardener",
+      "patience": 53,
+      "portrait": 13,
+      "day": 42
+    },
+    {
+      "id": "musician",
+      "name": "Müzisyen",
+      "en": "Musician",
+      "patience": 60,
+      "portrait": 14,
+      "day": 46
+    },
+    {
+      "id": "neighbor",
+      "name": "Komşu",
+      "en": "Neighbor",
+      "patience": 67,
+      "portrait": 15,
+      "day": 50
+    },
+    {
+      "id": "chef",
+      "name": "Şef",
+      "en": "Chef",
+      "patience": 48,
+      "portrait": 16,
+      "day": 54
+    },
+    {
+      "id": "professor",
+      "name": "Profesör",
+      "en": "Professor",
+      "patience": 55,
+      "portrait": 17,
+      "day": 58
+    },
+    {
+      "id": "cyclist",
+      "name": "Bisikletçi",
+      "en": "Cyclist",
+      "patience": 62,
+      "portrait": 18,
+      "day": 62
+    },
+    {
+      "id": "parent",
+      "name": "Ebeveyn",
+      "en": "Parent",
+      "patience": 43,
+      "portrait": 19,
+      "day": 66
+    },
+    {
+      "id": "photographer",
+      "name": "Fotoğrafçı",
+      "en": "Photographer",
+      "patience": 50,
+      "portrait": 20,
+      "day": 70
+    },
+    {
+      "id": "artist",
+      "name": "Ressam",
+      "en": "Artist",
+      "patience": 57,
+      "portrait": 21,
+      "day": 74
+    },
+    {
+      "id": "office",
+      "name": "Çalışan",
+      "en": "Office worker",
+      "patience": 64,
+      "portrait": 22,
+      "day": 78
+    },
+    {
+      "id": "casual",
+      "name": "Misafir",
+      "en": "Guest",
+      "patience": 45,
+      "portrait": 23,
+      "day": 82
+    },
+    {
+      "id": "grandma",
+      "name": "Nine",
+      "en": "Grandma",
+      "patience": 52,
+      "portrait": 24,
+      "day": 86
+    }
   ],
-  "recipes":[
-    {"id":"classic","name":"Çilekli klasik","en":"Berry classic","items":["milk_choc","strawberry"],"price":45},
-    {"id":"banana","name":"Muzlu karamel","en":"Banana caramel","items":["banana","caramel"],"price":45},
-    {"id":"party","name":"Renkli çilek","en":"Party berry","items":["milk_choc","strawberry","sprinkles"],"price":53},
-    {"id":"kiwi","name":"Kivi şöleni","en":"Kiwi delight","items":["milk_choc","kiwi"],"price":54},
-    {"id":"berry","name":"Orman meyveli","en":"Forest berries","items":["white_choc","blueberry","strawberry"],"price":66},
-    {"id":"white","name":"Beyaz çikolatalı muz","en":"White chocolate banana","items":["white_choc","banana"],"price":54}
+  "recipes": [
+    {
+      "id": "classic",
+      "name": "Çilekli klasik",
+      "en": "Berry classic",
+      "items": [
+        "milk_choc",
+        "strawberry"
+      ],
+      "price": 45,
+      "day": 1,
+      "kind": "waffle",
+      "product": "classic"
+    },
+    {
+      "id": "banana",
+      "name": "Muzlu karamel",
+      "en": "Banana caramel",
+      "items": [
+        "banana",
+        "caramel"
+      ],
+      "price": 45,
+      "day": 1,
+      "kind": "waffle",
+      "product": "classic"
+    },
+    {
+      "id": "party",
+      "name": "Renkli çilek",
+      "en": "Party berry",
+      "items": [
+        "milk_choc",
+        "strawberry",
+        "sprinkles"
+      ],
+      "price": 53,
+      "day": 1,
+      "kind": "waffle",
+      "product": "classic"
+    },
+    {
+      "id": "kiwi",
+      "name": "Kivi şöleni",
+      "en": "Kiwi delight",
+      "items": [
+        "milk_choc",
+        "kiwi"
+      ],
+      "price": 54,
+      "day": 1,
+      "kind": "waffle",
+      "product": "classic"
+    },
+    {
+      "id": "berry",
+      "name": "Orman meyveli",
+      "en": "Forest berries",
+      "items": [
+        "white_choc",
+        "blueberry",
+        "strawberry"
+      ],
+      "price": 66,
+      "day": 1,
+      "kind": "waffle",
+      "product": "classic"
+    },
+    {
+      "id": "white",
+      "name": "Beyaz çikolatalı muz",
+      "en": "White chocolate banana",
+      "items": [
+        "white_choc",
+        "banana"
+      ],
+      "price": 54,
+      "day": 1,
+      "kind": "waffle",
+      "product": "classic"
+    },
+    {
+      "id": "recipe_raspberry",
+      "name": "Frambuaz waffle",
+      "en": "Raspberries waffle",
+      "items": [
+        "milk_choc",
+        "raspberry"
+      ],
+      "price": 70,
+      "day": 3,
+      "kind": "waffle",
+      "product": "fruit_waffle"
+    },
+    {
+      "id": "recipe_blackberry",
+      "name": "Böğürtlen waffle",
+      "en": "Blackberries waffle",
+      "items": [
+        "milk_choc",
+        "blackberry"
+      ],
+      "price": 73,
+      "day": 3,
+      "kind": "waffle",
+      "product": "fruit_waffle"
+    },
+    {
+      "id": "recipe_mango",
+      "name": "Mango waffle",
+      "en": "Mango waffle",
+      "items": [
+        "milk_choc",
+        "mango"
+      ],
+      "price": 76,
+      "day": 3,
+      "kind": "waffle",
+      "product": "fruit_waffle"
+    },
+    {
+      "id": "recipe_pineapple",
+      "name": "Ananas waffle",
+      "en": "Pineapple waffle",
+      "items": [
+        "milk_choc",
+        "pineapple"
+      ],
+      "price": 52,
+      "day": 3,
+      "kind": "waffle",
+      "product": "fruit_waffle"
+    },
+    {
+      "id": "recipe_peach",
+      "name": "Şeftali waffle",
+      "en": "Peach waffle",
+      "items": [
+        "milk_choc",
+        "peach"
+      ],
+      "price": 55,
+      "day": 3,
+      "kind": "waffle",
+      "product": "fruit_waffle"
+    },
+    {
+      "id": "recipe_cherry",
+      "name": "Kiraz waffle",
+      "en": "Cherries waffle",
+      "items": [
+        "milk_choc",
+        "cherry"
+      ],
+      "price": 58,
+      "day": 3,
+      "kind": "waffle",
+      "product": "fruit_waffle"
+    },
+    {
+      "id": "recipe_apple",
+      "name": "Elma waffle",
+      "en": "Apple waffle",
+      "items": [
+        "milk_choc",
+        "apple"
+      ],
+      "price": 61,
+      "day": 3,
+      "kind": "waffle",
+      "product": "fruit_waffle"
+    },
+    {
+      "id": "recipe_pear",
+      "name": "Armut waffle",
+      "en": "Pear waffle",
+      "items": [
+        "milk_choc",
+        "pear"
+      ],
+      "price": 64,
+      "day": 3,
+      "kind": "waffle",
+      "product": "fruit_waffle"
+    },
+    {
+      "id": "recipe_grape",
+      "name": "Üzüm waffle",
+      "en": "Grapes waffle",
+      "items": [
+        "milk_choc",
+        "grape"
+      ],
+      "price": 67,
+      "day": 3,
+      "kind": "waffle",
+      "product": "fruit_waffle"
+    },
+    {
+      "id": "recipe_orange",
+      "name": "Portakal waffle",
+      "en": "Orange waffle",
+      "items": [
+        "milk_choc",
+        "orange"
+      ],
+      "price": 70,
+      "day": 3,
+      "kind": "waffle",
+      "product": "fruit_waffle"
+    },
+    {
+      "id": "recipe_lemon",
+      "name": "Limon waffle",
+      "en": "Lemon waffle",
+      "items": [
+        "milk_choc",
+        "lemon"
+      ],
+      "price": 73,
+      "day": 3,
+      "kind": "waffle",
+      "product": "fruit_waffle"
+    },
+    {
+      "id": "recipe_coconut",
+      "name": "Hindistan cevizi waffle",
+      "en": "Coconut waffle",
+      "items": [
+        "milk_choc",
+        "coconut"
+      ],
+      "price": 76,
+      "day": 3,
+      "kind": "waffle",
+      "product": "fruit_waffle"
+    },
+    {
+      "id": "recipe_pomegranate",
+      "name": "Nar waffle",
+      "en": "Pomegranate waffle",
+      "items": [
+        "milk_choc",
+        "pomegranate"
+      ],
+      "price": 52,
+      "day": 3,
+      "kind": "waffle",
+      "product": "fruit_waffle"
+    },
+    {
+      "id": "recipe_fig",
+      "name": "İncir waffle",
+      "en": "Fig waffle",
+      "items": [
+        "milk_choc",
+        "fig"
+      ],
+      "price": 55,
+      "day": 3,
+      "kind": "waffle",
+      "product": "fruit_waffle"
+    },
+    {
+      "id": "recipe_watermelon",
+      "name": "Karpuz waffle",
+      "en": "Watermelon waffle",
+      "items": [
+        "milk_choc",
+        "watermelon"
+      ],
+      "price": 58,
+      "day": 3,
+      "kind": "waffle",
+      "product": "fruit_waffle"
+    },
+    {
+      "id": "recipe_passionfruit",
+      "name": "Çarkıfelek waffle",
+      "en": "Passion fruit waffle",
+      "items": [
+        "milk_choc",
+        "passionfruit"
+      ],
+      "price": 61,
+      "day": 3,
+      "kind": "waffle",
+      "product": "fruit_waffle"
+    },
+    {
+      "id": "recipe_dark_choc",
+      "name": "Bitter çikolata waffle",
+      "en": "Dark chocolate waffle",
+      "items": [
+        "strawberry",
+        "dark_choc"
+      ],
+      "price": 64,
+      "day": 3,
+      "kind": "waffle",
+      "product": "choc_waffle"
+    },
+    {
+      "id": "recipe_pistachio_cream",
+      "name": "Fıstık kreması waffle",
+      "en": "Pistachio cream waffle",
+      "items": [
+        "strawberry",
+        "pistachio_cream"
+      ],
+      "price": 67,
+      "day": 3,
+      "kind": "waffle",
+      "product": "choc_waffle"
+    },
+    {
+      "id": "recipe_hazelnut_cream",
+      "name": "Fındık kreması waffle",
+      "en": "Hazelnut cream waffle",
+      "items": [
+        "strawberry",
+        "hazelnut_cream"
+      ],
+      "price": 70,
+      "day": 3,
+      "kind": "waffle",
+      "product": "choc_waffle"
+    },
+    {
+      "id": "recipe_vanilla_cream",
+      "name": "Vanilya kreması waffle",
+      "en": "Vanilla cream waffle",
+      "items": [
+        "strawberry",
+        "vanilla_cream"
+      ],
+      "price": 73,
+      "day": 3,
+      "kind": "waffle",
+      "product": "choc_waffle"
+    },
+    {
+      "id": "recipe_cookie_cream",
+      "name": "Kurabiye kreması waffle",
+      "en": "Cookie cream waffle",
+      "items": [
+        "strawberry",
+        "cookie_cream"
+      ],
+      "price": 76,
+      "day": 3,
+      "kind": "waffle",
+      "product": "choc_waffle"
+    },
+    {
+      "id": "recipe_strawberry_sauce",
+      "name": "Çilek sosu waffle",
+      "en": "Strawberry sauce waffle",
+      "items": [
+        "milk_choc",
+        "strawberry_sauce"
+      ],
+      "price": 52,
+      "day": 3,
+      "kind": "waffle",
+      "product": "sauce_waffle"
+    },
+    {
+      "id": "recipe_blueberry_sauce",
+      "name": "Meyve sosu waffle",
+      "en": "Berry sauce waffle",
+      "items": [
+        "milk_choc",
+        "blueberry_sauce"
+      ],
+      "price": 55,
+      "day": 3,
+      "kind": "waffle",
+      "product": "sauce_waffle"
+    },
+    {
+      "id": "recipe_honey",
+      "name": "Bal waffle",
+      "en": "Honey waffle",
+      "items": [
+        "milk_choc",
+        "honey"
+      ],
+      "price": 58,
+      "day": 3,
+      "kind": "waffle",
+      "product": "sauce_waffle"
+    },
+    {
+      "id": "recipe_chocolate_sauce",
+      "name": "Çikolata sosu waffle",
+      "en": "Chocolate sauce waffle",
+      "items": [
+        "milk_choc",
+        "chocolate_sauce"
+      ],
+      "price": 61,
+      "day": 3,
+      "kind": "waffle",
+      "product": "sauce_waffle"
+    },
+    {
+      "id": "recipe_cookie_crumble",
+      "name": "Kakaolu bisküvi waffle",
+      "en": "Cookie crumble waffle",
+      "items": [
+        "milk_choc",
+        "cookie_crumble"
+      ],
+      "price": 64,
+      "day": 3,
+      "kind": "waffle",
+      "product": "crunch_waffle"
+    },
+    {
+      "id": "recipe_hazelnut",
+      "name": "Fındık waffle",
+      "en": "Hazelnut waffle",
+      "items": [
+        "milk_choc",
+        "hazelnut"
+      ],
+      "price": 67,
+      "day": 3,
+      "kind": "waffle",
+      "product": "crunch_waffle"
+    },
+    {
+      "id": "recipe_pistachio",
+      "name": "Antep fıstığı waffle",
+      "en": "Pistachio waffle",
+      "items": [
+        "milk_choc",
+        "pistachio"
+      ],
+      "price": 70,
+      "day": 3,
+      "kind": "waffle",
+      "product": "crunch_waffle"
+    },
+    {
+      "id": "recipe_almond",
+      "name": "Badem waffle",
+      "en": "Almond waffle",
+      "items": [
+        "milk_choc",
+        "almond"
+      ],
+      "price": 73,
+      "day": 3,
+      "kind": "waffle",
+      "product": "crunch_waffle"
+    },
+    {
+      "id": "recipe_walnut",
+      "name": "Ceviz waffle",
+      "en": "Walnut waffle",
+      "items": [
+        "milk_choc",
+        "walnut"
+      ],
+      "price": 76,
+      "day": 3,
+      "kind": "waffle",
+      "product": "crunch_waffle"
+    },
+    {
+      "id": "recipe_coconut_flakes",
+      "name": "Hindistan cevizi waffle",
+      "en": "Coconut flakes waffle",
+      "items": [
+        "milk_choc",
+        "coconut_flakes"
+      ],
+      "price": 52,
+      "day": 3,
+      "kind": "waffle",
+      "product": "crunch_waffle"
+    },
+    {
+      "id": "recipe_biscuit",
+      "name": "Bisküvi waffle",
+      "en": "Biscuit waffle",
+      "items": [
+        "milk_choc",
+        "biscuit"
+      ],
+      "price": 55,
+      "day": 3,
+      "kind": "waffle",
+      "product": "crunch_waffle"
+    },
+    {
+      "id": "recipe_marshmallow",
+      "name": "Marşmelov waffle",
+      "en": "Marshmallow waffle",
+      "items": [
+        "milk_choc",
+        "marshmallow"
+      ],
+      "price": 58,
+      "day": 3,
+      "kind": "waffle",
+      "product": "crunch_waffle"
+    },
+    {
+      "id": "recipe_choco_chips",
+      "name": "Damla çikolata waffle",
+      "en": "Choc chips waffle",
+      "items": [
+        "milk_choc",
+        "choco_chips"
+      ],
+      "price": 61,
+      "day": 3,
+      "kind": "waffle",
+      "product": "crunch_waffle"
+    },
+    {
+      "id": "recipe_granola",
+      "name": "Granola waffle",
+      "en": "Granola waffle",
+      "items": [
+        "milk_choc",
+        "granola"
+      ],
+      "price": 64,
+      "day": 3,
+      "kind": "waffle",
+      "product": "crunch_waffle"
+    },
+    {
+      "id": "sundae_vanilla_ice",
+      "name": "Vanilyalı dondurma kupa",
+      "en": "Vanilla ice sundae",
+      "items": [
+        "vanilla_ice",
+        "sprinkles"
+      ],
+      "price": 78,
+      "day": 29,
+      "kind": "sundae",
+      "product": "sundae",
+      "requires": [
+        "ice_station"
+      ]
+    },
+    {
+      "id": "recipe_vanilla_ice",
+      "name": "Vanilyalı dondurma waffle",
+      "en": "Vanilla ice waffle",
+      "items": [
+        "milk_choc",
+        "vanilla_ice"
+      ],
+      "price": 84,
+      "day": 29,
+      "kind": "waffle",
+      "product": "ice_waffle"
+    },
+    {
+      "id": "sundae_strawberry_ice",
+      "name": "Çilekli dondurma kupa",
+      "en": "Strawberry ice sundae",
+      "items": [
+        "strawberry_ice",
+        "sprinkles"
+      ],
+      "price": 78,
+      "day": 29,
+      "kind": "sundae",
+      "product": "sundae",
+      "requires": [
+        "ice_station"
+      ]
+    },
+    {
+      "id": "recipe_strawberry_ice",
+      "name": "Çilekli dondurma waffle",
+      "en": "Strawberry ice waffle",
+      "items": [
+        "milk_choc",
+        "strawberry_ice"
+      ],
+      "price": 84,
+      "day": 29,
+      "kind": "waffle",
+      "product": "ice_waffle"
+    },
+    {
+      "id": "sundae_chocolate_ice",
+      "name": "Çikolatalı dondurma kupa",
+      "en": "Chocolate ice sundae",
+      "items": [
+        "chocolate_ice",
+        "sprinkles"
+      ],
+      "price": 78,
+      "day": 29,
+      "kind": "sundae",
+      "product": "sundae",
+      "requires": [
+        "ice_station"
+      ]
+    },
+    {
+      "id": "recipe_chocolate_ice",
+      "name": "Çikolatalı dondurma waffle",
+      "en": "Chocolate ice waffle",
+      "items": [
+        "milk_choc",
+        "chocolate_ice"
+      ],
+      "price": 84,
+      "day": 29,
+      "kind": "waffle",
+      "product": "ice_waffle"
+    },
+    {
+      "id": "sundae_mango_ice",
+      "name": "Mangolu dondurma kupa",
+      "en": "Mango ice sundae",
+      "items": [
+        "mango_ice",
+        "sprinkles"
+      ],
+      "price": 78,
+      "day": 29,
+      "kind": "sundae",
+      "product": "sundae",
+      "requires": [
+        "ice_station"
+      ]
+    },
+    {
+      "id": "recipe_mango_ice",
+      "name": "Mangolu dondurma waffle",
+      "en": "Mango ice waffle",
+      "items": [
+        "milk_choc",
+        "mango_ice"
+      ],
+      "price": 84,
+      "day": 29,
+      "kind": "waffle",
+      "product": "ice_waffle"
+    },
+    {
+      "id": "recipe_vanilla_shake",
+      "name": "Vanilyalı shake",
+      "en": "Vanilla shake",
+      "items": [
+        "vanilla_shake"
+      ],
+      "price": 72,
+      "day": 27,
+      "kind": "drink",
+      "product": "vanilla_shake",
+      "requires": [
+        "shake_station"
+      ]
+    },
+    {
+      "id": "recipe_strawberry_shake",
+      "name": "Çilekli shake",
+      "en": "Strawberry shake",
+      "items": [
+        "strawberry_shake"
+      ],
+      "price": 72,
+      "day": 27,
+      "kind": "drink",
+      "product": "strawberry_shake",
+      "requires": [
+        "shake_station"
+      ]
+    },
+    {
+      "id": "recipe_chocolate_shake",
+      "name": "Çikolatalı shake",
+      "en": "Chocolate shake",
+      "items": [
+        "chocolate_shake"
+      ],
+      "price": 72,
+      "day": 27,
+      "kind": "drink",
+      "product": "chocolate_shake",
+      "requires": [
+        "shake_station"
+      ]
+    },
+    {
+      "id": "packed_classic",
+      "name": "Paket çilekli",
+      "en": "Takeaway berry waffle",
+      "items": [
+        "milk_choc",
+        "strawberry"
+      ],
+      "price": 80,
+      "day": 33,
+      "kind": "waffle",
+      "product": "takeaway",
+      "packed": true,
+      "requires": [
+        "pack_station"
+      ]
+    },
+    {
+      "id": "party_box",
+      "name": "Parti kutusu",
+      "en": "Party box",
+      "items": [
+        "milk_choc",
+        "banana",
+        "sprinkles",
+        "caramel"
+      ],
+      "price": 110,
+      "day": 50,
+      "kind": "waffle",
+      "product": "party_box",
+      "packed": true,
+      "requires": [
+        "pack_station"
+      ]
+    },
+    {
+      "id": "tropical",
+      "name": "Tropik waffle",
+      "en": "Tropical waffle",
+      "items": [
+        "mango",
+        "pineapple",
+        "coconut"
+      ],
+      "price": 94,
+      "day": 35,
+      "kind": "waffle",
+      "product": "tropical"
+    },
+    {
+      "id": "nut_mix",
+      "name": "Fındıklı şölen",
+      "en": "Nut waffle",
+      "items": [
+        "hazelnut_cream",
+        "pistachio",
+        "almond"
+      ],
+      "price": 95,
+      "day": 45,
+      "kind": "waffle",
+      "product": "nut_waffle"
+    }
   ],
-  "upgrades":[
-    {"id":"kiwi","name":"Kivi kabı","en":"Kiwi bin","day":2,"requires":[],"gold":250,"tokens":5,"effect":"Yeni tarif / New recipe"},
-    {"id":"fast_cook","name":"Hızlı pişirme","en":"Fast cooking","day":6,"requires":[],"gold":750,"tokens":15,"effect":"10 s → 7 s"},
-    {"id":"second_iron","name":"İkinci makine","en":"Second iron","day":8,"requires":["fast_cook"],"gold":1200,"tokens":24,"effect":"1 → 2"},
-    {"id":"second_plate","name":"İkinci servis tablası","en":"Second plate","day":8,"requires":[],"gold":700,"tokens":14,"effect":"1 → 2"},
-    {"id":"white_choc","name":"Beyaz çikolata","en":"White chocolate","day":11,"requires":["kiwi"],"gold":600,"tokens":12,"effect":"Yeni tarif / New recipe"},
-    {"id":"auto_batter","name":"Otomatik hamur","en":"Auto batter","day":11,"requires":[],"gold":1800,"tokens":36,"effect":"2 saniyede tampon / 2 s buffer"},
-    {"id":"auto_cook","name":"Otomatik pişirme","en":"Auto cooking","day":15,"requires":["fast_cook","auto_batter"],"gold":2200,"tokens":44,"effect":"İdeal pişirmede durur / Stops at ideal"},
-    {"id":"blueberry","name":"Yaban mersini kabı","en":"Blueberry bin","day":18,"requires":["kiwi"],"gold":800,"tokens":16,"effect":"Yeni tarif / New recipe"},
-    {"id":"auto_fruit","name":"Otomatik meyve","en":"Auto fruit","day":21,"requires":["kiwi"],"gold":2500,"tokens":50,"effect":"3 saniyede 1 porsiyon / 1 serving per 3 s"}
+  "upgrades": [
+    {
+      "id": "kiwi",
+      "name": "Kivi kabı",
+      "en": "Kiwi bin",
+      "day": 2,
+      "requires": [],
+      "gold": 250,
+      "tokens": 5,
+      "effect": "Yeni tarif / New recipe",
+      "station": "material"
+    },
+    {
+      "id": "fast_cook",
+      "name": "Hızlı pişirme",
+      "en": "Fast cooking",
+      "day": 6,
+      "requires": [],
+      "gold": 750,
+      "tokens": 15,
+      "effect": "10 s → 7 s",
+      "station": "cook"
+    },
+    {
+      "id": "second_iron",
+      "name": "İkinci makine",
+      "en": "Second iron",
+      "day": 8,
+      "requires": [
+        "fast_cook"
+      ],
+      "gold": 1200,
+      "tokens": 24,
+      "effect": "1 → 2",
+      "station": "cook"
+    },
+    {
+      "id": "second_plate",
+      "name": "İkinci servis tablası",
+      "en": "Second plate",
+      "day": 8,
+      "requires": [],
+      "gold": 700,
+      "tokens": 14,
+      "effect": "1 → 2",
+      "station": "tray"
+    },
+    {
+      "id": "white_choc",
+      "name": "Beyaz çikolata",
+      "en": "White chocolate",
+      "day": 11,
+      "requires": [
+        "kiwi"
+      ],
+      "gold": 600,
+      "tokens": 12,
+      "effect": "Yeni tarif / New recipe",
+      "station": "material"
+    },
+    {
+      "id": "auto_batter",
+      "name": "Otomatik hamur",
+      "en": "Auto batter",
+      "day": 11,
+      "requires": [],
+      "gold": 1800,
+      "tokens": 36,
+      "effect": "2 saniyede tampon / 2 s buffer",
+      "station": "batter"
+    },
+    {
+      "id": "auto_cook",
+      "name": "Otomatik pişirme",
+      "en": "Auto cooking",
+      "day": 15,
+      "requires": [
+        "fast_cook",
+        "auto_batter"
+      ],
+      "gold": 2200,
+      "tokens": 44,
+      "effect": "İdeal pişirmede durur / Stops at ideal",
+      "station": "cook"
+    },
+    {
+      "id": "blueberry",
+      "name": "Yaban mersini kabı",
+      "en": "Blueberry bin",
+      "day": 18,
+      "requires": [
+        "kiwi"
+      ],
+      "gold": 800,
+      "tokens": 16,
+      "effect": "Yeni tarif / New recipe",
+      "station": "material"
+    },
+    {
+      "id": "auto_fruit",
+      "name": "Otomatik meyve",
+      "en": "Auto fruit",
+      "day": 21,
+      "requires": [
+        "kiwi"
+      ],
+      "gold": 2500,
+      "tokens": 50,
+      "effect": "3 saniyede 1 porsiyon / 1 serving per 3 s",
+      "station": "fruit"
+    },
+    {
+      "id": "mat_raspberry",
+      "name": "Frambuaz",
+      "en": "Raspberries",
+      "day": 4,
+      "requires": [],
+      "gold": 316,
+      "tokens": 6,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_blackberry",
+      "name": "Böğürtlen",
+      "en": "Blackberries",
+      "day": 6,
+      "requires": [],
+      "gold": 364,
+      "tokens": 7,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_mango",
+      "name": "Mango",
+      "en": "Mango",
+      "day": 8,
+      "requires": [],
+      "gold": 412,
+      "tokens": 8,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_pineapple",
+      "name": "Ananas",
+      "en": "Pineapple",
+      "day": 10,
+      "requires": [],
+      "gold": 460,
+      "tokens": 9,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_peach",
+      "name": "Şeftali",
+      "en": "Peach",
+      "day": 12,
+      "requires": [],
+      "gold": 508,
+      "tokens": 10,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_cherry",
+      "name": "Kiraz",
+      "en": "Cherries",
+      "day": 14,
+      "requires": [],
+      "gold": 556,
+      "tokens": 11,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_apple",
+      "name": "Elma",
+      "en": "Apple",
+      "day": 16,
+      "requires": [],
+      "gold": 604,
+      "tokens": 12,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_pear",
+      "name": "Armut",
+      "en": "Pear",
+      "day": 18,
+      "requires": [],
+      "gold": 652,
+      "tokens": 13,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_grape",
+      "name": "Üzüm",
+      "en": "Grapes",
+      "day": 20,
+      "requires": [],
+      "gold": 700,
+      "tokens": 14,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_orange",
+      "name": "Portakal",
+      "en": "Orange",
+      "day": 22,
+      "requires": [],
+      "gold": 748,
+      "tokens": 15,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_lemon",
+      "name": "Limon",
+      "en": "Lemon",
+      "day": 24,
+      "requires": [],
+      "gold": 796,
+      "tokens": 16,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_coconut",
+      "name": "Hindistan cevizi",
+      "en": "Coconut",
+      "day": 26,
+      "requires": [],
+      "gold": 844,
+      "tokens": 17,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_pomegranate",
+      "name": "Nar",
+      "en": "Pomegranate",
+      "day": 28,
+      "requires": [],
+      "gold": 892,
+      "tokens": 18,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_fig",
+      "name": "İncir",
+      "en": "Fig",
+      "day": 30,
+      "requires": [],
+      "gold": 940,
+      "tokens": 19,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_watermelon",
+      "name": "Karpuz",
+      "en": "Watermelon",
+      "day": 32,
+      "requires": [],
+      "gold": 988,
+      "tokens": 20,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_passionfruit",
+      "name": "Çarkıfelek",
+      "en": "Passion fruit",
+      "day": 34,
+      "requires": [],
+      "gold": 1036,
+      "tokens": 21,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_dark_choc",
+      "name": "Bitter çikolata",
+      "en": "Dark chocolate",
+      "day": 36,
+      "requires": [],
+      "gold": 1084,
+      "tokens": 22,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_pistachio_cream",
+      "name": "Fıstık kreması",
+      "en": "Pistachio cream",
+      "day": 38,
+      "requires": [],
+      "gold": 1132,
+      "tokens": 23,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_hazelnut_cream",
+      "name": "Fındık kreması",
+      "en": "Hazelnut cream",
+      "day": 40,
+      "requires": [],
+      "gold": 1180,
+      "tokens": 24,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_vanilla_cream",
+      "name": "Vanilya kreması",
+      "en": "Vanilla cream",
+      "day": 42,
+      "requires": [],
+      "gold": 1228,
+      "tokens": 25,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_cookie_cream",
+      "name": "Kurabiye kreması",
+      "en": "Cookie cream",
+      "day": 44,
+      "requires": [],
+      "gold": 1276,
+      "tokens": 26,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_strawberry_sauce",
+      "name": "Çilek sosu",
+      "en": "Strawberry sauce",
+      "day": 46,
+      "requires": [],
+      "gold": 1324,
+      "tokens": 26,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_blueberry_sauce",
+      "name": "Meyve sosu",
+      "en": "Berry sauce",
+      "day": 48,
+      "requires": [],
+      "gold": 1372,
+      "tokens": 27,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_honey",
+      "name": "Bal",
+      "en": "Honey",
+      "day": 50,
+      "requires": [],
+      "gold": 1420,
+      "tokens": 28,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_chocolate_sauce",
+      "name": "Çikolata sosu",
+      "en": "Chocolate sauce",
+      "day": 52,
+      "requires": [],
+      "gold": 1468,
+      "tokens": 29,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_cookie_crumble",
+      "name": "Kakaolu bisküvi",
+      "en": "Cookie crumble",
+      "day": 54,
+      "requires": [],
+      "gold": 1516,
+      "tokens": 30,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_hazelnut",
+      "name": "Fındık",
+      "en": "Hazelnut",
+      "day": 56,
+      "requires": [],
+      "gold": 1564,
+      "tokens": 31,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_pistachio",
+      "name": "Antep fıstığı",
+      "en": "Pistachio",
+      "day": 58,
+      "requires": [],
+      "gold": 1612,
+      "tokens": 32,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_almond",
+      "name": "Badem",
+      "en": "Almond",
+      "day": 60,
+      "requires": [],
+      "gold": 1660,
+      "tokens": 33,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_walnut",
+      "name": "Ceviz",
+      "en": "Walnut",
+      "day": 62,
+      "requires": [],
+      "gold": 1708,
+      "tokens": 34,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_coconut_flakes",
+      "name": "Hindistan cevizi",
+      "en": "Coconut flakes",
+      "day": 64,
+      "requires": [],
+      "gold": 1756,
+      "tokens": 35,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_biscuit",
+      "name": "Bisküvi",
+      "en": "Biscuit",
+      "day": 66,
+      "requires": [],
+      "gold": 1804,
+      "tokens": 36,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_marshmallow",
+      "name": "Marşmelov",
+      "en": "Marshmallow",
+      "day": 68,
+      "requires": [],
+      "gold": 1852,
+      "tokens": 37,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_choco_chips",
+      "name": "Damla çikolata",
+      "en": "Choc chips",
+      "day": 70,
+      "requires": [],
+      "gold": 1900,
+      "tokens": 38,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_granola",
+      "name": "Granola",
+      "en": "Granola",
+      "day": 72,
+      "requires": [],
+      "gold": 1948,
+      "tokens": 39,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_vanilla_ice",
+      "name": "Vanilyalı dondurma",
+      "en": "Vanilla ice",
+      "day": 30,
+      "requires": [
+        "ice_station"
+      ],
+      "gold": 940,
+      "tokens": 19,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_strawberry_ice",
+      "name": "Çilekli dondurma",
+      "en": "Strawberry ice",
+      "day": 34,
+      "requires": [
+        "ice_station"
+      ],
+      "gold": 1036,
+      "tokens": 21,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_chocolate_ice",
+      "name": "Çikolatalı dondurma",
+      "en": "Chocolate ice",
+      "day": 38,
+      "requires": [
+        "ice_station"
+      ],
+      "gold": 1132,
+      "tokens": 23,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_mango_ice",
+      "name": "Mangolu dondurma",
+      "en": "Mango ice",
+      "day": 42,
+      "requires": [
+        "ice_station"
+      ],
+      "gold": 1228,
+      "tokens": 25,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_vanilla_shake",
+      "name": "Vanilyalı shake",
+      "en": "Vanilla shake",
+      "day": 28,
+      "requires": [
+        "shake_station"
+      ],
+      "gold": 892,
+      "tokens": 18,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_strawberry_shake",
+      "name": "Çilekli shake",
+      "en": "Strawberry shake",
+      "day": 32,
+      "requires": [
+        "shake_station"
+      ],
+      "gold": 988,
+      "tokens": 20,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "mat_chocolate_shake",
+      "name": "Çikolatalı shake",
+      "en": "Chocolate shake",
+      "day": 36,
+      "requires": [
+        "shake_station"
+      ],
+      "gold": 1084,
+      "tokens": 22,
+      "effect": "Malzeme aç / Unlock topping",
+      "station": "material"
+    },
+    {
+      "id": "batter_capacity",
+      "name": "Büyük hamur kabı",
+      "en": "Large batter bowl",
+      "day": 16,
+      "requires": [
+        "auto_batter"
+      ],
+      "gold": 1600,
+      "tokens": 32,
+      "effect": "Tampon 2 → 4",
+      "station": "batter"
+    },
+    {
+      "id": "fast_batter",
+      "name": "Hızlı mikser",
+      "en": "Speed mixer",
+      "day": 30,
+      "requires": [
+        "batter_capacity"
+      ],
+      "gold": 2100,
+      "tokens": 42,
+      "effect": "Dolum 2 → 1 sn",
+      "station": "batter"
+    },
+    {
+      "id": "cook_pro",
+      "name": "Usta waffle makinesi",
+      "en": "Master iron",
+      "day": 32,
+      "requires": [
+        "auto_cook",
+        "second_iron"
+      ],
+      "gold": 2800,
+      "tokens": 56,
+      "effect": "Pişirme 7 → 5 sn",
+      "station": "cook"
+    },
+    {
+      "id": "fruit_fast",
+      "name": "Keskin meyve kesici",
+      "en": "Fruit slicer",
+      "day": 14,
+      "requires": [],
+      "gold": 1100,
+      "tokens": 22,
+      "effect": "Kesme 3 → 2 hareket",
+      "station": "fruit"
+    },
+    {
+      "id": "fruit_pro",
+      "name": "Hızlı meyve ikmali",
+      "en": "Speed fruit refill",
+      "day": 38,
+      "requires": [
+        "auto_fruit"
+      ],
+      "gold": 2500,
+      "tokens": 50,
+      "effect": "İkmal 3 → 1,5 sn",
+      "station": "fruit"
+    },
+    {
+      "id": "spread_pump",
+      "name": "Çikolata pompası",
+      "en": "Chocolate pump",
+      "day": 24,
+      "requires": [],
+      "gold": 1600,
+      "tokens": 32,
+      "effect": "Otomatik krema ikmali",
+      "station": "spread"
+    },
+    {
+      "id": "sauce_pump",
+      "name": "Sos pompası",
+      "en": "Sauce pump",
+      "day": 26,
+      "requires": [],
+      "gold": 1700,
+      "tokens": 34,
+      "effect": "Otomatik sos ikmali",
+      "station": "sauce"
+    },
+    {
+      "id": "large_bins",
+      "name": "Büyük malzeme kapları",
+      "en": "Large bins",
+      "day": 20,
+      "requires": [],
+      "gold": 1250,
+      "tokens": 25,
+      "effect": "Kapasite 3 → 5",
+      "station": "storage"
+    },
+    {
+      "id": "auto_bins",
+      "name": "Otomatik kuru malzeme",
+      "en": "Auto dry refill",
+      "day": 42,
+      "requires": [
+        "large_bins"
+      ],
+      "gold": 2400,
+      "tokens": 48,
+      "effect": "Süsleme ikmali",
+      "station": "storage"
+    },
+    {
+      "id": "shake_station",
+      "name": "Milkshake makinesi",
+      "en": "Shake blender",
+      "day": 27,
+      "requires": [],
+      "gold": 1350,
+      "tokens": 27,
+      "effect": "Milkshake tabanı aç",
+      "station": "shake"
+    },
+    {
+      "id": "auto_shake",
+      "name": "Milkshake ikmali",
+      "en": "Auto shake refill",
+      "day": 45,
+      "requires": [
+        "shake_station"
+      ],
+      "gold": 2300,
+      "tokens": 46,
+      "effect": "Otomatik shake stoğu",
+      "station": "shake"
+    },
+    {
+      "id": "ice_station",
+      "name": "Dondurma makinesi",
+      "en": "Ice cream machine",
+      "day": 29,
+      "requires": [],
+      "gold": 1500,
+      "tokens": 30,
+      "effect": "Dondurma kasesi aç",
+      "station": "ice"
+    },
+    {
+      "id": "auto_ice",
+      "name": "Otomatik dondurma",
+      "en": "Auto ice refill",
+      "day": 47,
+      "requires": [
+        "ice_station"
+      ],
+      "gold": 2400,
+      "tokens": 48,
+      "effect": "Otomatik dondurma stoğu",
+      "station": "ice"
+    },
+    {
+      "id": "pack_station",
+      "name": "Paket istasyonu",
+      "en": "Packing station",
+      "day": 33,
+      "requires": [],
+      "gold": 1400,
+      "tokens": 28,
+      "effect": "Paket siparişi aç",
+      "station": "pack"
+    },
+    {
+      "id": "auto_pack",
+      "name": "Otomatik paketleme",
+      "en": "Auto packaging",
+      "day": 54,
+      "requires": [
+        "pack_station"
+      ],
+      "gold": 2600,
+      "tokens": 52,
+      "effect": "Serviste otomatik paketle",
+      "station": "pack"
+    },
+    {
+      "id": "register_pro",
+      "name": "Hızlı kasa",
+      "en": "Express register",
+      "day": 36,
+      "requires": [],
+      "gold": 1800,
+      "tokens": 36,
+      "effect": "Bahşiş +4 altın",
+      "station": "register"
+    },
+    {
+      "id": "safe_register",
+      "name": "Güvenli kasa",
+      "en": "Safe register",
+      "day": 46,
+      "requires": [
+        "register_pro"
+      ],
+      "gold": 2500,
+      "tokens": 50,
+      "effect": "Hırsız kaybı yarıya iner",
+      "station": "register"
+    },
+    {
+      "id": "auto_waste",
+      "name": "Otomatik atık",
+      "en": "Auto cleanup",
+      "day": 51,
+      "requires": [
+        "fast_cook"
+      ],
+      "gold": 2100,
+      "tokens": 42,
+      "effect": "Yanmış tabanı temizle",
+      "station": "waste"
+    },
+    {
+      "id": "tray_auto",
+      "name": "Otomatik servis tablası",
+      "en": "Auto plate transfer",
+      "day": 58,
+      "requires": [
+        "second_plate",
+        "auto_cook"
+      ],
+      "gold": 2800,
+      "tokens": 56,
+      "effect": "İdeal waffle boş tablaya geçer",
+      "station": "tray"
+    },
+    {
+      "id": "alarm_discount",
+      "name": "Alarm aboneliği",
+      "en": "Alarm discount",
+      "day": 25,
+      "requires": [],
+      "gold": 850,
+      "tokens": 17,
+      "effect": "Alarm 15 → 8 altın",
+      "station": "register"
+    },
+    {
+      "id": "municipal_discount",
+      "name": "Hızlı destek çağrısı",
+      "en": "Support call discount",
+      "day": 35,
+      "requires": [],
+      "gold": 950,
+      "tokens": 19,
+      "effect": "Destek 10 → 6 altın",
+      "station": "register"
+    }
+  ],
+  "stations": [
+    {
+      "id": "batter",
+      "name": "Hamur",
+      "en": "Batter",
+      "icon": 6,
+      "atlas": "base"
+    },
+    {
+      "id": "cook",
+      "name": "Pişirme",
+      "en": "Cook",
+      "icon": 5,
+      "atlas": "base"
+    },
+    {
+      "id": "fruit",
+      "name": "Meyve",
+      "en": "Fruit",
+      "icon": 21,
+      "atlas": "b"
+    },
+    {
+      "id": "spread",
+      "name": "Çikolata",
+      "en": "Chocolate",
+      "icon": 22,
+      "atlas": "b"
+    },
+    {
+      "id": "sauce",
+      "name": "Sos",
+      "en": "Sauce",
+      "icon": 23,
+      "atlas": "b"
+    },
+    {
+      "id": "storage",
+      "name": "Stok",
+      "en": "Storage",
+      "icon": 8,
+      "atlas": "base"
+    },
+    {
+      "id": "shake",
+      "name": "Milkshake",
+      "en": "Shake",
+      "icon": 17,
+      "atlas": "b"
+    },
+    {
+      "id": "ice",
+      "name": "Dondurma",
+      "en": "Ice cream",
+      "icon": 18,
+      "atlas": "b"
+    },
+    {
+      "id": "pack",
+      "name": "Paket",
+      "en": "Pack",
+      "icon": 19,
+      "atlas": "b"
+    },
+    {
+      "id": "register",
+      "name": "Kasa",
+      "en": "Register",
+      "icon": 20,
+      "atlas": "b"
+    },
+    {
+      "id": "waste",
+      "name": "Atık",
+      "en": "Waste",
+      "icon": 24,
+      "atlas": "b"
+    },
+    {
+      "id": "tray",
+      "name": "Tabla",
+      "en": "Tray",
+      "icon": 7,
+      "atlas": "base"
+    }
+  ],
+  "days": [
+    {
+      "day": 1,
+      "seconds": 100,
+      "spawn": 23,
+      "customers": 1,
+      "goal": 3,
+      "goal_gold": 30,
+      "event_delay": 42
+    },
+    {
+      "day": 2,
+      "seconds": 100,
+      "spawn": 23,
+      "customers": 2,
+      "goal": 3,
+      "goal_gold": 32,
+      "event_delay": 42
+    },
+    {
+      "day": 3,
+      "seconds": 100,
+      "spawn": 23,
+      "customers": 2,
+      "goal": 3,
+      "goal_gold": 34,
+      "event_delay": 42
+    },
+    {
+      "day": 4,
+      "seconds": 100,
+      "spawn": 23,
+      "customers": 2,
+      "goal": 3,
+      "goal_gold": 36,
+      "event_delay": 42
+    },
+    {
+      "day": 5,
+      "seconds": 100,
+      "spawn": 23,
+      "customers": 2,
+      "goal": 3,
+      "goal_gold": 38,
+      "event_delay": 42
+    },
+    {
+      "day": 6,
+      "seconds": 120,
+      "spawn": 19,
+      "customers": 2,
+      "goal": 3,
+      "goal_gold": 40,
+      "event_delay": 42
+    },
+    {
+      "day": 7,
+      "seconds": 120,
+      "spawn": 19,
+      "customers": 2,
+      "goal": 3,
+      "goal_gold": 42,
+      "event_delay": 41
+    },
+    {
+      "day": 8,
+      "seconds": 120,
+      "spawn": 19,
+      "customers": 2,
+      "goal": 3,
+      "goal_gold": 44,
+      "event_delay": 41
+    },
+    {
+      "day": 9,
+      "seconds": 120,
+      "spawn": 19,
+      "customers": 2,
+      "goal": 3,
+      "goal_gold": 46,
+      "event_delay": 41
+    },
+    {
+      "day": 10,
+      "seconds": 120,
+      "spawn": 19,
+      "customers": 2,
+      "goal": 3,
+      "goal_gold": 48,
+      "event_delay": 41
+    },
+    {
+      "day": 11,
+      "seconds": 145,
+      "spawn": 18,
+      "customers": 2,
+      "goal": 3,
+      "goal_gold": 50,
+      "event_delay": 41
+    },
+    {
+      "day": 12,
+      "seconds": 145,
+      "spawn": 18,
+      "customers": 2,
+      "goal": 3,
+      "goal_gold": 52,
+      "event_delay": 41
+    },
+    {
+      "day": 13,
+      "seconds": 145,
+      "spawn": 18,
+      "customers": 2,
+      "goal": 3,
+      "goal_gold": 54,
+      "event_delay": 40
+    },
+    {
+      "day": 14,
+      "seconds": 145,
+      "spawn": 18,
+      "customers": 2,
+      "goal": 3,
+      "goal_gold": 56,
+      "event_delay": 40
+    },
+    {
+      "day": 15,
+      "seconds": 145,
+      "spawn": 18,
+      "customers": 2,
+      "goal": 3,
+      "goal_gold": 58,
+      "event_delay": 40
+    },
+    {
+      "day": 16,
+      "seconds": 145,
+      "spawn": 18,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 60,
+      "event_delay": 40
+    },
+    {
+      "day": 17,
+      "seconds": 145,
+      "spawn": 18,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 62,
+      "event_delay": 40
+    },
+    {
+      "day": 18,
+      "seconds": 145,
+      "spawn": 18,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 64,
+      "event_delay": 40
+    },
+    {
+      "day": 19,
+      "seconds": 145,
+      "spawn": 18,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 66,
+      "event_delay": 39
+    },
+    {
+      "day": 20,
+      "seconds": 145,
+      "spawn": 18,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 68,
+      "event_delay": 39
+    },
+    {
+      "day": 21,
+      "seconds": 149,
+      "spawn": 18,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 70,
+      "event_delay": 39
+    },
+    {
+      "day": 22,
+      "seconds": 149,
+      "spawn": 18,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 72,
+      "event_delay": 39
+    },
+    {
+      "day": 23,
+      "seconds": 149,
+      "spawn": 17,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 74,
+      "event_delay": 39
+    },
+    {
+      "day": 24,
+      "seconds": 149,
+      "spawn": 17,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 76,
+      "event_delay": 39
+    },
+    {
+      "day": 25,
+      "seconds": 149,
+      "spawn": 17,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 78,
+      "event_delay": 38
+    },
+    {
+      "day": 26,
+      "seconds": 149,
+      "spawn": 17,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 80,
+      "event_delay": 38
+    },
+    {
+      "day": 27,
+      "seconds": 149,
+      "spawn": 17,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 82,
+      "event_delay": 38
+    },
+    {
+      "day": 28,
+      "seconds": 149,
+      "spawn": 17,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 84,
+      "event_delay": 38
+    },
+    {
+      "day": 29,
+      "seconds": 149,
+      "spawn": 17,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 86,
+      "event_delay": 38
+    },
+    {
+      "day": 30,
+      "seconds": 149,
+      "spawn": 17,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 88,
+      "event_delay": 38
+    },
+    {
+      "day": 31,
+      "seconds": 153,
+      "spawn": 17,
+      "customers": 3,
+      "goal": 5,
+      "goal_gold": 90,
+      "event_delay": 37
+    },
+    {
+      "day": 32,
+      "seconds": 153,
+      "spawn": 17,
+      "customers": 3,
+      "goal": 5,
+      "goal_gold": 92,
+      "event_delay": 37
+    },
+    {
+      "day": 33,
+      "seconds": 153,
+      "spawn": 17,
+      "customers": 3,
+      "goal": 5,
+      "goal_gold": 94,
+      "event_delay": 37
+    },
+    {
+      "day": 34,
+      "seconds": 153,
+      "spawn": 17,
+      "customers": 3,
+      "goal": 5,
+      "goal_gold": 96,
+      "event_delay": 37
+    },
+    {
+      "day": 35,
+      "seconds": 153,
+      "spawn": 16,
+      "customers": 3,
+      "goal": 5,
+      "goal_gold": 98,
+      "event_delay": 37
+    },
+    {
+      "day": 36,
+      "seconds": 153,
+      "spawn": 16,
+      "customers": 3,
+      "goal": 5,
+      "goal_gold": 100,
+      "event_delay": 37
+    },
+    {
+      "day": 37,
+      "seconds": 153,
+      "spawn": 16,
+      "customers": 3,
+      "goal": 5,
+      "goal_gold": 102,
+      "event_delay": 36
+    },
+    {
+      "day": 38,
+      "seconds": 153,
+      "spawn": 16,
+      "customers": 3,
+      "goal": 5,
+      "goal_gold": 104,
+      "event_delay": 36
+    },
+    {
+      "day": 39,
+      "seconds": 153,
+      "spawn": 16,
+      "customers": 3,
+      "goal": 5,
+      "goal_gold": 106,
+      "event_delay": 36
+    },
+    {
+      "day": 40,
+      "seconds": 153,
+      "spawn": 16,
+      "customers": 4,
+      "goal": 5,
+      "goal_gold": 108,
+      "event_delay": 36
+    },
+    {
+      "day": 41,
+      "seconds": 157,
+      "spawn": 16,
+      "customers": 4,
+      "goal": 5,
+      "goal_gold": 110,
+      "event_delay": 36
+    },
+    {
+      "day": 42,
+      "seconds": 157,
+      "spawn": 16,
+      "customers": 4,
+      "goal": 5,
+      "goal_gold": 112,
+      "event_delay": 36
+    },
+    {
+      "day": 43,
+      "seconds": 157,
+      "spawn": 16,
+      "customers": 4,
+      "goal": 5,
+      "goal_gold": 114,
+      "event_delay": 35
+    },
+    {
+      "day": 44,
+      "seconds": 157,
+      "spawn": 16,
+      "customers": 4,
+      "goal": 5,
+      "goal_gold": 116,
+      "event_delay": 35
+    },
+    {
+      "day": 45,
+      "seconds": 157,
+      "spawn": 16,
+      "customers": 4,
+      "goal": 5,
+      "goal_gold": 118,
+      "event_delay": 35
+    },
+    {
+      "day": 46,
+      "seconds": 157,
+      "spawn": 16,
+      "customers": 4,
+      "goal": 6,
+      "goal_gold": 120,
+      "event_delay": 35
+    },
+    {
+      "day": 47,
+      "seconds": 157,
+      "spawn": 15,
+      "customers": 4,
+      "goal": 6,
+      "goal_gold": 122,
+      "event_delay": 35
+    },
+    {
+      "day": 48,
+      "seconds": 157,
+      "spawn": 15,
+      "customers": 4,
+      "goal": 6,
+      "goal_gold": 124,
+      "event_delay": 35
+    },
+    {
+      "day": 49,
+      "seconds": 157,
+      "spawn": 15,
+      "customers": 4,
+      "goal": 6,
+      "goal_gold": 126,
+      "event_delay": 34
+    },
+    {
+      "day": 50,
+      "seconds": 157,
+      "spawn": 15,
+      "customers": 4,
+      "goal": 6,
+      "goal_gold": 128,
+      "event_delay": 34
+    },
+    {
+      "day": 51,
+      "seconds": 161,
+      "spawn": 15,
+      "customers": 4,
+      "goal": 6,
+      "goal_gold": 130,
+      "event_delay": 34
+    },
+    {
+      "day": 52,
+      "seconds": 161,
+      "spawn": 15,
+      "customers": 4,
+      "goal": 6,
+      "goal_gold": 132,
+      "event_delay": 34
+    },
+    {
+      "day": 53,
+      "seconds": 161,
+      "spawn": 15,
+      "customers": 4,
+      "goal": 6,
+      "goal_gold": 134,
+      "event_delay": 34
+    },
+    {
+      "day": 54,
+      "seconds": 161,
+      "spawn": 15,
+      "customers": 4,
+      "goal": 6,
+      "goal_gold": 136,
+      "event_delay": 34
+    },
+    {
+      "day": 55,
+      "seconds": 161,
+      "spawn": 15,
+      "customers": 4,
+      "goal": 6,
+      "goal_gold": 138,
+      "event_delay": 33
+    },
+    {
+      "day": 56,
+      "seconds": 161,
+      "spawn": 15,
+      "customers": 4,
+      "goal": 6,
+      "goal_gold": 140,
+      "event_delay": 33
+    },
+    {
+      "day": 57,
+      "seconds": 161,
+      "spawn": 15,
+      "customers": 4,
+      "goal": 6,
+      "goal_gold": 142,
+      "event_delay": 33
+    },
+    {
+      "day": 58,
+      "seconds": 161,
+      "spawn": 15,
+      "customers": 4,
+      "goal": 6,
+      "goal_gold": 144,
+      "event_delay": 33
+    },
+    {
+      "day": 59,
+      "seconds": 161,
+      "spawn": 14,
+      "customers": 4,
+      "goal": 6,
+      "goal_gold": 146,
+      "event_delay": 33
+    },
+    {
+      "day": 60,
+      "seconds": 161,
+      "spawn": 14,
+      "customers": 4,
+      "goal": 6,
+      "goal_gold": 148,
+      "event_delay": 33
+    },
+    {
+      "day": 61,
+      "seconds": 165,
+      "spawn": 14,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 150,
+      "event_delay": 32
+    },
+    {
+      "day": 62,
+      "seconds": 165,
+      "spawn": 14,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 152,
+      "event_delay": 32
+    },
+    {
+      "day": 63,
+      "seconds": 165,
+      "spawn": 14,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 154,
+      "event_delay": 32
+    },
+    {
+      "day": 64,
+      "seconds": 165,
+      "spawn": 14,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 156,
+      "event_delay": 32
+    },
+    {
+      "day": 65,
+      "seconds": 165,
+      "spawn": 14,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 158,
+      "event_delay": 32
+    },
+    {
+      "day": 66,
+      "seconds": 165,
+      "spawn": 14,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 160,
+      "event_delay": 32
+    },
+    {
+      "day": 67,
+      "seconds": 165,
+      "spawn": 14,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 162,
+      "event_delay": 31
+    },
+    {
+      "day": 68,
+      "seconds": 165,
+      "spawn": 14,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 164,
+      "event_delay": 31
+    },
+    {
+      "day": 69,
+      "seconds": 165,
+      "spawn": 14,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 166,
+      "event_delay": 31
+    },
+    {
+      "day": 70,
+      "seconds": 165,
+      "spawn": 14,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 168,
+      "event_delay": 31
+    },
+    {
+      "day": 71,
+      "seconds": 169,
+      "spawn": 13,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 170,
+      "event_delay": 31
+    },
+    {
+      "day": 72,
+      "seconds": 169,
+      "spawn": 13,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 172,
+      "event_delay": 31
+    },
+    {
+      "day": 73,
+      "seconds": 169,
+      "spawn": 13,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 174,
+      "event_delay": 30
+    },
+    {
+      "day": 74,
+      "seconds": 169,
+      "spawn": 13,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 176,
+      "event_delay": 30
+    },
+    {
+      "day": 75,
+      "seconds": 169,
+      "spawn": 13,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 178,
+      "event_delay": 30
+    },
+    {
+      "day": 76,
+      "seconds": 169,
+      "spawn": 13,
+      "customers": 4,
+      "goal": 8,
+      "goal_gold": 180,
+      "event_delay": 30
+    },
+    {
+      "day": 77,
+      "seconds": 169,
+      "spawn": 13,
+      "customers": 4,
+      "goal": 8,
+      "goal_gold": 182,
+      "event_delay": 30
+    },
+    {
+      "day": 78,
+      "seconds": 169,
+      "spawn": 13,
+      "customers": 4,
+      "goal": 8,
+      "goal_gold": 184,
+      "event_delay": 30
+    },
+    {
+      "day": 79,
+      "seconds": 169,
+      "spawn": 13,
+      "customers": 4,
+      "goal": 8,
+      "goal_gold": 186,
+      "event_delay": 29
+    },
+    {
+      "day": 80,
+      "seconds": 169,
+      "spawn": 13,
+      "customers": 4,
+      "goal": 8,
+      "goal_gold": 188,
+      "event_delay": 29
+    },
+    {
+      "day": 81,
+      "seconds": 173,
+      "spawn": 13,
+      "customers": 4,
+      "goal": 8,
+      "goal_gold": 190,
+      "event_delay": 29
+    },
+    {
+      "day": 82,
+      "seconds": 173,
+      "spawn": 13,
+      "customers": 4,
+      "goal": 8,
+      "goal_gold": 192,
+      "event_delay": 29
+    },
+    {
+      "day": 83,
+      "seconds": 173,
+      "spawn": 12,
+      "customers": 4,
+      "goal": 8,
+      "goal_gold": 194,
+      "event_delay": 29
+    },
+    {
+      "day": 84,
+      "seconds": 173,
+      "spawn": 12,
+      "customers": 4,
+      "goal": 8,
+      "goal_gold": 196,
+      "event_delay": 29
+    },
+    {
+      "day": 85,
+      "seconds": 173,
+      "spawn": 12,
+      "customers": 4,
+      "goal": 8,
+      "goal_gold": 198,
+      "event_delay": 28
+    },
+    {
+      "day": 86,
+      "seconds": 173,
+      "spawn": 12,
+      "customers": 4,
+      "goal": 8,
+      "goal_gold": 200,
+      "event_delay": 28
+    },
+    {
+      "day": 87,
+      "seconds": 173,
+      "spawn": 12,
+      "customers": 4,
+      "goal": 8,
+      "goal_gold": 202,
+      "event_delay": 28
+    },
+    {
+      "day": 88,
+      "seconds": 173,
+      "spawn": 12,
+      "customers": 4,
+      "goal": 8,
+      "goal_gold": 204,
+      "event_delay": 28
+    },
+    {
+      "day": 89,
+      "seconds": 173,
+      "spawn": 12,
+      "customers": 4,
+      "goal": 8,
+      "goal_gold": 206,
+      "event_delay": 28
+    },
+    {
+      "day": 90,
+      "seconds": 173,
+      "spawn": 12,
+      "customers": 4,
+      "goal": 8,
+      "goal_gold": 208,
+      "event_delay": 28
+    },
+    {
+      "day": 91,
+      "seconds": 177,
+      "spawn": 12,
+      "customers": 4,
+      "goal": 9,
+      "goal_gold": 210,
+      "event_delay": 27
+    },
+    {
+      "day": 92,
+      "seconds": 177,
+      "spawn": 12,
+      "customers": 4,
+      "goal": 9,
+      "goal_gold": 212,
+      "event_delay": 27
+    },
+    {
+      "day": 93,
+      "seconds": 177,
+      "spawn": 12,
+      "customers": 4,
+      "goal": 9,
+      "goal_gold": 214,
+      "event_delay": 27
+    },
+    {
+      "day": 94,
+      "seconds": 177,
+      "spawn": 12,
+      "customers": 4,
+      "goal": 9,
+      "goal_gold": 216,
+      "event_delay": 27
+    },
+    {
+      "day": 95,
+      "seconds": 177,
+      "spawn": 11,
+      "customers": 4,
+      "goal": 9,
+      "goal_gold": 218,
+      "event_delay": 27
+    },
+    {
+      "day": 96,
+      "seconds": 177,
+      "spawn": 11,
+      "customers": 4,
+      "goal": 9,
+      "goal_gold": 220,
+      "event_delay": 27
+    },
+    {
+      "day": 97,
+      "seconds": 177,
+      "spawn": 11,
+      "customers": 4,
+      "goal": 9,
+      "goal_gold": 222,
+      "event_delay": 26
+    },
+    {
+      "day": 98,
+      "seconds": 177,
+      "spawn": 11,
+      "customers": 4,
+      "goal": 9,
+      "goal_gold": 224,
+      "event_delay": 26
+    },
+    {
+      "day": 99,
+      "seconds": 177,
+      "spawn": 11,
+      "customers": 4,
+      "goal": 9,
+      "goal_gold": 226,
+      "event_delay": 26
+    },
+    {
+      "day": 100,
+      "seconds": 177,
+      "spawn": 11,
+      "customers": 4,
+      "goal": 9,
+      "goal_gold": 228,
+      "event_delay": 26
+    }
   ]
 }

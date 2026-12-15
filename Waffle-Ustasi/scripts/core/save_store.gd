@@ -29,9 +29,18 @@ func _decode(candidate: String) -> Dictionary:
 	if json.parse(FileAccess.get_file_as_string(candidate)) != OK:
 		return {}
 	var parsed: Variant = json.data
-	if not parsed is Dictionary or parsed.get("schema",0) != MODEL.SCHEMA:
+	if not parsed is Dictionary or int(parsed.get("schema",0)) not in [1,MODEL.SCHEMA]:
 		return {}
 	var defaults: Dictionary = MODEL.new().fresh()
+	if int(parsed.schema)==1:
+		for key in defaults:
+			if not parsed.has(key):
+				parsed[key]=defaults[key]
+		parsed.schema=MODEL.SCHEMA
+		for plate in parsed.get("plates",[]):
+			if plate is Dictionary:
+				plate["kind"]="waffle"
+				plate["packed"]=false
 	for key in defaults:
 		if not parsed.has(key) or typeof(parsed[key]) != typeof(defaults[key]) and not (typeof(parsed[key]) in [TYPE_FLOAT,TYPE_INT] and typeof(defaults[key]) in [TYPE_FLOAT,TYPE_INT]):
 			return {}

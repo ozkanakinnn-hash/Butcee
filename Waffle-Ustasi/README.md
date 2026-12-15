@@ -1,6 +1,6 @@
 # Waffle Ustası — Godot 4 prototipi
 
-**0.2.0 / 15 Aralık 2026.** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
+**0.3.0 / 15 Aralık 2026.** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
 
 ## Çalıştırma
 
@@ -14,13 +14,13 @@
 
 - `docs/Waffle-Ustasi-GDD-v1.0.md` ve PDF: önceki ayrıntılı tasarım şartnamesi, korunmuş orijinal dosyalar.
 - `design/references/waffle-counter-approved.png`: onaylı konsept; ayrı animasyon/sprite üretimi henüz yapılmadı.
-- `data/catalog.json`: 8 malzeme, 6 tarif, 9 geliştirme ve 4 müşteri profili; 5 başlangıç malzemesi.
+- `data/catalog.json`: 50 malzeme, 56 tarif, 72 geliştirme, 12 istasyon, 25 normal müşteri profili; 5 başlangıç malzemesi; 100 günlük veri eğrisi.
 - `scripts/core/game_state.gd`: ekonomi, sipariş, stok, zaman, üretim, otomasyon.
 - `scripts/core/save_store.gd`: şemalı yerel kayıt, geçici dosya ve yedek.
 - `scripts/platform/ads_adapter.gd`: ödüllü reklam mock adaptörü.
 - `scripts/counter.gd`: mağaza, HUD ve gün sonu ekranları; TR/EN geçişi.
 - `scripts/ui/playfield.gd`: duyarlı özgün grafik tezgâh, sürükle/bırak ve dokunma hareketleri, pişirme/servis efektleri.
-- `assets/art/`: üretilen dükkân arka planı ve saydam 16 hücreli sprite atlası.
+- `assets/art/`: üretilen dükkân arka planı, 16 hücreli ana atlas ve 3 yeni 25 hücreli atlas (malzeme/makine/karakter).
 - `export_presets.cfg`: Android Debug ve iOS başlangıç dışa aktarma reçeteleri.
 - `tests/`: motor üzerinde yürütülen model ve ekran boyutu kontrolleri.
 
@@ -31,6 +31,8 @@ godot --headless --path . --editor --import --quit
 godot --headless --path . --script tests/test_game.gd
 godot --headless --path . --script tests/test_ui.gd
 godot --headless --path . --script tests/test_playfield.gd
+godot --headless --path . --script tests/test_phase3.gd
+godot --headless --path . --script tests/test_progression.gd
 godot --headless --path . --quit-after 30
 ```
 
@@ -44,4 +46,6 @@ iOS: eşleşen export templates, macOS/Xcode, geçerli Apple Developer team ID v
 
 ## Durum
 
-İkinci aşama oynanabilir grafik prototipi. Arka plan ve 16 ayrı atlas bölgesi ile hamur karıştırma, sürükle/bırak, pişirme, kesme ve servis akışı geliştirildi. Kare kare karakter animasyonları, ses/ASMR, gerçek reklam SDK’sı, 100 gün dengesi, tam katalog ve gerçek mobil cihaz doğrulaması devam ediyor. Ayrıntılar: `docs/PHASE-02.md` ve önceki aşama için `docs/IMPLEMENTATION.md`.
+Üçüncü aşama içerik ve otomasyon prototipi hazır. Arka plan, 4 sprite atlası, 50 malzeme, 56 tarif, 72 yükseltme, 12 istasyon, 100 gün ve sonsuz mod, ücretli alarm ve zabıta müdahaleleri, ayrı yardım misafiri, günlük görev ve kasa olayları çalışır. Kare kare karakter animasyonu, ses/ASMR, gerçek reklam SDK’sı, gerçek kullanıcı ekonomisi dengesi ve mobil cihaz doğrulaması devam ediyor. Ayrıntılar: `docs/PHASE-03.md`; önceki aşamalar `docs/PHASE-02.md` ve `docs/IMPLEMENTATION.md`.
+
+Malzeme sayfaları: orta tezgâhta önceki/sonraki okları; seçili sipariş için Tarif filtresi. Sağ üst güvenlik panelinde yalnızca uygun olayda ücret kesilir: Alarm 15 G, Zabıta 10 G (geliştirmelerle 8/6 G).

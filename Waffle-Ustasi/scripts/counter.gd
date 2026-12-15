@@ -20,6 +20,7 @@ var corrupt_save := false
 var ad_dialog: ConfirmationDialog
 var last_shape := ""
 var playfield: Control
+var shop_filter := "available"
 
 func trn(turkish: String, english: String) -> String:
 	return english if game.state.language == "en" else turkish
@@ -199,13 +200,17 @@ func _confirm_reset() -> void:
 func update_hud() -> void:
 	var clock := int(ceil(game.state.closing if game.state.phase == "closing" else game.state.time))
 	hud.text = "%s %s  •  %s %s  •  %s %s%%  •  %s %s  •  %s %s" % [
-		trn("Gün","Day"),game.state.day,trn("Süre","Time"),"%02d:%02d" % [clock/60,clock%60],
+		trn("Sonsuz","Endless") if game.state.day>100 else trn("Gün","Day"),game.state.day,trn("Süre","Time"),"%02d:%02d" % [clock/60,clock%60],
 		trn("Memnuniyet","Satisfaction"),game.state.satisfaction,trn("Altın","Gold"),game.state.gold,
 		trn("Token","Tokens"),game.state.tokens]
 
 func build_shop() -> void:
 	label(root,trn("Waffle Ustası • Tezgâhı geliştir","Waffle Master • Upgrade the counter"),45)
 	label(root,trn("Altın veya token ile satın al. Reklam zorunlu değil.","Buy with gold or tokens. Ads are optional."),27)
+	var filters:=row(root)
+	for entry in [["available",trn("Yakındaki","Upcoming")],["machines",trn("Makineler","Machines")],["materials",trn("Malzemeler","Materials")],["all",trn("Tümü","All")]]:
+		button(filters,entry[1],func():shop_filter=entry[0];build(),true,Color("41754b") if shop_filter==entry[0] else Color("75432e"))
+	label(root,trn("Günlük hedef","Daily goal")+" "+str(game.goal_target())+" • "+str(game.day_rules().goal_gold)+" G",26)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(scroll)
@@ -215,9 +220,25 @@ func build_shop() -> void:
 	grid.add_theme_constant_override("v_separation",12)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(grid)
-	for item in game.catalog.upgrades:
+	var upgrades: Array=game.catalog.upgrades.duplicate()
+	upgrades.sort_custom(func(a,b):return int(a.day)<int(b.day))
+	for item in upgrades:
+		if shop_filter=="available" and (game.owned(item.id) or int(item.day)>game.state.day+3):
+			continue
+		if shop_filter=="machines" and item.get("station","")=="material":
+			continue
+		if shop_filter=="materials" and item.get("station","")!="material":
+			continue
 		var card := panel(grid,Color("6a3a29"))
-		label(card,trn(item.name,item.en),31)
+		var heading:=row(card)
+		var art:=TextureRect.new()
+		art.custom_minimum_size=Vector2(92,82)
+		art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.texture=upgrade_icon(item)
+		heading.add_child(art)
+		var name_label:=label(heading,trn(item.name,item.en),29)
+		name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		label(card,item.effect,23)
 		var prerequisites: Array = []
 		for req in item.requires:
@@ -238,6 +259,30 @@ func build_shop() -> void:
 		selected_order = -1
 		selected_plate = 0
 		tx(game.start_day()),true,Color("487441"))
+
+func upgrade_icon(item: Dictionary) -> AtlasTexture:
+	var source: Texture2D=Playfield.SPRITES
+	var columns:=4
+	var cell:=6
+	if item.get("station","")=="material":
+		for ingredient in game.catalog.ingredients:
+			if ingredient.unlock==item.id:
+				cell=int(ingredient.cell)
+				match ingredient.atlas:
+					"a": source=Playfield.TOPPINGS_A;columns=5
+					"b": source=Playfield.TOPPINGS_B;columns=5
+				break
+	else:
+		for station in game.catalog.stations:
+			if station.id==item.get("station",""):
+				cell=int(station.icon)
+				if station.atlas=="b": source=Playfield.TOPPINGS_B;columns=5
+				break
+	var unit:=source.get_size()/float(columns)
+	var atlas:=AtlasTexture.new()
+	atlas.atlas=source
+	atlas.region=Rect2(Vector2(cell%columns,floori(float(cell)/columns))*unit,unit).grow(-1.5)
+	return atlas
 
 func _request_ad() -> void:
 	if not ads.request_test():
@@ -283,6 +328,8 @@ func build_summary() -> void:
 		trn("Teslimat","Orders served"),game.state.served,trn("Satış","Sales"),game.state.sales,
 		trn("Bahşiş","Tips"),game.state.tips,trn("Kaçan müşteri","Missed customers"),game.state.missed,
 		trn("İsraf","Waste"),game.state.waste],38)
+	label(box,trn("Çalınan altın","Stolen gold")+": "+str(game.state.stolen)+"  •  "+trn("Ödenmeyen satış","Unpaid sales")+": "+str(game.state.unpaid),30)
+	label(box,trn("Güvenlik gideri","Safety fees")+": "+str(game.state.security_cost)+"  •  "+trn("İkram","Help")+": "+str(game.state.gifts)+"  •  "+trn("Görev bonusu","Goal bonus")+": "+str(game.state.goal_bonus),30)
 	button(box,trn("Geliştirmelere devam et","Continue to upgrades"),func(): tx(game.next_day()),true,Color("41754b"))
 
 func shape_key() -> String:
