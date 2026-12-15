@@ -12,8 +12,8 @@ func check(ok:bool,label:String)->void:
 	else:
 		failed+=1;printerr("FAIL: ",label)
 func run()->void:
-	check(Art.BACKGROUND.resource_path.ends_with("shop-interior-v2.webp"),"new original interior is active")
-	check(Art.BACKGROUND.get_size()==Vector2(1774,887),"native landscape asset")
+	check(Art.BACKGROUND.resource_path.ends_with("shop-background.png"),"approved classic colorful interior restored")
+	check(Art.BACKGROUND.get_size()==Vector2(1672,941),"approved classic landscape asset")
 	var g:=Game.new(302)
 	g.start_day()
 	var f:=Field.new()
@@ -21,7 +21,7 @@ func run()->void:
 	f.configure(g)
 	f.set_process(false)
 	for count in range(1,5):
-		var spacing:=minf(435.0,1500.0/float(count))
+		var spacing:=f.customer_spacing(count)
 		var prev:=Rect2()
 		for i in range(count):
 			var cx:=f.customer_x(i,count)

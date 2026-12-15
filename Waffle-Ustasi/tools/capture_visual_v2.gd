@@ -48,16 +48,35 @@ func run()->void:
 	scene.playfield.set_process(false)
 	scene.playfield.observe(1.0)
 	scene.playfield.queue_redraw()
-	await process_frame;await RenderingServer.frame_post_draw
-	var img:=root.get_texture().get_image()
-	if img==null or img.is_empty() or img.get_width()<1000 or img.get_height()<500:
-		printerr("Capture failed: no rendered viewport");quit(3);return
-	var result:=img.save_png(out.path_join("Waffle-Ustasi-GDD2-Gercek-Oyun-Ekrani.png"))
-	if result!=OK:printerr("Capture failed: ",result);quit(4);return
-	print("CAPTURE: ",img.get_width(),"x",img.get_height()," / ",RenderingServer.get_video_adapter_name())
+	if not await screenshot(out,"Waffle-Ustasi-GDD2-Gercek-Oyun-Ekrani.png",Vector2i(1920,1080)):quit(3);return
+	if OS.get_cmdline_user_args().size()==1:
+		# A fourth guest enters while three are standing, plus a separate
+		# security event. Capture both phone and tablet proportions.
+		scene.game.state.orders.append({"id":104,"recipe":"classic","patience":28.0,"max_patience":50.0,"portrait":4,"voice":"young_f","kind":"","behavior":"regular","arrival":Model.ARRIVAL_SECONDS})
+		scene.game.state.incident={"kind":"thief","time":8.0,"max_time":10.0}
+		scene.playfield.observe(0.1)
+		scene.playfield.queue_redraw()
+		if not await screenshot(out,"Waffle-Ustasi-Klasik-Genis-Telefon.png",Vector2i(1600,720)):quit(4);return
+		scene.game.state.orders[3].arrival=0.0
+		scene.playfield.observe(0.8)
+		scene.playfield.queue_redraw()
+		if not await screenshot(out,"Waffle-Ustasi-Klasik-Tablet.png",Vector2i(1440,1080)):quit(5);return
 	scene.sound_bank.shutdown()
 	var drain_until:=Time.get_ticks_msec()+350
 	while Time.get_ticks_msec()<drain_until:await process_frame
 	scene.queue_free()
 	await process_frame
 	quit(0)
+
+func screenshot(out:String,name:String,dimensions:Vector2i)->bool:
+	root.size=dimensions
+	for i in range(5):await process_frame
+	await RenderingServer.frame_post_draw
+	var img:=root.get_texture().get_image()
+	if img==null or img.is_empty() or img.get_size()!=dimensions:
+		printerr("FAIL: viewport capture size expected ",dimensions," actual ",img.get_size() if img!=null else Vector2i.ZERO)
+		return false
+	if img.save_png(out.path_join(name))!=OK:
+		printerr("FAIL: screenshot save ",name);return false
+	print("CAPTURE: ",name," ",img.get_size()," / ",RenderingServer.get_video_adapter_name())
+	return true

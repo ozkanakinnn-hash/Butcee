@@ -15,6 +15,8 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parent.parent
 VERSION = "4.7.2.stable"
 PRESET = "Android Alpha 4 Offline Debug"
+CLASSIC_PRESET = "Android Classic Layout QA Offline Debug"
+CLASSIC_APK = PROJECT / "build" / "waffle-ustasi-v09-beta2-offline.apk"
 BETA_PRESET = "Android GDD2 Beta 1 Offline Debug"
 DEFAULT_APK = PROJECT / "build" / "waffle-ustasi-v08-alpha4-debug.apk"
 BETA_APK = PROJECT / "build" / "waffle-ustasi-v09-beta1-offline.apk"
@@ -119,7 +121,7 @@ def main():
     parser.add_argument("--templates")
     parser.add_argument("--java-home")
     parser.add_argument("--build", action="store_true", help="actually export after successful preflight")
-    parser.add_argument("--preset", choices=[PRESET, BETA_PRESET], default=PRESET)
+    parser.add_argument("--preset", choices=[PRESET, BETA_PRESET, CLASSIC_PRESET], default=PRESET)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     results, problems, signer, align = preflight(args.godot, args.sdk, args.templates, args.java_home)
@@ -133,7 +135,7 @@ def main():
     print("PRECHECK PASSED")
     if not args.build:
         return 0
-    output = (args.output or (BETA_APK if args.preset == BETA_PRESET else DEFAULT_APK)).expanduser().resolve()
+    output = (args.output or (CLASSIC_APK if args.preset == CLASSIC_PRESET else BETA_APK if args.preset == BETA_PRESET else DEFAULT_APK)).expanduser().resolve()
     if output.exists() or output.suffix.lower() != ".apk":
         print("Refusing to overwrite an existing file or non-APK path.")
         return 2

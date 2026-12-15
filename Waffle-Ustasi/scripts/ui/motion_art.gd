@@ -29,6 +29,11 @@ const FRUIT_INDEX={"strawberry":4,"banana":5,"kiwi":6,"blueberry":7,"sprinkles":
 const IRON_BODY=Rect2(584,281,361,233)
 const IRON_INNER=Rect2(585,2,359,280)
 const IRON_OUTER=Rect2(1065,175,405,245)
+# Classic rounded purple-steel waffle iron, cut into the same physical hinge
+# planes as the GDD2 animation. Original square-art regions remain available.
+const CLASSIC_IRON_BODY=Rect2(351,471,258,151)
+const CLASSIC_IRON_INNER=Rect2(353,321,253,164)
+const CLASSIC_IRON_OUTER=Rect2(24,380,265,143)
 const BOX_BASE=Rect2(660,854,568,378)
 const BOX_LID=Rect2(650,604,582,265)
 
@@ -53,7 +58,7 @@ static func hinge_pose(r:Rect2,opening:float)->Dictionary:
 	return {"hinge":hinge,"inside":extension<0.0,"lid":Rect2(hinge.x-83.0,hinge.y+minf(0.0,extension),166.0,h),"body":Rect2(r.position+Vector2(13,107),Vector2(167,106))}
 
 static func iron_body(canvas:CanvasItem,pose:Dictionary)->void:
-	Art.fit_region(canvas,Art.WORKSTATION,IRON_BODY,pose.body,Color.WHITE,true)
+	Art.fit_region(canvas,Art.CLASSIC_SPRITES,CLASSIC_IRON_BODY,pose.body,Color.WHITE,true)
 
 static func iron_lid(canvas:CanvasItem,pose:Dictionary)->void:
-	Art.fit_region(canvas,Art.WORKSTATION,IRON_INNER if pose.inside else IRON_OUTER,pose.lid,Color.WHITE,true)
+	Art.fit_region(canvas,Art.CLASSIC_SPRITES,CLASSIC_IRON_INNER if pose.inside else CLASSIC_IRON_OUTER,pose.lid,Color.WHITE,true)

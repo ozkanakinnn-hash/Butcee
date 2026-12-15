@@ -1,6 +1,8 @@
 extends RefCounted
 ## Original GDD v2.0 art direction. Keep source art separated from touch zones and GameState.
-const BACKGROUND = preload("res://assets/art/shop-interior-v2.webp")
+const BACKGROUND = preload("res://assets/art/shop-background.png")
+const CLASSIC_SPRITES = preload("res://assets/art/waffle-sprites.png")
+const ROUND_FOOD = preload("res://assets/art/waffle-round-classic.webp")
 const WORKSTATION = preload("res://assets/art/workstation-v08.webp")
 const INGREDIENT_TRAYS = preload("res://assets/art/ingredients-v08.webp")
 const WAFFLE_STATES = preload("res://assets/art/waffle-states-v08.webp")
@@ -32,17 +34,23 @@ static func backdrop(canvas:CanvasItem,w:float,h:float) -> void:
 	window(canvas,w,h)
 	foreground(canvas,w,h)
 
+# The approved red awning / pink brick / warm wood artwork is composed
+# from slices so the window-sill always lines up with the customer plane.
+# Only scenery stretches to the outside of the safe interactive rectangle.
 static func window(canvas:CanvasItem,w:float,h:float,parallax:float=0.0) -> void:
-	# No objects are baked into the shop. Align the original 4 layers with
-	# the gameplay logical geometry (customer window 0..370, counter 390..837).
-	var sx:=float(BACKGROUND.get_width())
-	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,0,w,h*370.0/900.0),Rect2(0,0,sx,409))
+	full_window(canvas,Vector2(w,h),h*370.0/900.0)
 
 static func foreground(canvas:CanvasItem,w:float,h:float) -> void:
+	full_foreground(canvas,Vector2(w,h),h*370.0/900.0,h*390.0/900.0,h*837.0/900.0)
+
+static func full_window(canvas:CanvasItem,extent:Vector2,sill:float)->void:
 	var sx:=float(BACKGROUND.get_width())
-	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,h*370.0/900.0,w,h*20.0/900.0),Rect2(0,409,sx,21))
-	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,h*390.0/900.0,w,h*447.0/900.0),Rect2(0,430,sx,370))
-	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,h*837.0/900.0,w,h*63.0/900.0),Rect2(0,800,sx,87))
+	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,0,extent.x,sill),Rect2(0,65,sx,373))
+
+static func full_foreground(canvas:CanvasItem,extent:Vector2,sill:float,worktop:float,_base:float)->void:
+	var sx:=float(BACKGROUND.get_width())
+	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,sill,extent.x,worktop-sill),Rect2(0,438,sx,29))
+	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,worktop,extent.x,extent.y-worktop),Rect2(0,467,sx,351))
 
 static func prop(canvas:CanvasItem,index:int,target:Rect2,tint:Color=Color.WHITE,stretch:bool=false) -> void:
 	fit_region(canvas,WORKSTATION,PROP_REGIONS[index],target,tint,stretch)
@@ -50,10 +58,14 @@ static func prop(canvas:CanvasItem,index:int,target:Rect2,tint:Color=Color.WHITE
 static func tray(canvas:CanvasItem,id:String,target:Rect2,tint:Color=Color.WHITE) -> bool:
 	var index:=BASE_IDS.find(id)
 	if index<0:return false
-	var cell:=INGREDIENT_TRAYS.get_size()/Vector2(4,2)
-	var src:=Rect2(Vector2(index%4,floori(float(index)/4.0))*cell+Vector2(2,23),cell-Vector2(4,42))
-	fit_region(canvas,INGREDIENT_TRAYS,src,target,tint)
+	var cell:=CLASSIC_SPRITES.get_size()/Vector2(4,4)
+	var sprite_index:=index+8
+	var src:=Rect2(Vector2(sprite_index%4,floori(float(sprite_index)/4.0))*cell+Vector2(2,18),cell-Vector2(4,36))
+	fit_region(canvas,CLASSIC_SPRITES,src,target,tint)
 	return true
 
 static func food(canvas:CanvasItem,index:int,target:Rect2,tint:Color=Color.WHITE,stretch:bool=false) -> void:
-	fit_region(canvas,WAFFLE_STATES,FOOD_REGIONS[index],target,tint,stretch)
+	if index>=0 and index<3:
+		var cell:=ROUND_FOOD.get_size()/Vector2(3,1)
+		fit_region(canvas,ROUND_FOOD,Rect2(Vector2(index*cell.x,0),cell),target,tint,stretch)
+	else:fit_region(canvas,WAFFLE_STATES,FOOD_REGIONS[index],target,tint,stretch)

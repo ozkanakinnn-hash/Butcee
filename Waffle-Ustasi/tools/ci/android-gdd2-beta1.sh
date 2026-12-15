@@ -5,6 +5,19 @@ set -euo pipefail
 project="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 godot="$(realpath "$1")"
 out="$(realpath "$2")"
+mode="${3:-beta1}"
+case "$mode" in
+  beta1) ver=0.9.0-beta.1; code=11; offline_preset="Android GDD2 Beta 1 Offline Debug"; native_preset="Android Debug" ;;
+  classic) ver=0.9.0-beta.2; code=12; offline_preset="Android Classic Layout QA Offline Debug"; native_preset="Android Classic Layout QA AdMob Debug" ;;
+  *) echo "Unknown QA build variant: $mode" >&2; exit 2 ;;
+esac
+beta="beta1"
+[[ "$mode" != classic ]] || beta="beta2"
+base="waffle-ustasi-v09-$beta"
+report="Waffle-v09-$beta"
+offline_id="com.waffleustasi.game.offline.gdd2$beta"
+native_id="com.waffleustasi.game.adstest.gdd2$beta"
+
 work="$(mktemp -d "${RUNNER_TEMP:-/tmp}/waffle-beta1.XXXXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
 export XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data" XDG_CACHE_HOME="$work/cache"
@@ -71,7 +84,7 @@ verify(){
   local badging permissions
   badging="$("$bt/aapt" dump badging "$apk")" || return 4
   permissions="$("$bt/aapt" dump permissions "$apk")" || return 4
-  grep -F "package: name='$package' versionCode='11' versionName='0.9.0-beta.1'" <<< "$badging" || return 4
+  grep -F "package: name='$package' versionCode='$code' versionName='$ver'" <<< "$badging" || return 4
   grep -F "'arm64-v8a'" <<< "$badging" || return 4
   grep -F "'armeabi-v7a'" <<< "$badging" || return 4
   if [[ "$mode" == "offline" ]]; then
@@ -91,26 +104,26 @@ verify(){
   printf '%s\n%s\n' "$badging" "$permissions"
 }
 cd "$project"
-offline="$work/waffle-ustasi-v09-beta1-offline.apk"
-python3 tools/build_android_alpha4.py --godot "$godot" --sdk "$sdk" --java-home "$java" --templates "$template_path" --preset "Android GDD2 Beta 1 Offline Debug" --build --output "$offline"
+offline="$work/$base-offline.apk"
+python3 tools/build_android_alpha4.py --godot "$godot" --sdk "$sdk" --java-home "$java" --templates "$template_path" --preset "$offline_preset" --build --output "$offline"
 {
   echo "Source commit: ${GITHUB_SHA:-local}"
   echo "Godot: $("$godot" --version)"
-  verify "$offline" com.waffleustasi.game.offline.gdd2beta1 offline
+  verify "$offline" "$offline_id" offline
   echo "Offline APK is signed and aligned. No internet permission or AdMob runtime."
   echo "Physical installation, FPS, audio and touch NOT verified."
 } > "$work/offline-validation.txt"
 mv "$offline" "$out/"
-mv "$work/offline-validation.txt" "$out/Waffle-v09-beta1-offline-validation.txt"
-(cd "$out" && sha256sum waffle-ustasi-v09-beta1-offline.apk > Waffle-v09-beta1-offline.sha256)
-echo "OFFLINE_BUILD=verified" > "$out/Waffle-v09-beta1-build-status.txt"
+mv "$work/offline-validation.txt" "$out/$report-offline-validation.txt"
+(cd "$out" && sha256sum "$base-offline.apk" > $report-offline.sha256)
+echo "OFFLINE_BUILD=verified" > "$out/$report-build-status.txt"
 
 # Native SDK build is isolated from the offline project and its artifacts.
 # A network/Gradle/time-limit failure leaves the validated offline APK intact.
 native_project="$work/native-project"
 mkdir -p "$native_project"
 tar --exclude='./.godot' --exclude='./build' --exclude='./docs' --exclude='./design' --exclude='./android' -cf - . | tar -xf - -C "$native_project"
-native="$work/waffle-ustasi-v09-beta1-admob-test.apk"
+native="$work/$base-admob-test.apk"
 if (
   set -e
   cd "$native_project"
@@ -120,20 +133,20 @@ if (
     python3 tools/install_admob.py --native --enable || exit 5
   fi
   "$godot" --headless --path . --editor --import --quit || exit 5
-  timeout 180 "$godot" --headless --path . --install-android-build-template --export-debug "Android Debug" "$native"
-) > "$out/Waffle-v09-beta1-admob-build.log" 2>&1 && (
+  timeout 180 "$godot" --headless --path . --install-android-build-template --export-debug "$native_preset" "$native"
+) > "$out/$report-admob-build.log" 2>&1 && (
   set -e
   {
     echo "Source commit: ${GITHUB_SHA:-local}"
-    verify "$native" com.waffleustasi.game.adstest.gdd2beta1 native || { cat "$work/native-validation.txt" >> "$out/Waffle-v09-beta1-admob-build.log"; exit 4; }
+    verify "$native" "$native_id" native || { cat "$work/native-validation.txt" >> "$out/$report-admob-build.log"; exit 4; }
     echo "Demo SDK compiled; no production ads. Device advertisement display NOT verified."
   } > "$work/native-validation.txt"
 ); then
   mv "$native" "$out/"
-  mv "$work/native-validation.txt" "$out/Waffle-v09-beta1-admob-validation.txt"
-  (cd "$out" && sha256sum waffle-ustasi-v09-beta1-admob-test.apk > Waffle-v09-beta1-admob.sha256)
-  echo "ADMOB_BUILD=verified" >> "$out/Waffle-v09-beta1-build-status.txt"
+  mv "$work/native-validation.txt" "$out/$report-admob-validation.txt"
+  (cd "$out" && sha256sum "$base-admob-test.apk" > $report-admob.sha256)
+  echo "ADMOB_BUILD=verified" >> "$out/$report-build-status.txt"
 else
-  echo "ADMOB_BUILD=not_verified (see Waffle-v09-beta1-admob-build.log)" >> "$out/Waffle-v09-beta1-build-status.txt"
+  echo "ADMOB_BUILD=not_verified (see $report-admob-build.log)" >> "$out/$report-build-status.txt"
 fi
-cat "$out/Waffle-v09-beta1-build-status.txt"
+cat "$out/$report-build-status.txt"

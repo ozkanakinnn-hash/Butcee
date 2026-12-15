@@ -6,7 +6,7 @@ const Playfield = preload("res://scripts/ui/playfield.gd")
 const Engagement = preload("res://scripts/core/engagement.gd")
 const SoundBank = preload("res://scripts/ui/sound_bank.gd")
 const DecorPreview = preload("res://scripts/ui/decor_preview.gd")
-const ART_BACKGROUND = preload("res://assets/art/shop-interior-v2.webp")
+const ART_BACKGROUND = preload("res://assets/art/shop-background.png")
 var game := Model.new()
 var store := Store.new()
 var ads := Ads.new()
@@ -16,6 +16,10 @@ var selected_order := -1
 var status := ""
 var root: VBoxContainer
 var hud: Label
+var time_hud:Label
+var gold_hud:Label
+var token_hud:Label
+var active_hud:=false
 var message: Label
 var install_notice:=""
 var save_clock := 0.0
@@ -56,6 +60,10 @@ func trn(turkish: String, english: String) -> String:
 	return english if game.state.language == "en" else turkish
 
 func _ready() -> void:
+	if OS.has_feature("android"):
+		# Full-screen mode activates immersive system UI on Android. iOS
+		# uses its app window; safe insets protect the home indicator/camera.
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	resized.connect(_apply_safe_area)
 	var loaded := store.load_state()
 	if not loaded.is_empty():
@@ -103,6 +111,7 @@ func _notification(what: int) -> void:
 		commit_save()
 	_sync_audio_suspend()
 	if foreground and not was_foreground:
+		if OS.has_feature("android"):DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		_apply_safe_area()
 		_update_ad_offer()
 
@@ -224,7 +233,7 @@ func build() -> void:
 	if not has_node("KitchenBackdrop"):
 		var dark:=ColorRect.new()
 		dark.name="KitchenBackdrop"
-		dark.color=Color("173537")
+		dark.color=Color("763817")
 		dark.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		add_child(dark);move_child(dark,0)
 		dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -239,30 +248,39 @@ func build() -> void:
 		add_child(back)
 		move_child(back,1)
 		back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	get_node("Background").visible=not game.active() or paused
+	active_hud=game.active() and not paused and not corrupt_save
+	var back_node:TextureRect=get_node("Background")
+	back_node.visible=true
+	back_node.modulate=Color.WHITE if active_hud else Color(0.35,0.28,0.24)
+	back_node.stretch_mode=TextureRect.STRETCH_SCALE if active_hud else TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	# No outer gameplay margin or empty HUD ribbon: backdrop runs under the
+	# entire screen, including actual safe insets. Menus keep normal padding.
 	root = VBoxContainer.new()
-	root.add_theme_constant_override("separation",12)
+	root.add_theme_constant_override("separation",0 if active_hud else 12)
 	add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_apply_safe_area()
-	var bar := row(root)
-	hud = label(bar,"",30)
-	hud.add_theme_color_override("font_shadow_color",Color("29120b"))
-	hud.add_theme_constant_override("shadow_offset_x",2)
-	hud.add_theme_constant_override("shadow_offset_y",3)
-	hud.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if not game.active():
-		var language_button:=button(bar,"TR / EN",toggle_language)
-		language_button.size_flags_horizontal=Control.SIZE_SHRINK_END
-		language_button.custom_minimum_size.x=170
-	if game.active():
-		var menu_button:=button(bar,trn("Devam","Resume") if paused else trn("⌂ Ana Menü","⌂ Main Menu"),toggle_pause,not ads.busy(),Color("285a58"))
-		menu_button.size_flags_horizontal=Control.SIZE_SHRINK_END
-		menu_button.custom_minimum_size.x=260
-	elif game.state.phase=="shop" and shop_tab!="home":
-		var home_button:=button(bar,trn("⌂ Ana Menü","⌂ Main Menu"),func():shop_tab="home";build(),not ads.busy(),Color("9c3d34"))
-		home_button.size_flags_horizontal=Control.SIZE_SHRINK_END
-		home_button.custom_minimum_size.x=245
+	if active_hud:
+		build_classic_hud()
+	else:
+		var bar := row(root)
+		hud = label(bar,"",30)
+		hud.add_theme_color_override("font_shadow_color",Color("29120b"))
+		hud.add_theme_constant_override("shadow_offset_x",2)
+		hud.add_theme_constant_override("shadow_offset_y",3)
+		hud.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if not game.active():
+			var language_button:=button(bar,"TR / EN",toggle_language)
+			language_button.size_flags_horizontal=Control.SIZE_SHRINK_END
+			language_button.custom_minimum_size.x=170
+		if game.active():
+			var menu_button:=button(bar,trn("Devam","Resume") if paused else trn("⌂ Ana Menü","⌂ Main Menu"),toggle_pause,not ads.busy(),Color("285a58"))
+			menu_button.size_flags_horizontal=Control.SIZE_SHRINK_END
+			menu_button.custom_minimum_size.x=260
+		elif game.state.phase=="shop" and shop_tab!="home":
+			var home_button:=button(bar,trn("⌂ Ana Menü","⌂ Main Menu"),func():shop_tab="home";build(),not ads.busy(),Color("9c3d34"))
+			home_button.size_flags_horizontal=Control.SIZE_SHRINK_END
+			home_button.custom_minimum_size.x=245
 	update_hud()
 	message = label(root,status if not game.active() else "",24)
 	message.visible = not game.active()
@@ -277,6 +295,62 @@ func build() -> void:
 		build_counter()
 	last_shape = shape_key()
 
+func classic_hud_pill(parent:Node,value:String,width:float,color:Color)->Label:
+	var panel_:=PanelContainer.new()
+	panel_.custom_minimum_size=Vector2(width,68)
+	var frame:=theme_style(color,Color("ffd58a")).duplicate() as StyleBoxFlat
+	frame.set_corner_radius_all(24)
+	frame.set_border_width_all(4)
+	frame.shadow_color=Color("60271e")
+	frame.shadow_size=6
+	frame.shadow_offset=Vector2(0,4)
+	panel_.add_theme_stylebox_override("panel",frame)
+	parent.add_child(panel_)
+	var l:=label(panel_,value,31)
+	l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	l.autowrap_mode=TextServer.AUTOWRAP_OFF
+	l.add_theme_color_override("font_outline_color",Color("562719"))
+	l.add_theme_constant_override("outline_size",3)
+	return l
+
+func build_classic_hud()->void:
+	var inset:=MarginContainer.new()
+	for side in ["left","right"]:inset.add_theme_constant_override("margin_"+side,12)
+	inset.add_theme_constant_override("margin_top",6)
+	inset.add_theme_constant_override("margin_bottom",8)
+	root.add_child(inset)
+	var bar:=row(inset)
+	bar.add_theme_constant_override("separation",16)
+	hud=classic_hud_pill(bar,"",146,Color("ab3929"))
+	time_hud=classic_hud_pill(bar,"",218,Color("24202e"))
+	var space:=Control.new()
+	space.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	bar.add_child(space)
+	gold_hud=classic_hud_pill(bar,"",232,Color("29232f"))
+	token_hud=classic_hud_pill(bar,"",183,Color("29232f"))
+	var menu:=button(bar,trn("⌂ Ana Menü","⌂ Main Menu"),toggle_pause,not ads.busy(),Color("b42d26"))
+	menu.custom_minimum_size=Vector2(248,68)
+	menu.size_flags_horizontal=Control.SIZE_SHRINK_END
+	menu.add_theme_font_size_override("font_size",29)
+	for state in ["normal","hover","pressed"]:
+		var col:=Color("bb3027") if state=="normal" else Color("de4534") if state=="hover" else Color("8c211c")
+		var frame:=theme_style(col,Color("ffcc83")).duplicate() as StyleBoxFlat
+		frame.set_border_width_all(4);frame.set_corner_radius_all(24)
+		frame.shadow_color=Color("60271e");frame.shadow_size=6;frame.shadow_offset=Vector2(0,4)
+		menu.add_theme_stylebox_override(state,frame)
+
+# Screen-safe insets are converted from real window pixels into the actual
+# canvas dimensions. Multi-window/split-screen intersects its own rectangle,
+# never treats other applications' portions of the display as cutouts.
+static func device_insets(view_size:Vector2,window_rect:Rect2,safe:Rect2)->Vector4:
+	if window_rect.size.x<=0 or window_rect.size.y<=0 or safe.size.x<=0 or safe.size.y<=0:return Vector4.ZERO
+	var usable:=window_rect.intersection(safe)
+	if not usable.has_area():return Vector4.ZERO
+	var scale_:Vector2=view_size/window_rect.size
+	return Vector4(maxf(0.0,usable.position.x-window_rect.position.x)*scale_.x,maxf(0.0,usable.position.y-window_rect.position.y)*scale_.y,
+		maxf(0.0,window_rect.end.x-usable.end.x)*scale_.x,maxf(0.0,window_rect.end.y-usable.end.y)*scale_.y)
+
 static func safe_margins(view_size:Vector2,screen_size:Vector2,safe:Rect2) -> Vector4:
 	var margin:=Vector4(36.0,24.0,36.0,24.0)
 	if screen_size.x<=0 or screen_size.y<=0 or safe.size.x<=0 or safe.size.y<=0:return margin
@@ -288,15 +362,16 @@ static func safe_margins(view_size:Vector2,screen_size:Vector2,safe:Rect2) -> Ve
 	return margin
 
 func _apply_safe_area() -> void:
-	if not is_instance_valid(root):
-		return
-	var margin := Vector4(36.0,24.0,36.0,24.0)
+	if not is_instance_valid(root):return
+	var margin:=Vector4.ZERO if active_hud else Vector4(36.0,24.0,36.0,24.0)
 	if OS.has_feature("mobile"):
-		margin=safe_margins(size,Vector2(DisplayServer.screen_get_size()),Rect2(DisplayServer.get_display_safe_area()))
-	root.offset_left = margin.x
-	root.offset_top = margin.y
-	root.offset_right = -margin.z
-	root.offset_bottom = -margin.w
+		var rect:=Rect2(Vector2(DisplayServer.window_get_position()),Vector2(DisplayServer.window_get_size()))
+		if rect.size.x<=0 or rect.size.y<=0:rect=Rect2(Vector2.ZERO,Vector2(DisplayServer.screen_get_size()))
+		margin+=device_insets(size,rect,Rect2(DisplayServer.get_display_safe_area()))
+	root.offset_left=margin.x
+	root.offset_top=margin.y
+	root.offset_right=-margin.z
+	root.offset_bottom=-margin.w
 
 func _confirm_reset() -> void:
 	var confirm := ConfirmationDialog.new()
@@ -309,6 +384,12 @@ func _confirm_reset() -> void:
 
 func update_hud() -> void:
 	var clock := int(ceil(game.state.closing if game.state.phase == "closing" else game.state.time))
+	if active_hud:
+		hud.text="%s %d" % [trn("Gün","Day"),game.state.day]
+		time_hud.text="◷  %02d:%02d" % [clock/60,clock%60]
+		gold_hud.text="●  %d G" % int(game.state.gold)
+		token_hud.text="%d Token" % int(game.state.tokens)
+		return
 	if game.active():
 		hud.text="%s %d  •  %02d:%02d  •  %d G  •  %d Token" % [trn("Gün","Day"),game.state.day,clock/60,clock%60,game.state.gold,game.state.tokens]
 		return
@@ -853,6 +934,7 @@ func _process(delta: float) -> void:
 	if ad_ui_clock>=0.25:
 		ad_ui_clock=0.0
 		_update_ad_offer()
+		if OS.has_feature("mobile") and foreground:_apply_safe_area()
 	if paused or not foreground or corrupt_save or ads.busy() or not game.active():
 		sim_accumulator=0.0
 		if is_instance_valid(sound_bank):sound_bank.set_cooking(false)

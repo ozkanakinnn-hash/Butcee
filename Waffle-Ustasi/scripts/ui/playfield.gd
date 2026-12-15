@@ -17,6 +17,7 @@ const SPRITES = preload("res://assets/art/waffle-sprites.png")
 const TOPPINGS_A = preload("res://assets/art/toppings-a.png")
 const TOPPINGS_B = preload("res://assets/art/toppings-machines-b.png")
 const CUSTOMERS = preload("res://assets/art/customers-v3.png")
+const CLASSIC_SIGN = preload("res://assets/art/waffle-sign-classic.webp")
 const W := 1800.0
 const H := 900.0
 const CREAM := Color("fff2cf")
@@ -41,7 +42,7 @@ var bounce_target := ""
 var toast := ""
 var toast_time := 0.0
 var toast_ok := true
-var field_scale := 1.0
+var field_scale := Vector2.ONE
 var offset := Vector2.ZERO
 var zones: Array[Dictionary] = []
 var input_enabled := true
@@ -91,7 +92,12 @@ const MAX_TOPPING_CACHE:=64
 
 var character_motion:=CharacterMotion.new()
 const RED_THRESHOLD:=0.25
-const ACTOR_SIZE:=330.0
+const ACTOR_SIZE:=278.0
+const CUSTOMER_CENTER_Y:=240.0
+const CUSTOMER_LANE_CENTER:=925.0
+const CUSTOMER_LANE_WIDTH:=1320.0
+const CUSTOMER_CAPACITY:=4
+const MAX_ASPECT_STRETCH:=1.18
 const CARD_HEIGHT:=107.0
 const WARNING_INTERVAL:=4.0
 
@@ -104,7 +110,53 @@ func speak(category: String, urgent: bool=false, profile: String="adult_m") -> v
 	voice_requested.emit(category,index,urgent,game.state.language=="en",profile)
 
 func customer_x(i:int,count:int) -> float:
-	return 900.0+(float(i)-(float(count)-1.0)/2.0)*minf(435.0,1500.0/maxf(1.0,float(count)))
+	return CUSTOMER_LANE_CENTER+(float(i)-(float(count)-1.0)/2.0)*customer_spacing(count)
+
+func customer_spacing(count:int)->float:
+	return minf(425.0,CUSTOMER_LANE_WIDTH/maxf(1.0,float(count)))
+
+# Active orders always have first claim on the four display lanes. Recent
+# departures can eat/fade in unused lanes; they never draw over a live order.
+# Reflow uses a single position per order, rather than interpolating across
+# neighbouring faces as guests arrive/leave simultaneously.
+func customer_layout()->Dictionary:
+	var entries:Array[Dictionary]=[]
+	var active_ids:Dictionary={}
+	var count:int=game.state.orders.size()
+	for i in range(count):
+		var id:=int(game.state.orders[i].id)
+		active_ids[id]=true
+		entries.append({"id":id,"x":float(visuals.get(id,{}).get("cx",customer_x(i,count))),"active":true})
+	for i in range(departures.size()-1,-1,-1):
+		if entries.size()>=CUSTOMER_CAPACITY:break
+		var d:Dictionary=departures[i]
+		var id:=int(d.id)
+		if active_ids.has(id):continue
+		entries.append({"id":id,"x":float(d.cx),"active":false})
+		active_ids[id]=true
+	entries.sort_custom(func(a,b):return float(a.x)<float(b.x) or (is_equal_approx(float(a.x),float(b.x)) and int(a.id)<int(b.id)))
+	var layout:Dictionary={}
+	var spacing:=customer_spacing(entries.size())
+	for i in range(entries.size()):
+		var cx:=customer_x(i,entries.size())
+		var actor:=minf(ACTOR_SIZE,spacing-72.0)
+		layout[entries[i].id]={"cx":cx,"spacing":spacing,"actor":actor,"active":entries[i].active,
+			"rect":Rect2(cx-spacing*0.5+3.0,0,spacing-6.0,370.0)}
+	return layout
+
+# The entire actor/food assembly moves only inside the allocated lane.
+# Entry animation keeps the original walking frames, but it no longer
+# sweeps sideways through the already-standing customers.
+func lane_pose(v:Dictionary,lane:Dictionary,ratio:float,low:bool=false)->Dictionary:
+	var pose:=CharacterMotion.customer_pose(v,ratio,low)
+	var progress:=smoothstep(0.0,CharacterMotion.ENTER,minf(float(v.age),CharacterMotion.ENTER))
+	var shift:=0.0 if float(v.age)>=CharacterMotion.ENTER else 12.0*(1.0-progress)*float(v.get("direction",1.0))
+	pose.center=Vector2(float(lane.cx)-12.0+shift,CUSTOMER_CENTER_Y+float(pose.center.y)-CharacterMotion.WAIT_CENTER_Y)
+	return pose
+
+func lane_actor_rect(lane:Dictionary,pose:Dictionary)->Rect2:
+	var extent:=Vector2.ONE*float(lane.actor)*float(pose.get("scale",1.0))
+	return Rect2(Vector2(pose.center)-extent*0.5,extent)
 
 func voice_for(order:Dictionary) -> String:
 	var portrait:=int(order.get("portrait",0))
@@ -122,20 +174,28 @@ func observe(delta:float) -> void:
 	motion_left=maxf(0.0,motion_left-delta)
 	auto_flash=maxf(0.0,auto_flash-delta)
 	var seen:Dictionary={}
+	for order in game.state.orders:seen[int(order.id)]=true
+	for id in visuals.keys():
+		if not seen.has(id):
+			var v:Dictionary=CharacterMotion.departure(visuals[id])
+			departures.append(v)
+			if not v.served and not v.get("dismissed",false):speak("leave",false,str(v.get("voice","adult_m")))
+			visuals.erase(id)
+	var layout:=customer_layout()
 	var count:int=game.state.orders.size()
 	var any_red:=false
 	warning_left=maxf(0.0,warning_left-delta)
 	for i in range(count):
 		var order:Dictionary=game.state.orders[i]
 		var id:=int(order.id)
-		seen[id]=true
-		var cx:=customer_x(i,count)
+		var cx:float=layout[id].cx
 		if not visuals.has(id):
 			visuals[id]=CharacterMotion.new_customer(order,cx)
 			visuals[id].voice=voice_for(order)
 			if order.has("arrival"):visuals[id].age=CharacterMotion.ENTER-float(order.arrival)
 		var v:Dictionary=visuals[id]
 		CharacterMotion.update_customer(v,cx,delta)
+		v.cx=cx
 		if order.has("arrival"):v.age=maxf(v.age,CharacterMotion.ENTER-float(order.arrival))
 		if game.order_ready(order) and not v.get("announced",false):
 			v.announced=true
@@ -153,12 +213,6 @@ func observe(delta:float) -> void:
 		sound_requested.emit("order_warning")
 		warning_left=WARNING_INTERVAL
 	alert_active=any_red
-	for id in visuals.keys():
-		if not seen.has(id):
-			var v:Dictionary=CharacterMotion.departure(visuals[id])
-			departures.append(v)
-			if not v.served and not v.get("dismissed",false):speak("leave",false,str(v.get("voice","adult_m")))
-			visuals.erase(id)
 	for i in range(departures.size()-1,-1,-1):
 		var d:Dictionary=departures[i]
 		var old_age:float=d.age
@@ -235,23 +289,26 @@ func draw_actor(v:Dictionary,pose:int,c:Vector2,dimensions:Vector2,alpha:float=1
 	var tint:=Color(1,1,1,clampf(alpha,0.0,1.0))
 	var local_center:=c
 	if flip:
-		draw_set_transform(offset+c*field_scale,0,Vector2(-field_scale,field_scale))
+		draw_set_transform_matrix(field_transform()*Transform2D(0.0,Vector2(-1,1),0.0,c))
 		local_center=Vector2.ZERO
 	if not CharacterArt.draw_customer(self,str(v.get("profile","adult_m")),pose,local_center,dimensions,tint):
 		portrait_sprite(int(v.get("portrait",0)),Rect2(local_center-dimensions*0.5,dimensions),tint)
-	if flip:draw_set_transform(offset,0,Vector2.ONE*field_scale)
+	if flip:draw_set_transform_matrix(field_transform())
 
-func draw_departures() -> void:
+func draw_departures(layout:Dictionary) -> void:
 	var low:bool=game.state.engagement.quality=="low"
 	for v in departures:
+		var id:=int(v.id)
+		if not layout.has(id):continue
+		var lane:Dictionary=layout[id]
 		var p:=CharacterMotion.departure_pose(v,low)
-		var c:Vector2=p.center
-		# A non-paying guest moves toward the payment-risk area, not a second duplicate.
-		if v.get("profile","")=="nonpayer" and v.get("served",false) and p.stage=="leave" and game.state.incident.get("kind","")=="payment":
-			var u:=clampf((float(v.age)-CharacterMotion.HANDOFF-CharacterMotion.EAT-CharacterMotion.THANKS)/CharacterMotion.EXIT,0,1)
-			c.x=lerpf(float(v.cx),1692.0,smoothstep(0,1,u))
-			p.alpha=1.0
-		draw_actor(v,int(p.pose),c,Vector2.ONE*ACTOR_SIZE,float(p.alpha),p.stage=="leave" and float(v.get("direction",1.0))<0.0 and v.get("profile","")!="nonpayer")
+		var c:=Vector2(float(lane.cx)-12.0,CUSTOMER_CENTER_Y+float(p.center.y)-CharacterMotion.WAIT_CENTER_Y)
+		if p.stage=="leave":
+			# Reserve the same lane until the fade completes. Long cross-traffic
+			# used to cover other customers, their meals and the security area.
+			var dx:=float(p.center.x)-float(v.cx)
+			c.x+=clampf(dx,-14.0,14.0)
+		draw_actor(v,int(p.pose),c,Vector2.ONE*float(lane.actor),float(p.alpha),p.stage=="leave" and float(v.get("direction",1.0))<0.0 and v.get("profile","")!="nonpayer")
 		var food:Dictionary=v.get("food",{})
 		if not food.is_empty() and float(p.food_scale)>0.01:
 			var dish_pos:Vector2=p.food_pos+(c-p.center)
@@ -262,7 +319,7 @@ func draw_departures() -> void:
 		if p.stage=="thanks" and v.get("profile","")!="nonpayer" and not v.get("discounted",false):
 			txt("♥",Rect2(c+Vector2(63,-78),Vector2(42,46)),36,Color(1,0.40,0.37,float(p.alpha)))
 
-func draw_security_scene()->void:
+func draw_security_scene(layout:Dictionary)->void:
 	var low:bool=game.state.engagement.quality=="low"
 	var p:=character_motion.incident_pose(low)
 	if not p.is_empty():
@@ -270,21 +327,21 @@ func draw_security_scene()->void:
 		var guest_in_motion:=false
 		if p.kind=="payment":
 			for v in departures:
-				if v.get("profile","")=="nonpayer" and v.get("served",false):guest_in_motion=true;break
+				if layout.has(int(v.id)) and v.get("profile","")=="nonpayer" and v.get("served",false):guest_in_motion=true;break
 		if not guest_in_motion:
-			CharacterArt.draw_security(self,actor_kind,int(p.pose),p.center,Vector2(146,214),Color(1,1,1,float(p.alpha)))
+			CharacterArt.draw_security(self,actor_kind,int(p.pose),Vector2(clampf(float(p.center.x),1695,1740),p.center.y),Vector2(108,190),Color(1,1,1,float(p.alpha)))
 	var response:=character_motion.resolution_pose()
 	if response.is_empty():return
 	var kind:String="nonpayer" if response.kind in ["payment","nonpayer"] else response.kind
-	var center:Vector2=response.center
+	var center:=Vector2(1740.0 if response.action=="municipal" else clampf(float(response.center.x),1695,1740),float(response.center.y))
 	var dismissed_guest_in_lane:=false
 	if kind=="nonpayer" and response.action=="municipal":
 		for v in departures:
-			if v.get("profile","")=="nonpayer" and v.get("dismissed",false):dismissed_guest_in_lane=true;break
+			if layout.has(int(v.id)) and v.get("profile","")=="nonpayer" and v.get("dismissed",false):dismissed_guest_in_lane=true;break
 	if kind in CharacterArt.SECURITY_KINDS and not dismissed_guest_in_lane:
-		CharacterArt.draw_security(self,kind,2,center,Vector2(143,213),Color(1,1,1,float(response.alpha)))
+		CharacterArt.draw_security(self,kind,2,center,Vector2(104,185),Color(1,1,1,float(response.alpha)))
 	if response.action=="municipal":
-		CharacterArt.draw_security(self,"municipal",1 if float(response.progress)<0.55 else 2,Vector2(1603,262),Vector2(130,208),Color(1,1,1,float(response.officer_alpha)))
+		CharacterArt.draw_security(self,"municipal",1 if float(response.progress)<0.55 else 2,Vector2(1636,262),Vector2(96,180),Color(1,1,1,float(response.officer_alpha)))
 	if response.action=="alarm":
 		var u:float=response.progress
 		draw_arc(Vector2(1703,181),25+u*53,0,TAU,30,Color(1,0.22,0.12,(1-u)*0.85),5,true)
@@ -327,30 +384,48 @@ func _process(delta: float) -> void:
 		redraw_elapsed=fmod(redraw_elapsed,interval)
 		queue_redraw()
 
+static func responsive_transform(extent:Vector2)->Dictionary:
+	# Fill standard phones in both directions. On unusual/tablet ratios
+	# cap distortion; the artwork still bleeds all the way to every edge.
+	var scale_=Vector2(maxf(0.001,extent.x/W),maxf(0.001,extent.y/H))
+	if scale_.x>scale_.y*MAX_ASPECT_STRETCH:scale_.x=scale_.y*MAX_ASPECT_STRETCH
+	if scale_.y>scale_.x*MAX_ASPECT_STRETCH:scale_.y=scale_.x*MAX_ASPECT_STRETCH
+	return {"scale":scale_,"offset":(extent-Vector2(W,H)*scale_)*0.5}
+
 func _geometry_changed() -> void:
 	cancel(pointer) # never commit a drag after a screen/coordinate change
-	field_scale=maxf(0.001,minf(size.x/W,size.y/H))
-	offset=(size-Vector2(W,H)*field_scale)/2.0
+	var geometry:=responsive_transform(size)
+	field_scale=geometry.scale
+	offset=geometry.offset
 	zones.clear()
 	queue_redraw()
 
+func field_transform()->Transform2D:
+	return Transform2D(Vector2(field_scale.x,0),Vector2(0,field_scale.y),offset)
+
 func _draw() -> void:
-	if game == null or size.x <= 0 or size.y <= 0:
-		return
-	field_scale = minf(size.x/W,size.y/H)
-	offset = (size-Vector2(W,H)*field_scale)/2.0
-	draw_set_transform(offset,0.0,Vector2.ONE*field_scale)
-	Art.window(self,W,H) # Fixed player camera; no drifting view.
-	if game.state.engagement.quality!="low":
-		var dusk:=1.0-clampf(float(game.state.time)/maxf(1.0,float(game.day_rules().seconds)),0.0,1.0)
-		draw_rect(Rect2(0,0,W,340),Color(0.30,0.13,0.28,dusk*0.17))
+	if game == null or size.x <= 0 or size.y <= 0:return
+	var geometry:=responsive_transform(size)
+	field_scale=geometry.scale
+	offset=geometry.offset
+	var sill:=offset.y+370.0*field_scale.y
+	var worktop:=offset.y+390.0*field_scale.y
+	var base:=offset.y+837.0*field_scale.y
+	# Fill every pixel even if the device's aspect ratio adds decorative space.
+	draw_set_transform(Vector2.ZERO)
+	Art.full_window(self,size,sill)
+	draw_set_transform_matrix(field_transform())
 	zones.clear()
-	draw_departures()
-	draw_customers()
-	draw_security_scene()
-	# The front counter occludes customer torsos naturally, instead of floating over it.
-	Art.foreground(self,W,H)
+	var layout:=customer_layout()
+	draw_departures(layout)
+	draw_customers(layout)
+	draw_security_scene(layout)
+	draw_set_transform(Vector2.ZERO)
+	Art.full_foreground(self,size,sill,worktop,base)
+	draw_set_transform_matrix(field_transform())
 	Decor.draw(self,game.state.engagement,W,H,game.state.language=="en")
+	if game.state.engagement.equipped.sign=="sign_classic":
+		Art.fit_region(self,CLASSIC_SIGN,Rect2(Vector2.ZERO,CLASSIC_SIGN.get_size()),Rect2(12,12,238,220))
 	draw_counter()
 	draw_security()
 	draw_footer()
@@ -447,14 +522,22 @@ func badge(value: String, rect: Rect2, color: Color=Color("5d3324"), fs: int=25)
 	style(rect,color,Color("ecd2a0"),10,2)
 	txt(value,rect,fs)
 
+func classic_button(value:String,rect:Rect2,color:Color,fs:int=24)->void:
+	style(Rect2(rect.position+Vector2(0,6),rect.size),Color("4c2319"),Color("5c271e"),17,3)
+	style(rect,color.darkened(0.18),Color("ffe0a0"),17,4)
+	var inset:=rect.grow(-7)
+	style(inset,color,Color(color.lightened(0.36),0.72),12,2)
+	style(Rect2(inset.position+Vector2(6,3),Vector2(inset.size.x-12,inset.size.y*0.24)),Color(1,1,1,0.12),Color.TRANSPARENT,6,0)
+	txt(value,inset,fs,Color("fffff1"))
+
 ## Compact picture-first order cards, with integrated patience, price and selection.
 func order_card_rect(cx:float,spacing:float)->Rect2:
-	var width:=minf(345.0,spacing-26.0)
+	var width:=minf(345.0,spacing-14.0)
 	return Rect2(cx-width*0.5,12,width,CARD_HEIGHT)
 
 func draw_order_bubble(r:Rect2, recipe:Dictionary, selected:bool, payment_risk:bool=false, urgent:bool=false, ratio:float=1.0) -> void:
-	var border:=Color("d84c3a").lerp(Color("ffad88"),roundf((0.35+0.35*sin(clock*7.5))*8.0)/8.0) if urgent else Color("288d78") if selected else Color("bd986e")
-	var fill:=Color("fff8e7")
+	var border:=Color("d84c3a").lerp(Color("ffad88"),roundf((0.35+0.35*sin(clock*7.5))*8.0)/8.0) if urgent else Color("e6a12b") if selected else Color("754026")
+	var fill:=Color("fff5e9")
 	var cx:=r.get_center().x
 	style(Rect2(r.position+Vector2(0,5),r.size),Color(0.12,0.14,0.10,0.26),Color.TRANSPARENT,18,0)
 	draw_colored_polygon(PackedVector2Array([Vector2(cx-16,r.end.y-3),Vector2(cx+16,r.end.y-3),Vector2(cx,r.end.y+15)]),border)
@@ -481,11 +564,8 @@ func draw_order_bubble(r:Rect2, recipe:Dictionary, selected:bool, payment_risk:b
 		# Whole fruit/portion imagery, not a duplicate stock container, where available.
 		if not MotionArt.piece(self,str(items[j]),ir):
 			ingredient_sprite(str(items[j]),ir)
-	# Patience stays in the same card: no separate vertical bar competing with faces.
-	var meter:=Rect2(icon_left,r.end.y-16,icon_area,7)
-	var urgency_color:=Color("d84c3a") if ratio<=RED_THRESHOLD else Color("d8a33f") if ratio<=0.45 else Color("409b70")
-	style(meter,Color("ddd5c2"),Color.TRANSPARENT,4,0)
-	if ratio>0.0:style(Rect2(meter.position,Vector2(meter.size.x*clampf(ratio,0,1),meter.size.y)),urgency_color,Color.TRANSPARENT,4,0)
+	# Classic picture bubble, with visible vertical patience in its own lane.
+	draw_line(Vector2(icon_left-7,r.position.y+13),Vector2(icon_left-7,r.end.y-13),Color("d8b18f"),2.0,true)
 	var price_rect:=Rect2(r.end.x-78,r.end.y-43,66,23)
 	txt(str(int(recipe.price))+" G",price_rect,18,Color("72502e"))
 	if recipe.has("event"):txt("★",Rect2(icon_left,r.end.y-42,24,23),20,Color("b07a21"))
@@ -493,7 +573,7 @@ func draw_order_bubble(r:Rect2, recipe:Dictionary, selected:bool, payment_risk:b
 	if selected:txt("✓",Rect2(r.position.x+5,r.position.y+4,25,26),22,Color("258852"))
 
 func draw_combo_card(r:Rect2,order:Dictionary,ratio:float,selected:bool)->void:
-	var border:=Color("d84c3a").lerp(Color("ffad88"),roundf((0.35+0.35*sin(clock*7.5))*8.0)/8.0) if ratio<=RED_THRESHOLD else Color("288d78") if selected else Color("bd986e")
+	var border:=Color("d84c3a").lerp(Color("ffad88"),roundf((0.35+0.35*sin(clock*7.5))*8.0)/8.0) if ratio<=RED_THRESHOLD else Color("e6a12b") if selected else Color("754026")
 	style(r,Color("fff8e7"),border,14,4 if selected or ratio<=RED_THRESHOLD else 2)
 	var parts:Dictionary=game.order_components(order)
 	var delivered:Dictionary=order.get("delivered",{})
@@ -520,7 +600,7 @@ func draw_combo_card(r:Rect2,order:Dictionary,ratio:float,selected:bool)->void:
 	if ratio>0:style(Rect2(meter.position,Vector2(meter.size.x*ratio,meter.size.y)),Color("d84c3a") if ratio<=RED_THRESHOLD else Color("409b70"),Color.TRANSPARENT,3,0)
 	txt(str(total)+" G",Rect2(r.end.x-86,r.end.y-20,77,20),17,Color("72502e"))
 
-func draw_customers() -> void:
+func draw_customers(layout:Dictionary) -> void:
 	var count:int=game.state.orders.size()
 	var present:=false
 	for order in game.state.orders:
@@ -530,18 +610,19 @@ func draw_customers() -> void:
 		style(Rect2(674,40,452,48),Color(0.13,0.25,0.25,0.85),Color("ceb07a"),12,1)
 		txt(t("Yeni müşteri yolda","New customer coming"),Rect2(674,40,452,48),24)
 		return
-	var spacing:=minf(435.0,1500.0/float(count))
+	var spacing:=customer_spacing(layout.size())
 	var entries:Array[Dictionary]=[]
 	for i in range(count):
 		var order:Dictionary=game.state.orders[i]
-		var cx:=customer_x(i,count)
+		var lane:Dictionary=layout[int(order.id)]
+		var cx:float=lane.cx
 		var ratio:=clampf(float(order.patience)/maxf(1.0,float(order.max_patience)),0.0,1.0)
 		var v:Dictionary=visuals.get(int(order.id),{})
 		if v.is_empty():
 			v=CharacterMotion.new_customer(order,cx)
 			v.age=CharacterMotion.ENTER
-		var pose:=CharacterMotion.customer_pose(v,ratio,game.state.engagement.quality=="low")
-		entries.append({"order":order,"cx":cx,"ratio":ratio,"v":v,"pose":pose})
+		var pose:=lane_pose(v,lane,ratio,game.state.engagement.quality=="low")
+		entries.append({"order":order,"cx":cx,"ratio":ratio,"v":v,"pose":pose,"lane":lane})
 	# Walking guests traverse the doorway path behind stationary guests.
 	for walking in [true,false]:
 		for e in entries:
@@ -549,7 +630,7 @@ func draw_customers() -> void:
 			if (pose.stage=="enter")!=walking:continue
 			var partial:=CharacterMotion.partial_pose(e.v,pose.center)
 			var actor_pose:int=CharacterMotion.POSE_EAT if not partial.is_empty() else int(pose.pose)
-			draw_actor(e.v,actor_pose,pose.center,Vector2.ONE*ACTOR_SIZE*float(pose.scale),float(pose.alpha),false)
+			draw_actor(e.v,actor_pose,pose.center,Vector2.ONE*float(e.lane.actor)*float(pose.scale),float(pose.alpha),false)
 			draw_partial(e.v,pose.center,float(pose.alpha))
 	for e in entries:
 		var order:Dictionary=e.order
@@ -564,8 +645,20 @@ func draw_customers() -> void:
 		else:draw_order_bubble(bubble,game.recipe(order.recipe),selected,order.get("kind","")=="nonpayer",ratio<=RED_THRESHOLD,ratio)
 		if order.get("behavior","")=="vip":
 			badge(t("Özel müşteri","VIP"),Rect2(cx-72,340,144,25),Color("91691f"),17)
-		# The target always matches the corresponding visible order lane.
-		hit("order",int(order.id),Rect2(cx-spacing/2,0,spacing,373))
+		draw_patience(cx,float(e.lane.actor),ratio)
+		# No lane shares a touch target with another player-facing order.
+		hit("order",int(order.id),e.lane.rect)
+
+func draw_patience(cx:float,actor:float,ratio:float)->void:
+	var x:=cx+actor*0.5+4.0
+	var r:=Rect2(x,136,25,132)
+	style(r,Color("482c38"),Color("fff4df"),13,3)
+	var inner:=r.grow(-5)
+	var height:=inner.size.y*clampf(ratio,0.0,1.0)
+	var fill:=Color("e9383a") if ratio<=RED_THRESHOLD else Color("ffd24a") if ratio<=0.45 else Color("52d72e")
+	if height>1:
+		style(Rect2(inner.position.x,inner.end.y-height,inner.size.x,height),fill,fill,7,0)
+	txt("♥",Rect2(x-10,r.end.y-4,45,44),40,Color("e22637"))
 
 func machine_light(center:Vector2,working:bool=false)->void:
 	draw_circle(center,7,Color("243a38"))
@@ -617,8 +710,8 @@ func draw_security() -> void:
 		txt(label_,risk_r.grow(-7),20,Color("ffad94") if action in ["stolen","unpaid"] else Color("c9f6a7"))
 	var alarm_r:=Rect2(1540,684,230,71)
 	var municipal_r:=Rect2(1540,764,230,71)
-	badge(t("Alarm","Alarm")+" • "+str(game.alarm_cost())+" G",alarm_r,Color("c94b36") if kind=="thief" and game.state.gold>=game.alarm_cost() else Color("9b573e"),23)
-	badge(t("Zabıta","Support")+" • "+str(game.municipal_cost())+" G",municipal_r,Color("3877a6") if (kind=="payment" or nonpayer) and game.state.gold>=game.municipal_cost() else Color("4c6375"),23)
+	classic_button(t("Alarm","Alarm")+" • "+str(game.alarm_cost())+" G",alarm_r,Color("e52f2d") if kind=="thief" and game.state.gold>=game.alarm_cost() else Color("b83329"),24)
+	classic_button(t("Zabıta","Support")+" • "+str(game.municipal_cost())+" G",municipal_r,Color("168ee2") if (kind=="payment" or nonpayer) and game.state.gold>=game.municipal_cost() else Color("286bb2"),24)
 	hit("incident","alarm",alarm_r)
 	hit("incident","municipal",municipal_r)
 
@@ -696,9 +789,9 @@ func draw_cutting_board() -> void:
 
 func rotated_tool(i:int,c:Vector2,dimensions:Vector2,angle:float,tint:Color=Color.WHITE)->void:
 	# Rotation is in logical counter coordinates, always restore the field transform.
-	draw_set_transform(offset+c*field_scale,angle,Vector2.ONE*field_scale)
+	draw_set_transform_matrix(field_transform()*Transform2D(angle,c))
 	MotionArt.tool(self,i,Rect2(-dimensions/2.0,dimensions),tint)
-	draw_set_transform(offset,0.0,Vector2.ONE*field_scale)
+	draw_set_transform_matrix(field_transform())
 
 func draw_piece(id:String,c:Vector2,diameter:float,tint:Color=Color.WHITE)->void:
 	var item:Dictionary=game.ingredient(id)
@@ -918,7 +1011,7 @@ func draw_plates() -> void:
 				style(Rect2(x,rail.position.y+5,9,rail.size.y-10),Color("7d9993"),Color("c0ccbb"),3,1)
 		# Real plate sprite with an unobtrusive, physical selection rim.
 		draw_contact_shadow(c+Vector2(0,48),Vector2(110,25),0.24)
-		Art.prop(self,4,Rect2(c-Vector2(130,83),Vector2(260,166)))
+		Art.prop(self,4,Rect2(c-Vector2(141,84),Vector2(282,168)))
 		if selected_plate==i:
 			var ellipse:=PackedVector2Array()
 			for k in range(65):
@@ -932,9 +1025,9 @@ func draw_plates() -> void:
 		hit("plate",i,r)
 	var serve_r:=Rect2(1283,670,242,74)
 	var clear_r:=Rect2(1283,753,242,74)
-	badge(t("Teslim et","Serve"),serve_r,Color("387c49") if selected_order>=0 else Color("765332"),23)
+	classic_button(t("Teslim et","Serve"),serve_r,Color("4b9a36") if selected_order>=0 else Color("9a6333"),24)
 	hit("serve",0,serve_r)
-	badge(t("Temizle","Clear"),clear_r,Color("875235"),23)
+	classic_button(t("Temizle","Clear"),clear_r,Color("a36336"),24)
 	hit("discard_plate",0,clear_r)
 
 func draw_toppings(items:Array,center:Vector2,rad:float,marker_scale:float=1.0,alpha:float=1.0,plate_index:int=-1,paths:Dictionary={}) -> void:
@@ -1212,7 +1305,7 @@ func draw_portion(id:String,c:Vector2,rad:float) -> void:
 	else:draw_piece(id,c,rad)
 
 func logical_position(p: Vector2) -> Vector2:
-	return (p-offset)/maxf(field_scale,0.001)
+	return (p-offset)/field_scale
 
 func _gui_input(event: InputEvent) -> void:
 	if not input_enabled or game==null or not game.active():return
@@ -1555,7 +1648,7 @@ func serve(from_drag:bool=false) -> void:
 				v.partial_food=plate.duplicate(true)
 				v.partial_age=0.0
 				if int(result.discount)>0:v.wrong_left=1.2
-		var meal_target:=Vector2(target_x,CharacterMotion.WAIT_CENTER_Y)+CharacterMotion.meal_offset(visuals.get(served_id,{}),0.0,plate)
+		var meal_target:=Vector2(target_x-12.0,CUSTOMER_CENTER_Y)+CharacterMotion.meal_offset(visuals.get(served_id,{}),0.0,plate)
 		begin_motion("serve",plate,last_pos if from_drag else plate_rect(selected_plate).get_center(),meal_target,CharacterMotion.HANDOFF)
 		if not result.complete:
 			var msg:=t("Ürün teslim edildi • diğer ürün bekleniyor","Item delivered • other item pending")

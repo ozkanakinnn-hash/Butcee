@@ -32,7 +32,8 @@ func redraw()->void:
 func run()->void:
 	regions(MotionArt.TOOLS,MotionArt.TOOL_REGIONS,"utensils")
 	regions(MotionArt.FX,MotionArt.FX_REGIONS,"effects")
-	regions(Art.WORKSTATION,[MotionArt.IRON_BODY,MotionArt.IRON_INNER,MotionArt.IRON_OUTER],"iron")
+	regions(Art.WORKSTATION,[MotionArt.IRON_BODY,MotionArt.IRON_INNER,MotionArt.IRON_OUTER],"previous iron")
+	regions(Art.CLASSIC_SPRITES,[MotionArt.CLASSIC_IRON_BODY,MotionArt.CLASSIC_IRON_INNER,MotionArt.CLASSIC_IRON_OUTER],"classic iron")
 	regions(Art.WAFFLE_STATES,[MotionArt.BOX_BASE,MotionArt.BOX_LID],"box")
 	var r:=Rect2(224,397,193,270)
 	var closed:=MotionArt.hinge_pose(r,0.0)

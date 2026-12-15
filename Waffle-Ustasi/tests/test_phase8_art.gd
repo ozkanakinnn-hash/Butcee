@@ -15,7 +15,7 @@ func check_regions(texture:Texture2D,regions:Array,label:String)->void:
 	for idx in range(regions.size()):
 		check(limits.encloses(regions[idx]),label+" region "+str(idx)+" within alpha atlas")
 func run()->void:
-	check(Art.BACKGROUND.get_size()==Vector2(1774,887),"original 2:1 background")
+	check(Art.BACKGROUND.get_size()==Vector2(1672,941),"approved original 16:9 backdrop")
 	check(Art.WORKSTATION.get_size()==Vector2(1536,1024),"six physical props loaded")
 	check(Art.INGREDIENT_TRAYS.get_size()==Vector2(1774,887),"eight ingredient trays loaded")
 	check(Art.WAFFLE_STATES.get_size()==Vector2(1254,1254),"waffle state atlas loaded")
