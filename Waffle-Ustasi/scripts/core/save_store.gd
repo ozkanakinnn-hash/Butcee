@@ -2,6 +2,7 @@ extends RefCounted
 const MODEL = preload("res://scripts/core/game_state.gd")
 const PATH := "user://waffle-save.json"
 var path: String
+var defaults:Dictionary=MODEL.new().fresh()
 
 func _init(custom_path: String = PATH) -> void:
 	path = custom_path
@@ -29,13 +30,13 @@ func _decode(candidate: String) -> Dictionary:
 	if json.parse(FileAccess.get_file_as_string(candidate)) != OK:
 		return {}
 	var parsed: Variant = json.data
-	if not parsed is Dictionary or int(parsed.get("schema",0)) not in [1,2,MODEL.SCHEMA]:
+	if not parsed is Dictionary or not parsed.get("schema",0) is float and not parsed.get("schema",0) is int or int(parsed.get("schema",0)) not in [1,2,MODEL.SCHEMA]:
 		return {}
-	var defaults: Dictionary = MODEL.new().fresh()
+	var defaults_copy:Dictionary=defaults.duplicate(true)
 	if int(parsed.schema)<MODEL.SCHEMA:
-		for key in defaults:
+		for key in defaults_copy:
 			if not parsed.has(key):
-				parsed[key]=defaults[key]
+				parsed[key]=defaults_copy[key]
 		if int(parsed.schema)==1:
 			for plate in parsed.get("plates",[]):
 				if plate is Dictionary:
@@ -43,19 +44,28 @@ func _decode(candidate: String) -> Dictionary:
 					plate["packed"]=false
 		# Backfill historically known unlocks and completed days, not unknown sales.
 		if not parsed.get("upgrades",[]) is Array:return {}
-		parsed.engagement=defaults.engagement
+		parsed.engagement=defaults_copy.engagement
 		parsed.engagement.lifetime.upgrades=parsed.upgrades.size()
 		parsed.engagement.lifetime.days=maxi(0,int(parsed.get("day",1))-1+(1 if parsed.get("phase","")=="summary" else 0))
 		parsed.schema=MODEL.SCHEMA
-	for key in defaults:
-		if not parsed.has(key) or typeof(parsed[key]) != typeof(defaults[key]) and not (typeof(parsed[key]) in [TYPE_FLOAT,TYPE_INT] and typeof(defaults[key]) in [TYPE_FLOAT,TYPE_INT]):
+	for key in defaults_copy:
+		if not parsed.has(key) or typeof(parsed[key]) != typeof(defaults_copy[key]) and not (typeof(parsed[key]) in [TYPE_FLOAT,TYPE_INT] and typeof(defaults_copy[key]) in [TYPE_FLOAT,TYPE_INT]):
 			return {}
-		if typeof(defaults[key]) == TYPE_INT:
+		if typeof(defaults_copy[key]) == TYPE_INT:
 			parsed[key] = int(parsed[key])
 	if parsed.gold < 0 or parsed.tokens < 0 or parsed.day < 1 or not parsed.phase in ["day","shop","closing","summary"]:
 		return {}
 	for key in ["voice","sfx_volume","music_volume","voice_volume","quality"]:
-		if not parsed.engagement.has(key):parsed.engagement[key]=defaults.engagement[key]
+		if not parsed.engagement.has(key):parsed.engagement[key]=defaults_copy.engagement[key]
+	if not parsed.language in ["tr","en"] or parsed.satisfaction<0 or parsed.satisfaction>100 or parsed.ad_count<0 or parsed.ad_count>MODEL.AD_LIMIT:return {}
+	if parsed.phase in ["day","closing"]:
+		if parsed.plates.size()<1 or parsed.plates.size()>2 or parsed.irons.size()<1 or parsed.irons.size()>2:return {}
+		for plate in parsed.plates:
+			if not plate is Dictionary or not plate.get("base",null) is bool or not plate.get("items",null) is Array or not plate.get("kind","") in ["waffle","drink","sundae"] or not plate.get("packed",null) is bool:return {}
+		for iron in parsed.irons:
+			if not iron is Dictionary or not iron.get("phase","") in ["empty","batter","cooking","ready","burnt"] or not typeof(iron.get("elapsed",null)) in [TYPE_FLOAT,TYPE_INT]:return {}
+		for order in parsed.orders:
+			if not order is Dictionary or not order.has("id") or not order.has("recipe") or not typeof(order.get("patience",null)) in [TYPE_FLOAT,TYPE_INT] or not typeof(order.get("max_patience",null)) in [TYPE_FLOAT,TYPE_INT]:return {}
 	if not MODEL.Engagement.validate(parsed.engagement):
 		return {}
 	return parsed

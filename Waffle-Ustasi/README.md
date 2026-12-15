@@ -1,6 +1,6 @@
 # Waffle Ustası — Godot 4 prototipi
 
-**0.5.2 / 15 Aralık 2026.** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
+**0.6.0 / 15 Aralık 2026.** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
 
 ## Çalıştırma
 
@@ -24,7 +24,7 @@
 - `scripts/counter.gd`: mağaza, HUD ve gün sonu ekranları; TR/EN geçişi.
 - `scripts/ui/playfield.gd`: duyarlı özgün grafik tezgâh, sürükle/bırak ve dokunma hareketleri, pişirme/servis efektleri.
 - `assets/art/`: üretilen dükkân arka planı, 16 hücreli ana atlas ve 3 yeni 25 hücreli atlas (malzeme/makine/karakter).
-- `export_presets.cfg`: Android Debug ve iOS başlangıç dışa aktarma reçeteleri.
+- `export_presets.cfg`: Android Offline Debug, Android Debug (yerel AdMob) ve iOS dışa aktarma reçeteleri.
 - `tests/`: motor üzerinde yürütülen model ve ekran boyutu kontrolleri.
 
 ## Test
@@ -39,6 +39,8 @@ godot --headless --path . --script tests/test_progression.gd
 godot --headless --path . --script tests/test_ads.gd
 godot --headless --path . --script tests/test_phase5.gd
 godot --headless --path . --script tests/test_quality.gd
+godot --headless --path . --script tests/test_mobile.gd
+godot --headless --path . --script tests/test_economy_mobile.gd
 # İsteğe bağlı: SDK yerel kurulumu varsa
 godot --headless --path . --script tests/test_admob_package.gd
 godot --headless --path . --quit-after 30
@@ -48,13 +50,20 @@ Not: Godot 4.7.2 ile geliştirici ortamında test edildi. Başka Godot 4 alt sü
 
 ## Mobil yapı
 
-Android: Godot sürümüyle eşleşen export templates, Android SDK/JDK ve debug imza yapılandırması gerekir. Editörün Export menüsünden Android Debug reçetesi ile APK üret. Sürüm AAB ve mağaza imzası ayrı işlemdir.
+Android: Godot 4.7.2 ile eşleşen export templates, Android SDK/JDK ve debug imza yapılandırması gerekir. Çevrimdışı test APK'sı üretildi ve imzası doğrulandı. Bu APK gerçek reklam SDK'sı içermez; cihaz üzerinde kurulum/oynanış doğrulaması bekliyor.
 
-iOS: eşleşen export templates, macOS/Xcode, geçerli Apple Developer team ID ve imza/provision gerekir. Reçetedeki bundle identifier geçici öneridir; yayımdan önce doğrulanmalıdır. iOS ve Android cihaz testi yapılmadı; APK/IPA oluşturulmadı.
+```sh
+mkdir -p build
+godot --headless --path . --export-debug "Android Offline Debug" build/waffle-ustasi-offline-debug.apk
+```
+
+Yerel AdMob SDK'sı içeren ayrı Android Debug reçetesinin derlemesi Gradle Android eklentisi çözümleme hatası nedeniyle sonuçlanmadı. Sürüm AAB ve mağaza imzası ayrı işlemdir.
+
+iOS: eşleşen export templates, macOS/Xcode, geçerli Apple Developer team ID ve imza/provision gerekir. Reçetedeki bundle identifier geçici öneridir; yayımdan önce doğrulanmalıdır. IPA oluşturulmadı.
 
 ## Durum
 
-Beşinci aşama oyuncu bağlılığı prototipi hazır: 7 günlük ödül döngüsü, 3 günlük + 3 haftalık görev, 5 başarım, 15 kozmetik, 3 sezon/6 etkinlik tarifi, 28 müşteri profili, özgün sesler ve animasyon etkileri. Mağaza ve gün sonu ödül ekranları Türkçe/İngilizce. 100 günlük ilerleme, sonsuz mod, alarm ve zabıta korunuyor. AdMob paketleri doğrulanarak yerel ortamda kuruldu. APK/IPA, gerçek cihaz reklam/ses testleri, mağaza ödemeleri ve yayın henüz hazır değil. Ayrıntılar: [PHASE-05.md](docs/PHASE-05.md).
+Altıncı aşamada mobil hareketler, kompakt ekranlar, zamanlama, kayıt kurtarma, ses belleği, reklam yaşam döngüsü ve ekonomi simülasyonu geliştirildi. 100 günlük ilerleme, sonsuz mod, alarm ve zabıta, onaylı görseller ve görsel sipariş baloncukları korundu. Android çevrimdışı debug APK'sı hazır; gerçek cihaz testleri, yerel reklam APK'sı, iOS IPA ve mağaza yayını henüz hazır değil. Ayrıntılar: [PHASE-06.md](docs/PHASE-06.md).
 
 Malzeme sayfaları: orta tezgâhta önceki/sonraki okları; seçili sipariş için Tarif filtresi. Sağ üst güvenlik panelinde yalnızca uygun olayda ücret kesilir: Alarm 15 G, Zabıta 10 G (geliştirmelerle 8/6 G).
 
@@ -62,7 +71,7 @@ Malzeme sayfaları: orta tezgâhta önceki/sonraki okları; seçili sipariş iç
 
 [PHASE-04.md](docs/PHASE-04.md) içindeki kurulum ve güvenlik listesini izle.
 Masaüstü geliştirici simülasyonu: `godot --path . -- --waffle-mock-ads` (gerçek reklam değildir).
-Mobil: `python tools/install_admob.py --native --enable` ile sabitlenmiş AdMob v5.1.0 ve Godot 4.7.2 platform paketlerini SHA-256 doğrulamasıyla yükle; gerekli platform SDK/şablonlarını kurup **debug** APK/IPA oluştur. Bu sürümde canlı reklamlar kapalıdır. Başlangıç veya oyun içi reklam, banner ya da zorunlu reklam yoktur.
+Mobil (ayrı geliştirme kopyasında): `python tools/install_admob.py --native --enable` ile sabitlenmiş AdMob v5.1.0 ve Godot 4.7.2 platform paketlerini SHA-256 doğrulamasıyla yükle; gerekli platform SDK/şablonlarını kurup **debug** APK/IPA oluştur. Bu sürümde canlı reklamlar kapalıdır. Başlangıç veya oyun içi reklam, banner ya da zorunlu reklam yoktur.
 
 - v0.5.1 kalite paketi: [PHASE-05-QUALITY.md](docs/PHASE-05-QUALITY.md).
 

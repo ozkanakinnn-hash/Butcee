@@ -26,6 +26,9 @@ var origin: Dictionary = {}
 var start_pos := Vector2.ZERO
 var last_pos := Vector2.ZERO
 var travel := 0.0
+var max_displacement:=0.0
+var redraw_elapsed:=0.0
+var moved_since_draw:=false
 var clock := 0.0
 var bounce := 0.0
 var bounce_target := ""
@@ -128,18 +131,32 @@ func configure(g: RefCounted) -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	focus_mode = Control.FOCUS_ALL
-	queue_redraw()
+	resized.connect(_geometry_changed)
+	_geometry_changed()
 
 func t(tr: String, en: String) -> String:
 	return en if game.state.language == "en" else tr
 
 func _process(delta: float) -> void:
+	if not input_enabled:return
 	clock += delta
 	observe(delta)
 	bounce = maxf(0.0,bounce-delta)
 	toast_time = maxf(0.0,toast_time-delta)
 	sparkle_time=maxf(0.0,sparkle_time-delta)
 	topping_time=maxf(0.0,topping_time-delta)
+	# Limit passive redraw work, but dragging always redraws immediately.
+	redraw_elapsed+=delta
+	var interval:=1.0/20.0 if game.state.engagement.quality=="low" else 1.0/30.0 if game.state.engagement.quality=="medium" else 0.0
+	if pointer!=-2 or redraw_elapsed>=interval:
+		redraw_elapsed=0.0
+		queue_redraw()
+
+func _geometry_changed() -> void:
+	cancel(pointer) # never commit a drag after a screen/coordinate change
+	field_scale=maxf(0.001,minf(size.x/W,size.y/H))
+	offset=(size-Vector2(W,H)*field_scale)/2.0
+	zones.clear()
 	queue_redraw()
 
 func _draw() -> void:
@@ -289,7 +306,8 @@ func draw_customers() -> void:
 		var cx: float=670.0+(float(key)-(float(order_count)-1.0)/2.0)*spacing
 		var selected: bool=selected_order==int(order.id)
 		var ratio:float=clampf(float(order.patience)/maxf(1.0,float(order.max_patience)),0.0,1.0)
-		var body_rect:=Rect2(cx-95,139+sin(clock*(4.0 if ratio<0.2 else 2.0)+key)*(6.0 if ratio<0.2 else 4.0),190,174)
+		var motion:=0.0 if game.state.engagement.quality=="low" else sin(clock*(4.0 if ratio<0.2 else 2.0)+key)*(6.0 if ratio<0.2 else 4.0)
+		var body_rect:=Rect2(cx-95,139+motion,190,174)
 		var portrait_id:int=int(order.get("portrait",int(order.id-1)%4))
 		var bubble:=Rect2(cx-spacing/2.0+12,9,spacing-24,118)
 		draw_order_bubble(bubble,recipe,selected,order.get("kind","")=="nonpayer")
@@ -584,32 +602,43 @@ func logical_position(p: Vector2) -> Vector2:
 	return (p-offset)/maxf(field_scale,0.001)
 
 func _gui_input(event: InputEvent) -> void:
-	if not input_enabled or game==null or not game.active():
-		return
-	# Godot synthesizes primary mouse events for touch so native menus remain tappable.
-	# Ignore the original touch events when synthesis is enabled, avoiding a double action.
-	if event is InputEventScreenTouch and not ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch"):
-		var touch := event as InputEventScreenTouch
-		if touch.pressed:
-			press(logical_position(touch.position),touch.index)
-		else:
-			if touch.canceled:
-				cancel(touch.index)
-			else:
-				release(logical_position(touch.position),touch.index)
+	if not input_enabled or game==null or not game.active():return
+	# Real touch indices and cancellation; use synthesized mouse only for
+	# standard controls outside the playfield. Ignore duplicate emulation.
+	if event.device==InputEvent.DEVICE_ID_EMULATION:return
+	if event is InputEventScreenTouch:
+		if event.canceled:cancel(event.index)
+		elif event.pressed:press(logical_position(event.position),event.index)
+		else:release(logical_position(event.position),event.index)
 		accept_event()
-	elif event is InputEventScreenDrag and not ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch"):
-		var drag := event as InputEventScreenDrag
-		move(logical_position(drag.position),drag.index)
+	elif event is InputEventScreenDrag:
+		move(logical_position(event.position),event.index)
 		accept_event()
 	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			press(logical_position(event.position),-1)
-		else:
-			release(logical_position(event.position),-1)
+		if event.pressed:press(logical_position(event.position),-1)
+		else:release(logical_position(event.position),-1)
 		accept_event()
 	elif event is InputEventMouseMotion:
 		move(logical_position(event.position),-1)
+
+# Once a gesture starts, capture movement/release beyond Control bounds.
+# Input events here are viewport coordinates, not Control-local coordinates.
+func _input(event:InputEvent) -> void:
+	if pointer==-2 or event.device==InputEvent.DEVICE_ID_EMULATION:return
+	if not input_enabled or not game.active():
+		cancel(pointer)
+		return
+	if event is InputEventScreenDrag and event.index==pointer:
+		move(logical_position(get_global_transform_with_canvas().affine_inverse()*event.position),pointer)
+	elif event is InputEventScreenTouch and event.index==pointer and not event.pressed:
+		if event.canceled:cancel(pointer)
+		else:release(logical_position(get_global_transform_with_canvas().affine_inverse()*event.position),pointer)
+	elif event is InputEventMouseMotion and pointer==-1:
+		move(logical_position(get_global_transform_with_canvas().affine_inverse()*event.position),-1)
+	elif event is InputEventMouseButton and pointer==-1 and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed:
+		release(logical_position(get_global_transform_with_canvas().affine_inverse()*event.position),-1)
+	else:return
+	get_viewport().set_input_as_handled()
 
 func press(p: Vector2, id: int) -> void:
 	if pointer!=-2 or not input_enabled or game==null or not game.active():
@@ -622,18 +651,24 @@ func press(p: Vector2, id: int) -> void:
 	start_pos=p
 	last_pos=p
 	travel=0.0
+	max_displacement=0.0
+	queue_redraw()
 
 func move(p: Vector2, id: int) -> void:
 	if pointer!=id:
 		return
 	travel+=last_pos.distance_to(p)
+	max_displacement=maxf(max_displacement,start_pos.distance_to(p))
 	last_pos=p
+	queue_redraw()
 
 func cancel(id: int) -> void:
 	if pointer==id:
 		pointer=-2
 		origin={}
 		travel=0.0
+		max_displacement=0.0
+		queue_redraw()
 
 func release(p: Vector2, id: int) -> void:
 	if pointer!=id:
@@ -641,7 +676,10 @@ func release(p: Vector2, id: int) -> void:
 	move(p,id)
 	var source:=origin
 	var target:=zone_at(p)
-	var moved:=travel>=35.0
+	# A long stir/cut can return to its starting position; other controls
+	# should not turn shaky taps into drag actions.
+	var circular:bool=source.get("kind","") in ["bowl","prep"] or (source.get("kind","")=="ingredient" and game.ingredient(str(source.id)).get("group","")=="fruit")
+	var moved:=max_displacement>=35.0 or (circular and travel>=60.0)
 	pointer=-2
 	origin={}
 	if not game.active() or not input_enabled or source.is_empty():
@@ -652,6 +690,8 @@ func release(p: Vector2, id: int) -> void:
 		perform_tap(source)
 	# A tap released outside its original hit region is cancelled.
 	travel=0.0
+	max_displacement=0.0
+	queue_redraw()
 
 func report(ok: bool, message: String, target: String="", sound_key: String="tap") -> void:
 	toast=message
@@ -754,6 +794,9 @@ func prepare(id: String) -> void:
 func serve() -> void:
 	var before: int=game.state.gold
 	var served_id:=selected_order
+	var was_nonpayer:=false
+	for order in game.state.orders:
+		if int(order.id)==served_id:was_nonpayer=order.get("kind","")=="nonpayer"
 	for z in zones:
 		if z.kind=="order" and z.id==selected_order:sparkle_position=z.rect.get_center()
 	var ok: bool=game.serve(selected_order,selected_plate)
@@ -761,7 +804,7 @@ func serve() -> void:
 		if visuals.has(served_id):visuals[served_id].served=true
 		var earned: int=game.state.gold-before
 		selected_order=-1
-		if game.state.incident.get("kind","")=="payment":
+		if was_nonpayer:
 			report(true,t("Misafir yedi ama ödemedi!","Guest ate but has not paid!"),"","bite")
 			speak("payment",true)
 		else:

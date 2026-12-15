@@ -10,9 +10,17 @@ const CATALOG_PATH := "res://data/catalog.json"
 var catalog: Dictionary
 var state: Dictionary
 var rng := RandomNumberGenerator.new()
+# Immutable catalog indexes avoid dozens of scans per animation / refill.
+var ingredient_index:Dictionary={}
+var recipe_index:Dictionary={}
+var upgrade_index:Dictionary={}
+
 
 func _init(seed_value: int = 0) -> void:
 	catalog = JSON.parse_string(FileAccess.get_file_as_string(CATALOG_PATH))
+	for item in catalog.ingredients:ingredient_index[item.id]=item
+	for item in catalog.recipes:recipe_index[item.id]=item
+	for item in catalog.upgrades:upgrade_index[item.id]=item
 	if seed_value == 0:
 		rng.randomize()
 	else:
@@ -35,22 +43,13 @@ func unlocked(ingredient: Dictionary) -> bool:
 	return ingredient.unlock == "" or owned(ingredient.unlock)
 
 func ingredient(id: String) -> Dictionary:
-	for item in catalog.ingredients:
-		if item.id == id:
-			return item
-	return {}
+	return ingredient_index.get(id,{})
 
 func upgrade(id: String) -> Dictionary:
-	for item in catalog.upgrades:
-		if item.id == id:
-			return item
-	return {}
+	return upgrade_index.get(id,{})
 
 func recipe(id: String) -> Dictionary:
-	for item in catalog.recipes:
-		if item.id == id:
-			return item
-	return {}
+	return recipe_index.get(id,{})
 
 func eligible_recipes() -> Array:
 	var result: Array = []
@@ -564,7 +563,7 @@ func tick(delta: float) -> void:
 		state.auto_refill_time=0.0
 
 func ad_remaining(date: String) -> int:
-	if date.is_empty() or (not str(state.ad_date).is_empty() and date < str(state.ad_date)):
+	if not Engagement.valid_date(date) or (not str(state.ad_date).is_empty() and date < str(state.ad_date)):
 		return 0
 	return maxi(0, AD_LIMIT-int(state.ad_count)) if date == state.ad_date else AD_LIMIT
 

@@ -33,6 +33,15 @@ var decor_filter:="wall"
 var sound_bank:Node
 var iron_phases:Array=[]
 var date_clock:=0.0
+const SIM_STEP:=0.05
+const MAX_FRAME_DELTA:=0.25
+var sim_accumulator:=0.0
+var preference_save_delay:=-1.0
+var foreground:=true
+var ad_ui_clock:=0.0
+var ui_theme_cache:Dictionary={}
+var upgrade_icon_cache:Dictionary={}
+
 
 func trn(turkish: String, english: String) -> String:
 	return english if game.state.language == "en" else turkish
@@ -58,7 +67,9 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		foreground=false
 		paused = true
+		sim_accumulator=0.0
 		if is_instance_valid(sound_bank):sound_bank.suspend(true)
 		if is_instance_valid(playfield):
 			playfield.input_enabled=false
@@ -66,18 +77,22 @@ func _notification(what: int) -> void:
 		if is_instance_valid(root) and game.active():
 			build.call_deferred()
 		commit_save()
-	if what in [NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_APPLICATION_FOCUS_IN] and is_instance_valid(sound_bank):
-		sound_bank.suspend(paused and game.active())
+	if what in [NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_APPLICATION_FOCUS_IN]:
+		foreground=true
+		if is_instance_valid(sound_bank):sound_bank.suspend(paused and game.active())
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		commit_save()
 
 func commit_save() -> void:
+	preference_save_delay=-1.0
 	if not corrupt_save and not store.save(game.state):
 		status = trn("Kayıt başarısız!","Save failed!")
 		if is_instance_valid(message):
 			message.text = status
 
 func theme_style(color: Color, border_color: Color = Color("ba7947")) -> StyleBoxFlat:
+	var key:=str([color.to_html(),border_color.to_html()])
+	if ui_theme_cache.has(key):return ui_theme_cache[key]
 	var s := StyleBoxFlat.new()
 	s.bg_color = color
 	s.border_color = border_color
@@ -87,6 +102,7 @@ func theme_style(color: Color, border_color: Color = Color("ba7947")) -> StyleBo
 	s.content_margin_right = 16
 	s.content_margin_top = 6
 	s.content_margin_bottom = 6
+	ui_theme_cache[key]=s
 	return s
 
 func label(parent: Node, value: String, font_size: int = 30) -> Label:
@@ -145,11 +161,13 @@ func toggle_language() -> void:
 
 func toggle_pause() -> void:
 	paused = not paused
+	sim_accumulator=0.0
 	if is_instance_valid(sound_bank):sound_bank.suspend(paused)
 	commit_save()
 	build()
 
 func build() -> void:
+	if preference_save_delay>=0:commit_save()
 	if is_instance_valid(root):
 		remove_child(root)
 		root.queue_free()
@@ -194,19 +212,22 @@ func build() -> void:
 		build_counter()
 	last_shape = shape_key()
 
+static func safe_margins(view_size:Vector2,screen_size:Vector2,safe:Rect2) -> Vector4:
+	var margin:=Vector4(36.0,24.0,36.0,24.0)
+	if screen_size.x<=0 or screen_size.y<=0 or safe.size.x<=0 or safe.size.y<=0:return margin
+	var scale:=view_size/screen_size
+	margin.x+=clampf(safe.position.x*scale.x,0,view_size.x*0.2)
+	margin.y+=clampf(safe.position.y*scale.y,0,view_size.y*0.2)
+	margin.z+=clampf((screen_size.x-safe.end.x)*scale.x,0,view_size.x*0.2)
+	margin.w+=clampf((screen_size.y-safe.end.y)*scale.y,0,view_size.y*0.2)
+	return margin
+
 func _apply_safe_area() -> void:
 	if not is_instance_valid(root):
 		return
 	var margin := Vector4(36.0,24.0,36.0,24.0)
 	if OS.has_feature("mobile"):
-		var screen := DisplayServer.screen_get_size()
-		var safe := DisplayServer.get_display_safe_area()
-		if screen.x > 0 and screen.y > 0 and safe.size.x > 0 and safe.size.y > 0:
-			var scale := size / Vector2(screen)
-			margin.x += maxf(0.0,safe.position.x*scale.x)
-			margin.y += maxf(0.0,safe.position.y*scale.y)
-			margin.z += maxf(0.0,(screen.x-safe.end.x)*scale.x)
-			margin.w += maxf(0.0,(screen.y-safe.end.y)*scale.y)
+		margin=safe_margins(size,Vector2(DisplayServer.screen_get_size()),Rect2(DisplayServer.get_display_safe_area()))
 	root.offset_left = margin.x
 	root.offset_top = margin.y
 	root.offset_right = -margin.z
@@ -269,7 +290,8 @@ func build_shop() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(scroll)
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 2 if size.x<1600.0 else 3
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	grid.add_theme_constant_override("h_separation",12)
 	grid.add_theme_constant_override("v_separation",12)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -419,7 +441,7 @@ func build_settings(parent: Node) -> void:
 		slider.value_changed.connect(func(value:float):
 			game.state.engagement[key]=int(value)
 			sound_bank.apply_preferences(game.state.engagement)
-			commit_save())
+			preference_save_delay=0.4)
 	label(body,trn("Grafik kalitesi / FPS","Graphics quality / FPS"),28)
 	for entry in [["low","30 FPS"],["medium","45 FPS"],["high","60 FPS"]]:
 		var key:String=entry[0]
@@ -430,6 +452,7 @@ func build_settings(parent: Node) -> void:
 	label(body,trn("Reklam sadece isteğe bağlıdır. Kozmetik gerçek para satışı bu sürümde kapalı.","Ads are optional. Real-money cosmetic sales are disabled in this version."),24)
 
 func upgrade_icon(item: Dictionary) -> AtlasTexture:
+	if upgrade_icon_cache.has(item.id):return upgrade_icon_cache[item.id]
 	var source: Texture2D=Playfield.SPRITES
 	var columns:=4
 	var cell:=6
@@ -451,6 +474,7 @@ func upgrade_icon(item: Dictionary) -> AtlasTexture:
 	var atlas:=AtlasTexture.new()
 	atlas.atlas=source
 	atlas.region=Rect2(Vector2(cell%columns,floori(float(cell)/columns))*unit,unit).grow(-1.5)
+	upgrade_icon_cache[item.id]=atlas
 	return atlas
 
 func _build_ad_offer(parent: Node) -> void:
@@ -478,8 +502,9 @@ func _update_ad_offer() -> void:
 		title = trn("Sonraki video","Next video")+" %ss" % ads.cooldown_seconds()
 	else:
 		title += " (%s/5)" % remaining
-	ad_button.text = title
-	ad_button.disabled = not ads.can_request() or remaining<=0 or corrupt_save
+	if ad_button.text!=title:ad_button.text = title
+	var disabled:=not ads.can_request() or remaining<=0 or corrupt_save
+	if ad_button.disabled!=disabled:ad_button.disabled=disabled
 
 func _ad_changed() -> void:
 	if not is_instance_valid(root):
@@ -562,19 +587,38 @@ func build_summary() -> void:
 func shape_key() -> String:
 	return str(game.state.phase)
 
+func advance_simulation(delta:float) -> int:
+	if paused or not foreground or corrupt_save or ads.busy() or not game.active():
+		sim_accumulator=0.0
+		return 0
+	sim_accumulator+=clampf(delta,0.0,MAX_FRAME_DELTA)
+	var steps:=0
+	while sim_accumulator+0.0000001>=SIM_STEP and game.active():
+		sim_accumulator=maxf(0.0,sim_accumulator-SIM_STEP)
+		game.tick(SIM_STEP)
+		steps+=1
+	return steps
+
 func _process(delta: float) -> void:
 	ads.poll()
+	if preference_save_delay>=0:
+		preference_save_delay-=delta
+		if preference_save_delay<=0:commit_save()
 	date_clock+=delta
 	if date_clock>=1.0:
 		date_clock=0.0
 		if not corrupt_save and not ads.busy() and game.sync_calendar():
 			commit_save()
 			build()
-	_update_ad_offer()
-	if paused or corrupt_save or not game.active():
+	ad_ui_clock+=delta
+	if ad_ui_clock>=0.25:
+		ad_ui_clock=0.0
+		_update_ad_offer()
+	if paused or not foreground or corrupt_save or ads.busy() or not game.active():
+		sim_accumulator=0.0
 		if is_instance_valid(sound_bank):sound_bank.set_cooking(false)
 		return
-	game.tick(delta)
+	advance_simulation(delta)
 	for i in range(game.state.irons.size()):
 		var phase:String=game.state.irons[i].phase
 		if i>=iron_phases.size():iron_phases.append("")

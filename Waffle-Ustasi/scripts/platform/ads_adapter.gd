@@ -63,16 +63,21 @@ func _native_event(request_id: int, event: String) -> void:
 	if request_id != serial or pending.is_empty() or pending.begins_with("mock-"):
 		return
 	match event:
-		"form": phase = "consent"
+		"form":
+			if phase!="loading":return
+			phase = "consent"
 		"loading":
+			if not phase in ["loading","consent"]:return
 			phase = "loading"
 			deadline_ms = Time.get_ticks_msec()+LOAD_TIMEOUT_MS
-		"showing": phase = "showing"
+		"showing":
+			if phase!="loading":return
+			phase = "showing"
 		"earned":
-			if phase == "showing":
-				earned = true
+			if phase == "showing":earned = true
+			else:return
 		"dismissed":
-			_settle(earned)
+			_settle(phase=="showing" and earned)
 			return
 		_:
 			last_error = event

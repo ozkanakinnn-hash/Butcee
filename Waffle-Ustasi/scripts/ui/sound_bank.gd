@@ -3,12 +3,17 @@ extends Node
 ## Small mono PCM streams are generated once, then reused.
 const RATE := 16000
 var effects: Dictionary={}
+var voice_cache:Dictionary={}
+const MAX_VOICES_CACHED:=5
 var player: AudioStreamPlayer
 var music_player: AudioStreamPlayer
 var voice_player: AudioStreamPlayer
 var cooking_player: AudioStreamPlayer
 var bite_player: AudioStreamPlayer
 var voice_enabled:=false
+var sfx_muted:=false
+var music_muted:=false
+var voice_muted:=false
 var cooking:=false
 var sound_enabled:=true
 var music_enabled:=true
@@ -23,7 +28,7 @@ func _ready() -> void:
 	cooking_player=AudioStreamPlayer.new();add_child(cooking_player)
 	bite_player=AudioStreamPlayer.new();add_child(bite_player)
 	cooking_player.finished.connect(func():
-		if cooking and sound_enabled and not music_suspended:cooking_player.play())
+		if cooking and sound_enabled and not sfx_muted and not music_suspended:cooking_player.play())
 	if DisplayServer.get_name()=="headless":return
 	prepare()
 
@@ -34,16 +39,19 @@ func prepare() -> void:
 		effects[key]=load(path) if ResourceLoader.exists(path) else make_effect(key)
 	cooking_player.stream=effects["cook"]
 	music_player.stream=make_music()
-	if DisplayServer.get_name()!="headless" and music_enabled and not music_suspended:music_player.play()
+	if DisplayServer.get_name()!="headless" and music_enabled and not music_muted and not music_suspended:music_player.play()
 
 func apply_settings(sfx: bool, music: bool) -> void:
 	sound_enabled=sfx;music_enabled=music
 	if not is_instance_valid(music_player):return
-	if not sound_enabled:player.stop();cooking_player.stop();bite_player.stop()
-	if not music_enabled:music_player.stop()
+	if not sound_enabled or sfx_muted:player.stop();cooking_player.stop();bite_player.stop()
+	if not music_enabled or music_muted:music_player.stop()
 	elif DisplayServer.get_name()!="headless" and not music_suspended and not music_player.playing and music_player.stream!=null:music_player.play()
 
 func apply_preferences(e: Dictionary) -> void:
+	sfx_muted=float(e.sfx_volume)<=0.0
+	music_muted=float(e.music_volume)<=0.0
+	voice_muted=float(e.voice_volume)<=0.0
 	apply_settings(e.sound,e.music)
 	voice_enabled=e.voice
 	if not is_instance_valid(voice_player):return
@@ -52,22 +60,25 @@ func apply_preferences(e: Dictionary) -> void:
 	bite_player.volume_db=player.volume_db-3.0
 	music_player.volume_db=linear_to_db(maxf(0.0001,float(e.music_volume)/100.0)*0.34)
 	voice_player.volume_db=linear_to_db(maxf(0.0001,float(e.voice_volume)/100.0)*0.8)
-	if not voice_enabled:voice_player.stop()
+	if not voice_enabled or voice_muted:voice_player.stop()
 	if not sound_enabled:cooking_player.stop()
 	Engine.max_fps={"low":30,"medium":45,"high":60}.get(e.quality,60)
 
 func set_cooking(active: bool) -> void:
 	cooking=active
 	if not is_instance_valid(cooking_player):return
-	if not active or not sound_enabled or music_suspended:cooking_player.stop()
+	if not active or not sound_enabled or sfx_muted or music_suspended:cooking_player.stop()
 	elif DisplayServer.get_name()!="headless" and not cooking_player.playing and cooking_player.stream!=null:cooking_player.play()
 
 func play_voice(category: String, variant: int, urgent: bool, english: bool) -> void:
-	if DisplayServer.get_name()=="headless" or english or not voice_enabled or music_suspended or not is_instance_valid(voice_player):return
+	if DisplayServer.get_name()=="headless" or english or not voice_enabled or voice_muted or music_suspended or not is_instance_valid(voice_player):return
 	if voice_player.playing and not urgent:return
 	var path:="res://assets/audio/voice/%s_%d.ogg" % [category,variant]
 	if not ResourceLoader.exists(path):return
-	voice_player.stream=load(path)
+	if not voice_cache.has(path):
+		if voice_cache.size()>=MAX_VOICES_CACHED:voice_cache.erase(voice_cache.keys()[0])
+		voice_cache[path]=load(path)
+	voice_player.stream=voice_cache[path]
 	voice_player.pitch_scale=1.07 if category=="hurry" else 0.94 if category=="vip" else 1.0
 	voice_player.play()
 
@@ -77,10 +88,10 @@ func suspend(suspend_audio: bool) -> void:
 	music_player.stream_paused=suspend_audio
 	if suspend_audio:
 		player.stop();voice_player.stop();cooking_player.stop();bite_player.stop()
-	elif DisplayServer.get_name()!="headless" and music_enabled and not music_player.playing and music_player.stream!=null:music_player.play()
+	elif DisplayServer.get_name()!="headless" and music_enabled and not music_muted and not music_player.playing and music_player.stream!=null:music_player.play()
 
 func play_event(key: String) -> void:
-	if DisplayServer.get_name()=="headless" or not sound_enabled or music_suspended or not is_instance_valid(player) or not effects.has(key):return
+	if DisplayServer.get_name()=="headless" or not sound_enabled or sfx_muted or music_suspended or not is_instance_valid(player) or not effects.has(key):return
 	if key=="bite":bite_player.stream=effects[key];bite_player.play()
 	else:player.stream=effects[key];player.play()
 
