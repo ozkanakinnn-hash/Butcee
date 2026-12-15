@@ -1,0 +1,254 @@
+{
+  "young_m": {
+    "voice": "tr+Diogo",
+    "speed": 176,
+    "pitch": 65,
+    "clips": {
+      "regular": {
+        "start": 0.0,
+        "duration": 2.1042,
+        "tr": "Bol çikolatalı olsun usta!"
+      },
+      "happy": {
+        "start": 2.4541,
+        "duration": 1.2489,
+        "tr": "Harika olmuş!"
+      },
+      "impatient": {
+        "start": 4.053,
+        "duration": 1.5848,
+        "tr": "Çok bekledim usta!"
+      },
+      "leave": {
+        "start": 5.9878,
+        "duration": 1.626,
+        "tr": "Başka zaman gelirim."
+      },
+      "wrong": {
+        "start": 7.9637,
+        "duration": 1.918,
+        "tr": "Bu benim siparişim değil."
+      },
+      "hurry": {
+        "start": 10.2317,
+        "duration": 1.506,
+        "tr": "Biraz acelem var."
+      },
+      "payment": {
+        "start": 12.0877,
+        "duration": 1.8234,
+        "tr": "Ödemeyi sonra yapayım."
+      }
+    }
+  },
+  "young_f": {
+    "voice": "tr+Annie",
+    "speed": 183,
+    "pitch": 68,
+    "clips": {
+      "regular": {
+        "start": 0.0,
+        "duration": 1.9636,
+        "tr": "Çilekli bir waffle lütfen!"
+      },
+      "happy": {
+        "start": 2.3136,
+        "duration": 1.6248,
+        "tr": "Çok güzel görünüyor!"
+      },
+      "impatient": {
+        "start": 4.2883,
+        "duration": 1.5554,
+        "tr": "Siparişim hazır mı?"
+      },
+      "leave": {
+        "start": 6.1937,
+        "duration": 1.0439,
+        "tr": "Görüşürüz!"
+      },
+      "wrong": {
+        "start": 7.5875,
+        "duration": 2.0134,
+        "tr": "Ben başka bir şey istemiştim."
+      },
+      "hurry": {
+        "start": 9.9509,
+        "duration": 1.5294,
+        "tr": "Hemen alabilir miyim?"
+      },
+      "payment": {
+        "start": 11.8303,
+        "duration": 1.6098,
+        "tr": "Şimdi ödeyemeyeceğim."
+      }
+    }
+  },
+  "adult_m": {
+    "voice": "tr+Denis",
+    "speed": 155,
+    "pitch": 43,
+    "clips": {
+      "regular": {
+        "start": 0.0,
+        "duration": 2.2133,
+        "tr": "Bir waffle alabilir miyim?"
+      },
+      "happy": {
+        "start": 2.5633,
+        "duration": 1.759,
+        "tr": "Eline sağlık usta."
+      },
+      "impatient": {
+        "start": 4.6723,
+        "duration": 2.1986,
+        "tr": "Biraz hızlanalım lütfen."
+      },
+      "leave": {
+        "start": 7.2209,
+        "duration": 1.4668,
+        "tr": "Kolay gelsin."
+      },
+      "wrong": {
+        "start": 9.0377,
+        "duration": 2.0183,
+        "tr": "Siparişim farklıydı."
+      },
+      "hurry": {
+        "start": 11.4059,
+        "duration": 2.4152,
+        "tr": "İşim var, çabuk olsun."
+      },
+      "payment": {
+        "start": 14.1712,
+        "duration": 1.7444,
+        "tr": "Şu an ödeyemiyorum."
+      }
+    }
+  },
+  "adult_f": {
+    "voice": "tr+Andrea",
+    "speed": 153,
+    "pitch": 58,
+    "clips": {
+      "regular": {
+        "start": 0.0,
+        "duration": 2.264,
+        "tr": "Merhaba, bir waffle lütfen."
+      },
+      "happy": {
+        "start": 2.614,
+        "duration": 1.5771,
+        "tr": "Ellerinize sağlık!"
+      },
+      "impatient": {
+        "start": 4.5411,
+        "duration": 2.1215,
+        "tr": "Biraz bekledim, hazır mı?"
+      },
+      "leave": {
+        "start": 7.0126,
+        "duration": 1.0238,
+        "tr": "İyi günler."
+      },
+      "wrong": {
+        "start": 8.3863,
+        "duration": 1.9455,
+        "tr": "Sanırım sipariş karıştı."
+      },
+      "hurry": {
+        "start": 10.6818,
+        "duration": 1.9124,
+        "tr": "Çabuk olursa sevinirim."
+      },
+      "payment": {
+        "start": 12.9441,
+        "duration": 1.4595,
+        "tr": "Ödemeyi yapamadım."
+      }
+    }
+  },
+  "elder_m": {
+    "voice": "tr+m3",
+    "speed": 117,
+    "pitch": 36,
+    "clips": {
+      "regular": {
+        "start": 0.0,
+        "duration": 3.2848,
+        "tr": "Evladım bir waffle alayım."
+      },
+      "happy": {
+        "start": 3.6347,
+        "duration": 2.7526,
+        "tr": "Allah bereket versin."
+      },
+      "impatient": {
+        "start": 6.7373,
+        "duration": 2.806,
+        "tr": "Biraz gecikti evladım."
+      },
+      "leave": {
+        "start": 9.8933,
+        "duration": 2.1666,
+        "tr": "Sağlıcakla kal."
+      },
+      "wrong": {
+        "start": 12.4099,
+        "duration": 2.6273,
+        "tr": "Ben bunu istememiştim."
+      },
+      "hurry": {
+        "start": 15.3872,
+        "duration": 2.9149,
+        "tr": "Çabucak olsun evladım."
+      },
+      "payment": {
+        "start": 18.652,
+        "duration": 2.3867,
+        "tr": "Üzerimde para yok."
+      }
+    }
+  },
+  "elder_f": {
+    "voice": "tr+aunty",
+    "speed": 119,
+    "pitch": 52,
+    "clips": {
+      "regular": {
+        "start": 0.0,
+        "duration": 3.2999,
+        "tr": "Yavrum bir waffle hazırla."
+      },
+      "happy": {
+        "start": 3.6498,
+        "duration": 3.1397,
+        "tr": "Ellerine sağlık yavrum!"
+      },
+      "impatient": {
+        "start": 7.1395,
+        "duration": 3.6384,
+        "tr": "Bekledim yavrum, hazır mı?"
+      },
+      "leave": {
+        "start": 11.1279,
+        "duration": 2.5854,
+        "tr": "Hoşça kal yavrum."
+      },
+      "wrong": {
+        "start": 14.0633,
+        "duration": 3.0729,
+        "tr": "Siparişim böyle değildi."
+      },
+      "hurry": {
+        "start": 17.4862,
+        "duration": 3.9861,
+        "tr": "Biraz erken hazırlayabilir misin?"
+      },
+      "payment": {
+        "start": 21.8222,
+        "duration": 2.4029,
+        "tr": "Bugün ödeyemiyorum."
+      }
+    }
+  }
+}

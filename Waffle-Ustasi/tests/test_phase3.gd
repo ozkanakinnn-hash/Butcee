@@ -110,7 +110,8 @@ func run() -> void:
 	check(ev.spawn_incident("nonpayer"),"second nonpayer")
 	guest=ev.state.orders[0];oid=int(guest.id);ready_plate(ev,guest.recipe)
 	ev.serve(oid,0)
-	check(ev.incident_action("municipal") and ev.state.gold==135 and ev.state.security_cost==25,"paid municipal call collects food payment exactly once")
+	check(ev.incident_action("municipal") and ev.state.cash_due==45 and ev.state.gold==90 and ev.state.security_cost==25,"paid municipal call recovers food payment exactly once")
+	ev.collect_cash()
 	check(not ev.incident_action("municipal") and ev.state.gold==135,"duplicate municipal call has no cost")
 	ev.state.orders=[]
 	ev.spawn_incident("nonpayer")
@@ -131,13 +132,20 @@ func run() -> void:
 	g.state.phase="shop";g.start_day("2026-12-15")
 	var field:=Field.new();root.add_child(field);field.size=Vector2(1800,840);field.configure(g)
 	await process_frame;await process_frame
+	# All ingredients are still usable in different pre-day menus, not via live paging.
 	var seen:Dictionary={}
-	for page in range(7):
-		field.ingredient_page=page;field.recipe_focus=false;field.queue_redraw()
+	for item in g.catalog.ingredients:
+		g.state.phase="shop"
+		var selection:Array=["milk_choc","strawberry"]
+		if not item.id in selection:selection.append(item.id)
+		if not g.set_counter_menu(selection):continue
+		g.start_day("2026-12-15")
+		field.queue_redraw()
 		await process_frame;await process_frame
 		for z in field.zones:
 			if z.kind=="ingredient":seen[z.id]=true
-	check(seen.size()==50,"all 50 material sprites reachable through seven pages")
+	check(seen.size()==50,"all 50 materials reachable through day menu choices")
+	check(field.zones.filter(func(z):return z.kind=="page").is_empty(),"no live ingredient paging")
 	var station_zones:=field.zones.filter(func(z):return z.kind=="station")
 	check(station_zones.size()==3,"drink, sundae, packaging controls visible")
 	g.state.incident={}

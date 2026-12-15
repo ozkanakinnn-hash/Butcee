@@ -4,11 +4,14 @@ extends Node
 const RATE := 16000
 var effects: Dictionary={}
 var voice_cache:Dictionary={}
+var persona_index:Dictionary={}
+var voice_remaining:float=0.0
 const MAX_VOICES_CACHED:=5
 var player: AudioStreamPlayer
 var music_player: AudioStreamPlayer
 var voice_player: AudioStreamPlayer
 var cooking_player: AudioStreamPlayer
+var warning_player: AudioStreamPlayer
 var bite_player: AudioStreamPlayer
 var voice_enabled:=false
 var sfx_muted:=false
@@ -27,14 +30,16 @@ func _ready() -> void:
 	voice_player=AudioStreamPlayer.new();add_child(voice_player)
 	cooking_player=AudioStreamPlayer.new();add_child(cooking_player)
 	bite_player=AudioStreamPlayer.new();add_child(bite_player)
+	warning_player=AudioStreamPlayer.new();add_child(warning_player)
 	cooking_player.finished.connect(func():
 		if cooking and sound_enabled and not sfx_muted and not music_suspended:cooking_player.play())
+	persona_index=JSON.parse_string(FileAccess.get_file_as_string("res://data/voice_personas.json"))
 	if DisplayServer.get_name()=="headless":return
 	prepare()
 
 func prepare() -> void:
 	if not effects.is_empty():return
-	for key in ["tap","mix","pour","cook","ready","topping","cash","error","gift","slice","bite","alarm","support"]:
+	for key in ["tap","mix","pour","cook","ready","topping","cash","error","gift","slice","bite","alarm","support","order_warning"]:
 		var path: String="res://assets/audio/foley/"+key+".ogg"
 		effects[key]=load(path) if ResourceLoader.exists(path) else make_effect(key)
 	cooking_player.stream=effects["cook"]
@@ -44,7 +49,7 @@ func prepare() -> void:
 func apply_settings(sfx: bool, music: bool) -> void:
 	sound_enabled=sfx;music_enabled=music
 	if not is_instance_valid(music_player):return
-	if not sound_enabled or sfx_muted:player.stop();cooking_player.stop();bite_player.stop()
+	if not sound_enabled or sfx_muted:player.stop();cooking_player.stop();bite_player.stop();warning_player.stop()
 	if not music_enabled or music_muted:music_player.stop()
 	elif DisplayServer.get_name()!="headless" and not music_suspended and not music_player.playing and music_player.stream!=null:music_player.play()
 
@@ -58,6 +63,7 @@ func apply_preferences(e: Dictionary) -> void:
 	player.volume_db=linear_to_db(maxf(0.0001,float(e.sfx_volume)/100.0)*0.65)
 	cooking_player.volume_db=player.volume_db-9.0
 	bite_player.volume_db=player.volume_db-3.0
+	warning_player.volume_db=player.volume_db-5.0
 	music_player.volume_db=linear_to_db(maxf(0.0001,float(e.music_volume)/100.0)*0.34)
 	voice_player.volume_db=linear_to_db(maxf(0.0001,float(e.voice_volume)/100.0)*0.8)
 	if not voice_enabled or voice_muted:voice_player.stop()
@@ -70,29 +76,42 @@ func set_cooking(active: bool) -> void:
 	if not active or not sound_enabled or sfx_muted or music_suspended:cooking_player.stop()
 	elif DisplayServer.get_name()!="headless" and not cooking_player.playing and cooking_player.stream!=null:cooking_player.play()
 
-func play_voice(category: String, variant: int, urgent: bool, english: bool) -> void:
+func play_voice(category: String, variant: int, urgent: bool, english: bool, profile:String="adult_m") -> void:
 	if DisplayServer.get_name()=="headless" or english or not voice_enabled or voice_muted or music_suspended or not is_instance_valid(voice_player):return
 	if voice_player.playing and not urgent:return
-	var path:="res://assets/audio/voice/%s_%d.ogg" % [category,variant]
+	var spoken_category:=category if category in ["regular","happy","impatient","leave","wrong","hurry","payment"] else "regular"
+	var clip:Dictionary=persona_index.get(profile,{}).get("clips",{}).get(spoken_category,{})
+	var path:="res://assets/audio/voice/personas/%s.ogg" % profile
+	if category in ["thief","support","help"] or clip.is_empty() or not ResourceLoader.exists(path):
+		path="res://assets/audio/voice/%s_%d.ogg" % [category,variant]
+		clip={}
 	if not ResourceLoader.exists(path):return
 	if not voice_cache.has(path):
 		if voice_cache.size()>=MAX_VOICES_CACHED:voice_cache.erase(voice_cache.keys()[0])
 		voice_cache[path]=load(path)
+	voice_player.stop()
 	voice_player.stream=voice_cache[path]
-	voice_player.pitch_scale=1.07 if category=="hurry" else 0.94 if category=="vip" else 1.0
-	voice_player.play()
+	voice_player.pitch_scale=1.0
+	voice_remaining=float(clip.get("duration",0))
+	voice_player.play(float(clip.get("start",0)))
+
+func _process(delta:float) -> void:
+	if voice_remaining>0:
+		voice_remaining=maxf(0.0,voice_remaining-delta)
+		if voice_remaining<=0 and is_instance_valid(voice_player):voice_player.stop()
 
 func suspend(suspend_audio: bool) -> void:
 	music_suspended=suspend_audio
 	if not is_instance_valid(music_player):return
 	music_player.stream_paused=suspend_audio
 	if suspend_audio:
-		player.stop();voice_player.stop();cooking_player.stop();bite_player.stop()
+		player.stop();voice_player.stop();cooking_player.stop();bite_player.stop();warning_player.stop();warning_player.stop()
 	elif DisplayServer.get_name()!="headless" and music_enabled and not music_muted and not music_player.playing and music_player.stream!=null:music_player.play()
 
 func play_event(key: String) -> void:
 	if DisplayServer.get_name()=="headless" or not sound_enabled or sfx_muted or music_suspended or not is_instance_valid(player) or not effects.has(key):return
-	if key=="bite":bite_player.stream=effects[key];bite_player.play()
+	if key=="order_warning":warning_player.stream=effects[key];warning_player.play()
+	elif key=="bite":bite_player.stream=effects[key];bite_player.play()
 	else:player.stream=effects[key];player.play()
 
 static func pcm(samples: PackedFloat32Array, looped: bool=false) -> AudioStreamWAV:
@@ -114,6 +133,7 @@ static func make_effect(key: String) -> AudioStreamWAV:
 		"cook":seconds=0.55
 		"cash","ready","gift","alarm","support":seconds=0.45
 		"mix","pour":seconds=0.32
+		"order_warning":seconds=0.24
 	var samples:=PackedFloat32Array()
 	samples.resize(roundi(seconds*RATE))
 	var rng:=RandomNumberGenerator.new();rng.seed=12345+key.hash()
@@ -133,6 +153,7 @@ static func make_effect(key: String) -> AudioStreamWAV:
 			"alarm":v=0.28*sin(TAU*(510.0*t+180.0*t*t))*sin(TAU*5.0*t)
 			"support":v=0.28*sin(TAU*(440.0 if t<0.2 else 660.0)*t)
 			"error":v=0.4*sin(TAU*(210.0*t-80.0*t*t))
+			"order_warning":v=0.25*sin(TAU*(720.0 if t<0.12 else 530.0)*t)
 			_:v=0.35*sin(TAU*380.0*t)
 		samples[i]=v*env
 	return pcm(samples)

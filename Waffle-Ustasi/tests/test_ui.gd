@@ -18,7 +18,7 @@ func run() -> void:
 		await process_frame
 		await process_frame
 		check_bounds(counter,"shop "+str(ratio))
-		for tab in ["rewards","decor","settings"]:
+		for tab in ["menu","upgrades","rewards","decor","settings"]:
 			counter.shop_tab=tab
 			counter.build()
 			await process_frame

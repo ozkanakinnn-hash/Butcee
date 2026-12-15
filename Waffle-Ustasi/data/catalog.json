@@ -512,7 +512,8 @@
       "behavior": "loyal",
       "patience_factor": 1.05,
       "tip_bonus": 2,
-      "preference": "classic"
+      "preference": "classic",
+      "voice": "elder_f"
     },
     {
       "id": "traveler",
@@ -524,7 +525,8 @@
       "behavior": "explorer",
       "patience_factor": 1.0,
       "tip_bonus": 2,
-      "preference": "event"
+      "preference": "event",
+      "voice": "adult_m"
     },
     {
       "id": "enthusiast",
@@ -536,7 +538,8 @@
       "behavior": "special",
       "patience_factor": 1.15,
       "tip_bonus": 3,
-      "preference": "rich"
+      "preference": "rich",
+      "voice": "adult_f"
     },
     {
       "id": "quick",
@@ -548,7 +551,8 @@
       "behavior": "hurry",
       "patience_factor": 0.9,
       "tip_bonus": 4,
-      "preference": "simple"
+      "preference": "simple",
+      "voice": "young_m"
     },
     {
       "id": "florist",
@@ -560,7 +564,8 @@
       "behavior": "calm",
       "patience_factor": 1.1,
       "tip_bonus": 1,
-      "preference": "fruit"
+      "preference": "fruit",
+      "voice": "young_f"
     },
     {
       "id": "retiree",
@@ -572,7 +577,8 @@
       "behavior": "calm",
       "patience_factor": 1.15,
       "tip_bonus": 1,
-      "preference": "simple"
+      "preference": "simple",
+      "voice": "elder_m"
     },
     {
       "id": "courier",
@@ -584,7 +590,8 @@
       "behavior": "hurry",
       "patience_factor": 0.95,
       "tip_bonus": 3,
-      "preference": "simple"
+      "preference": "simple",
+      "voice": "young_m"
     },
     {
       "id": "bookworm",
@@ -596,7 +603,8 @@
       "behavior": "calm",
       "patience_factor": 1.1,
       "tip_bonus": 2,
-      "preference": "classic"
+      "preference": "classic",
+      "voice": "young_f"
     },
     {
       "id": "tourist",
@@ -608,7 +616,8 @@
       "behavior": "explorer",
       "patience_factor": 1.05,
       "tip_bonus": 3,
-      "preference": "event"
+      "preference": "event",
+      "voice": "adult_m"
     },
     {
       "id": "athlete",
@@ -620,7 +629,8 @@
       "behavior": "quick",
       "patience_factor": 1.0,
       "tip_bonus": 2,
-      "preference": "fruit"
+      "preference": "fruit",
+      "voice": "young_m"
     },
     {
       "id": "student",
@@ -632,7 +642,8 @@
       "behavior": "casual",
       "patience_factor": 1.0,
       "tip_bonus": 1,
-      "preference": "simple"
+      "preference": "simple",
+      "voice": "young_f"
     },
     {
       "id": "manager",
@@ -644,7 +655,8 @@
       "behavior": "vip",
       "patience_factor": 1.0,
       "tip_bonus": 4,
-      "preference": "rich"
+      "preference": "rich",
+      "voice": "adult_m"
     },
     {
       "id": "baker",
@@ -656,7 +668,8 @@
       "behavior": "special",
       "patience_factor": 1.05,
       "tip_bonus": 2,
-      "preference": "rich"
+      "preference": "rich",
+      "voice": "adult_m"
     },
     {
       "id": "gardener",
@@ -668,7 +681,8 @@
       "behavior": "calm",
       "patience_factor": 1.1,
       "tip_bonus": 2,
-      "preference": "fruit"
+      "preference": "fruit",
+      "voice": "elder_m"
     },
     {
       "id": "musician",
@@ -680,7 +694,8 @@
       "behavior": "casual",
       "patience_factor": 1.05,
       "tip_bonus": 3,
-      "preference": "event"
+      "preference": "event",
+      "voice": "young_f"
     },
     {
       "id": "neighbor",
@@ -692,7 +707,8 @@
       "behavior": "loyal",
       "patience_factor": 1.1,
       "tip_bonus": 2,
-      "preference": "classic"
+      "preference": "classic",
+      "voice": "adult_f"
     },
     {
       "id": "chef",
@@ -704,7 +720,8 @@
       "behavior": "special",
       "patience_factor": 0.95,
       "tip_bonus": 4,
-      "preference": "rich"
+      "preference": "rich",
+      "voice": "adult_f"
     },
     {
       "id": "professor",
@@ -716,7 +733,8 @@
       "behavior": "calm",
       "patience_factor": 1.1,
       "tip_bonus": 2,
-      "preference": "classic"
+      "preference": "classic",
+      "voice": "elder_m"
     },
     {
       "id": "cyclist",
@@ -728,7 +746,8 @@
       "behavior": "hurry",
       "patience_factor": 0.95,
       "tip_bonus": 3,
-      "preference": "simple"
+      "preference": "simple",
+      "voice": "young_m"
     },
     {
       "id": "parent",
@@ -740,7 +759,8 @@
       "behavior": "family",
       "patience_factor": 1.15,
       "tip_bonus": 2,
-      "preference": "simple"
+      "preference": "simple",
+      "voice": "adult_f"
     },
     {
       "id": "photographer",
@@ -752,7 +772,8 @@
       "behavior": "explorer",
       "patience_factor": 1.05,
       "tip_bonus": 3,
-      "preference": "event"
+      "preference": "event",
+      "voice": "young_f"
     },
     {
       "id": "artist",
@@ -764,7 +785,8 @@
       "behavior": "special",
       "patience_factor": 1.1,
       "tip_bonus": 3,
-      "preference": "rich"
+      "preference": "rich",
+      "voice": "adult_f"
     },
     {
       "id": "office",
@@ -776,7 +798,8 @@
       "behavior": "hurry",
       "patience_factor": 0.95,
       "tip_bonus": 3,
-      "preference": "simple"
+      "preference": "simple",
+      "voice": "adult_m"
     },
     {
       "id": "casual",
@@ -788,7 +811,8 @@
       "behavior": "casual",
       "patience_factor": 1.0,
       "tip_bonus": 1,
-      "preference": "classic"
+      "preference": "classic",
+      "voice": "young_m"
     },
     {
       "id": "grandma",
@@ -800,7 +824,8 @@
       "behavior": "loyal",
       "patience_factor": 1.15,
       "tip_bonus": 2,
-      "preference": "simple"
+      "preference": "simple",
+      "voice": "elder_f"
     },
     {
       "id": "child",
@@ -812,7 +837,8 @@
       "behavior": "family",
       "patience_factor": 1.05,
       "tip_bonus": 1,
-      "preference": "simple"
+      "preference": "simple",
+      "voice": "adult_f"
     },
     {
       "id": "vip",
@@ -824,7 +850,8 @@
       "behavior": "vip",
       "patience_factor": 1.0,
       "tip_bonus": 6,
-      "preference": "rich"
+      "preference": "rich",
+      "voice": "adult_m"
     },
     {
       "id": "special_guest",
@@ -836,7 +863,8 @@
       "behavior": "special",
       "patience_factor": 1.0,
       "tip_bonus": 4,
-      "preference": "rich"
+      "preference": "rich",
+      "voice": "adult_f"
     }
   ],
   "recipes": [
@@ -2468,7 +2496,7 @@
       "requires": [],
       "gold": 1800,
       "tokens": 36,
-      "effect": "Bahşiş +4 altın",
+      "effect": "Otomatik para toplama, bahşiş +4 / Auto-collect, +4 tip",
       "station": "register"
     },
     {

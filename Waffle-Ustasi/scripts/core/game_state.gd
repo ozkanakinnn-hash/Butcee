@@ -3,6 +3,8 @@ extends RefCounted
 const SCHEMA := 3
 const Engagement = preload("res://scripts/core/engagement.gd")
 const MAX_STOCK := 3
+const MENU_LIMIT := 8
+const MENU_PRIORITY := ["strawberry","banana","kiwi","blueberry","milk_choc","white_choc","hazelnut","sprinkles","caramel"]
 const IDEAL_WINDOW := 3.0
 const TOKEN_REWARD := 3
 const AD_LIMIT := 5
@@ -34,7 +36,7 @@ func fresh() -> Dictionary:
 		"auto_fruit_time":0.0,"sales":0,"tips":0,"missed":0,"waste":0,"served":0,
 		"satisfaction":100,"ad_date":"","ad_count":0,"ad_receipts":[],"language":"tr",
 		"incident":{},"incident_in":40.0,"incident_count":0,"stolen":0,"unpaid":0,"security_cost":0,"gifts":0,
-		"goal_paid":false,"goal_bonus":0,"auto_refill_time":0.0,"engagement":Engagement.fresh()}
+		"goal_paid":false,"goal_bonus":0,"auto_refill_time":0.0,"cash_due":0,"counter_menu":[],"legacy_counter":false,"engagement":Engagement.fresh()}
 
 func owned(id: String) -> bool:
 	return id in state.upgrades
@@ -51,8 +53,33 @@ func upgrade(id: String) -> Dictionary:
 func recipe(id: String) -> Dictionary:
 	return recipe_index.get(id,{})
 
-func eligible_recipes() -> Array:
+## Empty choice means automatic selection with the core eight as priorities.
+func active_menu() -> Array:
+	var result:Array=[]
+	var source:Array=state.counter_menu if not state.counter_menu.is_empty() else MENU_PRIORITY+catalog.ingredients.map(func(x):return x.id)
+	for id in source:
+		var item:=ingredient(str(id))
+		if not item.is_empty() and unlocked(item) and not id in result:
+			result.append(id)
+			if result.size()>=MENU_LIMIT:break
+	return result
+
+func set_counter_menu(ids:Array) -> bool:
+	if state.phase!="shop" or ids.size()>MENU_LIMIT:return false
+	var unique:Array=[]
+	for id in ids:
+		var item:=ingredient(str(id))
+		if item.is_empty() or not unlocked(item) or id in unique:return false
+		unique.append(id)
+	# Must allow at least one cookable waffle, even when choosing drinks/add-ons.
+	if not unique.is_empty() and not eligible_recipes().any(func(r):return r.get("kind","waffle")=="waffle" and r.items.all(func(id):return id in unique)):
+		return false
+	state.counter_menu=unique
+	return true
+
+func eligible_recipes(counter_only:bool=false) -> Array:
 	var result: Array = []
+	var menu:=active_menu() if counter_only else []
 	for item in catalog.recipes:
 		var ok: bool = state.day >= int(item.get("day",1))
 		if item.has("event") and item.event!=state.engagement.active_event:
@@ -61,7 +88,7 @@ func eligible_recipes() -> Array:
 			if not owned(required):
 				ok = false
 		for id in item.items:
-			if not unlocked(ingredient(id)):
+			if not unlocked(ingredient(id)) or (counter_only and not id in menu):
 				ok = false
 		if ok and (state.day >= 3 or item.items.size() <= 2):
 			result.append(item)
@@ -133,6 +160,8 @@ func start_day(date: String = "") -> bool:
 	state.engagement.active_event=Engagement.event_for(actual_date) if actual_date>=str(state.engagement.date) else ""
 	Engagement.reset_streak(state.engagement)
 	state.phase = "day"
+	state.legacy_counter=false
+	state.cash_due=0
 	state.time = float(day_rules().seconds)
 	state.closing = 0.0
 	state.spawn_in = 0.0
@@ -181,7 +210,7 @@ func max_customers() -> int:
 func _spawn() -> void:
 	if state.orders.size() >= max_customers():
 		return
-	var recipes := eligible_recipes()
+	var recipes := eligible_recipes(true)
 	if recipes.is_empty():
 		return
 	var profiles: Array = catalog.customers.filter(func(p):return int(p.get("day",1))<=state.day)
@@ -190,7 +219,7 @@ func _spawn() -> void:
 	var patience: float=float(profile.patience)*float(profile.get("patience_factor",1.0))
 	state.orders.append({"id":state.next_order,"recipe":chosen.id,"name":profile.name,
 		"en":profile.en,"profile":profile.id,"portrait":int(profile.portrait),"patience":patience,"max_patience":patience,
-		"behavior":profile.get("behavior","casual"),"tip_bonus":int(profile.get("tip_bonus",0)),"mistakes":0})
+		"voice":profile.get("voice","adult_m"),"behavior":profile.get("behavior","casual"),"tip_bonus":int(profile.get("tip_bonus",0)),"mistakes":0})
 	state.next_order += 1
 	state.spawn_in = float(day_rules().spawn)
 
@@ -320,7 +349,8 @@ func pack_plate(plate_index: int) -> bool:
 	return true
 
 func _pay(price: int, tip: int, perfect: bool=false, event_order: bool=false) -> void:
-	state.gold += price+tip
+	state.cash_due += price+tip
+	if owned("register_pro"):collect_cash()
 	state.sales += price
 	state.tips += tip
 	state.served += 1
@@ -330,6 +360,13 @@ func _pay(price: int, tip: int, perfect: bool=false, event_order: bool=false) ->
 		state.goal_paid=true
 		state.goal_bonus=int(day_rules().goal_gold)
 		state.gold+=state.goal_bonus
+
+func collect_cash() -> int:
+	var amount:int=state.cash_due
+	if amount<=0:return 0
+	state.cash_due=0
+	state.gold+=amount
+	return amount
 
 func serve(order_id: int, plate_index: int) -> bool:
 	if not active() or plate_index < 0 or plate_index >= state.plates.size():
@@ -379,7 +416,7 @@ func spawn_incident(kind: String) -> bool:
 			state.incident={"kind":"thief","time":10.0,"max_time":10.0}
 		"nonpayer":
 			if state.day<12 or state.orders.size()>=max_customers(): return false
-			var available: Array=eligible_recipes().filter(func(r): return r.get("kind","waffle")=="waffle" and not r.get("packed",false))
+			var available: Array=eligible_recipes(true).filter(func(r): return r.get("kind","waffle")=="waffle" and not r.get("packed",false))
 			if available.is_empty(): return false
 			var rec: Dictionary=available[0]
 			state.orders.append({"id":state.next_order,"recipe":rec.id,"name":"Dilenci (ödeme riski)","en":"Non-paying guest","portrait":26,"kind":"nonpayer","patience":52.0,"max_patience":52.0})
@@ -439,9 +476,12 @@ func incident_action(action: String) -> bool:
 func _expire_incident() -> void:
 	var kind: String=state.incident.get("kind","")
 	if kind=="thief":
-		var amount:=mini(int(state.gold),clampi(int(state.gold*0.18),25,180))
+		var total:int=state.gold+state.cash_due
+		var amount:=mini(total,clampi(int(total*0.18),25,180))
 		if owned("safe_register"): amount=ceili(amount/2.0)
-		state.gold-=amount
+		var loose:int=mini(amount,state.cash_due)
+		state.cash_due-=loose
+		state.gold-=amount-loose
 		state.stolen+=amount
 	elif kind=="payment":
 		state.unpaid+=int(state.incident.price)
@@ -457,6 +497,7 @@ func _end_day() -> void:
 	state.missed += state.orders.size()
 	state.satisfaction = maxi(0,int(state.satisfaction)-10*state.orders.size())
 	state.orders = []
+	collect_cash() # close the register without losing honest earned revenue
 	state.phase = "summary"
 	Engagement.record(state.engagement,"days")
 
@@ -528,8 +569,8 @@ func tick(delta: float) -> void:
 	if owned("auto_fruit"):
 		state.auto_fruit_time += delta
 		if state.auto_fruit_time >= (1.5 if owned("fruit_pro") else 3.0):
-			for id in state.stock.keys():
-				if ingredient(id).group == "fruit" and state.stock[id] < stock_cap():
+			for id in active_menu()+state.stock.keys():
+				if state.stock.has(id) and ingredient(id).group == "fruit" and state.stock[id] < stock_cap():
 					prep(id)
 					break
 			state.auto_fruit_time = 0.0
@@ -556,8 +597,8 @@ func tick(delta: float) -> void:
 		var automated_groups={"spread":"spread_pump","sauce":"sauce_pump","extra":"auto_bins","drink":"auto_shake","ice":"auto_ice"}
 		for group in automated_groups:
 			if not owned(automated_groups[group]): continue
-			for id in state.stock:
-				if ingredient(id).group==group and state.stock[id]<stock_cap():
+			for id in active_menu()+state.stock.keys():
+				if state.stock.has(id) and ingredient(id).group==group and state.stock[id]<stock_cap():
 					prep(id)
 					break
 		state.auto_refill_time=0.0

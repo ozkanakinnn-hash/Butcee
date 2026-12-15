@@ -26,7 +26,8 @@ var ad_button: Button
 var last_shape := ""
 var playfield: Control
 var shop_filter := "available"
-var shop_tab := "upgrades"
+var shop_tab := "home"
+var in_main_menu:=false
 var summary_rewards:=false
 var task_filter:="daily"
 var decor_filter:="wall"
@@ -161,6 +162,7 @@ func toggle_language() -> void:
 
 func toggle_pause() -> void:
 	paused = not paused
+	in_main_menu=paused
 	sim_accumulator=0.0
 	if is_instance_valid(sound_bank):sound_bank.suspend(paused)
 	commit_save()
@@ -173,6 +175,13 @@ func build() -> void:
 		root.queue_free()
 	ad_button = null
 	playfield = null
+	if not has_node("KitchenBackdrop"):
+		var dark:=ColorRect.new()
+		dark.name="KitchenBackdrop"
+		dark.color=Color("3b2017")
+		dark.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		add_child(dark);move_child(dark,0)
+		dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if not has_node("Background"):
 		var back := TextureRect.new()
 		back.texture = ART_BACKGROUND
@@ -182,8 +191,9 @@ func build() -> void:
 		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		back.name = "Background"
 		add_child(back)
-		move_child(back,0)
+		move_child(back,1)
 		back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	get_node("Background").visible=not game.active() or paused
 	root = VBoxContainer.new()
 	root.add_theme_constant_override("separation",12)
 	add_child(root)
@@ -195,9 +205,13 @@ func build() -> void:
 	hud.add_theme_constant_override("shadow_offset_x",2)
 	hud.add_theme_constant_override("shadow_offset_y",3)
 	hud.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button(bar,"TR / EN",toggle_language)
+	if not game.active():button(bar,"TR / EN",toggle_language)
 	if game.active():
-		button(bar,trn("Devam","Resume") if paused else trn("Duraklat","Pause"),toggle_pause)
+		var menu_button:=button(bar,trn("Devam","Resume") if paused else trn("⌂ Ana Menü","⌂ Main Menu"),toggle_pause,not ads.busy(),Color("9c3d34"))
+		menu_button.size_flags_horizontal=Control.SIZE_SHRINK_END
+		menu_button.custom_minimum_size.x=260
+	elif game.state.phase=="shop" and shop_tab!="home":
+		button(bar,trn("⌂ Ana Menü","⌂ Main Menu"),func():shop_tab="home";build(),not ads.busy(),Color("9c3d34"))
 	update_hud()
 	message = label(root,status if not game.active() else "",24)
 	message.visible = not game.active()
@@ -244,6 +258,9 @@ func _confirm_reset() -> void:
 
 func update_hud() -> void:
 	var clock := int(ceil(game.state.closing if game.state.phase == "closing" else game.state.time))
+	if game.active():
+		hud.text="%s %d  •  %02d:%02d  •  %d G  •  %d Token" % [trn("Gün","Day"),game.state.day,clock/60,clock%60,game.state.gold,game.state.tokens]
+		return
 	hud.text = "%s %s  •  %s %s  •  %s %s%%  •  %s %s  •  %s %s" % [
 		trn("Sonsuz","Endless") if game.state.day>100 else trn("Gün","Day"),game.state.day,trn("Süre","Time"),"%02d:%02d" % [clock/60,clock%60],
 		trn("Memnuniyet","Satisfaction"),game.state.satisfaction,trn("Altın","Gold"),game.state.gold,
@@ -257,9 +274,21 @@ func buy_upgrade(item:Dictionary,currency:String) -> void:
 	tx(ok)
 
 func build_shop() -> void:
+	if shop_tab=="home":
+		var home:=panel(root,Color("71412c"))
+		label(home,"Waffle Ustası",52)
+		label(home,trn("Dükkânı hazırlayıp yeni güne başla.","Prepare your shop and open for the day."),29)
+		for entry in [["menu",trn("Tezgâh malzemeleri","Counter ingredients")],["upgrades",trn("Geliştirmeler","Upgrades")],["rewards",trn("Ödüller ve görevler","Rewards and quests")],["decor",trn("Dekorasyon","Decor")],["settings",trn("Ayarlar","Settings")]]:
+			button(home,entry[1],func():shop_tab=entry[0];build(),not ads.busy(),Color("936039"))
+		_build_shop_bottom()
+		return
 	var navigation:=row(root)
-	for entry in [["upgrades",trn("Geliştirmeler","Upgrades")],["rewards",trn("Ödüller","Rewards")],["decor",trn("Dekorasyon","Decor")],["settings",trn("Ayarlar","Settings")]]:
+	for entry in [["menu",trn("Tezgâh","Counter")],["upgrades",trn("Geliştirmeler","Upgrades")],["rewards",trn("Ödüller","Rewards")],["decor",trn("Dekorasyon","Decor")],["settings",trn("Ayarlar","Settings")]]:
 		button(navigation,entry[1],func():shop_tab=entry[0];build(),not ads.busy(),Color("41754b") if shop_tab==entry[0] else Color("75432e"))
+	if shop_tab=="menu":
+		build_counter_menu(root)
+		_build_shop_bottom()
+		return
 	if shop_tab=="rewards":
 		build_rewards(root)
 		_build_shop_bottom()
@@ -329,6 +358,32 @@ func build_shop() -> void:
 			button(buttons,"%s %s" % [item.gold,trn("altın","gold")],func(): buy_upgrade(item,"gold"),game.can_buy(item.id,"gold"),Color("8d642a"))
 			button(buttons,"%s token" % item.tokens,func(): buy_upgrade(item,"tokens"),game.can_buy(item.id,"tokens"),Color("64538e"))
 	_build_shop_bottom()
+
+func build_counter_menu(parent:Node) -> void:
+	var chosen:Array=game.active_menu()
+	label(parent,trn("Tezgâh malzemeleri","Counter ingredients")+" • "+str(chosen.size())+"/8",38)
+	label(parent,trn("Gün başlamadan aktif malzemeleri seç. Müşteriler bu malzemelerle hazırlanabilen tarifleri ister.","Choose active ingredients before opening. Orders only use these ingredients."),24)
+	button(parent,trn("Önerilen seçime dön","Restore recommended selection"),func():tx(game.set_counter_menu([])),not ads.busy(),Color("41754b"))
+	var body:=scroll_body(parent)
+	var grid:=GridContainer.new()
+	grid.columns=3 if size.x>=1600 else 2
+	grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	body.add_child(grid)
+	for item in game.catalog.ingredients:
+		var id:String=item.id
+		if not game.unlocked(item):continue
+		var marked:bool=id in chosen
+		var card:=panel(grid,Color("64422f"))
+		var text:=trn(item.name,item.en)+(" ✓" if marked else "")
+		button(card,text,func():
+			var next:Array=game.active_menu().duplicate()
+			if id in next:next.erase(id)
+			else:next.append(id)
+			if next.is_empty():
+				status=trn("En az bir waffle tarifi gerekli.","At least one waffle recipe is required.")
+				build()
+				return
+			tx(game.set_counter_menu(next),trn("8 malzeme sınırı veya en az bir geçerli waffle tarifi gerekli.","Maximum 8 ingredients and at least one valid waffle recipe.")),marked or chosen.size()<Model.MENU_LIMIT,Color("41754b") if marked else Color("8b5b3e"))
 
 func _build_shop_bottom() -> void:
 	var bottom := row(root)
@@ -424,6 +479,7 @@ func build_decor(parent: Node) -> void:
 
 func build_settings(parent: Node) -> void:
 	var body:=scroll_body(parent)
+	button(body,"TR / EN",toggle_language)
 	label(body,trn("Ses ve müzik","Sound and music"),38)
 	for entry in [["sound",trn("Ses efektleri","Sound effects")],["music",trn("Arka plan müziği","Background music")],["voice",trn("Müşteri replikleri","Customer voices")]]:
 		var key:String=entry[0]
@@ -540,9 +596,9 @@ func _ad_finished(receipt: String, complete: bool) -> void:
 
 func build_counter() -> void:
 	if paused:
-		label(root,trn("Oyun duraklatıldı","Game paused"),52)
+		label(root,trn("Ana Menü • Oyun kaydedildi","Main Menu • Game saved"),52)
 		build_settings(root)
-		button(root,trn("Devam et","Resume"),toggle_pause)
+		button(root,trn("Mutfağa dön","Return to kitchen"),toggle_pause)
 		return
 	playfield = Playfield.new()
 	root.add_child(playfield)
@@ -581,7 +637,7 @@ func build_summary() -> void:
 	button(box,trn("Geliştirmelere devam et","Continue to upgrades"),func():
 		if not ads.busy():
 			summary_rewards=false
-			shop_tab="upgrades"
+			shop_tab="home"
 			tx(game.next_day()),not ads.busy(),Color("41754b"))
 
 func shape_key() -> String:

@@ -1,24 +1,24 @@
 # Waffle Ustası — Godot 4 prototipi
 
-**0.6.0 / 15 Aralık 2026.** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
+**0.7.0 / 15 Aralık 2026.** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
 
 ## Çalıştırma
 
 1. Godot 4 editöründe bu klasördeki `project.godot` dosyasını içe aktar.
-2. F6 yerine F5 ile ana sahneyi çalıştır. Geliştirme mağazasından **Günü başlat**.
+2. F6 yerine F5 ile ana sahneyi çalıştır. Ana Menüden **Tezgâh malzemeleri** (en fazla 8), geliştirmeler ve **Günü başlat**.
 3. Hamur kasesine dokun veya kase içinde karıştır → kaseden makineye sürükle → makineye dokunup pişir → ideal durumda makineden servis tablasına sürükle.
-4. Müşteri siparişindeki malzemeleri tablaya sürükle; meyve ikmali için üç kesme hareketi yap. Tabağı doğru müşteriye sürükleyerek teslim et. Yanlış tarif ödenmez. Dokunarak seçim/teslim alternatifi de var.
+4. Müşteri siparişindeki malzemeleri tablaya sürükle; meyveyi kesme tahtasına sürükle veya kap üzerinde üç kesme hareketi yap. Tabağı doğru müşteriye sürükleyerek teslim et. Yanlış tarif ödenmez. Dokunarak seçim/teslim alternatifi de var. Ödeme kasanın yanında birikir; kasaya dokunarak topla. Hızlı kasa geliştirmesi tahsilatı otomatikleştirir. Gün bitiminde kalan dürüst ödeme hesaba alınır.
 5. Gün sonunda mağazada altın veya token seçerek gelişimi aç. Oyuncu isterse mağazada veya gün sonu ekranında video ile 3 token kazanabilir (ortak 5 ödül/takvim günü, oturumda 45 sn ara). Mobil debug video için AdMob eklentisi kurulmalıdır; varsayılan masaüstünde reklam kapalıdır.
 
 ## Dosya haritası
 
 - `docs/Waffle-Ustasi-GDD-v1.0.md` ve PDF: önceki ayrıntılı tasarım şartnamesi, korunmuş orijinal dosyalar.
-- `design/references/waffle-counter-approved.png`: onaylı konsept; onaylı arka plan ve özgün atlaslar korunur.
-- `data/catalog.json`: 50 malzeme, 62 tarif (56 kalıcı + 6 sezonluk), 72 geliştirme, 12 istasyon, 28 normal müşteri profili; 5 başlangıç malzemesi; 100 günlük veri eğrisi.
+- `design/references/waffle-counter-approved.png`: ilk onaylı konsept; `design/references/waffle-counter-v07-approved.webp` yeni onaylı yerleşim taslağı. Özgün atlaslar korunur.
+- `data/catalog.json`: 50 malzeme, 62 tarif (56 kalıcı + 6 sezonluk), 72 geliştirme, 12 istasyon, 28 normal müşteri profili; 5 başlangıç malzemesi, 8 aktif tezgâh yuvası; tüm katalog, 100 günlük veri eğrisi.
 - `scripts/core/game_state.gd`: ekonomi, sipariş, stok, zaman, üretim, otomasyon.
 - `scripts/core/save_store.gd`: şema 3 yerel kayıt, eski kayıt göçü, geçici dosya ve yedek.
 - `scripts/core/engagement.gd`: giriş ödülleri, görevler, başarımlar, sezon ve kozmetik envanteri.
-- `scripts/ui/sound_bank.gd`: gerçek kayıtlı foley, özgün Türkçe replikler ve prosedürel müzik; `decor_layer.gd`, `decor_preview.gd`: kozmetik çizim ve önizleme.
+- `scripts/ui/sound_bank.gd`: gerçek kayıtlı foley, altı farklı sentetik Türkçe karakter ses bankası (42 replik), bağımsız sipariş uyarısı ve prosedürel müzik; `decor_layer.gd`, `decor_preview.gd`: kozmetik çizim ve önizleme.
 - `scripts/platform/ads_adapter.gd`: tek istek, ödül geri çağrısı, hata ve bekleme süresi yöneticisi.
 - `scripts/platform/admob_bridge.gd`: Poing AdMob v5.1.0 mobil SDK köprüsü, Google demo kimlikleri; v5.1.0 resmi editör ve yerel paket kurulumu doğrulandı; mobil cihaz doğrulaması bekliyor.
 - `scripts/counter.gd`: mağaza, HUD ve gün sonu ekranları; TR/EN geçişi.
@@ -41,6 +41,7 @@ godot --headless --path . --script tests/test_phase5.gd
 godot --headless --path . --script tests/test_quality.gd
 godot --headless --path . --script tests/test_mobile.gd
 godot --headless --path . --script tests/test_economy_mobile.gd
+godot --headless --path . --script tests/test_phase7.gd
 # İsteğe bağlı: SDK yerel kurulumu varsa
 godot --headless --path . --script tests/test_admob_package.gd
 godot --headless --path . --quit-after 30
@@ -50,7 +51,7 @@ Not: Godot 4.7.2 ile geliştirici ortamında test edildi. Başka Godot 4 alt sü
 
 ## Mobil yapı
 
-Android: Godot 4.7.2 ile eşleşen export templates, Android SDK/JDK ve debug imza yapılandırması gerekir. Çevrimdışı test APK'sı üretildi ve imzası doğrulandı. Bu APK gerçek reklam SDK'sı içermez; cihaz üzerinde kurulum/oynanış doğrulaması bekliyor.
+Android: Godot 4.7.2 ile eşleşen export templates, Android SDK/JDK ve debug imza yapılandırması gerekir. Çevrimdışı test APK'sı üretildi ve imzası doğrulandı. Bu APK gerçek reklam SDK'sı içermez; cihaz üzerinde kurulum/oynanış doğrulaması bekliyor. v0.7.0 çevrimdışı test paketinin kimliği `com.waffleustasi.game.offline.v07`: önceki geçici debug imzası erişilebilir olmadığından v0.6.0'ı silmeden yan yana kurulabilir; Android uygulama verileri ayrı tutulur.
 
 ```sh
 mkdir -p build
@@ -63,9 +64,11 @@ iOS: eşleşen export templates, macOS/Xcode, geçerli Apple Developer team ID v
 
 ## Durum
 
-Altıncı aşamada mobil hareketler, kompakt ekranlar, zamanlama, kayıt kurtarma, ses belleği, reklam yaşam döngüsü ve ekonomi simülasyonu geliştirildi. 100 günlük ilerleme, sonsuz mod, alarm ve zabıta, onaylı görseller ve görsel sipariş baloncukları korundu. Android çevrimdışı debug APK'sı hazır; gerçek cihaz testleri, yerel reklam APK'sı, iOS IPA ve mağaza yayını henüz hazır değil. Ayrıntılar: [PHASE-06.md](docs/PHASE-06.md).
+v0.7.0 tezgâh revizyonu: 8 aktif malzeme; yalnızca aktif menüye uygun yeni siparişler; fiziksel hazırlama alanları; ürünün gerçek içeriklerini taşıyan sürükleme/geri dönüş/teslim animasyonları; kasa tahsilatı; Ana Menü; altı farklı sentetik Türkçe ses profili ve ayrı kırmızı sipariş uyarısı. Mevcut altın/token, otomasyon, alarm ve zabıta, iOS reçetesi ve yayın altyapısı korunur. 572 otomatik kontrol başarılı, ekran boyutu testlerinde hata yok. Çevrimdışı Android debug APK'sı oluşturuldu; fiziksel cihaz, yerel reklam, iOS ve mağaza yayını bekliyor.
 
-Malzeme sayfaları: orta tezgâhta önceki/sonraki okları; seçili sipariş için Tarif filtresi. Sağ üst güvenlik panelinde yalnızca uygun olayda ücret kesilir: Alarm 15 G, Zabıta 10 G (geliştirmelerle 8/6 G).
+Malzeme sayfaları kaldırıldı. Gün başlamadan Tezgâh menüsünde en fazla sekiz açık malzeme seç. En az bir geçerli waffle tarifi bulunması gerekir. Önceki sürümden açık gün kaydı varsa eski siparişin malzemeleri seçili müşteriye göre geçici olarak görünür; yeni günlerde sabit menü kullanılır. Alarm 15 G, zabıta 10 G (geliştirmelerle 8/6 G); uygun olay olmadan ücret kesilmez.
+
+Ayrıntılar: [PHASE-07.md](docs/PHASE-07.md). Önceki aşama: [PHASE-06.md](docs/PHASE-06.md).
 
 ## Reklam test kurulumu
 

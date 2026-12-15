@@ -54,7 +54,8 @@ func _initialize() -> void:
 	for id in recipe.items:
 		check(g.add_topping(id,0),"add correct topping "+id)
 		check(not g.add_topping(id,0),"duplicate topping blocked "+id)
-	check(g.serve(int(order.id),0) and g.state.gold>=initial+int(recipe.price),"correct order pays")
+	check(g.serve(int(order.id),0) and g.state.cash_due>=int(recipe.price),"correct order pays into register tray")
+	g.collect_cash()
 	check(not g.serve(int(order.id),0),"cannot replay service")
 	check(g.mix() and g.pour(0) and g.begin_cook(0),"second manual waffle")
 	g.tick(14.0)

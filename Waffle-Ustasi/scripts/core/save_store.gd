@@ -2,7 +2,8 @@ extends RefCounted
 const MODEL = preload("res://scripts/core/game_state.gd")
 const PATH := "user://waffle-save.json"
 var path: String
-var defaults:Dictionary=MODEL.new().fresh()
+var validator:=MODEL.new()
+var defaults:Dictionary=validator.fresh()
 
 func _init(custom_path: String = PATH) -> void:
 	path = custom_path
@@ -32,6 +33,7 @@ func _decode(candidate: String) -> Dictionary:
 	var parsed: Variant = json.data
 	if not parsed is Dictionary or not parsed.get("schema",0) is float and not parsed.get("schema",0) is int or int(parsed.get("schema",0)) not in [1,2,MODEL.SCHEMA]:
 		return {}
+	var historical_menu:bool=not parsed.has("counter_menu")
 	var defaults_copy:Dictionary=defaults.duplicate(true)
 	if int(parsed.schema)<MODEL.SCHEMA:
 		for key in defaults_copy:
@@ -48,12 +50,18 @@ func _decode(candidate: String) -> Dictionary:
 		parsed.engagement.lifetime.upgrades=parsed.upgrades.size()
 		parsed.engagement.lifetime.days=maxi(0,int(parsed.get("day",1))-1+(1 if parsed.get("phase","")=="summary" else 0))
 		parsed.schema=MODEL.SCHEMA
+	# v0.7 fields are optional in historical schema-3 saves; preserve active orders.
+	if historical_menu:
+		parsed.counter_menu=[]
+		parsed.legacy_counter=parsed.get("phase","") in ["day","closing"]
+	for key in ["cash_due","legacy_counter"]:
+		if not parsed.has(key):parsed[key]=defaults_copy[key]
 	for key in defaults_copy:
 		if not parsed.has(key) or typeof(parsed[key]) != typeof(defaults_copy[key]) and not (typeof(parsed[key]) in [TYPE_FLOAT,TYPE_INT] and typeof(defaults_copy[key]) in [TYPE_FLOAT,TYPE_INT]):
 			return {}
 		if typeof(defaults_copy[key]) == TYPE_INT:
 			parsed[key] = int(parsed[key])
-	if parsed.gold < 0 or parsed.tokens < 0 or parsed.day < 1 or not parsed.phase in ["day","shop","closing","summary"]:
+	if parsed.cash_due<0 or parsed.counter_menu.size()>MODEL.MENU_LIMIT or parsed.gold < 0 or parsed.tokens < 0 or parsed.day < 1 or not parsed.phase in ["day","shop","closing","summary"]:
 		return {}
 	for key in ["voice","sfx_volume","music_volume","voice_volume","quality"]:
 		if not parsed.engagement.has(key):parsed.engagement[key]=defaults_copy.engagement[key]
@@ -66,6 +74,12 @@ func _decode(candidate: String) -> Dictionary:
 			if not iron is Dictionary or not iron.get("phase","") in ["empty","batter","cooking","ready","burnt"] or not typeof(iron.get("elapsed",null)) in [TYPE_FLOAT,TYPE_INT]:return {}
 		for order in parsed.orders:
 			if not order is Dictionary or not order.has("id") or not order.has("recipe") or not typeof(order.get("patience",null)) in [TYPE_FLOAT,TYPE_INT] or not typeof(order.get("max_patience",null)) in [TYPE_FLOAT,TYPE_INT]:return {}
+	validator.state=parsed
+	var chosen:Array=parsed.counter_menu
+	var seen:Dictionary={}
+	for id in chosen:
+		if not id is String or seen.has(id) or validator.ingredient(id).is_empty() or not validator.unlocked(validator.ingredient(id)):return {}
+		seen[id]=true
 	if not MODEL.Engagement.validate(parsed.engagement):
 		return {}
 	return parsed

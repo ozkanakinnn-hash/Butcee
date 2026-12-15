@@ -61,7 +61,7 @@ func run() -> void:
 	s.engagement.voice=true
 	g.state.orders=[{"id":42,"recipe":"classic","patience":50.0,"max_patience":50.0,"behavior":"vip","portrait":4}]
 	var field:=Field.new();root.add_child(field);field.configure(g);field.set_process(false)
-	field.voice_requested.connect(func(category,variant,urgent,english):spoken.append([category,variant,urgent,english]))
+	field.voice_requested.connect(func(category,variant,urgent,english,profile):spoken.append([category,variant,urgent,english,profile]))
 	field.observe(0.1)
 	check(field.visuals.has(42) and spoken.size()==1 and spoken[0][0]=="vip","arrival triggers profile dialogue")
 	field.observe(4.0);g.state.orders[0].patience=8.0;field.observe(0.1)
