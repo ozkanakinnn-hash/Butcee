@@ -6,7 +6,7 @@ const Playfield = preload("res://scripts/ui/playfield.gd")
 const Engagement = preload("res://scripts/core/engagement.gd")
 const SoundBank = preload("res://scripts/ui/sound_bank.gd")
 const DecorPreview = preload("res://scripts/ui/decor_preview.gd")
-const ART_BACKGROUND = preload("res://assets/art/shop-background.png")
+const ART_BACKGROUND = preload("res://assets/art/shop-background-v08.webp")
 var game := Model.new()
 var store := Store.new()
 var ads := Ads.new()
@@ -178,7 +178,7 @@ func build() -> void:
 	if not has_node("KitchenBackdrop"):
 		var dark:=ColorRect.new()
 		dark.name="KitchenBackdrop"
-		dark.color=Color("3b2017")
+		dark.color=Color("29342e")
 		dark.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		add_child(dark);move_child(dark,0)
 		dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

@@ -1,6 +1,6 @@
 # Waffle Ustası — Godot 4 prototipi
 
-**0.7.0 / 15 Aralık 2026.** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
+**0.8.0-alpha.1 / 15 Aralık 2026 — grafik revizyonu 1. aşama (kaynak).** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
 
 ## Çalıştırma
 
@@ -23,6 +23,7 @@
 - `scripts/platform/admob_bridge.gd`: Poing AdMob v5.1.0 mobil SDK köprüsü, Google demo kimlikleri; v5.1.0 resmi editör ve yerel paket kurulumu doğrulandı; mobil cihaz doğrulaması bekliyor.
 - `scripts/counter.gd`: mağaza, HUD ve gün sonu ekranları; TR/EN geçişi.
 - `scripts/ui/playfield.gd`: duyarlı özgün grafik tezgâh, sürükle/bırak ve dokunma hareketleri, pişirme/servis efektleri.
+- `scripts/ui/kitchen_art.gd`: yeni katmanlı 2:1 dükkân, ekipman, 8 ana malzeme ve waffle durum atlasları.
 - `assets/art/`: üretilen dükkân arka planı, 16 hücreli ana atlas ve 3 yeni 25 hücreli atlas (malzeme/makine/karakter).
 - `export_presets.cfg`: Android Offline Debug, Android Debug (yerel AdMob) ve iOS dışa aktarma reçeteleri.
 - `tests/`: motor üzerinde yürütülen model ve ekran boyutu kontrolleri.
@@ -42,6 +43,7 @@ godot --headless --path . --script tests/test_quality.gd
 godot --headless --path . --script tests/test_mobile.gd
 godot --headless --path . --script tests/test_economy_mobile.gd
 godot --headless --path . --script tests/test_phase7.gd
+godot --headless --path . --script tests/test_phase8_art.gd
 # İsteğe bağlı: SDK yerel kurulumu varsa
 godot --headless --path . --script tests/test_admob_package.gd
 godot --headless --path . --quit-after 30
@@ -63,6 +65,8 @@ Yerel AdMob SDK'sı içeren ayrı Android Debug reçetesinin derlemesi Gradle An
 iOS: eşleşen export templates, macOS/Xcode, geçerli Apple Developer team ID ve imza/provision gerekir. Reçetedeki bundle identifier geçici öneridir; yayımdan önce doğrulanmalıdır. IPA oluşturulmadı.
 
 ## Durum
+
+**v0.8.0-alpha.1 — yalnızca profesyonel grafik revizyonu 1. aşaması:** yeni özgün dükkân, ayrı tezgâh katmanı, çelik/seramik ekipman, sekiz temel malzeme kabı, üç waffle durumu ve açık paket kutusu. Önceki aktive edilmiş mekanikler, ekonomi ve kayıtlar korunur. 616 sayımlı kontrol ve UI testi başarılı. Bu ortamda gerçek GPU/ekran görüntüsü ve yeni mobil dışa aktarım yapılamadı; v0.7.0 mobil paket bilgileri aşağıda tarihsel olarak tutulur. Ayrıntı: [PHASE-08-ART.md](docs/PHASE-08-ART.md).
 
 v0.7.0 tezgâh revizyonu: 8 aktif malzeme; yalnızca aktif menüye uygun yeni siparişler; fiziksel hazırlama alanları; ürünün gerçek içeriklerini taşıyan sürükleme/geri dönüş/teslim animasyonları; kasa tahsilatı; Ana Menü; altı farklı sentetik Türkçe ses profili ve ayrı kırmızı sipariş uyarısı. Mevcut altın/token, otomasyon, alarm ve zabıta, iOS reçetesi ve yayın altyapısı korunur. 572 otomatik kontrol başarılı, ekran boyutu testlerinde hata yok. Çevrimdışı Android debug APK'sı oluşturuldu; fiziksel cihaz, yerel reklam, iOS ve mağaza yayını bekliyor.
 
