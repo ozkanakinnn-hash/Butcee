@@ -727,6 +727,9 @@ func build_settings(parent: Node) -> void:
 			sound_bank.apply_preferences(game.state.engagement)
 			tx(true),not ads.busy())
 	label(body,trn("Reklam sadece isteğe bağlıdır. Kozmetik gerçek para satışı bu sürümde kapalı.","Ads are optional. Real-money cosmetic sales are disabled in this version."),24)
+	label(body,trn("Akın AI Games • Lisanslar","Akın AI Games • Licenses"),28)
+	var notice:=label(body,trn("Godot Engine ile geliştirildi (MIT lisansı).","Built with Godot Engine (MIT license).")+"\n"+Engine.get_license_text(),16)
+	notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 
 func upgrade_icon(item: Dictionary) -> AtlasTexture:
 	if upgrade_icon_cache.has(item.id):return upgrade_icon_cache[item.id]
