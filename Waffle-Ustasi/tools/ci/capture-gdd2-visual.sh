@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Independent visual capture for GDD v2 stage 1; no Android/iOS build or production signing.
+# Independent visual capture for GDD v2 stages 1 and 2; no Android/iOS build or production signing.
 set -euo pipefail
 project="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$project"
@@ -23,7 +23,9 @@ PY
 godot="$work/godot"
 "$godot" --version
 "$godot" --headless --path "$project" --editor --import --quit
-"$godot" --headless --path "$project" --script tests/test_gdd2_visual.gd | tee "$work/test.log"
+for suite in tests/test_gdd2_visual.gd tests/test_gdd2_kitchen.gd; do
+  "$godot" --headless --path "$project" --script "$suite" 2>&1 | tee -a "$work/test.log"
+done
 if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$work/test.log"; then exit 3; fi
 out="$project/build/gdd2-visual"
 mkdir -p "$out"
@@ -35,5 +37,15 @@ LIBGL_ALWAYS_SOFTWARE=1 timeout 90 xvfb-run -a -s "-screen 0 1920x1080x24 -nolis
 if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/render.log"; then exit 3; fi
 test -s "$out/Waffle-Ustasi-GDD2-Gercek-Oyun-Ekrani.png"
 grep -F 'CAPTURE:' "$out/render.log"
-(cd "$out" && sha256sum Waffle-Ustasi-GDD2-Gercek-Oyun-Ekrani.png > sha256.txt)
-printf 'Source commit: %s\nActual Godot desktop viewport; prepared later-day QA fixture. Not an Android/iOS device screenshot.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"
+# Render the actual single-order interaction sequence. Movie Maker writes real frames.
+LIBGL_ALWAYS_SOFTWARE=1 timeout 240 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \
+  "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
+  --resolution 1280x720 --fixed-fps 24 --write-movie "$work/kitchen.avi" --script tools/capture_kitchen_v2.gd -- "$out" 2>&1 | tee "$out/kitchen.log"
+if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/kitchen.log"; then exit 3; fi
+test -s "$work/kitchen.avi"
+command -v ffmpeg
+ffmpeg -hide_banner -loglevel error -y -i "$work/kitchen.avi" -an -c:v libx264 -crf 23 -preset fast -movflags +faststart "$out/Waffle-Ustasi-GDD2-Mutfak-Oynanis.mp4"
+test -s "$out/Waffle-Ustasi-GDD2-Mutfak-Oynanis.mp4"
+(cd "$out" && sha256sum *.png *.mp4 > sha256.txt)
+cp "$work/test.log" "$out/test.log"
+printf 'Source commit: %s\nActual Godot desktop viewport; prepared later-day QA fixture and scripted single-order touch sequence. Not an Android/iOS device screenshot or physical device recording.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"

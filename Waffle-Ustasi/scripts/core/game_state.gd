@@ -32,7 +32,7 @@ func _init(seed_value: int = 0) -> void:
 func fresh() -> Dictionary:
 	return {"schema":SCHEMA,"day":1,"gold":100,"tokens":0,"upgrades":[],"phase":"shop",
 		"time":0.0,"closing":0.0,"spawn_in":0.0,"next_order":1,"orders":[],"irons":[],
-		"plates":[],"batter":0,"stock":{},"fruit_work":{},"auto_batter_time":0.0,
+		"plates":[],"batter":0,"stock":{},"fruit_work":{},"fruit_board":{"id":""},"auto_batter_time":0.0,
 		"auto_fruit_time":0.0,"sales":0,"tips":0,"missed":0,"waste":0,"served":0,
 		"satisfaction":100,"ad_date":"","ad_count":0,"ad_receipts":[],"language":"tr",
 		"incident":{},"incident_in":40.0,"incident_count":0,"stolen":0,"unpaid":0,"security_cost":0,"gifts":0,
@@ -175,6 +175,7 @@ func start_day(date: String = "") -> bool:
 	state.batter = 0
 	state.stock = {}
 	state.fruit_work = {}
+	state.fruit_board = {"id":""}
 	for item in catalog.ingredients:
 		if unlocked(item):
 			state.stock[item.id] = stock_cap()
@@ -296,10 +297,50 @@ func discard_iron(index: int) -> bool:
 	state.waste += 1
 	return true
 
+## A whole fruit is loaded, cut through discrete gestures, then placed into its
+## own bin. Until transfer, no saleable stock is created.
+func board_id() -> String:
+	return str(state.get("fruit_board",{}).get("id",""))
+
+func can_begin_fruit(id:String) -> bool:
+	return active() and not owned("auto_fruit") and board_id().is_empty() and state.stock.has(id) and int(state.stock[id])<stock_cap() and ingredient(id).get("group","")=="fruit"
+
+func begin_fruit(id:String) -> bool:
+	if not can_begin_fruit(id):return false
+	state.fruit_board={"id":id}
+	return true
+
+func fruit_ready() -> bool:
+	return not board_id().is_empty() and int(state.fruit_work.get(board_id(),0))>=slice_goal()
+
+func cut_fruit() -> bool:
+	var id:=board_id()
+	if not active() or id.is_empty() or fruit_ready():return false
+	state.fruit_work[id]=int(state.fruit_work.get(id,0))+1
+	return true
+
+func can_transfer_fruit(id:String) -> bool:
+	return active() and id==board_id() and fruit_ready() and int(state.stock.get(id,stock_cap()))<stock_cap()
+
+func transfer_fruit(id:String) -> bool:
+	if not can_transfer_fruit(id):return false
+	state.stock[id]+=1
+	state.fruit_work[id]=0
+	state.fruit_board={"id":""}
+	return true
+
+func clear_fruit() -> bool:
+	var id:=board_id()
+	if not active() or id.is_empty():return false
+	state.fruit_work[id]=0
+	state.fruit_board={"id":""}
+	return true
+
 func prep(id: String) -> bool:
 	if not active() or not state.stock.has(id) or state.stock[id] >= stock_cap():
 		return false
 	var item := ingredient(id)
+	if id==board_id():return transfer_fruit(id) if fruit_ready() else cut_fruit()
 	if item.group == "fruit" and not owned("auto_fruit"):
 		state.fruit_work[id] += 1
 		if state.fruit_work[id] < slice_goal():
@@ -308,7 +349,17 @@ func prep(id: String) -> bool:
 	state.stock[id] += 1
 	return true
 
-func add_topping(id: String, plate_index: int) -> bool:
+## JSON-safe, bounded normalized path; automation/tap use the standard pattern.
+static func valid_sauce_path(path:Array) -> bool:
+	if path.size()<2 or path.size()>64:return false
+	for pt in path:
+		if not pt is Array or pt.size()!=2:return false
+		for v in pt:
+			if not typeof(v) in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(v)) or absf(float(v))>1.0:return false
+		if Vector2(float(pt[0]),float(pt[1])).length_squared()>1.0001:return false
+	return true
+
+func add_topping(id: String, plate_index: int, sauce_path:Array=[]) -> bool:
 	if not active() or plate_index < 0 or plate_index >= state.plates.size() or not state.stock.has(id) or state.stock[id] <= 0:
 		return false
 	var plate: Dictionary = state.plates[plate_index]
@@ -318,6 +369,10 @@ func add_topping(id: String, plate_index: int) -> bool:
 	var kind: String=plate.get("kind","waffle")
 	if (kind=="drink" and group!="drink") or (kind!="drink" and group=="drink"):
 		return false
+	if not sauce_path.is_empty():
+		if group not in ["spread","sauce"] or kind!="waffle" or not valid_sauce_path(sauce_path):return false
+		if not plate.has("sauce_paths"):plate.sauce_paths={}
+		plate.sauce_paths[id]=sauce_path.duplicate(true)
 	plate.items.append(id)
 	state.stock[id] -= 1
 	return true
@@ -339,13 +394,17 @@ func make_special(kind: String, plate_index: int) -> bool:
 	state.plates[plate_index]={"base":true,"items":[],"kind":kind,"packed":false}
 	return true
 
-func pack_plate(plate_index: int) -> bool:
+func can_pack_plate(plate_index: int) -> bool:
 	if not active() or not owned("pack_station") or plate_index<0 or plate_index>=state.plates.size():
 		return false
 	var plate: Dictionary=state.plates[plate_index]
 	if not plate.base or plate.items.is_empty() or plate.get("packed",false) or plate.get("kind","waffle")!="waffle":
 		return false
-	plate.packed=true
+	return true
+
+func pack_plate(plate_index:int) -> bool:
+	if not can_pack_plate(plate_index):return false
+	state.plates[plate_index].packed=true
 	return true
 
 func _pay(price: int, tip: int, perfect: bool=false, event_order: bool=false) -> void:

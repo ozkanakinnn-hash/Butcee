@@ -109,10 +109,14 @@ func run()->void:
 	check(game.state==before,"visual advancement and draw do not mutate state")
 	game.state.stock.strawberry=0
 	await redraw()
+	drag("ingredient","strawberry","cut_board",0)
+	check(game.board_id()=="strawberry" and game.state.stock.strawberry==0,"raw fruit loaded without stock")
 	for n in range(3):
-		drag("ingredient","strawberry","cut_board",0)
+		field.press(Vector2(95,742),3);field.move(Vector2(195,742),3);field.release(Vector2(195,742),3)
 		check(field.equipment_motion.active("slice"),"fruit cutting motion "+str(n))
-	check(game.state.stock.strawberry==1,"three cut gestures produce a portion")
+	check(game.fruit_ready() and game.state.stock.strawberry==0,"three cuts ready before transfer")
+	drag("cut_board",0,"ingredient","strawberry")
+	check(game.state.stock.strawberry==1 and game.board_id().is_empty(),"transfer produces exactly one portion")
 	field.perform_tap({"kind":"station","id":"pack"})
 	check(not game.state.plates[0].packed and not field.equipment_motion.active("pack:0"),"locked packing produces no animation")
 	game.state.phase="shop";game.state.day=100;game.state.gold=10000000

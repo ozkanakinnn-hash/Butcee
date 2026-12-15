@@ -91,6 +91,8 @@ Malzeme sayfaları kaldırıldı. Gün başlamadan Tezgâh menüsünde en fazla 
 
 Ayrıntılar: [PHASE-07.md](docs/PHASE-07.md). Önceki aşama: [PHASE-06.md](docs/PHASE-06.md).
 
+**GDD v2.0 / B — fiziksel mutfak:** [GDD2-STAGE-02.md](docs/GDD2-STAGE-02.md). Çiğ meyve → dilim → kap, parmak izli sos ve fiziksel paketleme. Gerçek Godot sahne kaydı için Waffle Visual QA iş akışı kullanılır. Android/iOS fiziksel cihaz doğrulaması ve sonraki GDD aşamaları ayrı değerlendirilir.
+
 ## Reklam test kurulumu
 
 [PHASE-04.md](docs/PHASE-04.md) içindeki kurulum ve güvenlik listesini izle.

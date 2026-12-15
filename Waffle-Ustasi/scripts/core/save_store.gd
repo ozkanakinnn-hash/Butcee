@@ -54,7 +54,7 @@ func _decode(candidate: String) -> Dictionary:
 	if historical_menu:
 		parsed.counter_menu=[]
 		parsed.legacy_counter=parsed.get("phase","") in ["day","closing"]
-	for key in ["cash_due","legacy_counter"]:
+	for key in ["cash_due","legacy_counter","fruit_board"]:
 		if not parsed.has(key):parsed[key]=defaults_copy[key]
 	for key in defaults_copy:
 		if not parsed.has(key) or typeof(parsed[key]) != typeof(defaults_copy[key]) and not (typeof(parsed[key]) in [TYPE_FLOAT,TYPE_INT] and typeof(defaults_copy[key]) in [TYPE_FLOAT,TYPE_INT]):
@@ -70,11 +70,22 @@ func _decode(candidate: String) -> Dictionary:
 		if parsed.plates.size()<1 or parsed.plates.size()>2 or parsed.irons.size()<1 or parsed.irons.size()>2:return {}
 		for plate in parsed.plates:
 			if not plate is Dictionary or not plate.get("base",null) is bool or not plate.get("items",null) is Array or not plate.get("kind","") in ["waffle","drink","sundae"] or not plate.get("packed",null) is bool:return {}
+		for plate in parsed.plates:
+			var paths:Variant=plate.get("sauce_paths",{})
+			if not paths is Dictionary:return {}
+			for id in paths:
+				if not id in plate.items or validator.ingredient(str(id)).get("group","") not in ["spread","sauce"] or not paths[id] is Array or not MODEL.valid_sauce_path(paths[id]):return {}
 		for iron in parsed.irons:
 			if not iron is Dictionary or not iron.get("phase","") in ["empty","batter","cooking","ready","burnt"] or not typeof(iron.get("elapsed",null)) in [TYPE_FLOAT,TYPE_INT]:return {}
 		for order in parsed.orders:
 			if not order is Dictionary or not order.has("id") or not order.has("recipe") or not typeof(order.get("patience",null)) in [TYPE_FLOAT,TYPE_INT] or not typeof(order.get("max_patience",null)) in [TYPE_FLOAT,TYPE_INT]:return {}
 	validator.state=parsed
+	var board:Variant=parsed.fruit_board.get("id",null)
+	if not board is String:return {}
+	if not board.is_empty():
+		if validator.ingredient(board).get("group","")!="fruit" or not parsed.stock.has(board) or validator.owned("auto_fruit"):return {}
+		var cuts:Variant=parsed.fruit_work.get(board,-1)
+		if not typeof(cuts) in [TYPE_INT,TYPE_FLOAT] or float(cuts)!=floorf(float(cuts)) or cuts<0 or cuts>validator.slice_goal():return {}
 	var chosen:Array=parsed.counter_menu
 	var seen:Dictionary={}
 	for id in chosen:
