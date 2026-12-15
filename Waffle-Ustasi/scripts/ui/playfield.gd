@@ -9,6 +9,8 @@ const Engagement = preload("res://scripts/core/engagement.gd")
 const Art = preload("res://scripts/ui/kitchen_art.gd")
 const Motion = preload("res://scripts/ui/kitchen_motion.gd")
 const MotionArt = preload("res://scripts/ui/motion_art.gd")
+const CharacterMotion = preload("res://scripts/ui/character_motion.gd")
+const CharacterArt = preload("res://scripts/ui/character_art.gd")
 const BACKGROUND = Art.BACKGROUND # compatibility for existing scene tests
 const SPRITES = preload("res://assets/art/waffle-sprites.png")
 const TOPPINGS_A = preload("res://assets/art/toppings-a.png")
@@ -67,6 +69,7 @@ var motion_duration:=0.34
 var warning_left:=0.0
 var alert_active:=false
 var equipment_motion:=Motion.new()
+var character_motion:=CharacterMotion.new()
 const RED_THRESHOLD:=0.25
 const WARNING_INTERVAL:=4.0
 
@@ -88,6 +91,7 @@ func voice_for(order:Dictionary) -> String:
 func observe(delta:float) -> void:
 	if game==null or not input_enabled:return
 	equipment_motion.advance(delta,game.state.irons)
+	character_motion.observe_security(game.state,delta)
 	speech_cooldown=maxf(0.0,speech_cooldown-delta)
 	action_time=maxf(0.0,action_time-delta)
 	motion_left=maxf(0.0,motion_left-delta)
@@ -102,13 +106,13 @@ func observe(delta:float) -> void:
 		seen[id]=true
 		var cx:=customer_x(i,count)
 		if not visuals.has(id):
-			visuals[id]={"age":0.0,"cx":cx,"portrait":int(order.get("portrait",(id-1)%4)),"impatient":false,"served":false,"voice":voice_for(order)}
+			visuals[id]=CharacterMotion.new_customer(order,cx)
+			visuals[id].voice=voice_for(order)
 			var category:String=order.get("behavior","regular")
 			if category=="quick":category="hurry"
 			speak(category if dialogue.has(category) else "regular",false,voice_for(order))
 		var v:Dictionary=visuals[id]
-		v.age+=delta
-		v.cx=lerpf(float(v.cx),cx,minf(1.0,delta*9.0))
+		CharacterMotion.update_customer(v,cx,delta)
 		if float(order.patience)/maxf(1.0,float(order.max_patience))<=RED_THRESHOLD:
 			any_red=true
 			if not v.impatient:
@@ -122,14 +126,18 @@ func observe(delta:float) -> void:
 	if not alert_active:warning_left=0.0
 	for id in visuals.keys():
 		if not seen.has(id):
-			var v:Dictionary=visuals[id].duplicate()
-			v.age=0.0;departures.append(v)
-			if not v.served:speak("leave",false,str(v.get("voice","adult_m")))
+			var v:Dictionary=CharacterMotion.departure(visuals[id])
+			departures.append(v)
+			if not v.served and not v.get("dismissed",false):speak("leave",false,str(v.get("voice","adult_m")))
 			visuals.erase(id)
 	for i in range(departures.size()-1,-1,-1):
-		departures[i].age+=delta
-		if departures[i].age>1.25:departures.remove_at(i)
-	while departures.size()>5:departures.pop_front()
+		var d:Dictionary=departures[i]
+		var old_age:float=d.age
+		d.age+=maxf(0.0,delta)
+		if d.get("served",false) and not d.get("food",{}).is_empty() and not d.food.get("packed",false) and old_age<CharacterMotion.HANDOFF and d.age>=CharacterMotion.HANDOFF:
+			sound_requested.emit("bite")
+		if d.age>=float(d.duration):departures.remove_at(i)
+	while departures.size()>CharacterMotion.MAX_DEPARTURES:departures.pop_front()
 	var kind:String=game.state.incident.get("kind","")
 	if kind!=last_incident:
 		if not kind.is_empty():speak(kind,true)
@@ -145,22 +153,67 @@ func observe(delta:float) -> void:
 	last_stock=game.state.stock.duplicate()
 	last_batter=game.state.batter
 
-func draw_departures() -> void:
-	for v in departures:
-		var a:=float(v.age)/1.25
-		var center:=Vector2(float(v.cx)+a*120.0,218.0-a*35.0)
-		var tint:=Color(1,1,1,1.0-a)
-		portrait_sprite(int(v.portrait),Rect2(center-Vector2(105,103),Vector2(210,207)),tint)
-		if v.served:
-			Art.food(self,0,Rect2(center+Vector2(-26,28-a*58),Vector2(65,65)*(1.0-a*0.5)),tint)
-			txt("♥",Rect2(center+Vector2(65,-55),Vector2(50,48)),38,Color(1,0.5,0.4,1.0-a))
-		else:
-			txt("…",Rect2(center+Vector2(65,-55),Vector2(50,48)),38,Color(1,0.8,0.4,1.0-a))
+func draw_actor(v:Dictionary,pose:int,c:Vector2,dimensions:Vector2,alpha:float=1.0,flip:bool=false)->void:
+	var tint:=Color(1,1,1,clampf(alpha,0.0,1.0))
+	var local_center:=c
+	if flip:
+		draw_set_transform(offset+c*field_scale,0,Vector2(-field_scale,field_scale))
+		local_center=Vector2.ZERO
+	if not CharacterArt.draw_customer(self,str(v.get("profile","adult_m")),pose,local_center,dimensions,tint):
+		portrait_sprite(int(v.get("portrait",0)),Rect2(local_center-dimensions*0.5,dimensions),tint)
+	if flip:draw_set_transform(offset,0,Vector2.ONE*field_scale)
 
+func draw_departures() -> void:
+	var low:bool=game.state.engagement.quality=="low"
+	for v in departures:
+		var p:=CharacterMotion.departure_pose(v,low)
+		var c:Vector2=p.center
+		# A non-paying guest moves toward the payment-risk area, not a second duplicate.
+		if v.get("profile","")=="nonpayer" and v.get("served",false) and p.stage=="leave" and game.state.incident.get("kind","")=="payment":
+			var u:=clampf((float(v.age)-CharacterMotion.HANDOFF-CharacterMotion.EAT-CharacterMotion.THANKS)/CharacterMotion.EXIT,0,1)
+			c.x=lerpf(float(v.cx),1692.0,smoothstep(0,1,u))
+			p.alpha=1.0
+		draw_actor(v,int(p.pose),c,Vector2(294,294),float(p.alpha),p.stage=="leave" and float(v.get("direction",1.0))<0.0 and v.get("profile","")!="nonpayer")
+		var food:Dictionary=v.get("food",{})
+		if not food.is_empty() and float(p.food_scale)>0.01:
+			var dish_pos:Vector2=p.food_pos+(c-p.center)
+			draw_plate_food(food,dish_pos,87.0*float(p.food_scale),Color(1,1,1,float(p.alpha)))
+		if p.stage=="thanks" and v.get("profile","")!="nonpayer":
+			txt("♥",Rect2(c+Vector2(63,-78),Vector2(42,46)),36,Color(1,0.40,0.37,float(p.alpha)))
+
+func draw_security_scene()->void:
+	var low:bool=game.state.engagement.quality=="low"
+	var p:=character_motion.incident_pose(low)
+	if not p.is_empty():
+		var actor_kind: String="nonpayer" if p.kind=="payment" else p.kind
+		var guest_in_motion:=false
+		if p.kind=="payment":
+			for v in departures:
+				if v.get("profile","")=="nonpayer" and v.get("served",false):guest_in_motion=true;break
+		if not guest_in_motion:
+			CharacterArt.draw_security(self,actor_kind,int(p.pose),p.center,Vector2(146,214),Color(1,1,1,float(p.alpha)))
+	var response:=character_motion.resolution_pose()
+	if response.is_empty():return
+	var kind:String="nonpayer" if response.kind in ["payment","nonpayer"] else response.kind
+	var center:Vector2=response.center
+	var dismissed_guest_in_lane:=false
+	if kind=="nonpayer" and response.action=="municipal":
+		for v in departures:
+			if v.get("profile","")=="nonpayer" and v.get("dismissed",false):dismissed_guest_in_lane=true;break
+	if kind in CharacterArt.SECURITY_KINDS and not dismissed_guest_in_lane:
+		CharacterArt.draw_security(self,kind,2,center,Vector2(143,213),Color(1,1,1,float(response.alpha)))
+	if response.action=="municipal":
+		CharacterArt.draw_security(self,"municipal",1 if float(response.progress)<0.55 else 2,Vector2(1603,262),Vector2(130,208),Color(1,1,1,float(response.officer_alpha)))
+	if response.action=="alarm":
+		var u:float=response.progress
+		draw_arc(Vector2(1703,181),25+u*53,0,TAU,30,Color(1,0.22,0.12,(1-u)*0.85),5,true)
+		draw_arc(Vector2(1703,181),14+u*45,0,TAU,26,Color(1,0.66,0.23,(1-u)*0.75),3,true)
 
 func configure(g: RefCounted) -> void:
 	game = g
 	equipment_motion.reset(game.state.irons)
+	character_motion.reset(game.state)
+	visuals.clear();departures.clear()
 	dialogue=JSON.parse_string(FileAccess.get_file_as_string("res://data/dialogue.json"))
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -206,6 +259,7 @@ func _draw() -> void:
 	zones.clear()
 	draw_departures()
 	draw_customers()
+	draw_security_scene()
 	# The front counter occludes customer torsos naturally, instead of floating over it.
 	Art.foreground(self,W,H)
 	Decor.draw(self,game.state.engagement,W,H,game.state.language=="en")
@@ -356,15 +410,17 @@ func draw_customers() -> void:
 		var cx: float=customer_x(key,order_count)
 		var selected: bool=selected_order==int(order.id)
 		var ratio:float=clampf(float(order.patience)/maxf(1.0,float(order.max_patience)),0.0,1.0)
-		var motion:=0.0 if game.state.engagement.quality=="low" else sin(clock*(4.0 if ratio<0.2 else 2.0)+key)*(6.0 if ratio<0.2 else 4.0)
-		var body_rect:=Rect2(cx-134,149+motion,268,266)
-		var portrait_id:int=int(order.get("portrait",int(order.id-1)%4))
+		var v:Dictionary=visuals.get(int(order.id),{})
+		if v.is_empty():
+			v=CharacterMotion.new_customer(order,cx)
+			v.age=CharacterMotion.ENTER
+		var pose:=CharacterMotion.customer_pose(v,ratio,game.state.engagement.quality=="low")
+		var actor_c:Vector2=pose.center
+		# Actual order hit regions remain stationary; character slides inside its lane.
+		actor_c.x=clampf(actor_c.x,cx-spacing*0.5+89.0,cx+spacing*0.5-89.0)
+		draw_actor(v,int(pose.pose),actor_c,Vector2(294,294),float(pose.alpha),pose.stage=="enter" and float(v.get("direction",1.0))>0.0)
 		var bubble:=Rect2(cx-spacing/2.0+12,9,spacing-24,118)
 		draw_order_bubble(bubble,recipe,selected,order.get("kind","")=="nonpayer",ratio<=RED_THRESHOLD)
-		var age:float=visuals.get(int(order.id),{}).get("age",1.0)
-		var enter:=clampf(age/0.55,0.0,1.0)
-		body_rect.position.x+=(1.0-enter)*82.0
-		portrait_sprite(portrait_id,body_rect,Color(1,1,1,0.35+0.65*enter))
 		if ratio<=RED_THRESHOLD:txt("!",Rect2(cx+69,137,36,45),38,Color("ff7659"))
 		var bar:=Rect2(cx+125,189,18,145)
 		var behavior:String=order.get("behavior","")
@@ -400,6 +456,12 @@ func draw_security() -> void:
 			hit("incident","help",risk_r)
 		elif not kind.is_empty():
 			progress(Rect2(1617,627,140,19),float(incident.get("time",0))/maxf(1.0,float(incident.get("max_time",1))),Color("e35d51"))
+	var response:=character_motion.resolution_pose()
+	if not response.is_empty() and kind.is_empty() and not nonpayer:
+		var action:String=response.action
+		var label_:String=t("Alarm! Hırsız uzaklaştı","Alarm! Thief left") if action=="alarm" else t("Zabıta müdahale etti","Municipal support") if action=="municipal" else t("İkram edildi","Help offered") if action=="help" else t("Kayıp","Loss")+" −"+str(response.amount)+" G" if action in ["stolen","unpaid"] else t("Misafir ayrıldı","Guest left")
+		style(risk_r,Color("59372a"),Color("e8ae70"),12,2)
+		txt(label_,risk_r.grow(-7),20,Color("ffad94") if action in ["stolen","unpaid"] else Color("c9f6a7"))
 	var alarm_r:=Rect2(1540,684,230,71)
 	var municipal_r:=Rect2(1540,764,230,71)
 	badge(t("Alarm","Alarm")+" • "+str(game.alarm_cost())+" G",alarm_r,Color("c94b36") if kind=="thief" and game.state.gold>=game.alarm_cost() else Color("9b573e"),23)
@@ -962,9 +1024,19 @@ func perform_tap(z: Dictionary) -> void:
 				else:equipment_motion.start("special:"+str(selected_plate),"special",{"plate":selected_plate})
 			report(ok,t("İstasyon hazır","Station ready") if ok else t("Boş tabla veya uygun ürün gerekli","Empty plate or suitable product required"))
 		"incident":
+			var kind:String=game.state.incident.get("kind","")
+			var nonpayer_id:int=game.pending_nonpayer()
 			var ok: bool=game.incident_action(str(z.id))
+			if ok:
+				if kind.is_empty() and nonpayer_id>=0:kind="nonpayer"
+				character_motion.resolve(str(z.id),kind)
+				if z.id=="municipal":
+					if visuals.has(nonpayer_id):visuals[nonpayer_id].dismissed=true
+					# End an ongoing unpaid meal without duplicating the person on screen.
+					for n in range(departures.size()-1,-1,-1):
+						if departures[n].get("profile","")=="nonpayer":departures.remove_at(n)
+				speak("support",true)
 			report(ok,t("Olay çözüldü","Incident resolved") if ok else t("Uygun olay veya yeterli altın yok","No matching incident or insufficient gold"),"", "alarm" if z.id=="alarm" else "support" if z.id=="municipal" else "gift")
-			if ok:speak("support",true)
 		"serve": serve()
 		"discard_plate":
 			var ok: bool=game.discard_plate(selected_plate)
@@ -1007,28 +1079,39 @@ func serve(from_drag:bool=false) -> void:
 	var served_id:=selected_order
 	var was_nonpayer:=false
 	var profile:="adult_m"
+	var served_order:Dictionary={}
 	var plate:Dictionary=game.state.plates[selected_plate].duplicate(true)
 	for order in game.state.orders:
 		if int(order.id)==served_id:
 			was_nonpayer=order.get("kind","")=="nonpayer"
 			profile=voice_for(order)
+			served_order=order.duplicate(true)
 	for z in zones:
 		if z.kind=="order" and z.id==selected_order:sparkle_position=z.rect.get_center()
 	var ok:bool=game.serve(selected_order,selected_plate)
 	if ok:
 		equipment_motion.cancel_plate(selected_plate)
-		begin_motion("serve",plate,last_pos if from_drag else plate_rect(selected_plate).get_center(),sparkle_position+Vector2(0,76),0.48)
-		if visuals.has(served_id):visuals[served_id].served=true
+		var target_x:=sparkle_position.x
+		if target_x<1.0:target_x=900.0
+		if not visuals.has(served_id) and not served_order.is_empty():
+			visuals[served_id]=CharacterMotion.new_customer(served_order,target_x)
+			visuals[served_id].voice=profile
+		if visuals.has(served_id):
+			visuals[served_id].served=true
+			visuals[served_id].food=plate.duplicate(true)
+			target_x=float(visuals[served_id].cx)
+		begin_motion("serve",plate,last_pos if from_drag else plate_rect(selected_plate).get_center(),Vector2(target_x,289),CharacterMotion.HANDOFF)
 		var earned:int=game.state.gold+game.state.cash_due-before
 		selected_order=-1
 		if was_nonpayer:
-			report(true,t("Misafir yedi ama ödemedi!","Guest ate but has not paid!"),"","bite")
+			report(true,t("Misafir yedi ama ödemedi!","Guest ate but has not paid!"),"","tap")
 			speak("payment",true,profile)
 		else:
 			sparkle_time=0.7
-			report(true,t("Harika servis! +","Great service! +")+str(earned)+" G","","bite")
+			report(true,t("Harika servis! +","Great service! +")+str(earned)+" G","","tap")
 			speak("happy",true,profile)
 	else:
+		if visuals.has(served_id):visuals[served_id].wrong_left=0.90
 		if from_drag:begin_motion("return_plate",plate.merged({"_plate":selected_plate},true),last_pos,plate_rect(selected_plate).get_center())
 		report(false,t("Siparişi ve malzemeleri kontrol et","Check order and toppings"))
 		speak("wrong",false,profile)

@@ -1,6 +1,6 @@
 # Waffle Ustası — Godot 4 prototipi
 
-**0.8.0-alpha.2 / 15 Aralık 2026 — fiziksel mutfak animasyonları, grafik revizyonu 2. aşama (kaynak).** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
+**0.8.0-alpha.3 / 15 Aralık 2026 — karakter ve güvenlik animasyonları, grafik revizyonu 3. aşama (kaynak).** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
 
 ## Çalıştırma
 
@@ -23,6 +23,7 @@
 - `scripts/platform/admob_bridge.gd`: Poing AdMob v5.1.0 mobil SDK köprüsü, Google demo kimlikleri; v5.1.0 resmi editör ve yerel paket kurulumu doğrulandı; mobil cihaz doğrulaması bekliyor.
 - `scripts/counter.gd`: mağaza, HUD ve gün sonu ekranları; TR/EN geçişi.
 - `scripts/ui/playfield.gd`: duyarlı özgün grafik tezgâh, sürükle/bırak ve dokunma hareketleri, pişirme/servis efektleri.
+- `scripts/ui/character_motion.gd` ve `scripts/ui/character_art.gd`: gerçek sipariş, yeme, bekleme/çıkış ve güvenlik durumlarına bağlı 48 özgün poz; altı normal görsel profil ve dört özel rol.
 - `scripts/ui/kitchen_motion.gd` ve `scripts/ui/motion_art.gd`: ayrı ekipman/tabla animasyonları, fiziksel kapak, özgün gereç ve efekt atlasları.
 - `scripts/ui/kitchen_art.gd`: yeni katmanlı 2:1 dükkân, ekipman, 8 ana malzeme ve waffle durum atlasları.
 - `assets/art/`: üretilen dükkân arka planı, 16 hücreli ana atlas ve 3 yeni 25 hücreli atlas (malzeme/makine/karakter).
@@ -46,6 +47,7 @@ godot --headless --path . --script tests/test_economy_mobile.gd
 godot --headless --path . --script tests/test_phase7.gd
 godot --headless --path . --script tests/test_phase8_art.gd
 godot --headless --path . --script tests/test_phase8_motion.gd
+godot --headless --path . --script tests/test_phase8_characters.gd
 # İsteğe bağlı: SDK yerel kurulumu varsa
 godot --headless --path . --script tests/test_admob_package.gd
 godot --headless --path . --quit-after 30
@@ -67,6 +69,8 @@ Yerel AdMob SDK'sı içeren ayrı Android Debug reçetesinin derlemesi Gradle An
 iOS: eşleşen export templates, macOS/Xcode, geçerli Apple Developer team ID ve imza/provision gerekir. Reçetedeki bundle identifier geçici öneridir; yayımdan önce doğrulanmalıdır. IPA oluşturulmadı.
 
 ## Durum
+
+**v0.8.0-alpha.3 — grafik revizyonu 3. aşaması:** 48 ayrı özgün karakter/güvenlik pozu; iki yürüyüş adımı, sipariş, sabırsızlık, doğru ürünün teslimi ve tüketimi/taşınması, teşekkür ve çıkış. Hırsız/alarm, yardım, ödeme riski/zabıta görsel olayları gerçek model sonucuna bağlandı. 28 müşteri katalog profili korunurken 6 paylaşılan normal görsel profil kullanıldı. 123 yeni karakter kontrolü dahil toplam 825 sayımlı kontrol, 30 UI kontrolü ve ana sahne başlatma testi başarılı; gerçek cihaz ve yeni mobil paket bekliyor. Ayrıntı: [PHASE-08-CHARACTERS.md](docs/PHASE-08-CHARACTERS.md).
 
 **v0.8.0-alpha.2 — grafik revizyonu 2. aşaması:** menteşeli makine kapağı, kepçeli hamur akışı, çırpıcı, dinamik buhar, bıçak ve dilimler, spatulayla çikolata/sos, kapanan kutu, ürün hareketleri ve doğru/yanlış sürükleme geri bildirimi. Oyun modeli ve ekonomi korunarak gerçek işlemlere bağlandı. 86 yeni hareket kontrolü dahil toplam 702 sayımlı kontrol, 30 UI kontrolü ve ana sahne açılışı başarılı; fiziksel cihaz ve yeni mobil paket bekliyor. Ayrıntı: [PHASE-08-MOTION.md](docs/PHASE-08-MOTION.md).
 
