@@ -81,15 +81,12 @@ verify(){
     "$bt/aapt" dump xmltree "$apk" AndroidManifest.xml > "$work/manifest.txt" || return 4
     grep -F 'com.google.android.gms.ads.APPLICATION_ID' "$work/manifest.txt" || return 4
     grep -F 'ca-app-pub-3940256099942544~3347511713' "$work/manifest.txt" || return 4
-    # Check Android SDK and bridge classes in compiled DEX, not simply the preset.
-    python3 - "$apk" <<'PY'
-import sys,zipfile
-with zipfile.ZipFile(sys.argv[1]) as z:
-    dex=[z.read(n) for n in z.namelist() if n.startswith("classes") and n.endswith(".dex")]
-    for marker in (b"com/google/android/gms/ads/rewarded/RewardedAd", b"PoingGodotAdMobRewardedAd"):
-        if not any(marker in d for d in dex): raise SystemExit(f"missing compiled SDK marker {marker!r}")
-PY
-    [[ $? -eq 0 ]] || return 4
+    # Poing v5.1.0 uses Google's Next-Gen SDK (not the legacy GMS path).
+    # Assert actual DEX class definitions and every bridge's registration.
+    for plugin in PoingGodotAdMob PoingGodotAdMobRewardedAd PoingGodotAdMobConsentInformation PoingGodotAdMobUserMessagingPlatform; do
+      grep -F "org.godotengine.plugin.v2.$plugin" "$work/manifest.txt" || return 4
+    done
+    python3 "$project/tools/verify_admob_dex.py" "$apk" || return 4
   fi
   printf '%s\n%s\n' "$badging" "$permissions"
 }
@@ -118,9 +115,9 @@ if (
   set -e
   cd "$native_project"
   if [[ -f addons/admob/plugin.cfg ]]; then
-    python3 tools/install_admob.py --native-only --platform android --enable || exit 5
+    python3 tools/install_admob.py --native-only --enable || exit 5
   else
-    python3 tools/install_admob.py --native --platform android --enable || exit 5
+    python3 tools/install_admob.py --native --enable || exit 5
   fi
   "$godot" --headless --path . --editor --import --quit || exit 5
   timeout 180 "$godot" --headless --path . --install-android-build-template --export-debug "Android Debug" "$native"

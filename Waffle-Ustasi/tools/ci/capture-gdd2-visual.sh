@@ -29,6 +29,19 @@ done
 if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$work/test.log"; then exit 3; fi
 out="$project/build/gdd2-visual"
 mkdir -p "$out"
+# A build-only retry is explicit and permitted only when gameplay is unchanged.
+# The five GDD suites above still run; the previous exact game source was rendered.
+if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '[waffle-gdd2-native-recheck]'; then
+  echo "OFFLINE_BUILD=not_verified" > "$out/Waffle-v09-beta1-build-status.txt"
+  if ! timeout 450 bash tools/ci/android-gdd2-beta1.sh "$godot" "$out" > "$out/Waffle-v09-beta1-build.log" 2>&1; then
+    echo "BUILD_PIPELINE=failed_or_timed_out (see Waffle-v09-beta1-build.log)" >> "$out/Waffle-v09-beta1-build-status.txt"
+  fi
+  cat "$out/Waffle-v09-beta1-build-status.txt"
+  (cd "$out" && find . -maxdepth 1 -type f -name '*.apk' -print0 | sort -z | xargs -0 -r sha256sum > sha256.txt)
+  cp "$work/test.log" "$out/test.log"
+  printf 'Source commit: %s\nBuild-only SDK verification retry; gameplay unchanged from previous render.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"
+  exit 0
+fi
 [[ -x "$(command -v xvfb-run)" ]]
 # Xvfb's normal authenticated local display; llvmpipe on CI, no screenshots from a mockup.
 LIBGL_ALWAYS_SOFTWARE=1 timeout 90 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \

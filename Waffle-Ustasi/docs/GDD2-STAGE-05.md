@@ -22,6 +22,8 @@
 - Mevcut Waffle Visual QA workflow değiştirilmeden, yalnız açıkça `[waffle-gdd2-qa-apk]` işaretli commit ile bir defalık beta APK denemesi tetiklenir. APK ve doğrulama/başarısızlık kayıtları aynı QA artifact'inde; normal push yalnız kaynak/görsel kontrolü yapar. Root workflow, diğer klasörler ve depolara müdahale yoktur. Yerel ortamda Android SDK, tam JDK ve export template eksik; runner denemesi esastır.
 - Yeni `tests/test_gdd2_release_quality.gd`: 58 başarılı kontrol; gerçek cihaz SDK callback'i yerine adaptör API'si sürülür, sahne/oyun/yerel kayıt/karışım ayarları gerçek Godot motorunda çalışır.
 
+- İkinci CI denemesinde çevrimdışı APK tekrar doğrulandı; görsel QA kapanışında ObjectDB uyarısı çıkmadı. Java 17 ile native export tamamlandı fakat eski GMS RewardedAd sınıf yolunu arayan doğrulayıcı adayı reddetti. Poing 5.1.0 Next-Gen SDK kullanır. Doğrulayıcı artık gerçek DEX class_defs tablosunda Next-Gen RewardedAd, iki UMP ve dört Poing sınıfını, manifestte dört köprü kaydını arar; çevrimdışı APK negatif kontrolünde doğru şekilde başarısız oldu. Her iki native platform arşivi önceden sabit SHA256 ile kurulur. Yalnız açık `[waffle-gdd2-native-recheck]` işaretiyle, beş GDD kontrolü sonrasında APK-only yeniden deneme yapılır; önceki görsel kanıtla aynı oyun kaynakları.
+
 ## Telefon kabul listesi (henüz gerçekleştirilmedi)
 1. Android beta offline APK ayrı kurulur; internet kapalıyken gün başlat, hamur–pişirme–meyve–sos–teslim–kasa–gün sonu, satın alma/ikinci gün ve yükleme.
 2. 30/45/60 FPS, çentik ve farklı yatay ekran, parmak yakalama/iptal, eşzamanlı işlemler, pil ve ısı. 15–30 dakika gerçek cihaz testi.
