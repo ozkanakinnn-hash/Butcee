@@ -160,6 +160,23 @@ func stop_effects()->void:
 		if is_instance_valid(channel):channel.stop()
 	for channel in kitchen_players:channel.stop()
 
+func shutdown()->void:
+	# Pause is intentionally reversible; final teardown must actually stop
+	# the loop and detach all streams, including pending voice playback.
+	music_suspended=true
+	cooking=false
+	voice_remaining=0.0
+	for channel in [player,music_player,voice_player,cooking_player,bite_player,warning_player,ready_player]+kitchen_players:
+		if is_instance_valid(channel):
+			channel.stop()
+			channel.stream=null
+	effects.clear()
+	sync_effects.clear()
+	voice_cache.clear()
+
+func _exit_tree()->void:
+	shutdown()
+
 func kitchen_channel()->AudioStreamPlayer:
 	# Preserve other in-flight preparation sounds, with a fixed ceiling.
 	for channel in kitchen_players:

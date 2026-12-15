@@ -83,7 +83,9 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_RESUMED:app_resumed=true
 		NOTIFICATION_APPLICATION_FOCUS_IN:app_focused=true
 		NOTIFICATION_WM_CLOSE_REQUEST:
-			if is_node_ready():commit_save()
+			if is_node_ready():
+				commit_save()
+				if is_instance_valid(sound_bank):sound_bank.shutdown()
 			return
 		_:return
 	var was_foreground:=foreground
@@ -110,7 +112,7 @@ func _sync_audio_suspend()->void:
 
 func _exit_tree()->void:
 	ads.shutdown()
-	if is_instance_valid(sound_bank):sound_bank.suspend(true)
+	if is_instance_valid(sound_bank):sound_bank.shutdown()
 
 func commit_save() -> bool:
 	preference_save_delay=-1.0

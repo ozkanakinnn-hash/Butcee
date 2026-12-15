@@ -53,6 +53,7 @@ func quiet()->void:
 	scene.game.state.engagement.sound=false
 	scene.game.state.engagement.voice=false
 	scene.game.state.engagement.music=false
+	scene.sound_bank.apply_preferences(scene.game.state.engagement)
 
 func run()->void:
 	var args:=OS.get_cmdline_user_args()
@@ -126,6 +127,11 @@ func run()->void:
 	scene.build();await frames(20)
 	await screenshot("Waffle-Ustasi-GDD2-Gun-Sonu.png")
 	var path:String=scene.store.path
+	scene.sound_bank.shutdown()
+	# The mixer runs on a different thread. Wait real time, not simulated
+	# fixed movie frames, before disposing the capture scene.
+	var drain_until:=Time.get_ticks_msec()+350
+	while Time.get_ticks_msec()<drain_until:await process_frame
 	scene.queue_free()
 	await frames(5)
 	for suffix in ["",".bak",".tmp"]:DirAccess.remove_absolute(ProjectSettings.globalize_path(path+suffix))

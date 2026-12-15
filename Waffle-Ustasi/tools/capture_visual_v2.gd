@@ -32,6 +32,7 @@ func run()->void:
 	scene.game.state.engagement.voice=false
 	scene.game.state.engagement.music=false
 	scene.game.state.engagement.sound=false
+	scene.sound_bank.apply_preferences(scene.game.state.engagement)
 	scene.game.state.orders=[
 		{"id":101,"recipe":"classic","patience":43.0,"max_patience":50.0,"portrait":0,"voice":"elder_f","kind":"","behavior":"regular"},
 		{"id":102,"recipe":"banana","patience":30.0,"max_patience":50.0,"portrait":3,"voice":"young_m","kind":"","behavior":"regular"},
@@ -54,6 +55,9 @@ func run()->void:
 	var result:=img.save_png(out.path_join("Waffle-Ustasi-GDD2-Gercek-Oyun-Ekrani.png"))
 	if result!=OK:printerr("Capture failed: ",result);quit(4);return
 	print("CAPTURE: ",img.get_width(),"x",img.get_height()," / ",RenderingServer.get_video_adapter_name())
-	scene.free()
+	scene.sound_bank.shutdown()
+	var drain_until:=Time.get_ticks_msec()+350
+	while Time.get_ticks_msec()<drain_until:await process_frame
+	scene.queue_free()
 	await process_frame
 	quit(0)

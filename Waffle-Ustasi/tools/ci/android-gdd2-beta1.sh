@@ -10,11 +10,24 @@ trap 'rm -rf -- "$work"' EXIT
 export XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data" XDG_CACHE_HOME="$work/cache"
 mkdir -p "$XDG_CONFIG_HOME/godot" "$XDG_DATA_HOME/godot" "$XDG_CACHE_HOME" "$out"
 sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
-java="${JAVA_HOME:-}"
-if [[ ! -x "$java/bin/javac" ]]; then java="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"; fi
+java=""
+# Godot's Gradle 8.11.1 template cannot run on the runner's JDK 25.
+# Prefer the runner's supported JDK 17; allow JDK 21 as a fallback.
+for candidate in "${JAVA_HOME_17_X64:-}" /usr/lib/jvm/temurin-17-jdk-amd64 /usr/lib/jvm/java-17-openjdk-amd64 "${JAVA_HOME_21_X64:-}" /usr/lib/jvm/temurin-21-jdk-amd64 "${JAVA_HOME:-}"; do
+  [[ -x "$candidate/bin/javac" && -x "$candidate/bin/keytool" ]] || continue
+  if "$candidate/bin/java" -version 2>&1 | grep -Eq 'version "(17|21)([."]|$)'; then java="$candidate"; break; fi
+done
+if [[ -z "$java" ]]; then
+  # Hosted Ubuntu runner only, not the user's machine.
+  sudo apt-get update
+  sudo apt-get install -y --no-install-recommends openjdk-17-jdk-headless
+  java=/usr/lib/jvm/java-17-openjdk-amd64
+fi
 [[ -d "$sdk" && -x "$java/bin/javac" && -x "$java/bin/keytool" ]]
 export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk" JAVA_HOME="$java"
 export PATH="$java/bin:$PATH"
+export GRADLE_OPTS="-Dorg.gradle.java.home=$java"
+"$JAVA_HOME/bin/java" -version
 sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
 if [[ ! -x "$sdk/build-tools/36.1.0/apksigner" || ! -f "$sdk/platforms/android-36/android.jar" || ! -x "$sdk/platform-tools/adb" ]]; then
   [[ -x "$sdkmanager" ]]
