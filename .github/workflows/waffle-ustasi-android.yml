@@ -1,12 +1,20 @@
 # Copy this file to the repository root's .github/workflows/waffle-ustasi-android.yml
 # only after the repository owner authorizes that single isolated workflow.
-name: Waffle Ustasi Android Offline Alpha 4
+name: Waffle Ustasi Android and Visual QA
 
 on:
   workflow_dispatch:
   push:
     branches: ["claude/taslak-uygulamasi-vn0y2s"]
-    paths: [".github/workflows/waffle-ustasi-android.yml"]
+    paths:
+      - ".github/workflows/waffle-ustasi-android.yml"
+      - "Waffle-Ustasi/scripts/ui/**"
+      - "Waffle-Ustasi/scripts/core/**"
+      - "Waffle-Ustasi/scripts/counter.gd"
+      - "Waffle-Ustasi/assets/art/**"
+      - "Waffle-Ustasi/tools/capture_visual_v2.gd"
+      - "Waffle-Ustasi/tools/ci/capture-gdd2-visual.sh"
+      - "Waffle-Ustasi/tests/test_gdd2*.gd"
 
 permissions:
   contents: read
@@ -17,6 +25,8 @@ concurrency:
 
 jobs:
   build:
+    # Manual APK build only; a visual revision should not publish a stale-named APK.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -51,5 +61,34 @@ jobs:
             Waffle-Ustasi/build/waffle-ustasi-v08-alpha4-debug.apk
             Waffle-Ustasi/build/waffle-ustasi-v08-alpha4-debug.sha256
             Waffle-Ustasi/build/waffle-ustasi-v08-alpha4-validation.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  visual-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash
+        working-directory: Waffle-Ustasi
+    steps:
+      - name: Checkout only Waffle Ustasi
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          sparse-checkout: Waffle-Ustasi
+      - name: Prepare authenticated virtual display
+        run: |
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y xvfb xauth
+          fi
+      - name: Render real Godot game viewport
+        run: bash tools/ci/capture-gdd2-visual.sh
+      - name: Upload real rendered game image
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        with:
+          name: waffle-ustasi-gdd2-visual
+          path: Waffle-Ustasi/build/gdd2-visual/
           if-no-files-found: error
           retention-days: 7
