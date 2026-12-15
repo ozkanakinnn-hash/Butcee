@@ -57,6 +57,8 @@ var field_scale := Vector2.ONE
 var offset := Vector2.ZERO
 var zones: Array[Dictionary] = []
 var input_enabled := true
+var incident_confirmation: String=""
+var confirmation_left:=0.0
 var styles: Dictionary = {}
 var ingredient_page := 0
 var recipe_focus := false
@@ -161,8 +163,10 @@ func customer_layout()->Dictionary:
 func lane_pose(v:Dictionary,lane:Dictionary,ratio:float,low:bool=false)->Dictionary:
 	var pose:=CharacterMotion.customer_pose(v,ratio,low)
 	var progress:=smoothstep(0.0,CharacterMotion.ENTER,minf(float(v.age),CharacterMotion.ENTER))
-	var shift:=0.0 if float(v.age)>=CharacterMotion.ENTER else 24.0*(1.0-progress)*float(v.get("direction",1.0))
-	pose.center=Vector2(float(lane.cx)-12.0+shift,CUSTOMER_CENTER_Y+float(pose.center.y)-CharacterMotion.WAIT_CENTER_Y)
+	var shift:=65.0*(1.0-progress)*float(v.get("direction",1.0))
+	# Perspective entry from the visible street behind each free serving bay.
+	pose.scale=lerpf(0.38,1.0,progress)
+	pose.center=Vector2(float(lane.cx)-12.0+shift,CUSTOMER_CENTER_Y-104.0*(1.0-progress)+float(pose.center.y)-CharacterMotion.WAIT_CENTER_Y)
 	return pose
 
 func lane_actor_rect(lane:Dictionary,pose:Dictionary)->Rect2:
@@ -175,6 +179,8 @@ func voice_for(order:Dictionary) -> String:
 
 func observe(delta:float) -> void:
 	if game==null or not input_enabled:return
+	confirmation_left=maxf(0.0,confirmation_left-delta)
+	if confirmation_left<=0.0:incident_confirmation=""
 	equipment_motion.advance(delta,game.state.irons)
 	flight_motion.advance(delta)
 	for cue in equipment_motion.take_cues():sound_requested.emit(cue)
@@ -207,7 +213,9 @@ func observe(delta:float) -> void:
 		var v:Dictionary=visuals[id]
 		CharacterMotion.update_customer(v,cx,delta)
 		v.cx=cx
-		if order.has("arrival"):v.age=maxf(v.age,CharacterMotion.ENTER-float(order.arrival))
+		if order.has("arrival"):
+			if float(order.arrival)>0.0:v.age=CharacterMotion.ENTER-float(order.arrival)
+			else:v.age=maxf(v.age,CharacterMotion.ENTER)
 		if game.order_ready(order) and not v.get("announced",false):
 			v.announced=true
 			var category:String=order.get("behavior","regular")
@@ -324,8 +332,9 @@ func draw_departures(layout:Dictionary) -> void:
 			# Reserve the same lane until the fade completes. Long cross-traffic
 			# used to cover other customers, their meals and the security area.
 			var dx:=float(p.center.x)-float(v.cx)
-			c.x+=clampf(dx,-14.0,14.0)
-		draw_actor(v,int(p.pose),c,Vector2.ONE*float(lane.actor),float(p.alpha),p.stage=="leave" and float(v.get("direction",1.0))<0.0 and v.get("profile","")!="nonpayer")
+			c.x+=clampf(dx,-55.0,55.0)
+			c.y-=75.0*(1.0-float(p.alpha))
+		draw_actor(v,int(p.pose),c,Vector2.ONE*float(lane.actor)*(lerpf(0.45,1.0,float(p.alpha)) if p.stage=="leave" else 1.0),float(p.alpha),p.stage=="leave" and float(v.get("direction",1.0))<0.0 and v.get("profile","")!="nonpayer")
 		var food:Dictionary=v.get("food",{})
 		if not food.is_empty() and float(p.food_scale)>0.01:
 			var dish_pos:Vector2=p.food_pos+(c-p.center)
@@ -335,8 +344,6 @@ func draw_departures(layout:Dictionary) -> void:
 			badge(t("İndirimli","Discounted"),Rect2(c+Vector2(-64,-90),Vector2(128,33)),Color("ad672c"),17)
 		if p.stage=="thanks" and v.get("profile","")!="nonpayer" and not v.get("discounted",false):
 			txt("♥",Rect2(c+Vector2(63,-78),Vector2(42,46)),36,Color(1,0.40,0.37,float(p.alpha)))
-		if p.stage in ["receive","eat","carry"] and v.get("profile","")!="nonpayer":
-			badge(t("Yiyor","Eating") if p.stage=="eat" else t("Teslim alıyor","Receiving"),Rect2(float(lane.cx)-76,24,152,36),Color("4d8244"),19)
 
 func draw_security_scene(layout:Dictionary)->void:
 	var low:bool=game.state.engagement.quality=="low"
@@ -375,6 +382,7 @@ func configure(g: RefCounted) -> void:
 	flight_motion.clear()
 	character_motion.reset(game.state)
 	visuals.clear();departures.clear()
+	incident_confirmation="";confirmation_left=0.0
 	for receipt in game.state.meal_payments:
 		var actor:Dictionary=receipt.get("actor",{})
 		var food:Dictionary=receipt.get("food",{})
@@ -461,6 +469,7 @@ func _draw() -> void:
 	draw_feedback_effects()
 	draw_motion()
 	draw_drag()
+	draw_incident_confirmation()
 	draw_set_transform(Vector2.ZERO)
 
 func style(rect: Rect2, color: Color, border: Color = Color("a75b35"), radius: int = 18, line_width: int = 3) -> void:
@@ -561,7 +570,7 @@ func classic_button(value:String,rect:Rect2,color:Color,fs:int=24)->void:
 
 ## Compact picture-first order cards, with integrated patience, price and selection.
 func order_card_rect(cx:float,spacing:float)->Rect2:
-	var width:=minf(345.0,spacing-14.0)
+	var width:=minf(345.0,spacing-28.0)
 	return Rect2(cx-width*0.5,12,width,CARD_HEIGHT)
 
 func draw_order_bubble(r:Rect2, recipe:Dictionary, selected:bool, payment_risk:bool=false, urgent:bool=false, ratio:float=1.0) -> void:
@@ -595,23 +604,19 @@ func draw_order_bubble(r:Rect2, recipe:Dictionary, selected:bool, payment_risk:b
 			ingredient_sprite(str(items[j]),ir)
 	# Classic picture bubble, with visible vertical patience in its own lane.
 	draw_line(Vector2(icon_left-7,r.position.y+13),Vector2(icon_left-7,r.end.y-13),Color("d8b18f"),2.0,true)
-	var price_rect:=Rect2(r.end.x-78,r.end.y-43,66,23)
-	txt(str(int(recipe.price))+" G",price_rect,18,Color("72502e"))
-	if recipe.has("event"):txt("★",Rect2(icon_left,r.end.y-42,24,23),20,Color("b07a21"))
-	if payment_risk or urgent:txt("!",Rect2(icon_left+26,r.end.y-42,25,23),22,Color("c14635"))
-	if selected:txt("✓",Rect2(r.position.x+5,r.position.y+4,25,26),22,Color("258852"))
+	if selected:
+		var mark:=r.position+Vector2(13,12)
+		draw_polyline(PackedVector2Array([mark,mark+Vector2(5,6),mark+Vector2(15,-5)]),Color("258852"),3,true)
 
 func draw_combo_card(r:Rect2,order:Dictionary,ratio:float,selected:bool)->void:
 	var border:=Color("d84c3a").lerp(Color("ffad88"),roundf((0.35+0.35*sin(clock*7.5))*8.0)/8.0) if ratio<=RED_THRESHOLD else Color("e6a12b") if selected else Color("754026")
 	style(r,Color("fff8e7"),border,14,4 if selected or ratio<=RED_THRESHOLD else 2)
 	var parts:Dictionary=game.order_components(order)
 	var delivered:Dictionary=order.get("delivered",{})
-	var total:int=0
 	var row_index:=0
 	for key in parts:
 		var rec:Dictionary=game.recipe(parts[key])
 		var done:bool=delivered.has(key)
-		total+=int(delivered[key].price) if done else int(rec.price)
 		var row:=Rect2(r.position+Vector2(8,5+row_index*43),Vector2(r.size.x-16,41))
 		style(row,Color("dcebd4") if done else Color("f1e3c7"),Color.TRANSPARENT,8,0)
 		var icon:=Rect2(row.position+Vector2(1,0),Vector2(45,41))
@@ -621,13 +626,10 @@ func draw_combo_card(r:Rect2,order:Dictionary,ratio:float,selected:bool)->void:
 		for j in range(items.size()):
 			var ir:=Rect2(row.position+Vector2(49+j*32,5),Vector2(29,30))
 			if not MotionArt.piece(self,str(items[j]),ir):ingredient_sprite(str(items[j]),ir)
-		var marker:=Rect2(row.end.x-57,row.position.y+2,55,37)
-		txt("✓" if done else "○",marker,26,Color("338451") if done else Color("947448"))
+		if done:
+			var mark:=Vector2(row.end.x-15,row.get_center().y)
+			draw_polyline(PackedVector2Array([mark-Vector2(9,0),mark-Vector2(4,-5),mark+Vector2(5,-7)]),Color("338451"),3,true)
 		row_index+=1
-	var meter:=Rect2(r.position+Vector2(10,r.size.y-10),r.size-Vector2(100,r.size.y-5))
-	style(meter,Color("ddd5c2"),Color.TRANSPARENT,3,0)
-	if ratio>0:style(Rect2(meter.position,Vector2(meter.size.x*ratio,meter.size.y)),Color("d84c3a") if ratio<=RED_THRESHOLD else Color("409b70"),Color.TRANSPARENT,3,0)
-	txt(str(total)+" G",Rect2(r.end.x-86,r.end.y-20,77,20),17,Color("72502e"))
 
 func draw_customers(layout:Dictionary) -> void:
 	var count:int=game.state.orders.size()
@@ -635,12 +637,7 @@ func draw_customers(layout:Dictionary) -> void:
 	for order in game.state.orders:
 		if int(order.id)==selected_order:present=true
 	if not present:selected_order=-1
-	if count==0:
-		# Do not paint an arrival banner over the last customer eating/paying.
-		if layout.is_empty():
-			style(Rect2(674,40,452,48),Color(0.13,0.25,0.25,0.85),Color("ceb07a"),12,1)
-			txt(t("Son siparişler","Last orders") if game.state.phase=="closing" else t("Yeni müşteri yolda","New customer coming"),Rect2(674,40,452,48),24)
-		return
+	if count==0:return
 	var spacing:=customer_spacing(layout.size())
 	var entries:Array[Dictionary]=[]
 	for i in range(count):
@@ -651,7 +648,7 @@ func draw_customers(layout:Dictionary) -> void:
 		var v:Dictionary=visuals.get(int(order.id),{})
 		if v.is_empty():
 			v=CharacterMotion.new_customer(order,cx)
-			v.age=CharacterMotion.ENTER
+			v.age=CharacterMotion.ENTER-float(order.get("arrival",0.0))
 		var pose:=lane_pose(v,lane,ratio,game.state.engagement.quality=="low")
 		entries.append({"order":order,"cx":cx,"ratio":ratio,"v":v,"pose":pose,"lane":lane})
 	# Walking guests traverse the doorway path behind stationary guests.
@@ -669,29 +666,19 @@ func draw_customers(layout:Dictionary) -> void:
 		var ratio:float=e.ratio
 		var selected:=selected_order==int(order.id)
 		var bubble:=order_card_rect(cx,spacing)
-		if not game.order_ready(order):
-			badge(t("Müşteri geliyor","Customer arriving"),Rect2(bubble.position,bubble.size*Vector2(1,0.46)),Color("388274"),21)
-			continue
+		if not game.order_ready(order):continue
 		if not str(order.get("side_recipe","")).is_empty():draw_combo_card(bubble,order,ratio,selected)
 		else:draw_order_bubble(bubble,game.recipe(order.recipe),selected,order.get("kind","")=="nonpayer",ratio<=RED_THRESHOLD,ratio)
-		if order.get("behavior","")=="vip":
-			badge(t("Özel müşteri","VIP"),Rect2(cx-72,340,144,25),Color("91691f"),17)
-		draw_patience(cx,float(e.lane.actor),ratio)
+		draw_patience(bubble,ratio)
 		# No lane shares a touch target with another player-facing order.
 		hit("order",int(order.id),e.lane.rect)
 
-func draw_patience(cx:float,actor:float,ratio:float)->void:
-	var x:=cx+actor*0.5+4.0
-	var r:=Rect2(x,136,25,132)
-	style(r,Color("482c38"),Color("fff4df"),13,3)
-	var inner:=r.grow(-5)
-	var height:=inner.size.y*clampf(ratio,0.0,1.0)
-	var fill:=Color("e9383a") if ratio<=RED_THRESHOLD else Color("ffd24a") if ratio<=0.45 else Color("52d72e")
-	if height>1:
-		style(Rect2(inner.position.x,inner.end.y-height,inner.size.x,height),fill,fill,7,0)
-	if ratio<=RED_THRESHOLD:
-		draw_arc(r.get_center(),17,0,TAU,28,Color(1,0.20,0.14,0.30+0.25*sin(clock*9.0)),3,true)
-	txt("!" if ratio<=RED_THRESHOLD else "♥",Rect2(x-10,r.end.y-4,45,44),40,Color("e22637"))
+func draw_patience(bubble:Rect2,ratio:float)->void:
+	var r:=Rect2(bubble.end.x+2,bubble.position.y+4,7,bubble.size.y-8)
+	style(r,Color("482c38"),Color("fff4df"),3,1)
+	var h:=maxf(0.0,(r.size.y-4)*clampf(ratio,0,1))
+	var color:=Color("e9383a") if ratio<=RED_THRESHOLD else Color("ffd24a") if ratio<=0.45 else Color("52d72e")
+	if h>0:style(Rect2(r.position.x+2,r.end.y-2-h,3,h),color,Color.TRANSPARENT,2,0)
 
 func machine_light(center:Vector2,working:bool=false)->void:
 	draw_circle(center,7,Color("243a38"))
@@ -729,10 +716,10 @@ func draw_security() -> void:
 	if kind=="thief" or kind=="payment" or nonpayer or kind=="help":
 		style(risk_r,Color("59372a"),Color("e8ae70"),12,2)
 		portrait_sprite(27 if kind=="thief" else 25 if kind=="help" else 26,Rect2(1544,577,72,72))
-		var line:=t("Hırsız!","Thief!") if kind=="thief" else t("İkram et","Offer help") if kind=="help" else t("Ödeme riski","Payment risk")
+		var line:=t("Hırsız!","Thief!") if kind=="thief" else "" if kind=="help" else t("Ödeme riski","Payment risk")
 		txt(line,Rect2(1615,582,151,44),21,GOLD)
 		if kind=="help":
-			badge(str(game.help_cost())+" G",Rect2(1617,624,140,40),Color("41754b"),20)
+			Art.food(self,0,Rect2(1635,587,80,80))
 			hit("incident","help",risk_r)
 		elif not kind.is_empty():
 			progress(Rect2(1617,627,140,19),float(incident.get("time",0))/maxf(1.0,float(incident.get("max_time",1))),Color("e35d51"))
@@ -742,12 +729,55 @@ func draw_security() -> void:
 		var label_:String=t("Alarm! Hırsız uzaklaştı","Alarm! Thief left") if action=="alarm" else t("Zabıta müdahale etti","Municipal support") if action=="municipal" else t("İkram edildi","Help offered") if action=="help" else t("Kayıp","Loss")+" −"+str(response.amount)+" G" if action in ["stolen","unpaid"] else t("Misafir ayrıldı","Guest left")
 		style(risk_r,Color("59372a"),Color("e8ae70"),12,2)
 		txt(label_,risk_r.grow(-7),20,Color("ffad94") if action in ["stolen","unpaid"] else Color("c9f6a7"))
-	var alarm_r:=Rect2(1540,684,230,71)
-	var municipal_r:=Rect2(1540,764,230,71)
-	classic_button(t("Alarm","Alarm")+" • "+str(game.alarm_cost())+" G",alarm_r,Color("e52f2d") if kind=="thief" and game.state.gold>=game.alarm_cost() else Color("b83329"),24)
-	classic_button(t("Zabıta","Support")+" • "+str(game.municipal_cost())+" G",municipal_r,Color("168ee2") if (kind=="payment" or nonpayer) and game.state.gold>=game.municipal_cost() else Color("286bb2"),24)
+	# Wall-mounted physical bell and rotary telephone. The wall's lower left
+	# has no customer/ingredient hit zones.
+	var alarm_r:=Rect2(32,250,90,100)
+	var phone_r:=Rect2(135,250,90,100)
+	draw_wall_bell(alarm_r,kind=="thief")
+	draw_wall_phone(phone_r,kind=="payment" or nonpayer)
 	hit("incident","alarm",alarm_r)
-	hit("incident","municipal",municipal_r)
+	hit("incident","municipal",phone_r)
+
+func draw_wall_bell(r:Rect2,active:bool)->void:
+	var c:=r.get_center()
+	style(r.grow(-6),Color("875535"),Color("e8bf83"),12,3)
+	draw_circle(c+Vector2(2,4),33,Color("713326"))
+	draw_circle(c,31,Color("c73932"))
+	draw_circle(c-Vector2(6,7),22,Color("f26b50"))
+	draw_arc(c,27,PI,TAU,26,Color("ffd2a5"),3,true)
+	draw_circle(c+Vector2(0,10),7,Color("eabe73"))
+	draw_line(c+Vector2(-27,21),c+Vector2(27,21),Color("85392c"),6,true)
+	if active:draw_arc(c,40,0,TAU,32,Color(1,0.85,0.25,0.6+0.3*sin(clock*9)),3,true)
+
+func draw_wall_phone(r:Rect2,active:bool)->void:
+	var c:=r.get_center()
+	style(r.grow(-7),Color("704b30"),Color("e8bf83"),12,3)
+	style(Rect2(c-Vector2(27,26),Vector2(54,63)),Color("30685f"),Color("183c39"),9,3)
+	draw_circle(c+Vector2(0,12),18,Color("e1c497"))
+	draw_circle(c+Vector2(0,12),9,Color("39736c"))
+	for i in range(8):draw_circle(c+Vector2(0,12)+Vector2.from_angle(i*TAU/8)*13,3,Color("244943"))
+	style(Rect2(c-Vector2(35,33),Vector2(70,20)),Color("387b70"),Color("183c39"),8,3)
+	style(Rect2(c-Vector2(36,28),Vector2(16,22)),Color("387b70"),Color("183c39"),5,2)
+	style(Rect2(c+Vector2(20,-28),Vector2(16,22)),Color("387b70"),Color("183c39"),5,2)
+	if active:draw_arc(c,40,0,TAU,32,Color(1,0.85,0.25,0.6+0.3*sin(clock*9)),3,true)
+
+func draw_incident_confirmation()->void:
+	if incident_confirmation.is_empty():return
+	var fee:int=game.alarm_cost() if incident_confirmation=="alarm" else game.municipal_cost() if incident_confirmation=="municipal" else game.help_cost()
+	var r:=Rect2(1320,568,300,146)
+	style(r,Color("fff3da"),Color("784529"),18,4)
+	txt(str(fee)+" G",Rect2(r.position+Vector2(10,8),Vector2(280,42)),29,Color("704124"))
+	var yes:=Rect2(r.position+Vector2(19,61),Vector2(117,65))
+	var no:=Rect2(r.position+Vector2(164,61),Vector2(117,65))
+	style(yes,Color("458d52"),Color("255a34"),12,3)
+	style(no,Color("a94833"),Color("75301e"),12,3)
+	var c:=yes.get_center()
+	draw_polyline(PackedVector2Array([c+Vector2(-18,0),c+Vector2(-5,13),c+Vector2(20,-14)]),CREAM,6,true)
+	c=no.get_center()
+	draw_line(c-Vector2(15,15),c+Vector2(15,15),CREAM,6,true)
+	draw_line(c+Vector2(-15,15),c+Vector2(15,-15),CREAM,6,true)
+	hit("incident_confirm",incident_confirmation,yes)
+	hit("incident_cancel",0,no)
 
 func draw_counter() -> void:
 	# Full physical wooden surface, no nested menu or ingredient pages.
@@ -1115,12 +1145,15 @@ func draw_plates() -> void:
 		var returning:=flight_motion.has_plate(i,"return_plate")
 		if not dragging and not transferring and not returning:draw_plate_food(plate,c,153.0,Color.WHITE,i)
 		hit("plate",i,r)
-	var serve_r:=Rect2(1283,670,242,74)
-	var clear_r:=Rect2(1283,753,242,74)
-	classic_button(t("Teslim et","Serve"),serve_r,Color("4b9a36") if selected_order>=0 else Color("9a6333"),24)
-	hit("serve",0,serve_r)
-	classic_button(t("Temizle","Clear"),clear_r,Color("a36336"),24)
-	hit("discard_plate",0,clear_r)
+	var r:=Rect2(1330,685,138,143)
+	var c:=r.get_center()
+	draw_contact_shadow(c+Vector2(0,67),Vector2(55,11),0.30)
+	style(Rect2(c-Vector2(44,43),Vector2(88,102)),Color("53766b"),Color("314c43"),14,4)
+	for i in range(4):
+		draw_line(c+Vector2(-27+i*18,-26),c+Vector2(-27+i*18,43),Color("9fba9c"),4,true)
+	style(Rect2(c-Vector2(53,50),Vector2(106,19)),Color("72988a"),Color("314c43"),7,3)
+	style(Rect2(c-Vector2(19,61),Vector2(38,10)),Color("c4b594"),Color("314c43"),5,2)
+	hit("discard_plate",0,r)
 
 func draw_toppings(items:Array,center:Vector2,rad:float,marker_scale:float=1.0,alpha:float=1.0,plate_index:int=-1,paths:Dictionary={}) -> void:
 	# The visible layer follows the current animation progress; the recipe was already
@@ -1465,6 +1498,8 @@ func _input(event:InputEvent) -> void:
 func press(p: Vector2, id: int) -> void:
 	if pointer!=-2 or not input_enabled or game==null or not game.active():
 		return
+	if not incident_confirmation.is_empty() and zone_at(p).get("kind","") not in ["incident_confirm","incident_cancel"]:
+		incident_confirmation="";confirmation_left=0.0;queue_redraw();return
 	var z:=zone_at(p)
 	if z.is_empty():
 		return
@@ -1723,26 +1758,36 @@ func perform_tap(z: Dictionary) -> void:
 				else:equipment_motion.start("special:"+str(selected_plate),"special",{"plate":selected_plate})
 			report(ok,(t("Seçili ürün hazır","Selected product ready") if not auto_recipe.is_empty() else t("İstasyon hazır","Station ready")) if ok else t("Boş tabla, stok ve uygun ürün gerekli","Empty plate, stock and suitable product required"),"","pack" if z.id=="pack" else "special",ok)
 		"incident":
-			var kind:String=game.state.incident.get("kind","")
-			var nonpayer_id:int=game.pending_nonpayer()
-			var ok: bool=game.incident_action(str(z.id))
-			if ok:
-				if kind.is_empty() and nonpayer_id>=0:kind="nonpayer"
-				character_motion.resolve(str(z.id),kind)
-				if z.id=="municipal":
-					if visuals.has(nonpayer_id):visuals[nonpayer_id].dismissed=true
-					# End an ongoing unpaid meal without duplicating the person on screen.
-					for n in range(departures.size()-1,-1,-1):
-						if departures[n].get("profile","")=="nonpayer":departures.remove_at(n)
-				speak("support",true)
-			report(ok,t("Olay çözüldü","Incident resolved") if ok else t("Uygun olay veya yeterli altın yok","No matching incident or insufficient gold"),"", "alarm" if z.id=="alarm" else "support" if z.id=="municipal" else "gift")
-		"serve": serve()
+			incident_confirmation=str(z.id)
+			confirmation_left=5.0
+		"incident_confirm":
+			if incident_confirmation==str(z.id) and confirmation_left>0.0:
+				var action:=incident_confirmation
+				incident_confirmation="";confirmation_left=0.0
+				resolve_incident(action)
+		"incident_cancel":
+			incident_confirmation="";confirmation_left=0.0
 		"discard_plate":
 			var ok: bool=game.discard_plate(selected_plate)
 			if ok:
 				equipment_motion.cancel_plate(selected_plate)
 				cancel_plate_flight(selected_plate)
 			report(ok,t("Tabla temizlendi","Plate cleared") if ok else t("Tabla zaten boş","Plate already empty"))
+
+func resolve_incident(action:String)->void:
+	var kind:String=game.state.incident.get("kind","")
+	var nonpayer_id:int=game.pending_nonpayer()
+	var ok: bool=game.incident_action(action)
+	if ok:
+		if kind.is_empty() and nonpayer_id>=0:kind="nonpayer"
+		character_motion.resolve(action,kind)
+		if action=="municipal":
+			if visuals.has(nonpayer_id):visuals[nonpayer_id].dismissed=true
+			# End an ongoing unpaid meal without duplicating the person on screen.
+			for n in range(departures.size()-1,-1,-1):
+				if departures[n].get("profile","")=="nonpayer":departures.remove_at(n)
+		speak("support",true)
+	report(ok,t("Olay çözüldü","Incident resolved") if ok else t("Uygun olay veya yeterli altın yok","No matching incident or insufficient gold"),"", "alarm" if action=="alarm" else "support" if action=="municipal" else "gift")
 
 func add_ingredient(id: String,source:Vector2=Vector2.INF,path:Array=[]) -> bool:
 	var ok: bool=game.add_topping(id,selected_plate,path)

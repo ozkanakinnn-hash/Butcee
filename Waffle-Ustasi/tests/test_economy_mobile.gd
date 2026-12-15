@@ -14,7 +14,13 @@ func act(g:RefCounted) -> void:
 	if kind=="thief" and g.incident_action("alarm"):return
 	if kind=="payment" and g.incident_action("municipal"):return
 	if kind=="help" and g.incident_action("help"):return
-	if s.orders.is_empty():return
+	if s.orders.is_empty():
+		if s.day!=1 or s.next_order!=1:return
+		if s.irons[0].phase=="empty":
+			if s.batter==0:g.mix()
+			else:g.pour(0)
+		elif s.irons[0].phase=="batter":g.begin_cook(0)
+		return
 	if g.pending_nonpayer()>=0 and g.incident_action("municipal"):return
 	var o:Dictionary=s.orders[0]
 	var pending:Array=g.pending_recipes(o)

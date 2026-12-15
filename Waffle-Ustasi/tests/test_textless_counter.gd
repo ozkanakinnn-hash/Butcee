@@ -39,10 +39,10 @@ func run()->void:
 	g.state.stock.banana=0
 	g.begin_fruit("banana")
 	var f:=TraceField.new();root.add_child(f);f.size=Vector2(1800,900);f.configure(g);f.set_process(false)
-	var expected:=["Teslim et","Temizle","Alarm • "+str(g.alarm_cost())+" G","Zabıta • "+str(g.municipal_cost())+" G"]
+	var expected:Array[String]=[]
 	for n in range(4):
 		await redraw(f)
-		check(f.labels==expected,"only retained stage-two buttons render text in manual counter (cut %d)"%n)
+		check(f.labels==expected,"no counter labels render (cut %d)"%n)
 		check(Field.slice_centers(Vector2(139,743),48,int(g.state.fruit_work.banana)).size()==n,"actual work is displayed (%d)"%n)
 		if n<3:check(g.cut_fruit(),"real cut accepted")
 	check(g.fruit_ready() and g.transfer_fruit("banana") and g.state.stock.banana==1,"transfer restores one visible portion")
@@ -55,7 +55,7 @@ func run()->void:
 	f.game=g
 	g.state.language="en"
 	await redraw(f)
-	check(f.labels==["Serve","Clear","Alarm • "+str(g.alarm_cost())+" G","Support • "+str(g.municipal_cost())+" G"],"upgraded counter and English remain label-free apart from controls")
+	check(f.labels.is_empty(),"upgraded counter and English remain label-free apart from controls")
 	for item in g.catalog.ingredients:
 		var id:String=item.id
 		if item.group=="fruit":check(id in Field.RAW_FRUIT_IDS,"fruit has real slice art: "+id)

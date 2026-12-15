@@ -150,18 +150,18 @@ func run()->void:
 	check(g.spawn_incident("thief"),"thief event spawned")
 	field.observe(0.1);await redraw()
 	var gold:int=g.state.gold
-	field.perform_tap({"kind":"incident","id":"municipal"})
+	field.perform_tap({"kind":"incident","id":"municipal"});field.perform_tap({"kind":"incident_confirm","id":"municipal"})
 	check(g.state.gold==gold and field.character_motion.resolution.is_empty(),"wrong event button not charged or animated")
-	field.perform_tap({"kind":"incident","id":"alarm"})
+	field.perform_tap({"kind":"incident","id":"alarm"});field.perform_tap({"kind":"incident_confirm","id":"alarm"})
 	check(g.state.gold==gold-g.alarm_cost() and field.character_motion.resolution.action=="alarm","paid alarm and real response")
 	var cost_after:int=g.state.gold
-	field.perform_tap({"kind":"incident","id":"alarm"})
+	field.perform_tap({"kind":"incident","id":"alarm"});field.perform_tap({"kind":"incident_confirm","id":"alarm"})
 	check(g.state.gold==cost_after,"no repeat payment")
 	await redraw();field.observe(2.0)
 	g.spawn_incident("thief");field.observe(0.1);g._expire_incident();field.observe(0.1);await redraw()
 	check(field.character_motion.resolution.action=="stolen" and g.state.stolen>0,"expired thief animation")
 	field.observe(2.0)
-	g.spawn_incident("help");field.observe(0.1);field.perform_tap({"kind":"incident","id":"help"})
+	g.spawn_incident("help");field.observe(0.1);field.perform_tap({"kind":"incident","id":"help"});field.perform_tap({"kind":"incident_confirm","id":"help"})
 	check(field.character_motion.resolution.action=="help" and g.state.gifts>0,"help event response")
 	field.observe(2.0)
 	g.state.orders.clear();check(g.spawn_incident("nonpayer"),"nonpayer order spawned")
@@ -170,10 +170,10 @@ func run()->void:
 	check(field.visuals[oid].profile=="nonpayer","separate customer art")
 	var poor_gold:int=g.state.gold
 	g.state.gold=0
-	field.perform_tap({"kind":"incident","id":"municipal"})
+	field.perform_tap({"kind":"incident","id":"municipal"});field.perform_tap({"kind":"incident_confirm","id":"municipal"})
 	check(g.pending_nonpayer()==oid and field.character_motion.resolution.is_empty(),"unaffordable support does not animate")
 	g.state.gold=poor_gold
-	field.perform_tap({"kind":"incident","id":"municipal"})
+	field.perform_tap({"kind":"incident","id":"municipal"});field.perform_tap({"kind":"incident_confirm","id":"municipal"})
 	check(g.pending_nonpayer()==-1 and field.character_motion.resolution.action=="municipal" and g.state.gold==poor_gold-g.municipal_cost(),"paid support dismisses nonpayer")
 	field.observe(0.1);await redraw()
 	check(field.departures.size()==1 and field.departures[0].dismissed,"dismissed guest departure marked")

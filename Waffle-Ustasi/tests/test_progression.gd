@@ -16,11 +16,13 @@ func run() -> void:
 	# Run every day in order, use model phase transitions; never grant ad rewards.
 	for d in range(1,101):
 		var ok:bool=g.state.day==d and g.start_day("2026-12-15")
-		var order:Dictionary=g.state.orders[0]
-		var rec:=g.recipe(order.recipe)
-		ok=ok and rec.get("kind","waffle")=="waffle" and g.mix() and g.pour(0) and g.begin_cook(0)
+		ok=ok and g.mix() and g.pour(0) and g.begin_cook(0)
 		for i in range(10): g.tick(1.0)
 		ok=ok and g.plate_base(0,0)
+		g.tick(Model.ARRIVAL_SECONDS)
+		var order:Dictionary=g.state.orders[0]
+		var rec:=g.recipe(order.recipe)
+		ok=ok and rec.get("kind","waffle")=="waffle"
 		for id in rec.items:
 			ok=ok and g.add_topping(id,0)
 		ok=ok and g.serve(int(order.id),0)

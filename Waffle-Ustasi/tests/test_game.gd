@@ -47,6 +47,7 @@ func _initialize() -> void:
 	check(g.state.irons[0].phase=="ready","ideal window")
 	check(g.plate_base(0,0),"transfer ideal base once")
 	check(not g.plate_base(0,0),"cannot duplicate base")
+	g.tick(Model.ARRIVAL_SECONDS)
 	var order: Dictionary = g.state.orders[0]
 	var recipe := g.recipe(order.recipe)
 	var initial: int = g.state.gold

@@ -329,8 +329,9 @@ func build_classic_hud()->void:
 	bar.add_child(space)
 	gold_hud=classic_hud_pill(bar,"",232,Color("29232f"))
 	token_hud=classic_hud_pill(bar,"",183,Color("29232f"))
-	var menu:=button(bar,trn("⌂ Ana Menü","⌂ Main Menu"),toggle_pause,not ads.busy(),Color("b42d26"))
-	menu.custom_minimum_size=Vector2(248,68)
+	var menu:=button(bar,"⌂",toggle_pause,not ads.busy(),Color("b42d26"))
+	menu.custom_minimum_size=Vector2(78,68)
+	menu.tooltip_text=trn("Ana Menü","Main Menu")
 	menu.size_flags_horizontal=Control.SIZE_SHRINK_END
 	menu.add_theme_font_size_override("font_size",29)
 	for state in ["normal","hover","pressed"]:

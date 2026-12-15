@@ -157,7 +157,11 @@ func run() -> void:
 	var alarm:Dictionary=field.zones.filter(func(z):return z.kind=="incident" and z.id=="alarm")[0]
 	old_gold=g.state.gold
 	field.press(alarm.rect.get_center(),0);field.release(alarm.rect.get_center(),0)
-	check(g.state.incident.is_empty() and g.state.gold==old_gold-g.alarm_cost(),"actual alarm hit region charges discounted cost")
+	check(g.state.gold==old_gold and field.incident_confirmation=="alarm","touch physical bell opens fee confirmation")
+	field.queue_redraw();await process_frame;await process_frame
+	var confirm:Dictionary=field.zones.filter(func(z):return z.kind=="incident_confirm")[0]
+	field.press(confirm.rect.get_center(),0);field.release(confirm.rect.get_center(),0)
+	check(g.state.incident.is_empty() and g.state.gold==old_gold-g.alarm_cost(),"confirmation charges discounted cost")
 	field.queue_free();await process_frame
 	print("PHASE3 RESULT: ",passed," passed, ",failed," failed")
 	quit(0 if failed==0 else 1)

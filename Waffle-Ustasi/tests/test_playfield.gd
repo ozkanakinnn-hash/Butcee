@@ -68,6 +68,7 @@ func run() -> void:
 	drag("iron",0,"plate",0)
 	check(not game.state.plates[0].base,"raw waffle rejected on drag")
 	game.tick(10)
+	game.tick(Model.ARRIVAL_SECONDS)
 	await redraw()
 	drag("iron",0,"plate",0)
 	check(game.state.plates[0].base and game.state.irons[0].phase=="empty","ideal waffle drag onto plate")

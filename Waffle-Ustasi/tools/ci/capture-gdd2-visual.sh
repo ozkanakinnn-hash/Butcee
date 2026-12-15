@@ -23,7 +23,7 @@ PY
 godot="$work/godot"
 "$godot" --version
 "$godot" --headless --path "$project" --editor --import --quit
-for suite in tests/test_gdd2_visual.gd tests/test_gdd2_kitchen.gd tests/test_gdd2_service.gd tests/test_gdd2_progression.gd tests/test_gdd2_release_quality.gd tests/test_classic_responsive.gd tests/test_counter_gestures.gd tests/test_textless_counter.gd tests/test_mobile.gd tests/test_playfield.gd tests/test_phase8_characters.gd; do
+for suite in tests/test_gdd2_visual.gd tests/test_gdd2_kitchen.gd tests/test_gdd2_service.gd tests/test_gdd2_progression.gd tests/test_gdd2_release_quality.gd tests/test_classic_responsive.gd tests/test_counter_gestures.gd tests/test_textless_counter.gd tests/test_object_customer_orders.gd tests/test_mobile.gd tests/test_playfield.gd tests/test_phase8_characters.gd; do
   "$godot" --headless --path "$project" --script "$suite" 2>&1 | tee -a "$work/test.log"
 done
 if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$work/test.log"; then exit 3; fi
@@ -50,6 +50,20 @@ LIBGL_ALWAYS_SOFTWARE=1 timeout 90 xvfb-run -a -s "-screen 0 1920x1080x24 -nolis
 if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/render.log"; then exit 3; fi
 test -s "$out/Waffle-Ustasi-GDD2-Gercek-Oyun-Ekrani.png"
 grep -F 'CAPTURE:' "$out/render.log"
+# Stage 2–4: actual viewport images from cooking, arrival, service and confirmation.
+if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '[waffle-object-customer-qa]'; then
+  LIBGL_ALWAYS_SOFTWARE=1 timeout 90 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \
+    "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
+    --resolution 1920x1080 --script tools/capture_object_customer_orders.gd -- "$out" 2>&1 | tee "$out/objects.log"
+  if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/objects.log"; then exit 3; fi
+  test -s "$out/Waffle-Ustasi-Madde234-Tezgah.png"
+  test -s "$out/Waffle-Ustasi-Madde2-Alarm-Onayi.png"
+  test -s "$out/Waffle-Ustasi-Madde4-Resimli-Siparis.png"
+  (cd "$out" && find . -maxdepth 1 -type f -name '*.png' -print0 | sort -z | xargs -0 -r sha256sum > sha256.txt)
+  cp "$work/test.log" "$out/test.log"
+  printf 'Source commit: %s\nGodot viewport captures; not physical device testing.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"
+  exit 0
+fi
 # Stage 1 only: capture the real counter at successive cutting/transfer states.
 if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '[waffle-textless-counter-qa]'; then
   LIBGL_ALWAYS_SOFTWARE=1 timeout 90 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \

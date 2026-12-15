@@ -21,7 +21,11 @@ func run()->void:
 	var g:=Model.new(61)
 	check(g.catalog.days.all(func(d):return d.seconds==120),"all 100 days have 120 seconds")
 	g.start_day()
-	check(g.state.time==120.0 and g.state.orders.size()==1,"day begins with exactly 02:00 and first arrival")
+	check(g.state.time==120.0 and g.state.orders.is_empty(),"day begins with exactly 02:00 and no guest")
+	check(g.mix() and g.pour(0) and g.begin_cook(0),"prepare before customer")
+	g.tick(g.cook_time())
+	check(g.state.orders.size()==1 and g.state.irons[0].phase=="ready","first guest arrives when waffle baked")
+	g.state.irons[0]=g.reset_station()
 	var patience:float=g.state.orders[0].patience
 	g.tick(0.3)
 	check(g.state.orders[0].patience==patience and not g.order_ready(g.state.orders[0]),"entrance does not waste patience")

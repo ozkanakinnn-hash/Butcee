@@ -279,13 +279,15 @@ func cook_time() -> float:
 
 func max_customers() -> int:
 	# Capacity limits demand. Unlocking a recipe never forces more concurrent customers.
-	return mini(int(day_rules().customers),2 if not owned("second_iron") else 3 if not owned("auto_fruit") else 4)
+	return mini(2 if state.day==1 else 4,mini(int(day_rules().customers),2 if not owned("second_iron") else 3 if not owned("auto_fruit") else 4))
 
 func occupied_customer_slots()->int:
 	# A guest remains at the counter until payment; arrivals cannot hide their meal.
 	return state.orders.size()+state.meal_payments.size()
 
 func _spawn() -> void:
+	# The first guest of day one arrives only after a baked waffle exists.
+	if state.day==1 and int(state.next_order)==1 and not state.irons.any(func(i):return i.phase=="ready") and not state.plates.any(func(p):return p.base and p.get("kind","waffle")=="waffle"):return
 	if occupied_customer_slots() >= max_customers():
 		return
 	if state.phase!="day" or state.time<=LAST_ORDERS_SECONDS:return
@@ -838,6 +840,7 @@ func tick(delta: float) -> void:
 				iron.phase = "ready"
 				if owned("auto_cook"):
 					iron.elapsed = cook_time()
+	if state.day==1 and int(state.next_order)==1:_spawn()
 	if owned("auto_batter"):
 		if state.batter >= batter_cap():
 			state.auto_batter_time = 0.0

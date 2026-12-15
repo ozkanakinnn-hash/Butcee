@@ -128,7 +128,7 @@ func run()->void:
 	field.observe(0.12);check(audio.count("pour")==1,"pour stream sound starts")
 	tap("iron",0);check(not field.audible_cooking(),"no sizzle while lid is open for pour")
 	field.observe(0.8);check(field.audible_cooking() and audio.count("lid_close")==1,"sizzle begins after lid closes")
-	game.tick(10);field.observe(0.4);await redraw()
+	game.tick(10);game.tick(Model.ARRIVAL_SECONDS);field.observe(0.4);await redraw()
 	check(audio.count("ready")==1 and audio.count("lid_open")==1,"one ready and physical lid event")
 	check(not field.audible_cooking(),"stop sizzle when ready")
 	var before:Dictionary=game.state.duplicate(true)
