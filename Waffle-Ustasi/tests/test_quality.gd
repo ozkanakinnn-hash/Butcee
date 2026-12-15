@@ -21,7 +21,7 @@ func run() -> void:
 	for key in ["voice","sfx_volume","music_volume","voice_volume","quality"]:old.engagement.erase(key)
 	check(store.save(old),"save from v0.5.0")
 	var restored:=store.load_state()
-	check(restored.engagement.voice and restored.engagement.quality=="high" and restored.gold==old.gold,"same-schema migration preserves wallet")
+	check(not restored.engagement.voice and restored.engagement.quality=="high" and restored.gold==old.gold,"same-schema migration preserves wallet")
 	var s:Dictionary=g.state
 	s.engagement.quality="low";s.engagement.sfx_volume=0;s.engagement.voice_volume=60;s.engagement.voice=false
 	check(store.save(s),"quality preferences saved")
@@ -58,6 +58,7 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	g.start_day("2026-12-15")
+	s.engagement.voice=true
 	g.state.orders=[{"id":42,"recipe":"classic","patience":50.0,"max_patience":50.0,"behavior":"vip","portrait":4}]
 	var field:=Field.new();root.add_child(field);field.configure(g);field.set_process(false)
 	field.voice_requested.connect(func(category,variant,urgent,english):spoken.append([category,variant,urgent,english]))
@@ -73,6 +74,13 @@ func run() -> void:
 	check(field.departures.is_empty(),"departures expire")
 	g.state.incident={"kind":"thief","time":5.0,"max_time":5.0};field.observe(0.1)
 	check(spoken[-1][0]=="thief" and spoken[-1][2],"security alert overrides cooldown")
+	s.engagement.voice=false
+	var before:=spoken.size()
+	field.speak("happy",true)
+	check(spoken.size()==before,"muted customer does not request voice")
+	s.engagement.voice=true
+	field.speak("happy",true)
+	check(spoken.size()==before+1,"re-enabled customer voice works")
 	field.report(true,"ok","iron0","pour")
 	check(field.action_fx=="pour" and field.action_time>0.0,"successful pour triggers effect")
 	field.free()

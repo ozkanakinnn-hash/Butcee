@@ -8,7 +8,7 @@ var music_player: AudioStreamPlayer
 var voice_player: AudioStreamPlayer
 var cooking_player: AudioStreamPlayer
 var bite_player: AudioStreamPlayer
-var voice_enabled:=true
+var voice_enabled:=false
 var cooking:=false
 var sound_enabled:=true
 var music_enabled:=true
@@ -76,7 +76,7 @@ func suspend(suspend_audio: bool) -> void:
 	if not is_instance_valid(music_player):return
 	music_player.stream_paused=suspend_audio
 	if suspend_audio:
-		player.stop();voice_player.stop();cooking_player.stop();bite_player.stop();bite_player.stop()
+		player.stop();voice_player.stop();cooking_player.stop();bite_player.stop()
 	elif DisplayServer.get_name()!="headless" and music_enabled and not music_player.playing and music_player.stream!=null:music_player.play()
 
 func play_event(key: String) -> void:

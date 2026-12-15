@@ -49,7 +49,7 @@ static func fresh() -> Dictionary:
 		"daily":metrics(),"weekly":metrics(),"lifetime":metrics(),
 		"daily_claimed":[],"weekly_claimed":[],"lifetime_claimed":[],
 		"streak":0,"owned":BASE.values(),"equipped":BASE.duplicate(true),
-		"sound":true,"music":true,"voice":true,"sfx_volume":80,"music_volume":45,"voice_volume":85,"quality":"high","active_event":""}
+		"sound":true,"music":true,"voice":false,"sfx_volume":80,"music_volume":45,"voice_volume":85,"quality":"high","active_event":""}
 
 static func valid_date(date: String) -> bool:
 	if date.length()!=10 or date.substr(4,1)!="-" or date.substr(7,1)!="-":

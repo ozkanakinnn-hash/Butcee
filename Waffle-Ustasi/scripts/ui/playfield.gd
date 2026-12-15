@@ -48,8 +48,6 @@ var topping_id:=""
 var visuals:Dictionary={}
 var departures:Array[Dictionary]=[]
 var dialogue:Dictionary={}
-var subtitle:=""
-var subtitle_time:=0.0
 var speech_cooldown:=0.0
 var last_incident:=""
 var last_stock:Dictionary={}
@@ -59,17 +57,15 @@ var action_fx:=""
 var action_time:=0.0
 
 func speak(category: String, urgent: bool=false) -> void:
+	if not game.state.engagement.voice or game.state.language=="en":return
 	if dialogue.is_empty() or not dialogue.has(category) or (speech_cooldown>0.0 and not urgent):return
 	var lines:Array=dialogue[category]
 	var index:=int(clock*10.0)%lines.size()
-	subtitle=t(lines[index].tr,lines[index].en)
-	subtitle_time=3.1
 	speech_cooldown=3.4
 	voice_requested.emit(category,index,urgent,game.state.language=="en")
 
 func observe(delta:float) -> void:
 	if game==null or not input_enabled:return
-	subtitle_time=maxf(0.0,subtitle_time-delta)
 	speech_cooldown=maxf(0.0,speech_cooldown-delta)
 	action_time=maxf(0.0,action_time-delta)
 	auto_flash=maxf(0.0,auto_flash-delta)
@@ -240,6 +236,41 @@ func badge(value: String, rect: Rect2, color: Color=Color("5d3324"), fs: int=25)
 	style(rect,color,Color("f5bd74"),12,2)
 	txt(value,rect,fs)
 
+## Visual order remains available regardless of voice preference.
+func draw_order_bubble(r:Rect2, recipe:Dictionary, selected:bool, payment_risk:bool=false) -> void:
+	var border:=Color("53b875") if selected else Color("824823")
+	var fill:=Color("fff9e8")
+	var cx:=r.get_center().x
+	var tail:=PackedVector2Array([Vector2(cx-19,r.end.y-3),Vector2(cx+19,r.end.y-3),Vector2(cx+5,r.end.y+18)])
+	draw_colored_polygon(tail,border)
+	draw_colored_polygon(PackedVector2Array([Vector2(cx-14,r.end.y-7),Vector2(cx+14,r.end.y-7),Vector2(cx+4,r.end.y+12)]),fill)
+	style(r,fill,border,22,5 if selected else 3)
+	# A finished product image, plus the exact ingredient icons for every recipe.
+	var product_rect:=Rect2(r.position+Vector2(7,5),Vector2(112,108))
+	var items:Array=recipe.items
+	match str(recipe.get("kind","waffle")):
+		"drink":
+			if items.is_empty():atlas_sprite(TOPPINGS_B,5,17,product_rect)
+			else:ingredient_sprite(str(items[0]),product_rect)
+		"sundae":
+			atlas_sprite(TOPPINGS_B,5,18,product_rect)
+		_:
+			sprite(7,product_rect)
+			draw_toppings(items,product_rect.get_center()+Vector2(0,3),26.0,0.5)
+			if recipe.get("packed",false):
+				atlas_sprite(TOPPINGS_B,5,19,Rect2(product_rect.position+Vector2(68,62),Vector2(42,42)))
+	var icon_left:=r.position.x+119
+	var icon_area:=r.end.x-icon_left-9.0
+	var step:=minf(66.0,icon_area/maxf(1.0,float(items.size())))
+	for j in range(items.size()):
+		var ir:=Rect2(icon_left+j*step,r.position.y+10,step,step)
+		ingredient_sprite(str(items[j]),ir)
+	var price_rect:=Rect2(r.end.x-88,r.end.y-40,76,30)
+	badge(str(recipe.price)+" G",price_rect,Color("80501f"),18)
+	if recipe.has("event"):txt("★",Rect2(icon_left,r.end.y-42,27,32),24,Color("c88a22"))
+	if payment_risk:txt("!",Rect2(icon_left+28,r.end.y-42,27,32),28,Color("c14635"))
+	if selected:txt("✓",Rect2(r.position.x+9,r.position.y+6,27,28),23,Color("258852"))
+
 func draw_customers() -> void:
 	var order_count: int = game.state.orders.size()
 	var present := false
@@ -258,21 +289,10 @@ func draw_customers() -> void:
 		var cx: float=670.0+(float(key)-(float(order_count)-1.0)/2.0)*spacing
 		var selected: bool=selected_order==int(order.id)
 		var ratio:float=clampf(float(order.patience)/maxf(1.0,float(order.max_patience)),0.0,1.0)
-		var body_rect:=Rect2(cx-105,115+sin(clock*(4.0 if ratio<0.2 else 2.0)+key)*(6.0 if ratio<0.2 else 4.0),210,207)
-		var bubble:=Rect2(cx-spacing/2.0+12,9,spacing-24,111)
-		var portrait_id: int=int(order.get("portrait",int(order.id-1)%4))
-		style(bubble,Color("fff0d5"),Color("61bf7c") if selected else Color("914722"),18,5 if selected else 3)
-		var title: String=t(recipe.name,recipe.en)
-		if recipe.get("packed",false): title=t("Paket • ","Box • ")+title
-		if recipe.has("event"):title="★ "+title
-		if order.get("kind","")=="nonpayer": title=t("Ödeme riski","Payment risk")+" • "+title
-		txt(title,Rect2(bubble.position,Vector2(bubble.size.x,38)),21,BROWN)
-		var ingredients: Array=recipe.items
-		var offset_x := cx-(ingredients.size()*48.0+62)/2.0
-		for j in range(ingredients.size()):
-			var iid: String=ingredients[j]
-			ingredient_sprite(iid,Rect2(offset_x+j*48,48,49,49))
-		badge(str(recipe.price)+" G",Rect2(bubble.end.x-78,66,65,33),Color("865421"),20)
+		var body_rect:=Rect2(cx-95,139+sin(clock*(4.0 if ratio<0.2 else 2.0)+key)*(6.0 if ratio<0.2 else 4.0),190,174)
+		var portrait_id:int=int(order.get("portrait",int(order.id-1)%4))
+		var bubble:=Rect2(cx-spacing/2.0+12,9,spacing-24,118)
+		draw_order_bubble(bubble,recipe,selected,order.get("kind","")=="nonpayer")
 		var age:float=visuals.get(int(order.id),{}).get("age",1.0)
 		var enter:=clampf(age/0.55,0.0,1.0)
 		body_rect.position.x+=(1.0-enter)*82.0
@@ -476,7 +496,7 @@ func draw_plates() -> void:
 	badge(t("Tablayı temizle","Clear plate"),clear_r,Color("8b4e33"),23)
 	hit("discard_plate",0,clear_r)
 
-func draw_toppings(items: Array, center: Vector2, rad: float) -> void:
+func draw_toppings(items: Array, center: Vector2, rad: float, marker_scale:float=1.0) -> void:
 	# Deterministic topping marks on cooked lattice. Each ingredient has its own color/pattern.
 	for j in range(items.size()):
 		var item: Dictionary=game.ingredient(items[j])
@@ -485,12 +505,12 @@ func draw_toppings(items: Array, center: Vector2, rad: float) -> void:
 			var angle:=float(k)*TAU/6.0+float(j)*0.58
 			var p:=center+Vector2(cos(angle),sin(angle))*rad*(0.45+0.18*(k%2))
 			if item.group in ["spread","sauce"]:
-				draw_line(p,p+Vector2(13,9),color,7,true)
+				draw_line(p,p+Vector2(13,9)*marker_scale,color,7*marker_scale,true)
 			elif item.group=="extra":
-				draw_line(p,p+Vector2(9,-6),color.lightened(0.3),5,true)
+				draw_line(p,p+Vector2(9,-6)*marker_scale,color.lightened(0.3),5*marker_scale,true)
 			else:
-				draw_circle(p,9,color)
-				draw_circle(p+Vector2(-2,-2),3,color.lightened(0.4))
+				draw_circle(p,9*marker_scale,color)
+				draw_circle(p+Vector2(-2,-2)*marker_scale,3*marker_scale,color.lightened(0.4))
 
 func draw_footer() -> void:
 	var feedback: String
@@ -504,8 +524,6 @@ func draw_footer() -> void:
 	badge(feedback,Rect2(28,790,W-56,45),color,25)
 
 func draw_feedback_effects() -> void:
-	if subtitle_time>0.0:
-		badge(subtitle,Rect2(305,341,1000,43),Color("61433a"),23)
 	if action_time>0.0:
 		var a:=1.0-action_time
 		if action_fx=="mix":

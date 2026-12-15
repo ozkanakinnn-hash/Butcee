@@ -1,6 +1,6 @@
 # Waffle Ustası — Godot 4 prototipi
 
-**0.5.1 / 15 Aralık 2026.** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
+**0.5.2 / 15 Aralık 2026.** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
 
 ## Çalıştırma
 
@@ -65,3 +65,5 @@ Masaüstü geliştirici simülasyonu: `godot --path . -- --waffle-mock-ads` (ger
 Mobil: `python tools/install_admob.py --native --enable` ile sabitlenmiş AdMob v5.1.0 ve Godot 4.7.2 platform paketlerini SHA-256 doğrulamasıyla yükle; gerekli platform SDK/şablonlarını kurup **debug** APK/IPA oluştur. Bu sürümde canlı reklamlar kapalıdır. Başlangıç veya oyun içi reklam, banner ya da zorunlu reklam yoktur.
 
 - v0.5.1 kalite paketi: [PHASE-05-QUALITY.md](docs/PHASE-05-QUALITY.md).
+
+- v0.5.2: [Görsel sipariş baloncukları ve isteğe bağlı müşteri sesleri](docs/PHASE-05-ORDER-BUBBLES.md).

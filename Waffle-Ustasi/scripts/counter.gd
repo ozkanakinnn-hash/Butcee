@@ -403,7 +403,7 @@ func build_decor(parent: Node) -> void:
 func build_settings(parent: Node) -> void:
 	var body:=scroll_body(parent)
 	label(body,trn("Ses ve müzik","Sound and music"),38)
-	for entry in [["sound",trn("Ses efektleri","Sound effects")],["music",trn("Arka plan müziği","Background music")],["voice",trn("Türkçe karakter sesi","Turkish character voice")]]:
+	for entry in [["sound",trn("Ses efektleri","Sound effects")],["music",trn("Arka plan müziği","Background music")],["voice",trn("Müşteri replikleri","Customer voices")]]:
 		var key:String=entry[0]
 		button(body,entry[1]+" • "+(trn("Açık","On") if game.state.engagement[key] else trn("Kapalı","Off")),func():
 			game.state.engagement[key]=not game.state.engagement[key]
@@ -516,6 +516,7 @@ func _ad_finished(receipt: String, complete: bool) -> void:
 func build_counter() -> void:
 	if paused:
 		label(root,trn("Oyun duraklatıldı","Game paused"),52)
+		build_settings(root)
 		button(root,trn("Devam et","Resume"),toggle_pause)
 		return
 	playfield = Playfield.new()

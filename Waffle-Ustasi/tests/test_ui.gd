@@ -83,6 +83,15 @@ func run() -> void:
 	else:
 		sound.pressed.emit()
 		if counter.game.state.engagement.sound:failed+=1;printerr("FAIL sound toggle")
+	var voices:=find_button(counter.root,"Müşteri replikleri • Kapalı")
+	if voices==null:failed+=1;printerr("FAIL customer voice toggle missing")
+	else:
+		voices.pressed.emit()
+		if not counter.game.state.engagement.voice:failed+=1;printerr("FAIL voice enable")
+		var enabled:=find_button(counter.root,"Müşteri replikleri • Açık")
+		if enabled==null:failed+=1;printerr("FAIL voice toggle label")
+		else:enabled.pressed.emit()
+		if counter.game.state.engagement.voice:failed+=1;printerr("FAIL voice disable")
 	counter.shop_tab="upgrades"
 	# Explicit mock enables opt-in button; closing the dialog leaves the wallet alone.
 	counter.game.state=counter.game.fresh()
