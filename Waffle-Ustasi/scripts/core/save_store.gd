@@ -29,24 +29,32 @@ func _decode(candidate: String) -> Dictionary:
 	if json.parse(FileAccess.get_file_as_string(candidate)) != OK:
 		return {}
 	var parsed: Variant = json.data
-	if not parsed is Dictionary or int(parsed.get("schema",0)) not in [1,MODEL.SCHEMA]:
+	if not parsed is Dictionary or int(parsed.get("schema",0)) not in [1,2,MODEL.SCHEMA]:
 		return {}
 	var defaults: Dictionary = MODEL.new().fresh()
-	if int(parsed.schema)==1:
+	if int(parsed.schema)<MODEL.SCHEMA:
 		for key in defaults:
 			if not parsed.has(key):
 				parsed[key]=defaults[key]
+		if int(parsed.schema)==1:
+			for plate in parsed.get("plates",[]):
+				if plate is Dictionary:
+					plate["kind"]="waffle"
+					plate["packed"]=false
+		# Backfill historically known unlocks and completed days, not unknown sales.
+		if not parsed.get("upgrades",[]) is Array:return {}
+		parsed.engagement=defaults.engagement
+		parsed.engagement.lifetime.upgrades=parsed.upgrades.size()
+		parsed.engagement.lifetime.days=maxi(0,int(parsed.get("day",1))-1+(1 if parsed.get("phase","")=="summary" else 0))
 		parsed.schema=MODEL.SCHEMA
-		for plate in parsed.get("plates",[]):
-			if plate is Dictionary:
-				plate["kind"]="waffle"
-				plate["packed"]=false
 	for key in defaults:
 		if not parsed.has(key) or typeof(parsed[key]) != typeof(defaults[key]) and not (typeof(parsed[key]) in [TYPE_FLOAT,TYPE_INT] and typeof(defaults[key]) in [TYPE_FLOAT,TYPE_INT]):
 			return {}
 		if typeof(defaults[key]) == TYPE_INT:
 			parsed[key] = int(parsed[key])
 	if parsed.gold < 0 or parsed.tokens < 0 or parsed.day < 1 or not parsed.phase in ["day","shop","closing","summary"]:
+		return {}
+	if not MODEL.Engagement.validate(parsed.engagement):
 		return {}
 	return parsed
 

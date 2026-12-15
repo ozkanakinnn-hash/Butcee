@@ -15,7 +15,7 @@ func run() -> void:
 	var g:=Model.new(123)
 	# Run every day in order, use model phase transitions; never grant ad rewards.
 	for d in range(1,101):
-		var ok:bool=g.state.day==d and g.start_day()
+		var ok:bool=g.state.day==d and g.start_day("2026-12-15")
 		var order:Dictionary=g.state.orders[0]
 		var rec:=g.recipe(order.recipe)
 		ok=ok and rec.get("kind","waffle")=="waffle" and g.mix() and g.pour(0) and g.begin_cook(0)
@@ -35,7 +35,7 @@ func run() -> void:
 	g.state.gold=999999
 	for i in range(4):
 		for u in g.catalog.upgrades: g.buy(u.id,"gold")
-	g.start_day(); g.state.orders=[]
+	g.start_day("2026-12-15"); g.state.orders=[]
 	g.state.orders.append({"id":99999,"recipe":"recipe_vanilla_shake","name":"Test","en":"Test","portrait":0,"patience":60.0,"max_patience":60.0})
 	g.state.spawn_in=999
 	for i in range(10):g.tick(1.0)

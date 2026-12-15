@@ -1,6 +1,7 @@
 extends RefCounted
 ## Deterministic simulation; all money, recipe and station rules live here.
-const SCHEMA := 2
+const SCHEMA := 3
+const Engagement = preload("res://scripts/core/engagement.gd")
 const MAX_STOCK := 3
 const IDEAL_WINDOW := 3.0
 const TOKEN_REWARD := 3
@@ -25,7 +26,7 @@ func fresh() -> Dictionary:
 		"auto_fruit_time":0.0,"sales":0,"tips":0,"missed":0,"waste":0,"served":0,
 		"satisfaction":100,"ad_date":"","ad_count":0,"ad_receipts":[],"language":"tr",
 		"incident":{},"incident_in":40.0,"incident_count":0,"stolen":0,"unpaid":0,"security_cost":0,"gifts":0,
-		"goal_paid":false,"goal_bonus":0,"auto_refill_time":0.0}
+		"goal_paid":false,"goal_bonus":0,"auto_refill_time":0.0,"engagement":Engagement.fresh()}
 
 func owned(id: String) -> bool:
 	return id in state.upgrades
@@ -55,6 +56,8 @@ func eligible_recipes() -> Array:
 	var result: Array = []
 	for item in catalog.recipes:
 		var ok: bool = state.day >= int(item.get("day",1))
+		if item.has("event") and item.event!=state.engagement.active_event:
+			continue
 		for required in item.get("requires",[]):
 			if not owned(required):
 				ok = false
@@ -79,6 +82,7 @@ func buy(id: String, currency: String) -> bool:
 		return false
 	state[currency] -= int(upgrade(id)[currency])
 	state.upgrades.append(id)
+	Engagement.record(state.engagement,"upgrades")
 	return true
 
 func reset_station() -> Dictionary:
@@ -118,9 +122,17 @@ func goal_target() -> int:
 	return int(day_rules().goal)
 
 
-func start_day() -> bool:
+func sync_calendar(date: String = "") -> bool:
+	return Engagement.sync(state,date if not date.is_empty() else Time.get_date_string_from_system())
+
+func start_day(date: String = "") -> bool:
 	if state.phase != "shop":
 		return false
+	var actual_date:=date if not date.is_empty() else Time.get_date_string_from_system()
+	sync_calendar(actual_date)
+	# On backwards clock, continue normal gameplay but do not advance event access.
+	state.engagement.active_event=Engagement.event_for(actual_date) if actual_date>=str(state.engagement.date) else ""
+	Engagement.reset_streak(state.engagement)
 	state.phase = "day"
 	state.time = float(day_rules().seconds)
 	state.closing = 0.0
@@ -173,14 +185,42 @@ func _spawn() -> void:
 	var recipes := eligible_recipes()
 	if recipes.is_empty():
 		return
-	var chosen: Dictionary = recipes[rng.randi_range(0,recipes.size()-1)]
 	var profiles: Array = catalog.customers.filter(func(p):return int(p.get("day",1))<=state.day)
 	var profile: Dictionary=profiles[rng.randi_range(0,profiles.size()-1)]
-	var patience: float=float(profile.patience)
+	var chosen: Dictionary=choose_recipe(profile,recipes)
+	var patience: float=float(profile.patience)*float(profile.get("patience_factor",1.0))
 	state.orders.append({"id":state.next_order,"recipe":chosen.id,"name":profile.name,
-		"en":profile.en,"profile":profile.id,"portrait":int(profile.portrait),"patience":patience,"max_patience":patience})
+		"en":profile.en,"profile":profile.id,"portrait":int(profile.portrait),"patience":patience,"max_patience":patience,
+		"behavior":profile.get("behavior","casual"),"tip_bonus":int(profile.get("tip_bonus",0)),"mistakes":0})
 	state.next_order += 1
 	state.spawn_in = float(day_rules().spawn)
+
+func choose_recipe(profile: Dictionary, recipes: Array) -> Dictionary:
+	# Prefer eligible recipes, never force an unavailable ingredient or station.
+	var preferred: Array=[]
+	var preference: String=profile.get("preference","classic")
+	var seasonal: Array=recipes.filter(func(r):return r.has("event"))
+	if not seasonal.is_empty() and (preference=="event" or rng.randf()<0.18):
+		preferred=seasonal
+	elif preference=="simple":
+		preferred=recipes.filter(func(r):return r.items.size()<=2 and r.get("kind","waffle")=="waffle" and not r.get("packed",false))
+	elif preference=="rich":
+		preferred=recipes.filter(func(r):return r.items.size()>=3 or r.get("packed",false))
+	elif preference=="fruit":
+		preferred=recipes.filter(func(r):return "strawberry" in r.items or "banana" in r.items)
+	elif preference=="classic":
+		preferred=recipes.filter(func(r):return r.get("product","")=="classic")
+	var pool:=preferred if not preferred.is_empty() and rng.randf()<0.8 else recipes
+	return pool[rng.randi_range(0,pool.size()-1)]
+
+func customer_tip(order: Dictionary) -> int:
+	var ratio:=clampf(float(order.patience)/maxf(1.0,float(order.max_patience)),0.0,1.0)
+	return clampi(int(12.0*ratio),0,12)+roundi(float(order.get("tip_bonus",0))*ratio)+(4 if owned("register_pro") else 0)
+
+func _wrong_order(order: Dictionary) -> bool:
+	order.mistakes=int(order.get("mistakes",0))+1
+	Engagement.reset_streak(state.engagement)
+	return false
 
 func active() -> bool:
 	return state.phase in ["day","closing"]
@@ -280,11 +320,12 @@ func pack_plate(plate_index: int) -> bool:
 	plate.packed=true
 	return true
 
-func _pay(price: int, tip: int) -> void:
+func _pay(price: int, tip: int, perfect: bool=false, event_order: bool=false) -> void:
 	state.gold += price+tip
 	state.sales += price
 	state.tips += tip
 	state.served += 1
+	Engagement.record_service(state.engagement,tip,perfect,event_order)
 	state.satisfaction = mini(100,int(state.satisfaction)+2)
 	if not state.goal_paid and state.served>=goal_target():
 		state.goal_paid=true
@@ -303,23 +344,25 @@ func serve(order_id: int, plate_index: int) -> bool:
 			continue
 		var item := recipe(order.recipe)
 		if plate.get("kind","waffle")!=item.get("kind","waffle") or plate.items.size()!=item.items.size():
-			return false
+			return _wrong_order(order)
 		for id in item.items:
 			if not id in plate.items:
-				return false
+				return _wrong_order(order)
 		var needs_pack: bool=item.get("packed",false)
 		if needs_pack and not plate.get("packed",false) and not owned("auto_pack"):
-			return false
+			return _wrong_order(order)
 		if not needs_pack and plate.get("packed",false):
-			return false
-		var tip := clampi(int(12.0 * order.patience / order.max_patience),0,12) + (4 if owned("register_pro") else 0)
+			return _wrong_order(order)
+		var tip := customer_tip(order)
+		var perfect: bool=int(order.get("mistakes",0))==0 and float(order.patience)/maxf(1.0,float(order.max_patience))>=0.45
 		if order.get("kind","")=="nonpayer":
 			# Food has been consumed. Payment remains a receivable until the timer expires.
 			if not state.incident.is_empty():
 				return false
 			state.incident={"kind":"payment","time":8.0,"max_time":8.0,"price":int(item.price),"tip":0}
+			Engagement.reset_streak(state.engagement)
 		else:
-			_pay(int(item.price),tip)
+			_pay(int(item.price),tip,perfect,item.has("event"))
 		state.orders.remove_at(i)
 		state.plates[plate_index]=empty_plate()
 		return true
@@ -407,12 +450,16 @@ func _expire_incident() -> void:
 	state.incident={}
 
 func _end_day() -> void:
+	if not active():return
 	if not state.incident.is_empty():
 		_expire_incident()
+	if not state.orders.is_empty():
+		Engagement.reset_streak(state.engagement)
 	state.missed += state.orders.size()
 	state.satisfaction = maxi(0,int(state.satisfaction)-10*state.orders.size())
 	state.orders = []
 	state.phase = "summary"
+	Engagement.record(state.engagement,"days")
 
 func next_day() -> bool:
 	if state.phase != "summary":
@@ -452,6 +499,7 @@ func tick(delta: float) -> void:
 		if order.patience <= 0.0:
 			state.orders.remove_at(i)
 			state.missed += 1
+			Engagement.reset_streak(state.engagement)
 			state.satisfaction = maxi(0,int(state.satisfaction)-10)
 	for iron in state.irons:
 		if iron.phase in ["cooking","ready"]:

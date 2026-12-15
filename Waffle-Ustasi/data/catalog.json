@@ -508,7 +508,11 @@
       "en": "Regular",
       "patience": 65,
       "portrait": 0,
-      "day": 1
+      "day": 1,
+      "behavior": "loyal",
+      "patience_factor": 1.05,
+      "tip_bonus": 2,
+      "preference": "classic"
     },
     {
       "id": "traveler",
@@ -516,7 +520,11 @@
       "en": "Traveler",
       "patience": 50,
       "portrait": 1,
-      "day": 1
+      "day": 1,
+      "behavior": "explorer",
+      "patience_factor": 1.0,
+      "tip_bonus": 2,
+      "preference": "event"
     },
     {
       "id": "enthusiast",
@@ -524,7 +532,11 @@
       "en": "Waffle fan",
       "patience": 55,
       "portrait": 2,
-      "day": 6
+      "day": 6,
+      "behavior": "special",
+      "patience_factor": 1.15,
+      "tip_bonus": 3,
+      "preference": "rich"
     },
     {
       "id": "quick",
@@ -532,7 +544,11 @@
       "en": "In a hurry",
       "patience": 42,
       "portrait": 3,
-      "day": 11
+      "day": 11,
+      "behavior": "hurry",
+      "patience_factor": 0.9,
+      "tip_bonus": 4,
+      "preference": "simple"
     },
     {
       "id": "florist",
@@ -540,7 +556,11 @@
       "en": "Florist",
       "patience": 42,
       "portrait": 4,
-      "day": 6
+      "day": 6,
+      "behavior": "calm",
+      "patience_factor": 1.1,
+      "tip_bonus": 1,
+      "preference": "fruit"
     },
     {
       "id": "retiree",
@@ -548,7 +568,11 @@
       "en": "Retiree",
       "patience": 49,
       "portrait": 5,
-      "day": 10
+      "day": 10,
+      "behavior": "calm",
+      "patience_factor": 1.15,
+      "tip_bonus": 1,
+      "preference": "simple"
     },
     {
       "id": "courier",
@@ -556,7 +580,11 @@
       "en": "Courier",
       "patience": 56,
       "portrait": 6,
-      "day": 14
+      "day": 14,
+      "behavior": "hurry",
+      "patience_factor": 0.95,
+      "tip_bonus": 3,
+      "preference": "simple"
     },
     {
       "id": "bookworm",
@@ -564,7 +592,11 @@
       "en": "Bookworm",
       "patience": 63,
       "portrait": 7,
-      "day": 18
+      "day": 18,
+      "behavior": "calm",
+      "patience_factor": 1.1,
+      "tip_bonus": 2,
+      "preference": "classic"
     },
     {
       "id": "tourist",
@@ -572,7 +604,11 @@
       "en": "Tourist",
       "patience": 44,
       "portrait": 8,
-      "day": 22
+      "day": 22,
+      "behavior": "explorer",
+      "patience_factor": 1.05,
+      "tip_bonus": 3,
+      "preference": "event"
     },
     {
       "id": "athlete",
@@ -580,7 +616,11 @@
       "en": "Athlete",
       "patience": 51,
       "portrait": 9,
-      "day": 26
+      "day": 26,
+      "behavior": "quick",
+      "patience_factor": 1.0,
+      "tip_bonus": 2,
+      "preference": "fruit"
     },
     {
       "id": "student",
@@ -588,7 +628,11 @@
       "en": "Student",
       "patience": 58,
       "portrait": 10,
-      "day": 30
+      "day": 30,
+      "behavior": "casual",
+      "patience_factor": 1.0,
+      "tip_bonus": 1,
+      "preference": "simple"
     },
     {
       "id": "manager",
@@ -596,7 +640,11 @@
       "en": "Manager",
       "patience": 65,
       "portrait": 11,
-      "day": 34
+      "day": 34,
+      "behavior": "vip",
+      "patience_factor": 1.0,
+      "tip_bonus": 4,
+      "preference": "rich"
     },
     {
       "id": "baker",
@@ -604,7 +652,11 @@
       "en": "Baker",
       "patience": 46,
       "portrait": 12,
-      "day": 38
+      "day": 38,
+      "behavior": "special",
+      "patience_factor": 1.05,
+      "tip_bonus": 2,
+      "preference": "rich"
     },
     {
       "id": "gardener",
@@ -612,7 +664,11 @@
       "en": "Gardener",
       "patience": 53,
       "portrait": 13,
-      "day": 42
+      "day": 42,
+      "behavior": "calm",
+      "patience_factor": 1.1,
+      "tip_bonus": 2,
+      "preference": "fruit"
     },
     {
       "id": "musician",
@@ -620,7 +676,11 @@
       "en": "Musician",
       "patience": 60,
       "portrait": 14,
-      "day": 46
+      "day": 46,
+      "behavior": "casual",
+      "patience_factor": 1.05,
+      "tip_bonus": 3,
+      "preference": "event"
     },
     {
       "id": "neighbor",
@@ -628,7 +688,11 @@
       "en": "Neighbor",
       "patience": 67,
       "portrait": 15,
-      "day": 50
+      "day": 50,
+      "behavior": "loyal",
+      "patience_factor": 1.1,
+      "tip_bonus": 2,
+      "preference": "classic"
     },
     {
       "id": "chef",
@@ -636,7 +700,11 @@
       "en": "Chef",
       "patience": 48,
       "portrait": 16,
-      "day": 54
+      "day": 54,
+      "behavior": "special",
+      "patience_factor": 0.95,
+      "tip_bonus": 4,
+      "preference": "rich"
     },
     {
       "id": "professor",
@@ -644,7 +712,11 @@
       "en": "Professor",
       "patience": 55,
       "portrait": 17,
-      "day": 58
+      "day": 58,
+      "behavior": "calm",
+      "patience_factor": 1.1,
+      "tip_bonus": 2,
+      "preference": "classic"
     },
     {
       "id": "cyclist",
@@ -652,7 +724,11 @@
       "en": "Cyclist",
       "patience": 62,
       "portrait": 18,
-      "day": 62
+      "day": 62,
+      "behavior": "hurry",
+      "patience_factor": 0.95,
+      "tip_bonus": 3,
+      "preference": "simple"
     },
     {
       "id": "parent",
@@ -660,7 +736,11 @@
       "en": "Parent",
       "patience": 43,
       "portrait": 19,
-      "day": 66
+      "day": 66,
+      "behavior": "family",
+      "patience_factor": 1.15,
+      "tip_bonus": 2,
+      "preference": "simple"
     },
     {
       "id": "photographer",
@@ -668,7 +748,11 @@
       "en": "Photographer",
       "patience": 50,
       "portrait": 20,
-      "day": 70
+      "day": 70,
+      "behavior": "explorer",
+      "patience_factor": 1.05,
+      "tip_bonus": 3,
+      "preference": "event"
     },
     {
       "id": "artist",
@@ -676,7 +760,11 @@
       "en": "Artist",
       "patience": 57,
       "portrait": 21,
-      "day": 74
+      "day": 74,
+      "behavior": "special",
+      "patience_factor": 1.1,
+      "tip_bonus": 3,
+      "preference": "rich"
     },
     {
       "id": "office",
@@ -684,7 +772,11 @@
       "en": "Office worker",
       "patience": 64,
       "portrait": 22,
-      "day": 78
+      "day": 78,
+      "behavior": "hurry",
+      "patience_factor": 0.95,
+      "tip_bonus": 3,
+      "preference": "simple"
     },
     {
       "id": "casual",
@@ -692,7 +784,11 @@
       "en": "Guest",
       "patience": 45,
       "portrait": 23,
-      "day": 82
+      "day": 82,
+      "behavior": "casual",
+      "patience_factor": 1.0,
+      "tip_bonus": 1,
+      "preference": "classic"
     },
     {
       "id": "grandma",
@@ -700,7 +796,47 @@
       "en": "Grandma",
       "patience": 52,
       "portrait": 24,
-      "day": 86
+      "day": 86,
+      "behavior": "loyal",
+      "patience_factor": 1.15,
+      "tip_bonus": 2,
+      "preference": "simple"
+    },
+    {
+      "id": "child",
+      "name": "Minik gurme",
+      "en": "Little foodie",
+      "patience": 65,
+      "portrait": 19,
+      "day": 4,
+      "behavior": "family",
+      "patience_factor": 1.05,
+      "tip_bonus": 1,
+      "preference": "simple"
+    },
+    {
+      "id": "vip",
+      "name": "VIP konuk",
+      "en": "VIP guest",
+      "patience": 55,
+      "portrait": 11,
+      "day": 9,
+      "behavior": "vip",
+      "patience_factor": 1.0,
+      "tip_bonus": 6,
+      "preference": "rich"
+    },
+    {
+      "id": "special_guest",
+      "name": "Tarif meraklısı",
+      "en": "Signature order guest",
+      "patience": 64,
+      "portrait": 16,
+      "day": 16,
+      "behavior": "special",
+      "patience_factor": 1.0,
+      "tip_bonus": 4,
+      "preference": "rich"
     }
   ],
   "recipes": [
@@ -1463,6 +1599,96 @@
       "day": 45,
       "kind": "waffle",
       "product": "nut_waffle"
+    },
+    {
+      "id": "event_berry_heart",
+      "name": "Sevgi çileği",
+      "en": "Berry heart",
+      "items": [
+        "caramel",
+        "strawberry",
+        "sprinkles"
+      ],
+      "price": 65,
+      "day": 3,
+      "kind": "waffle",
+      "product": "seasonal_waffle",
+      "event": "love"
+    },
+    {
+      "id": "event_sweet_duo",
+      "name": "Tatlı ikili",
+      "en": "Sweet duo",
+      "items": [
+        "milk_choc",
+        "banana",
+        "strawberry"
+      ],
+      "price": 72,
+      "day": 5,
+      "kind": "waffle",
+      "product": "seasonal_waffle",
+      "event": "love"
+    },
+    {
+      "id": "event_snow_waffle",
+      "name": "Kar tanesi",
+      "en": "Snowflake waffle",
+      "items": [
+        "white_choc",
+        "banana",
+        "sprinkles"
+      ],
+      "price": 85,
+      "day": 12,
+      "kind": "waffle",
+      "product": "seasonal_waffle",
+      "event": "winter"
+    },
+    {
+      "id": "event_warm_caramel",
+      "name": "Kış karameli",
+      "en": "Winter caramel",
+      "items": [
+        "milk_choc",
+        "caramel",
+        "banana"
+      ],
+      "price": 68,
+      "day": 3,
+      "kind": "waffle",
+      "product": "seasonal_waffle",
+      "event": "winter"
+    },
+    {
+      "id": "event_summer_splash",
+      "name": "Yaz esintisi",
+      "en": "Summer breeze",
+      "items": [
+        "strawberry",
+        "banana",
+        "sprinkles"
+      ],
+      "price": 64,
+      "day": 3,
+      "kind": "waffle",
+      "product": "seasonal_waffle",
+      "event": "summer"
+    },
+    {
+      "id": "event_tropical",
+      "name": "Tropik festival",
+      "en": "Tropical festival",
+      "items": [
+        "milk_choc",
+        "kiwi",
+        "banana"
+      ],
+      "price": 76,
+      "day": 6,
+      "kind": "waffle",
+      "product": "seasonal_waffle",
+      "event": "summer"
     }
   ],
   "upgrades": [

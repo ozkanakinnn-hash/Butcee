@@ -3,6 +3,9 @@ const Model = preload("res://scripts/core/game_state.gd")
 const Store = preload("res://scripts/core/save_store.gd")
 const Ads = preload("res://scripts/platform/ads_adapter.gd")
 const Playfield = preload("res://scripts/ui/playfield.gd")
+const Engagement = preload("res://scripts/core/engagement.gd")
+const SoundBank = preload("res://scripts/ui/sound_bank.gd")
+const DecorPreview = preload("res://scripts/ui/decor_preview.gd")
 const ART_BACKGROUND = preload("res://assets/art/shop-background.png")
 var game := Model.new()
 var store := Store.new()
@@ -22,6 +25,13 @@ var ad_button: Button
 var last_shape := ""
 var playfield: Control
 var shop_filter := "available"
+var shop_tab := "upgrades"
+var summary_rewards:=false
+var task_filter:="daily"
+var decor_filter:="wall"
+var sound_bank:Node
+var iron_phases:Array=[]
+var date_clock:=0.0
 
 func trn(turkish: String, english: String) -> String:
 	return english if game.state.language == "en" else turkish
@@ -35,6 +45,12 @@ func _ready() -> void:
 		corrupt_save = true
 	ads.finished.connect(_ad_finished)
 	ads.changed.connect(_ad_changed)
+	sound_bank=SoundBank.new()
+	sound_bank.sound_enabled=game.state.engagement.sound
+	sound_bank.music_enabled=game.state.engagement.music
+	add_child(sound_bank)
+	sound_bank.apply_settings(game.state.engagement.sound,game.state.engagement.music)
+	if not corrupt_save and game.sync_calendar():commit_save()
 	if corrupt_save:
 		status = trn("Kayıt okunamadı. Yeni kayıt için onay gerekli.","Save unreadable. Confirm before starting a new save.")
 	build()
@@ -42,12 +58,15 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		paused = true
+		if is_instance_valid(sound_bank):sound_bank.suspend(true)
 		if is_instance_valid(playfield):
 			playfield.input_enabled=false
 			playfield.cancel(playfield.pointer)
 		if is_instance_valid(root) and game.active():
 			build.call_deferred()
 		commit_save()
+	if what in [NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_APPLICATION_FOCUS_IN] and is_instance_valid(sound_bank):
+		sound_bank.suspend(paused and game.active())
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		commit_save()
 
@@ -125,6 +144,7 @@ func toggle_language() -> void:
 
 func toggle_pause() -> void:
 	paused = not paused
+	if is_instance_valid(sound_bank):sound_bank.suspend(paused)
 	commit_save()
 	build()
 
@@ -208,7 +228,22 @@ func update_hud() -> void:
 		trn("Token","Tokens"),game.state.tokens]
 
 func build_shop() -> void:
-	label(root,trn("Waffle Ustası • Tezgâhı geliştir","Waffle Master • Upgrade the counter"),45)
+	var navigation:=row(root)
+	for entry in [["upgrades",trn("Geliştirmeler","Upgrades")],["rewards",trn("Ödüller","Rewards")],["decor",trn("Dekorasyon","Decor")],["settings",trn("Ayarlar","Settings")]]:
+		button(navigation,entry[1],func():shop_tab=entry[0];build(),not ads.busy(),Color("41754b") if shop_tab==entry[0] else Color("75432e"))
+	if shop_tab=="rewards":
+		build_rewards(root)
+		_build_shop_bottom()
+		return
+	if shop_tab=="decor":
+		build_decor(root)
+		_build_shop_bottom()
+		return
+	if shop_tab=="settings":
+		build_settings(root)
+		_build_shop_bottom()
+		return
+	label(root,trn("Waffle Ustası • Tezgâhı geliştir","Waffle Master • Upgrade the counter"),40)
 	label(root,trn("Altın veya token ile satın al. Reklam zorunlu değil.","Buy with gold or tokens. Ads are optional."),27)
 	var filters:=row(root)
 	for entry in [["available",trn("Yakındaki","Upcoming")],["machines",trn("Makineler","Machines")],["materials",trn("Malzemeler","Materials")],["all",trn("Tümü","All")]]:
@@ -255,14 +290,110 @@ func build_shop() -> void:
 			var buttons := row(card)
 			button(buttons,"%s %s" % [item.gold,trn("altın","gold")],func(): tx(game.buy(item.id,"gold")),game.can_buy(item.id,"gold"),Color("8d642a"))
 			button(buttons,"%s token" % item.tokens,func(): tx(game.buy(item.id,"tokens")),game.can_buy(item.id,"tokens"),Color("64538e"))
+	_build_shop_bottom()
+
+func _build_shop_bottom() -> void:
 	var bottom := row(root)
 	_build_ad_offer(bottom)
 	button(bottom,trn("Günü başlat","Start day"),func():
 		if ads.busy(): return
 		paused = false
+		if is_instance_valid(sound_bank):sound_bank.suspend(false)
 		selected_order = -1
 		selected_plate = 0
+		iron_phases=[]
 		tx(game.start_day()),not ads.busy(),Color("487441"))
+
+func scroll_body(parent: Node) -> VBoxContainer:
+	var scroll:=ScrollContainer.new()
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	parent.add_child(scroll)
+	var body:=VBoxContainer.new()
+	body.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation",12)
+	scroll.add_child(body)
+	return body
+
+func build_rewards(parent: Node) -> void:
+	var e:Dictionary=game.state.engagement
+	var date:=Time.get_date_string_from_system()
+	var body:=scroll_body(parent)
+	var event_name:=Engagement.event_name(str(e.active_event),game.state.language=="en")
+	label(body,trn("Günlük giriş • ","Daily login • ")+event_name,34)
+	var reward_row:=row(body)
+	for i in range(7):
+		var card:=panel(reward_row,Color("47774f") if i<int(e.login_cycle) else Color("715039") if i==int(e.login_cycle) else Color("4d332b"))
+		label(card,trn("Gün ","Day ")+str(i+1),21)
+		var reward:=str(Engagement.LOGIN_GOLD[i])+" G" if Engagement.LOGIN_GOLD[i]>0 else str(Engagement.LOGIN_TOKEN[i])+" token" if Engagement.LOGIN_TOKEN[i]>0 else trn("Özel tabela*","Special sign*")
+		label(card,reward,22)
+	button(body,trn("Giriş ödülünü al","Claim login reward") if Engagement.login_available(game.state,date) else trn("Bugünkü ödül alındı / kullanılamıyor","Today's reward claimed / unavailable"),
+		func():_reward_tx(Engagement.claim_login(game.state,Time.get_date_string_from_system())),Engagement.login_available(game.state,date) and not ads.busy(),Color("47774f"))
+	label(body,trn("Kaçırılan gün seriyi sıfırlamaz. *Tabela tekrar kazanılırsa 200 altın.","Missed days do not reset the cycle. *Repeat sign reward: 200 gold."),22)
+	var filters:=row(body)
+	for entry in [["daily",trn("Günlük görevler","Daily quests")],["weekly",trn("Haftalık görevler","Weekly quests")],["lifetime",trn("Başarımlar","Achievements")]]:
+		button(filters,entry[1],func():task_filter=entry[0];build(),true,Color("41754b") if task_filter==entry[0] else Color("75432e"))
+	label(body,trn("Kusursuz: ilk doğru teslimat, kalan süre en az %45. En iyi seri: ","Perfect: correct on first try, at least 45% time left. Best streak: ")+str(int(e.lifetime.best_streak)),23)
+	for item in Engagement.TASKS:
+		if item.period!=task_filter:continue
+		var task_card:=panel(body,Color("65412e"))
+		var line:=row(task_card)
+		label(line,trn(item.tr,item.en)+"  %s/%s"%[mini(Engagement.progress(e,item),int(item.goal)),item.goal],26).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		var is_paid:=Engagement.claimed(e,item)
+		var reward_text:="%s G"%item.gold+(" +%s token"%item.tokens if item.tokens>0 else "")
+		button(line,trn("Alındı","Claimed") if is_paid else trn("Al: ","Claim: ")+reward_text,func():_reward_tx(Engagement.claim_task(game.state,item.id,Time.get_date_string_from_system())),
+			not is_paid and Engagement.progress(e,item)>=int(item.goal) and not ads.busy(),Color("47774f"))
+		var progress:=ProgressBar.new()
+		progress.max_value=float(item.goal);progress.value=float(Engagement.progress(e,item))
+		progress.show_percentage=false;progress.custom_minimum_size=Vector2(0,14)
+		task_card.add_child(progress)
+
+func _reward_tx(ok: bool) -> void:
+	if ok and is_instance_valid(sound_bank):sound_bank.play_event("gift")
+	if not ok:commit_save() # rollover may have banked a completed quest
+	tx(ok,trn("Ödül şu an alınamaz","Reward unavailable now"))
+
+func build_decor(parent: Node) -> void:
+	var e:Dictionary=game.state.engagement
+	var heading:=row(parent)
+	var info:=panel(heading)
+	label(info,trn("Dükkânını kişiselleştir","Personalize your shop"),32)
+	label(info,trn("Görünüm değişir; gelir ve oyun kuralları değişmez.","Visual changes only; no income or gameplay bonus."),22)
+	var preview:=DecorPreview.new()
+	preview.engagement=e
+	preview.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	preview.custom_minimum_size=Vector2(400,215)
+	heading.add_child(preview)
+	var filters:=row(parent)
+	for entry in [["wall",trn("Duvar","Wall")],["counter",trn("Tezgâh","Counter")],["light",trn("Işık","Lighting")],["sign",trn("Tabela","Sign")],["decor",trn("Süs","Decor")]]:
+		button(filters,entry[1],func():decor_filter=entry[0];build(),true,Color("41754b") if decor_filter==entry[0] else Color("75432e"))
+	var body:=scroll_body(parent)
+	for item in Engagement.COSMETICS:
+		if item.group!=decor_filter:continue
+		var card:=panel(body,Color("65412e"))
+		var line:=row(card)
+		var swatch:=ColorRect.new();swatch.color=Color(item.color);swatch.custom_minimum_size=Vector2(56,56);line.add_child(swatch)
+		label(line,trn(item.tr,item.en),26).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		var owned:bool=item.id in e.owned
+		if owned:
+			var equipped:bool=e.equipped.get(item.group)==item.id
+			button(line,trn("Kullanılıyor","Equipped") if equipped else trn("Kullan","Equip"),func():tx(Engagement.equip(game.state,item.id)),not equipped and not ads.busy(),Color("47774f"))
+		elif item.get("gift",false):
+			label(line,trn("7. giriş ödülü","7th login reward"),22)
+		else:
+			button(line,str(item.gold)+" G",func():tx(Engagement.purchase(game.state,item.id,"gold")),Engagement.can_buy(game.state,item.id,"gold") and not ads.busy(),Color("8d642a"))
+			button(line,str(item.tokens)+" token",func():tx(Engagement.purchase(game.state,item.id,"tokens")),Engagement.can_buy(game.state,item.id,"tokens") and not ads.busy(),Color("64538e"))
+
+func build_settings(parent: Node) -> void:
+	var body:=scroll_body(parent)
+	label(body,trn("Ses ve müzik","Sound and music"),38)
+	for entry in [["sound",trn("Ses efektleri","Sound effects")],["music",trn("Arka plan müziği","Background music")]]:
+		var key:String=entry[0]
+		button(body,entry[1]+" • "+(trn("Açık","On") if game.state.engagement[key] else trn("Kapalı","Off")),func():
+			game.state.engagement[key]=not game.state.engagement[key]
+			sound_bank.apply_settings(game.state.engagement.sound,game.state.engagement.music)
+			tx(true),not ads.busy())
+	label(body,trn("Reklam sadece isteğe bağlıdır. Kozmetik gerçek para satışı bu sürümde kapalı.","Ads are optional. Real-money cosmetic sales are disabled in this version."),24)
 
 func upgrade_icon(item: Dictionary) -> AtlasTexture:
 	var source: Texture2D=Playfield.SPRITES
@@ -359,6 +490,7 @@ func build_counter() -> void:
 	playfield.selected_order=selected_order
 	playfield.selected_plate=clampi(selected_plate,0,game.state.plates.size()-1)
 	playfield.action_finished.connect(_field_action)
+	if is_instance_valid(sound_bank):playfield.sound_requested.connect(sound_bank.play_event)
 
 func _field_action(ok: bool, feedback: String) -> void:
 	status=feedback
@@ -369,6 +501,10 @@ func _field_action(ok: bool, feedback: String) -> void:
 	update_hud()
 
 func build_summary() -> void:
+	if summary_rewards:
+		button(root,trn("Gün sonuna dön","Back to day summary"),func():summary_rewards=false;build())
+		build_rewards(root)
+		return
 	var box := panel(root,Color("70422a"))
 	label(box,trn("Gün sonu","Day summary"),52)
 	label(box,"%s: %s\n%s: %s\n%s: %s\n%s: %s\n%s: %s" % [
@@ -377,19 +513,37 @@ func build_summary() -> void:
 		trn("İsraf","Waste"),game.state.waste],38)
 	label(box,trn("Çalınan altın","Stolen gold")+": "+str(game.state.stolen)+"  •  "+trn("Ödenmeyen satış","Unpaid sales")+": "+str(game.state.unpaid),30)
 	label(box,trn("Güvenlik gideri","Safety fees")+": "+str(game.state.security_cost)+"  •  "+trn("İkram","Help")+": "+str(game.state.gifts)+"  •  "+trn("Görev bonusu","Goal bonus")+": "+str(game.state.goal_bonus),30)
+	label(box,trn("En iyi kusursuz seri","Best perfect streak")+": "+str(game.state.engagement.lifetime.best_streak),25)
+	button(box,trn("Ödüller ve görevler","Rewards and quests"),func():summary_rewards=true;build(),not ads.busy(),Color("8e6540"))
 	_build_ad_offer(row(box))
 	button(box,trn("Geliştirmelere devam et","Continue to upgrades"),func():
-		if not ads.busy(): tx(game.next_day()),not ads.busy(),Color("41754b"))
+		if not ads.busy():
+			summary_rewards=false
+			shop_tab="upgrades"
+			tx(game.next_day()),not ads.busy(),Color("41754b"))
 
 func shape_key() -> String:
 	return str(game.state.phase)
 
 func _process(delta: float) -> void:
 	ads.poll()
+	date_clock+=delta
+	if date_clock>=1.0:
+		date_clock=0.0
+		if not corrupt_save and not ads.busy() and game.sync_calendar():
+			commit_save()
+			build()
 	_update_ad_offer()
 	if paused or corrupt_save or not game.active():
 		return
 	game.tick(delta)
+	for i in range(game.state.irons.size()):
+		var phase:String=game.state.irons[i].phase
+		if i>=iron_phases.size():iron_phases.append("")
+		if phase!=iron_phases[i] and is_instance_valid(sound_bank):
+			if phase=="cooking":sound_bank.play_event("cook")
+			if phase=="ready":sound_bank.play_event("ready")
+		iron_phases[i]=phase
 	refresh_clock += delta
 	save_clock += delta
 	if not game.active():

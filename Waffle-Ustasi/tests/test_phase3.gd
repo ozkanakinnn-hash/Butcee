@@ -28,7 +28,7 @@ func run() -> void:
 	check(g.catalog.ingredients.size()==50,"50 distinct ingredients")
 	check(g.catalog.upgrades.size()>=60,"72 upgrades")
 	check(g.catalog.stations.size()==12,"12 functional station categories")
-	check(g.catalog.customers.size()==25,"25 normal profiles plus special guests")
+	check(g.catalog.customers.size()>=25,"25+ normal profiles plus special guests")
 	check(g.catalog.days.size()==100,"100 day descriptors")
 	var ids:Dictionary={}
 	var products:Dictionary={}
@@ -51,8 +51,8 @@ func run() -> void:
 		for u in g.catalog.upgrades:
 			if g.buy(u.id,"gold"): purchased+=1
 	check(purchased==g.catalog.upgrades.size(),"all upgrades reachable with prerequisite ordering")
-	check(g.eligible_recipes().size()==g.catalog.recipes.size(),"all 56 recipes become available")
-	g.start_day()
+	check(g.eligible_recipes().size()==g.catalog.recipes.filter(func(r):return not r.has("event")).size(),"all permanent recipes become available")
+	g.start_day("2026-12-15")
 	check(g.stock_cap()==5 and g.batter_cap()==4 and g.cook_time()==5.0,"capacity and speed improvements")
 	check(g.max_customers()==4,"four customer capacity")
 	check(g.state.stock.size()==50,"all 50 ingredients accessible in late game")
@@ -125,10 +125,10 @@ func run() -> void:
 	for key in ["incident","incident_in","incident_count","stolen","unpaid","security_cost","gifts","goal_paid","goal_bonus","auto_refill_time"]:old.erase(key)
 	var file:=FileAccess.open(store.path,FileAccess.WRITE); file.store_string(JSON.stringify(old));file.close()
 	var migrated:=store.load_state()
-	check(migrated.get("schema")==2 and migrated.get("gold")==old.gold and migrated.has("incident"),"v1 saves migrate without losing balances")
+	check(migrated.get("schema")==Model.SCHEMA and migrated.get("gold")==old.gold and migrated.has("incident"),"v1 saves migrate without losing balances")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(store.path))
 	# rendered interaction zones at late game: all shelf pages, safety and special station controls
-	g.state.phase="shop";g.start_day()
+	g.state.phase="shop";g.start_day("2026-12-15")
 	var field:=Field.new();root.add_child(field);field.size=Vector2(1800,840);field.configure(g)
 	await process_frame;await process_frame
 	var seen:Dictionary={}

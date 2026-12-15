@@ -2,6 +2,8 @@
 
 15 Aralık 2026. **Kod ve yerel kontroller yapıldı; Android/iOS reklam SDK kurulumu, mobil yapı ve gerçek cihaz test reklamı henüz tamamlanmadı.**
 
+**Aşama 5 güncellemesi:** Resmi v5.1.0 editör paketi ve Android/iOS 4.7.2 yerel eklenti arşivleri indirildi, hash doğrulaması yapıldı ve yerel ortamda kuruldu. Mobil SDK/export templates/Xcode cihaz testi hâlâ eksik. Güncel durum: [PHASE-05.md](PHASE-05.md).
+
 ## Referans araştırması (kamuya açık mağaza verileri)
 
 Shawarma Legend / Döner Efsanesi ücretsiz; Google Play, hem reklam hem uygulama içi satın alma sunduğunu doğruluyor. ABD App Store kaydında reklam kaldırma ($2,99) ve geliştiriciyi destekleme ($0,99) satın almaları listeleniyor; Türkiye fiyatı olarak alınmamalı. iOS sürüm geçmişi birkaç güncellemede reklam sayısının azaltıldığını belirtiyor. Mağaza incelemelerinde bazı oyuncular açılışta uzun reklam, sık reklam ve çevrimdışı oyunun ücretli olması hakkında şikâyet bildirmiş. Bunlar bireysel yorumlardır, ölçülmüş reklam sıklığı veya doğrulanmış fiyat/gelir değildir. Reklam biçimlerinin tam dağılımı ve kazanç miktarı kamuya açık mağaza kaydından belirlenemiyor. Oyunun varlıkları, kodu ve tasarımı kopyalanmadı.

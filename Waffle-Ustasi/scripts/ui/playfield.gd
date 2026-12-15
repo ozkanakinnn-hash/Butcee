@@ -1,7 +1,10 @@
 extends Control
 ## Original visual layer and touch gestures. GameState remains the authority.
 signal action_finished(ok: bool, feedback: String)
+signal sound_requested(key: String)
 const Model = preload("res://scripts/core/game_state.gd")
+const Decor = preload("res://scripts/ui/decor_layer.gd")
+const Engagement = preload("res://scripts/core/engagement.gd")
 const BACKGROUND = preload("res://assets/art/shop-background.png")
 const SPRITES = preload("res://assets/art/waffle-sprites.png")
 const TOPPINGS_A = preload("res://assets/art/toppings-a.png")
@@ -35,6 +38,11 @@ var input_enabled := true
 var styles: Dictionary = {}
 var ingredient_page := 0
 var recipe_focus := false
+var sparkle_time:=0.0
+var sparkle_position:=Vector2.ZERO
+var topping_time:=0.0
+var topping_position:=Vector2.ZERO
+var topping_color:=Color.WHITE
 
 func configure(g: RefCounted) -> void:
 	game = g
@@ -51,6 +59,8 @@ func _process(delta: float) -> void:
 	clock += delta
 	bounce = maxf(0.0,bounce-delta)
 	toast_time = maxf(0.0,toast_time-delta)
+	sparkle_time=maxf(0.0,sparkle_time-delta)
+	topping_time=maxf(0.0,topping_time-delta)
 	queue_redraw()
 
 func _draw() -> void:
@@ -60,11 +70,13 @@ func _draw() -> void:
 	offset = (size-Vector2(W,H)*field_scale)/2.0
 	draw_set_transform(offset,0.0,Vector2.ONE*field_scale)
 	draw_texture_rect(BACKGROUND,Rect2(0,0,W,H),false)
+	Decor.draw(self,game.state.engagement,W,H,game.state.language=="en")
 	zones.clear()
 	draw_customers()
 	draw_security()
 	draw_counter()
 	draw_footer()
+	draw_feedback_effects()
 	draw_drag()
 	draw_set_transform(Vector2.ZERO)
 
@@ -158,12 +170,14 @@ func draw_customers() -> void:
 		var recipe: Dictionary=game.recipe(order.recipe)
 		var cx: float=670.0+(float(key)-(float(order_count)-1.0)/2.0)*spacing
 		var selected: bool=selected_order==int(order.id)
-		var body_rect:=Rect2(cx-105,115+sin(clock*2.0+key)*4.0,210,207)
+		var ratio:float=clampf(float(order.patience)/maxf(1.0,float(order.max_patience)),0.0,1.0)
+		var body_rect:=Rect2(cx-105,115+sin(clock*(4.0 if ratio<0.2 else 2.0)+key)*(6.0 if ratio<0.2 else 4.0),210,207)
 		var bubble:=Rect2(cx-spacing/2.0+12,9,spacing-24,111)
 		var portrait_id: int=int(order.get("portrait",int(order.id-1)%4))
 		style(bubble,Color("fff0d5"),Color("61bf7c") if selected else Color("914722"),18,5 if selected else 3)
 		var title: String=t(recipe.name,recipe.en)
 		if recipe.get("packed",false): title=t("Paket • ","Box • ")+title
+		if recipe.has("event"):title="★ "+title
 		if order.get("kind","")=="nonpayer": title=t("Ödeme riski","Payment risk")+" • "+title
 		txt(title,Rect2(bubble.position,Vector2(bubble.size.x,38)),21,BROWN)
 		var ingredients: Array=recipe.items
@@ -174,7 +188,10 @@ func draw_customers() -> void:
 		badge(str(recipe.price)+" G",Rect2(bubble.end.x-78,66,65,33),Color("865421"),20)
 		portrait_sprite(portrait_id,body_rect)
 		var bar:=Rect2(cx-102,316,204,20)
-		var ratio: float=order.patience/order.max_patience
+		var behavior:String=order.get("behavior","")
+		var profile:String=order.get("name","") if game.state.language=="tr" else order.get("en","")
+		if not profile.is_empty():
+			badge(profile,Rect2(cx-112,283,224,30),Color("815334") if behavior!="vip" else Color("91691f"),17)
 		progress(bar,ratio,GREEN if ratio>0.45 else GOLD if ratio>0.2 else Color("df514d"))
 		hit("order",int(order.id),Rect2(cx-spacing/2,0,spacing,338))
 
@@ -392,6 +409,18 @@ func draw_footer() -> void:
 	var color := Color("337b48") if toast_time>0 and toast_ok else Color("913e32") if toast_time>0 else Color("653720")
 	badge(feedback,Rect2(28,790,W-56,45),color,25)
 
+func draw_feedback_effects() -> void:
+	if sparkle_time>0.0:
+		var age:=0.7-sparkle_time
+		for i in range(7):
+			var p:=sparkle_position+Vector2(cos(i*TAU/7.0)*age*110.0,-age*120.0+sin(i*TAU/7.0)*age*60.0)
+			draw_circle(p,6.0+2.0*sin(age*11+i),Color(1.0,0.81,0.35,sparkle_time/0.7))
+	if topping_time>0.0:
+		var age:=0.48-topping_time
+		for i in range(5):
+			var p:=topping_position+Vector2((i-2)*15.0, -60.0+age*120.0+sin(i*2.0)*9.0)
+			draw_circle(p,5.0,Color(topping_color,topping_time/0.48))
+
 func draw_drag() -> void:
 	if pointer==-2 or travel<14.0:
 		return
@@ -487,12 +516,13 @@ func release(p: Vector2, id: int) -> void:
 	# A tap released outside its original hit region is cancelled.
 	travel=0.0
 
-func report(ok: bool, message: String, target: String="") -> void:
+func report(ok: bool, message: String, target: String="", sound_key: String="tap") -> void:
 	toast=message
 	toast_ok=ok
 	toast_time=2.3
 	bounce=0.36
 	bounce_target=target
+	sound_requested.emit(sound_key if ok else "error")
 	action_finished.emit(ok,message)
 
 func perform_drag(source: Dictionary, target: Dictionary) -> void:
@@ -501,10 +531,10 @@ func perform_drag(source: Dictionary, target: Dictionary) -> void:
 	if src=="bowl" and dst=="iron":
 		var i:=int(target.id)
 		var ok: bool=game.pour(i)
-		report(ok,t("Hamur döküldü","Batter poured") if ok else t("Makine dolu veya hamur yok","Iron occupied or no batter"),"iron"+str(i))
+		report(ok,t("Hamur döküldü","Batter poured") if ok else t("Makine dolu veya hamur yok","Iron occupied or no batter"),"iron"+str(i),"pour")
 	elif src=="bowl" and dst=="bowl":
 		var ok: bool=game.mix()
-		report(ok,t("Hamur hazır","Batter ready") if ok else t("Hamur tamponu dolu","Batter buffer full"),"bowl")
+		report(ok,t("Hamur hazır","Batter ready") if ok else t("Hamur tamponu dolu","Batter buffer full"),"bowl","mix")
 	elif src=="iron" and dst=="plate":
 		selected_plate=int(target.id)
 		var ok: bool=game.plate_base(int(source.id),selected_plate)
@@ -527,7 +557,7 @@ func perform_tap(z: Dictionary) -> void:
 	match str(z.kind):
 		"bowl":
 			var ok: bool=game.mix()
-			report(ok,t("Hamur hazır","Batter ready") if ok else t("Hamur tamponu dolu","Batter buffer full"),"bowl")
+			report(ok,t("Hamur hazır","Batter ready") if ok else t("Hamur tamponu dolu","Batter buffer full"),"bowl","mix")
 		"iron":
 			var i:=int(z.id)
 			var iron: Dictionary=game.state.irons[i]
@@ -539,7 +569,7 @@ func perform_tap(z: Dictionary) -> void:
 				"ready": ok=game.plate_base(i,selected_plate);msg=t("Waffle tablaya alındı","Waffle plated")
 				"burnt": ok=game.discard_iron(i);msg=t("Makine temiz","Iron cleaned")
 				"cooking": msg=t("İdeal rengi bekle","Wait for golden color")
-			report(ok,msg if ok else t("Önce gerekli hazırlığı yap","Complete the required step first"),"iron"+str(i))
+			report(ok,msg if ok else t("Önce gerekli hazırlığı yap","Complete the required step first"),"iron"+str(i),"pour" if iron.phase=="batter" else "tap")
 		"ingredient": add_ingredient(str(z.id))
 		"prep": prepare(str(z.id))
 		"plate": selected_plate=int(z.id)
@@ -571,7 +601,11 @@ func perform_tap(z: Dictionary) -> void:
 
 func add_ingredient(id: String) -> void:
 	var ok: bool=game.add_topping(id,selected_plate)
-	report(ok,t("Malzeme eklendi","Topping added") if ok else t("Taban, stok veya boş malzeme alanı gerekli","Base, stock or unused topping required"),id)
+	if ok:
+		topping_time=0.48
+		topping_position=Vector2(1542,518) if game.state.plates.size()==1 else Vector2(1436+selected_plate*209,518)
+		topping_color=Color(game.ingredient(id).get("color","ffffff"))
+	report(ok,t("Malzeme eklendi","Topping added") if ok else t("Taban, stok veya boş malzeme alanı gerekli","Base, stock or unused topping required"),id,"topping")
 
 func prepare(id: String) -> void:
 	var ok: bool=game.prep(id)
@@ -579,6 +613,8 @@ func prepare(id: String) -> void:
 
 func serve() -> void:
 	var before: int=game.state.gold
+	for z in zones:
+		if z.kind=="order" and z.id==selected_order:sparkle_position=z.rect.get_center()
 	var ok: bool=game.serve(selected_order,selected_plate)
 	if ok:
 		var earned: int=game.state.gold-before
@@ -586,6 +622,7 @@ func serve() -> void:
 		if game.state.incident.get("kind","")=="payment":
 			report(true,t("Misafir yedi ama ödemedi!","Guest ate but has not paid!"))
 		else:
-			report(true,t("Harika servis! +","Great service! +")+str(earned)+" G")
+			sparkle_time=0.7
+			report(true,t("Harika servis! +","Great service! +")+str(earned)+" G","","cash")
 	else:
 		report(false,t("Siparişi ve malzemeleri kontrol et","Check order and toppings"))
