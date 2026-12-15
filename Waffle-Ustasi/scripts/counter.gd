@@ -208,13 +208,18 @@ func build() -> void:
 	hud.add_theme_constant_override("shadow_offset_x",2)
 	hud.add_theme_constant_override("shadow_offset_y",3)
 	hud.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if not game.active():button(bar,"TR / EN",toggle_language)
+	if not game.active():
+		var language_button:=button(bar,"TR / EN",toggle_language)
+		language_button.size_flags_horizontal=Control.SIZE_SHRINK_END
+		language_button.custom_minimum_size.x=170
 	if game.active():
 		var menu_button:=button(bar,trn("Devam","Resume") if paused else trn("⌂ Ana Menü","⌂ Main Menu"),toggle_pause,not ads.busy(),Color("285a58"))
 		menu_button.size_flags_horizontal=Control.SIZE_SHRINK_END
 		menu_button.custom_minimum_size.x=260
 	elif game.state.phase=="shop" and shop_tab!="home":
-		button(bar,trn("⌂ Ana Menü","⌂ Main Menu"),func():shop_tab="home";build(),not ads.busy(),Color("9c3d34"))
+		var home_button:=button(bar,trn("⌂ Ana Menü","⌂ Main Menu"),func():shop_tab="home";build(),not ads.busy(),Color("9c3d34"))
+		home_button.size_flags_horizontal=Control.SIZE_SHRINK_END
+		home_button.custom_minimum_size.x=245
 	update_hud()
 	message = label(root,status if not game.active() else "",24)
 	message.visible = not game.active()
@@ -714,6 +719,7 @@ func report_line(parent:Node,title:String,value:String,accent:Color=Color("fff5d
 	var line:=row(parent)
 	var key:=label(line,title,26);key.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var amount:=label(line,value,26)
+	amount.autowrap_mode=TextServer.AUTOWRAP_OFF
 	amount.add_theme_color_override("font_color",accent)
 	amount.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 
@@ -727,6 +733,7 @@ func build_summary() -> void:
 	var heading:=label(header,trn("Gün ","Day ")+str(report.day)+trn(" • Kapanış"," • Closing"),44)
 	heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var net:=label(header,trn("Net kazanç","Net earnings")+"  "+("+" if report.net>=0 else "")+str(report.net)+" G",38)
+	net.autowrap_mode=TextServer.AUTOWRAP_OFF
 	net.add_theme_color_override("font_color",Color("b9f2a1") if report.net>=0 else Color("ffb19d"))
 	var body:=scroll_body(root)
 	var columns:=row(body)

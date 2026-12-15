@@ -31,6 +31,7 @@ func run() -> void:
 		await process_frame
 		await process_frame
 		check_bounds(counter,"summary "+str(ratio))
+		check_summary(counter.root,"summary "+str(ratio))
 		counter.summary_rewards=true;counter.build()
 		await process_frame
 		await process_frame
@@ -134,3 +135,24 @@ func check_scroll(node:Node,title:String) -> void:
 			failed+=1
 			printerr("FAIL horizontal content overflow: ",title," ",child.size.x," > ",node.size.x)
 	for child in node.get_children():check_scroll(child,title)
+
+func check_summary(node:Node,title:String)->void:
+	var net:=find_label(node,"Net kazanç")
+	var sales:=find_label(node,"Satış")
+	if net==null or sales==null:
+		failed+=1;printerr("FAIL missing summary content: ",title);return
+	var font:=net.get_theme_font("font")
+	var width:=font.get_string_size(net.text,HORIZONTAL_ALIGNMENT_LEFT,-1,net.get_theme_font_size("font_size")).x
+	var scroll:Node=sales
+	while scroll!=null and not scroll is ScrollContainer:scroll=scroll.get_parent()
+	if net.size.x<width-1 or net.size.y>net.get_theme_font_size("font_size")*2 or scroll==null or scroll.size.y<300:
+		failed+=1;printerr("FAIL unreadable summary: ",title," net=",net.size," scroll=",scroll.size if scroll!=null else Vector2.ZERO)
+	else:print("PASS readable summary: ",title)
+	check_scroll(node,title)
+
+func find_label(node:Node,prefix:String)->Label:
+	if node is Label and node.text.begins_with(prefix):return node
+	for child in node.get_children():
+		var found:=find_label(child,prefix)
+		if found!=null:return found
+	return null

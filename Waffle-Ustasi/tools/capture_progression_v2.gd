@@ -126,6 +126,7 @@ func run()->void:
 	scene.build();await frames(20)
 	await screenshot("Waffle-Ustasi-GDD2-Gun-Sonu.png")
 	var path:String=scene.store.path
-	scene.free()
+	scene.queue_free()
+	await frames(5)
 	for suffix in ["",".bak",".tmp"]:DirAccess.remove_absolute(ProjectSettings.globalize_path(path+suffix))
 	quit(1 if failed else 0)
