@@ -115,7 +115,7 @@ func run()->void:
 	bank.suspend(true)
 	check(bank.music_suspended and bank.voice_remaining==0.0,"suspend clears voices and effects")
 	bank.queue_free()
-	field=Field.new();root.add_child(field);field.size=Vector2(1800,840);field.configure(game);field.set_process(false)
+	field=Field.new();root.add_child(field);field.size=Vector2(1800,840);field.configure(game);field.plate_placed.fill(true);field.set_process(false)
 	field.sound_requested.connect(func(key):audio.append(key))
 	await redraw()
 	tap("bowl",0)
@@ -170,8 +170,9 @@ func run()->void:
 	game.settle_payments(Model.PAYMENT_DELAY)
 	var earned:int=game.state.cash_due
 	check(earned>old_cash,"payment only after meal timer")
+	var gold_before:int=game.state.gold
 	field.observe(3.0)
-	check(game.state.cash_due==earned and audio.count("bite")==1,"no double reward or bite")
+	check(game.state.cash_due==0 and game.state.gold==gold_before+earned and audio.count("bite")==1,"no double reward or bite; coins collected automatically")
 	for dims in [Vector2(1800,840),Vector2(2100,840),Vector2(1380,1000)]:
 		field.size=dims
 		for quality in ["low","medium","high"]:

@@ -46,7 +46,7 @@ func run()->void:
 			for z in field.zones:
 				all_inside=all_inside and Rect2(0,0,Field.W,Field.H).encloses(z.rect)
 			check(all_inside,"all touch zones stay within logical viewport")
-			check(field.zone_at(Vector2(120,745)).kind=="cut_board" and field.zone_at(Vector2(1640,480)).kind=="cash","new board and register art retain their tap targets")
+			check(field.zone_at(Vector2(120,745)).kind=="cut_board" and field.zone_at(Vector2(1640,480)).kind=="melter","board and chocolate melter art retain their tap targets")
 	# Changing the art does not restrict catalog expansion.
 	game.state.phase="shop"
 	check(game.set_counter_menu(["milk_choc","strawberry","banana","caramel","sprinkles","vanilla_shake","vanilla_ice","hazelnut"]),"other catalog flavors retain old-atlas fallback")

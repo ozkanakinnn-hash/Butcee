@@ -37,7 +37,7 @@ func run()->void:
 	field.voice_requested.connect(func(category,variant,urgent,english,profile):voices.append([category,profile]))
 	await process_frame;await process_frame
 	check(field.visible_ingredients().size()==8 and field.zones.filter(func(z):return z.kind=="page").is_empty(),"eight visible ingredients, no page controls")
-	check(field.zones.filter(func(z):return z.kind=="cash").size()==1 and field.zones.filter(func(z):return z.kind=="cut_board").size()==1,"cash register and cutting board active")
+	check(field.zones.filter(func(z):return z.kind=="cash").is_empty() and field.zones.filter(func(z):return z.kind=="melter").size()==1 and field.zones.filter(func(z):return z.kind=="cut_board").size()==1,"automatic payment, melter and cutting board active")
 	g.state.engagement.voice=false
 	g.state.orders=[{"id":101,"recipe":"classic","patience":10.0,"max_patience":50.0,"portrait":0,"voice":"elder_f"}]
 	field.observe(0.1)

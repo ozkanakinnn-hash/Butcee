@@ -62,6 +62,10 @@ func _decode(candidate: String) -> Dictionary:
 		parsed.legacy_counter=parsed.get("phase","") in ["day","closing"]
 	for key in ["cash_due","legacy_counter","fruit_board","day_ledger","meal_payments"]:
 		if not parsed.has(key):parsed[key]=defaults_copy[key]
+	# v0.10 döner-style counter fields; existing players never see the day-1 tutorial again.
+	if not parsed.has("tutorial_done"):parsed.tutorial_done=whole(parsed.get("day",1)) and int(parsed.get("day",1))>1 or parsed.get("phase","")=="summary"
+	for key in ["tutorial","melter"]:
+		if not parsed.has(key):parsed[key]=defaults_copy[key]
 	for key in defaults_copy:
 		if not parsed.has(key) or typeof(parsed[key]) != typeof(defaults_copy[key]) and not (typeof(parsed[key]) in [TYPE_FLOAT,TYPE_INT] and typeof(defaults_copy[key]) in [TYPE_FLOAT,TYPE_INT]):
 			return {}
@@ -177,6 +181,11 @@ func _decode(candidate: String) -> Dictionary:
 				var price:Variant=entry.get("price",-1)
 				if not typeof(discount) in [TYPE_INT,TYPE_FLOAT] or float(discount)!=floorf(float(discount)) or int(discount) not in [0,MODEL.MISSING_DISCOUNT,MODEL.INCORRECT_DISCOUNT]:return {}
 				if not typeof(price) in [TYPE_INT,TYPE_FLOAT] or price!=MODEL.discounted_price(int(validator.recipe(parts[key]).price),int(discount)):return {}
+	if not parsed.get("tutorial","") is String or not str(parsed.get("tutorial","")) in MODEL.TUTORIAL_STATES or not parsed.phase in ["day","closing"]:parsed.tutorial=""
+	var melter:Variant=parsed.get("melter",{})
+	if not melter is Dictionary or not melter.get("id",null) is String or not typeof(melter.get("time",null)) in [TYPE_INT,TYPE_FLOAT] or (not str(melter.id).is_empty() and validator.ingredient(str(melter.id)).get("group","")!="spread"):
+		parsed.melter={"id":"","time":0.0}
+	else:parsed.melter.time=clampf(float(melter.time),0.0,MODEL.MELT_SECONDS)
 	validator.state=parsed
 	if parsed.phase in ["day","closing"]:
 		for order in parsed.orders:

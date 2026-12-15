@@ -57,9 +57,12 @@ func run()->void:
 	drag(f,iron-Vector2(0,48),iron+Vector2(0,46))
 	check(g.state.irons[0].phase=="cooking","drag lid down to start cook")
 	g.tick(g.cook_time());f.observe(g.cook_time());await redraw(f)
+	drag(f,zone(f,"plate_stack",0),zone(f,"plate",0))
+	check(f.plate_placed[0],"plate taken from the stack onto the counter")
+	await redraw(f)
 	drag(f,iron,zone(f,"plate",0))
 	check(g.state.plates[0].base,"drag baked waffle onto plate")
-	drag(f,zone(f,"prep","strawberry"),Vector2(139,743))
+	drag(f,zone(f,"ingredient","strawberry"),Vector2(139,743))
 	await redraw(f)
 	check(g.board_id()=="strawberry","whole fruit dragged to physical cutting board")
 	var knife:=zone(f,"knife",0)
@@ -97,13 +100,12 @@ func run()->void:
 	f.free();g.state=recovered
 	f=Field.new();root.add_child(f);f.size=Vector2(1800,900);f.configure(g);f.set_process(false)
 	check(f.departures.size()==1 and f.departures[0].food.items.size()==2,"resumed guest meal still visible")
-	g.tick(Model.PAYMENT_DELAY-0.7);f.observe(Model.PAYMENT_DELAY-0.7);await redraw(f)
-	var amount:int=g.state.cash_due
-	check(amount>=45 and g.state.meal_payments.is_empty() and g.occupied_customer_slots()==0,"earned payment posted once after eating")
-	check(f.flight_motion.flights.values().any(func(x):return x.kind=="payment"),"coins animate from customer to register")
 	var gold:int=g.state.gold
-	drag(f,zone(f,"cash_coins",0),zone(f,"cash",0))
-	check(g.state.cash_due==0 and g.state.gold==gold+amount,"drag physical coins into register")
+	g.tick(Model.PAYMENT_DELAY-0.7);f.observe(Model.PAYMENT_DELAY-0.7);await redraw(f)
+	var amount:int=g.state.gold-gold
+	check(amount>=45 and g.state.meal_payments.is_empty() and g.occupied_customer_slots()==0,"earned payment posted once after eating")
+	check(f.flight_motion.flights.values().any(func(x):return x.kind=="payment"),"coins fly from customer to the coin counter")
+	check(g.state.cash_due==0 and g.state.gold==gold+amount,"payment collected automatically")
 	g.tick(1.0);check(g.collect_cash()==0 and g.state.gold==gold+amount,"no duplicated receipt after further time")
 	# Complete a delivered order at closing without losing earned receipt.
 	g.state.phase="closing";g.state.closing=0.05

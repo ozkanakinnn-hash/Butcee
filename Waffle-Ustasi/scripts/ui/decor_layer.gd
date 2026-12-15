@@ -21,7 +21,7 @@ static func draw(canvas: CanvasItem,e: Dictionary,w: float,h: float,english: boo
 				canvas.draw_circle(center,18.0*j,Color(light,0.026))
 	if e.equipped.sign!="sign_classic":
 		var sign:=Engagement.equipped_color(e,"sign")
-		var rect:=Rect2(w*0.015,h*0.17,w*0.095,h*0.085)
+		var rect:=Rect2(w*0.015,h*0.02,w*0.095,h*0.085)
 		canvas.draw_rect(rect,sign.darkened(0.4))
 		canvas.draw_rect(rect.grow(-4),sign)
 		var font:=ThemeDB.fallback_font

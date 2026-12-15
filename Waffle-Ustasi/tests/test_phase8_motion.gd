@@ -78,7 +78,7 @@ func run()->void:
 	game=Model.new(55)
 	game.start_day()
 	field=Field.new()
-	root.add_child(field);field.size=Vector2(1800,840);field.configure(game);field.set_process(false)
+	root.add_child(field);field.size=Vector2(1800,840);field.configure(game);field.plate_placed.fill(true);field.set_process(false)
 	await redraw()
 	tap("bowl",0)
 	check(game.state.batter==1 and field.equipment_motion.active("mix"),"mix action starts motion")

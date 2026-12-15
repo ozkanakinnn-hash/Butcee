@@ -1,5 +1,7 @@
 # Waffle Ustası — Godot 4 prototipi
 
+**0.10.0-beta.1 / 15 Aralık 2026 — Usta açısı ve yazısız tezgâh QA (test adayı, yayın değil).** Ayrıntılar: `docs/DONER-LAYOUT-QA.md`.
+
 **0.9.0-beta.1 / 15 Aralık 2026 — GDD v2.0 E son kalite ve mobil QA (test adayı, yayın değil).** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
 
 ## Çalıştırma

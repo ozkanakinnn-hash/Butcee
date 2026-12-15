@@ -6,6 +6,8 @@ const Playfield = preload("res://scripts/ui/playfield.gd")
 const Engagement = preload("res://scripts/core/engagement.gd")
 const SoundBank = preload("res://scripts/ui/sound_bank.gd")
 const DecorPreview = preload("res://scripts/ui/decor_preview.gd")
+const HudArt = preload("res://scripts/ui/hud_art.gd")
+const MenuRoom = preload("res://scripts/ui/menu_room.gd")
 const ART_BACKGROUND = preload("res://assets/art/shop-background.png")
 var game := Model.new()
 var store := Store.new()
@@ -15,10 +17,11 @@ var selected_plate := 0
 var selected_order := -1
 var status := ""
 var root: VBoxContainer
-var hud: Label
-var time_hud:Label
-var gold_hud:Label
-var token_hud:Label
+var hud
+var time_hud
+var gold_hud
+var token_hud
+var home_room:=false
 var active_hud:=false
 var message: Label
 var install_notice:=""
@@ -249,6 +252,7 @@ func build() -> void:
 		move_child(back,1)
 		back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	active_hud=game.active() and not paused and not corrupt_save
+	home_room=not corrupt_save and game.state.phase=="shop" and shop_tab=="home"
 	var back_node:TextureRect=get_node("Background")
 	back_node.visible=true
 	back_node.modulate=Color.WHITE if active_hud else Color(0.35,0.28,0.24)
@@ -264,6 +268,7 @@ func build() -> void:
 		build_classic_hud()
 	else:
 		var bar := row(root)
+		bar.visible=not home_room
 		hud = label(bar,"",30)
 		hud.add_theme_color_override("font_shadow_color",Color("29120b"))
 		hud.add_theme_constant_override("shadow_offset_x",2)
@@ -283,7 +288,7 @@ func build() -> void:
 			home_button.custom_minimum_size.x=245
 	update_hud()
 	message = label(root,status if not game.active() else "",24)
-	message.visible = not game.active()
+	message.visible = not game.active() and not home_room
 	if corrupt_save:
 		button(root,trn("Yeni kayıt başlat (onayla)","Start new save (confirm)"),_confirm_reset)
 		return
@@ -316,29 +321,27 @@ func classic_hud_pill(parent:Node,value:String,width:float,color:Color)->Label:
 
 func build_classic_hud()->void:
 	var inset:=MarginContainer.new()
-	for side in ["left","right"]:inset.add_theme_constant_override("margin_"+side,12)
+	for side in ["left","right"]:inset.add_theme_constant_override("margin_"+side,14)
 	inset.add_theme_constant_override("margin_top",6)
-	inset.add_theme_constant_override("margin_bottom",8)
+	inset.add_theme_constant_override("margin_bottom",6)
 	root.add_child(inset)
 	var bar:=row(inset)
-	bar.add_theme_constant_override("separation",16)
-	hud=classic_hud_pill(bar,"",146,Color("ab3929"))
-	time_hud=classic_hud_pill(bar,"",218,Color("24202e"))
+	bar.add_theme_constant_override("separation",14)
+	hud=HudArt.new().setup("calendar",Vector2(78,84),trn("Gün","Day"))
+	bar.add_child(hud)
+	time_hud=HudArt.new().setup("clock",Vector2(84,84))
+	bar.add_child(time_hud)
 	var space:=Control.new()
 	space.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	bar.add_child(space)
-	gold_hud=classic_hud_pill(bar,"",232,Color("29232f"))
-	token_hud=classic_hud_pill(bar,"",183,Color("29232f"))
-	var menu:=button(bar,trn("⌂ Ana Menü","⌂ Main Menu"),toggle_pause,not ads.busy(),Color("b42d26"))
-	menu.custom_minimum_size=Vector2(248,68)
-	menu.size_flags_horizontal=Control.SIZE_SHRINK_END
-	menu.add_theme_font_size_override("font_size",29)
-	for state in ["normal","hover","pressed"]:
-		var col:=Color("bb3027") if state=="normal" else Color("de4534") if state=="hover" else Color("8c211c")
-		var frame:=theme_style(col,Color("ffcc83")).duplicate() as StyleBoxFlat
-		frame.set_border_width_all(4);frame.set_corner_radius_all(24)
-		frame.shadow_color=Color("60271e");frame.shadow_size=6;frame.shadow_offset=Vector2(0,4)
-		menu.add_theme_stylebox_override(state,frame)
+	gold_hud=HudArt.new().setup("coins",Vector2(196,64))
+	gold_hud.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	bar.add_child(gold_hud)
+	token_hud=null
+	var pause_button:=HudArt.new().setup("pause",Vector2(76,76))
+	pause_button.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	pause_button.pressed.connect(func():if not ads.busy():toggle_pause())
+	bar.add_child(pause_button)
 
 # Screen-safe insets are converted from real window pixels into the actual
 # canvas dimensions. Multi-window/split-screen intersects its own rectangle,
@@ -363,7 +366,7 @@ static func safe_margins(view_size:Vector2,screen_size:Vector2,safe:Rect2) -> Ve
 
 func _apply_safe_area() -> void:
 	if not is_instance_valid(root):return
-	var margin:=Vector4.ZERO if active_hud else Vector4(36.0,24.0,36.0,24.0)
+	var margin:=Vector4.ZERO if active_hud or home_room else Vector4(36.0,24.0,36.0,24.0)
 	if OS.has_feature("mobile"):
 		var rect:=Rect2(Vector2(DisplayServer.window_get_position()),Vector2(DisplayServer.window_get_size()))
 		if rect.size.x<=0 or rect.size.y<=0:rect=Rect2(Vector2.ZERO,Vector2(DisplayServer.screen_get_size()))
@@ -385,10 +388,9 @@ func _confirm_reset() -> void:
 func update_hud() -> void:
 	var clock := int(ceil(game.state.closing if game.state.phase == "closing" else game.state.time))
 	if active_hud:
-		hud.text="%s %d" % [trn("Gün","Day"),game.state.day]
-		time_hud.text="◷  %02d:%02d" % [clock/60,clock%60]
-		gold_hud.text="●  %d G" % int(game.state.gold)
-		token_hud.text="%d Token" % int(game.state.tokens)
+		hud.text=str(int(game.state.day))
+		time_hud.text="%d:%02d" % [clock/60,clock%60]
+		gold_hud.text=str(int(game.state.gold))
 		return
 	if game.active():
 		hud.text="%s %d  •  %02d:%02d  •  %d G  •  %d Token" % [trn("Gün","Day"),game.state.day,clock/60,clock%60,game.state.gold,game.state.tokens]
@@ -407,12 +409,19 @@ func buy_upgrade(item:Dictionary,currency:String) -> void:
 
 func build_shop() -> void:
 	if shop_tab=="home":
-		var home:=panel(root,Color("71412c"))
-		label(home,"Waffle Ustası",52)
-		label(home,trn("Dükkânı hazırlayıp yeni güne başla.","Prepare your shop and open for the day."),29)
-		for entry in [["menu",trn("Tezgâh malzemeleri","Counter ingredients")],["upgrades",trn("Geliştirmeler","Upgrades")],["rewards",trn("Ödüller ve görevler","Rewards and quests")],["decor",trn("Dekorasyon","Decor")],["settings",trn("Ayarlar","Settings")]]:
-			button(home,entry[1],func():shop_tab=entry[0];build(),not ads.busy(),Color("936039"))
-		_build_shop_bottom()
+		var room:Control=MenuRoom.new().setup(game)
+		root.add_child(room)
+		room.chosen.connect(func(id:String):
+			if ads.busy():return
+			if id=="start":start_workday()
+			else:
+				shop_tab=id
+				build())
+		var strip:=HBoxContainer.new()
+		room.add_child(strip)
+		strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT,Control.PRESET_MODE_MINSIZE,18)
+		strip.grow_vertical=Control.GROW_DIRECTION_BEGIN
+		_build_ad_offer(strip)
 		return
 	var navigation:=row(root)
 	for entry in [["menu",trn("Tezgâh","Counter")],["upgrades",trn("Geliştirmeler","Upgrades")],["rewards",trn("Ödüller","Rewards")],["decor",trn("Dekorasyon","Decor")],["settings",trn("Ayarlar","Settings")]]:
@@ -608,15 +617,19 @@ func build_counter_menu(parent:Node) -> void:
 func _build_shop_bottom() -> void:
 	var bottom := row(root)
 	_build_ad_offer(bottom)
-	button(bottom,trn("Günü başlat","Start day"),func():
-		if ads.busy(): return
-		paused = false
-		if is_instance_valid(sound_bank):sound_bank.suspend(false)
-		selected_order = -1
-		menu_replace_id=""
-		selected_plate = 0
-		iron_phases=[]
-		tx(game.start_day()),not ads.busy(),Color("487441"))
+	button(bottom,trn("Günü başlat","Start day"),start_workday,not ads.busy(),Color("487441"))
+
+func start_workday()->void:
+	if ads.busy(): return
+	paused = false
+	if is_instance_valid(sound_bank):sound_bank.suspend(false)
+	selected_order = -1
+	menu_replace_id=""
+	selected_plate = 0
+	iron_phases=[]
+	var ok:=game.start_day()
+	if ok:game.begin_tutorial()
+	tx(ok)
 
 func scroll_body(parent: Node) -> VBoxContainer:
 	var scroll:=ScrollContainer.new()
@@ -825,7 +838,8 @@ func _ad_finished(receipt: String, complete: bool) -> void:
 
 func build_counter() -> void:
 	if paused:
-		label(root,trn("Ana Menü • Oyun kaydedildi","Main Menu • Game saved"),52)
+		label(root,trn("Duraklatıldı • Oyun kaydedildi","Paused • Game saved"),52)
+		label(root,"%s %d  •  %d G  •  %d Token" % [trn("Gün","Day"),int(game.state.day),int(game.state.gold),int(game.state.tokens)],30)
 		build_settings(root)
 		button(root,trn("Mutfağa dön","Return to kitchen"),toggle_pause)
 		return

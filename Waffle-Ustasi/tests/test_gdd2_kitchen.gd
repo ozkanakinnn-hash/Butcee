@@ -63,7 +63,7 @@ func run()->void:
 	f.press(source,7);f.move(plate+Vector2(-22,0),7);f.move(plate+Vector2(0,14),7);f.release(plate+Vector2(22,-6),7)
 	check(g.state.stock.milk_choc==stock-1 and g.state.plates[0].sauce_paths.milk_choc.size()==3,"real swipe records three points and consumes once")
 	g.state.stock.strawberry=0
-	drag(f,zone(f,"prep","strawberry"),Vector2(139,743))
+	drag(f,zone(f,"ingredient","strawberry"),Vector2(139,743))
 	check(g.board_id()=="strawberry","drag raw ingredient onto board")
 	for n in range(g.slice_goal()):drag(f,Vector2(95,743),Vector2(195,743))
 	check(g.fruit_ready() and g.state.stock.strawberry==0,"real board swipes produce slices")

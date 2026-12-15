@@ -8,7 +8,8 @@ var cues:Array[String]=[]
 func start(kind:String,payload:Dictionary,from:Vector2,to:Vector2,duration:float)->String:
 	var key:="return"
 	if kind=="base" or kind=="return_plate":key="plate:"+str(payload.get("plate",payload.get("_plate",-1)))
-	elif kind in ["serve","payment"]:
+	elif kind=="place_plate":key="place:"+str(payload.get("plate",-1))
+	elif kind in ["serve","payment","usta_throw","melt_pour","usta_block"]:
 		serial+=1;key=kind+":"+str(serial)
 	if flights.size()>=MAX_FLIGHTS and not flights.has(key):flights.erase(flights.keys()[0])
 	flights[key]={"kind":kind,"payload":payload.duplicate(true),"from":from,"to":to,"age":0.0,"duration":maxf(0.06,duration)}

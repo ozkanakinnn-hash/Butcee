@@ -18,6 +18,9 @@ const IDEAL_WINDOW := 3.0
 const TOKEN_REWARD := 3
 const AD_LIMIT := 5
 const CATALOG_PATH := "res://data/catalog.json"
+## Raw chocolate block -> melter -> spread tray (the fryer-style chain).
+const MELT_SECONDS := 2.5
+const TUTORIAL_STATES := ["","prep","serve"]
 var catalog: Dictionary
 var state: Dictionary
 var rng := RandomNumberGenerator.new()
@@ -50,7 +53,7 @@ func fresh() -> Dictionary:
 		"auto_fruit_time":0.0,"sales":0,"tips":0,"missed":0,"waste":0,"served":0,
 		"satisfaction":100,"ad_date":"","ad_count":0,"ad_receipts":[],"language":"tr",
 		"incident":{},"incident_in":40.0,"incident_count":0,"stolen":0,"unpaid":0,"security_cost":0,"gifts":0,
-		"goal_paid":false,"goal_bonus":0,"auto_refill_time":0.0,"cash_due":0,"meal_payments":[],"counter_menu":[],"legacy_counter":false,"day_ledger":{},"engagement":Engagement.fresh()}
+		"goal_paid":false,"goal_bonus":0,"auto_refill_time":0.0,"cash_due":0,"meal_payments":[],"counter_menu":[],"legacy_counter":false,"day_ledger":{},"tutorial":"","tutorial_done":false,"melter":{"id":"","time":0.0},"engagement":Engagement.fresh()}
 
 func owned(id: String) -> bool:
 	return id in state.upgrades
@@ -271,8 +274,74 @@ func start_day(date: String = "") -> bool:
 	state.goal_paid=false
 	state.goal_bonus=0
 	state.auto_refill_time=0.0
+	state.melter={"id":"","time":0.0}
+	state.tutorial=""
 	_spawn()
 	return true
+
+## First-day guided start: the clock and patience stay frozen and the first guest
+## arrives only after the player has a topped waffle ready. Called by the UI.
+func begin_tutorial()->bool:
+	if state.phase!="day" or int(state.day)!=1 or bool(state.get("tutorial_done",false)):return false
+	state.orders=[]
+	state.tutorial="prep"
+	return true
+
+func tutorial_active()->bool:
+	return active() and str(state.get("tutorial","")) in ["prep","serve"]
+
+func tutorial_recipe()->Dictionary:
+	for rec in eligible_recipes(true):
+		if rec.get("kind","waffle")=="waffle" and not rec.get("packed",false):return rec
+	return {}
+
+func _spawn_tutorial_order(items:Array)->void:
+	var chosen:=tutorial_recipe()
+	for rec in eligible_recipes(true):
+		if rec.get("kind","waffle")!="waffle" or rec.get("packed",false) or rec.items.size()!=items.size():continue
+		if rec.items.all(func(id):return id in items):chosen=rec;break
+	if chosen.is_empty():return
+	var profiles:Array=catalog.customers.filter(func(p):return int(p.get("day",1))<=int(state.day))
+	var profile:Dictionary=profiles[0]
+	var patience:float=float(profile.patience)*float(profile.get("patience_factor",1.0))
+	state.orders.append({"id":state.next_order,"recipe":chosen.id,"side_recipe":"","delivered":{},"arrival":ARRIVAL_SECONDS,"name":profile.name,
+		"en":profile.en,"profile":profile.id,"portrait":int(profile.portrait),"patience":patience,"max_patience":patience,
+		"voice":profile.get("voice","adult_m"),"behavior":profile.get("behavior","casual"),"tip_bonus":int(profile.get("tip_bonus",0)),"mistakes":0})
+	state.next_order+=1
+
+func _tutorial_tick(delta:float)->void:
+	settle_payments(delta)
+	for order in state.orders:
+		if order.has("arrival"):order.arrival=maxf(0.0,float(order.arrival)-delta)
+	_cook_irons(delta)
+	_tick_melter(delta)
+	if state.tutorial=="prep":
+		for plate in state.plates:
+			if plate.base and plate.get("kind","waffle")=="waffle" and not plate.items.is_empty():
+				_spawn_tutorial_order(plate.items)
+				state.tutorial="serve"
+				break
+
+func melter_id()->String:
+	return str(state.get("melter",{}).get("id",""))
+
+func can_melt(id:String)->bool:
+	return active() and melter_id().is_empty() and state.stock.has(id) and int(state.stock[id])<stock_cap() and ingredient(id).get("group","")=="spread"
+
+func start_melt(id:String)->bool:
+	if not can_melt(id):return false
+	state.melter={"id":id,"time":MELT_SECONDS}
+	return true
+
+func _tick_melter(delta:float)->void:
+	var id:=melter_id()
+	if id.is_empty():return
+	state.melter.time=float(state.melter.get("time",0.0))-delta
+	if float(state.melter.time)<=0.0:
+		state.melter={"id":"","time":0.0}
+		if state.stock.has(id):
+			state.stock[id]=stock_cap()
+			automation_notice("refill",{"id":id,"station":"melt"})
 
 func cook_time() -> float:
 	return 5.0 if owned("cook_pro") else 7.0 if owned("fast_cook") else 10.0
@@ -655,6 +724,10 @@ func serve(order_id: int, plate_index: int) -> bool:
 			state.meal_payments[-1].food=served_food
 			state.meal_payments[-1].discounted=discounted
 		state.orders.remove_at(i)
+		if str(state.get("tutorial",""))=="serve":
+			state.tutorial=""
+			state.tutorial_done=true
+			state.spawn_in=4.0
 		return true
 	return false
 
@@ -783,8 +856,24 @@ func next_day() -> bool:
 	state.phase = "shop"
 	return true
 
+func _cook_irons(delta:float)->void:
+	for iron in state.irons:
+		if iron.phase in ["cooking","ready"]:
+			if iron.phase == "ready" and owned("auto_cook"):
+				continue
+			iron.elapsed += delta
+			if iron.elapsed >= cook_time()+IDEAL_WINDOW and not owned("auto_cook"):
+				iron.phase = "burnt"
+			elif iron.elapsed >= cook_time():
+				iron.phase = "ready"
+				if owned("auto_cook"):
+					iron.elapsed = cook_time()
+
 func tick(delta: float) -> void:
 	if not active() or delta <= 0.0:
+		return
+	if tutorial_active():
+		_tutorial_tick(delta)
 		return
 	# Closing is part of the 120 seconds, never an extra grace period.
 	# Clamp to remaining time so oversized ticks cannot advance a new day.
@@ -827,17 +916,8 @@ func tick(delta: float) -> void:
 			state.missed += 1
 			Engagement.reset_streak(state.engagement)
 			state.satisfaction = maxi(0,int(state.satisfaction)-10)
-	for iron in state.irons:
-		if iron.phase in ["cooking","ready"]:
-			if iron.phase == "ready" and owned("auto_cook"):
-				continue
-			iron.elapsed += delta
-			if iron.elapsed >= cook_time()+IDEAL_WINDOW and not owned("auto_cook"):
-				iron.phase = "burnt"
-			elif iron.elapsed >= cook_time():
-				iron.phase = "ready"
-				if owned("auto_cook"):
-					iron.elapsed = cook_time()
+	_cook_irons(delta)
+	_tick_melter(delta)
 	if owned("auto_batter"):
 		if state.batter >= batter_cap():
 			state.auto_batter_time = 0.0
