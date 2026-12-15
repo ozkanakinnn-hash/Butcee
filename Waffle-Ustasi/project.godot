@@ -4,7 +4,7 @@ config_version=5
 [application]
 config/name="Waffle Ustası"
 run/main_scene="res://scenes/counter.tscn"
-config/features=PackedStringArray("4.3", "GL Compatibility")
+config/features=PackedStringArray("4.5", "GL Compatibility")
 
 [display]
 window/size/viewport_width=1920
@@ -23,3 +23,10 @@ environment/defaults/default_clear_color=Color(0.18, 0.09, 0.06, 1)
 
 [input_devices]
 pointing/emulate_mouse_from_touch=true
+
+[admob]
+
+general/android/enabled=true
+general/android/app_id="ca-app-pub-3940256099942544~3347511713"
+general/ios/enabled=true
+general/ios/app_id="ca-app-pub-3940256099942544~1458002511"

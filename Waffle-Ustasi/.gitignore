@@ -8,3 +8,8 @@ build/
 *.p12
 *.mobileprovision
 .DS_Store
+
+# Third-party dependency installed by tools/install_admob.py
+/addons/admob/
+/android/
+__pycache__/

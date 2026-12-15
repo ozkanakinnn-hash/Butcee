@@ -16,6 +16,12 @@ func run() -> void:
 		await process_frame
 		await process_frame
 		check_bounds(counter,"shop "+str(ratio))
+		counter.game.state.phase="summary"
+		counter.build()
+		await process_frame
+		await process_frame
+		check_bounds(counter,"summary "+str(ratio))
+		counter.game.state.phase="shop"
 		counter.game.start_day()
 		counter.build()
 		await process_frame
@@ -31,6 +37,17 @@ func run() -> void:
 		await process_frame
 		await process_frame
 		check_bounds(counter,"expanded counter "+str(ratio))
+	# Explicit mock enables opt-in button; closing the dialog leaves the wallet alone.
+	counter.game.state=counter.game.fresh()
+	counter.ads.mock_enabled=true
+	counter.build()
+	await process_frame
+	if counter.ad_button.disabled:
+		failed+=1
+	counter._request_ad()
+	if not counter.ads.busy(): failed+=1
+	counter.ads.finish_test(false)
+	if counter.ads.busy() or counter.game.state.tokens!=0: failed+=1
 	counter.queue_free()
 	await process_frame
 	print("UI RESULT: ",failed," failed")

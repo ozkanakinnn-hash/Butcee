@@ -18,6 +18,7 @@ var save_clock := 0.0
 var refresh_clock := 0.0
 var corrupt_save := false
 var ad_dialog: ConfirmationDialog
+var ad_button: Button
 var last_shape := ""
 var playfield: Control
 var shop_filter := "available"
@@ -33,6 +34,7 @@ func _ready() -> void:
 	elif store.exists():
 		corrupt_save = true
 	ads.finished.connect(_ad_finished)
+	ads.changed.connect(_ad_changed)
 	if corrupt_save:
 		status = trn("Kayıt okunamadı. Yeni kayıt için onay gerekli.","Save unreadable. Confirm before starting a new save.")
 	build()
@@ -130,6 +132,7 @@ func build() -> void:
 	if is_instance_valid(root):
 		remove_child(root)
 		root.queue_free()
+	ad_button = null
 	playfield = null
 	if not has_node("Background"):
 		var back := TextureRect.new()
@@ -253,12 +256,13 @@ func build_shop() -> void:
 			button(buttons,"%s %s" % [item.gold,trn("altın","gold")],func(): tx(game.buy(item.id,"gold")),game.can_buy(item.id,"gold"),Color("8d642a"))
 			button(buttons,"%s token" % item.tokens,func(): tx(game.buy(item.id,"tokens")),game.can_buy(item.id,"tokens"),Color("64538e"))
 	var bottom := row(root)
-	button(bottom,trn("Test reklamı (+3 token)","Mock ad (+3 tokens)")+"  %s/5" % game.ad_remaining(Time.get_date_string_from_system()),_request_ad,game.ad_remaining(Time.get_date_string_from_system())>0,Color("62538c"))
+	_build_ad_offer(bottom)
 	button(bottom,trn("Günü başlat","Start day"),func():
+		if ads.busy(): return
 		paused = false
 		selected_order = -1
 		selected_plate = 0
-		tx(game.start_day()),true,Color("487441"))
+		tx(game.start_day()),not ads.busy(),Color("487441"))
 
 func upgrade_icon(item: Dictionary) -> AtlasTexture:
 	var source: Texture2D=Playfield.SPRITES
@@ -284,8 +288,46 @@ func upgrade_icon(item: Dictionary) -> AtlasTexture:
 	atlas.region=Rect2(Vector2(cell%columns,floori(float(cell)/columns))*unit,unit).grow(-1.5)
 	return atlas
 
+func _build_ad_offer(parent: Node) -> void:
+	ad_button = button(parent,"",_request_ad,false,Color("62538c"))
+	if ads.privacy_available():
+		button(parent,trn("Reklam gizliliği","Ad privacy"),ads.open_privacy,not ads.busy())
+	_update_ad_offer()
+
+func _update_ad_offer() -> void:
+	if not is_instance_valid(ad_button) or not game.state.phase in ["shop","summary"]:
+		return
+	var remaining := game.ad_remaining(Time.get_date_string_from_system())
+	var title := trn("İsteğe bağlı video +3 token","Optional video +3 tokens")
+	if ads.mock_enabled:
+		title = trn("Simülasyon +3 token","Mock +3 tokens")
+	elif ads.available():
+		title = trn("Test videosu +3 token","Test video +3 tokens")
+	elif not ads.available():
+		title = trn("Reklam şu an yok","Ads unavailable")
+	if ads.busy():
+		title = trn("Reklam işlemi sürüyor…","Ad in progress…")
+	elif remaining <= 0:
+		title = trn("Günlük reklam hakkı doldu","Daily reward limit reached")
+	elif ads.cooldown_seconds()>0:
+		title = trn("Sonraki video","Next video")+" %ss" % ads.cooldown_seconds()
+	else:
+		title += " (%s/5)" % remaining
+	ad_button.text = title
+	ad_button.disabled = not ads.can_request() or remaining<=0 or corrupt_save
+
+func _ad_changed() -> void:
+	if not is_instance_valid(root):
+		return
+	if game.state.phase in ["shop","summary"]:
+		build()
+
 func _request_ad() -> void:
-	if not ads.request_test():
+	if corrupt_save or game.state.phase not in ["shop","summary"] or game.ad_remaining(Time.get_date_string_from_system())<=0:
+		return
+	if not ads.request():
+		return
+	if not ads.mock_enabled:
 		return
 	ad_dialog = ConfirmationDialog.new()
 	ad_dialog.title = trn("Reklam simülasyonu","Mock advertisement")
@@ -294,12 +336,17 @@ func _request_ad() -> void:
 	add_child(ad_dialog)
 	ad_dialog.confirmed.connect(func(): ads.finish_test(true))
 	ad_dialog.canceled.connect(func(): ads.finish_test(false))
+	ad_dialog.close_requested.connect(func(): ads.finish_test(false))
 	ad_dialog.popup_centered(Vector2i(720,300))
 
 func _ad_finished(receipt: String, complete: bool) -> void:
 	if is_instance_valid(ad_dialog):
 		ad_dialog.queue_free()
-	tx(game.reward_ad(receipt,Time.get_date_string_from_system(),complete),trn("Ödül verilmedi","No reward"))
+	var ok := game.reward_ad(receipt,Time.get_date_string_from_system(),complete)
+	status = trn("+3 token eklendi","+3 tokens added") if ok else trn("Ödül yok; reklam tamamlanmadı veya kullanılamıyor. Oyuna devam edebilirsin.","No reward; ad incomplete or unavailable. You can keep playing.")
+	if ok:
+		commit_save()
+	build()
 
 func build_counter() -> void:
 	if paused:
@@ -330,12 +377,16 @@ func build_summary() -> void:
 		trn("İsraf","Waste"),game.state.waste],38)
 	label(box,trn("Çalınan altın","Stolen gold")+": "+str(game.state.stolen)+"  •  "+trn("Ödenmeyen satış","Unpaid sales")+": "+str(game.state.unpaid),30)
 	label(box,trn("Güvenlik gideri","Safety fees")+": "+str(game.state.security_cost)+"  •  "+trn("İkram","Help")+": "+str(game.state.gifts)+"  •  "+trn("Görev bonusu","Goal bonus")+": "+str(game.state.goal_bonus),30)
-	button(box,trn("Geliştirmelere devam et","Continue to upgrades"),func(): tx(game.next_day()),true,Color("41754b"))
+	_build_ad_offer(row(box))
+	button(box,trn("Geliştirmelere devam et","Continue to upgrades"),func():
+		if not ads.busy(): tx(game.next_day()),not ads.busy(),Color("41754b"))
 
 func shape_key() -> String:
 	return str(game.state.phase)
 
 func _process(delta: float) -> void:
+	ads.poll()
+	_update_ad_offer()
 	if paused or corrupt_save or not game.active():
 		return
 	game.tick(delta)

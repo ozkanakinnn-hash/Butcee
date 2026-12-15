@@ -516,10 +516,12 @@ func tick(delta: float) -> void:
 		state.auto_refill_time=0.0
 
 func ad_remaining(date: String) -> int:
-	return AD_LIMIT-int(state.ad_count) if date == state.ad_date else AD_LIMIT
+	if date.is_empty() or (not str(state.ad_date).is_empty() and date < str(state.ad_date)):
+		return 0
+	return maxi(0, AD_LIMIT-int(state.ad_count)) if date == state.ad_date else AD_LIMIT
 
 func reward_ad(receipt: String, date: String, completed: bool) -> bool:
-	if state.phase != "shop" or not completed or receipt.is_empty() or receipt in state.ad_receipts or ad_remaining(date) <= 0:
+	if state.phase not in ["shop","summary"] or not completed or receipt.is_empty() or receipt in state.ad_receipts or ad_remaining(date) <= 0:
 		return false
 	if state.ad_date != date:
 		state.ad_date = date
