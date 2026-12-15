@@ -58,6 +58,9 @@ var last_incident:=""
 var last_stock:Dictionary={}
 var last_batter:=-1
 var auto_flash:=0.0
+var automation_cursor:=0
+var machine_flashes:Dictionary={}
+var auto_cash:int=0
 var action_fx:=""
 var action_time:=0.0
 var drag_plate:Dictionary={}
@@ -173,16 +176,43 @@ func observe(delta:float) -> void:
 	if kind!=last_incident:
 		if not kind.is_empty():speak(kind,true)
 		last_incident=kind
-	if last_batter>=0 and game.state.batter>last_batter and game.owned("auto_batter"):
+	# The model emits the actual completed operation. Effects never infer a
+	# purchase, refill or transfer merely from a changed wallet or inventory.
+	for key in machine_flashes.keys():
+		machine_flashes[key]=maxf(0.0,float(machine_flashes[key])-delta)
+		if machine_flashes[key]<=0.0:machine_flashes.erase(key)
+	for event in game.automation_events:
+		var serial:int=event.serial
+		if serial<=automation_cursor:continue
+		automation_cursor=serial
+		match str(event.kind):
+			"mix":
+				machine_flashes["batter"]=0.65
+				if not equipment_motion.active("mix"):equipment_motion.start("mix","mix")
+			"pour":machine_flashes["iron:"+str(event.iron)]=0.65
+			"refill":
+				var id:String=event.id
+				machine_flashes["stock:"+id]=0.65
+				if event.station=="fruit":
+					machine_flashes["fruit"]=0.65
+					if not equipment_motion.active("slice"):equipment_motion.start("slice","slice",{"id":id,"from":Vector2(139,743)})
+			"tray":
+				var i:int=event.plate
+				if i>=0 and i<game.state.plates.size() and game.state.plates[i].base and game.state.plates[i].items.is_empty():
+					begin_motion("base",{"plate":i},Vector2(321+int(event.iron)*197,540),plate_rect(i).get_center(),0.38)
+					machine_flashes["tray:"+str(i)]=0.65
+			"clean":
+				machine_flashes["waste"]=0.65
+				equipment_motion.start("clean:"+str(event.iron),"clean",{"iron":event.iron})
+			"cash":
+				auto_cash=int(event.amount)
+				machine_flashes["cash"]=0.9
+				sound_requested.emit("cash")
+			"special":machine_flashes[str(event.station)]=0.65
+			"pack":machine_flashes["pack"]=0.65
 		auto_flash=0.65
-		if not equipment_motion.active("mix"):equipment_motion.start("mix","mix")
-	for id in game.state.stock:
-		if last_stock.has(id) and game.state.stock[id]>last_stock[id]:
-			auto_flash=0.65
-			if game.owned("auto_fruit") and game.ingredient(id).group=="fruit" and not equipment_motion.active("slice"):
-				equipment_motion.start("slice","slice",{"id":id,"from":Vector2(136,746)})
-		last_stock[id]=game.state.stock[id]
 	last_batter=game.state.batter
+
 
 func advance_partial(v:Dictionary,delta:float)->void:
 	var meal:Dictionary=v.get("partial_food",{})
@@ -263,6 +293,9 @@ func draw_security_scene()->void:
 
 func configure(g: RefCounted) -> void:
 	game = g
+	automation_cursor=game.automation_serial
+	machine_flashes.clear()
+	auto_cash=0
 	equipment_motion.reset(game.state.irons)
 	flight_motion.clear()
 	character_motion.reset(game.state)
@@ -535,18 +568,36 @@ func draw_customers() -> void:
 		# The target always matches the corresponding visible order lane.
 		hit("order",int(order.id),Rect2(cx-spacing/2,0,spacing,373))
 
+func machine_light(center:Vector2,working:bool=false)->void:
+	draw_circle(center,7,Color("243a38"))
+	draw_circle(center,4,Color("a0f1a4") if working else Color("d3a469"))
+	if working:draw_circle(center,11,Color(0.44,0.95,0.49,0.20))
+
+func machine_base(r:Rect2,working:bool=false)->void:
+	style(r,Color("39514e"),Color("c9aa76"),6,2)
+	style(Rect2(r.position+Vector2(5,4),Vector2(maxf(1.0,r.size.x-10),5)),Color("a2b6ad"),Color.TRANSPARENT,2,0)
+	machine_light(r.end-Vector2(13,r.size.y/2.0),working)
+
 func draw_security() -> void:
 	var incident:Dictionary=game.state.incident
 	var kind:String=incident.get("kind","")
 	var nonpayer:bool=game.pending_nonpayer()>=0
 	var cash_r:=Rect2(1540,393,232,176)
-	Art.prop(self,5,Rect2(1558,388,195,139))
+	if game.equipment_tier("register")>0:
+		atlas_sprite(TOPPINGS_B,5,20,Rect2(1558,382,195,146))
+		if game.owned("safe_register"):
+			machine_base(Rect2(1574,494,167,27),machine_flashes.has("cash"))
+			draw_rect(Rect2(1641,497,21,17),Color("d4b278"))
+			draw_arc(Vector2(1651,498),8,PI,TAU,12,Color("f3d99b"),3,true)
+	else:Art.prop(self,5,Rect2(1558,388,195,139))
 	if game.state.cash_due>0:
 		for i in range(3):
 			var c:=Vector2(1583+i*32,494+sin(clock*4+i)*4)
 			draw_circle(c,13,Color("ffd36a"));draw_arc(c,10,0,TAU,18,Color("9c6326"),2,true)
 		badge("+"+str(game.state.cash_due)+" G",Rect2(1552,521,207,44),Color("4d8244"),23)
-	else:badge(t("Kasa","Register"),Rect2(1552,521,207,44),Color("774c2d"),23)
+	elif machine_flashes.has("cash"):
+		badge("+"+str(auto_cash)+" G • "+t("Oto","Auto"),Rect2(1552,521,207,44),Color("4d8244"),21)
+	else:badge(t("Oto kasa","Auto register") if game.owned("register_pro") else t("Kasa","Register"),Rect2(1552,521,207,44),Color("34764e") if game.owned("register_pro") else Color("774c2d"),23)
 	hit("cash",0,cash_r)
 	var risk_r:=Rect2(1540,575,230,99)
 	if kind=="thief" or kind=="payment" or nonpayer or kind=="help":
@@ -579,6 +630,10 @@ func draw_counter() -> void:
 	draw_ingredients()
 	draw_plates()
 	draw_special_stations()
+	if game.owned("auto_waste"):
+		var r:=Rect2(1396,514,122,118)
+		atlas_sprite(TOPPINGS_B,5,24,Rect2(r.position+Vector2(8,0),Vector2(106,88)))
+		badge(t("Atık oto","Auto waste"),Rect2(r.position+Vector2(0,88),Vector2(122,30)),Color("34764e") if machine_flashes.has("waste") else Color("70472e"),18)
 	draw_cutting_board()
 
 func draw_whole_fruit(id:String,c:Vector2,diameter:float)->void:
@@ -595,6 +650,20 @@ func draw_cut_fruit(id:String,c:Vector2,diameter:float,cuts:int)->void:
 
 func draw_cutting_board() -> void:
 	var r:=Rect2(35,670,548,151)
+	if game.owned("auto_fruit"):
+		draw_contact_shadow(Vector2(174,801),Vector2(116,19),0.23)
+		atlas_sprite(TOPPINGS_B,5,21,Rect2(54,657,252,155))
+		machine_base(Rect2(62,792,236,26),machine_flashes.has("fruit"))
+		if equipment_motion.active("slice"):
+			var data:=equipment_motion.payload("slice")
+			var refilled:=str(data.get("id",""))
+			if not refilled.is_empty():draw_cut_fruit(refilled,Motion.arc(Vector2(173,747),Vector2(274,781),equipment_motion.progress("slice"),12),38,2)
+		var info:=t("Hızlı otomatik kesici","Rapid auto slicer") if game.owned("fruit_pro") else t("Otomatik kesici","Auto slicer")
+		style(Rect2(318,695,254,83),Color(0.10,0.28,0.28,0.94),Color("d0b27d"),11,2)
+		txt(info,Rect2(321,695,248,44),20)
+		txt(("1,5" if game.owned("fruit_pro") else "3")+t(" sn / ikmal"," s / refill"),Rect2(321,739,248,33),17)
+		hit("cut_board",0,r)
+		return
 	MotionArt.tool(self,2,Rect2(35,670,286,151),Color.WHITE,true)
 	var id:String=game.board_id()
 	var cuts:int=int(game.state.fruit_work.get(id,0))
@@ -610,7 +679,7 @@ func draw_cutting_board() -> void:
 		var data:=equipment_motion.payload("slice")
 		draw_cut_fruit(str(data.id),Motion.arc(data.get("from",center),center,clampf(p/0.3,0.0,1.0),19),42,2)
 	var cut:=sin(clampf((p-0.12)/0.60,0.0,1.0)*PI) if slicing else 0.0
-	rotated_tool(3,Vector2(235,716)+Vector2(-61,22)*cut,Vector2(112,64),-0.36+0.44*cut)
+	rotated_tool(3,Vector2(235,716)+Vector2(-61,22)*cut,Vector2(130,73) if game.owned("fruit_fast") else Vector2(112,64),-0.36+0.44*cut)
 	if slicing and game.state.engagement.quality!="low":
 		rotated_tool(11,Vector2(273,720)+Vector2(-61,22)*cut,Vector2(57,48),-0.32)
 	var msg:=t("Meyveyi buraya sürükle","Drag fruit here") if id.is_empty() else t("Kesmek için kaydır","Swipe to slice")
@@ -650,16 +719,28 @@ func draw_piece(id:String,c:Vector2,diameter:float,tint:Color=Color.WHITE)->void
 func draw_bowl() -> void:
 	var r:=Rect2(28,407,188,255)
 	draw_contact_shadow(Vector2(122,591),Vector2(83,16),0.22)
-	MotionArt.effect(self,0,Rect2(27,455,188,168))
+	var tier:int=game.equipment_tier("batter")
 	var mixing:bool=equipment_motion.active("mix") or (pointer!=-2 and origin.get("kind","")=="bowl" and last_pos.distance_to(Vector2(122,540))<100 and travel>12)
 	var a:=equipment_motion.progress("mix")*TAU*2.0 if equipment_motion.active("mix") else clock*14.0
 	var swish:=Vector2(cos(a)*12,sin(a)*7) if mixing else Vector2.ZERO
-	rotated_tool(1,Vector2(139,504)+swish,Vector2(136,136),sin(a)*0.20 if mixing else -0.09)
+	if tier>0:
+		# The installed powered mixer and its larger metal bowl occupy the
+		# same physical work zone as the starter bowl (no lost touch area).
+		atlas_sprite(TOPPINGS_B,5,17,Rect2(42,404,160,138))
+		machine_base(Rect2(41,588,162,25),mixing)
+		if tier>=2:Art.prop(self,0,Rect2(30,489,188,125))
+		else:MotionArt.effect(self,0,Rect2(43,487,159,126))
+		var axle:=Vector2(122,522)+Vector2(sin(a)*5,0) if mixing else Vector2(122,522)
+		draw_line(axle-Vector2(0,48),axle,Color("d9dcd5"),7,true)
+		if tier>=3:machine_light(Vector2(184,474),mixing)
+	else:
+		MotionArt.effect(self,0,Rect2(27,455,188,168))
+		rotated_tool(1,Vector2(139,504)+swish,Vector2(136,136),sin(a)*0.20 if mixing else -0.09)
 	if mixing:
 		draw_arc(Vector2(122,541),36,a,a+3.2,22,Color(1.0,0.93,0.69,0.60),2.5,true)
 	badge(str(game.state.batter)+"/"+str(game.batter_cap()),Rect2(66,617,116,40),Color("83502a"))
-	if game.owned("auto_batter"):
-		badge(t("Otomatik","Auto"),Rect2(46,411,148,33),Color("26754d"),20)
+	if tier>0:
+		badge(t("Hızlı mikser","Rapid mixer") if tier>=3 else t("Oto mikser","Auto mixer"),Rect2(33,405,177,31),Color("26754d"),17)
 	hit("bowl",0,r)
 
 func draw_irons() -> void:
@@ -681,6 +762,14 @@ func draw_irons() -> void:
 				var size_:=Vector2(124,54)*lerpf(0.22,1.0,fill)
 				Art.food(self,state,Rect2(c-size_/2.0,size_),Color.WHITE,true)
 		MotionArt.iron_lid(self,pose)
+		var tier:int=game.equipment_tier("cook")
+		if tier>0:
+			# A fitted controller (and a larger pro face) becomes part of the
+			# physical cooking machine rather than a floating upgrade badge.
+			var face:=Rect2(r.position+Vector2(42,190),Vector2(109,24))
+			if tier>=3:face=Rect2(r.position+Vector2(19,186),Vector2(156,28))
+			machine_base(face,phase=="cooking" or phase=="ready")
+			txt(("AUTO " if tier>=2 else "")+str(int(game.cook_time()))+" s",Rect2(face.position+Vector2(5,0),Vector2(face.size.x-23,face.size.y)),16)
 		if phase in ["cooking","ready","burnt"]:
 			draw_steam(Vector2(r.position.x+96.5,r.position.y+135),phase,i)
 		if equipment_motion.active("clean:"+str(i)):
@@ -710,9 +799,12 @@ func draw_special_stations() -> void:
 		var item:Array=entries[i]
 		if not game.owned(item[1]):continue
 		var r:=Rect2(1271+i%2*125,393+floori(i/2.0)*121,122,118)
-		if item[0]=="pack":Art.food(self,3,Rect2(r.position+Vector2(8,0),Vector2(106,88)))
-		else:atlas_sprite(TOPPINGS_B,5,int(item[2]),Rect2(r.position+Vector2(8,0),Vector2(106,88)))
-		badge(item[3],Rect2(r.position+Vector2(0,88),Vector2(122,30)),Color("70472e"),20)
+		atlas_sprite(TOPPINGS_B,5,int(item[2]),Rect2(r.position+Vector2(8,0),Vector2(106,88)))
+		var station:String=["shake","ice","pack"][i]
+		var automatic:bool=game.equipment_tier(station)>=2
+		if automatic:
+			machine_base(Rect2(r.position+Vector2(10,71),Vector2(102,17)),machine_flashes.has(item[0]))
+		badge(item[3]+(" • A" if automatic else ""),Rect2(r.position+Vector2(0,88),Vector2(122,30)),Color("34764e") if automatic else Color("70472e"),18)
 		hit("station",item[0],r)
 
 func ingredient_rect(index: int) -> Rect2:
@@ -729,19 +821,31 @@ func draw_ingredients() -> void:
 		var stock:int=int(game.state.stock.get(id,0))
 		var unlocked:bool=game.unlocked(item)
 		var ir:=Rect2(r.position+Vector2(-3,-7),Vector2(160,110))
+		var group:String=item.group
+		var pump:bool=game.owned("spread_pump") and group=="spread" or game.owned("sauce_pump") and group=="sauce"
+		if game.owned("large_bins"):
+			machine_base(Rect2(r.position+Vector2(3,68),Vector2(148,29)),machine_flashes.has("stock:"+id))
 		if stock>0:
-			ingredient_sprite(id,ir,Color.WHITE)
+			if pump:
+				ingredient_sprite(id,Rect2(ir.position+Vector2(-8,11),Vector2(104,88)),Color.WHITE)
+			else:ingredient_sprite(id,ir,Color.WHITE)
 		else:
 			style(Rect2(ir.position+Vector2(12,14),Vector2(136,78)),Color("777d78"),Color("d2d6ca"),12,4)
 			style(Rect2(ir.position+Vector2(20,22),Vector2(120,60)),Color("4d5651"),Color("9aa59f"),9,2)
 			txt(t("Boş","Empty"),Rect2(ir.position+Vector2(20,22),Vector2(120,60)),19)
+		if pump:
+			atlas_sprite(TOPPINGS_B,5,22 if group=="spread" else 23,Rect2(r.position+Vector2(76,-5),Vector2(77,91)))
+			machine_light(r.position+Vector2(118,75),machine_flashes.has("stock:"+id))
+		if machine_flashes.has("stock:"+id):
+			draw_arc(r.position+Vector2(76,49),61,0,TAU,24,Color("99e39a"),3,true)
 		for n in range(game.stock_cap()):
 			style(Rect2(r.position+Vector2(8+n*17,87),Vector2(13,7)),Color("90d29a") if n<stock else Color("4d5148"),Color("d5b789"),3,1)
 		badge(str(stock),Rect2(r.position+Vector2(118,4),Vector2(32,28)),Color("265c59") if stock>0 else Color("ac483c"),19)
 		if not unlocked:continue
 		hit("ingredient",id,Rect2(r.position,Vector2(154,99)))
 		var prep_rect:=Rect2(r.position+Vector2(1,102),Vector2(152,30))
-		var prep_text:String=t("İkmal","Refill")
+		var automated:bool=pump or group=="fruit" and game.owned("auto_fruit") or group=="extra" and game.owned("auto_bins") or group=="drink" and game.owned("auto_shake") or group=="ice" and game.owned("auto_ice")
+		var prep_text:String=t("Oto ikmal","Auto refill") if automated else t("İkmal","Refill")
 		if item.group=="fruit" and not game.owned("auto_fruit"):
 			prep_text=t("Aktar","Transfer") if game.board_id()==id and game.fruit_ready() else t("Kes","Slice")+" "+str(game.state.fruit_work.get(id,0))+"/"+str(game.slice_goal())
 		badge(prep_text,prep_rect,Color("28615c") if stock<game.stock_cap() else Color("6a5237"),19)
@@ -806,6 +910,13 @@ func draw_plates() -> void:
 		var r:=plate_rect(i)
 		var plate:Dictionary=game.state.plates[i]
 		var c:=r.get_center()
+		# The paid transfer upgrade adds a physical roller support beneath each plate.
+		if game.owned("tray_auto"):
+			var rail:=Rect2(c-Vector2(132,61),Vector2(264,135))
+			machine_base(rail,machine_flashes.has("tray:"+str(i)))
+			for n in range(6):
+				var x:=rail.position.x+15+n*47
+				style(Rect2(x,rail.position.y+5,9,rail.size.y-10),Color("7d9993"),Color("c0ccbb"),3,1)
 		# Real plate sprite with an unobtrusive, physical selection rim.
 		draw_contact_shadow(c+Vector2(0,48),Vector2(110,25),0.24)
 		Art.prop(self,4,Rect2(c-Vector2(130,83),Vector2(260,166)))
@@ -912,7 +1023,12 @@ func draw_feedback_effects() -> void:
 		if item.group in ["spread","sauce"] and p<0.92 and not game.state.plates[i].get("sauce_paths",{}).has(id):
 			var x:=lerpf(-35,35,Motion.tween_curve((p-0.1)/0.82))
 			var onto:=c+Vector2(x,sin(p*16)*13)
-			if item.group=="sauce":
+			if data.get("pump",false):
+				var from:Vector2=data.get("from",onto+Vector2(0,-90))
+				var nozzle:=Motion.arc(from,onto+Vector2(0,-48),clampf(p/0.35,0,1),25)
+				MotionArt.effect(self,1,Rect2(nozzle-Vector2(19,57),Vector2(38,69)))
+				if p>0.22:draw_line(nozzle+Vector2(0,12),onto,Color.html(item.color),7,true)
+			elif item.group=="sauce":
 				MotionArt.effect(self,1,Rect2(onto+Vector2(-24,-101),Vector2(48,87)))
 				draw_line(onto+Vector2(0,-15),onto,Color.html(item.color),5,true)
 			else:
@@ -920,10 +1036,6 @@ func draw_feedback_effects() -> void:
 		elif p<0.32:
 			var source:Vector2=data.get("from",c+Vector2(0,-90))
 			draw_portion(id,Motion.arc(source,c,clampf(p/0.32,0.0,1.0),44),27)
-	if auto_flash>0.0:
-		var c:=Color(0.39,0.94,0.57,auto_flash)
-		draw_arc(Vector2(122,540),73,0,TAU,32,c,4,true)
-		badge(t("Hazırlık yenilendi","Preparation replenished"),Rect2(730,316,320,30),Color("34764e"),18)
 	if sparkle_time>0.0:
 		var age:=0.7-sparkle_time
 		for i in range(3 if game.state.engagement.quality=="low" else 9):
@@ -1327,14 +1439,15 @@ func perform_tap(z: Dictionary) -> void:
 			var amount:int=game.collect_cash()
 			if amount>0:report(true,"+"+str(amount)+" G","","cash")
 		"station":
-			var ok: bool=game.pack_plate(selected_plate) if z.id=="pack" else game.make_special(str(z.id),selected_plate)
+			var auto_recipe:Dictionary=game.selected_special_recipe(str(z.id),selected_order)
+			var ok: bool=game.pack_plate(selected_plate) if z.id=="pack" else game.prepare_order_special(str(z.id),selected_plate,selected_order) if not auto_recipe.is_empty() else game.make_special(str(z.id),selected_plate)
 			if ok:
 				equipment_motion.cancel_plate(selected_plate)
 				if z.id=="pack":
 					cancel_plate_flight(selected_plate)
 					equipment_motion.start("pack:"+str(selected_plate),"pack",{"plate":selected_plate})
 				else:equipment_motion.start("special:"+str(selected_plate),"special",{"plate":selected_plate})
-			report(ok,t("İstasyon hazır","Station ready") if ok else t("Boş tabla veya uygun ürün gerekli","Empty plate or suitable product required"),"","pack" if z.id=="pack" else "special",ok)
+			report(ok,(t("Seçili ürün hazır","Selected product ready") if not auto_recipe.is_empty() else t("İstasyon hazır","Station ready")) if ok else t("Boş tabla, stok ve uygun ürün gerekli","Empty plate, stock and suitable product required"),"","pack" if z.id=="pack" else "special",ok)
 		"incident":
 			var kind:String=game.state.incident.get("kind","")
 			var nonpayer_id:int=game.pending_nonpayer()
@@ -1366,7 +1479,8 @@ func add_ingredient(id: String,source:Vector2=Vector2.INF,path:Array=[]) -> bool
 			source=c+Vector2(0,-98)
 			for z in zones:
 				if z.kind=="ingredient" and z.id==id:source=z.rect.get_center();break
-		equipment_motion.start("topping:"+str(selected_plate)+":"+id,"spread" if group in ["spread","sauce"] else "topping",{"id":id,"plate":selected_plate,"from":source})
+		var pump:bool=group=="spread" and game.owned("spread_pump") or group=="sauce" and game.owned("sauce_pump")
+		equipment_motion.start("topping:"+str(selected_plate)+":"+id,"spread" if group in ["spread","sauce"] else "topping",{"id":id,"plate":selected_plate,"from":source,"pump":pump})
 		cancel_plate_flight(selected_plate)
 	report(ok,t("Malzeme eklendi","Topping added") if ok else t("Taban, stok veya boş malzeme alanı gerekli","Base, stock or unused topping required"),id,"topping",ok)
 	return ok

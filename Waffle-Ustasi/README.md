@@ -104,3 +104,5 @@ Mobil (ayrı geliştirme kopyasında): `python tools/install_admob.py --native -
 - v0.5.1 kalite paketi: [PHASE-05-QUALITY.md](docs/PHASE-05-QUALITY.md).
 
 - v0.5.2: [Görsel sipariş baloncukları ve isteğe bağlı müşteri sesleri](docs/PHASE-05-ORDER-BUBBLES.md).
+
+**GDD v2.0 / D — dükkân ilerlemesi:** [GDD2-STAGE-04.md](docs/GDD2-STAGE-04.md). Günlük gelir/gider ve kapanış defteri, atomik sekiz yuvalı malzeme değişimi, görünür makine kademeleri, seçili yan ürün otomasyonu, güvenli otomatik tabla ve geri yükleme. Godot gerçek ekran doğrulaması ayrı; yeni APK ve gerçek Android/iOS cihaz testi E aşamasındadır.

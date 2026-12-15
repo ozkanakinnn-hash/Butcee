@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Independent visual capture for GDD v2 stages 1, 2 and 3; no Android/iOS build or production signing.
+# Independent visual capture for GDD v2 stages 1–4; no Android/iOS build or production signing.
 set -euo pipefail
 project="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$project"
@@ -23,7 +23,7 @@ PY
 godot="$work/godot"
 "$godot" --version
 "$godot" --headless --path "$project" --editor --import --quit
-for suite in tests/test_gdd2_visual.gd tests/test_gdd2_kitchen.gd tests/test_gdd2_service.gd; do
+for suite in tests/test_gdd2_visual.gd tests/test_gdd2_kitchen.gd tests/test_gdd2_service.gd tests/test_gdd2_progression.gd; do
   "$godot" --headless --path "$project" --script "$suite" 2>&1 | tee -a "$work/test.log"
 done
 if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$work/test.log"; then exit 3; fi
@@ -69,7 +69,16 @@ else
   rm -f "$out/Waffle-Ustasi-GDD2-Servis-Oynanis.mp4"
   cp "$work/service.avi" "$out/Waffle-Ustasi-GDD2-Servis-Oynanis.avi"
 fi
+# Stage D: actual starter and upgraded counter, menu, real automated
+# production, checkout and reconciled day summary. No APK release is implied.
+LIBGL_ALWAYS_SOFTWARE=1 timeout 240 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \
+  "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
+  --resolution 1280x720 --fixed-fps 24 --script tools/capture_progression_v2.gd -- "$out" 2>&1 | tee "$out/progression.log"
+if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/progression.log"; then exit 3; fi
+for screen in Ilk-Tezgah Gelistirme-Magazasi Malzeme-Secimi Otomatik-Tezgah Otomatik-Tabla Yan-Urun-Otomasyonu Gun-Sonu; do
+  test -s "$out/Waffle-Ustasi-GDD2-$screen.png"
+done
 (cd "$out" && find . -maxdepth 1 -type f \( -name '*.png' -o -name '*.mp4' -o -name '*.avi' \) -print0 | sort -z | xargs -0 sha256sum > sha256.txt)
 ls -lh "$out"
 cp "$work/test.log" "$out/test.log"
-printf 'Source commit: %s\nActual Godot desktop viewport; prepared later-day QA fixtures and scripted kitchen/service touch sequences. Not an Android/iOS device screenshot or physical device recording.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"
+printf 'Source commit: %s\nActual Godot desktop viewport; prepared later-day QA fixtures and scripted kitchen/service/progression touch sequences. Not an Android/iOS device screenshot or physical device recording.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"

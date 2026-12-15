@@ -27,6 +27,9 @@ var last_shape := ""
 var playfield: Control
 var shop_filter := "available"
 var shop_tab := "home"
+var menu_filter:="unlocked"
+var menu_replace_id:=""
+var ingredient_icon_cache:Dictionary={}
 var in_main_menu:=false
 var summary_rewards:=false
 var task_filter:="daily"
@@ -345,6 +348,13 @@ func build_shop() -> void:
 		var name_label:=label(heading,trn(item.name,item.en),29)
 		name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		label(card,item.effect,23)
+		if item.get("station","")!="material":
+			var station:String=item.get("station","")
+			var tier:int=game.equipment_tier(station)
+			if game.owned(item.id):
+				label(card,trn("Takılı • seviye ","Installed • tier ")+str(tier),20)
+			else:
+				label(card,trn("Yeni günde tezgâhta görünür","Visible on the next workday"),20)
 		var prerequisites: Array = []
 		for req in item.requires:
 			var r := game.upgrade(req)
@@ -359,31 +369,112 @@ func build_shop() -> void:
 			button(buttons,"%s token" % item.tokens,func(): buy_upgrade(item,"tokens"),game.can_buy(item.id,"tokens"),Color("64538e"))
 	_build_shop_bottom()
 
+func menu_category(item:Dictionary)->String:
+	var group:String=item.group
+	if group in ["spread","sauce"]:return "sauce"
+	if group in ["drink","ice"]:return "side"
+	return group
+
+func ingredient_icon(item:Dictionary)->AtlasTexture:
+	if ingredient_icon_cache.has(item.id):return ingredient_icon_cache[item.id]
+	var source:Texture2D=Playfield.SPRITES
+	var columns:=4
+	if item.atlas=="a":source=Playfield.TOPPINGS_A;columns=5
+	elif item.atlas=="b":source=Playfield.TOPPINGS_B;columns=5
+	var cell:=source.get_size()/float(columns)
+	var index:=int(item.cell)
+	var icon:=AtlasTexture.new()
+	icon.atlas=source
+	icon.region=Rect2(Vector2(index%columns,floori(float(index)/columns))*cell,cell).grow(-1.5)
+	ingredient_icon_cache[item.id]=icon
+	return icon
+
+func choose_counter_item(id:String)->void:
+	var current:Array=game.active_menu()
+	if id in current:
+		menu_replace_id="" if menu_replace_id==id else id
+		build()
+		return
+	if not menu_replace_id.is_empty():
+		var ok:bool=game.replace_counter_ingredient(menu_replace_id,id)
+		if ok:menu_replace_id=""
+		tx(ok,trn("Değişimden sonra en az bir waffle tarifi kalmalı.","Keep at least one waffle recipe after swapping."))
+		return
+	current.append(id)
+	tx(game.set_counter_menu(current),trn("En çok 8 malzeme ve geçerli waffle tarifi gerekli.","Maximum 8 ingredients and a valid waffle recipe."))
+
+func remove_counter_item()->void:
+	var current:Array=game.active_menu()
+	if menu_replace_id.is_empty():return
+	current.erase(menu_replace_id)
+	var ok:bool=not current.is_empty() and game.set_counter_menu(current)
+	if ok:menu_replace_id=""
+	tx(ok,trn("En az bir waffle tarifi gerekli.","At least one waffle recipe is required."))
+
 func build_counter_menu(parent:Node) -> void:
 	var chosen:Array=game.active_menu()
-	label(parent,trn("Tezgâh malzemeleri","Counter ingredients")+" • "+str(chosen.size())+"/8",38)
-	label(parent,trn("Gün başlamadan aktif malzemeleri seç. Müşteriler bu malzemelerle hazırlanabilen tarifleri ister.","Choose active ingredients before opening. Orders only use these ingredients."),24)
-	button(parent,trn("Önerilen seçime dön","Restore recommended selection"),func():tx(game.set_counter_menu([])),not ads.busy(),Color("41754b"))
+	if not menu_replace_id in chosen:menu_replace_id=""
+	var recipes:Array=game.menu_recipes(chosen)
+	var waffles:=recipes.filter(func(r):return r.get("kind","waffle")=="waffle").size()
+	var side_count:=recipes.size()-waffles
+	var heading:=row(parent)
+	var headline:=label(heading,trn("Tezgâh","Counter")+"  "+str(chosen.size())+"/8  •  "+str(waffles)+trn(" waffle"," waffles")+"  /  "+str(side_count)+trn(" yan ürün"," sides"),32)
+	headline.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	button(heading,trn("Önerilen","Recommended"),func():menu_replace_id="";tx(game.set_counter_menu([])),not ads.busy(),Color("41754b"))
+	var chosen_grid:=GridContainer.new()
+	chosen_grid.columns=4
+	chosen_grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	chosen_grid.add_theme_constant_override("h_separation",6)
+	chosen_grid.add_theme_constant_override("v_separation",5)
+	parent.add_child(chosen_grid)
+	for id in chosen:
+		var item:Dictionary=game.ingredient(id)
+		var selected:bool=id==menu_replace_id
+		var b:=button(chosen_grid,trn(item.name,item.en),func():choose_counter_item(id),not ads.busy(),Color("a96d32") if selected else Color("41754b"))
+		b.icon=ingredient_icon(item);b.expand_icon=true;b.add_theme_constant_override("icon_max_width",48);b.add_theme_font_size_override("font_size",23)
+		b.custom_minimum_size.y=54
+	for i in range(chosen.size(),Model.MENU_LIMIT):
+		var empty:=label(chosen_grid,"—",22)
+		empty.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		empty.custom_minimum_size.y=54
+	var edit:=row(parent)
+	var hint:=label(edit,trn("Seçili malzemeye dokun, sonra yenisiyle değiştir.","Tap a selected ingredient, then swap it.") if menu_replace_id.is_empty() else trn("Değiştirilecek: ","Swap: ")+trn(game.ingredient(menu_replace_id).name,game.ingredient(menu_replace_id).en),22)
+	hint.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	button(edit,trn("Çıkar","Remove"),remove_counter_item,not menu_replace_id.is_empty() and not ads.busy(),Color("8b4435")).custom_minimum_size.x=150
+	var filters:=row(parent)
+	for entry in [["unlocked",trn("Açık","Unlocked")],["fruit",trn("Meyve","Fruit")],["sauce",trn("Sos","Sauces")],["extra",trn("Ekstra","Extras")],["side",trn("Yan ürün","Sides")],["all",trn("Tümü","All")]]:
+		var b:=button(filters,entry[1],func():menu_filter=entry[0];build(),true,Color("41754b") if menu_filter==entry[0] else Color("75432e"))
+		b.add_theme_font_size_override("font_size",23)
 	var body:=scroll_body(parent)
 	var grid:=GridContainer.new()
 	grid.columns=3 if size.x>=1600 else 2
 	grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation",8)
+	grid.add_theme_constant_override("v_separation",8)
 	body.add_child(grid)
+	var count:=0
 	for item in game.catalog.ingredients:
 		var id:String=item.id
-		if not game.unlocked(item):continue
+		var unlocked:bool=game.unlocked(item)
+		if menu_filter=="unlocked" and not unlocked:continue
+		if not menu_filter in ["unlocked","all"] and menu_category(item)!=menu_filter:continue
+		count+=1
 		var marked:bool=id in chosen
-		var card:=panel(grid,Color("64422f"))
-		var text:=trn(item.name,item.en)+(" ✓" if marked else "")
-		button(card,text,func():
-			var next:Array=game.active_menu().duplicate()
-			if id in next:next.erase(id)
-			else:next.append(id)
-			if next.is_empty():
-				status=trn("En az bir waffle tarifi gerekli.","At least one waffle recipe is required.")
-				build()
-				return
-			tx(game.set_counter_menu(next),trn("8 malzeme sınırı veya en az bir geçerli waffle tarifi gerekli.","Maximum 8 ingredients and at least one valid waffle recipe.")),marked or chosen.size()<Model.MENU_LIMIT,Color("41754b") if marked else Color("8b5b3e"))
+		var card:=panel(grid,Color("64422f") if unlocked else Color("4d3931"))
+		var title:=row(card)
+		var art:=TextureRect.new()
+		art.texture=ingredient_icon(item);art.custom_minimum_size=Vector2(78,65);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		title.add_child(art)
+		var name_label:=label(title,trn(item.name,item.en),24)
+		name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		if unlocked:
+			var action:=trn("Seçili • değiştir","Selected • swap") if marked else trn("Değiştir","Swap") if not menu_replace_id.is_empty() else trn("Ekle","Add")
+			button(card,action,func():choose_counter_item(id),not ads.busy() and (marked or not menu_replace_id.is_empty() or chosen.size()<Model.MENU_LIMIT),Color("41754b") if marked else Color("8b5b3e"))
+		else:
+			var unlock:Dictionary=game.upgrade(item.unlock)
+			label(card,trn("Gün ","Day ")+str(unlock.day)+" • "+str(unlock.gold)+" G / "+str(unlock.tokens)+trn(" token"," tokens"),20)
+			button(card,trn("Geliştirmelerde aç","Unlock in upgrades"),func():shop_filter="materials";shop_tab="upgrades";build(),not ads.busy(),Color("75432e"))
+	if count==0:label(body,trn("Bu kategoride açık malzeme yok.","No unlocked ingredients in this category."),24)
 
 func _build_shop_bottom() -> void:
 	var bottom := row(root)
@@ -393,6 +484,7 @@ func _build_shop_bottom() -> void:
 		paused = false
 		if is_instance_valid(sound_bank):sound_bank.suspend(false)
 		selected_order = -1
+		menu_replace_id=""
 		selected_plate = 0
 		iron_phases=[]
 		tx(game.start_day()),not ads.busy(),Color("487441"))
@@ -618,26 +710,59 @@ func _field_action(ok: bool, feedback: String) -> void:
 		commit_save()
 	update_hud()
 
+func report_line(parent:Node,title:String,value:String,accent:Color=Color("fff5dc"))->void:
+	var line:=row(parent)
+	var key:=label(line,title,26);key.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var amount:=label(line,value,26)
+	amount.add_theme_color_override("font_color",accent)
+	amount.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+
 func build_summary() -> void:
 	if summary_rewards:
 		button(root,trn("Gün sonuna dön","Back to day summary"),func():summary_rewards=false;build())
 		build_rewards(root)
 		return
-	var box := panel(root,Color("70422a"))
-	label(box,trn("Gün sonu","Day summary"),52)
-	label(box,"%s: %s\n%s: %s\n%s: %s\n%s: %s\n%s: %s" % [
-		trn("Teslimat","Orders served"),game.state.served,trn("Satış","Sales"),game.state.sales,
-		trn("Bahşiş","Tips"),game.state.tips,trn("Kaçan müşteri","Missed customers"),game.state.missed,
-		trn("İsraf","Waste"),game.state.waste],38)
-	label(box,trn("Çalınan altın","Stolen gold")+": "+str(game.state.stolen)+"  •  "+trn("Ödenmeyen satış","Unpaid sales")+": "+str(game.state.unpaid),30)
-	label(box,trn("Güvenlik gideri","Safety fees")+": "+str(game.state.security_cost)+"  •  "+trn("İkram","Help")+": "+str(game.state.gifts)+"  •  "+trn("Görev bonusu","Goal bonus")+": "+str(game.state.goal_bonus),30)
-	label(box,trn("En iyi kusursuz seri","Best perfect streak")+": "+str(game.state.engagement.lifetime.best_streak),25)
-	button(box,trn("Ödüller ve görevler","Rewards and quests"),func():summary_rewards=true;build(),not ads.busy(),Color("8e6540"))
-	_build_ad_offer(row(box))
-	button(box,trn("Geliştirmelere devam et","Continue to upgrades"),func():
+	var report:Dictionary=game.day_report()
+	var header:=row(root)
+	var heading:=label(header,trn("Gün ","Day ")+str(report.day)+trn(" • Kapanış"," • Closing"),44)
+	heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var net:=label(header,trn("Net kazanç","Net earnings")+"  "+("+" if report.net>=0 else "")+str(report.net)+" G",38)
+	net.add_theme_color_override("font_color",Color("b9f2a1") if report.net>=0 else Color("ffb19d"))
+	var body:=scroll_body(root)
+	var columns:=row(body)
+	columns.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	var income:=panel(columns,Color("31564a"))
+	label(income,trn("Gelirler","Income"),34)
+	report_line(income,trn("Satış","Sales"),str(report.sales)+" G")
+	report_line(income,trn("Bahşiş","Tips"),str(report.tips)+" G")
+	report_line(income,trn("Hedef bonusu","Goal bonus"),str(report.goal_bonus)+" G")
+	report_line(income,trn("Toplam gelir","Total income"),"+"+str(report.income)+" G",Color("b9f2a1"))
+	var expenses:=panel(columns,Color("70422a"))
+	label(expenses,trn("Giderler","Expenses"),34)
+	report_line(expenses,trn("Güvenlik","Security"),str(report.security)+" G")
+	report_line(expenses,trn("İkram","Help"),str(report.gifts)+" G")
+	report_line(expenses,trn("Çalınan altın","Stolen gold"),str(report.stolen)+" G")
+	report_line(expenses,trn("Toplam gider","Total expenses"),"−"+str(report.costs)+" G",Color("ffb19d"))
+	var balance:=panel(body,Color("263f40"))
+	var balances:=row(balance)
+	for entry in [[trn("Açılış kasası","Opening balance"),report.opening_gold],[trn("Kapanış kasası","Closing balance"),report.closing_gold],[trn("Mevcut altın","Current gold"),report.current_gold]]:
+		var card:=panel(balances,Color("31564a"))
+		label(card,entry[0],22)
+		label(card,str(entry[1])+" G" if entry[1]>=0 else trn("Eski kayıt","Legacy save"),30)
+	var service:=panel(body,Color("70422a"))
+	var stats:=row(service)
+	for entry in [[trn("Teslimat","Served"),report.served],[trn("Kaçan","Missed"),report.missed],[trn("İsraf","Waste"),report.waste],[trn("Memnuniyet","Satisfaction"),str(report.satisfaction)+"%"]]:
+		var card:=panel(stats,Color("68442f"))
+		label(card,entry[0],23)
+		label(card,str(entry[1]),32)
+	report_line(service,trn("Tahsil edilemeyen sipariş (gelire dahil değil)","Unpaid orders (excluded from income)"),str(report.unpaid)+" G")
+	var buttons:=row(root)
+	button(buttons,trn("Ödüller ve görevler","Rewards and quests"),func():summary_rewards=true;build(),not ads.busy(),Color("8e6540"))
+	_build_ad_offer(buttons)
+	button(buttons,trn("Yeni gün • Geliştirmeler","Next day • Upgrades"),func():
 		if not ads.busy():
 			summary_rewards=false
-			shop_tab="home"
+			shop_tab="upgrades"
 			tx(game.next_day()),not ads.busy(),Color("41754b"))
 
 func shape_key() -> String:

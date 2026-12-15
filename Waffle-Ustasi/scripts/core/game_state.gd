@@ -18,6 +18,10 @@ var catalog: Dictionary
 var state: Dictionary
 var rng := RandomNumberGenerator.new()
 var last_service:Dictionary={}
+# Bounded runtime-only animation notices; saves contain outcomes, not effects.
+var automation_serial:=0
+var automation_events:Array[Dictionary]=[]
+const AUTO_EVENT_LIMIT:=32
 # Immutable catalog indexes avoid dozens of scans per animation / refill.
 var ingredient_index:Dictionary={}
 var recipe_index:Dictionary={}
@@ -42,13 +46,13 @@ func fresh() -> Dictionary:
 		"auto_fruit_time":0.0,"sales":0,"tips":0,"missed":0,"waste":0,"served":0,
 		"satisfaction":100,"ad_date":"","ad_count":0,"ad_receipts":[],"language":"tr",
 		"incident":{},"incident_in":40.0,"incident_count":0,"stolen":0,"unpaid":0,"security_cost":0,"gifts":0,
-		"goal_paid":false,"goal_bonus":0,"auto_refill_time":0.0,"cash_due":0,"counter_menu":[],"legacy_counter":false,"engagement":Engagement.fresh()}
+		"goal_paid":false,"goal_bonus":0,"auto_refill_time":0.0,"cash_due":0,"counter_menu":[],"legacy_counter":false,"day_ledger":{},"engagement":Engagement.fresh()}
 
 func owned(id: String) -> bool:
 	return id in state.upgrades
 
 func unlocked(ingredient: Dictionary) -> bool:
-	return ingredient.unlock == "" or owned(ingredient.unlock)
+	return not ingredient.is_empty() and (ingredient.get("unlock","__invalid__")=="" or owned(str(ingredient.get("unlock","__invalid__"))))
 
 func ingredient(id: String) -> Dictionary:
 	return ingredient_index.get(id,{})
@@ -82,6 +86,58 @@ func set_counter_menu(ids:Array) -> bool:
 		return false
 	state.counter_menu=unique
 	return true
+
+## Atomic exchange is useful when all eight visible slots are occupied.
+func replace_counter_ingredient(old_id:String,new_id:String)->bool:
+	if state.phase!="shop":return false
+	var ids:=active_menu()
+	var slot:=ids.find(old_id)
+	if slot<0 or new_id in ids:return false
+	ids[slot]=new_id
+	return set_counter_menu(ids)
+
+func menu_recipes(ids:Array)->Array:
+	return eligible_recipes().filter(func(r):return r.items.all(func(id):return id in ids))
+
+# Machine tiers are derived only from paid, installed upgrades. No additional
+# economy or hidden progression requirements are introduced.
+func equipment_tier(station:String)->int:
+	match station:
+		"batter":return 3 if owned("fast_batter") else 2 if owned("batter_capacity") else 1 if owned("auto_batter") else 0
+		"cook":return 3 if owned("cook_pro") else 2 if owned("auto_cook") else 1 if owned("fast_cook") else 0
+		"fruit":return 3 if owned("fruit_pro") else 2 if owned("auto_fruit") else 1 if owned("fruit_fast") else 0
+		"spread":return 1 if owned("spread_pump") else 0
+		"sauce":return 1 if owned("sauce_pump") else 0
+		"storage":return 2 if owned("auto_bins") else 1 if owned("large_bins") else 0
+		"shake":return 2 if owned("auto_shake") else 1 if owned("shake_station") else 0
+		"ice":return 2 if owned("auto_ice") else 1 if owned("ice_station") else 0
+		"pack":return 2 if owned("auto_pack") else 1 if owned("pack_station") else 0
+		"register":return 2 if owned("safe_register") else 1 if owned("register_pro") else 0
+		"tray":return 2 if owned("tray_auto") else 1 if owned("second_plate") else 0
+		"waste":return 1 if owned("auto_waste") else 0
+	return 0
+
+func automation_notice(kind:String,data:Dictionary={})->void:
+	automation_serial+=1
+	automation_events.append(data.merged({"serial":automation_serial,"kind":kind},true))
+	while automation_events.size()>AUTO_EVENT_LIMIT:automation_events.pop_front()
+
+func automation_menu()->Array:
+	var ids:=active_menu()
+	if state.legacy_counter:
+		for order in state.orders:
+			for rec_id in pending_recipes(order):
+				for id in recipe(rec_id).items:
+					if not id in ids and state.stock.has(id) and unlocked(ingredient(id)):ids.append(id)
+	return ids
+
+# Prioritize visible ingredients, then preserve existing background refill of
+# already unlocked bins. No locked or non-existent material can be replenished.
+func refill_candidates()->Array:
+	var ids:=automation_menu()
+	for id in state.stock:
+		if not id in ids and unlocked(ingredient(id)):ids.append(id)
+	return ids
 
 func eligible_recipes(counter_only:bool=false) -> Array:
 	var result: Array = []
@@ -164,9 +220,14 @@ func start_day(date: String = "") -> bool:
 	sync_calendar(actual_date)
 	# On backwards clock, continue normal gameplay but do not advance event access.
 	state.engagement.active_event=Engagement.event_for(actual_date) if actual_date>=str(state.engagement.date) else ""
+	# A calendar rollover may retire the only valid seasonal waffle.
+	if not eligible_recipes(true).any(func(r):return r.get("kind","waffle")=="waffle"):
+		state.counter_menu=[]
 	Engagement.reset_streak(state.engagement)
 	state.phase = "day"
+	state.day_ledger={"day":int(state.day),"opening_gold":int(state.gold),"closing_gold":-1}
 	last_service={}
+	automation_events.clear()
 	state.legacy_counter=false
 	state.cash_due=0
 	state.time = float(day_rules().seconds)
@@ -407,6 +468,29 @@ func make_special(kind: String, plate_index: int) -> bool:
 	state.plates[plate_index]={"base":true,"items":[],"kind":kind,"packed":false}
 	return true
 
+## A selected order is the player's explicit recipe choice. An upgraded
+## side station can prepare it atomically, without serving it or charging.
+func selected_special_recipe(kind:String,order_id:int)->Dictionary:
+	if not kind in ["drink","sundae"] or not owned("auto_shake" if kind=="drink" else "auto_ice"):return {}
+	for order in state.orders:
+		if int(order.id)!=order_id or not order_ready(order):continue
+		for rec_id in pending_recipes(order):
+			var rec:=recipe(rec_id)
+			if rec.get("kind","waffle")==kind:return rec
+	return {}
+
+func prepare_order_special(kind:String,plate_index:int,order_id:int)->bool:
+	var rec:=selected_special_recipe(kind,order_id)
+	if rec.is_empty() or not active() or plate_index<0 or plate_index>=state.plates.size() or state.plates[plate_index].base:return false
+	if not owned("shake_station" if kind=="drink" else "ice_station"):return false
+	for id in rec.items:
+		if not state.stock.has(id) or not unlocked(ingredient(id)) or int(state.stock[id])<1 or not id in automation_menu():return false
+	# All inputs checked before consuming even one.
+	for id in rec.items:state.stock[id]-=1
+	state.plates[plate_index]={"base":true,"items":rec.items.duplicate(),"kind":kind,"packed":false}
+	automation_notice("special",{"plate":plate_index,"station":kind})
+	return true
+
 func can_pack_plate(plate_index: int) -> bool:
 	if not active() or not owned("pack_station") or plate_index<0 or plate_index>=state.plates.size():
 		return false
@@ -422,7 +506,9 @@ func pack_plate(plate_index:int) -> bool:
 
 func _pay(price: int, tip: int, perfect: bool=false, event_order: bool=false, discounted:bool=false) -> void:
 	state.cash_due += price+tip
-	if owned("register_pro"):collect_cash()
+	if owned("register_pro"):
+		var amount:=collect_cash()
+		if amount>0:automation_notice("cash",{"amount":amount})
 	state.sales += price
 	state.tips += tip
 	state.served += 1
@@ -516,6 +602,7 @@ func serve(order_id: int, plate_index: int) -> bool:
 		state.plates[plate_index]=empty_plate()
 		var complete:bool=delivered.size()==parts.size()
 		last_service=offer.merged({"complete":complete,"remaining":parts.size()-delivered.size(),"order_id":order_id,"total":0,"tip":0},true)
+		if offer.get("auto_packed",false):automation_notice("pack",{"plate":plate_index})
 		if not complete:return true
 		var price:=0
 		var discounted:=false
@@ -624,6 +711,21 @@ func _expire_incident() -> void:
 		state.satisfaction=maxi(0,int(state.satisfaction)-3)
 	state.incident={}
 
+## Pure daily ledger; unpaid sales were never credited, so don't subtract twice.
+## Rewards claimed after closing are excluded from the frozen closing balance.
+func day_report()->Dictionary:
+	var ledger:Dictionary=state.get("day_ledger",{})
+	var same:bool=int(ledger.get("day",-1))==int(state.day)
+	var income:int=int(state.sales)+int(state.tips)+int(state.goal_bonus)
+	var costs:int=int(state.stolen)+int(state.security_cost)+int(state.gifts)
+	var opening:int=int(ledger.get("opening_gold",-1)) if same else -1
+	var closing_:int=int(ledger.get("closing_gold",-1)) if same else -1
+	return {"day":int(state.day),"served":int(state.served),"missed":int(state.missed),"waste":int(state.waste),
+		"sales":int(state.sales),"tips":int(state.tips),"goal_bonus":int(state.goal_bonus),"income":income,
+		"security":int(state.security_cost),"gifts":int(state.gifts),"stolen":int(state.stolen),"unpaid":int(state.unpaid),
+		"costs":costs,"net":income-costs,"opening_gold":opening,"closing_gold":closing_,
+		"current_gold":int(state.gold),"cash_due":int(state.cash_due),"satisfaction":int(state.satisfaction)}
+
 func _end_day() -> void:
 	if not active():return
 	if not state.incident.is_empty():
@@ -634,6 +736,9 @@ func _end_day() -> void:
 	state.satisfaction = maxi(0,int(state.satisfaction)-10*state.orders.size())
 	state.orders = []
 	collect_cash() # close the register without losing honest earned revenue
+	var ledger:Dictionary=state.get("day_ledger",{})
+	var opening:int=int(ledger.get("opening_gold",-1)) if int(ledger.get("day",-1))==int(state.day) else -1
+	state.day_ledger={"day":int(state.day),"opening_gold":opening,"closing_gold":int(state.gold)}
 	state.phase = "summary"
 	Engagement.record(state.engagement,"days")
 
@@ -641,6 +746,7 @@ func next_day() -> bool:
 	if state.phase != "summary":
 		return false
 	state.day += 1
+	state.day_ledger={}
 	state.phase = "shop"
 	return true
 
@@ -696,49 +802,59 @@ func tick(delta: float) -> void:
 		else:
 			state.auto_batter_time += delta
 			if state.auto_batter_time >= (1.0 if owned("fast_batter") else 2.0):
-				mix()
+				if mix():automation_notice("mix")
 				state.auto_batter_time = 0.0
 	if owned("auto_cook"):
 		for i in range(state.irons.size()):
 			if state.irons[i].phase == "empty":
-				pour(i)
+				if pour(i):automation_notice("pour",{"iron":i})
 			if state.irons[i].phase == "batter":
 				begin_cook(i)
 	if owned("auto_fruit"):
 		state.auto_fruit_time += delta
 		if state.auto_fruit_time >= (1.5 if owned("fruit_pro") else 3.0):
-			for id in active_menu()+state.stock.keys():
+			for id in refill_candidates():
 				if state.stock.has(id) and ingredient(id).group == "fruit" and state.stock[id] < stock_cap():
-					prep(id)
+					if prep(id):automation_notice("refill",{"id":id,"station":"fruit"})
 					break
 			state.auto_fruit_time = 0.0
 
 	if owned("auto_waste"):
 		for i in range(state.irons.size()):
 			if state.irons[i].phase=="burnt":
-				discard_iron(i)
+				if discard_iron(i):automation_notice("clean",{"iron":i})
 	if owned("tray_auto"):
-		var demand:=0
+		var demand:={"waffle":0,"drink":0,"sundae":0}
 		for order in state.orders:
 			for rec_id in pending_recipes(order):
-				if recipe(rec_id).get("kind","waffle")=="waffle": demand+=1
+				var kind:String=recipe(rec_id).get("kind","waffle")
+				demand[kind]=int(demand.get(kind,0))+1
+		var free:=0
 		for plate in state.plates:
-			if plate.base and plate.get("kind","waffle")=="waffle": demand-=1
+			if plate.base:
+				var kind:String=plate.get("kind","waffle")
+				demand[kind]=int(demand.get(kind,0))-1
+			else:free+=1
+		# Keep one remaining work surface open for a pending side order.
+		var reserve:=1 if demand.drink>0 or demand.sundae>0 else 0
 		for i in range(state.irons.size()):
-			if demand<=0: break
+			if demand.waffle<=0 or free<=reserve:break
 			if state.irons[i].phase=="ready":
 				for j in range(state.plates.size()):
 					if not state.plates[j].base:
-						if plate_base(i,j): demand-=1
+						if plate_base(i,j):
+							demand.waffle-=1
+							free-=1
+							automation_notice("tray",{"iron":i,"plate":j})
 						break
 	state.auto_refill_time+=delta
 	if state.auto_refill_time>=3.0:
 		var automated_groups={"spread":"spread_pump","sauce":"sauce_pump","extra":"auto_bins","drink":"auto_shake","ice":"auto_ice"}
 		for group in automated_groups:
 			if not owned(automated_groups[group]): continue
-			for id in active_menu()+state.stock.keys():
+			for id in refill_candidates():
 				if state.stock.has(id) and ingredient(id).group==group and state.stock[id]<stock_cap():
-					prep(id)
+					if prep(id):automation_notice("refill",{"id":id,"station":group})
 					break
 		state.auto_refill_time=0.0
 

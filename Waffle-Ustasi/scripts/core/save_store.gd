@@ -54,7 +54,7 @@ func _decode(candidate: String) -> Dictionary:
 	if historical_menu:
 		parsed.counter_menu=[]
 		parsed.legacy_counter=parsed.get("phase","") in ["day","closing"]
-	for key in ["cash_due","legacy_counter","fruit_board"]:
+	for key in ["cash_due","legacy_counter","fruit_board","day_ledger"]:
 		if not parsed.has(key):parsed[key]=defaults_copy[key]
 	for key in defaults_copy:
 		if not parsed.has(key) or typeof(parsed[key]) != typeof(defaults_copy[key]) and not (typeof(parsed[key]) in [TYPE_FLOAT,TYPE_INT] and typeof(defaults_copy[key]) in [TYPE_FLOAT,TYPE_INT]):
@@ -63,6 +63,14 @@ func _decode(candidate: String) -> Dictionary:
 			parsed[key] = int(parsed[key])
 	if parsed.cash_due<0 or parsed.counter_menu.size()>MODEL.MENU_LIMIT or parsed.gold < 0 or parsed.tokens < 0 or parsed.day < 1 or not parsed.phase in ["day","shop","closing","summary"]:
 		return {}
+	# Older saves carry no opening/closing balance snapshot. Do not fabricate one.
+	var ledger:Dictionary=parsed.day_ledger
+	if not ledger.is_empty():
+		for key in ["day","opening_gold","closing_gold"]:
+			var value:Variant=ledger.get(key,null)
+			if not typeof(value) in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(value)) or float(value)!=floorf(float(value)) or value<(-1 if key!="day" else 1):return {}
+			ledger[key]=int(value)
+		if ledger.day!=parsed.day or parsed.phase=="shop" or (parsed.phase=="summary" and ledger.closing_gold<0) or (parsed.phase in ["day","closing"] and ledger.closing_gold!=-1):return {}
 	for key in ["voice","sfx_volume","music_volume","voice_volume","quality"]:
 		if not parsed.engagement.has(key):parsed.engagement[key]=defaults_copy.engagement[key]
 	if not parsed.language in ["tr","en"] or parsed.satisfaction<0 or parsed.satisfaction>100 or parsed.ad_count<0 or parsed.ad_count>MODEL.AD_LIMIT:return {}
