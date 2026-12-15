@@ -2,6 +2,8 @@ extends RefCounted
 ## View-only character state. All order, patience, money and security changes stay in GameState.
 const PROFILES=["elder_f","adult_m","adult_f","young_m","young_f","elder_m"]
 const ENTER:=0.72
+const ENTRY_X:=260.0
+const WAIT_CENTER_Y:=215.0
 const HANDOFF:=0.48
 const EAT:=0.76
 const THANKS:=0.48
@@ -43,8 +45,8 @@ static func customer_pose(v:Dictionary,ratio:float,low:bool=false)->Dictionary:
 	var enter:=smoothstep(0.0,ENTER,minf(age,ENTER))
 	var dir:=float(v.get("direction",1.0))
 	var step:=sin(age*TAU*3.5)
-	var x:=float(v.get("cx",900.0))+(1.0-enter)*dir*95.0
-	var y:=151.0
+	var x:=lerpf(ENTRY_X,float(v.get("cx",900.0)),enter)
+	var y:=WAIT_CENTER_Y-111.0-28.0*(1.0-enter)
 	var pose:=POSE_ORDER
 	var impatient:=ratio<=0.25 or float(v.get("wrong_left",0.0))>0.0
 	if age<ENTER:
@@ -55,7 +57,7 @@ static func customer_pose(v:Dictionary,ratio:float,low:bool=false)->Dictionary:
 		y+=sin(age*12.0)*2.5 if not low else 0.0
 	else:
 		y+=sin(age*2.7)*2.1 if not low else 0.0
-	return {"pose":pose,"center":Vector2(x,y+111.0),"alpha":lerpf(0.5,1.0,enter),"stage":"enter" if age<ENTER else "impatient" if impatient else "order"}
+	return {"pose":pose,"center":Vector2(x,y+111.0),"alpha":lerpf(0.8,1.0,enter),"scale":lerpf(0.72,1.0,enter),"stage":"enter" if age<ENTER else "impatient" if impatient else "order"}
 
 static func departure(v:Dictionary)->Dictionary:
 	var d:=v.duplicate(true)
@@ -72,7 +74,7 @@ static func departure_pose(v:Dictionary,low:bool=false)->Dictionary:
 	var stage:="leave"
 	var pose:=POSE_ANGRY if not v.get("dismissed",false) else POSE_ORDER
 	var alpha:=1.0
-	var center:=Vector2(cx,262)
+	var center:=Vector2(cx,WAIT_CENTER_Y)
 	var food_scale:=0.0
 	var food_pos:=center+Vector2(0,27)
 	if has_food and a<HANDOFF:

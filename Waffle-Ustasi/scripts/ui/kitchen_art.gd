@@ -1,6 +1,6 @@
 extends RefCounted
-## Original v0.8 art direction. Keep source art separated from touch zones and GameState.
-const BACKGROUND = preload("res://assets/art/shop-background-v08.webp")
+## Original GDD v2.0 art direction. Keep source art separated from touch zones and GameState.
+const BACKGROUND = preload("res://assets/art/shop-interior-v2.webp")
 const WORKSTATION = preload("res://assets/art/workstation-v08.webp")
 const INGREDIENT_TRAYS = preload("res://assets/art/ingredients-v08.webp")
 const WAFFLE_STATES = preload("res://assets/art/waffle-states-v08.webp")
@@ -36,13 +36,13 @@ static func window(canvas:CanvasItem,w:float,h:float,parallax:float=0.0) -> void
 	# No objects are baked into the shop. Align the original 4 layers with
 	# the gameplay logical geometry (customer window 0..370, counter 390..837).
 	var sx:=float(BACKGROUND.get_width())
-	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,0,w,h*370.0/900.0),Rect2(7.0+clampf(parallax,-6.0,6.0),0,sx-14.0,393))
+	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,0,w,h*370.0/900.0),Rect2(0,0,sx,409))
 
 static func foreground(canvas:CanvasItem,w:float,h:float) -> void:
 	var sx:=float(BACKGROUND.get_width())
-	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,h*370.0/900.0,w,h*20.0/900.0),Rect2(0,393,sx,41))
-	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,h*390.0/900.0,w,h*447.0/900.0),Rect2(0,434,sx,324))
-	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,h*837.0/900.0,w,h*63.0/900.0),Rect2(0,758,sx,129))
+	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,h*370.0/900.0,w,h*20.0/900.0),Rect2(0,409,sx,21))
+	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,h*390.0/900.0,w,h*447.0/900.0),Rect2(0,430,sx,370))
+	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,h*837.0/900.0,w,h*63.0/900.0),Rect2(0,800,sx,87))
 
 static func prop(canvas:CanvasItem,index:int,target:Rect2,tint:Color=Color.WHITE,stretch:bool=false) -> void:
 	fit_region(canvas,WORKSTATION,PROP_REGIONS[index],target,tint,stretch)

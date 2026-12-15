@@ -6,7 +6,7 @@ const Playfield = preload("res://scripts/ui/playfield.gd")
 const Engagement = preload("res://scripts/core/engagement.gd")
 const SoundBank = preload("res://scripts/ui/sound_bank.gd")
 const DecorPreview = preload("res://scripts/ui/decor_preview.gd")
-const ART_BACKGROUND = preload("res://assets/art/shop-background-v08.webp")
+const ART_BACKGROUND = preload("res://assets/art/shop-interior-v2.webp")
 var game := Model.new()
 var store := Store.new()
 var ads := Ads.new()
@@ -178,7 +178,7 @@ func build() -> void:
 	if not has_node("KitchenBackdrop"):
 		var dark:=ColorRect.new()
 		dark.name="KitchenBackdrop"
-		dark.color=Color("29342e")
+		dark.color=Color("173537")
 		dark.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		add_child(dark);move_child(dark,0)
 		dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -200,14 +200,14 @@ func build() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_apply_safe_area()
 	var bar := row(root)
-	hud = label(bar,"",32)
+	hud = label(bar,"",30)
 	hud.add_theme_color_override("font_shadow_color",Color("29120b"))
 	hud.add_theme_constant_override("shadow_offset_x",2)
 	hud.add_theme_constant_override("shadow_offset_y",3)
 	hud.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if not game.active():button(bar,"TR / EN",toggle_language)
 	if game.active():
-		var menu_button:=button(bar,trn("Devam","Resume") if paused else trn("⌂ Ana Menü","⌂ Main Menu"),toggle_pause,not ads.busy(),Color("9c3d34"))
+		var menu_button:=button(bar,trn("Devam","Resume") if paused else trn("⌂ Ana Menü","⌂ Main Menu"),toggle_pause,not ads.busy(),Color("285a58"))
 		menu_button.size_flags_horizontal=Control.SIZE_SHRINK_END
 		menu_button.custom_minimum_size.x=260
 	elif game.state.phase=="shop" and shop_tab!="home":

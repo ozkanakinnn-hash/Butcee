@@ -83,6 +83,8 @@ const MAX_TOPPING_CACHE:=64
 
 var character_motion:=CharacterMotion.new()
 const RED_THRESHOLD:=0.25
+const ACTOR_SIZE:=330.0
+const CARD_HEIGHT:=107.0
 const WARNING_INTERVAL:=4.0
 
 func speak(category: String, urgent: bool=false, profile: String="adult_m") -> void:
@@ -191,7 +193,7 @@ func draw_departures() -> void:
 			var u:=clampf((float(v.age)-CharacterMotion.HANDOFF-CharacterMotion.EAT-CharacterMotion.THANKS)/CharacterMotion.EXIT,0,1)
 			c.x=lerpf(float(v.cx),1692.0,smoothstep(0,1,u))
 			p.alpha=1.0
-		draw_actor(v,int(p.pose),c,Vector2(294,294),float(p.alpha),p.stage=="leave" and float(v.get("direction",1.0))<0.0 and v.get("profile","")!="nonpayer")
+		draw_actor(v,int(p.pose),c,Vector2.ONE*ACTOR_SIZE,float(p.alpha),p.stage=="leave" and float(v.get("direction",1.0))<0.0 and v.get("profile","")!="nonpayer")
 		var food:Dictionary=v.get("food",{})
 		if not food.is_empty() and float(p.food_scale)>0.01:
 			var dish_pos:Vector2=p.food_pos+(c-p.center)
@@ -274,7 +276,7 @@ func _draw() -> void:
 	field_scale = minf(size.x/W,size.y/H)
 	offset = (size-Vector2(W,H)*field_scale)/2.0
 	draw_set_transform(offset,0.0,Vector2.ONE*field_scale)
-	Art.window(self,W,H,scenery_shift if game.state.engagement.quality=="high" else 0.0)
+	Art.window(self,W,H) # Fixed player camera; no drifting view.
 	if game.state.engagement.quality!="low":
 		var dusk:=1.0-clampf(float(game.state.time)/maxf(1.0,float(game.day_rules().seconds)),0.0,1.0)
 		draw_rect(Rect2(0,0,W,340),Color(0.30,0.13,0.28,dusk*0.17))
@@ -377,20 +379,23 @@ func progress(rect: Rect2, ratio: float, fg: Color) -> void:
 		style(fill,fg,fg,5,0)
 
 func badge(value: String, rect: Rect2, color: Color=Color("5d3324"), fs: int=25) -> void:
-	style(rect,color,Color("f5bd74"),12,2)
+	style(rect,color,Color("ecd2a0"),10,2)
 	txt(value,rect,fs)
 
-## Visual order remains available regardless of voice preference.
-func draw_order_bubble(r:Rect2, recipe:Dictionary, selected:bool, payment_risk:bool=false, urgent:bool=false) -> void:
-	var border:=Color("df3834").lerp(Color("ff9674"),roundf((0.35+0.35*sin(clock*7.5))*8.0)/8.0) if urgent else Color("53b875") if selected else Color("824823")
-	var fill:=Color("fff9e8")
+## Compact picture-first order cards, with integrated patience, price and selection.
+func order_card_rect(cx:float,spacing:float)->Rect2:
+	var width:=minf(345.0,spacing-26.0)
+	return Rect2(cx-width*0.5,12,width,CARD_HEIGHT)
+
+func draw_order_bubble(r:Rect2, recipe:Dictionary, selected:bool, payment_risk:bool=false, urgent:bool=false, ratio:float=1.0) -> void:
+	var border:=Color("d84c3a").lerp(Color("ffad88"),roundf((0.35+0.35*sin(clock*7.5))*8.0)/8.0) if urgent else Color("288d78") if selected else Color("bd986e")
+	var fill:=Color("fff8e7")
 	var cx:=r.get_center().x
-	var tail:=PackedVector2Array([Vector2(cx-19,r.end.y-3),Vector2(cx+19,r.end.y-3),Vector2(cx+5,r.end.y+18)])
-	draw_colored_polygon(tail,border)
-	draw_colored_polygon(PackedVector2Array([Vector2(cx-14,r.end.y-7),Vector2(cx+14,r.end.y-7),Vector2(cx+4,r.end.y+12)]),fill)
-	style(r,fill,border,22,7 if urgent else 5 if selected else 3)
-	# A finished product image, plus the exact ingredient icons for every recipe.
-	var product_rect:=Rect2(r.position+Vector2(7,5),Vector2(112,108))
+	style(Rect2(r.position+Vector2(0,5),r.size),Color(0.12,0.14,0.10,0.26),Color.TRANSPARENT,18,0)
+	draw_colored_polygon(PackedVector2Array([Vector2(cx-16,r.end.y-3),Vector2(cx+16,r.end.y-3),Vector2(cx,r.end.y+15)]),border)
+	style(r,fill,border,18,5 if urgent or selected else 2)
+	draw_colored_polygon(PackedVector2Array([Vector2(cx-11,r.end.y-4),Vector2(cx+11,r.end.y-4),Vector2(cx,r.end.y+9)]),fill)
+	var product_rect:=Rect2(r.position+Vector2(9,7),Vector2(91,85))
 	var items:Array=recipe.items
 	match str(recipe.get("kind","waffle")):
 		"drink":
@@ -400,59 +405,66 @@ func draw_order_bubble(r:Rect2, recipe:Dictionary, selected:bool, payment_risk:b
 			atlas_sprite(TOPPINGS_B,5,18,product_rect)
 		_:
 			Art.food(self,0,product_rect)
-			draw_toppings(items,product_rect.get_center()+Vector2(0,3),26.0,0.5)
+			draw_toppings(items,product_rect.get_center()+Vector2(0,2),22.0,0.50)
 			if recipe.get("packed",false):
-				atlas_sprite(TOPPINGS_B,5,19,Rect2(product_rect.position+Vector2(68,62),Vector2(42,42)))
-	var icon_left:=r.position.x+119
-	var icon_area:=r.end.x-icon_left-9.0
-	var step:=minf(66.0,icon_area/maxf(1.0,float(items.size())))
+				atlas_sprite(TOPPINGS_B,5,19,Rect2(product_rect.position+Vector2(55,47),Vector2(36,36)))
+	var icon_left:=r.position.x+105.0
+	var icon_area:=r.end.x-icon_left-10.0
+	var step:=minf(55.0,icon_area/maxf(1.0,float(items.size())))
 	for j in range(items.size()):
-		var ir:=Rect2(icon_left+j*step,r.position.y+10,step,step)
-		ingredient_sprite(str(items[j]),ir)
-	var price_rect:=Rect2(r.end.x-88,r.end.y-40,76,30)
-	badge(str(int(recipe.price))+" G",price_rect,Color("80501f"),18)
-	if recipe.has("event"):txt("★",Rect2(icon_left,r.end.y-42,27,32),24,Color("c88a22"))
-	if payment_risk:txt("!",Rect2(icon_left+28,r.end.y-42,27,32),28,Color("c14635"))
-	if selected:txt("✓",Rect2(r.position.x+9,r.position.y+6,27,28),23,Color("258852"))
+		var ir:=Rect2(icon_left+j*step,r.position.y+8,step-2,step-2)
+		# Whole fruit/portion imagery, not a duplicate stock container, where available.
+		if not MotionArt.piece(self,str(items[j]),ir):
+			ingredient_sprite(str(items[j]),ir)
+	# Patience stays in the same card: no separate vertical bar competing with faces.
+	var meter:=Rect2(icon_left,r.end.y-16,icon_area,7)
+	var urgency_color:=Color("d84c3a") if ratio<=RED_THRESHOLD else Color("d8a33f") if ratio<=0.45 else Color("409b70")
+	style(meter,Color("ddd5c2"),Color.TRANSPARENT,4,0)
+	if ratio>0.0:style(Rect2(meter.position,Vector2(meter.size.x*clampf(ratio,0,1),meter.size.y)),urgency_color,Color.TRANSPARENT,4,0)
+	var price_rect:=Rect2(r.end.x-78,r.end.y-43,66,23)
+	txt(str(int(recipe.price))+" G",price_rect,18,Color("72502e"))
+	if recipe.has("event"):txt("★",Rect2(icon_left,r.end.y-42,24,23),20,Color("b07a21"))
+	if payment_risk or urgent:txt("!",Rect2(icon_left+26,r.end.y-42,25,23),22,Color("c14635"))
+	if selected:txt("✓",Rect2(r.position.x+5,r.position.y+4,25,26),22,Color("258852"))
 
 func draw_customers() -> void:
-	var order_count: int = game.state.orders.size()
-	var present := false
+	var count:int=game.state.orders.size()
+	var present:=false
 	for order in game.state.orders:
-		if int(order.id)==selected_order:
-			present=true
-	if not present:
-		selected_order=-1
-	if order_count==0:
-		badge(t("Yeni müşteri yolda","New customer coming"),Rect2(390,118,580,64),Color("77432d"),31)
+		if int(order.id)==selected_order:present=true
+	if not present:selected_order=-1
+	if count==0:
+		style(Rect2(674,40,452,48),Color(0.13,0.25,0.25,0.85),Color("ceb07a"),12,1)
+		txt(t("Yeni müşteri yolda","New customer coming"),Rect2(674,40,452,48),24)
 		return
-	var spacing := minf(435.0,1500.0/float(order_count))
-	for key in range(order_count):
-		var order: Dictionary=game.state.orders[key]
-		var recipe: Dictionary=game.recipe(order.recipe)
-		var cx: float=customer_x(key,order_count)
-		var selected: bool=selected_order==int(order.id)
-		var ratio:float=clampf(float(order.patience)/maxf(1.0,float(order.max_patience)),0.0,1.0)
+	var spacing:=minf(435.0,1500.0/float(count))
+	var entries:Array[Dictionary]=[]
+	for i in range(count):
+		var order:Dictionary=game.state.orders[i]
+		var cx:=customer_x(i,count)
+		var ratio:=clampf(float(order.patience)/maxf(1.0,float(order.max_patience)),0.0,1.0)
 		var v:Dictionary=visuals.get(int(order.id),{})
 		if v.is_empty():
 			v=CharacterMotion.new_customer(order,cx)
 			v.age=CharacterMotion.ENTER
 		var pose:=CharacterMotion.customer_pose(v,ratio,game.state.engagement.quality=="low")
-		var actor_c:Vector2=pose.center
-		# Actual order hit regions remain stationary; character slides inside its lane.
-		actor_c.x=clampf(actor_c.x,cx-spacing*0.5+89.0,cx+spacing*0.5-89.0)
-		draw_actor(v,int(pose.pose),actor_c,Vector2(294,294),float(pose.alpha),pose.stage=="enter" and float(v.get("direction",1.0))>0.0)
-		var bubble:=Rect2(cx-spacing/2.0+12,9,spacing-24,118)
-		draw_order_bubble(bubble,recipe,selected,order.get("kind","")=="nonpayer",ratio<=RED_THRESHOLD)
-		if ratio<=RED_THRESHOLD:txt("!",Rect2(cx+69,137,36,45),38,Color("ff7659"))
-		var bar:=Rect2(cx+125,189,18,145)
-		var behavior:String=order.get("behavior","")
-		var profile:String=order.get("name","") if game.state.language=="tr" else order.get("en","")
-		if not profile.is_empty() and behavior=="vip":
-			badge(profile,Rect2(cx-90,305,180,25),Color("91691f"),17)
-		style(bar,Color("432a28"),Color("fff1cf"),8,3)
-		var fill_h:=maxf(0.0,(bar.size.y-6)*ratio)
-		if fill_h>1.0:style(Rect2(bar.position+Vector2(3,bar.size.y-3-fill_h),Vector2(bar.size.x-6,fill_h)),GREEN if ratio>0.45 else GOLD if ratio>RED_THRESHOLD else Color("df514d"),Color.TRANSPARENT,5,0)
+		entries.append({"order":order,"cx":cx,"ratio":ratio,"v":v,"pose":pose})
+	# Walking guests traverse the doorway path behind stationary guests.
+	for walking in [true,false]:
+		for e in entries:
+			var pose:Dictionary=e.pose
+			if (pose.stage=="enter")!=walking:continue
+			draw_actor(e.v,int(pose.pose),pose.center,Vector2.ONE*ACTOR_SIZE*float(pose.scale),float(pose.alpha),false)
+	for e in entries:
+		var order:Dictionary=e.order
+		var cx:float=e.cx
+		var ratio:float=e.ratio
+		var selected:=selected_order==int(order.id)
+		var bubble:=order_card_rect(cx,spacing)
+		draw_order_bubble(bubble,game.recipe(order.recipe),selected,order.get("kind","")=="nonpayer",ratio<=RED_THRESHOLD,ratio)
+		if order.get("behavior","")=="vip":
+			badge(t("Özel müşteri","VIP"),Rect2(cx-72,340,144,25),Color("91691f"),17)
+		# The target always matches the corresponding visible order lane.
 		hit("order",int(order.id),Rect2(cx-spacing/2,0,spacing,373))
 
 func draw_security() -> void:
@@ -525,9 +537,8 @@ func draw_cutting_board() -> void:
 			rotated_tool(11,knife_pos+Vector2(42,3),Vector2(57,48),-0.32)
 	else:
 		rotated_tool(3,Vector2(231,724),Vector2(120,66),-0.35)
-	style(Rect2(321,700,253,82),Color(0.15,0.20,0.18,0.88),Color("b5a16f"),9,2)
-	txt(t("Meyve kesme","Fruit prep"),Rect2(326,704,243,39),25)
-	txt(t("Sürükle • Kes","Drag • Slice"),Rect2(326,743,243,31),19,Color("dec9a3"))
+	style(Rect2(329,718,237,55),Color(0.10,0.28,0.28,0.92),Color("d0b27d"),11,2)
+	txt(t("Meyve kes • Sürükle","Slice fruit • Drag"),Rect2(332,718,231,55),21)
 	hit("cut_board",0,r)
 
 func rotated_tool(i:int,c:Vector2,dimensions:Vector2,angle:float,tint:Color=Color.WHITE)->void:
@@ -628,14 +639,14 @@ func draw_ingredients() -> void:
 		var unlocked:bool=game.unlocked(item)
 		var ir:=Rect2(r.position+Vector2(-3,-7),Vector2(160,110))
 		ingredient_sprite(id,ir,Color.WHITE if stock>0 else Color(0.46,0.42,0.39,0.82))
-		badge(str(stock),Rect2(r.position+Vector2(115,4),Vector2(35,28)),Color("304a43"),19)
+		badge(str(stock),Rect2(r.position+Vector2(118,4),Vector2(32,28)),Color("265c59") if stock>0 else Color("ac483c"),19)
 		if not unlocked:continue
 		hit("ingredient",id,Rect2(r.position,Vector2(154,99)))
 		var prep_rect:=Rect2(r.position+Vector2(1,102),Vector2(152,30))
 		var prep_text:String=t("İkmal","Refill")
 		if item.group=="fruit" and not game.owned("auto_fruit"):
 			prep_text=t("Kes","Slice")+" "+str(game.state.fruit_work.get(id,0))+"/"+str(game.slice_goal())
-		badge(prep_text,prep_rect,Color("355e52") if stock<game.stock_cap() else Color("514735"),19)
+		badge(prep_text,prep_rect,Color("28615c") if stock<game.stock_cap() else Color("6a5237"),19)
 		hit("prep",id,prep_rect)
 
 func plate_rect(i:int) -> Rect2:
@@ -690,7 +701,7 @@ func draw_plates() -> void:
 		var c:=r.get_center()
 		# Real plate sprite with an unobtrusive, physical selection rim.
 		draw_contact_shadow(c+Vector2(0,48),Vector2(110,25),0.24)
-		Art.prop(self,4,Rect2(c-Vector2(120,81),Vector2(240,162)))
+		Art.prop(self,4,Rect2(c-Vector2(130,83),Vector2(260,166)))
 		if selected_plate==i:
 			var ellipse:=PackedVector2Array()
 			for k in range(65):
@@ -700,7 +711,7 @@ func draw_plates() -> void:
 		var dragging:bool=pointer!=-2 and origin.get("kind","")=="plate" and int(origin.id)==i and max_displacement>18
 		var transferring:bool=flight_motion.has_plate(i,"base") and plate.items.is_empty()
 		var returning:=flight_motion.has_plate(i,"return_plate")
-		if not dragging and not transferring and not returning:draw_plate_food(plate,c,141.0,Color.WHITE,i)
+		if not dragging and not transferring and not returning:draw_plate_food(plate,c,153.0,Color.WHITE,i)
 		hit("plate",i,r)
 	var serve_r:=Rect2(1283,670,242,74)
 	var clear_r:=Rect2(1283,753,242,74)

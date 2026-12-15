@@ -1,0 +1,59 @@
+extends SceneTree
+## Real-engine preview of the actual counter.tscn. Run in a DISPLAY with an isolated
+## XDG_DATA_HOME, never on a player's real saved data. This is a fixed QA fixture.
+const Scene=preload("res://scenes/counter.tscn")
+const Model=preload("res://scripts/core/game_state.gd")
+const Motion=preload("res://scripts/ui/character_motion.gd")
+func _initialize()->void:call_deferred("run")
+func run()->void:
+	var args:=OS.get_cmdline_user_args()
+	if args.size()!=1:
+		printerr("Usage: ... --script tools/capture_visual_v2.gd -- /absolute/output-directory");quit(2);return
+	var out:=args[0]
+	if not out.is_absolute_path() or DisplayServer.get_name()=="headless":
+		printerr("Requires a real rendering display and an absolute output directory.");quit(2);return
+	DirAccess.make_dir_recursive_absolute(out)
+	root.size=Vector2i(1920,1080)
+	var scene:=Scene.instantiate()
+	root.add_child(scene)
+	scene.set_process(false)
+	scene.game=Model.new(20261215)
+	scene.game.state.day=45
+	scene.game.state.gold=10000000
+	for n in range(4):
+		for upgrade in scene.game.catalog.upgrades:scene.game.buy(upgrade.id,"gold")
+	scene.game.set_counter_menu(["milk_choc","strawberry","banana","caramel","sprinkles","kiwi","blueberry","white_choc"])
+	scene.game.start_day()
+	scene.game.state.gold=1250
+	scene.game.state.tokens=5
+	scene.game.state.time=150
+	scene.game.state.cash_due=52
+	scene.game.state.engagement.quality="high"
+	scene.game.state.engagement.voice=false
+	scene.game.state.engagement.music=false
+	scene.game.state.engagement.sound=false
+	scene.game.state.orders=[
+		{"id":101,"recipe":"classic","patience":43.0,"max_patience":50.0,"portrait":0,"voice":"elder_f","kind":"","behavior":"regular"},
+		{"id":102,"recipe":"banana","patience":30.0,"max_patience":50.0,"portrait":3,"voice":"young_m","kind":"","behavior":"regular"},
+		{"id":103,"recipe":"party","patience":9.0,"max_patience":50.0,"portrait":2,"voice":"adult_f","kind":"","behavior":"regular"}]
+	scene.game.state.plates[0]={"base":true,"items":["milk_choc","strawberry"],"kind":"waffle","packed":false}
+	scene.game.state.plates[1]={"base":true,"items":["banana","caramel"],"kind":"waffle","packed":false}
+	scene.game.state.irons[0].phase="cooking";scene.game.state.irons[0].elapsed=scene.game.cook_time()*0.55
+	scene.game.state.irons[1].phase="ready"
+	scene.paused=false
+	scene.selected_order=101
+	scene.build()
+	await process_frame;await process_frame
+	scene.playfield.set_process(false)
+	scene.playfield.observe(1.0)
+	scene.playfield.queue_redraw()
+	await process_frame;await RenderingServer.frame_post_draw
+	var img:=root.get_texture().get_image()
+	if img==null or img.is_empty() or img.get_width()<1000 or img.get_height()<500:
+		printerr("Capture failed: no rendered viewport");quit(3);return
+	var result:=img.save_png(out.path_join("Waffle-Ustasi-GDD2-Gercek-Oyun-Ekrani.png"))
+	if result!=OK:printerr("Capture failed: ",result);quit(4);return
+	print("CAPTURE: ",img.get_width(),"x",img.get_height()," / ",RenderingServer.get_video_adapter_name())
+	scene.free()
+	await process_frame
+	quit(0)
