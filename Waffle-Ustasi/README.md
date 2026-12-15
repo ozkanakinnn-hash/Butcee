@@ -1,6 +1,6 @@
 # Waffle Ustası — Godot 4 prototipi
 
-**0.8.0-alpha.3 / 15 Aralık 2026 — karakter ve güvenlik animasyonları, grafik revizyonu 3. aşama (kaynak).** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
+**0.8.0-alpha.4 / 15 Aralık 2026 — oynanış, ses senkronizasyonu ve performans, grafik revizyonu 4. aşama (kaynak).** Tek tezgâhta waffle hazırla, müşteriye doğru tarifi teslim et, altın kazan ve yeni malzemelerle otomatik istasyonlar aç. Android/iOS ortak GDScript projesi; sunucu gerektirmez.
 
 ## Çalıştırma
 
@@ -23,6 +23,7 @@
 - `scripts/platform/admob_bridge.gd`: Poing AdMob v5.1.0 mobil SDK köprüsü, Google demo kimlikleri; v5.1.0 resmi editör ve yerel paket kurulumu doğrulandı; mobil cihaz doğrulaması bekliyor.
 - `scripts/counter.gd`: mağaza, HUD ve gün sonu ekranları; TR/EN geçişi.
 - `scripts/ui/playfield.gd`: duyarlı özgün grafik tezgâh, sürükle/bırak ve dokunma hareketleri, pişirme/servis efektleri.
+- `scripts/ui/flight_motion.gd`: bağımsız tabla/teslim yolları ve varış sesleri. `assets/audio/foley/sync/`: zamanlamaya uygun kısa kayıt varyantları ve pişirme döngüsü.
 - `scripts/ui/character_motion.gd` ve `scripts/ui/character_art.gd`: gerçek sipariş, yeme, bekleme/çıkış ve güvenlik durumlarına bağlı 48 özgün poz; altı normal görsel profil ve dört özel rol.
 - `scripts/ui/kitchen_motion.gd` ve `scripts/ui/motion_art.gd`: ayrı ekipman/tabla animasyonları, fiziksel kapak, özgün gereç ve efekt atlasları.
 - `scripts/ui/kitchen_art.gd`: yeni katmanlı 2:1 dükkân, ekipman, 8 ana malzeme ve waffle durum atlasları.
@@ -48,6 +49,8 @@ godot --headless --path . --script tests/test_phase7.gd
 godot --headless --path . --script tests/test_phase8_art.gd
 godot --headless --path . --script tests/test_phase8_motion.gd
 godot --headless --path . --script tests/test_phase8_characters.gd
+godot --headless --path . --script tests/test_phase8_polish.gd
+python -m unittest discover -s tests -p test_android_preflight.py
 # İsteğe bağlı: SDK yerel kurulumu varsa
 godot --headless --path . --script tests/test_admob_package.gd
 godot --headless --path . --quit-after 30
@@ -56,6 +59,8 @@ godot --headless --path . --quit-after 30
 Not: Godot 4.7.2 ile geliştirici ortamında test edildi. Başka Godot 4 alt sürümlerinde yeniden test gerekir.
 
 ## Mobil yapı
+
+**0.8 alpha.4 çevrimdışı test paketi için:** `python tools/build_android_alpha4.py` ön kontrolü ve tüm şartlar geçince `python tools/build_android_alpha4.py --build`. Yeni paket kimliği `com.waffleustasi.game.offline.v08`, önceki paket ve veriden ayrıdır. Bu ortamda SDK/JDK/export şablonu eksik; yeni APK henüz yok.
 
 Android: Godot 4.7.2 ile eşleşen export templates, Android SDK/JDK ve debug imza yapılandırması gerekir. Çevrimdışı test APK'sı üretildi ve imzası doğrulandı. Bu APK gerçek reklam SDK'sı içermez; cihaz üzerinde kurulum/oynanış doğrulaması bekliyor. v0.7.0 çevrimdışı test paketinin kimliği `com.waffleustasi.game.offline.v07`: önceki geçici debug imzası erişilebilir olmadığından v0.6.0'ı silmeden yan yana kurulabilir; Android uygulama verileri ayrı tutulur.
 
@@ -69,6 +74,8 @@ Yerel AdMob SDK'sı içeren ayrı Android Debug reçetesinin derlemesi Gradle An
 iOS: eşleşen export templates, macOS/Xcode, geçerli Apple Developer team ID ve imza/provision gerekir. Reçetedeki bundle identifier geçici öneridir; yayımdan önce doğrulanmalıdır. IPA oluşturulmadı.
 
 ## Durum
+
+**v0.8.0-alpha.4 — grafik revizyonu 4. aşaması:** zamanlanmış ASMR temasları, üç mutfak ses kanalı, doğru/yanlış/kilitli hedef bildirimi, yakın hedef yardımı, bağımsız tabla/teslim uçuşları, katmanlı gölge ve sınırlı çizim önbellekleri. 98 yeni dahil 923 Godot kontrolü, 30 UI ve 6 ön kontrol birim testi başarılı; Android reçetesinin geçici PCK kaynak paketi de dışa aktarıldı ve motor üzerinde açıldı (APK değildir). Yeni ayrı çevrimdışı Android debug reçetesi ve `tools/build_android_alpha4.py` hazır; SDK, tam JDK ve şablon eksikliğinden yeni APK üretilmedi. Fiziksel FPS ve duyulan ses testleri bekliyor. Ayrıntı: [PHASE-08-POLISH.md](docs/PHASE-08-POLISH.md).
 
 **v0.8.0-alpha.3 — grafik revizyonu 3. aşaması:** 48 ayrı özgün karakter/güvenlik pozu; iki yürüyüş adımı, sipariş, sabırsızlık, doğru ürünün teslimi ve tüketimi/taşınması, teşekkür ve çıkış. Hırsız/alarm, yardım, ödeme riski/zabıta görsel olayları gerçek model sonucuna bağlandı. 28 müşteri katalog profili korunurken 6 paylaşılan normal görsel profil kullanıldı. 123 yeni karakter kontrolü dahil toplam 825 sayımlı kontrol, 30 UI kontrolü ve ana sahne başlatma testi başarılı; gerçek cihaz ve yeni mobil paket bekliyor. Ayrıntı: [PHASE-08-CHARACTERS.md](docs/PHASE-08-CHARACTERS.md).
 

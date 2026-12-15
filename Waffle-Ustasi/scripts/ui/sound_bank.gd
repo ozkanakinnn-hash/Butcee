@@ -3,6 +3,12 @@ extends Node
 ## Small mono PCM streams are generated once, then reused.
 const RATE := 16000
 var effects: Dictionary={}
+var sync_effects:Dictionary={}
+var kitchen_players:Array[AudioStreamPlayer]=[]
+var next_kitchen_player:=0
+var ready_player:AudioStreamPlayer
+const KITCHEN_KEYS=["mix","pour","slice","topping","spread","pack","clean","special","lid_open","lid_close","plate_land","serve_land"]
+const MAX_KITCHEN_PLAYERS:=3
 var voice_cache:Dictionary={}
 var persona_index:Dictionary={}
 var voice_remaining:float=0.0
@@ -21,6 +27,7 @@ var cooking:=false
 var sound_enabled:=true
 var music_enabled:=true
 var music_suspended:=false
+var music_base_db:=-22.0
 
 func _ready() -> void:
 	player=AudioStreamPlayer.new();add_child(player)
@@ -31,6 +38,11 @@ func _ready() -> void:
 	cooking_player=AudioStreamPlayer.new();add_child(cooking_player)
 	bite_player=AudioStreamPlayer.new();add_child(bite_player)
 	warning_player=AudioStreamPlayer.new();add_child(warning_player)
+	ready_player=AudioStreamPlayer.new();add_child(ready_player)
+	for i in range(MAX_KITCHEN_PLAYERS):
+		var channel:=AudioStreamPlayer.new()
+		add_child(channel)
+		kitchen_players.append(channel)
 	cooking_player.finished.connect(func():
 		if cooking and sound_enabled and not sfx_muted and not music_suspended:cooking_player.play())
 	persona_index=JSON.parse_string(FileAccess.get_file_as_string("res://data/voice_personas.json"))
@@ -42,14 +54,22 @@ func prepare() -> void:
 	for key in ["tap","mix","pour","cook","ready","topping","cash","error","gift","slice","bite","alarm","support","order_warning"]:
 		var path: String="res://assets/audio/foley/"+key+".ogg"
 		effects[key]=load(path) if ResourceLoader.exists(path) else make_effect(key)
-	cooking_player.stream=effects["cook"]
+	for key in ["mix","pour","slice","bite","cook"]:
+		var path: String="res://assets/audio/foley/sync/"+key+".ogg"
+		sync_effects[key]=load(path) if ResourceLoader.exists(path) else effects[key]
+	for key in ["spread","pack","clean","special","lid_open","lid_close","plate_land","serve_land","topping"]:
+		sync_effects[key]=make_contact(key)
+		effects[key]=sync_effects[key]
+	var cooking_loop:AudioStream=sync_effects["cook"].duplicate()
+	if cooking_loop is AudioStreamOggVorbis:cooking_loop.loop=true
+	cooking_player.stream=cooking_loop
 	music_player.stream=make_music()
 	if DisplayServer.get_name()!="headless" and music_enabled and not music_muted and not music_suspended:music_player.play()
 
 func apply_settings(sfx: bool, music: bool) -> void:
 	sound_enabled=sfx;music_enabled=music
 	if not is_instance_valid(music_player):return
-	if not sound_enabled or sfx_muted:player.stop();cooking_player.stop();bite_player.stop();warning_player.stop()
+	if not sound_enabled or sfx_muted:stop_effects()
 	if not music_enabled or music_muted:music_player.stop()
 	elif DisplayServer.get_name()!="headless" and not music_suspended and not music_player.playing and music_player.stream!=null:music_player.play()
 
@@ -64,7 +84,10 @@ func apply_preferences(e: Dictionary) -> void:
 	cooking_player.volume_db=player.volume_db-9.0
 	bite_player.volume_db=player.volume_db-3.0
 	warning_player.volume_db=player.volume_db-5.0
-	music_player.volume_db=linear_to_db(maxf(0.0001,float(e.music_volume)/100.0)*0.34)
+	ready_player.volume_db=player.volume_db-5.0
+	for channel in kitchen_players:channel.volume_db=player.volume_db-6.0
+	music_base_db=linear_to_db(maxf(0.0001,float(e.music_volume)/100.0)*0.34)
+	music_player.volume_db=music_base_db
 	voice_player.volume_db=linear_to_db(maxf(0.0001,float(e.voice_volume)/100.0)*0.8)
 	if not voice_enabled or voice_muted:voice_player.stop()
 	if not sound_enabled:cooking_player.stop()
@@ -96,6 +119,9 @@ func play_voice(category: String, variant: int, urgent: bool, english: bool, pro
 	voice_player.play(float(clip.get("start",0)))
 
 func _process(delta:float) -> void:
+	if is_instance_valid(music_player) and is_instance_valid(voice_player):
+		var duck:=6.0 if voice_player.playing else 3.0 if warning_player.playing else 0.0
+		music_player.volume_db=lerpf(music_player.volume_db,music_base_db-duck,1.0-exp(-9.0*maxf(0.0,delta)))
 	if voice_remaining>0:
 		voice_remaining=maxf(0.0,voice_remaining-delta)
 		if voice_remaining<=0 and is_instance_valid(voice_player):voice_player.stop()
@@ -105,14 +131,58 @@ func suspend(suspend_audio: bool) -> void:
 	if not is_instance_valid(music_player):return
 	music_player.stream_paused=suspend_audio
 	if suspend_audio:
-		player.stop();voice_player.stop();cooking_player.stop();bite_player.stop();warning_player.stop();warning_player.stop()
+		stop_effects();voice_player.stop();voice_remaining=0.0
 	elif DisplayServer.get_name()!="headless" and music_enabled and not music_muted and not music_player.playing and music_player.stream!=null:music_player.play()
+
+func stop_effects()->void:
+	for channel in [player,cooking_player,bite_player,warning_player,ready_player]:
+		if is_instance_valid(channel):channel.stop()
+	for channel in kitchen_players:channel.stop()
+
+func kitchen_channel()->AudioStreamPlayer:
+	# Preserve other in-flight preparation sounds, with a fixed ceiling.
+	for channel in kitchen_players:
+		if not channel.playing:return channel
+	var channel:=kitchen_players[next_kitchen_player]
+	next_kitchen_player=(next_kitchen_player+1)%kitchen_players.size()
+	return channel
 
 func play_event(key: String) -> void:
 	if DisplayServer.get_name()=="headless" or not sound_enabled or sfx_muted or music_suspended or not is_instance_valid(player) or not effects.has(key):return
-	if key=="order_warning":warning_player.stream=effects[key];warning_player.play()
-	elif key=="bite":bite_player.stream=effects[key];bite_player.play()
-	else:player.stream=effects[key];player.play()
+	var stream:AudioStream=sync_effects.get(key,effects[key])
+	if key=="order_warning":warning_player.stream=stream;warning_player.play()
+	elif key=="ready":ready_player.stream=stream;ready_player.play()
+	elif key=="bite":bite_player.stream=stream;bite_player.play()
+	elif key in KITCHEN_KEYS:
+		var channel:=kitchen_channel()
+		channel.stream=stream;channel.play()
+	else:player.stream=stream;player.play()
+
+static func make_contact(key:String)->AudioStreamWAV:
+	# Original, deterministic foley-like contact synthesis. The cut recordings
+	# remain separate. Soft filtered noise and damped resonances avoid harsh beeps.
+	var duration:float={"spread":0.36,"pack":0.22,"clean":0.26,"special":0.20,
+		"lid_open":0.18,"lid_close":0.14,"plate_land":0.17,"serve_land":0.20,"topping":0.15}.get(key,0.2)
+	var rng:=RandomNumberGenerator.new();rng.seed=75831+key.hash()
+	var samples:=PackedFloat32Array();samples.resize(roundi(duration*RATE))
+	var slow:=0.0
+	for i in range(samples.size()):
+		var t:=float(i)/RATE
+		var u:=t/duration
+		var raw:=rng.randf_range(-1.0,1.0)
+		slow=lerpf(slow,raw,0.16)
+		var attack:=minf(t/0.006,1.0)
+		var fade:=minf(1.0,(duration-t)/0.045)
+		var v:=0.0
+		match key:
+			"spread","clean":v=slow*(0.65+0.35*sin(TAU*8*t))*0.52*pow(1-u,0.6)
+			"pack":v=(raw-slow)*0.19*exp(-10*t)+sin(TAU*155*t)*0.11*exp(-18*t)
+			"lid_open","lid_close":v=(slow*0.31+sin(TAU*215*t)*0.20+sin(TAU*493*t)*0.12)*exp(-19*t)
+			"plate_land","serve_land":v=(sin(TAU*410*t)*0.19+sin(TAU*702*t)*0.08+slow*0.22)*exp(-21*t)
+			"special":v=slow*0.35*exp(-12*t)+sin(TAU*(150+90*u)*t)*0.10*(1-u)
+			_:v=slow*0.45*exp(-24*t)+sin(TAU*(170-50*u)*t)*0.15*exp(-18*t)
+		samples[i]=clampf(v*attack*maxf(0.0,fade),-0.65,0.65)
+	return pcm(samples)
 
 static func pcm(samples: PackedFloat32Array, looped: bool=false) -> AudioStreamWAV:
 	var bytes:=PackedByteArray()

@@ -3,6 +3,11 @@ extends RefCounted
 const LID_SECONDS:=0.32
 const DURATIONS:Dictionary={"mix":0.62,"pour":0.66,"slice":0.52,"topping":0.50,"spread":0.62,"pack":0.58,"clean":0.36,"special":0.42}
 const MAX_TRACKS:=24
+# Sound contacts share the same normalized positions as the drawn movement.
+const CUES:Dictionary={"mix":[0.06,"mix"],"pour":[0.27,"pour"],"slice":[0.36,"slice"],
+	"topping":[0.31,"topping"],"spread":[0.16,"spread"],"pack":[0.72,"pack"],
+	"clean":[0.23,"clean"],"special":[0.46,"special"]}
+var cues:Array[String]=[]
 var tracks:Dictionary={}
 var lids:Dictionary={}
 var phases:Dictionary={}
@@ -39,6 +44,7 @@ func cancel_plate(index:int)->void:
 
 func reset(irons:Array)->void:
 	tracks.clear()
+	cues.clear()
 	lids.clear()
 	phases.clear()
 	for i in range(irons.size()):
@@ -56,7 +62,21 @@ func advance(delta:float,irons:Array)->void:
 			pour_remaining[i]=maxf(0.0,float(info.duration)-float(info.age))
 	for key in tracks.keys():
 		var a:Dictionary=tracks[key]
-		a.age=minf(float(a.duration),float(a.age)+dt)
+		var old_age:=float(a.age)
+		# A pour interrupted by a completed/reset iron must not emit a delayed sound.
+		if str(key).begins_with("pour:"):
+			var iron_index:=int(str(key).get_slice(":",1))
+			if iron_index>=irons.size() or not irons[iron_index].phase in ["batter","cooking"]:
+				tracks.erase(key);continue
+		if str(key).begins_with("clean:"):
+			var iron_index:=int(str(key).get_slice(":",1))
+			if iron_index>=irons.size() or irons[iron_index].phase!="empty":
+				tracks.erase(key);continue
+		a.age=minf(float(a.duration),old_age+dt)
+		var cue:Array=CUES.get(a.kind,[])
+		if not cue.is_empty():
+			var at:=float(cue[0])*float(a.duration)
+			if old_age<at and float(a.age)>=at:cues.append(str(cue[1]))
 		if float(a.age)>=float(a.duration):tracks.erase(key)
 	for i in range(irons.size()):
 		var phase:String=irons[i].phase
@@ -69,7 +89,11 @@ func advance(delta:float,irons:Array)->void:
 		if phase!="empty":tracks.erase("clean:"+str(i))
 		var target:=0.0 if phase=="cooking" and not active(pour_key) else 1.0
 		var lid_delta:=maxf(0.0,dt-float(pour_remaining.get(i,0.0))) if target==0.0 else dt
-		lids[i]=move_toward(float(lids.get(i,target)),target,lid_delta/LID_SECONDS)
+		var old_lid:=float(lids.get(i,target))
+		lids[i]=move_toward(old_lid,target,lid_delta/LID_SECONDS)
+		if old_lid>0.15 and float(lids[i])<=0.15:cues.append("lid_close")
+		if old_lid<0.85 and float(lids[i])>=0.85:cues.append("lid_open")
+		if phase=="ready" and old!="ready":cues.append("ready")
 		phases[i]=phase
 	for i in lids.keys():
 		if int(i)>=irons.size():
@@ -77,3 +101,13 @@ func advance(delta:float,irons:Array)->void:
 
 func opening(i:int,phase:String)->float:
 	return tween_curve(float(lids.get(i,0.0 if phase=="cooking" else 1.0)))
+
+
+func take_cues()->Array[String]:
+	var out:Array[String]=[]
+	# A large render step or simultaneous stations can cross several contacts.
+	# No duplicate cue in one frame, no unbounded burst.
+	for cue in cues:
+		if not cue in out and out.size()<8:out.append(cue)
+	cues.clear()
+	return out

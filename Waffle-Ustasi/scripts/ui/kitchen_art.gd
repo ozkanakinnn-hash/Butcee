@@ -32,11 +32,11 @@ static func backdrop(canvas:CanvasItem,w:float,h:float) -> void:
 	window(canvas,w,h)
 	foreground(canvas,w,h)
 
-static func window(canvas:CanvasItem,w:float,h:float) -> void:
+static func window(canvas:CanvasItem,w:float,h:float,parallax:float=0.0) -> void:
 	# No objects are baked into the shop. Align the original 4 layers with
 	# the gameplay logical geometry (customer window 0..370, counter 390..837).
 	var sx:=float(BACKGROUND.get_width())
-	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,0,w,h*370.0/900.0),Rect2(0,0,sx,393))
+	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,0,w,h*370.0/900.0),Rect2(7.0+clampf(parallax,-6.0,6.0),0,sx-14.0,393))
 
 static func foreground(canvas:CanvasItem,w:float,h:float) -> void:
 	var sx:=float(BACKGROUND.get_width())

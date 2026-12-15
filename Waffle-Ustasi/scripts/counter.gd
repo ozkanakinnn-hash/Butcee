@@ -678,10 +678,13 @@ func _process(delta: float) -> void:
 	for i in range(game.state.irons.size()):
 		var phase:String=game.state.irons[i].phase
 		if i>=iron_phases.size():iron_phases.append("")
-		if phase!=iron_phases[i] and is_instance_valid(sound_bank):
-			if phase=="ready":sound_bank.play_event("ready")
+		# Playfield emits the ready cue from the same visual phase transition.
+		if phase!=iron_phases[i] and phase=="ready" and is_instance_valid(sound_bank) and not is_instance_valid(playfield):
+			sound_bank.play_event("ready")
 		iron_phases[i]=phase
-	if is_instance_valid(sound_bank):sound_bank.set_cooking(game.state.irons.any(func(iron):return iron.phase=="cooking"))
+	if is_instance_valid(sound_bank):
+		var audible:bool=playfield.audible_cooking() if is_instance_valid(playfield) else game.state.irons.any(func(iron):return iron.phase=="cooking")
+		sound_bank.set_cooking(audible)
 	refresh_clock += delta
 	save_clock += delta
 	if not game.active():
