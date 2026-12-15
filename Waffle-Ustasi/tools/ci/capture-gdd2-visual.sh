@@ -42,10 +42,22 @@ LIBGL_ALWAYS_SOFTWARE=1 timeout 240 xvfb-run -a -s "-screen 0 1920x1080x24 -noli
   "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
   --resolution 1280x720 --fixed-fps 24 --write-movie "$work/kitchen.avi" --script tools/capture_kitchen_v2.gd -- "$out" 2>&1 | tee "$out/kitchen.log"
 if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/kitchen.log"; then exit 3; fi
+# Hosted runner images do not always provide ffmpeg. Keep the verified native
+# Godot recording if conversion cannot run, instead of dropping the evidence.
+ls -lh "$work/kitchen.avi"
 test -s "$work/kitchen.avi"
-command -v ffmpeg
-ffmpeg -hide_banner -loglevel error -y -i "$work/kitchen.avi" -an -c:v libx264 -crf 23 -preset fast -movflags +faststart "$out/Waffle-Ustasi-GDD2-Mutfak-Oynanis.mp4"
-test -s "$out/Waffle-Ustasi-GDD2-Mutfak-Oynanis.mp4"
-(cd "$out" && sha256sum *.png *.mp4 > sha256.txt)
+if ! command -v ffmpeg >/dev/null && [[ "${GITHUB_ACTIONS:-}" == true ]] && command -v sudo >/dev/null; then
+  if ! (sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg); then
+    echo "WARNING: ffmpeg installation failed; keeping native AVI."
+  fi
+fi
+if command -v ffmpeg >/dev/null && ffmpeg -hide_banner -loglevel error -y -i "$work/kitchen.avi" -an -c:v libx264 -crf 23 -preset fast -movflags +faststart "$out/Waffle-Ustasi-GDD2-Mutfak-Oynanis.mp4" && test -s "$out/Waffle-Ustasi-GDD2-Mutfak-Oynanis.mp4"; then
+  echo "Encoded actual Godot movie."
+else
+  rm -f "$out/Waffle-Ustasi-GDD2-Mutfak-Oynanis.mp4"
+  cp "$work/kitchen.avi" "$out/Waffle-Ustasi-GDD2-Mutfak-Oynanis.avi"
+fi
+(cd "$out" && find . -maxdepth 1 -type f \( -name '*.png' -o -name '*.mp4' -o -name '*.avi' \) -print0 | sort -z | xargs -0 sha256sum > sha256.txt)
+ls -lh "$out"
 cp "$work/test.log" "$out/test.log"
 printf 'Source commit: %s\nActual Godot desktop viewport; prepared later-day QA fixture and scripted single-order touch sequence. Not an Android/iOS device screenshot or physical device recording.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"
