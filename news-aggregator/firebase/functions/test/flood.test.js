@@ -153,7 +153,7 @@ test('9) teslim: Telegram\'a YALNIZ dizi — 1. gönderi görselle, sonra sıray
   assert.equal(r.onay.onay_durum, 'onaya gönderildi');
   const kayit = db.docs[`x_onay/${r.onay.onay_id}`];
   assert.equal(kayit.kind, 'dizi');
-  assert.equal(kayit.expires_at - kayit.at, 60 * 60_000, '60 dk sonra otomatik');
+  assert.equal(kayit.expires_at - kayit.at, 15 * 60_000, '15 dk sonra otomatik');
   assert.deepEqual(kayit.payload.dizi, r.tweets.map((t) => t.text));
   assert.equal(kayit.payload.gorsel_kart, 'https://img.test/dizi.png', 'görsel ilk gönderiye');
   assert.equal(db.docs['notify_state/flood'].gorsel_url, 'https://img.test/dizi.png');

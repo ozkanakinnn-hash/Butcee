@@ -9,12 +9,12 @@
  *  - /dizi_son: son üretilen diziyi (notify_state/flood) yeniden onaya sunar (deneme / geç karar için).
  */
 
-const DIZI_TTL_MS = 60 * 60_000; // onay penceresi: bu sürede karar verilmezse dizi OTOMATİK paylaşılır (flood_otomatik=false → düşer)
+const DIZI_TTL_MS = 15 * 60_000; // onay penceresi: bu sürede karar verilmezse dizi OTOMATİK paylaşılır (flood_otomatik=false → düşer)
 const DIZI_MAX_AGE_MS = 3 * 60 * 60_000; // otomatik paylaşım için üst yaş (bayat konu gitmesin)
 
 const keyboard = (id) => ({ inline_keyboard: [[{ text: "✅ X'te paylaş", callback_data: `dizi_ok:${id}` }, { text: '❌ Paylaşma', callback_data: `dizi_no:${id}` }]] });
 
-function promptText({ title, count, minutes = 60 }) {
+function promptText({ title, count, minutes = DIZI_TTL_MS / 60_000 }) {
   return [`🧵 Bu diziyi X'te paylaşayım mı? (${count} gönderi, ilk gönderide görsel)`, title ? `Konu: ${title}` : '', `${minutes} dk içinde karar vermezsen OTOMATİK paylaşılır; durdurmak için ❌ Paylaşma.`]
     .filter(Boolean).join('\n');
 }

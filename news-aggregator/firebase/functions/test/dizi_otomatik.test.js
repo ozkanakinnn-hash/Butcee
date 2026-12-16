@@ -22,10 +22,10 @@ function fakeDb(docs) {
 }
 
 const NOW = 1_800_000_000_000;
-const dizi = (at) => ({ kind: 'dizi', status: 'bekliyor', at, expires_at: at + 60 * 60_000, title: 'Konu', payload: { dizi: ['1/2 a', '2/2 b'], metin: '1/2 a' } });
+const dizi = (at) => ({ kind: 'dizi', status: 'bekliyor', at, expires_at: at + 15 * 60_000, title: 'Konu', payload: { dizi: ['1/2 a', '2/2 b'], metin: '1/2 a' } });
 
 test('dizi: onay gelmezse süre dolunca otomatik paylaşılır, sahibe bildirilir', async () => {
-  const db = fakeDb({ 'app_meta/social': { owner_chat_id: '1' }, 'x_onay/d1': dizi(NOW - 61 * 60_000), 'x_onay/d2': dizi(NOW - 10 * 60_000) });
+  const db = fakeDb({ 'app_meta/social': { owner_chat_id: '1' }, 'x_onay/d1': dizi(NOW - 16 * 60_000), 'x_onay/d2': dizi(NOW - 5 * 60_000) });
   let posted = 0; const msgs = [];
   const fetchImpl = async (u, o) => { msgs.push(JSON.parse(o.body).text); return { ok: true, json: async () => ({ ok: true }) }; };
   await onay.expireOld(db, NOW, { token: 't', fetchImpl, post: async () => { posted += 1; return { id: 'b' }; } });
@@ -38,7 +38,7 @@ test('dizi: onay gelmezse süre dolunca otomatik paylaşılır, sahibe bildirili
 
 test('dizi: kapatılmışsa ya da bayatsa otomatik paylaşılmaz', async () => {
   let posted = 0; const post = async () => { posted += 1; return {}; };
-  const db = fakeDb({ 'app_meta/social': { flood_otomatik: false }, 'x_onay/d1': dizi(NOW - 61 * 60_000) });
+  const db = fakeDb({ 'app_meta/social': { flood_otomatik: false }, 'x_onay/d1': dizi(NOW - 16 * 60_000) });
   await onay.expireOld(db, NOW, { post });
   assert.equal(db.docs['x_onay/d1'].status, 'süresi doldu');
   const db2 = fakeDb({ 'app_meta/social': {}, 'x_onay/d1': dizi(NOW - 4 * 3_600_000) });
