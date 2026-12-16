@@ -9,12 +9,13 @@
  *  - /dizi_son: son üretilen diziyi (notify_state/flood) yeniden onaya sunar (deneme / geç karar için).
  */
 
-const DIZI_TTL_MS = 3 * 60 * 60_000;
+const DIZI_TTL_MS = 60 * 60_000; // onay penceresi: bu sürede karar verilmezse dizi OTOMATİK paylaşılır (flood_otomatik=false → düşer)
+const DIZI_MAX_AGE_MS = 3 * 60 * 60_000; // otomatik paylaşım için üst yaş (bayat konu gitmesin)
 
 const keyboard = (id) => ({ inline_keyboard: [[{ text: "✅ X'te paylaş", callback_data: `dizi_ok:${id}` }, { text: '❌ Paylaşma', callback_data: `dizi_no:${id}` }]] });
 
-function promptText({ title, count, hours = 3 }) {
-  return [`🧵 Bu diziyi X'te paylaşayım mı? (${count} gönderi, ilk gönderide görsel)`, title ? `Konu: ${title}` : '', `Onay ${hours} saat geçerli; sonra düşer.`]
+function promptText({ title, count, minutes = 60 }) {
+  return [`🧵 Bu diziyi X'te paylaşayım mı? (${count} gönderi, ilk gönderide görsel)`, title ? `Konu: ${title}` : '', `${minutes} dk içinde karar vermezsen OTOMATİK paylaşılır; durdurmak için ❌ Paylaşma.`]
     .filter(Boolean).join('\n');
 }
 
@@ -79,4 +80,4 @@ async function resendLast(db, { token, chatId, fetchImpl = fetch, now = Date.now
   return r.status === 'onaya gönderildi' ? '' : `Dizi onaya sunulamadı: ${r.status}`;
 }
 
-module.exports = { DIZI_TTL_MS, keyboard, promptText, requestThreadApproval, publishThread, resendLast };
+module.exports = { DIZI_TTL_MS, DIZI_MAX_AGE_MS, keyboard, promptText, requestThreadApproval, publishThread, resendLast };

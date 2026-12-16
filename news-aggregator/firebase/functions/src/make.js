@@ -60,10 +60,35 @@ const PREFIX = { son_dakika: 'SON DAKİKA | ', gundem: '', bulten: '' };
 function xText(story, tur = 'gundem') {
   const n = story.srcs.length;
   const source = [story.source ? `Kaynak: ${story.source}` : '', n >= 2 ? `${n} kaynakta` : ''].filter(Boolean).join(' · ');
-  const tail = `\n\n${source}\n`;
+  // Yayıncı bağlantısı X'e konmaz (ayrı "Haberin devamı" yanıtı da yok); sonda habere özel etiketler
+  const tags = require('./flood').newsTags({ ...story, br: story.br || tur === 'son_dakika' }).join(' ');
+  const tail = `${source ? `\n\n${source}` : ''}${tags ? `\n\n${tags}` : ''}`;
   const prefix = PREFIX[tur] || '';
-  const room = X_LIMIT - X_URL_LENGTH - tail.length - prefix.length;
-  return `${prefix}${fit(story.title, room)}${tail}${story.url}`;
+  const room = X_LIMIT - tail.length - prefix.length;
+  return `${prefix}${fit(story.title, room)}${tail}`;
+}
+
+/** Geniş kitleyi doğrudan ilgilendiren konular (katlanmış metin): cebe, maaşa, okula, sağlığa, seçime dokunanlar. */
+const GENIS_KITLE = [
+  /asgari ucret|emekli (maas|ikramiye|zam|bayram)|memur (maas|zam)|maas (zam|artis)|en dusuk emekli/,
+  /(akaryakit|benzin|motorin|lpg|dogalgaz|dogal gaz|elektrik|ekmek|kira|kopru|otoyol)\w* (zam|indirim|fiyat|tarife)|\botv\b|\bkdv\b|vergi (paketi|duzenleme|artis)/,
+  /faiz karari|politika faizi|enflasyon (rakam|orani|verisi|aciklandi)|\btufe\b|dolar rekor/,
+  /okullar tatil|kar tatili|egitime ara|karne|\byks\b|\blgs\b|\bkpss\b|sinav takvimi|ara tatil/,
+  /\bsecim (tarihi|karari|sonuc)|referandum|anayasa degisikligi/,
+  /salgin|pandemi|asi (zorunlu|kampanya)|zehirlenme|gida (geri cagirma|uyarisi)/,
+  /resmi tatil|bayram tatili|kopru gun|mesai (saat|duzenleme)|trafik cezasi|ehliyet|pasaport|vize (muafiyet|kaldir)/,
+];
+
+/**
+ * X gönderisine görsel kart eklensin mi? Yalnız önemli haberde: kritik olay (büyük deprem, savaş, afet, terör…) ya da
+ * geniş kitleyi doğrudan ilgilendiren konu (GENIS_KITLE). Diğer haberler yalın metin. Ayar: x_kart_hepsi=true → her habere.
+ */
+function kartGerekli(story, ozet = '', { config = {} } = {}) {
+  if (config.x_kart_hepsi === true) return true;
+  const qh = require('./quiet-hours');
+  if (qh.isCritical(story.title, ozet)) return true;
+  const t = qh.fold(story.title || '');
+  return GENIS_KITLE.some((re) => re.test(t));
 }
 
 /** Bülten için X metni: başlık + AI özeti (ya da maddeler) + bağlantı. */
@@ -293,7 +318,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
   const sent = [];
   const errors = [];
   const onaya = [];
-  try { await require('./onay').expireOld(db, now); } catch { /* önemli değil */ }
+  try { await require('./onay').expireOld(db, now, { token, fetchImpl }); } catch { /* önemli değil */ }
 
   const deliver = async (payload, logEntry) => {
     if (config.dry_run) {
@@ -396,7 +421,8 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     const shown = validXTitle(xb, story.title) ? { ...story, title: xb } : story;
     // Faz 3: telifsiz görsel kart (kendi tasarımımız) → Make'e `gorsel_kart`; hata olursa kartsız gider
     let gorselKart = '';
-    if (!config.dry_run && config.x_kart !== false) {
+    // Kart yalnız önemli haberde (deprem/savaş/afet gibi kritik ya da geniş kitleyi ilgilendiren); diğerleri yalın metin
+    if (!config.dry_run && config.x_kart !== false && kartGerekli(story, ozet, { config })) {
       const k = require('./kart');
       gorselKart = await (cardFn || k.cardUrl)({ id: story.id, title: shown.title, kategori: k.categoryLabel(story.cat), kaynak: story.source, kaynakSayisi: story.srcs.length, breaking: tur === 'son_dakika', now });
     }
@@ -437,5 +463,6 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
 }
 
 module.exports = {
+  kartGerekli,
   validXTitle, gapMinutes, pickStories, bulletinDue, xText, bulletinXText, xPayload, bulletinPayload, runMake, makeSamples, webhookSend, webhookUrl, DEFAULTS,
 };

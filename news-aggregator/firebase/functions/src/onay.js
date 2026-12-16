@@ -122,9 +122,11 @@ async function handleCallback(db, cq, opts = {}) {
     const d = (await tx.get(ref)).data();
     if (!d) return { msg: 'Taslak bulunamadı' };
     if (d.status !== 'bekliyor') return { msg: `Zaten işlendi: ${d.status}` };
-    if (now > d.expires_at) {
+    // Dizi: geç basılan düğme de geçerli (otomatik paylaşımdan önce), en çok 3 saat; haber taslağı: 60 dk
+    const limit = d.kind === 'dizi' ? (d.at || 0) + require('./dizi-onay').DIZI_MAX_AGE_MS : d.expires_at;
+    if (now > limit) {
       tx.set(ref, { status: 'süresi doldu' }, { merge: true });
-      return { msg: `Süresi dolmuş (${d.kind === 'dizi' ? '3 saat' : '60 dk'})` };
+      return { msg: d.kind === 'dizi' ? 'Süresi dolmuş (3 saat)' : 'Süresi dolmuş (60 dk)' };
     }
     tx.set(ref, { status: go ? 'onaylandı' : 'reddedildi', decided_at: now }, { merge: true });
     return { doc: d, go };
@@ -176,11 +178,50 @@ async function handleCallback(db, cq, opts = {}) {
   return msg;
 }
 
-/** Süresi dolan taslakları kapatır (her Make turunda). */
-async function expireOld(db, now = Date.now()) {
+/**
+ * Süresi dolan taslakları kapatır (her Make turunda). Günlük X dizisi (kind 'dizi') onaylanmadıysa süre dolunca
+ * OTOMATİK paylaşılır (sahip ❌ demediyse); ayar app_meta/social.flood_otomatik=false → eskisi gibi düşer.
+ */
+async function expireOld(db, now = Date.now(), { token = '', fetchImpl = fetch, post } = {}) {
   const snap = await db.collection('x_onay').where('status', '==', 'bekliyor').limit(50).get();
+  let config = null;
   let n = 0;
-  for (const d of snap.docs) if (now > (d.get('expires_at') || 0)) { await d.ref.set({ status: 'süresi doldu' }, { merge: true }); n += 1; }
+  for (const d of snap.docs) {
+    if (now <= (d.get('expires_at') || 0)) continue;
+    const data = d.data();
+    if (data.kind === 'dizi') {
+      if (!config) config = (await db.doc('app_meta/social').get()).data() || {};
+      const dz = require('./dizi-onay');
+      const fresh = now - (data.at || 0) <= dz.DIZI_MAX_AGE_MS;
+      if (config.flood_otomatik !== false && fresh) {
+        // Tek sefer: önce durumu "gönderiliyor" yap (eşzamanlı turlar ikinci kez atmasın)
+        const claimed = await db.runTransaction(async (tx) => {
+          const cur = (await tx.get(d.ref)).data() || {};
+          if (cur.status !== 'bekliyor') return false;
+          tx.set(d.ref, { status: 'gönderiliyor', auto: true }, { merge: true });
+          return true;
+        });
+        if (!claimed) continue;
+        let note;
+        try {
+          await dz.publishThread(db, data, { fetchImpl, now, post });
+          await d.ref.set({ status: 'gönderildi', sent_at: now, auto: true }, { merge: true });
+          note = `🤖 Onay gelmedi; dizi otomatik olarak X'te paylaşıldı (${(data.payload.dizi || []).length} gönderi).`;
+        } catch (err) {
+          await d.ref.set({ status: 'hata', error: err.message, auto: true }, { merge: true });
+          note = `⚠️ Dizi otomatik paylaşılamadı: ${err.message}`.slice(0, 300);
+        }
+        if (token && config.owner_chat_id) {
+          try { await tg(fetchImpl, token, 'sendMessage', { chat_id: config.owner_chat_id, text: `${note}
+Konu: ${String(data.title || '').slice(0, 120)}`, disable_web_page_preview: true }); } catch { /* bildirim önemli değil */ }
+        }
+        n += 1;
+        continue;
+      }
+    }
+    await d.ref.set({ status: 'süresi doldu' }, { merge: true });
+    n += 1;
+  }
   return n;
 }
 

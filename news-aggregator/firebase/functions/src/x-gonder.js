@@ -43,11 +43,11 @@ const URL_RE = /\s*https?:\/\/\S+/g;
 /**
  * Büyüme: X, dış bağlantılı gönderilerin erişimini düşürür. Tek gönderide bağlantı ana metinden çıkarılır ve
  * dizinin 2. öğesine ("yanıt") taşınır; istenirse uygulama bağlantısı da eklenir. Saf fonksiyon (test edilir).
- * Kapatmak: app_meta/social.x_link_yanit = false. Uygulama bağlantısı: x_uygulama_link (+ x_uygulama_metin).
+ * Varsayılan kapalı (Aralık 2026): yanıt, yayıncının fotoğraf/başlık kartını gösteriyordu. Açmak: x_link_yanit = true. Uygulama bağlantısı: x_uygulama_link (+ x_uygulama_metin).
  * @returns {string[]|null} dizi (≥2 öğe) ya da değişiklik yoksa null
  */
 function linkToReply(text, config = {}) {
-  if (config.x_link_yanit === false) return null;
+  if (config.x_link_yanit !== true) return null; // varsayılan KAPALI: yayıncı bağlantısı yanıtı atılmaz
   const links = String(text).match(URL_RE);
   if (!links) return null;
   const main = String(text).replace(URL_RE, '').trim();

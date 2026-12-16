@@ -59,7 +59,7 @@ test('3) istem: tek konu, kanca, yeni bilgi, kapanışta yorum çağrısı, yaz�
   assert.match(p, /Dev zincirin müşteri verileri ele geçirildi/, 'diğer yayıncıların başlıkları veride');
 });
 
-test('4) dizi: tek konu, numaralı, ≤280, adres/emoji/ünlem yok, etiket yalnız 1. gönderide', () => {
+test('4) dizi: tek konu, numaralı, ≤280, adres/emoji/ünlem yok, etiket yalnız son gönderide', () => {
   const r = f.finalizeThread(AI, f.pickTopics(STORIES, { now: NOW }));
   assert.equal(r.topic.id, 'siber');
   assert.equal(r.tweets.length, 6);
@@ -70,8 +70,8 @@ test('4) dizi: tek konu, numaralı, ≤280, adres/emoji/ünlem yok, etiket yaln�
     assert.ok(!t.text.includes('!'));
     assert.match(t.text, new RegExp(`^${t.n}/6 `));
   }
-  assert.match(r.tweets[0].text, /#siber/);
-  assert.ok(r.tweets.slice(1).every((t) => !/#\p{L}/u.test(t.text)), 'diğer gönderilerde etiket yok');
+  assert.match(r.tweets[r.tweets.length - 1].text, /#siber/, 'etiketler sonda');
+  assert.ok(r.tweets.slice(0, -1).every((t) => !/#\p{L}/u.test(t.text)), 'diğer gönderilerde etiket yok');
   assert.ok(r.tweets[4].shortened, 'uzun gönderi kelime sınırında kısaltılır');
   assert.match(r.tweets[5].text, /Sizce .*\?/, 'kapanış soru ile biter');
   assert.equal(r.checks.kapanis_davet, true);
@@ -153,7 +153,7 @@ test('9) teslim: Telegram\'a YALNIZ dizi — 1. gönderi görselle, sonra sıray
   assert.equal(r.onay.onay_durum, 'onaya gönderildi');
   const kayit = db.docs[`x_onay/${r.onay.onay_id}`];
   assert.equal(kayit.kind, 'dizi');
-  assert.equal(kayit.expires_at - kayit.at, 3 * 3_600_000, '3 saat');
+  assert.equal(kayit.expires_at - kayit.at, 60 * 60_000, '60 dk sonra otomatik');
   assert.deepEqual(kayit.payload.dizi, r.tweets.map((t) => t.text));
   assert.equal(kayit.payload.gorsel_kart, 'https://img.test/dizi.png', 'görsel ilk gönderiye');
   assert.equal(db.docs['notify_state/flood'].gorsel_url, 'https://img.test/dizi.png');

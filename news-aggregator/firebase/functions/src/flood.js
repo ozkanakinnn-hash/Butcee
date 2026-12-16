@@ -161,7 +161,7 @@ function tagRelevant(tag, topic) {
   if (t.length < 3) return false;
   if (CATEGORY_TAG[topic.cat] && fold(CATEGORY_TAG[topic.cat].slice(1)) === t) return true;
   if (topic.br && t === 'sondakika') return true;
-  const words = fold(`${topic.title} ${topic.sum}`).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 3);
+  const words = fold(`${topic.title || ''} ${topic.sum || ''}`).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 3);
   // "#deprem" ↔ "depremde", "#Ankara" ↔ "ankara"; bitişik çok kelime "#MerkezBankası" ↔ "merkez bankasi"
   if (words.some((w) => (w.startsWith(t) || (t.startsWith(w) && w.length >= 4 && t.length - w.length <= 4)))) return true;
   return t.length >= 8 && words.join('').includes(t);
@@ -175,6 +175,17 @@ function tagsFor(topic, aiTags = []) {
   for (const t of aiTags) { const n = normalizeTag(t); if (n && tagRelevant(n, topic)) add(n); }
   if (CATEGORY_TAG[topic.cat]) add(CATEGORY_TAG[topic.cat]);
   return out.slice(0, MAX_TAGS);
+}
+
+/**
+ * Tek haber gönderisinin etiketleri (habere özel): son dakikaysa #sondakika, başlıkta geçen bilinen konu etiketleri,
+ * kategori etiketi; 2'den azsa #gündem. ≤ 3, tekrarsız.
+ */
+function newsTags(story = {}) {
+  const topic = { title: String(story.title || ''), sum: String(story.sum || ''), cat: story.cat, br: Boolean(story.br) };
+  const tags = tagsFor(topic, story.etiketler || []);
+  if (tags.length < 2 && !tags.some((x) => fold(x) === fold('#gündem'))) tags.push('#gündem');
+  return tags.slice(0, MAX_TAGS);
 }
 
 /** Metni kelime sınırında `max` X-karakterine kısaltır (sonuna "…"). */
@@ -244,7 +255,7 @@ function finalizeThread(ai, topics) {
   const useTags = tags.slice(0, MAX_TAGS);
   const total = bodies.length;
   const tweets = bodies.map((b, i) => {
-    const f = fitTweet(i + 1, total, b, i === 0 ? useTags : []); // etiketler yalnız 1. gönderide (okuma akışı bozulmasın)
+    const f = fitTweet(i + 1, total, b, i === total - 1 ? useTags : []); // etiketler en sonda (kapanış gönderisi), okuma akışı bozulmasın
     return { n: i + 1, text: f.text, len: xLength(f.text), shortened: f.shortened };
   });
   const image = String(ai.gorsel || '').replace(/[\r\n]+/g, ' ').slice(0, 400);
@@ -393,6 +404,6 @@ async function runFlood(db, { now = Date.now(), token = '', fetchImpl = fetch, g
 }
 
 module.exports = {
-  xLength, pickTopics, buildPrompt, cleanText, normalizeTag, tagRelevant, fitTweet, copied, inviting, finalizeThread,
+  xLength, newsTags, tagsFor, pickTopics, buildPrompt, cleanText, normalizeTag, tagRelevant, fitTweet, copied, inviting, finalizeThread,
   makeImage, deliver, runFlood, SCHEMA, X_LIMIT, MIN_TWEETS, MAX_TWEETS,
 };

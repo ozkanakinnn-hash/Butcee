@@ -65,7 +65,19 @@ test('ayar: gündem eşiği ve türler uzaktan değiştirilebilir; tıklama tuza
 test('X metni 280 karakteri aşmaz, son dakika öneki taşır', () => {
   const t = xText(story('a', 'A'.repeat(400), 6), 'son_dakika');
   assert.ok(t.startsWith('SON DAKİKA | '));
-  assert.ok(t.length - 'https://ornek.com/a'.length + 23 <= 280);
+  assert.ok(t.length <= 280);
+  assert.ok(!/https?:/.test(t), 'yayıncı bağlantısı yok');
+  assert.match(t.split('\n').pop(), /^#sondakika( #\S+)*$/, 'sonda habere özel etiketler');
+});
+
+test('X kartı yalnız önemli haberde: kritik olay ya da geniş kitle', () => {
+  const { kartGerekli } = require('../src/make');
+  assert.equal(kartGerekli(story('k', '6,1 büyüklüğünde deprem', 2), '', { now: NOW }), true);
+  assert.equal(kartGerekli(story('s', 'İsrail ile İran arasında savaş ilan edildi', 2), '', { now: NOW }), true);
+  assert.equal(kartGerekli(story('g', 'Belediye yeni park açtı', 2), '', { now: NOW }), false);
+  assert.equal(kartGerekli(story('f', 'Fenerbahçe yeni transferini açıkladı', 9), '', { now: NOW }), false);
+  assert.equal(kartGerekli(story('z', 'Benzine zam geldi', 3), '', { now: NOW }), true);
+  assert.equal(kartGerekli(story('g', 'Belediye yeni park açtı', 2), '', { now: NOW, config: { x_kart_hepsi: true } }), true);
 });
 
 test('bülten: yalnızca bildirimi gönderilmiş, taze ve daha önce iletilmemiş bülten gider', () => {
