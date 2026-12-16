@@ -52,5 +52,13 @@ func run()->void:
 	if bank.preview_player.playing:
 		failed=true;printerr("FAIL: theme stop")
 	print("Playback-node checks completed (Dummy driver, no acoustic evaluation).")
-	scene.sound_bank.shutdown();scene.queue_free();await process_frame
+	# AudioServer releases stream playback objects asynchronously. Allow
+	# the mixer thread to process stop/detach before destroying the scene.
+	bank.set_process(false)
+	bank.shutdown()
+	await create_timer(.8).timeout
+	scene.queue_free()
+	bank=null;scene=null
+	for i in range(8):await process_frame
+	await create_timer(.5).timeout
 	quit(1 if failed else 0)

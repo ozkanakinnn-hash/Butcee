@@ -13,6 +13,9 @@ func check(ok:bool,label:String)->void:
 func run()->void:
 	var bank:=Bank.new();root.add_child(bank);bank.prepare()
 	var styles:Dictionary={}
+	var rig_by_id:Dictionary={}
+	var catalog_model:=Model.new(22)
+	for profile in catalog_model.catalog.customers:rig_by_id[profile.id]=profile.voice
 	var paths:Dictionary={}
 	for id in Personas.definitions:
 		for english in [false,true]:
@@ -22,6 +25,7 @@ func run()->void:
 			check(stream is AudioStreamOggVorbis and stream.get_length()>4.0,"real voice bank "+id+" "+language)
 			paths[entry.path]=true
 			if not english:styles[str(entry.style)+"/"+str(entry.pitch)+"/"+str(entry.speed)]=true
+			check(entry.voice_rig==rig_by_id[id] and str(entry.style).begins_with("f" if str(rig_by_id[id]).ends_with("_f") else "m"),"catalog-matched voice character "+id+"/"+language)
 			var prev_end:=0.0
 			for event in ["greeting","wait","wrong","happy","leave","return"]:
 				var c:Dictionary=bank.persona_clip(id,event,english)

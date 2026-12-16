@@ -39,7 +39,8 @@
         },
         "style": "f1",
         "pitch": 48,
-        "speed": 137
+        "speed": 137,
+        "voice_rig": "elder_f"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/regular.ogg",
@@ -77,7 +78,8 @@
         },
         "style": "f1",
         "pitch": 48,
-        "speed": 137
+        "speed": 137,
+        "voice_rig": "elder_f"
       }
     },
     "traveler": {
@@ -117,7 +119,8 @@
         },
         "style": "m2",
         "pitch": 39,
-        "speed": 157
+        "speed": 157,
+        "voice_rig": "adult_m"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/traveler.ogg",
@@ -155,7 +158,8 @@
         },
         "style": "m2",
         "pitch": 39,
-        "speed": 157
+        "speed": 157,
+        "voice_rig": "adult_m"
       }
     },
     "enthusiast": {
@@ -174,66 +178,68 @@
           },
           "wrong": {
             "start": 3.3105215419501133,
-            "duration": 1.684671201814059,
+            "duration": 1.6908390022675737,
             "text": "Aaa, bu sürpriz oldu."
           },
           "happy": {
-            "start": 5.295192743764172,
-            "duration": 1.2624943310657597,
+            "start": 5.301360544217687,
+            "duration": 1.2138321995464854,
             "text": "Mutluluktan eridim!"
           },
           "leave": {
-            "start": 6.857687074829932,
+            "start": 6.815192743764173,
             "duration": 1.3396825396825396,
             "text": "Tatlı rüyalar bana."
           },
           "return": {
-            "start": 8.497369614512472,
-            "duration": 1.6229478458049886,
+            "start": 8.454875283446713,
+            "duration": 1.6228571428571428,
             "text": "Dünkü tat aklımda kaldı!"
           }
         },
         "style": "f3",
         "pitch": 63,
-        "speed": 182
+        "speed": 182,
+        "voice_rig": "adult_f"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/enthusiast.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 0.9955555555555555,
+            "duration": 0.9941043083900227,
             "text": "It's waffle time!"
           },
           "wait": {
-            "start": 1.2955555555555556,
-            "duration": 1.1426757369614513,
+            "start": 1.2941043083900228,
+            "duration": 1.1429024943310657,
             "text": "Smells wonderful!"
           },
           "wrong": {
-            "start": 2.738231292517007,
+            "start": 2.7370068027210883,
             "duration": 1.4146031746031746,
             "text": "Oh, that's a surprise."
           },
           "happy": {
-            "start": 4.452834467120182,
+            "start": 4.451609977324263,
             "duration": 1.163174603174603,
             "text": "I'm melting with joy!"
           },
           "leave": {
-            "start": 5.916009070294785,
+            "start": 5.914784580498866,
             "duration": 1.2649433106575965,
             "text": "Sweet dreams for me."
           },
           "return": {
-            "start": 7.480952380952381,
+            "start": 7.479727891156463,
             "duration": 1.6468480725623582,
             "text": "Still thinking of that waffle!"
           }
         },
         "style": "f3",
         "pitch": 63,
-        "speed": 182
+        "speed": 182,
+        "voice_rig": "adult_f"
       }
     },
     "quick": {
@@ -273,7 +279,8 @@
         },
         "style": "m4",
         "pitch": 53,
-        "speed": 180
+        "speed": 180,
+        "voice_rig": "young_m"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/quick.ogg",
@@ -311,7 +318,8 @@
         },
         "style": "m4",
         "pitch": 53,
-        "speed": 180
+        "speed": 180,
+        "voice_rig": "young_m"
       }
     },
     "florist": {
@@ -351,7 +359,8 @@
         },
         "style": "f1",
         "pitch": 77,
-        "speed": 142
+        "speed": 142,
+        "voice_rig": "young_f"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/florist.ogg",
@@ -389,7 +398,8 @@
         },
         "style": "f1",
         "pitch": 77,
-        "speed": 142
+        "speed": 142,
+        "voice_rig": "young_f"
       }
     },
     "retiree": {
@@ -429,7 +439,8 @@
         },
         "style": "m2",
         "pitch": 28,
-        "speed": 147
+        "speed": 147,
+        "voice_rig": "elder_m"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/retiree.ogg",
@@ -467,7 +478,8 @@
         },
         "style": "m2",
         "pitch": 28,
-        "speed": 147
+        "speed": 147,
+        "voice_rig": "elder_m"
       }
     },
     "courier": {
@@ -476,76 +488,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.5164172335600907,
+            "duration": 1.3774149659863946,
             "text": "Paketten önce waffle!"
           },
           "wait": {
-            "start": 1.8164172335600908,
-            "duration": 1.5001360544217688,
+            "start": 1.6774149659863946,
+            "duration": 1.4463038548752833,
             "text": "Bir teslimat daha var!"
           },
           "wrong": {
-            "start": 3.6165532879818594,
-            "duration": 1.6085714285714285,
+            "start": 3.4237188208616782,
+            "duration": 1.4757369614512472,
             "text": "Adres karıştı galiba."
           },
           "happy": {
-            "start": 5.525124716553288,
-            "duration": 1.3611337868480726,
+            "start": 5.199455782312925,
+            "duration": 1.2249886621315194,
             "text": "Bu teslimat on numara!"
           },
           "leave": {
-            "start": 7.18625850340136,
-            "duration": 0.8909750566893424,
+            "start": 6.724444444444444,
+            "duration": 0.8247619047619048,
             "text": "Yola devam!"
           },
           "return": {
-            "start": 8.377233560090703,
-            "duration": 1.614829931972789,
+            "start": 7.849206349206349,
+            "duration": 1.5974149659863945,
             "text": "En sevdiğim duraktayım!"
           }
         },
-        "style": "f3",
-        "pitch": 59,
-        "speed": 180
+        "style": "m3",
+        "pitch": 45,
+        "speed": 180,
+        "voice_rig": "young_m"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/courier.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.270204081632653,
+            "duration": 1.2531972789115646,
             "text": "Waffle before deliveries!"
           },
           "wait": {
-            "start": 1.570204081632653,
-            "duration": 1.144716553287982,
+            "start": 1.5531972789115647,
+            "duration": 1.0,
             "text": "One more delivery!"
           },
           "wrong": {
-            "start": 3.014920634920635,
-            "duration": 1.46140589569161,
+            "start": 2.8531972789115647,
+            "duration": 1.4166439909297053,
             "text": "Wrong address, perhaps."
           },
           "happy": {
-            "start": 4.776326530612245,
-            "duration": 1.0472562358276645,
+            "start": 4.56984126984127,
+            "duration": 0.9382766439909297,
             "text": "Perfect delivery!"
           },
           "leave": {
-            "start": 6.12358276643991,
-            "duration": 0.8433106575963719,
+            "start": 5.808117913832199,
+            "duration": 0.780952380952381,
             "text": "Back on the road!"
           },
           "return": {
-            "start": 7.266893424036281,
-            "duration": 1.236235827664399,
+            "start": 6.88907029478458,
+            "duration": 1.2212244897959184,
             "text": "At my favorite stop!"
           }
         },
-        "style": "f3",
-        "pitch": 59,
-        "speed": 180
+        "style": "m3",
+        "pitch": 45,
+        "speed": 180,
+        "voice_rig": "young_m"
       }
     },
     "bookworm": {
@@ -554,76 +568,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.8582312925170068,
+            "duration": 1.8350113378684807,
             "text": "Bir sayfa, bir lokma."
           },
           "wait": {
-            "start": 2.158231292517007,
-            "duration": 1.4108843537414966,
+            "start": 2.1350113378684807,
+            "duration": 1.423219954648526,
             "text": "Son bölümdeyim."
           },
           "wrong": {
-            "start": 3.8691156462585035,
-            "duration": 1.8322448979591837,
+            "start": 3.8582312925170066,
+            "duration": 1.844671201814059,
             "text": "Bu bölüm farklı çıktı."
           },
           "happy": {
-            "start": 6.001360544217687,
-            "duration": 1.2056689342403628,
+            "start": 6.002902494331066,
+            "duration": 1.2050340136054423,
             "text": "Tatlı bir final!"
           },
           "leave": {
-            "start": 7.50702947845805,
-            "duration": 1.3708390022675736,
+            "start": 7.507936507936508,
+            "duration": 1.3759183673469388,
             "text": "Kitaba dönüyorum."
           },
           "return": {
-            "start": 9.177868480725623,
-            "duration": 2.2045351473922903,
+            "start": 9.183854875283446,
+            "duration": 2.20421768707483,
             "text": "Yeni bölüm, aynı lezzet!"
           }
         },
         "style": "m4",
-        "pitch": 43,
-        "speed": 157
+        "pitch": 49,
+        "speed": 157,
+        "voice_rig": "young_m"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/bookworm.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.6956462585034013,
+            "duration": 1.6973696145124717,
             "text": "A page, then a bite."
           },
           "wait": {
-            "start": 1.9956462585034014,
-            "duration": 1.5130612244897959,
+            "start": 1.9973696145124717,
+            "duration": 1.5189569160997733,
             "text": "I'm on the last chapter."
           },
           "wrong": {
-            "start": 3.808707482993197,
-            "duration": 1.541859410430839,
+            "start": 3.816326530612245,
+            "duration": 1.5206349206349206,
             "text": "This chapter changed."
           },
           "happy": {
-            "start": 5.6505668934240365,
-            "duration": 0.9940589569160998,
+            "start": 5.636961451247165,
+            "duration": 0.9929705215419501,
             "text": "A sweet ending!"
           },
           "leave": {
-            "start": 6.944625850340136,
-            "duration": 1.032108843537415,
+            "start": 6.929931972789116,
+            "duration": 1.0273015873015874,
             "text": "Back to my book."
           },
           "return": {
-            "start": 8.27673469387755,
-            "duration": 2.1332879818594104,
+            "start": 8.257233560090702,
+            "duration": 2.1499773242630384,
             "text": "New chapter, same flavor!"
           }
         },
         "style": "m4",
-        "pitch": 43,
-        "speed": 157
+        "pitch": 49,
+        "speed": 157,
+        "voice_rig": "young_m"
       }
     },
     "tourist": {
@@ -663,7 +679,8 @@
         },
         "style": "f1",
         "pitch": 67,
-        "speed": 162
+        "speed": 162,
+        "voice_rig": "adult_f"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/tourist.ogg",
@@ -701,7 +718,8 @@
         },
         "style": "f1",
         "pitch": 67,
-        "speed": 162
+        "speed": 162,
+        "voice_rig": "adult_f"
       }
     },
     "athlete": {
@@ -710,76 +728,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.165986394557823,
+            "duration": 1.1657142857142857,
             "text": "Antrenman ödülüm!"
           },
           "wait": {
-            "start": 1.465986394557823,
-            "duration": 1.2073922902494332,
+            "start": 1.4657142857142857,
+            "duration": 1.1996371882086168,
             "text": "Bir tur daha mı?"
           },
           "wrong": {
-            "start": 2.973378684807256,
-            "duration": 1.6968707482993197,
+            "start": 2.9653514739229023,
+            "duration": 1.7025396825396826,
             "text": "Finiş çizgisi şaştı."
           },
           "happy": {
-            "start": 4.970249433106576,
-            "duration": 1.0886621315192744,
+            "start": 4.967891156462585,
+            "duration": 1.1178231292517007,
             "text": "Tatlı bir zafer!"
           },
           "leave": {
-            "start": 6.35891156462585,
-            "duration": 1.3582312925170068,
+            "start": 6.385714285714286,
+            "duration": 1.3554195011337868,
             "text": "Hadi, koşuya!"
           },
           "return": {
-            "start": 8.017142857142858,
-            "duration": 1.721859410430839,
+            "start": 8.041133786848073,
+            "duration": 1.7233560090702948,
             "text": "Zafer waffle'ı yine!"
           }
         },
         "style": "m2",
-        "pitch": 51,
-        "speed": 172
+        "pitch": 57,
+        "speed": 172,
+        "voice_rig": "young_m"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/athlete.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.1495238095238096,
+            "duration": 1.1448979591836734,
             "text": "My training reward!"
           },
           "wait": {
-            "start": 1.4495238095238094,
-            "duration": 0.9143310657596372,
+            "start": 1.4448979591836735,
+            "duration": 0.923265306122449,
             "text": "One more lap?"
           },
           "wrong": {
-            "start": 2.6638548752834468,
-            "duration": 1.327891156462585,
+            "start": 2.6681632653061222,
+            "duration": 1.3313832199546485,
             "text": "Missed the finish line."
           },
           "happy": {
-            "start": 4.291746031746031,
-            "duration": 1.0789115646258503,
+            "start": 4.2995464852607705,
+            "duration": 1.0733333333333333,
             "text": "A sweet victory!"
           },
           "leave": {
-            "start": 5.670657596371882,
-            "duration": 0.963265306122449,
+            "start": 5.6728798185941045,
+            "duration": 0.9705215419501134,
             "text": "Back to my run!"
           },
           "return": {
-            "start": 6.933922902494331,
-            "duration": 1.4718367346938777,
+            "start": 6.943401360544217,
+            "duration": 1.4661224489795919,
             "text": "Another victory waffle!"
           }
         },
         "style": "m2",
-        "pitch": 51,
-        "speed": 172
+        "pitch": 57,
+        "speed": 172,
+        "voice_rig": "young_m"
       }
     },
     "student": {
@@ -788,76 +808,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.8710204081632653,
+            "duration": 1.8741496598639455,
             "text": "Ders bitti, tatlı vakti!"
           },
           "wait": {
-            "start": 2.1710204081632654,
-            "duration": 1.3058049886621315,
+            "start": 2.1741496598639456,
+            "duration": 1.3066666666666666,
             "text": "Zil yine çalacak!"
           },
           "wrong": {
-            "start": 3.7768253968253966,
-            "duration": 1.4277097505668934,
+            "start": 3.780816326530612,
+            "duration": 1.4236281179138321,
             "text": "Bu sınav sürprizli."
           },
           "happy": {
-            "start": 5.50453514739229,
-            "duration": 1.1289795918367347,
+            "start": 5.504444444444444,
+            "duration": 1.1234467120181406,
             "text": "Tam puan verdim!"
           },
           "leave": {
-            "start": 6.933514739229025,
-            "duration": 1.1872562358276644,
+            "start": 6.927891156462585,
+            "duration": 1.1831292517006802,
             "text": "Ödeve yetişeyim."
           },
           "return": {
-            "start": 8.420770975056689,
-            "duration": 1.7703854875283447,
+            "start": 8.411020408163266,
+            "duration": 1.7708843537414967,
             "text": "Okuldan yine sana kaçtım."
           }
         },
         "style": "f3",
-        "pitch": 55,
-        "speed": 177
+        "pitch": 61,
+        "speed": 177,
+        "voice_rig": "young_f"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/student.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.6853968253968254,
+            "duration": 1.680408163265306,
             "text": "Class is out, snack time!"
           },
           "wait": {
-            "start": 1.9853968253968255,
-            "duration": 1.0867573696145125,
+            "start": 1.980408163265306,
+            "duration": 1.0970068027210884,
             "text": "The bell will ring!"
           },
           "wrong": {
-            "start": 3.372154195011338,
-            "duration": 0.9884353741496599,
+            "start": 3.3774149659863943,
+            "duration": 0.986077097505669,
             "text": "A surprise test."
           },
           "happy": {
-            "start": 4.660589569160997,
-            "duration": 0.7304761904761905,
+            "start": 4.663492063492064,
+            "duration": 0.7301133786848073,
             "text": "Full marks!"
           },
           "leave": {
-            "start": 5.691065759637188,
-            "duration": 1.068888888888889,
+            "start": 5.693605442176871,
+            "duration": 1.0695691609977325,
             "text": "Time for homework."
           },
           "return": {
-            "start": 7.059954648526077,
-            "duration": 1.326077097505669,
+            "start": 7.063174603174603,
+            "duration": 1.3288888888888888,
             "text": "Back here after class!"
           }
         },
         "style": "f3",
-        "pitch": 55,
-        "speed": 177
+        "pitch": 61,
+        "speed": 177,
+        "voice_rig": "young_f"
       }
     },
     "manager": {
@@ -866,76 +888,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.4310204081632654,
+            "duration": 1.5231292517006803,
             "text": "Toplantı arası kaçtım."
           },
           "wait": {
-            "start": 1.7310204081632654,
-            "duration": 1.133015873015873,
+            "start": 1.8231292517006803,
+            "duration": 1.1841269841269841,
             "text": "Takvim sıkışık."
           },
           "wrong": {
-            "start": 3.1640362811791385,
-            "duration": 0.9982766439909297,
+            "start": 3.3072562358276643,
+            "duration": 1.092063492063492,
             "text": "Gündem değişti!"
           },
           "happy": {
-            "start": 4.462312925170068,
-            "duration": 1.1871655328798185,
+            "start": 4.699319727891156,
+            "duration": 1.2715192743764172,
             "text": "Toplantının yıldızı!"
           },
           "leave": {
-            "start": 5.949478458049887,
-            "duration": 1.2852607709750568,
+            "start": 6.270839002267573,
+            "duration": 1.3775056689342404,
             "text": "Toplantıya dönüyorum."
           },
           "return": {
-            "start": 7.534739229024943,
-            "duration": 1.4663492063492063,
+            "start": 7.948344671201814,
+            "duration": 1.519047619047619,
             "text": "Takvimime seni ekledim."
           }
         },
-        "style": "m4",
-        "pitch": 39,
-        "speed": 190
+        "style": "f4",
+        "pitch": 59,
+        "speed": 190,
+        "voice_rig": "adult_f"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/manager.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.1364172335600906,
+            "duration": 1.2329705215419502,
             "text": "Sneaking out of a meeting."
           },
           "wait": {
-            "start": 1.4364172335600907,
-            "duration": 1.1941043083900227,
+            "start": 1.53297052154195,
+            "duration": 1.1997732426303855,
             "text": "My calendar is tight."
           },
           "wrong": {
-            "start": 2.9305215419501134,
-            "duration": 1.0128344671201814,
+            "start": 3.0327437641723356,
+            "duration": 1.1084353741496598,
             "text": "Change of agenda!"
           },
           "happy": {
-            "start": 4.243356009070295,
-            "duration": 0.9031746031746032,
+            "start": 4.441179138321996,
+            "duration": 0.9951473922902494,
             "text": "Star of the meeting!"
           },
           "leave": {
-            "start": 5.4465306122448975,
-            "duration": 0.9158730158730158,
+            "start": 5.736326530612245,
+            "duration": 1.0184126984126984,
             "text": "Back to the meeting."
           },
           "return": {
-            "start": 6.6624036281179135,
-            "duration": 1.1884807256235828,
+            "start": 7.0547392290249435,
+            "duration": 1.2870748299319728,
             "text": "Added you to my calendar."
           }
         },
-        "style": "m4",
-        "pitch": 39,
-        "speed": 190
+        "style": "f4",
+        "pitch": 59,
+        "speed": 190,
+        "voice_rig": "adult_f"
       }
     },
     "baker": {
@@ -944,76 +968,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.9462585034013606,
+            "duration": 1.86,
             "text": "Hamur benden sorulur!"
           },
           "wait": {
-            "start": 2.2462585034013607,
-            "duration": 1.5494331065759637,
+            "start": 2.16,
+            "duration": 1.4768253968253968,
             "text": "Kıtır mı olacak?"
           },
           "wrong": {
-            "start": 4.095691609977324,
-            "duration": 1.9447619047619047,
+            "start": 3.936825396825397,
+            "duration": 1.8616326530612244,
             "text": "Tarif biraz değişmiş."
           },
           "happy": {
-            "start": 6.340453514739229,
-            "duration": 1.657641723356009,
+            "start": 6.098458049886621,
+            "duration": 1.5983673469387756,
             "text": "Bu hamur alkış alır!"
           },
           "leave": {
-            "start": 8.298095238095238,
-            "duration": 1.7421768707482994,
+            "start": 7.996825396825397,
+            "duration": 1.6428571428571428,
             "text": "Fırın beni bekler."
           },
           "return": {
-            "start": 10.340272108843537,
-            "duration": 2.2262131519274377,
+            "start": 9.93968253968254,
+            "duration": 2.1276190476190475,
             "text": "Ustanın hamuruna geldim."
           }
         },
-        "style": "f1",
-        "pitch": 63,
-        "speed": 137
+        "style": "m1",
+        "pitch": 43,
+        "speed": 137,
+        "voice_rig": "adult_m"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/baker.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.1542857142857144,
+            "duration": 1.0640362811791384,
             "text": "I know my dough!"
           },
           "wait": {
-            "start": 1.4542857142857142,
-            "duration": 1.2263038548752834,
+            "start": 1.3640362811791382,
+            "duration": 1.2433560090702949,
             "text": "Will it be crispy?"
           },
           "wrong": {
-            "start": 2.9805895691609976,
-            "duration": 1.7770975056689342,
+            "start": 2.907392290249433,
+            "duration": 1.7490702947845804,
             "text": "Recipe's a bit different."
           },
           "happy": {
-            "start": 5.057687074829932,
-            "duration": 1.8430385487528345,
+            "start": 4.956462585034013,
+            "duration": 1.7274829931972788,
             "text": "This dough deserves applause!"
           },
           "leave": {
-            "start": 7.200725623582766,
-            "duration": 1.2770521541950113,
+            "start": 6.9839455782312925,
+            "duration": 1.2574603174603174,
             "text": "My oven is waiting."
           },
           "return": {
-            "start": 8.777777777777779,
-            "duration": 1.7926530612244898,
+            "start": 8.54140589569161,
+            "duration": 1.6794557823129252,
             "text": "Back for your fine dough."
           }
         },
-        "style": "f1",
-        "pitch": 63,
-        "speed": 137
+        "style": "m1",
+        "pitch": 43,
+        "speed": 137,
+        "voice_rig": "adult_m"
       }
     },
     "gardener": {
@@ -1022,76 +1048,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.95859410430839,
+            "duration": 1.9410884353741498,
             "text": "Bahçeden taze geldim."
           },
           "wait": {
-            "start": 2.25859410430839,
-            "duration": 1.7090702947845804,
+            "start": 2.2410884353741496,
+            "duration": 1.6959183673469387,
             "text": "Meyveler güzelmiş."
           },
           "wrong": {
-            "start": 4.26766439909297,
-            "duration": 1.6696145124716553,
+            "start": 4.237006802721089,
+            "duration": 1.6648526077097505,
             "text": "Tohumlar karışmış."
           },
           "happy": {
-            "start": 6.237278911564625,
-            "duration": 1.598049886621315,
+            "start": 6.201859410430839,
+            "duration": 1.5978684807256236,
             "text": "Lezzet filizlendi!"
           },
           "leave": {
-            "start": 8.135328798185942,
-            "duration": 1.4344671201814059,
+            "start": 8.099727891156462,
+            "duration": 1.4359637188208616,
             "text": "Bahçeye dönelim."
           },
           "return": {
-            "start": 9.869795918367346,
-            "duration": 1.7287528344671201,
+            "start": 9.835691609977324,
+            "duration": 1.7355555555555555,
             "text": "Lezzetini unutmadım."
           }
         },
         "style": "m2",
-        "pitch": 47,
-        "speed": 142
+        "pitch": 40,
+        "speed": 142,
+        "voice_rig": "elder_m"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/gardener.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.4964625850340136,
+            "duration": 1.5085714285714287,
             "text": "Fresh from the garden."
           },
           "wait": {
-            "start": 1.7964625850340137,
-            "duration": 1.5776870748299319,
+            "start": 1.8085714285714285,
+            "duration": 1.5848979591836734,
             "text": "Lovely fruit you have."
           },
           "wrong": {
-            "start": 3.6741496598639456,
-            "duration": 1.6759637188208616,
+            "start": 3.693469387755102,
+            "duration": 1.6745578231292517,
             "text": "The seeds got mixed up."
           },
           "happy": {
-            "start": 5.650113378684807,
-            "duration": 1.2496145124716553,
+            "start": 5.668027210884354,
+            "duration": 1.258140589569161,
             "text": "Flavor is blooming!"
           },
           "leave": {
-            "start": 7.199727891156463,
-            "duration": 1.3016326530612246,
+            "start": 7.226167800453514,
+            "duration": 1.299591836734694,
             "text": "Back to the garden."
           },
           "return": {
-            "start": 8.801360544217687,
-            "duration": 1.650204081632653,
+            "start": 8.82575963718821,
+            "duration": 1.6420408163265305,
             "text": "I remember your flavor."
           }
         },
         "style": "m2",
-        "pitch": 47,
-        "speed": 142
+        "pitch": 40,
+        "speed": 142,
+        "voice_rig": "elder_m"
       }
     },
     "musician": {
@@ -1100,76 +1128,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 0.9966439909297052,
+            "duration": 0.9649433106575964,
             "text": "Bir tatlı ritim!"
           },
           "wait": {
-            "start": 1.2966439909297052,
-            "duration": 1.3458503401360544,
+            "start": 1.2649433106575965,
+            "duration": 1.1881179138321996,
             "text": "Tempo biraz düştü."
           },
           "wrong": {
-            "start": 2.9424943310657596,
-            "duration": 1.4055328798185942,
+            "start": 2.753061224489796,
+            "duration": 1.2523356009070294,
             "text": "Birkaç nota şaştı."
           },
           "happy": {
-            "start": 4.648027210884353,
-            "duration": 1.19718820861678,
+            "start": 4.3053968253968256,
+            "duration": 1.1402721088435375,
             "text": "Bu lezzet hit olur!"
           },
           "leave": {
-            "start": 6.145215419501134,
-            "duration": 1.1886167800453515,
+            "start": 5.745668934240363,
+            "duration": 1.1504761904761904,
             "text": "Sahneye dönüyorum."
           },
           "return": {
-            "start": 7.633832199546485,
-            "duration": 1.774421768707483,
+            "start": 7.196145124716553,
+            "duration": 1.6498866213151928,
             "text": "Tatlı hitin devamı gelsin!"
           }
         },
-        "style": "f3",
-        "pitch": 71,
-        "speed": 182
+        "style": "m3",
+        "pitch": 57,
+        "speed": 182,
+        "voice_rig": "young_m"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/musician.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.0591383219954649,
+            "duration": 0.9985487528344671,
             "text": "A sweet little rhythm!"
           },
           "wait": {
-            "start": 1.359138321995465,
-            "duration": 1.3592290249433105,
+            "start": 1.298548752834467,
+            "duration": 1.242267573696145,
             "text": "The tempo slowed down."
           },
           "wrong": {
-            "start": 3.0183673469387755,
-            "duration": 1.0998185941043084,
+            "start": 2.840816326530612,
+            "duration": 1.03578231292517,
             "text": "A few notes are off."
           },
           "happy": {
-            "start": 4.418185941043084,
-            "duration": 0.9774603174603175,
+            "start": 4.176598639455782,
+            "duration": 0.9458956916099773,
             "text": "This flavor's a hit!"
           },
           "leave": {
-            "start": 5.695646258503402,
-            "duration": 0.9708843537414966,
+            "start": 5.42249433106576,
+            "duration": 0.9555555555555556,
             "text": "Back to the stage."
           },
           "return": {
-            "start": 6.966530612244898,
-            "duration": 1.4080725623582766,
+            "start": 6.678049886621316,
+            "duration": 1.2600907029478459,
             "text": "Time for a sweet encore!"
           }
         },
-        "style": "f3",
-        "pitch": 71,
-        "speed": 182
+        "style": "m3",
+        "pitch": 57,
+        "speed": 182,
+        "voice_rig": "young_m"
       }
     },
     "neighbor": {
@@ -1178,76 +1208,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.6858503401360545,
+            "duration": 1.7501133786848073,
             "text": "Komşudan selam!"
           },
           "wait": {
-            "start": 1.9858503401360543,
-            "duration": 2.499591836734694,
+            "start": 2.050113378684807,
+            "duration": 2.5370521541950115,
             "text": "Mahalleye haber vereyim."
           },
           "wrong": {
-            "start": 4.785442176870748,
-            "duration": 1.9551020408163264,
+            "start": 4.887165532879819,
+            "duration": 1.928344671201814,
             "text": "Biz böyle istememiştik."
           },
           "happy": {
-            "start": 7.040544217687075,
-            "duration": 1.773015873015873,
+            "start": 7.115510204081633,
+            "duration": 1.8022222222222222,
             "text": "Mahalle bayram etti!"
           },
           "leave": {
-            "start": 9.113560090702947,
-            "duration": 1.7081179138321996,
+            "start": 9.217732426303854,
+            "duration": 1.6559183673469389,
             "text": "Akşama görüşürüz."
           },
           "return": {
-            "start": 11.121678004535147,
-            "duration": 1.9816326530612245,
+            "start": 11.173650793650793,
+            "duration": 2.0518820861678004,
             "text": "Komşunu hatırladın mı?"
           }
         },
-        "style": "m4",
-        "pitch": 35,
-        "speed": 137
+        "style": "f4",
+        "pitch": 55,
+        "speed": 137,
+        "voice_rig": "adult_f"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/neighbor.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.5838548752834467,
+            "duration": 1.7325170068027211,
             "text": "Greetings, neighbor!"
           },
           "wait": {
-            "start": 1.8838548752834468,
-            "duration": 1.6231292517006803,
+            "start": 2.032517006802721,
+            "duration": 1.5977777777777777,
             "text": "I'll tell the neighbors."
           },
           "wrong": {
-            "start": 3.806984126984127,
-            "duration": 1.9334693877551021,
+            "start": 3.9302947845804987,
+            "duration": 1.9453061224489796,
             "text": "Not quite what I wanted."
           },
           "happy": {
-            "start": 6.040453514739229,
-            "duration": 1.5587301587301587,
+            "start": 6.175600907029478,
+            "duration": 1.6458049886621315,
             "text": "The block is celebrating!"
           },
           "leave": {
-            "start": 7.899183673469388,
-            "duration": 1.3034467120181406,
+            "start": 8.121405895691609,
+            "duration": 1.3574603174603175,
             "text": "See you this evening."
           },
           "return": {
-            "start": 9.502630385487528,
-            "duration": 1.4873922902494332,
+            "start": 9.778866213151927,
+            "duration": 1.5675736961451248,
             "text": "Remember your neighbor?"
           }
         },
-        "style": "m4",
-        "pitch": 35,
-        "speed": 137
+        "style": "f4",
+        "pitch": 55,
+        "speed": 137,
+        "voice_rig": "adult_f"
       }
     },
     "chef": {
@@ -1256,76 +1288,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.5616780045351475,
+            "duration": 1.5092517006802721,
             "text": "Usta ustayı denesin."
           },
           "wait": {
-            "start": 1.8616780045351473,
-            "duration": 1.5895238095238096,
+            "start": 1.8092517006802722,
+            "duration": 1.5436281179138323,
             "text": "Sunumu merak ettim."
           },
           "wrong": {
-            "start": 3.7512018140589567,
-            "duration": 1.9653968253968255,
+            "start": 3.6528798185941045,
+            "duration": 1.8894331065759638,
             "text": "Tarif kitabına bakalım."
           },
           "happy": {
-            "start": 6.016598639455783,
-            "duration": 1.3982766439909298,
+            "start": 5.842312925170068,
+            "duration": 1.3457142857142856,
             "text": "Şefin onayı sende!"
           },
           "leave": {
-            "start": 7.714875283446712,
-            "duration": 1.3565532879818594,
+            "start": 7.488027210884353,
+            "duration": 1.3036281179138323,
             "text": "Mutfağa dönüyorum."
           },
           "return": {
-            "start": 9.371428571428572,
-            "duration": 1.7380498866213152,
+            "start": 9.091655328798186,
+            "duration": 1.6867120181405895,
             "text": "Şefin favori durağı!"
           }
         },
-        "style": "f1",
-        "pitch": 59,
-        "speed": 157
+        "style": "m1",
+        "pitch": 39,
+        "speed": 157,
+        "voice_rig": "adult_m"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/chef.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.581814058956916,
+            "duration": 1.4930612244897958,
             "text": "One chef tries another."
           },
           "wait": {
-            "start": 1.8818140589569161,
-            "duration": 1.6877097505668934,
+            "start": 1.7930612244897959,
+            "duration": 1.6515192743764173,
             "text": "Curious about the plating."
           },
           "wrong": {
-            "start": 3.8695238095238094,
-            "duration": 1.4731065759637187,
+            "start": 3.7445804988662132,
+            "duration": 1.4392743764172335,
             "text": "Let's check the recipe."
           },
           "happy": {
-            "start": 5.642630385487529,
-            "duration": 0.9574149659863945,
+            "start": 5.483854875283447,
+            "duration": 0.9087074829931973,
             "text": "Chef-approved!"
           },
           "leave": {
-            "start": 6.900045351473923,
-            "duration": 1.0965532879818594,
+            "start": 6.692562358276644,
+            "duration": 1.0922448979591837,
             "text": "Back to the kitchen."
           },
           "return": {
-            "start": 8.296598639455782,
-            "duration": 1.7079365079365079,
+            "start": 8.084807256235827,
+            "duration": 1.6723356009070294,
             "text": "The chef’s favorite stop!"
           }
         },
-        "style": "f1",
-        "pitch": 59,
-        "speed": 157
+        "style": "m1",
+        "pitch": 39,
+        "speed": 157,
+        "voice_rig": "adult_m"
       }
     },
     "professor": {
@@ -1334,76 +1368,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.7936054421768708,
+            "duration": 1.7859410430839002,
             "text": "Tatlı bir deney yapalım."
           },
           "wait": {
-            "start": 2.093605442176871,
-            "duration": 1.4993650793650795,
+            "start": 2.0859410430839,
+            "duration": 1.486077097505669,
             "text": "Sonucu bekliyorum."
           },
           "wrong": {
-            "start": 3.89297052154195,
-            "duration": 1.3221315192743763,
+            "start": 3.872018140589569,
+            "duration": 1.3398185941043084,
             "text": "Hipotez şaştı."
           },
           "happy": {
-            "start": 5.515102040816327,
-            "duration": 1.5727891156462586,
+            "start": 5.511836734693878,
+            "duration": 1.566893424036281,
             "text": "Sonuç: mükemmel!"
           },
           "leave": {
-            "start": 7.387891156462585,
-            "duration": 1.203764172335601,
+            "start": 7.378730158730159,
+            "duration": 1.2123809523809523,
             "text": "Dersime döneyim."
           },
           "return": {
-            "start": 8.891655328798185,
-            "duration": 1.548390022675737,
+            "start": 8.891111111111112,
+            "duration": 1.54140589569161,
             "text": "Deneyi tekrarlayalım!"
           }
         },
         "style": "m2",
-        "pitch": 43,
-        "speed": 162
+        "pitch": 36,
+        "speed": 162,
+        "voice_rig": "elder_m"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/professor.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.220453514739229,
+            "duration": 1.2146485260770976,
             "text": "A sweet experiment."
           },
           "wait": {
-            "start": 1.520453514739229,
-            "duration": 1.3345578231292516,
+            "start": 1.5146485260770974,
+            "duration": 1.330204081632653,
             "text": "Awaiting the results."
           },
           "wrong": {
-            "start": 3.1550113378684808,
-            "duration": 1.6126984126984127,
+            "start": 3.1448526077097507,
+            "duration": 1.6068480725623582,
             "text": "Hypothesis needs work."
           },
           "happy": {
-            "start": 5.067709750566894,
-            "duration": 1.3882993197278912,
+            "start": 5.051700680272109,
+            "duration": 1.3830839002267574,
             "text": "Result: excellent!"
           },
           "leave": {
-            "start": 6.756009070294785,
-            "duration": 1.2061224489795919,
+            "start": 6.734784580498866,
+            "duration": 1.2216780045351474,
             "text": "Back to my lecture."
           },
           "return": {
-            "start": 8.262131519274377,
-            "duration": 1.742267573696145,
+            "start": 8.256462585034013,
+            "duration": 1.7296598639455782,
             "text": "Let us repeat the experiment!"
           }
         },
         "style": "m2",
-        "pitch": 43,
-        "speed": 162
+        "pitch": 36,
+        "speed": 162,
+        "voice_rig": "elder_m"
       }
     },
     "cyclist": {
@@ -1412,76 +1448,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.251111111111111,
+            "duration": 1.2476190476190476,
             "text": "Pedala tatlı yakıt!"
           },
           "wait": {
-            "start": 1.551111111111111,
-            "duration": 1.5351473922902494,
+            "start": 1.5476190476190477,
+            "duration": 1.5429478458049886,
             "text": "Bisikletim sabırsız."
           },
           "wrong": {
-            "start": 3.3862585034013604,
-            "duration": 1.4268480725623582,
+            "start": 3.3905668934240363,
+            "duration": 1.432607709750567,
             "text": "Vites biraz şaştı."
           },
           "happy": {
-            "start": 5.113106575963719,
-            "duration": 1.3834467120181406,
+            "start": 5.123174603174603,
+            "duration": 1.3880725623582766,
             "text": "Yokuşu bile çıkarım!"
           },
           "leave": {
-            "start": 6.796553287981859,
-            "duration": 0.9992290249433107,
+            "start": 6.81124716553288,
+            "duration": 1.0142857142857142,
             "text": "Pedala devam!"
           },
           "return": {
-            "start": 8.09578231292517,
-            "duration": 1.512108843537415,
+            "start": 8.125532879818595,
+            "duration": 1.5307936507936508,
             "text": "Rotamı sana çevirdim!"
           }
         },
         "style": "f3",
-        "pitch": 67,
-        "speed": 180
+        "pitch": 73,
+        "speed": 180,
+        "voice_rig": "young_f"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/cyclist.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.291156462585034,
+            "duration": 1.2858503401360544,
             "text": "Sweet fuel for the ride!"
           },
           "wait": {
-            "start": 1.591156462585034,
-            "duration": 1.2519727891156462,
+            "start": 1.5858503401360544,
+            "duration": 1.2551927437641723,
             "text": "My bike is impatient."
           },
           "wrong": {
-            "start": 3.1431292517006804,
-            "duration": 1.0440362811791384,
+            "start": 3.1410430839002266,
+            "duration": 1.036780045351474,
             "text": "Wrong gear there."
           },
           "happy": {
-            "start": 4.487165532879819,
-            "duration": 1.0096145124716553,
+            "start": 4.477823129251701,
+            "duration": 1.010612244897959,
             "text": "Ready for any hill!"
           },
           "leave": {
-            "start": 5.796780045351474,
-            "duration": 0.8613151927437642,
+            "start": 5.7884353741496595,
+            "duration": 0.8595464852607709,
             "text": "Keep pedaling!"
           },
           "return": {
-            "start": 6.958095238095238,
-            "duration": 1.2435827664399093,
+            "start": 6.947981859410431,
+            "duration": 1.246077097505669,
             "text": "I turned my route to you!"
           }
         },
         "style": "f3",
-        "pitch": 67,
-        "speed": 180
+        "pitch": 73,
+        "speed": 180,
+        "voice_rig": "young_f"
       }
     },
     "parent": {
@@ -1490,76 +1528,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.8904761904761904,
+            "duration": 1.9193650793650794,
             "text": "Kısa bir aile molası."
           },
           "wait": {
-            "start": 2.1904761904761907,
-            "duration": 1.7038548752834468,
+            "start": 2.219365079365079,
+            "duration": 1.720952380952381,
             "text": "Minikler bekliyor."
           },
           "wrong": {
-            "start": 4.194331065759637,
-            "duration": 2.180045351473923,
+            "start": 4.240317460317461,
+            "duration": 2.1278004535147392,
             "text": "Bunu değiştirebilir miyiz?"
           },
           "happy": {
-            "start": 6.67437641723356,
-            "duration": 1.593469387755102,
+            "start": 6.6681179138322,
+            "duration": 1.6070748299319728,
             "text": "Evde anlatacağız!"
           },
           "leave": {
-            "start": 8.567845804988663,
-            "duration": 1.2705215419501135,
+            "start": 8.575192743764172,
+            "duration": 1.352562358276644,
             "text": "Eve dönelim."
           },
           "return": {
-            "start": 10.138367346938775,
-            "duration": 1.7597732426303856,
+            "start": 10.227755102040817,
+            "duration": 1.6990476190476191,
             "text": "Ailece yine geldik!"
           }
         },
-        "style": "m4",
-        "pitch": 51,
-        "speed": 142
+        "style": "f4",
+        "pitch": 71,
+        "speed": 142,
+        "voice_rig": "adult_f"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/parent.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.477142857142857,
+            "duration": 1.4704761904761905,
             "text": "A little family break."
           },
           "wait": {
-            "start": 1.7771428571428571,
-            "duration": 1.8820408163265305,
+            "start": 1.7704761904761905,
+            "duration": 1.889750566893424,
             "text": "The little ones are waiting."
           },
           "wrong": {
-            "start": 3.9591836734693877,
-            "duration": 1.5039455782312925,
+            "start": 3.9602267573696146,
+            "duration": 1.475419501133787,
             "text": "Can we change this?"
           },
           "happy": {
-            "start": 5.76312925170068,
-            "duration": 1.9090249433106576,
+            "start": 5.735646258503401,
+            "duration": 1.9695691609977324,
             "text": "We'll tell everyone at home!"
           },
           "leave": {
-            "start": 7.9721541950113375,
-            "duration": 1.4700226757369614,
+            "start": 8.005215419501134,
+            "duration": 1.5427210884353741,
             "text": "Let's head home."
           },
           "return": {
-            "start": 9.742176870748299,
-            "duration": 1.3285714285714285,
+            "start": 9.847936507936508,
+            "duration": 1.3345578231292516,
             "text": "The family is back!"
           }
         },
-        "style": "m4",
-        "pitch": 51,
-        "speed": 142
+        "style": "f4",
+        "pitch": 71,
+        "speed": 142,
+        "voice_rig": "adult_f"
       }
     },
     "photographer": {
@@ -1568,76 +1608,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.3272562358276645,
+            "duration": 1.3123809523809524,
             "text": "Işığı yakaladım!"
           },
           "wait": {
-            "start": 1.6272562358276643,
-            "duration": 2.370702947845805,
+            "start": 1.6123809523809525,
+            "duration": 2.265034013605442,
             "text": "Kare hazır, tabak nerede?"
           },
           "wrong": {
-            "start": 4.297959183673469,
-            "duration": 1.0715646258503402,
+            "start": 4.177414965986395,
+            "duration": 1.066893424036281,
             "text": "Kareye uymadı."
           },
           "happy": {
-            "start": 5.66952380952381,
-            "duration": 1.1029931972789115,
+            "start": 5.5443083900226755,
+            "duration": 1.0342403628117913,
             "text": "En tatlı kare!"
           },
           "leave": {
-            "start": 7.072517006802721,
-            "duration": 1.101814058956916,
+            "start": 6.878548752834467,
+            "duration": 1.0551927437641724,
             "text": "Yeni karelere!"
           },
           "return": {
-            "start": 8.474331065759637,
-            "duration": 1.4980952380952381,
+            "start": 8.23374149659864,
+            "duration": 1.4775963718820861,
             "text": "Bir tatlı kare daha!"
           }
         },
-        "style": "f1",
-        "pitch": 55,
-        "speed": 162
+        "style": "m1",
+        "pitch": 35,
+        "speed": 162,
+        "voice_rig": "adult_m"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/photographer.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.1727437641723355,
+            "duration": 1.10281179138322,
             "text": "I've found the light!"
           },
           "wait": {
-            "start": 1.4727437641723355,
-            "duration": 1.9782766439909296,
+            "start": 1.4028117913832199,
+            "duration": 1.9111111111111112,
             "text": "Frame ready, where's my plate?"
           },
           "wrong": {
-            "start": 3.7510204081632654,
-            "duration": 1.469342403628118,
+            "start": 3.613922902494331,
+            "duration": 1.3888888888888888,
             "text": "Doesn't fit the frame."
           },
           "happy": {
-            "start": 5.520362811791383,
-            "duration": 1.0689795918367346,
+            "start": 5.30281179138322,
+            "duration": 1.0262131519274376,
             "text": "The sweetest shot!"
           },
           "leave": {
-            "start": 6.889342403628118,
-            "duration": 1.1034013605442177,
+            "start": 6.629024943310657,
+            "duration": 1.0894784580498866,
             "text": "On to new shots!"
           },
           "return": {
-            "start": 8.292743764172336,
-            "duration": 1.2834920634920635,
+            "start": 8.018503401360544,
+            "duration": 1.2192743764172336,
             "text": "Another sweet shot!"
           }
         },
-        "style": "f1",
-        "pitch": 55,
-        "speed": 162
+        "style": "m1",
+        "pitch": 35,
+        "speed": 162,
+        "voice_rig": "adult_m"
       }
     },
     "artist": {
@@ -1677,7 +1719,8 @@
         },
         "style": "m2",
         "pitch": 39,
-        "speed": 172
+        "speed": 172,
+        "voice_rig": "adult_m"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/artist.ogg",
@@ -1715,7 +1758,8 @@
         },
         "style": "m2",
         "pitch": 39,
-        "speed": 172
+        "speed": 172,
+        "voice_rig": "adult_m"
       }
     },
     "office": {
@@ -1724,76 +1768,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.4555102040816326,
+            "duration": 1.456734693877551,
             "text": "Mesaiye tatlı kaçamak."
           },
           "wait": {
-            "start": 1.7555102040816326,
-            "duration": 1.0724263038548754,
+            "start": 1.756734693877551,
+            "duration": 1.007845804988662,
             "text": "Molam bitiyor."
           },
           "wrong": {
-            "start": 3.127936507936508,
-            "duration": 1.2331065759637188,
+            "start": 3.064580498866213,
+            "duration": 1.220045351473923,
             "text": "Dosyalar karışmış."
           },
           "happy": {
-            "start": 4.661043083900227,
-            "duration": 1.1658503401360545,
+            "start": 4.584625850340136,
+            "duration": 1.0267573696145125,
             "text": "Güne enerji geldi!"
           },
           "leave": {
-            "start": 6.126893424036282,
-            "duration": 0.9639002267573696,
+            "start": 5.911383219954648,
+            "duration": 0.9453061224489796,
             "text": "Masaya döneyim."
           },
           "return": {
-            "start": 7.3907936507936505,
-            "duration": 1.371156462585034,
+            "start": 7.156689342403628,
+            "duration": 1.3011337868480726,
             "text": "Molayı sana ayırdım!"
           }
         },
-        "style": "f3",
-        "pitch": 63,
-        "speed": 185
+        "style": "m3",
+        "pitch": 43,
+        "speed": 185,
+        "voice_rig": "adult_m"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/office.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.2053061224489796,
+            "duration": 1.1894784580498867,
             "text": "A sweet office escape."
           },
           "wait": {
-            "start": 1.5053061224489797,
-            "duration": 1.1414965986394559,
+            "start": 1.4894784580498865,
+            "duration": 1.0432199546485261,
             "text": "My break is ending."
           },
           "wrong": {
-            "start": 2.9468027210884356,
-            "duration": 1.228843537414966,
+            "start": 2.8326984126984125,
+            "duration": 1.2012698412698413,
             "text": "Files got mixed up."
           },
           "happy": {
-            "start": 4.475646258503401,
-            "duration": 1.0677097505668933,
+            "start": 4.333968253968254,
+            "duration": 0.9322902494331066,
             "text": "A boost for my day!"
           },
           "leave": {
-            "start": 5.843356009070295,
-            "duration": 0.8626303854875284,
+            "start": 5.566258503401361,
+            "duration": 0.8457142857142858,
             "text": "Back to my desk."
           },
           "return": {
-            "start": 7.005986394557823,
-            "duration": 1.3422222222222222,
+            "start": 6.711972789115646,
+            "duration": 1.220408163265306,
             "text": "Reserved my break for you!"
           }
         },
-        "style": "f3",
-        "pitch": 63,
-        "speed": 185
+        "style": "m3",
+        "pitch": 43,
+        "speed": 185,
+        "voice_rig": "adult_m"
       }
     },
     "casual": {
@@ -1802,76 +1848,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.861859410430839,
+            "duration": 1.924172335600907,
             "text": "Ne güzel bir dükkân!"
           },
           "wait": {
-            "start": 2.161859410430839,
-            "duration": 2.150657596371882,
+            "start": 2.224172335600907,
+            "duration": 2.177687074829932,
             "text": "Biraz manzara izleyeyim."
           },
           "wrong": {
-            "start": 4.6125170068027215,
-            "duration": 1.929795918367347,
+            "start": 4.701859410430839,
+            "duration": 1.9503854875283446,
             "text": "Ben başka tat seçtim."
           },
           "happy": {
-            "start": 6.842312925170068,
-            "duration": 1.4231292517006802,
+            "start": 6.952244897959184,
+            "duration": 1.517641723356009,
             "text": "İyi ki uğramışım!"
           },
           "leave": {
-            "start": 8.565442176870748,
-            "duration": 1.3370975056689343,
+            "start": 8.769886621315193,
+            "duration": 1.4113832199546485,
             "text": "Görüşürüz usta!"
           },
           "return": {
-            "start": 10.202539682539683,
-            "duration": 2.1028571428571428,
+            "start": 10.48126984126984,
+            "duration": 2.093968253968254,
             "text": "Yolum yine buraya düştü."
           }
         },
-        "style": "m4",
-        "pitch": 47,
-        "speed": 147
+        "style": "f4",
+        "pitch": 73,
+        "speed": 147,
+        "voice_rig": "young_f"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/casual.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.3501133786848072,
+            "duration": 1.3203174603174603,
             "text": "What a lovely shop!"
           },
           "wait": {
-            "start": 1.6501133786848072,
-            "duration": 1.3280725623582768,
+            "start": 1.6203174603174604,
+            "duration": 1.3995918367346938,
             "text": "I'll enjoy the view."
           },
           "wrong": {
-            "start": 3.278185941043084,
-            "duration": 1.707891156462585,
+            "start": 3.319909297052154,
+            "duration": 1.7837641723356008,
             "text": "I picked another flavor."
           },
           "happy": {
-            "start": 5.286077097505669,
-            "duration": 1.4554648526077099,
+            "start": 5.403673469387755,
+            "duration": 1.5216326530612245,
             "text": "Glad I stopped by!"
           },
           "leave": {
-            "start": 7.041541950113379,
-            "duration": 1.2644444444444445,
+            "start": 7.22530612244898,
+            "duration": 1.2903854875283447,
             "text": "See you, chef!"
           },
           "return": {
-            "start": 8.605986394557823,
-            "duration": 2.0540136054421767,
+            "start": 8.815691609977325,
+            "duration": 2.0532879818594103,
             "text": "I found my way back here."
           }
         },
-        "style": "m4",
-        "pitch": 47,
-        "speed": 147
+        "style": "f4",
+        "pitch": 73,
+        "speed": 147,
+        "voice_rig": "young_f"
       }
     },
     "grandma": {
@@ -1880,76 +1928,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 2.5026303854875285,
+            "duration": 2.494331065759637,
             "text": "Tatlım, bir waffle alayım."
           },
           "wait": {
-            "start": 2.8026303854875283,
-            "duration": 1.5889795918367347,
+            "start": 2.794331065759637,
+            "duration": 1.589750566893424,
             "text": "Hiç acelem yok."
           },
           "wrong": {
-            "start": 4.691609977324263,
-            "duration": 2.258458049886621,
+            "start": 4.684081632653061,
+            "duration": 2.2546031746031745,
             "text": "Yavrucuğum, bir bak."
           },
           "happy": {
-            "start": 7.250068027210884,
-            "duration": 2.138004535147392,
+            "start": 7.238684807256236,
+            "duration": 2.135918367346939,
             "text": "Canım, çok güzel olmuş!"
           },
           "leave": {
-            "start": 9.688072562358277,
-            "duration": 1.7470748299319727,
+            "start": 9.674603174603174,
+            "duration": 1.750657596371882,
             "text": "Sağlıcakla yavrum."
           },
           "return": {
-            "start": 11.73514739229025,
-            "duration": 2.0116553287981858,
+            "start": 11.725260770975057,
+            "duration": 2.013061224489796,
             "text": "Yine geldim, canım!"
           }
         },
         "style": "f1",
-        "pitch": 71,
-        "speed": 137
+        "pitch": 64,
+        "speed": 137,
+        "voice_rig": "elder_f"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/grandma.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.7492063492063492,
+            "duration": 1.758140589569161,
             "text": "A waffle, sweetheart."
           },
           "wait": {
-            "start": 2.049206349206349,
-            "duration": 1.419954648526077,
+            "start": 2.058140589569161,
+            "duration": 1.4211791383219954,
             "text": "No hurry at all."
           },
           "wrong": {
-            "start": 3.7691609977324263,
-            "duration": 2.0162358276643992,
+            "start": 3.7793197278911563,
+            "duration": 2.02421768707483,
             "text": "Dear, have another look."
           },
           "happy": {
-            "start": 6.085396825396826,
-            "duration": 1.8202267573696145,
+            "start": 6.103537414965986,
+            "duration": 1.826984126984127,
             "text": "Oh dear, it's lovely!"
           },
           "leave": {
-            "start": 8.20562358276644,
-            "duration": 1.6998639455782314,
+            "start": 8.230521541950113,
+            "duration": 1.698140589569161,
             "text": "Take care, dear."
           },
           "return": {
-            "start": 10.20548752834467,
-            "duration": 1.753968253968254,
+            "start": 10.228662131519274,
+            "duration": 1.7546485260770974,
             "text": "Back again, honey!"
           }
         },
         "style": "f1",
-        "pitch": 71,
-        "speed": 137
+        "pitch": 64,
+        "speed": 137,
+        "voice_rig": "elder_f"
       }
     },
     "child": {
@@ -1958,76 +2008,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.647528344671202,
+            "duration": 1.6673015873015873,
             "text": "En tatlısından istiyorum!"
           },
           "wait": {
-            "start": 1.9475283446712017,
-            "duration": 1.3876643990929705,
+            "start": 1.9673015873015873,
+            "duration": 1.3955102040816327,
             "text": "Ne zaman yiyeceğim?"
           },
           "wrong": {
-            "start": 3.6351927437641725,
-            "duration": 1.3504308390022677,
+            "start": 3.66281179138322,
+            "duration": 1.3634467120181406,
             "text": "Ben onu seçmemiştim."
           },
           "happy": {
-            "start": 5.28562358276644,
-            "duration": 1.197732426303855,
+            "start": 5.326258503401361,
+            "duration": 1.222721088435374,
             "text": "Yaşasın waffle!"
           },
           "leave": {
-            "start": 6.783356009070295,
-            "duration": 1.3941496598639456,
+            "start": 6.848979591836735,
+            "duration": 1.4411791383219954,
             "text": "Bir dahaki sefere!"
           },
           "return": {
-            "start": 8.47750566893424,
-            "duration": 1.641950113378685,
+            "start": 8.59015873015873,
+            "duration": 1.638548752834467,
             "text": "Bir daha waffle lütfen!"
           }
         },
-        "style": "m2",
-        "pitch": 35,
-        "speed": 177
+        "style": "f2",
+        "pitch": 55,
+        "speed": 177,
+        "voice_rig": "adult_f"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/child.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.421904761904762,
+            "duration": 1.44,
             "text": "I want the sweetest one!"
           },
           "wait": {
-            "start": 1.7219047619047618,
-            "duration": 0.826530612244898,
+            "start": 1.74,
+            "duration": 0.8339682539682539,
             "text": "When can I eat?"
           },
           "wrong": {
-            "start": 2.84843537414966,
-            "duration": 1.5463945578231293,
+            "start": 2.873968253968254,
+            "duration": 1.556281179138322,
             "text": "I didn't pick that one."
           },
           "happy": {
-            "start": 4.694829931972789,
-            "duration": 1.0407256235827664,
+            "start": 4.730249433106576,
+            "duration": 1.0703854875283447,
             "text": "Hooray for waffles!"
           },
           "leave": {
-            "start": 6.035555555555556,
-            "duration": 1.2634013605442176,
+            "start": 6.100634920634921,
+            "duration": 1.2411337868480725,
             "text": "Until next time!"
           },
           "return": {
-            "start": 7.598956916099773,
-            "duration": 1.448299319727891,
+            "start": 7.641768707482993,
+            "duration": 1.516780045351474,
             "text": "Another waffle, please!"
           }
         },
-        "style": "m2",
-        "pitch": 35,
-        "speed": 177
+        "style": "f2",
+        "pitch": 55,
+        "speed": 177,
+        "voice_rig": "adult_f"
       }
     },
     "vip": {
@@ -2036,76 +2088,78 @@
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.9433560090702948,
+            "duration": 1.961451247165533,
             "text": "Tatlıları değerlendireceğim."
           },
           "wait": {
-            "start": 2.2433560090702946,
-            "duration": 1.7141043083900227,
+            "start": 2.261451247165533,
+            "duration": 1.6907029478458049,
             "text": "Kıvamı merak ediyorum."
           },
           "wrong": {
-            "start": 4.257460317460318,
-            "duration": 1.5597732426303854,
+            "start": 4.252154195011338,
+            "duration": 1.5115192743764172,
             "text": "Puan kırmadan olmaz."
           },
           "happy": {
-            "start": 6.117233560090703,
-            "duration": 1.3673015873015872,
+            "start": 6.063673469387755,
+            "duration": 1.2379591836734694,
             "text": "Bu sunuma tam puan!"
           },
           "leave": {
-            "start": 7.78453514739229,
-            "duration": 0.9634467120181406,
+            "start": 7.601632653061224,
+            "duration": 0.9234467120181405,
             "text": "Notumu aldım."
           },
           "return": {
-            "start": 9.04798185941043,
-            "duration": 1.8119727891156463,
+            "start": 8.825079365079365,
+            "duration": 1.8001360544217686,
             "text": "Tekrar değerlendireceğim."
           }
         },
-        "style": "f3",
-        "pitch": 59,
-        "speed": 162
+        "style": "m3",
+        "pitch": 32,
+        "speed": 162,
+        "voice_rig": "elder_m"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/vip.ogg",
         "clips": {
           "greeting": {
             "start": 0.0,
-            "duration": 1.584580498866213,
+            "duration": 1.4368707482993197,
             "text": "Time for a dessert review."
           },
           "wait": {
-            "start": 1.8845804988662131,
-            "duration": 1.733469387755102,
+            "start": 1.7368707482993198,
+            "duration": 1.6169160997732426,
             "text": "Curious about the texture."
           },
           "wrong": {
-            "start": 3.9180498866213154,
-            "duration": 1.5437641723356008,
+            "start": 3.653786848072562,
+            "duration": 1.5184580498866214,
             "text": "I must deduct points."
           },
           "happy": {
-            "start": 5.761814058956916,
-            "duration": 1.2644897959183674,
+            "start": 5.472244897959183,
+            "duration": 1.2420861678004536,
             "text": "Top marks for this!"
           },
           "leave": {
-            "start": 7.326303854875284,
-            "duration": 1.0132879818594105,
+            "start": 7.014331065759637,
+            "duration": 1.0021315192743765,
             "text": "I've made my notes."
           },
           "return": {
-            "start": 8.639591836734693,
-            "duration": 1.2769160997732427,
+            "start": 8.316462585034014,
+            "duration": 1.1606349206349207,
             "text": "A follow-up review."
           }
         },
-        "style": "f3",
-        "pitch": 59,
-        "speed": 162
+        "style": "m3",
+        "pitch": 32,
+        "speed": 162,
+        "voice_rig": "elder_m"
       }
     },
     "special_guest": {
@@ -2145,7 +2199,8 @@
         },
         "style": "m4",
         "pitch": 43,
-        "speed": 172
+        "speed": 172,
+        "voice_rig": "adult_m"
       },
       "en": {
         "path": "res://assets/audio/voice/stage4/en/special_guest.ogg",
@@ -2183,7 +2238,8 @@
         },
         "style": "m4",
         "pitch": 43,
-        "speed": 172
+        "speed": 172,
+        "voice_rig": "adult_m"
       }
     }
   }
