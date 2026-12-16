@@ -604,7 +604,7 @@
       "patience_factor": 1.1,
       "tip_bonus": 2,
       "preference": "classic",
-      "voice": "young_f"
+      "voice": "young_m"
     },
     {
       "id": "tourist",
@@ -617,7 +617,7 @@
       "patience_factor": 1.05,
       "tip_bonus": 3,
       "preference": "event",
-      "voice": "adult_m"
+      "voice": "adult_f"
     },
     {
       "id": "athlete",
@@ -656,7 +656,7 @@
       "patience_factor": 1.0,
       "tip_bonus": 4,
       "preference": "rich",
-      "voice": "adult_m"
+      "voice": "adult_f"
     },
     {
       "id": "baker",
@@ -695,7 +695,7 @@
       "patience_factor": 1.05,
       "tip_bonus": 3,
       "preference": "event",
-      "voice": "young_f"
+      "voice": "young_m"
     },
     {
       "id": "neighbor",
@@ -721,7 +721,7 @@
       "patience_factor": 0.95,
       "tip_bonus": 4,
       "preference": "rich",
-      "voice": "adult_f"
+      "voice": "adult_m"
     },
     {
       "id": "professor",
@@ -747,7 +747,7 @@
       "patience_factor": 0.95,
       "tip_bonus": 3,
       "preference": "simple",
-      "voice": "young_m"
+      "voice": "young_f"
     },
     {
       "id": "parent",
@@ -773,7 +773,7 @@
       "patience_factor": 1.05,
       "tip_bonus": 3,
       "preference": "event",
-      "voice": "young_f"
+      "voice": "adult_m"
     },
     {
       "id": "artist",
@@ -786,7 +786,7 @@
       "patience_factor": 1.1,
       "tip_bonus": 3,
       "preference": "rich",
-      "voice": "adult_f"
+      "voice": "adult_m"
     },
     {
       "id": "office",
@@ -812,7 +812,7 @@
       "patience_factor": 1.0,
       "tip_bonus": 1,
       "preference": "classic",
-      "voice": "young_m"
+      "voice": "young_f"
     },
     {
       "id": "grandma",
@@ -842,8 +842,8 @@
     },
     {
       "id": "vip",
-      "name": "VIP konuk",
-      "en": "VIP guest",
+      "name": "Tatlı eleştirmeni",
+      "en": "Dessert critic",
       "patience": 55,
       "portrait": 11,
       "day": 9,
@@ -851,12 +851,12 @@
       "patience_factor": 1.0,
       "tip_bonus": 6,
       "preference": "rich",
-      "voice": "adult_m"
+      "voice": "elder_m"
     },
     {
       "id": "special_guest",
-      "name": "Tarif meraklısı",
-      "en": "Signature order guest",
+      "name": "Yemek fenomeni",
+      "en": "Food creator",
       "patience": 64,
       "portrait": 16,
       "day": 16,
@@ -864,7 +864,7 @@
       "patience_factor": 1.0,
       "tip_bonus": 4,
       "preference": "rich",
-      "voice": "adult_f"
+      "voice": "adult_m"
     }
   ],
   "recipes": [

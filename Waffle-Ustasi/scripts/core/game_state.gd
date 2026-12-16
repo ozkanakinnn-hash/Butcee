@@ -2,6 +2,7 @@ extends RefCounted
 ## Deterministic simulation; all money, recipe and station rules live here.
 const SCHEMA := 3
 const Engagement = preload("res://scripts/core/engagement.gd")
+const Personas = preload("res://scripts/core/customer_personas.gd")
 const MAX_STOCK := 3
 const MENU_LIMIT := 8
 const ARRIVAL_SECONDS := 0.72
@@ -49,7 +50,7 @@ func fresh() -> Dictionary:
 		"time":0.0,"closing":0.0,"spawn_in":0.0,"next_order":1,"orders":[],"irons":[],
 		"plates":[],"batter":0,"stock":{},"fruit_work":{},"fruit_board":{"id":""},"melt":{"id":"","time":0.0},"auto_batter_time":0.0,
 		"auto_fruit_time":0.0,"sales":0,"tips":0,"missed":0,"waste":0,"served":0,
-		"satisfaction":100,"reputation":50,"traffic":{},"service_history":[],"ad_date":"","ad_count":0,"ad_receipts":[],"language":"tr",
+		"satisfaction":100,"reputation":50,"traffic":{},"service_history":[],"customer_history":{},"ad_date":"","ad_count":0,"ad_receipts":[],"language":"tr",
 		"incident":{},"incident_in":40.0,"incident_count":0,"stolen":0,"unpaid":0,"security_cost":0,"gifts":0,
 		"goal_paid":false,"goal_bonus":0,"auto_refill_time":0.0,"cash_due":0,"meal_payments":[],"counter_menu":[],"legacy_counter":false,"day_ledger":{},"engagement":Engagement.fresh()}
 
@@ -313,8 +314,9 @@ func start_traffic() -> void:
 	if d==1:budget=4
 	var style:String=TRAFFIC_TYPES[0] if d<=2 else TRAFFIC_TYPES[rng.randi_range(0,TRAFFIC_TYPES.size()-1)]
 	if d>2 and d%7==0:style="weekend";budget=mini(service_capacity(),budget+1)
-	if d==22:style="after_school"
-	state.traffic={"target":budget,"type":style,"arrived":0,"blocked":0,"attempted":0,"last_profile":"","last_recipe":"","last_incident":""}
+	if d==6 or d==22 or (d>=16 and d%16==6):style="after_school"
+	if d>=10 and d%10==0:style="tour_group"
+	state.traffic={"target":budget,"type":style,"arrived":0,"blocked":0,"attempted":0,"last_profile":"","last_recipe":"","last_incident":"","group_serial":0,"group_pending":0}
 
 func traffic_interval() -> float:
 	var target:int=maxi(4,int(state.traffic.get("target",day_rules().get("demand",7))))
@@ -346,6 +348,7 @@ func _spawn() -> void:
 	state.spawn_in=traffic_interval()
 	if occupied_customer_slots() >= max_customers():
 		state.traffic.blocked+=1
+		state.traffic.group_pending=0
 		return
 	var recipes := eligible_recipes(true)
 	if recipes.is_empty():
@@ -354,9 +357,39 @@ func _spawn() -> void:
 	var diverse:Array=profiles.filter(func(p):return str(p.id)!=str(state.traffic.last_profile))
 	if not diverse.is_empty():profiles=diverse
 	var style:String=state.traffic.type
+	var available_profiles:=profiles.duplicate()
+	var group_pool:Array=Personas.group_ids(style)
+	var group_member:=int(state.traffic.get("group_pending",0))>0
+	# Adjacent group arrivals consume the existing budget, not extra visitor slots.
+	var elapsed:=DAY_SECONDS-float(state.time)
+	var may_group:=not group_pool.is_empty() and elapsed>=20.0 and elapsed<=84.0 and max_customers()-occupied_customer_slots()>=2 and int(state.traffic.attempted)<int(state.traffic.target)
+	var group_start:=not group_member and may_group and int(state.traffic.get("group_serial",0))==0
 	var preferred:Array=profiles.filter(func(p):return p.behavior in ["hurry","quick","family"] if style=="after_school" else p.behavior in ["explorer","special","vip"] if style=="tour_group" else p.behavior in ["loyal","calm","casual"])
 	if not preferred.is_empty() and rng.randf()<0.45:profiles=preferred
+	if group_member or group_start:
+		var members:Array=available_profiles.filter(func(p):return p.id in group_pool)
+		if not members.is_empty():profiles=members
+	elif int(state.day)>2:
+		var known:Array=profiles.filter(func(p):return int(state.customer_history.get(p.id,{}).get("affinity",0))>=2 and int(state.customer_history.get(p.id,{}).get("last_day",0))<int(state.day))
+		if not known.is_empty() and rng.randf()<0.25:profiles=known
+	# Featured special customers take a normal demand slot on their debut
+	# and occasional later days. No extra prices, rewards or forced orders.
+	var featured:=Personas.featured(int(state.day))
+	if int(state.traffic.attempted)==1 and not featured.is_empty():
+		var guests:Array=available_profiles.filter(func(p):return p.id==featured)
+		if not guests.is_empty():profiles=guests
+	# Do not duplicate a visible identity when another eligible profile exists.
+	var unique:Array=profiles.filter(func(p):return not state.orders.any(func(o):return o.get("profile","")==p.id))
+	if not unique.is_empty():profiles=unique
 	var profile: Dictionary=profiles[rng.randi_range(0,profiles.size()-1)]
+	if group_start and profile.id in group_pool:
+		state.traffic.group_serial=int(state.traffic.get("group_serial",0))+1
+		state.traffic.group_pending=1
+		state.spawn_in=rng.randf_range(4.0,5.0)
+	elif group_member:
+		state.traffic.group_pending=0
+	var group_id:=int(state.traffic.get("group_serial",0)) if (group_member or group_start) and profile.id in group_pool else 0
+	var returning:=Personas.record_visit(state.customer_history,str(profile.id),int(state.day))
 	state.traffic.last_profile=profile.id
 	var chosen: Dictionary=choose_recipe(profile,recipes)
 	var patience: float=float(profile.patience)*float(profile.get("patience_factor",1.0))
@@ -373,12 +406,16 @@ func _spawn() -> void:
 			patience+=COMBO_EXTRA_PATIENCE
 	state.orders.append({"id":state.next_order,"recipe":chosen.id,"side_recipe":str(side.get("id","")),"delivered":{},"arrival":ARRIVAL_SECONDS,"name":profile.name,
 		"en":profile.en,"profile":profile.id,"portrait":int(profile.portrait),"patience":patience,"max_patience":patience,
-		"voice":profile.get("voice","adult_m"),"behavior":profile.get("behavior","casual"),"tip_bonus":int(profile.get("tip_bonus",0)),"mistakes":0})
+		"voice":profile.get("voice","adult_m"),"behavior":profile.get("behavior","casual"),"tip_bonus":int(profile.get("tip_bonus",0)),"mistakes":0,"returning":returning,"group_id":group_id})
 	state.next_order += 1
 	state.traffic.arrived+=1
 	state.traffic.last_recipe=chosen.id
 
 func choose_recipe(profile: Dictionary, recipes: Array) -> Dictionary:
+	# A remembered favorite is only considered while still cookable.
+	var favorite:=Personas.favorite(state.customer_history,str(profile.get("id","")))
+	var favorites:Array=recipes.filter(func(r):return r.id==favorite)
+	if not favorites.is_empty() and (recipes.size()==1 or favorite!=str(state.traffic.get("last_recipe",""))) and rng.randf()<0.50:return favorites[0]
 	# Prefer eligible recipes, never force an unavailable ingredient or station.
 	var preferred: Array=[]
 	var preference: String=profile.get("preference","classic")
@@ -773,8 +810,9 @@ func serve(order_id: int, plate_index: int) -> bool:
 			Engagement.reset_streak(state.engagement)
 		else:
 			_pay(price,tip,perfect,event_order and not discounted,discounted,order_id)
+			Personas.record_service(state.customer_history,Personas.from_order(order),str(order.recipe),not discounted and int(order.get("mistakes",0))==0)
 			# The meal remains visible across a pause/resume or UI rebuild.
-			state.meal_payments[-1].actor={"id":order_id,"portrait":int(order.get("portrait",0)),"voice":str(order.get("voice","adult_m"))}
+			state.meal_payments[-1].actor={"id":order_id,"portrait":int(order.get("portrait",0)),"voice":str(order.get("voice","adult_m")),"profile":Personas.from_order(order),"behavior":str(order.get("behavior","casual")),"returning":bool(order.get("returning",false))}
 			state.meal_payments[-1].food=served_food
 			state.meal_payments[-1].discounted=discounted
 			state.meal_payments[-1].satisfaction=int(last_service.satisfaction)
@@ -894,6 +932,7 @@ func _end_day() -> void:
 		_expire_incident()
 	if not state.orders.is_empty():
 		Engagement.reset_streak(state.engagement)
+	for order in state.orders:Personas.record_miss(state.customer_history,Personas.from_order(order))
 	state.missed += state.orders.size()
 	state.satisfaction = maxi(0,int(state.satisfaction)-10*state.orders.size())
 	state.orders = []
@@ -960,6 +999,7 @@ func tick(delta: float) -> void:
 		if order.has("arrival"):order.arrival=maxf(0.0,arrival-delta)
 		order.patience -= maxf(0.0,delta-arrival)
 		if order.patience <= 0.0:
+			Personas.record_miss(state.customer_history,Personas.from_order(order))
 			state.orders.remove_at(i)
 			state.missed += 1
 			Engagement.reset_streak(state.engagement)

@@ -15,6 +15,7 @@ const MotionArt = preload("res://scripts/ui/motion_art.gd")
 const Flight = preload("res://scripts/ui/flight_motion.gd")
 const CharacterMotion = preload("res://scripts/ui/character_motion.gd")
 const CharacterArt = preload("res://scripts/ui/character_art.gd")
+const Personas = preload("res://scripts/core/customer_personas.gd")
 const BACKGROUND = Art.BACKGROUND # compatibility for existing scene tests
 const SPRITES = preload("res://assets/art/waffle-sprites.png")
 const TOPPINGS_A = preload("res://assets/art/toppings-a.png")
@@ -136,6 +137,46 @@ func speak(category: String, urgent: bool=false, profile: String="adult_m") -> v
 	speech_cooldown=3.4
 	voice_requested.emit(category,index,urgent,game.state.language=="en",profile)
 
+# Unique authored text remains available with voice/music disabled and in English.
+# Recorded legacy voice clips are unchanged; the captions convey each persona.
+func set_customer_caption(v:Dictionary,event:String)->void:
+	if int(game.state.day)==1 or str(v.get("persona","")).is_empty():return
+	v.caption=event
+	v.caption_left=2.7 if event in ["greeting","return"] else 1.8
+
+func draw_customer_caption(v:Dictionary,cx:float,spacing:float,alpha:float=1.0)->void:
+	if float(v.get("caption_left",0.0))<=0.0 or alpha<0.55:return
+	var line:=Personas.line(str(v.get("persona","")),str(v.get("caption","")),game.state.language=="en")
+	if line.is_empty():return
+	var w:=minf(300.0,spacing-20.0)
+	var r:=Rect2(cx-w*0.5,326.0,w,36.0)
+	var color:=Color("fff2d9")
+	var border:=Color("985d37") if v.caption!="return" else Color("57914f")
+	style(r,color,border,14,2)
+	var fs:=20
+	var font:=get_theme_default_font()
+	while fs>13 and font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>w-16:fs-=1
+	txt(line,r.grow(-6),fs,Color("54281c"))
+
+func draw_persona_reaction(v:Dictionary,center:Vector2,pose:int,alpha:float=1.0)->void:
+	if alpha<0.55 or str(v.get("persona","")).is_empty():return
+	var persona:=Personas.get_persona(str(v.persona))
+	var mark:=""
+	var color:=Color("f9c65c")
+	if pose==CharacterMotion.POSE_ANGRY:
+		mark="!";color=Color("df5343")
+	elif pose==CharacterMotion.POSE_HAPPY:
+		match str(persona.reaction):
+			"heart":mark="♥";color=Color("e85f68")
+			"clock":mark="✓";color=Color("67be79")
+			"flower":mark="✿";color=Color("ec7b75")
+			"star":mark="★"
+			_:mark="✦"
+	if mark.is_empty():return
+	var c:=center+Vector2(87,-55)
+	draw_circle(c,18,Color(1,0.96,0.88,0.88*alpha))
+	txt(mark,Rect2(c-Vector2(19,18),Vector2(38,36)),25,color)
+
 func customer_x(i:int,count:int) -> float:
 	return CUSTOMER_LANE_CENTER+(float(i)-(float(count)-1.0)/2.0)*customer_spacing(count)
 
@@ -211,7 +252,9 @@ func observe(delta:float) -> void:
 		if not seen.has(id):
 			var v:Dictionary=CharacterMotion.departure(visuals[id])
 			departures.append(v)
-			if not v.served and not v.get("dismissed",false):speak("leave",false,str(v.get("voice","adult_m")))
+			if not v.served and not v.get("dismissed",false):
+				set_customer_caption(v,"leave")
+				speak("leave",false,str(v.get("voice","adult_m")))
 			visuals.erase(id)
 	var layout:=customer_layout()
 	var count:int=game.state.orders.size()
@@ -233,6 +276,7 @@ func observe(delta:float) -> void:
 			else:v.age=maxf(v.age,CharacterMotion.ENTER)
 		if game.order_ready(order) and not v.get("announced",false):
 			v.announced=true
+			set_customer_caption(v,"return" if v.get("returning",false) else "greeting")
 			var category:String=order.get("behavior","regular")
 			if category=="quick":category="hurry"
 			speak(category if dialogue.has(category) else "regular",false,voice_for(order))
@@ -241,6 +285,7 @@ func observe(delta:float) -> void:
 			any_red=true
 			if not v.impatient:
 				v.impatient=true
+				set_customer_caption(v,"wait")
 				speak("impatient",false,voice_for(order))
 	# Independent sound event; shared cooldown avoids overlapping customer beeps.
 	if any_red and warning_left<=0:
@@ -251,12 +296,14 @@ func observe(delta:float) -> void:
 		var d:Dictionary=departures[i]
 		var old_age:float=d.age
 		d.age+=maxf(0.0,delta)
+		d.caption_left=maxf(0.0,float(d.get("caption_left",0.0))-delta)
 		advance_partial(d,delta)
 		if d.get("served",false) and not d.get("food",{}).is_empty() and not d.food.get("packed",false) and old_age<CharacterMotion.HANDOFF and d.age>=CharacterMotion.HANDOFF:
 			sound_requested.emit("bite")
 		var thanks_at:=CharacterMotion.HANDOFF+CharacterMotion.EAT
-		if d.get("served",false) and not d.get("food",{}).is_empty() and old_age<thanks_at and d.age>=thanks_at and d.get("profile","")!="nonpayer" and not d.get("discounted",false):
-			speak("happy",false,str(d.get("voice","adult_m")))
+		if d.get("served",false) and not d.get("food",{}).is_empty() and old_age<thanks_at and d.age>=thanks_at and d.get("profile","")!="nonpayer":
+			set_customer_caption(d,"wrong" if d.get("discounted",false) else "happy")
+			if not d.get("discounted",false):speak("happy",false,str(d.get("voice","adult_m")))
 		if d.age>=float(d.duration):departures.remove_at(i)
 	while departures.size()>CharacterMotion.MAX_DEPARTURES:departures.pop_front()
 	var kind:String=game.state.incident.get("kind","")
@@ -336,13 +383,15 @@ func draw_partial(v:Dictionary,c:Vector2,alpha:float=1.0)->void:
 
 func draw_actor(v:Dictionary,pose:int,c:Vector2,dimensions:Vector2,alpha:float=1.0,flip:bool=false)->void:
 	var tint:=Color(1,1,1,clampf(alpha,0.0,1.0))
-	var local_center:=c
-	if flip:
-		draw_set_transform_matrix(field_transform()*Transform2D(0.0,Vector2(-1,1),0.0,c))
-		local_center=Vector2.ZERO
-	if not CharacterArt.draw_customer(self,str(v.get("profile","adult_m")),pose,local_center,dimensions,tint):
-		portrait_sprite(int(v.get("portrait",0)),Rect2(local_center-dimensions*0.5,dimensions),tint)
-	if flip:draw_set_transform_matrix(field_transform())
+	var persona:=str(v.get("persona",""))
+	var gesture:=CharacterArt.gesture(persona,pose,float(v.get("age",0.0)),game.state.engagement.quality=="low")
+	var scale:Vector2=gesture.scale
+	if flip:scale.x*=-1.0
+	draw_set_transform_matrix(field_transform()*Transform2D(float(gesture.angle),scale,0.0,c))
+	if not CharacterArt.draw_persona(self,persona,pose,Vector2.ZERO,dimensions,tint,float(v.get("age",0.0)),game.state.engagement.quality=="low"):
+		if not CharacterArt.draw_customer(self,str(v.get("profile","adult_m")),pose,Vector2.ZERO,dimensions,tint):
+			portrait_sprite(int(v.get("portrait",0)),Rect2(-dimensions*0.5,dimensions),tint)
+	draw_set_transform_matrix(field_transform())
 
 func draw_departures(layout:Dictionary) -> void:
 	var low:bool=game.state.engagement.quality=="low"
@@ -366,8 +415,11 @@ func draw_departures(layout:Dictionary) -> void:
 		draw_partial(v,c,float(p.alpha))
 		if p.stage=="thanks" and v.get("discounted",false):
 			badge(t("İndirimli","Discounted"),Rect2(c+Vector2(-64,-90),Vector2(128,33)),Color("ad672c"),17)
-		if p.stage=="thanks" and v.get("profile","")!="nonpayer" and not v.get("discounted",false):
-			txt("♥",Rect2(c+Vector2(63,-78),Vector2(42,46)),36,Color(1,0.40,0.37,float(p.alpha)))
+		if p.stage=="thanks" and v.get("profile","")!="nonpayer":
+			if str(v.get("persona","")).is_empty() and not v.get("discounted",false):
+				txt("♥",Rect2(c+Vector2(63,-78),Vector2(42,46)),36,Color(1,0.40,0.37,float(p.alpha)))
+			else:draw_persona_reaction(v,c,int(p.pose),float(p.alpha))
+		if p.stage in ["thanks","leave"]:draw_customer_caption(v,float(lane.cx),float(lane.spacing),float(p.alpha))
 
 func draw_security_scene(layout:Dictionary)->void:
 	var low:bool=game.state.engagement.quality=="low"
@@ -708,6 +760,9 @@ func draw_customers(layout:Dictionary) -> void:
 			var actor_pose:int=CharacterMotion.POSE_EAT if not partial.is_empty() else int(pose.pose)
 			draw_actor(e.v,actor_pose,pose.center,Vector2.ONE*float(e.lane.actor)*float(pose.scale),float(pose.alpha),false)
 			draw_partial(e.v,pose.center,float(pose.alpha))
+			if not walking and partial.is_empty():
+				if pose.stage=="impatient" and (float(e.v.get("caption_left",0.0))>0.0 or float(e.v.get("wrong_left",0.0))>0.0):draw_persona_reaction(e.v,pose.center,actor_pose)
+				draw_customer_caption(e.v,float(e.cx),float(e.lane.spacing))
 	for e in entries:
 		var order:Dictionary=e.order
 		var cx:float=e.cx
@@ -718,6 +773,10 @@ func draw_customers(layout:Dictionary) -> void:
 		if not str(order.get("side_recipe","")).is_empty():draw_combo_card(bubble,order,ratio,selected)
 		else:draw_order_bubble(bubble,game.recipe(order.recipe),selected,order.get("kind","")=="nonpayer",ratio<=RED_THRESHOLD,ratio)
 		draw_patience(bubble,ratio)
+		if int(order.get("group_id",0))>0:
+			var mark:=bubble.end+Vector2(-20,13)
+			draw_line(mark-Vector2(10,0),mark+Vector2(5,0),Color("548487"),3,true)
+			draw_circle(mark-Vector2(10,0),5,Color("548487"));draw_circle(mark+Vector2(5,0),5,Color("548487"))
 		# No lane shares a touch target with another player-facing order.
 		hit("order",int(order.id),e.lane.rect)
 
@@ -2266,6 +2325,7 @@ func serve(from_drag:bool=false) -> void:
 			target_x=float(v.cx)
 			if result.complete:
 				v.served=true
+				v.caption_left=0.0
 				v.food=plate.duplicate(true)
 				v.discounted=result.get("discounted",false)
 				v.satisfaction=int(result.get("satisfaction",100))
@@ -2273,7 +2333,9 @@ func serve(from_drag:bool=false) -> void:
 			else:
 				v.partial_food=plate.duplicate(true)
 				v.partial_age=0.0
-				if int(result.discount)>0:v.wrong_left=1.2
+				if int(result.discount)>0:
+					v.wrong_left=1.2
+					set_customer_caption(v,"wrong")
 		var meal_target:=Vector2(target_x-12.0,CUSTOMER_CENTER_Y)+CharacterMotion.meal_offset(visuals.get(served_id,{}),0.0,plate)
 		# Releasing on a customer's card must not route the dish through their face.
 		# Finish the lifted drag below the facial plane, then hand it to the actual hand anchor.
@@ -2295,7 +2357,9 @@ func serve(from_drag:bool=false) -> void:
 			sparkle_time=0.7
 			report(true,t("Sipariş teslim edildi • ödeme bekleniyor","Order delivered • payment pending"),"","serve_land",true)
 	else:
-		if visuals.has(served_id):visuals[served_id].wrong_left=0.90
+		if visuals.has(served_id):
+			visuals[served_id].wrong_left=0.90
+			set_customer_caption(visuals[served_id],"wrong")
 		if from_drag and plate.get("base",false):begin_motion("return_plate",plate.merged({"_plate":selected_plate},true),last_pos,plate_rect(selected_plate).get_center())
 		report(false,t("Ürün türünü, paketini ve müşteriyi kontrol et","Check product type, packaging and customer"))
 		speak("wrong",false,profile)

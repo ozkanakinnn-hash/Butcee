@@ -1,0 +1,898 @@
+{
+  "regular": {
+    "rig": "elder_f",
+    "motion": "gentle",
+    "eat": "savor",
+    "reaction": "heart",
+    "lines": {
+      "greeting": {
+        "tr": "Bugün de buradayım!",
+        "en": "Back again today!"
+      },
+      "wait": {
+        "tr": "Acele yok, yavrum.",
+        "en": "No rush, dear."
+      },
+      "wrong": {
+        "tr": "Bir şey eksik sanki.",
+        "en": "Something is missing."
+      },
+      "happy": {
+        "tr": "Ellere sağlık, yavrum!",
+        "en": "Bless your hands!"
+      },
+      "leave": {
+        "tr": "Yarın yine uğrarım.",
+        "en": "I'll swing by tomorrow."
+      },
+      "return": {
+        "tr": "Her zamankinden, yavrum!",
+        "en": "The usual, dear!"
+      }
+    }
+  },
+  "traveler": {
+    "rig": "adult_m",
+    "motion": "look",
+    "eat": "big",
+    "reaction": "star",
+    "lines": {
+      "greeting": {
+        "tr": "Rotamda tatlı molası!",
+        "en": "A sweet stop on my route!"
+      },
+      "wait": {
+        "tr": "Vapur beni bekler mi?",
+        "en": "Will the ferry wait?"
+      },
+      "wrong": {
+        "tr": "Rota biraz şaştı.",
+        "en": "A little off route."
+      },
+      "happy": {
+        "tr": "Haritama yıldız koydum!",
+        "en": "A star on my map!"
+      },
+      "leave": {
+        "tr": "Yollar beni bekler.",
+        "en": "The road is calling."
+      },
+      "return": {
+        "tr": "Rotama yine seni ekledim!",
+        "en": "You are on my route again!"
+      }
+    }
+  },
+  "enthusiast": {
+    "rig": "adult_f",
+    "motion": "bounce",
+    "eat": "nibble",
+    "reaction": "spark",
+    "lines": {
+      "greeting": {
+        "tr": "Waffle zamanııı!",
+        "en": "It's waffle time!"
+      },
+      "wait": {
+        "tr": "Kokusu bile şahane!",
+        "en": "Smells wonderful!"
+      },
+      "wrong": {
+        "tr": "Aaa, bu sürpriz oldu.",
+        "en": "Oh, that's a surprise."
+      },
+      "happy": {
+        "tr": "Mutluluktan eridim!",
+        "en": "I'm melting with joy!"
+      },
+      "leave": {
+        "tr": "Tatlı rüyalar bana.",
+        "en": "Sweet dreams for me."
+      },
+      "return": {
+        "tr": "Dünkü tat aklımda kaldı!",
+        "en": "Still thinking of that waffle!"
+      }
+    }
+  },
+  "quick": {
+    "rig": "young_m",
+    "motion": "fidget",
+    "eat": "fast",
+    "reaction": "clock",
+    "lines": {
+      "greeting": {
+        "tr": "Koşmadan önce tatlı!",
+        "en": "A snack before I run!"
+      },
+      "wait": {
+        "tr": "Saatim koşuyor!",
+        "en": "My clock is racing!"
+      },
+      "wrong": {
+        "tr": "Eyvah, yanlış durak!",
+        "en": "Oops, wrong stop!"
+      },
+      "happy": {
+        "tr": "Rekor hız, teşekkürler!",
+        "en": "Record speed, thanks!"
+      },
+      "leave": {
+        "tr": "Kaçtım ben!",
+        "en": "Off I go!"
+      },
+      "return": {
+        "tr": "Hızlı ustama geldim!",
+        "en": "Back to my speedy chef!"
+      }
+    }
+  },
+  "florist": {
+    "rig": "young_f",
+    "motion": "gentle",
+    "eat": "nibble",
+    "reaction": "flower",
+    "lines": {
+      "greeting": {
+        "tr": "Tatlı bir çiçek molası.",
+        "en": "A sweet flower break."
+      },
+      "wait": {
+        "tr": "Ne güzel kokuyor!",
+        "en": "What a lovely smell!"
+      },
+      "wrong": {
+        "tr": "Bir yaprak eksik sanki.",
+        "en": "A petal seems missing."
+      },
+      "happy": {
+        "tr": "Bugün çiçek açtım!",
+        "en": "You've made me bloom!"
+      },
+      "leave": {
+        "tr": "Güller beklemesin.",
+        "en": "My roses are waiting."
+      },
+      "return": {
+        "tr": "Bugün de çiçek açalım!",
+        "en": "Let us bloom again today!"
+      }
+    }
+  },
+  "retiree": {
+    "rig": "elder_m",
+    "motion": "gentle",
+    "eat": "slow",
+    "reaction": "heart",
+    "lines": {
+      "greeting": {
+        "tr": "Bir çaylık zamanım var.",
+        "en": "I've got time for a treat."
+      },
+      "wait": {
+        "tr": "Sohbet güzel, beklerim.",
+        "en": "Nice chat, I can wait."
+      },
+      "wrong": {
+        "tr": "Bir daha kontrol edelim.",
+        "en": "Let's double-check."
+      },
+      "happy": {
+        "tr": "Çocukluğuma döndüm!",
+        "en": "Feels like childhood!"
+      },
+      "leave": {
+        "tr": "Yine görüşürüz.",
+        "en": "See you again."
+      },
+      "return": {
+        "tr": "Bizim tatlı molamız!",
+        "en": "Our little sweet break!"
+      }
+    }
+  },
+  "courier": {
+    "cell": 2,
+    "motion": "fidget",
+    "eat": "fast",
+    "reaction": "clock",
+    "lines": {
+      "greeting": {
+        "tr": "Paketten önce waffle!",
+        "en": "Waffle before deliveries!"
+      },
+      "wait": {
+        "tr": "Bir teslimat daha var!",
+        "en": "One more delivery!"
+      },
+      "wrong": {
+        "tr": "Adres karıştı galiba.",
+        "en": "Wrong address, perhaps."
+      },
+      "happy": {
+        "tr": "Bu teslimat on numara!",
+        "en": "Perfect delivery!"
+      },
+      "leave": {
+        "tr": "Yola devam!",
+        "en": "Back on the road!"
+      },
+      "return": {
+        "tr": "En sevdiğim duraktayım!",
+        "en": "At my favorite stop!"
+      }
+    }
+  },
+  "bookworm": {
+    "cell": 6,
+    "motion": "look",
+    "eat": "slow",
+    "reaction": "star",
+    "lines": {
+      "greeting": {
+        "tr": "Bir sayfa, bir lokma.",
+        "en": "A page, then a bite."
+      },
+      "wait": {
+        "tr": "Son bölümdeyim.",
+        "en": "I'm on the last chapter."
+      },
+      "wrong": {
+        "tr": "Bu bölüm farklı çıktı.",
+        "en": "This chapter changed."
+      },
+      "happy": {
+        "tr": "Tatlı bir final!",
+        "en": "A sweet ending!"
+      },
+      "leave": {
+        "tr": "Kitaba dönüyorum.",
+        "en": "Back to my book."
+      },
+      "return": {
+        "tr": "Yeni bölüm, aynı lezzet!",
+        "en": "New chapter, same flavor!"
+      }
+    }
+  },
+  "tourist": {
+    "cell": 4,
+    "motion": "look",
+    "eat": "big",
+    "reaction": "spark",
+    "lines": {
+      "greeting": {
+        "tr": "İstanbul'un tadı nasıl?",
+        "en": "A taste of Istanbul?"
+      },
+      "wait": {
+        "tr": "Manzara harika!",
+        "en": "What a view!"
+      },
+      "wrong": {
+        "tr": "Tur yanlış yere döndü.",
+        "en": "The tour took a turn."
+      },
+      "happy": {
+        "tr": "Fotoğraflık bir tat!",
+        "en": "A picture-perfect treat!"
+      },
+      "leave": {
+        "tr": "Gezmeye devam!",
+        "en": "On with the tour!"
+      },
+      "return": {
+        "tr": "Bu dükkânı unutmadım!",
+        "en": "I remembered this shop!"
+      }
+    }
+  },
+  "athlete": {
+    "cell": 5,
+    "motion": "bounce",
+    "eat": "fast",
+    "reaction": "star",
+    "lines": {
+      "greeting": {
+        "tr": "Antrenman ödülüm!",
+        "en": "My training reward!"
+      },
+      "wait": {
+        "tr": "Bir tur daha mı?",
+        "en": "One more lap?"
+      },
+      "wrong": {
+        "tr": "Finiş çizgisi şaştı.",
+        "en": "Missed the finish line."
+      },
+      "happy": {
+        "tr": "Tatlı bir zafer!",
+        "en": "A sweet victory!"
+      },
+      "leave": {
+        "tr": "Hadi, koşuya!",
+        "en": "Back to my run!"
+      },
+      "return": {
+        "tr": "Zafer waffle'ı yine!",
+        "en": "Another victory waffle!"
+      }
+    }
+  },
+  "student": {
+    "cell": 0,
+    "motion": "bounce",
+    "eat": "nibble",
+    "reaction": "spark",
+    "lines": {
+      "greeting": {
+        "tr": "Ders bitti, tatlı vakti!",
+        "en": "Class is out, snack time!"
+      },
+      "wait": {
+        "tr": "Zil yine çalacak!",
+        "en": "The bell will ring!"
+      },
+      "wrong": {
+        "tr": "Bu sınav sürprizli.",
+        "en": "A surprise test."
+      },
+      "happy": {
+        "tr": "Tam puan verdim!",
+        "en": "Full marks!"
+      },
+      "leave": {
+        "tr": "Ödeve yetişeyim.",
+        "en": "Time for homework."
+      },
+      "return": {
+        "tr": "Okuldan yine sana kaçtım.",
+        "en": "Back here after class!"
+      }
+    }
+  },
+  "manager": {
+    "cell": 7,
+    "motion": "fidget",
+    "eat": "savor",
+    "reaction": "clock",
+    "lines": {
+      "greeting": {
+        "tr": "Toplantı arası kaçtım.",
+        "en": "Sneaking out of a meeting."
+      },
+      "wait": {
+        "tr": "Takvim sıkışık.",
+        "en": "My calendar is tight."
+      },
+      "wrong": {
+        "tr": "Gündem değişti!",
+        "en": "Change of agenda!"
+      },
+      "happy": {
+        "tr": "Toplantının yıldızı!",
+        "en": "Star of the meeting!"
+      },
+      "leave": {
+        "tr": "Toplantıya dönüyorum.",
+        "en": "Back to the meeting."
+      },
+      "return": {
+        "tr": "Takvimime seni ekledim.",
+        "en": "Added you to my calendar."
+      }
+    }
+  },
+  "baker": {
+    "cell": 8,
+    "motion": "gentle",
+    "eat": "big",
+    "reaction": "heart",
+    "lines": {
+      "greeting": {
+        "tr": "Hamur benden sorulur!",
+        "en": "I know my dough!"
+      },
+      "wait": {
+        "tr": "Kıtır mı olacak?",
+        "en": "Will it be crispy?"
+      },
+      "wrong": {
+        "tr": "Tarif biraz değişmiş.",
+        "en": "Recipe's a bit different."
+      },
+      "happy": {
+        "tr": "Bu hamur alkış alır!",
+        "en": "This dough deserves applause!"
+      },
+      "leave": {
+        "tr": "Fırın beni bekler.",
+        "en": "My oven is waiting."
+      },
+      "return": {
+        "tr": "Ustanın hamuruna geldim.",
+        "en": "Back for your fine dough."
+      }
+    }
+  },
+  "gardener": {
+    "cell": 9,
+    "motion": "gentle",
+    "eat": "slow",
+    "reaction": "flower",
+    "lines": {
+      "greeting": {
+        "tr": "Bahçeden taze geldim.",
+        "en": "Fresh from the garden."
+      },
+      "wait": {
+        "tr": "Meyveler güzelmiş.",
+        "en": "Lovely fruit you have."
+      },
+      "wrong": {
+        "tr": "Tohumlar karışmış.",
+        "en": "The seeds got mixed up."
+      },
+      "happy": {
+        "tr": "Lezzet filizlendi!",
+        "en": "Flavor is blooming!"
+      },
+      "leave": {
+        "tr": "Bahçeye dönelim.",
+        "en": "Back to the garden."
+      },
+      "return": {
+        "tr": "Lezzetini unutmadım.",
+        "en": "I remember your flavor."
+      }
+    }
+  },
+  "musician": {
+    "cell": 10,
+    "motion": "bounce",
+    "eat": "nibble",
+    "reaction": "spark",
+    "lines": {
+      "greeting": {
+        "tr": "Bir tatlı ritim!",
+        "en": "A sweet little rhythm!"
+      },
+      "wait": {
+        "tr": "Tempo biraz düştü.",
+        "en": "The tempo slowed down."
+      },
+      "wrong": {
+        "tr": "Birkaç nota şaştı.",
+        "en": "A few notes are off."
+      },
+      "happy": {
+        "tr": "Bu lezzet hit olur!",
+        "en": "This flavor's a hit!"
+      },
+      "leave": {
+        "tr": "Sahneye dönüyorum.",
+        "en": "Back to the stage."
+      },
+      "return": {
+        "tr": "Tatlı hitin devamı gelsin!",
+        "en": "Time for a sweet encore!"
+      }
+    }
+  },
+  "neighbor": {
+    "cell": 11,
+    "motion": "gentle",
+    "eat": "savor",
+    "reaction": "heart",
+    "lines": {
+      "greeting": {
+        "tr": "Komşudan selam!",
+        "en": "Greetings, neighbor!"
+      },
+      "wait": {
+        "tr": "Mahalleye haber vereyim.",
+        "en": "I'll tell the neighbors."
+      },
+      "wrong": {
+        "tr": "Biz böyle istememiştik.",
+        "en": "Not quite what I wanted."
+      },
+      "happy": {
+        "tr": "Mahalle bayram etti!",
+        "en": "The block is celebrating!"
+      },
+      "leave": {
+        "tr": "Akşama görüşürüz.",
+        "en": "See you this evening."
+      },
+      "return": {
+        "tr": "Komşunu hatırladın mı?",
+        "en": "Remember your neighbor?"
+      }
+    }
+  },
+  "chef": {
+    "cell": 12,
+    "motion": "look",
+    "eat": "savor",
+    "reaction": "star",
+    "lines": {
+      "greeting": {
+        "tr": "Usta ustayı denesin.",
+        "en": "One chef tries another."
+      },
+      "wait": {
+        "tr": "Sunumu merak ettim.",
+        "en": "Curious about the plating."
+      },
+      "wrong": {
+        "tr": "Tarif kitabına bakalım.",
+        "en": "Let's check the recipe."
+      },
+      "happy": {
+        "tr": "Şefin onayı sende!",
+        "en": "Chef-approved!"
+      },
+      "leave": {
+        "tr": "Mutfağa dönüyorum.",
+        "en": "Back to the kitchen."
+      },
+      "return": {
+        "tr": "Şefin favori durağı!",
+        "en": "The chef’s favorite stop!"
+      }
+    }
+  },
+  "professor": {
+    "cell": 13,
+    "motion": "look",
+    "eat": "slow",
+    "reaction": "star",
+    "lines": {
+      "greeting": {
+        "tr": "Tatlı bir deney yapalım.",
+        "en": "A sweet experiment."
+      },
+      "wait": {
+        "tr": "Sonucu bekliyorum.",
+        "en": "Awaiting the results."
+      },
+      "wrong": {
+        "tr": "Hipotez şaştı.",
+        "en": "Hypothesis needs work."
+      },
+      "happy": {
+        "tr": "Sonuç: mükemmel!",
+        "en": "Result: excellent!"
+      },
+      "leave": {
+        "tr": "Dersime döneyim.",
+        "en": "Back to my lecture."
+      },
+      "return": {
+        "tr": "Deneyi tekrarlayalım!",
+        "en": "Let us repeat the experiment!"
+      }
+    }
+  },
+  "cyclist": {
+    "cell": 14,
+    "motion": "fidget",
+    "eat": "fast",
+    "reaction": "clock",
+    "lines": {
+      "greeting": {
+        "tr": "Pedala tatlı yakıt!",
+        "en": "Sweet fuel for the ride!"
+      },
+      "wait": {
+        "tr": "Bisikletim sabırsız.",
+        "en": "My bike is impatient."
+      },
+      "wrong": {
+        "tr": "Vites biraz şaştı.",
+        "en": "Wrong gear there."
+      },
+      "happy": {
+        "tr": "Yokuşu bile çıkarım!",
+        "en": "Ready for any hill!"
+      },
+      "leave": {
+        "tr": "Pedala devam!",
+        "en": "Keep pedaling!"
+      },
+      "return": {
+        "tr": "Rotamı sana çevirdim!",
+        "en": "I turned my route to you!"
+      }
+    }
+  },
+  "parent": {
+    "cell": 3,
+    "motion": "gentle",
+    "eat": "slow",
+    "reaction": "heart",
+    "lines": {
+      "greeting": {
+        "tr": "Kısa bir aile molası.",
+        "en": "A little family break."
+      },
+      "wait": {
+        "tr": "Minikler bekliyor.",
+        "en": "The little ones are waiting."
+      },
+      "wrong": {
+        "tr": "Bunu değiştirebilir miyiz?",
+        "en": "Can we change this?"
+      },
+      "happy": {
+        "tr": "Evde anlatacağız!",
+        "en": "We'll tell everyone at home!"
+      },
+      "leave": {
+        "tr": "Eve dönelim.",
+        "en": "Let's head home."
+      },
+      "return": {
+        "tr": "Ailece yine geldik!",
+        "en": "The family is back!"
+      }
+    }
+  },
+  "photographer": {
+    "cell": 21,
+    "motion": "look",
+    "eat": "nibble",
+    "reaction": "spark",
+    "lines": {
+      "greeting": {
+        "tr": "Işığı yakaladım!",
+        "en": "I've found the light!"
+      },
+      "wait": {
+        "tr": "Kare hazır, tabak nerede?",
+        "en": "Frame ready, where's my plate?"
+      },
+      "wrong": {
+        "tr": "Kareye uymadı.",
+        "en": "Doesn't fit the frame."
+      },
+      "happy": {
+        "tr": "En tatlı kare!",
+        "en": "The sweetest shot!"
+      },
+      "leave": {
+        "tr": "Yeni karelere!",
+        "en": "On to new shots!"
+      },
+      "return": {
+        "tr": "Bir tatlı kare daha!",
+        "en": "Another sweet shot!"
+      }
+    }
+  },
+  "artist": {
+    "cell": 17,
+    "motion": "bounce",
+    "eat": "savor",
+    "reaction": "star",
+    "lines": {
+      "greeting": {
+        "tr": "Renkli bir tat olsun!",
+        "en": "Something colorful, please!"
+      },
+      "wait": {
+        "tr": "Paletim hazır.",
+        "en": "My palette is ready."
+      },
+      "wrong": {
+        "tr": "Renkler karıştı.",
+        "en": "The colors got mixed."
+      },
+      "happy": {
+        "tr": "Bu bir sanat eseri!",
+        "en": "A work of art!"
+      },
+      "leave": {
+        "tr": "Atölyeye gidiyorum.",
+        "en": "Back to the studio."
+      },
+      "return": {
+        "tr": "Yeni tuval, aynı tat!",
+        "en": "New canvas, same taste!"
+      }
+    }
+  },
+  "office": {
+    "cell": 18,
+    "motion": "fidget",
+    "eat": "fast",
+    "reaction": "clock",
+    "lines": {
+      "greeting": {
+        "tr": "Mesaiye tatlı kaçamak.",
+        "en": "A sweet office escape."
+      },
+      "wait": {
+        "tr": "Molam bitiyor.",
+        "en": "My break is ending."
+      },
+      "wrong": {
+        "tr": "Dosyalar karışmış.",
+        "en": "Files got mixed up."
+      },
+      "happy": {
+        "tr": "Güne enerji geldi!",
+        "en": "A boost for my day!"
+      },
+      "leave": {
+        "tr": "Masaya döneyim.",
+        "en": "Back to my desk."
+      },
+      "return": {
+        "tr": "Molayı sana ayırdım!",
+        "en": "Reserved my break for you!"
+      }
+    }
+  },
+  "casual": {
+    "cell": 19,
+    "motion": "gentle",
+    "eat": "big",
+    "reaction": "spark",
+    "lines": {
+      "greeting": {
+        "tr": "Ne güzel bir dükkân!",
+        "en": "What a lovely shop!"
+      },
+      "wait": {
+        "tr": "Biraz manzara izleyeyim.",
+        "en": "I'll enjoy the view."
+      },
+      "wrong": {
+        "tr": "Ben başka tat seçtim.",
+        "en": "I picked another flavor."
+      },
+      "happy": {
+        "tr": "İyi ki uğramışım!",
+        "en": "Glad I stopped by!"
+      },
+      "leave": {
+        "tr": "Görüşürüz usta!",
+        "en": "See you, chef!"
+      },
+      "return": {
+        "tr": "Yolum yine buraya düştü.",
+        "en": "I found my way back here."
+      }
+    }
+  },
+  "grandma": {
+    "cell": 20,
+    "motion": "gentle",
+    "eat": "slow",
+    "reaction": "heart",
+    "lines": {
+      "greeting": {
+        "tr": "Tatlım, bir waffle alayım.",
+        "en": "A waffle, sweetheart."
+      },
+      "wait": {
+        "tr": "Hiç acelem yok.",
+        "en": "No hurry at all."
+      },
+      "wrong": {
+        "tr": "Yavrucuğum, bir bak.",
+        "en": "Dear, have another look."
+      },
+      "happy": {
+        "tr": "Canım, çok güzel olmuş!",
+        "en": "Oh dear, it's lovely!"
+      },
+      "leave": {
+        "tr": "Sağlıcakla yavrum.",
+        "en": "Take care, dear."
+      },
+      "return": {
+        "tr": "Yine geldim, canım!",
+        "en": "Back again, honey!"
+      }
+    }
+  },
+  "child": {
+    "cell": 15,
+    "motion": "bounce",
+    "eat": "nibble",
+    "reaction": "spark",
+    "lines": {
+      "greeting": {
+        "tr": "En tatlısından istiyorum!",
+        "en": "I want the sweetest one!"
+      },
+      "wait": {
+        "tr": "Ne zaman yiyeceğim?",
+        "en": "When can I eat?"
+      },
+      "wrong": {
+        "tr": "Ben onu seçmemiştim.",
+        "en": "I didn't pick that one."
+      },
+      "happy": {
+        "tr": "Yaşasın waffle!",
+        "en": "Hooray for waffles!"
+      },
+      "leave": {
+        "tr": "Bir dahaki sefere!",
+        "en": "Until next time!"
+      },
+      "return": {
+        "tr": "Bir daha waffle lütfen!",
+        "en": "Another waffle, please!"
+      }
+    }
+  },
+  "vip": {
+    "cell": 1,
+    "motion": "look",
+    "eat": "savor",
+    "reaction": "star",
+    "lines": {
+      "greeting": {
+        "tr": "Tatlıları değerlendireceğim.",
+        "en": "Time for a dessert review."
+      },
+      "wait": {
+        "tr": "Kıvamı merak ediyorum.",
+        "en": "Curious about the texture."
+      },
+      "wrong": {
+        "tr": "Puan kırmadan olmaz.",
+        "en": "I must deduct points."
+      },
+      "happy": {
+        "tr": "Bu sunuma tam puan!",
+        "en": "Top marks for this!"
+      },
+      "leave": {
+        "tr": "Notumu aldım.",
+        "en": "I've made my notes."
+      },
+      "return": {
+        "tr": "Tekrar değerlendireceğim.",
+        "en": "A follow-up review."
+      }
+    }
+  },
+  "special_guest": {
+    "cell": 16,
+    "motion": "bounce",
+    "eat": "nibble",
+    "reaction": "spark",
+    "lines": {
+      "greeting": {
+        "tr": "Takipçilerim merak ediyor!",
+        "en": "My followers are curious!"
+      },
+      "wait": {
+        "tr": "Kameralar hazır!",
+        "en": "Cameras are ready!"
+      },
+      "wrong": {
+        "tr": "Bu çekim tekrar ister.",
+        "en": "This needs another take."
+      },
+      "happy": {
+        "tr": "Bu tat paylaşılır!",
+        "en": "This is worth sharing!"
+      },
+      "leave": {
+        "tr": "Yeni videoya gidiyorum.",
+        "en": "Off to my next video."
+      },
+      "return": {
+        "tr": "Takipçiler tekrar istedi!",
+        "en": "My followers asked for more!"
+      }
+    }
+  }
+}

@@ -60,8 +60,9 @@ func _decode(candidate: String) -> Dictionary:
 	if historical_menu:
 		parsed.counter_menu=[]
 		parsed.legacy_counter=parsed.get("phase","") in ["day","closing"]
-	for key in ["cash_due","legacy_counter","fruit_board","day_ledger","meal_payments","melt","reputation","traffic","service_history"]:
+	for key in ["cash_due","legacy_counter","fruit_board","day_ledger","meal_payments","melt","reputation","traffic","service_history","customer_history"]:
 		if not parsed.has(key):parsed[key]=defaults_copy[key]
+	if not parsed.get("customer_history",{}) is Dictionary:parsed.customer_history={}
 	for key in defaults_copy:
 		if not parsed.has(key) or typeof(parsed[key]) != typeof(defaults_copy[key]) and not (typeof(parsed[key]) in [TYPE_FLOAT,TYPE_INT] and typeof(defaults_copy[key]) in [TYPE_FLOAT,TYPE_INT]):
 			return {}
@@ -75,12 +76,29 @@ func _decode(candidate: String) -> Dictionary:
 	if parsed.reputation>100 or parsed.service_history.size()>3:return {}
 	for value in parsed.service_history:
 		if not typeof(value) in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(value)) or value<0 or value>1:return {}
+	# Optional schema-3 relationship metadata. Malformed cosmetic data is discarded,
+	# never a reason to erase an otherwise valid wallet or active order.
+	var history:Dictionary={}
+	for id in parsed.customer_history:
+		var record:Variant=parsed.customer_history[id]
+		if not MODEL.Personas.definitions.has(id) or not record is Dictionary:continue
+		var valid:=true
+		for key in ["visits","served","affinity","last_day"]:
+			if not whole(record.get(key,-1)):valid=false
+		if not valid or record.served>record.visits or record.visits>MODEL.Personas.MAX_COUNT or record.affinity>MODEL.Personas.MAX_AFFINITY or record.last_day>parsed.day:continue
+		var favorite:Variant=record.get("favorite","")
+		if not favorite is String or (not favorite.is_empty() and validator.recipe(favorite).is_empty()):continue
+		history[id]={"visits":int(record.visits),"served":int(record.served),"affinity":int(record.affinity),"last_day":int(record.last_day),"favorite":favorite}
+	parsed.customer_history=history
 	if not parsed.traffic.is_empty():
 		for key in ["target","arrived","blocked","attempted"]:
 			if not whole(parsed.traffic.get(key,-1)) or parsed.traffic[key]>30:return {}
 			parsed.traffic[key]=int(parsed.traffic[key])
 		if parsed.traffic.target<4 or parsed.traffic.target>24 or parsed.traffic.attempted>parsed.traffic.target or parsed.traffic.blocked>parsed.traffic.attempted:return {}
 		if not parsed.traffic.get("type","") in MODEL.TRAFFIC_TYPES:return {}
+		for key in ["group_pending","group_serial"]:
+			if not whole(parsed.traffic.get(key,0)) or int(parsed.traffic.get(key,0))>1:parsed.traffic[key]=0
+			elif parsed.traffic.has(key):parsed.traffic[key]=int(parsed.traffic[key])
 		for key in ["last_profile","last_recipe","last_incident"]:
 			if not parsed.traffic.get(key,null) is String:return {}
 	# Earlier versions could run longer days. Never grant extra time during migration.
@@ -108,6 +126,8 @@ func _decode(candidate: String) -> Dictionary:
 		else:
 			actor.id=oid
 			actor.portrait=clampi(int(actor.portrait),0,27)
+			if actor.has("profile"):actor.profile=MODEL.Personas.from_order(actor)
+			if actor.has("returning") and not actor.returning is bool:actor.returning=false
 			if not food.items.all(func(id):return id is String and not validator.ingredient(id).is_empty()):
 				receipt.erase("food");receipt.erase("actor")
 			elif food.has("sauce_paths"):
@@ -179,6 +199,9 @@ func _decode(candidate: String) -> Dictionary:
 				var main:=validator.recipe(order.recipe)
 				var secondary:=validator.recipe(side)
 				if main.get("kind","waffle")!="waffle" or secondary.get("kind","") not in ["drink","sundae"] or order.get("kind","")=="nonpayer":return {}
+			if order.has("profile") and not order.get("profile","") is String:order.erase("profile")
+			if order.has("returning") and not order.returning is bool:order.returning=false
+			if order.has("group_id") and (not whole(order.group_id) or int(order.group_id)>1):order.group_id=0
 			var arrival:Variant=order.get("arrival",0.0)
 			if not typeof(arrival) in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(arrival)) or arrival<0 or arrival>MODEL.ARRIVAL_SECONDS+0.0001:return {}
 			var delivered:Variant=order.get("delivered",{})

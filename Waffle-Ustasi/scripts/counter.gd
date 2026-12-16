@@ -16,6 +16,7 @@ var selected_plate := 0
 var selected_order := -1
 var status := ""
 var root: VBoxContainer
+var event_hud:Label
 var hud: Label
 var time_hud:Label
 var gold_hud:Label
@@ -329,9 +330,16 @@ func build_classic_hud()->void:
 	bar.add_theme_constant_override("separation",16)
 	hud=classic_hud_pill(bar,"",146,Color("ab3929"))
 	time_hud=classic_hud_pill(bar,"",218,Color("24202e"))
-	var space:=Control.new()
-	space.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	bar.add_child(space)
+	event_hud=Label.new()
+	event_hud.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	event_hud.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	event_hud.clip_text=true
+	event_hud.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	event_hud.add_theme_font_size_override("font_size",24)
+	event_hud.add_theme_color_override("font_color",Color("fff2cf"))
+	event_hud.add_theme_color_override("font_outline_color",Color("663121"))
+	event_hud.add_theme_constant_override("outline_size",6)
+	bar.add_child(event_hud)
 	gold_hud=classic_hud_pill(bar,"",232,Color("29232f"))
 	token_hud=null
 	var menu:=button(bar,"Ⅱ",toggle_pause,not ads.busy(),Color("b42d26"))
@@ -395,6 +403,7 @@ func update_hud() -> void:
 		hud.text="%s %d" % [trn("Gün","Day"),game.state.day]
 		time_hud.text="◷  %02d:%02d" % [clock/60,clock%60]
 		gold_hud.text="●  %d G" % int(game.state.gold)
+		if is_instance_valid(event_hud):event_hud.text=game.Personas.event_name(str(game.state.traffic.get("type","")),game.state.language=="en")
 		return
 	if game.active():
 		hud.text="%s %d  •  %02d:%02d  •  %d G  •  %d Token" % [trn("Gün","Day"),game.state.day,clock/60,clock%60,game.state.gold,game.state.tokens]
