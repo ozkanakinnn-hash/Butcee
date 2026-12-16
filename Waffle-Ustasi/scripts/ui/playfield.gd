@@ -3,6 +3,7 @@ extends Control
 signal action_finished(ok: bool, feedback: String)
 signal sound_requested(key: String)
 signal voice_requested(category: String, variant: int, urgent: bool, english: bool, profile: String)
+signal persona_voice_requested(persona:String,event:String,urgent:bool,english:bool)
 const Model = preload("res://scripts/core/game_state.gd")
 const Decor = preload("res://scripts/ui/decor_layer.gd")
 const Engagement = preload("res://scripts/core/engagement.gd")
@@ -137,12 +138,17 @@ func speak(category: String, urgent: bool=false, profile: String="adult_m") -> v
 	speech_cooldown=3.4
 	voice_requested.emit(category,index,urgent,game.state.language=="en",profile)
 
-# Unique authored text remains available with voice/music disabled and in English.
-# Recorded legacy voice clips are unchanged; the captions convey each persona.
-func set_customer_caption(v:Dictionary,event:String)->void:
-	if int(game.state.day)==1 or str(v.get("persona","")).is_empty():return
-	v.caption=event
-	v.caption_left=2.7 if event in ["greeting","return"] else 1.8
+# Named customers speak the exact authored line in both locales. The
+# first day stays image-only; the optional voice toggle is independent.
+func set_customer_caption(v:Dictionary,event:String)->bool:
+	var persona:=str(v.get("persona",""))
+	if persona.is_empty():return false
+	if int(game.state.day)!=1:
+		v.caption=event
+		v.caption_left=3.2 if event in ["greeting","return"] else 2.6
+	if game.state.engagement.voice:
+		persona_voice_requested.emit(persona,event,event=="wrong",game.state.language=="en")
+	return true
 
 func draw_customer_caption(v:Dictionary,cx:float,spacing:float,alpha:float=1.0)->void:
 	if float(v.get("caption_left",0.0))<=0.0 or alpha<0.55:return
@@ -253,8 +259,7 @@ func observe(delta:float) -> void:
 			var v:Dictionary=CharacterMotion.departure(visuals[id])
 			departures.append(v)
 			if not v.served and not v.get("dismissed",false):
-				set_customer_caption(v,"leave")
-				speak("leave",false,str(v.get("voice","adult_m")))
+				if not set_customer_caption(v,"leave"):speak("leave",false,str(v.get("voice","adult_m")))
 			visuals.erase(id)
 	var layout:=customer_layout()
 	var count:int=game.state.orders.size()
@@ -276,17 +281,16 @@ func observe(delta:float) -> void:
 			else:v.age=maxf(v.age,CharacterMotion.ENTER)
 		if game.order_ready(order) and not v.get("announced",false):
 			v.announced=true
-			set_customer_caption(v,"return" if v.get("returning",false) else "greeting")
-			var category:String=order.get("behavior","regular")
-			if category=="quick":category="hurry"
-			speak(category if dialogue.has(category) else "regular",false,voice_for(order))
+			if not set_customer_caption(v,"return" if v.get("returning",false) else "greeting"):
+				var category:String=order.get("behavior","regular")
+				if category=="quick":category="hurry"
+				speak(category if dialogue.has(category) else "regular",false,voice_for(order))
 		advance_partial(v,delta)
 		if game.order_ready(order) and float(order.patience)/maxf(1.0,float(order.max_patience))<=RED_THRESHOLD:
 			any_red=true
 			if not v.impatient:
 				v.impatient=true
-				set_customer_caption(v,"wait")
-				speak("impatient",false,voice_for(order))
+				if not set_customer_caption(v,"wait"):speak("impatient",false,voice_for(order))
 	# Independent sound event; shared cooldown avoids overlapping customer beeps.
 	if any_red and warning_left<=0:
 		sound_requested.emit("order_warning")
@@ -302,8 +306,8 @@ func observe(delta:float) -> void:
 			sound_requested.emit("bite")
 		var thanks_at:=CharacterMotion.HANDOFF+CharacterMotion.EAT
 		if d.get("served",false) and not d.get("food",{}).is_empty() and old_age<thanks_at and d.age>=thanks_at and d.get("profile","")!="nonpayer":
-			set_customer_caption(d,"wrong" if d.get("discounted",false) else "happy")
-			if not d.get("discounted",false):speak("happy",false,str(d.get("voice","adult_m")))
+			var has_persona:=set_customer_caption(d,"wrong" if d.get("discounted",false) else "happy")
+			if not has_persona and not d.get("discounted",false):speak("happy",false,str(d.get("voice","adult_m")))
 		if d.age>=float(d.duration):departures.remove_at(i)
 	while departures.size()>CharacterMotion.MAX_DEPARTURES:departures.pop_front()
 	var kind:String=game.state.incident.get("kind","")
@@ -2352,13 +2356,13 @@ func serve(from_drag:bool=false) -> void:
 			var msg:=t("Ürün teslim edildi • diğer ürün bekleniyor","Item delivered • other item pending")
 			if int(result.discount)>0:msg=t("İndirimli ürün • diğer ürün bekleniyor","Discounted item • other item pending")
 			report(true,msg,"","serve_land",true)
-			if int(result.discount)>0:speak("wrong",false,profile)
+			if int(result.discount)>0 and str(visuals.get(served_id,{}).get("persona","")).is_empty():speak("wrong",false,profile)
 			return
 		selected_order=-1
 		if was_nonpayer:report(true,t("Ödeme riski • zabıta","Payment risk • support"),"","serve_land",true)
 		elif result.get("discounted",false):
 			report(true,t("İndirimli servis • ödeme bekleniyor","Discounted service • payment pending"),"","serve_land",true)
-			speak("wrong",false,profile)
+			if str(visuals.get(served_id,{}).get("persona","")).is_empty():speak("wrong",false,profile)
 		else:
 			sparkle_time=0.7
 			report(true,t("Sipariş teslim edildi • ödeme bekleniyor","Order delivered • payment pending"),"","serve_land",true)
@@ -2368,4 +2372,4 @@ func serve(from_drag:bool=false) -> void:
 			set_customer_caption(visuals[served_id],"wrong")
 		if from_drag and plate.get("base",false):begin_motion("return_plate",plate.merged({"_plate":selected_plate},true),last_pos,plate_rect(selected_plate).get_center())
 		report(false,t("Ürün türünü, paketini ve müşteriyi kontrol et","Check product type, packaging and customer"))
-		speak("wrong",false,profile)
+		if str(visuals.get(served_id,{}).get("persona","")).is_empty():speak("wrong",false,profile)

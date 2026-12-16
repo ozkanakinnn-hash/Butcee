@@ -226,7 +226,9 @@ func toggle_pause() -> void:
 	build()
 
 func build() -> void:
-	if is_instance_valid(sound_bank):sound_bank.set_service_music(game.active() and not paused)
+	if is_instance_valid(sound_bank):
+		sound_bank.stop_theme_preview()
+		sound_bank.set_service_music(game.active() and not paused)
 	if preference_save_delay>=0:commit_save()
 	if is_instance_valid(playfield):playfield.cancel_all()
 	if is_instance_valid(root):
@@ -742,6 +744,10 @@ func build_settings(parent: Node) -> void:
 			game.state.engagement[key]=int(value)
 			sound_bank.apply_preferences(game.state.engagement)
 			preference_save_delay=0.4)
+	var preview:=button(body,trn("Tema şarkısı • Başlat / Durdur","Theme song • Play / Stop"),func():
+		if sound_bank.preview_player.playing:sound_bank.stop_theme_preview()
+		else:sound_bank.start_theme_preview(),not paused and not ads.busy() and game.state.engagement.music and game.state.engagement.music_volume>0)
+	preview.tooltip_text=trn("Başlat / durdur","Play / stop")
 	label(body,trn("Grafik kalitesi / FPS","Graphics quality / FPS"),28)
 	for entry in [["low","30 FPS"],["medium","45 FPS"],["high","60 FPS"]]:
 		var key:String=entry[0]
@@ -868,6 +874,7 @@ func build_counter() -> void:
 	if is_instance_valid(sound_bank):
 		playfield.sound_requested.connect(sound_bank.play_event)
 		playfield.voice_requested.connect(sound_bank.play_voice)
+		playfield.persona_voice_requested.connect(sound_bank.play_persona_voice)
 
 func _field_action(ok: bool, feedback: String) -> void:
 	status=feedback
@@ -986,6 +993,14 @@ func _process(delta: float) -> void:
 	if is_instance_valid(sound_bank):
 		var audible:bool=playfield.audible_cooking() if is_instance_valid(playfield) else game.state.irons.any(func(iron):return iron.phase=="cooking")
 		sound_bank.set_cooking(audible)
+		var ready:=0
+		var urgent:=0
+		for order in game.state.orders:
+			if game.order_ready(order):
+				ready+=1
+				if float(order.patience)/maxf(1.0,float(order.max_patience))<=0.25:urgent+=1
+		var hot:int=game.state.irons.filter(func(iron):return iron.phase=="cooking").size()
+		sound_bank.update_intensity(SoundBank.service_pressure(ready,urgent,hot),delta)
 	refresh_clock += delta
 	save_clock += delta
 	if not game.active():

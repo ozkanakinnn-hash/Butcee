@@ -16,6 +16,21 @@ var voice_remaining:float=0.0
 const MAX_VOICES_CACHED:=5
 var player: AudioStreamPlayer
 var music_player: AudioStreamPlayer
+var music_fade_player: AudioStreamPlayer
+var preview_player: AudioStreamPlayer
+var stage4_index:Dictionary={}
+var music_mode:="menu"
+var rush_hold:=0.0
+var calm_hold:=0.0
+var crossfade:=1.0
+var mix_duck:=0.0
+var voice_priority:=0
+var last_foley:Dictionary={}
+const CROSSFADE_SECONDS:=1.25
+const RUSH_HOLD:=1.5
+const CALM_HOLD:=3.0
+const MUSIC_LOOP_SECONDS:=19.2
+
 var voice_player: AudioStreamPlayer
 var cooking_player: AudioStreamPlayer
 var warning_player: AudioStreamPlayer
@@ -38,6 +53,10 @@ func _ready() -> void:
 	player.volume_db=-11.0
 	music_player=AudioStreamPlayer.new();add_child(music_player)
 	music_player.volume_db=-22.0
+	music_fade_player=AudioStreamPlayer.new();add_child(music_fade_player)
+	music_fade_player.volume_db=-80.0
+	preview_player=AudioStreamPlayer.new();add_child(preview_player)
+	preview_player.finished.connect(stop_theme_preview)
 	voice_player=AudioStreamPlayer.new();add_child(voice_player)
 	cooking_player=AudioStreamPlayer.new();add_child(cooking_player)
 	bite_player=AudioStreamPlayer.new();add_child(bite_player)
@@ -49,11 +68,13 @@ func _ready() -> void:
 		kitchen_players.append(channel)
 	# Independent channels can overlap. Route only this game's audio through
 	# one shared peak limiter instead of raising the Master output/clipping.
-	for channel in [player,music_player,voice_player,cooking_player,bite_player,warning_player,ready_player]+kitchen_players:
+	for channel in [player,music_player,music_fade_player,preview_player,voice_player,cooking_player,bite_player,warning_player,ready_player]+kitchen_players:
 		channel.bus=MIX_BUS if ensure_mix_bus()>=0 else "Master"
 	cooking_player.finished.connect(func():
 		if cooking and sound_enabled and not sfx_muted and not music_suspended:cooking_player.play())
 	persona_index=JSON.parse_string(FileAccess.get_file_as_string("res://data/voice_personas.json"))
+	var index:Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/voice_stage4.json")) if FileAccess.file_exists("res://data/voice_stage4.json") else {}
+	stage4_index=index if index is Dictionary else {}
 	if DisplayServer.get_name()=="headless":return
 	prepare()
 
@@ -84,26 +105,80 @@ func prepare() -> void:
 	var cooking_loop:AudioStream=sync_effects["cook"].duplicate()
 	if cooking_loop is AudioStreamOggVorbis:cooking_loop.loop=true
 	cooking_player.stream=cooking_loop
-	theme_tracks[false]=make_music(false)
-	music_player.stream=theme_tracks[false]
+	for mode in ["menu","service","rush"]:
+		var path:="res://assets/audio/music/%s.ogg" % mode
+		var track:AudioStream=load(path) if ResourceLoader.exists(path) else make_music(mode!="menu")
+		if track is AudioStreamOggVorbis:track.loop=true
+		theme_tracks[mode]=track
+	music_player.stream=theme_tracks[music_mode]
 	if DisplayServer.get_name()!="headless" and music_enabled and not music_muted and not music_suspended:music_player.play()
 
 func set_service_music(active:bool)->void:
 	if service_music==active:return
 	service_music=active
-	if DisplayServer.get_name()=="headless" or not is_instance_valid(music_player):return
-	if not theme_tracks.has(active):theme_tracks[active]=make_music(active)
-	music_player.stop()
-	music_player.stream=theme_tracks[active]
+	rush_hold=0.0;calm_hold=0.0
+	if active:stop_theme_preview()
+	select_music("service" if active else "menu")
+
+func update_intensity(pressure:float,delta:float)->void:
+	if not service_music or music_suspended:return
+	if music_mode!="rush":
+		rush_hold=rush_hold+delta if pressure>=0.68 else 0.0
+		if rush_hold>=RUSH_HOLD:
+			calm_hold=0.0;select_music("rush")
+	else:
+		calm_hold=calm_hold+delta if pressure<=0.40 else 0.0
+		if calm_hold>=CALM_HOLD:
+			rush_hold=0.0;select_music("service")
+
+func select_music(mode:String)->void:
+	if music_mode==mode or not mode in ["menu","service","rush"]:return
+	music_mode=mode
+	if not is_instance_valid(music_player) or not theme_tracks.has(mode):return
+	var phase:=fposmod(music_player.get_playback_position(),MUSIC_LOOP_SECONDS) if music_player.playing else 0.0
+	music_fade_player.stop()
+	var old:=music_player
+	music_player=music_fade_player
+	music_fade_player=old
+	music_player.stream=theme_tracks[mode]
 	music_player.stream_paused=music_suspended
-	if music_enabled and not music_muted and not music_suspended:music_player.play()
+	crossfade=0.0
+	music_player.volume_db=-80.0
+	if DisplayServer.get_name()!="headless" and music_enabled and not music_muted and not music_suspended and not preview_player.playing:
+		music_player.play(phase)
+	else:
+		music_fade_player.stop()
+		crossfade=1.0
+
+func start_theme_preview()->bool:
+	if music_suspended or not music_enabled or music_muted or service_music:return false
+	var path:="res://assets/audio/music/theme_song.ogg"
+	if not ResourceLoader.exists(path):return false
+	music_player.stop();music_fade_player.stop()
+	preview_player.stream=load(path)
+	preview_player.volume_db=music_base_db
+	if DisplayServer.get_name()!="headless":preview_player.play()
+	return true
+
+func stop_theme_preview()->void:
+	if not is_instance_valid(preview_player):return
+	var was_playing:=preview_player.stream!=null
+	preview_player.stop()
+	preview_player.stream=null
+	if was_playing and not music_suspended and music_enabled and not music_muted and music_player.stream!=null and DisplayServer.get_name()!="headless":
+		music_player.play()
+		crossfade=1.0
+
+static func service_pressure(ready:int,urgent:int,cooking_count:int)->float:
+	return clampf(float(ready)*0.16+float(urgent)*0.13+float(cooking_count)*0.075,0.0,1.0)
 
 func apply_settings(sfx: bool, music: bool) -> void:
 	sound_enabled=sfx;music_enabled=music
 	if not is_instance_valid(music_player):return
 	if not sound_enabled or sfx_muted:stop_effects()
-	if not music_enabled or music_muted:music_player.stop()
-	elif DisplayServer.get_name()!="headless" and not music_suspended and not music_player.playing and music_player.stream!=null:music_player.play()
+	if not music_enabled or music_muted:
+		music_player.stop();music_fade_player.stop();stop_theme_preview()
+	elif DisplayServer.get_name()!="headless" and not music_suspended and not music_player.playing and not preview_player.playing and music_player.stream!=null:music_player.play()
 
 func apply_preferences(e: Dictionary) -> void:
 	sfx_muted=float(e.sfx_volume)<=0.0
@@ -120,10 +195,12 @@ func apply_preferences(e: Dictionary) -> void:
 	for channel in kitchen_players:channel.volume_db=player.volume_db-6.0
 	music_base_db=linear_to_db(maxf(0.0001,float(e.music_volume)/100.0)*0.34)
 	music_player.volume_db=music_base_db
+	preview_player.volume_db=music_base_db
 	voice_player.volume_db=linear_to_db(maxf(0.0001,float(e.voice_volume)/100.0)*0.8)
 	if not voice_enabled or voice_muted:
 		voice_player.stop()
 		voice_remaining=0.0
+		voice_priority=0
 	if not sound_enabled:cooking_player.stop()
 	Engine.max_fps={"low":30,"medium":45,"high":60}.get(e.quality,60)
 
@@ -149,25 +226,56 @@ func play_voice(category: String, variant: int, urgent: bool, english: bool, pro
 	voice_player.stop()
 	voice_player.stream=voice_cache[path]
 	voice_player.pitch_scale=1.0
+	voice_priority=3 if urgent else 1
 	voice_remaining=float(clip.get("duration",0))
 	voice_player.play(float(clip.get("start",0)))
 
+func persona_clip(persona:String,event:String,english:bool)->Dictionary:
+	var bank:Dictionary=stage4_index.get("profiles",{}).get(persona,{}).get("en" if english else "tr",{})
+	var clip:Dictionary=bank.get("clips",{}).get(event,{})
+	if clip.is_empty():return {}
+	return clip.merged({"path":bank.path})
+
+func play_persona_voice(persona:String,event:String,urgent:bool,english:bool)->void:
+	if DisplayServer.get_name()=="headless" or not voice_enabled or voice_muted or music_suspended or not is_instance_valid(voice_player):return
+	var priority:=2 if urgent else 1
+	if voice_player.playing and priority<=voice_priority:return
+	var clip:=persona_clip(persona,event,english)
+	if clip.is_empty():return
+	var path:String=clip.path
+	if not ResourceLoader.exists(path):return
+	if not voice_cache.has(path):
+		if voice_cache.size()>=MAX_VOICES_CACHED:voice_cache.erase(voice_cache.keys()[0])
+		voice_cache[path]=load(path)
+	voice_player.stop()
+	voice_player.stream=voice_cache[path]
+	voice_player.pitch_scale=1.0
+	voice_priority=priority
+	voice_remaining=float(clip.duration)
+	voice_player.play(float(clip.start))
+
 func _process(delta:float) -> void:
-	if is_instance_valid(music_player) and is_instance_valid(voice_player):
+	if is_instance_valid(music_player) and is_instance_valid(voice_player) and not music_suspended:
 		var duck:=6.0 if voice_player.playing else 3.0 if warning_player.playing else 0.0
-		music_player.volume_db=lerpf(music_player.volume_db,music_base_db-duck,1.0-exp(-9.0*maxf(0.0,delta)))
+		mix_duck=lerpf(mix_duck,duck,1.0-exp(-9.0*maxf(0.0,delta)))
+		crossfade=minf(1.0,crossfade+maxf(delta,0.0)/CROSSFADE_SECONDS)
+		var base:=music_base_db-mix_duck
+		music_player.volume_db=base+linear_to_db(maxf(0.0001,sin(crossfade*PI*0.5)))
+		music_fade_player.volume_db=base+linear_to_db(maxf(0.0001,cos(crossfade*PI*0.5)))
+		if crossfade>=1.0 and music_fade_player.playing:music_fade_player.stop()
 	if voice_remaining>0:
 		voice_remaining=maxf(0.0,voice_remaining-delta)
-		if voice_remaining<=0 and is_instance_valid(voice_player):voice_player.stop()
+		if voice_remaining<=0 and is_instance_valid(voice_player):voice_player.stop();voice_priority=0
 
 func suspend(suspend_audio: bool) -> void:
 	if music_suspended==suspend_audio:return
 	music_suspended=suspend_audio
 	if not is_instance_valid(music_player):return
 	music_player.stream_paused=suspend_audio
+	music_fade_player.stream_paused=suspend_audio
 	if suspend_audio:
-		stop_effects();voice_player.stop();voice_remaining=0.0
-	elif DisplayServer.get_name()!="headless" and music_enabled and not music_muted and not music_player.playing and music_player.stream!=null:music_player.play()
+		stop_theme_preview();stop_effects();voice_player.stop();voice_remaining=0.0;voice_priority=0
+	elif DisplayServer.get_name()!="headless" and music_enabled and not music_muted and not music_player.playing and not preview_player.playing and music_player.stream!=null:music_player.play()
 
 func stop_effects()->void:
 	for channel in [player,cooking_player,bite_player,warning_player,ready_player]:
@@ -180,7 +288,7 @@ func shutdown()->void:
 	music_suspended=true
 	cooking=false
 	voice_remaining=0.0
-	for channel in [player,music_player,voice_player,cooking_player,bite_player,warning_player,ready_player]+kitchen_players:
+	for channel in [player,music_player,music_fade_player,preview_player,voice_player,cooking_player,bite_player,warning_player,ready_player]+kitchen_players:
 		if is_instance_valid(channel):
 			channel.stop()
 			channel.stream=null
@@ -203,12 +311,19 @@ func kitchen_channel()->AudioStreamPlayer:
 func play_event(key: String) -> void:
 	if DisplayServer.get_name()=="headless" or not sound_enabled or sfx_muted or music_suspended or not is_instance_valid(player) or not effects.has(key):return
 	var stream:AudioStream=sync_effects.get(key,effects[key])
+	# Contact clips are triggered by impact/gesture cues, not by transaction time.
+	# A deterministic small pitch variation avoids identical repeated strikes.
+	var pitch:=1.0
+	if key in KITCHEN_KEYS:
+		var turn:=int(last_foley.get(key,0))+1
+		last_foley[key]=turn
+		pitch=[0.97,1.025,1.0,1.045,0.985][turn%5]
 	if key=="order_warning":warning_player.stream=stream;warning_player.play()
 	elif key=="ready":ready_player.stream=stream;ready_player.play()
 	elif key=="bite":bite_player.stream=stream;bite_player.play()
 	elif key in KITCHEN_KEYS:
 		var channel:=kitchen_channel()
-		channel.stream=stream;channel.play()
+		channel.stream=stream;channel.pitch_scale=pitch;channel.play()
 	else:player.stream=stream;player.play()
 
 static func make_contact(key:String)->AudioStreamWAV:
