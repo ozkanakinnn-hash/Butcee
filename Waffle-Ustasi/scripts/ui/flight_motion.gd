@@ -6,9 +6,10 @@ var serial:=0
 var cues:Array[String]=[]
 
 func start(kind:String,payload:Dictionary,from:Vector2,to:Vector2,duration:float)->String:
-	var key:="return"
+	var key:=""
 	if kind=="base" or kind=="return_plate":key="plate:"+str(payload.get("plate",payload.get("_plate",-1)))
-	elif kind in ["serve","payment"]:
+	else:
+		# Two fingers may independently return different ingredients or utensils.
 		serial+=1;key=kind+":"+str(serial)
 	if flights.size()>=MAX_FLIGHTS and not flights.has(key):flights.erase(flights.keys()[0])
 	flights[key]={"kind":kind,"payload":payload.duplicate(true),"from":from,"to":to,"age":0.0,"duration":maxf(0.06,duration)}
@@ -48,5 +49,5 @@ static func pose(f:Dictionary)->Dictionary:
 	var travel:=from.lerp(to,eased)
 	var height:=40.0 if f.kind in ["base","serve"] else 19.0
 	var lift:=sin(eased*PI)*height
-	var scale_:=lerpf(1.0,0.63,eased) if f.kind=="serve" else 1.0+0.08*sin(eased*PI)
+	var scale_:=lerpf(1.08,0.63,eased) if f.kind=="serve" else 1.0+0.08*sin(eased*PI)
 	return {"position":travel-Vector2(0,lift),"shadow":travel+Vector2(0,11),"scale":scale_,"lift":lift,"alpha":1.0 if f.kind!="serve" else lerpf(1.0,0.88,eased)}

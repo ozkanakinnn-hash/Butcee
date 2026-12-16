@@ -57,11 +57,14 @@ func run()->void:
 	var plate:=zone(f,"plate",0)
 	stock=g.state.stock.milk_choc
 	f.press(source,7);f.move(plate+Vector2(-22,0),7);f.move(plate+Vector2(0,14),7)
-	check(g.state.stock.milk_choc==stock and f.sauce_trace.size()==2,"live preview no expenditure")
+	check(g.state.stock.milk_choc==stock and f.sauce_trace.size()>2 and Model.valid_sauce_path(f.sauce_trace),"live interpolated preview no expenditure")
 	f.cancel(7)
 	check(g.state.stock.milk_choc==stock and g.state.plates[0].items.is_empty() and f.sauce_trace.is_empty(),"cancel removes preview and no model mutation")
 	f.press(source,7);f.move(plate+Vector2(-22,0),7);f.move(plate+Vector2(0,14),7);f.release(plate+Vector2(22,-6),7)
-	check(g.state.stock.milk_choc==stock-1 and g.state.plates[0].sauce_paths.milk_choc.size()==3,"real swipe records three points and consumes once")
+	var saved_path:Array=g.state.plates[0].sauce_paths.milk_choc
+	var first:=Vector2(float(saved_path[0][0]),float(saved_path[0][1]))
+	var last:=Vector2(float(saved_path[-1][0]),float(saved_path[-1][1]))
+	check(g.state.stock.milk_choc==stock-1 and saved_path.size()>3 and Model.valid_sauce_path(saved_path) and first.is_equal_approx(Vector2(-22,0)/Vector2(153.0*0.24,153.0*0.24*0.75)) and last.is_equal_approx(Vector2(22,-6)/Vector2(153.0*0.24,153.0*0.24*0.75)),"real swipe retains its endpoints with interpolated samples and consumes once")
 	g.state.stock.strawberry=0
 	drag(f,zone(f,"prep","strawberry"),Vector2(139,743))
 	check(g.board_id()=="strawberry","drag raw ingredient onto board")

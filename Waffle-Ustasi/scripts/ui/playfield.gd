@@ -8,6 +8,7 @@ const Decor = preload("res://scripts/ui/decor_layer.gd")
 const Engagement = preload("res://scripts/core/engagement.gd")
 const Art = preload("res://scripts/ui/kitchen_art.gd")
 const Motion = preload("res://scripts/ui/kitchen_motion.gd")
+const Feel = preload("res://scripts/ui/kitchen_feel.gd")
 const MotionArt = preload("res://scripts/ui/motion_art.gd")
 const Flight = preload("res://scripts/ui/flight_motion.gd")
 const CharacterMotion = preload("res://scripts/ui/character_motion.gd")
@@ -33,7 +34,7 @@ var pointer := -2
 # Other native fingers retain independent source, path, cut/stir counters and plate snapshot.
 var parked_gestures:Dictionary={}
 const MAX_FINGERS:=2
-const GESTURE_FIELDS:=["pointer","origin","start_pos","last_pos","travel","max_displacement","cut_gesture","cut_axis","cut_side","held_cuts","stir_distance","stir_segments","stirred","drag_plate","sauce_trace","sauce_plate","drag_display"]
+const GESTURE_FIELDS:=["pointer","origin","start_pos","last_pos","travel","max_displacement","cut_gesture","cut_axis","cut_side","held_cuts","stir_distance","stir_segments","stir_angle","stirred","drag_plate","sauce_trace","sauce_plate","drag_display"]
 var origin: Dictionary = {}
 var start_pos := Vector2.ZERO
 var last_pos := Vector2.ZERO
@@ -49,6 +50,7 @@ var cut_side:=0
 var held_cuts:=0
 var stir_distance:=0.0
 var stir_segments:=0
+var stir_angle:=0.0
 var stirred:=false
 var redraw_elapsed:=0.0
 var moved_since_draw:=false
@@ -498,10 +500,15 @@ func _draw() -> void:
 	draw_motion()
 	draw_drag()
 	var primary:=gesture_snapshot()
-	for id in parked_gestures:
-		gesture_restore(parked_gestures[id])
+	for id in parked_gestures.keys():
+		var secondary:Dictionary=parked_gestures[id]
+		parked_gestures.erase(id)
+		if int(primary.pointer)!=-2:parked_gestures[int(primary.pointer)]=primary
+		gesture_restore(secondary)
 		draw_drag()
-	gesture_restore(primary)
+		parked_gestures.erase(int(primary.pointer))
+		parked_gestures[id]=secondary
+		gesture_restore(primary)
 	draw_incident_confirmation()
 	draw_set_transform(Vector2.ZERO)
 
@@ -935,17 +942,31 @@ func draw_cutting_board() -> void:
 	var cuts:int=int(game.state.fruit_work.get(id,0))
 	var ready:bool=game.fruit_ready()
 	var center:=Vector2(139,743)
-	var moving:bool=pointer!=-2 and origin.get("kind","")=="cut_board" and ready and not cut_gesture and max_displacement>35
+	var board_touch:=gesture_for("cut_board")
+	var moving:bool=ready and not board_touch.get("cut_gesture",false) and float(board_touch.get("max_displacement",0))>35
 	var p:=equipment_motion.progress("slice")
 	var slicing:=equipment_motion.active("slice")
 	if not id.is_empty() and not moving:
 		if cuts==0:draw_whole_fruit(id,center,99)
-		else:draw_cut_fruit(id,center,48,cuts)
+		else:
+			# The uncut portion remains on the board until the final crossing.
+			var portion_size:=43.0
+			var locations:=slice_centers(center,portion_size,cuts)
+			for n in range(locations.size()):
+				var at:=locations[n]
+				if slicing and n==locations.size()-1:
+					at=Motion.arc(center,at,Motion.tween_curve(p/0.68),9)
+				draw_piece(id,at,portion_size)
+			if not ready:
+				var remainder:=center+Vector2(83,0)
+				draw_whole_fruit(id,remainder,lerpf(53,37,float(cuts)/game.slice_goal()))
+			if slicing and p<0.5:
+				draw_arc(center,18+16*p,0.1,2.9,16,Color(1,0.91,0.75,0.5*(1-p*2)),2,true)
 	elif slicing and not moving:
 		var data:=equipment_motion.payload("slice")
 		draw_cut_fruit(str(data.id),Motion.arc(data.get("from",center),center,clampf(p/0.3,0.0,1.0),19),42,2)
 	var cut:=sin(clampf((p-0.12)/0.60,0.0,1.0)*PI) if slicing else 0.0
-	var knife_held:bool=pointer!=-2 and cut_gesture and travel>8
+	var knife_held:bool=float(knife_gesture().get("travel",0))>8
 	if not knife_held:rotated_tool(3,Vector2(235,716)+Vector2(-61,22)*cut,Vector2(130,73) if game.owned("fruit_fast") else Vector2(112,64),-0.36+0.44*cut)
 	if slicing and game.state.engagement.quality!="low":
 		rotated_tool(11,Vector2(273,720)+Vector2(-61,22)*cut,Vector2(57,48),-0.32)
@@ -984,9 +1005,12 @@ func draw_bowl() -> void:
 	var r:=Rect2(28,407,188,255)
 	draw_contact_shadow(Vector2(122,591),Vector2(83,16),0.22)
 	var tier:int=game.equipment_tier("batter")
-	var mixing:bool=equipment_motion.active("mix") or (pointer!=-2 and origin.get("kind","")=="bowl" and last_pos.distance_to(Vector2(122,540))<100 and travel>12)
+	var touch:=gesture_for("bowl")
+	var held:bool=not touch.is_empty() and Vector2(touch.last_pos).distance_to(Feel.BOWL_CENTER)<100 and float(touch.travel)>12
+	var mixing:bool=equipment_motion.active("mix") or held
 	var a:=equipment_motion.progress("mix")*TAU*2.0 if equipment_motion.active("mix") else clock*14.0
-	var swish:=Vector2(cos(a)*12,sin(a)*7) if mixing else Vector2.ZERO
+	if held:a=(Vector2(touch.drag_display)-Feel.BOWL_CENTER).angle()
+	var swish:=Vector2(cos(a)*18,sin(a)*10) if mixing else Vector2.ZERO
 	if tier>0:
 		# The installed powered mixer and its larger metal bowl occupy the
 		# same physical work zone as the starter bowl (no lost touch area).
@@ -1001,7 +1025,19 @@ func draw_bowl() -> void:
 		MotionArt.effect(self,0,Rect2(27,455,188,168))
 		rotated_tool(1,Vector2(139,504)+swish,Vector2(136,136),sin(a)*0.20 if mixing else -0.09)
 	if mixing:
-		draw_arc(Vector2(122,541),36,a,a+3.2,22,Color(1.0,0.93,0.69,0.60),2.5,true)
+		var surface:=Feel.BOWL_CENTER
+		for n in range(3 if game.state.engagement.quality!="low" else 2):
+			var spiral:=PackedVector2Array()
+			for k in range(19):
+				var q:=float(k)/18.0
+				var angle:=a+q*3.5+n*1.9
+				var radius:=8+q*35
+				spiral.append(surface+Vector2(cos(angle)*radius,sin(angle)*radius*0.43))
+			draw_polyline(spiral,Color(1,0.94,0.72,0.52-float(n)*0.10),3.0,true)
+		if game.state.engagement.quality!="low":
+			for n in range(3):
+				var bubble:=surface+Vector2(cos(a+n*2.1)*31,sin(a+n*2.1)*12)
+				draw_circle(bubble,2.5+sin(a+n)*0.7,Color(1,0.96,0.79,0.65))
 	# Recessed physical batter reservoir: its visible surface grows with stock.
 	var reserve:=Rect2(60,619,128,30)
 	style(reserve,Color("b8a69b"),Color("f3dec6"),9,3)
@@ -1027,10 +1063,14 @@ func draw_irons() -> void:
 		if phase in ["batter","cooking","ready","burnt"] and not dragging_iron:
 			var c:=Vector2(r.position.x+96.5,r.position.y+143)
 			var state:=2 if phase in ["batter","cooking"] else 1 if phase=="burnt" else 0
-			var fill:=Motion.tween_curve((equipment_motion.progress(pour_key)-0.28)/0.45) if state==2 else 1.0
+			var fill:float=Feel.pour_pose(Vector2.ZERO,c,equipment_motion.progress(pour_key)).fill if state==2 else 1.0
 			if fill>0.01:
-				var size_:=Vector2(124,54)*lerpf(0.22,1.0,fill)
-				Art.food(self,state,Rect2(c-size_/2.0,size_),Color.WHITE,true)
+				var size_:=Vector2(124,54)*sqrt(fill)
+				var browning:=clampf(float(iron.elapsed)/game.cook_time(),0,1)
+				var tint:=Color.WHITE.lerp(Color("e2ac6b"),browning*0.42) if phase=="cooking" else Color.WHITE
+				Art.food(self,state,Rect2(c-size_/2.0,size_),tint,true)
+				if equipment_motion.active(pour_key) and fill<0.98:
+					draw_ellipse_ring(c,Vector2(15+37*fill,5+12*fill),Color(1,0.94,0.71,0.65*(1-fill)),2.0)
 		MotionArt.iron_lid(self,pose)
 		var tier:int=game.equipment_tier("cook")
 		if tier>0:
@@ -1040,27 +1080,42 @@ func draw_irons() -> void:
 			if tier>=3:face=Rect2(r.position+Vector2(19,186),Vector2(156,28))
 			machine_base(face,phase=="cooking" or phase=="ready")
 
-		if phase in ["cooking","ready","burnt"]:
-			draw_steam(Vector2(r.position.x+96.5,r.position.y+135),phase,i)
+		if phase in ["ready","burnt"] or (phase=="cooking" and not equipment_motion.active(pour_key) and lid<0.75):
+			draw_steam(Vector2(r.position.x+96.5,r.position.y+135),phase,i,float(iron.elapsed)/game.cook_time())
 		if equipment_motion.active("clean:"+str(i)):
 			var u:=equipment_motion.progress("clean:"+str(i))
 			rotated_tool(9,Vector2(r.position.x+45+112*u,r.position.y+139),Vector2(85,44),-0.2)
 		var color:=GREEN if phase=="ready" else Color("d95340") if phase=="burnt" else GOLD
 		progress(Rect2(r.position+Vector2(16,218),Vector2(161,15)),1.0 if phase=="ready" else float(iron.elapsed)/game.cook_time(),color)
 		# Actual cooking phase is visible via lid, food, steam and indicator light.
-		machine_light(r.position+Vector2(96.5,248),phase=="ready")
+		var light:=r.position+Vector2(96.5,248)
+		var lamp:=GREEN if phase=="ready" else Color("ef6048") if phase=="burnt" else GOLD if phase=="cooking" else Color("bda181")
+		draw_circle(light,8,Color("303737"))
+		draw_circle(light,5,lamp)
+		if phase=="ready" or phase=="burnt":
+			var pulse:=0.5+0.5*sin(clock*9.0)
+			draw_circle(light,10+5*pulse,Color(lamp,0.16+0.14*pulse))
 		hit("iron",i,r)
 
-func draw_steam(c:Vector2,phase:String,index:int)->void:
+func draw_ellipse_ring(c:Vector2,radii:Vector2,color:Color,width:float)->void:
+	var points:=PackedVector2Array()
+	for k in range(25):
+		var angle:=float(k)*TAU/24.0
+		points.append(c+Vector2(cos(angle),sin(angle))*radii)
+	draw_polyline(points,color,width,true)
+
+func draw_steam(c:Vector2,phase:String,index:int,cook_progress:float=1.0)->void:
 	var quality:String=game.state.engagement.quality
 	var count:=2 if quality=="low" else 3 if quality=="medium" else 5
 	for n in range(count):
-		var u:=fposmod(clock*0.75+float(n)/count+0.17*index,1.0)
+		var speed:=1.15 if phase=="burnt" else 0.68 if phase=="ready" else lerpf(0.46,0.9,clampf(cook_progress,0,1))
+		var u:=fposmod(clock*speed+float(n)/count+0.17*index,1.0)
 		var x:=float(n-(count-1)/2.0)*16.0+sin(u*TAU+n)*12.0
 		var center:=c+Vector2(x,-26-u*92)
 		var dimensions:=Vector2(29+u*13,42+u*24)
-		var alpha:=sin(u*PI)*(0.34 if phase=="ready" else 0.48)
-		var tint:=Color(0.35,0.31,0.27,alpha) if phase=="burnt" else Color(1.0,0.98,0.94,alpha)
+		var heat:=clampf(cook_progress,0,1)
+		var alpha:=sin(u*PI)*(0.34 if phase=="ready" else 0.72 if phase=="burnt" else lerpf(0.16,0.49,heat))
+		var tint:=Color(0.29,0.25,0.22,alpha) if phase=="burnt" else Color(1.0,0.98,0.94,alpha)
 		MotionArt.effect(self,2+n%2,Rect2(center-dimensions/2.0,dimensions),tint)
 
 func draw_special_stations() -> void:
@@ -1129,13 +1184,18 @@ func draw_stock_tray(item:Dictionary,r:Rect2,stock:int,capacity:int)->void:
 		var d:=minf(51.0,inside.size.x/float(capacity)*1.37)
 		for k in range(centers.size()):
 			var pos:=centers[k]
-			draw_piece(id,pos+Vector2(0,-11),d)
+			draw_contact_shadow(pos+Vector2(0,16),Vector2(d*0.36,6),0.25)
+			draw_piece(id,pos+Vector2(0,-11),d,Color("e5d4c9"))
 			draw_piece(id,pos+Vector2(0,12),d)
 	else:
 		# Smaller piles reveal the empty tray bottom; no count indicators.
 		var color:=Color.html(item.color)
-		style(fill,color.darkened(0.28),color.lightened(0.1),6,2)
-		if fill.size.x>8:stock_food(id,fill.grow(-3))
+		style(fill,color.darkened(0.45),color.lightened(0.08),6,2)
+		if fill.size.x>8:
+			var surface:=Rect2(fill.position+Vector2(2,1),Vector2(fill.size.x-4,maxf(5,fill.size.y-13)))
+			style(surface,color.darkened(0.12),color.lightened(0.13),5,1)
+			if surface.size.x>8:stock_food(id,surface.grow(-2))
+			draw_line(surface.position+Vector2(4,4),Vector2(surface.end.x-4,surface.position.y+4),Color(color.lightened(0.35),0.85),2,true)
 
 func draw_ingredients() -> void:
 	var items:=visible_ingredients()
@@ -1198,10 +1258,7 @@ func draw_plate_food(plate:Dictionary,center:Vector2,diameter:float,tint:Color=C
 		else:draw_branded_box(target,tint)
 	elif plate.get("folded",false):
 		var u:=equipment_motion.progress("pack:"+str(plate_index)) if plate_index>=0 and equipment_motion.active("pack:"+str(plate_index)) else 1.0
-		var folded:=Rect2(target.position+Vector2(0,diameter*0.24*u),Vector2(diameter,diameter*lerpf(1.0,0.58,u)))
-		var src:=Rect2(Vector2.ZERO,Art.ROUND_FOOD.get_size()/Vector2(3,1))
-		Art.fit_region(self,Art.ROUND_FOOD,Rect2(src.position,Vector2(src.size.x,src.size.y*0.56)),folded,tint,true)
-		draw_toppings(plate.items,center,diameter*0.17,diameter/220.0,tint.a,plate_index)
+		draw_folding(plate,center,diameter,u,tint)
 	elif plate.get("kind","waffle")=="drink":
 		if plate.items.is_empty():atlas_sprite(TOPPINGS_B,5,17,target,tint)
 		else:ingredient_sprite(str(plate.items[0]),target,tint)
@@ -1215,6 +1272,27 @@ func draw_plate_food(plate:Dictionary,center:Vector2,diameter:float,tint:Color=C
 	else:
 		Art.food(self,0,target,tint)
 		draw_toppings(plate.items,center,diameter*0.24,diameter/160.0,tint.a,plate_index,plate.get("sauce_paths",{}))
+
+func draw_folding(plate:Dictionary,c:Vector2,d:float,p:float,tint:Color)->void:
+	var pose:=Feel.fold_pose(p)
+	# At the start show the exact open waffle; fixed lower half and hinged upper half after that.
+	if p<=0.04:
+		Art.food(self,0,Rect2(c-Vector2.ONE*d/2.0,Vector2.ONE*d),tint)
+		draw_toppings(plate.items,c,d*0.24,d/160.0,tint.a,-1,plate.get("sauce_paths",{}))
+		return
+	var src:=Rect2(Vector2.ZERO,Art.ROUND_FOOD.get_size()/Vector2(3,1))
+	var half:=src.size.y*0.5
+	var bottom:=Rect2(src.position+Vector2(0,half),Vector2(src.size.x,half))
+	var fixed_half:=Rect2(c-Vector2(d/2.0,0),Vector2(d,d*0.50))
+	Art.fit_region(self,Art.ROUND_FOOD,bottom,fixed_half,tint,true)
+	if not pose.front:
+		draw_toppings(plate.items,c+Vector2(0,d*0.10),d*0.18,d/180.0,tint.a,-1,plate.get("sauce_paths",{}))
+	var h:=maxf(2.0,d*0.50*float(pose.height))
+	var top:=Rect2(src.position,Vector2(src.size.x,half))
+	var hinge_y:=c.y-4.0*float(pose.lift)
+	var dest:=Rect2(c.x-d/2.0,hinge_y if pose.front else hinge_y-h,d,h)
+	Art.fit_region(self,Art.ROUND_FOOD,bottom if pose.front else top,dest,tint.lightened(0.04*float(pose.lift)),true)
+	if pose.front:draw_line(c+Vector2(-d*0.32,5),c+Vector2(d*0.32,5),Color(0.43,0.25,0.12,0.35*tint.a),2.0,true)
 
 func draw_branded_box(target:Rect2,tint:Color)->void:
 	MotionArt.tool(self,10,target,tint)
@@ -1232,8 +1310,8 @@ func draw_packing(plate:Dictionary,center:Vector2,diameter:float,p:float,tint:Co
 	var food_c:=box_center-Vector2(0,14*(1-Motion.tween_curve(p/0.30)))*scale_
 	Art.food(self,0,Rect2(food_c-Vector2(47,28)*scale_,Vector2(94,56)*scale_),tint,true)
 	draw_toppings(plate.items,food_c,25*scale_,0.58*scale_,tint.a,-1,plate.get("sauce_paths",{}))
-	var closing:=Motion.tween_curve((p-0.36)/0.64)
-	var extension:=lerpf(-65.0,65.0,closing)*scale_
+	var closing:=Motion.tween_curve((p-0.42)/0.53)
+	var extension:=-cos(closing*PI)*65.0*scale_
 	if extension<0:
 		Art.fit_region(self,Art.WAFFLE_STATES,MotionArt.BOX_LID,Rect2(base.position.x,base.position.y+extension,base.size.x,maxf(3.0,-extension)),tint,true)
 	else:
@@ -1341,11 +1419,11 @@ func draw_feedback_effects() -> void:
 			var data:=equipment_motion.payload(key)
 			var from:Vector2=data.get("from",Vector2(122,520))
 			var target:=Vector2(321+i*197,540)
-			var tip:=target+Vector2(-9,-76)
-			var pos:=Motion.arc(from,tip,clampf(u/0.29,0.0,1.0),27)
-			var tilt:=sin(clampf((u-0.20)/0.71,0.0,1.0)*PI)*-0.93
-			if u>0.26 and u<0.83:
-				draw_batter_stream(pos+Vector2(-16,12),target,u)
+			var pose:=Feel.pour_pose(from,target,u)
+			var pos:Vector2=pose.center
+			var tilt:float=pose.tilt
+			if float(pose.front)>float(pose.tail):
+				draw_batter_stream(pose.lip,target,u,pose)
 			rotated_tool(0,pos+Vector2(22,-18),Vector2(118,118),tilt)
 			if game.state.engagement.quality=="high":
 				rotated_tool(11,pos+Vector2(63,-47),Vector2(62,51),tilt)
@@ -1381,17 +1459,21 @@ func draw_feedback_effects() -> void:
 			var p:=sparkle_position+Vector2(cos(i*TAU/7.0)*age*110.0,-age*120.0+sin(i*TAU/7.0)*age*60.0)
 			draw_circle(p,6.0+2.0*sin(age*11+i),Color(1.0,0.81,0.35,sparkle_time/0.7))
 
-func draw_batter_stream(from:Vector2,to:Vector2,u:float)->void:
+func draw_batter_stream(from:Vector2,to:Vector2,u:float,pose:Dictionary={}) -> void:
+	if pose.is_empty():pose=Feel.pour_pose(from,to,u)
 	var points:=PackedVector2Array()
 	var count:=8 if game.state.engagement.quality=="low" else 15
 	for k in range(count+1):
-		var f:=float(k)/count
-		var c:=from.lerp(to,f)+Vector2(sin(f*PI*2+clock*13)*3.0*sin(f*PI),0)
-		points.append(c)
-	var width:=lerpf(6,15,sin(clampf((u-0.26)/0.57,0.0,1.0)*PI))
+		var f:=lerpf(float(pose.tail),float(pose.front),float(k)/count)
+		points.append(Feel.stream_point(from,to,f,clock))
+	var width:=maxf(2.5,15.0*float(pose.width))
 	draw_polyline(points,Color("cc9e57"),width+3,true)
 	draw_polyline(points,Color("f7d99b"),width,true)
 	draw_polyline(points,Color("fff0c7"),maxf(2.0,width*0.24),true)
+	if float(pose.front)>0.98 and float(pose.tail)<0.96:
+		for n in range(3 if game.state.engagement.quality!="low" else 1):
+			var q:=fposmod(u*6+n*0.32,1)
+			draw_circle(to+Vector2((n-1)*q*23,-sin(q*PI)*8),2.5*(1-q)+1,Color("f8da9e"))
 
 func draw_contact_shadow(center:Vector2,radii:Vector2,opacity:float)->void:
 	var quality:String=game.state.engagement.quality
@@ -1480,14 +1562,22 @@ func draw_drag() -> void:
 	elif kind=="plate_stack":Art.prop(self,4,Rect2(c-Vector2(65,40),Vector2(130,80)))
 	elif kind=="cut_board" and game.fruit_ready() and not cut_gesture:draw_cut_fruit(game.board_id(),c,37,game.slice_goal())
 	if cut_gesture:
-		rotated_tool(3,drag_display+Vector2(33,-22),Vector2(120,73),0.15)
+		rotated_tool(3,drag_display+Vector2(33,-22),Vector2(120,73),clampf(cut_axis.angle()*0.32-0.1,-0.3,0.6))
 	elif kind=="cash_coins":
 		for i in range(3):draw_coin(c+Vector2(i*17-17,0),13)
 	elif kind=="station" and origin.id in ["drink","sundae"]:
 		atlas_sprite(TOPPINGS_B,5,17 if origin.id=="drink" else 18,Rect2(c-Vector2(48,48),Vector2(96,96)))
 	if kind=="ingredient" and sauce_plate>=0 and not sauce_trace.is_empty():
-		draw_sauce_path(sauce_trace,plate_rect(sauce_plate).get_center(),153.0*0.24,153.0/160.0,Color.html(game.ingredient(str(origin.id)).color))
-	elif kind=="bowl":draw_ladle(c)
+		var plate:Dictionary=game.state.plates[sauce_plate]
+		var ingredient_id:=str(origin.id)
+		if plate.base and not plate.get("folded",false) and not plate.get("packed",false) and not ingredient_id in plate.items and not resource_busy("plate:"+str(sauce_plate)):
+			var sauce_color:=Color.html(game.ingredient(ingredient_id).color)
+			draw_sauce_path(sauce_trace,plate_rect(sauce_plate).get_center(),153.0*0.24,153.0/160.0,sauce_color)
+			var last: Array=sauce_trace[-1]
+			var contact:=plate_rect(sauce_plate).get_center()+Vector2(float(last[0]),float(last[1])*0.75)*153.0*0.24
+			if last_pos.distance_to(contact)<15:
+				draw_circle(contact,4.8,sauce_color.lightened(0.08))
+	elif kind=="bowl" and drag_display.distance_to(Feel.BOWL_CENTER)>100:draw_ladle(c)
 
 func relevant_drop(source:Dictionary,target:Dictionary)->bool:
 	if source.is_empty() or target.is_empty():return false
@@ -1507,6 +1597,7 @@ func relevant_drop(source:Dictionary,target:Dictionary)->bool:
 func drop_status(source:Dictionary,target:Dictionary)->String:
 	if not relevant_drop(source,target):return "none"
 	if not game.active():return "blocked"
+	if resource_busy(resource_key(target)):return "blocked"
 	match str(source.kind):
 		"bowl":
 			var i:=int(target.id)
@@ -1645,7 +1736,7 @@ func press_active(p: Vector2, id: int) -> void:
 	cut_axis=Vector2.RIGHT
 	cut_side=cut_side_at(p,cut_axis)
 	held_cuts=0
-	stir_distance=0.0;stir_segments=0;stirred=false
+	stir_distance=0.0;stir_segments=0;stir_angle=0.0;stirred=false
 	sauce_trace=[];sauce_plate=-1
 	queue_redraw()
 
@@ -1659,6 +1750,17 @@ func gesture_restore(data:Dictionary)->void:
 
 func has_gesture(id:int)->bool:
 	return pointer==id or parked_gestures.has(id)
+
+func gesture_for(kind:String)->Dictionary:
+	if pointer!=-2 and origin.get("kind","")==kind:return gesture_snapshot()
+	for g in parked_gestures.values():
+		if g.origin.get("kind","")==kind:return g
+	return {}
+
+func knife_gesture()->Dictionary:
+	var g:=gesture_for("knife")
+	if g.is_empty():g=gesture_for("cut_board")
+	return g if g.get("cut_gesture",false) else {}
 
 func gesture_dragging(kind:String,id:Variant,threshold:float)->bool:
 	if pointer!=-2 and origin.get("kind","")==kind and origin.get("id")==id and max_displacement>threshold:return true
@@ -1773,11 +1875,12 @@ func held_action(previous:Vector2,p:Vector2)->void:
 							if game.fruit_ready():report(true,t("Dilimler hazır • kaba taşı","Slices ready • transfer"),"","slice",true)
 				cut_side=side
 	if origin.get("kind","")=="bowl" and not stirred:
-		var center:=Vector2(122,540)
-		if previous.distance_to(center)<74.0 and p.distance_to(center)<74.0 and previous.distance_to(p)>4.0:
+		var angular:=Feel.stir_step(previous,p)
+		if angular>0:
 			stir_distance+=previous.distance_to(p)
+			stir_angle+=angular
 			stir_segments+=1
-			if stir_distance>=155.0 and stir_segments>=3 and game.mix():
+			if stir_distance>=155.0 and stir_angle>=3.8 and stir_segments>=3 and game.mix():
 				stirred=true
 				equipment_motion.start("mix","mix")
 				report(true,t("Hamur hazır","Batter ready"),"bowl","mix",true)
@@ -1801,14 +1904,12 @@ func record_sauce(p:Vector2)->void:
 	if game.ingredient(id).get("group","") not in ["spread","sauce"]:return
 	for i in range(game.state.plates.size()):
 		var plate:Dictionary=game.state.plates[i]
-		if not plate.base or plate.get("packed",false) or plate.get("kind","waffle")!="waffle" or id in plate.items or int(game.state.stock.get(id,0))<=0:continue
+		if not plate.base or plate.get("packed",false) or plate.get("folded",false) or resource_busy("plate:"+str(i)) or plate.get("kind","waffle")!="waffle" or id in plate.items or int(game.state.stock.get(id,0))<=0:continue
 		var delta:=p-plate_rect(i).get_center()
 		var pt:=delta/Vector2(153.0*0.24,153.0*0.24*0.75)
 		if pt.length_squared()>1.0:continue
 		if sauce_plate!=i:sauce_plate=i;sauce_trace=[]
-		if sauce_trace.size()>=64:return
-		if sauce_trace.is_empty() or pt.distance_to(Vector2(float(sauce_trace[-1][0]),float(sauce_trace[-1][1])))>=0.045:
-			sauce_trace.append([pt.x,pt.y])
+		Feel.append_sauce(sauce_trace,pt)
 		return
 
 func cancel_active(id: int) -> void:
@@ -1984,6 +2085,7 @@ func perform_tap(z: Dictionary) -> void:
 		"fold":
 			if game.can_fold_plate(selected_plate):
 				if game.fold_plate(selected_plate):
+					equipment_motion.cancel_plate(selected_plate)
 					equipment_motion.start("pack:"+str(selected_plate),"pack",{"plate":selected_plate})
 					report(true,t("Waffle katlandı","Waffle folded"),"","pack",true)
 		"plate_stack":
@@ -2134,7 +2236,7 @@ func serve(from_drag:bool=false) -> void:
 				v.partial_age=0.0
 				if int(result.discount)>0:v.wrong_left=1.2
 		var meal_target:=Vector2(target_x-12.0,CUSTOMER_CENTER_Y)+CharacterMotion.meal_offset(visuals.get(served_id,{}),0.0,plate)
-		begin_motion("serve",plate,last_pos if from_drag else plate_rect(selected_plate).get_center(),meal_target,CharacterMotion.HANDOFF)
+		begin_motion("serve",plate,drag_display+Vector2(0,-35) if from_drag else plate_rect(selected_plate).get_center(),meal_target,CharacterMotion.HANDOFF)
 		if not result.complete:
 			var msg:=t("Ürün teslim edildi • diğer ürün bekleniyor","Item delivered • other item pending")
 			if int(result.discount)>0:msg=t("İndirimli ürün • diğer ürün bekleniyor","Discounted item • other item pending")
