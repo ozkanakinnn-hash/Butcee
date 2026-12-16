@@ -13,6 +13,9 @@ on:
       - "Waffle-Ustasi/scripts/counter.gd"
       - "Waffle-Ustasi/assets/art/**"
       - "Waffle-Ustasi/tools/capture_visual_v2.gd"
+      - "Waffle-Ustasi/tools/capture_customer_stage3.gd"
+      - "Waffle-Ustasi/tests/test_customer_stage3.gd"
+      - "Waffle-Ustasi/data/customer_personas.json"
       - "Waffle-Ustasi/tools/ci/capture-gdd2-visual.sh"
       - "Waffle-Ustasi/tests/test_gdd2*.gd"
 

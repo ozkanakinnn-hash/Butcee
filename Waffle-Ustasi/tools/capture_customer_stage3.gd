@@ -22,8 +22,10 @@ func shot(name:String)->void:
 	else:print("CAPTURE: ",name," ",im.get_size())
 func setup(day:int,style:String="steady",english:bool=false)->void:
 	game=Model.new(879+day);game.state.day=day;game.state.gold=19000
-	for id in ["fast_cook","second_iron","second_plate","kiwi","white_choc","blueberry","large_bins","pack_station"]:
+	for id in ["fast_cook","second_iron","second_plate","kiwi","white_choc","blueberry","large_bins"]:
 		check(game.buy(id,"gold"),"capture upgrade "+id)
+	if day>=33:check(game.buy("pack_station","gold"),"capture pack station after unlock")
+	else:check(not game.owned("pack_station"),"early days respect pack unlock")
 	game.start_day("2026-12-16");game.state.orders.clear();game.state.spawn_in=99999;game.state.incident_in=99999
 	game.state.time=68.0;game.state.traffic.type=style
 	game.state.language="en" if english else "tr"
