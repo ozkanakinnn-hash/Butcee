@@ -39,6 +39,12 @@ function parse(input) {
       out.verify_min = Math.round(n);
       continue;
     }
+    if (k === 'onay_seviyesi') {
+      // X haber onayı: kapali = son dakika/gündem anında gider, seviye2 = hassaslar onaya, tumu = hepsi onaya
+      if (!['kapali', 'seviye2', 'tumu'].includes(v)) throw new Error('onay_seviyesi kapali, seviye2 ya da tumu olmalı');
+      out.onay_seviyesi = v;
+      continue;
+    }
     if (k === 'yz_ana') {
       if (!['groq', 'gemini'].includes(v)) throw new Error('yz_ana groq ya da gemini olmalı');
       out.yz_ana = v;
