@@ -104,6 +104,7 @@ func run() -> void:
 	var guest:Dictionary=ev.state.orders[0]
 	ready_plate(ev,guest.recipe)
 	ev.tick(Model.ARRIVAL_SECONDS)
+	ev.fold_plate(0)
 	check(ev.serve(oid,0) and ev.state.gold==100 and ev.state.incident.kind=="payment","guest eats without paying")
 	ev.tick(8.1)
 	check(ev.state.unpaid==45 and ev.state.gold==100,"guest escapes without paying")
@@ -111,8 +112,9 @@ func run() -> void:
 	check(ev.spawn_incident("nonpayer"),"second nonpayer")
 	guest=ev.state.orders[0];oid=int(guest.id);ready_plate(ev,guest.recipe)
 	ev.tick(Model.ARRIVAL_SECONDS)
+	ev.fold_plate(0)
 	ev.serve(oid,0)
-	check(ev.incident_action("municipal") and ev.state.cash_due==45 and ev.state.gold==90 and ev.state.security_cost==25,"paid municipal call recovers food payment exactly once")
+	check(ev.incident_action("municipal") and ev.state.cash_due==0 and ev.state.gold==135 and ev.state.security_cost==25,"paid municipal call recovers food payment exactly once")
 	ev.collect_cash()
 	check(not ev.incident_action("municipal") and ev.state.gold==135,"duplicate municipal call has no cost")
 	ev.state.orders=[]

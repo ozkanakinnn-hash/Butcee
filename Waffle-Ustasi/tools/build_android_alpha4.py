@@ -15,6 +15,7 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parent.parent
 VERSION = "4.7.2.stable"
 PRESET = "Android Alpha 4 Offline Debug"
+FINAL_PRESET = "Android Waffle Full Test Offline Debug"
 GESTURE_PRESET = "Android Counter Gestures QA Offline Debug"
 GESTURE_APK = PROJECT / "build" / "waffle-ustasi-v09-beta3-offline.apk"
 CLASSIC_PRESET = "Android Classic Layout QA Offline Debug"
@@ -123,7 +124,7 @@ def main():
     parser.add_argument("--templates")
     parser.add_argument("--java-home")
     parser.add_argument("--build", action="store_true", help="actually export after successful preflight")
-    parser.add_argument("--preset", choices=[PRESET, BETA_PRESET, CLASSIC_PRESET, GESTURE_PRESET], default=PRESET)
+    parser.add_argument("--preset", choices=[PRESET, BETA_PRESET, CLASSIC_PRESET, GESTURE_PRESET, FINAL_PRESET], default=PRESET)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     results, problems, signer, align = preflight(args.godot, args.sdk, args.templates, args.java_home)

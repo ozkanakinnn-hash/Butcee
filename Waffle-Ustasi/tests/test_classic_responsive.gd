@@ -97,7 +97,7 @@ func run()->void:
 	await process_frame;await process_frame
 	check(scene.active_hud and scene.root.offset_left==0 and scene.root.offset_right==0 and scene.root.offset_top==0 and scene.root.offset_bottom==0,"desktop/safe viewport uses full root")
 	check(scene.playfield.size.x>=scene.root.size.x-1 and scene.playfield.size.y>scene.root.size.y*0.85,"playfield fills width and remaining height")
-	check(scene.hud.text.begins_with("Gün") and is_instance_valid(scene.time_hud) and is_instance_valid(scene.gold_hud) and is_instance_valid(scene.token_hud),"live classic HUD separate values")
+	check(scene.hud.text.begins_with("Gün") and is_instance_valid(scene.time_hud) and is_instance_valid(scene.gold_hud) and not is_instance_valid(scene.token_hud),"live classic HUD separate values")
 	scene.sound_bank.shutdown()
 	scene.free()
 	print("CLASSIC RESPONSIVE RESULT: ",passed," passed, ",failed," failed")

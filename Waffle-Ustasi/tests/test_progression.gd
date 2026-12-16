@@ -25,7 +25,7 @@ func run() -> void:
 		ok=ok and rec.get("kind","waffle")=="waffle"
 		for id in rec.items:
 			ok=ok and g.add_topping(id,0)
-		ok=ok and g.serve(int(order.id),0)
+		ok=ok and g.fold_plate(0) and g.serve(int(order.id),0)
 		# Continue until summary, approving no ads and ignoring special incidents.
 		for i in range(230):
 			if not g.active(): break

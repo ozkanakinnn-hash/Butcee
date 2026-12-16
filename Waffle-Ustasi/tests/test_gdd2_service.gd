@@ -12,7 +12,7 @@ func check(ok:bool,label:String)->void:
 func order(id:int,side:String="",rec:String="classic")->Dictionary:
 	return {"id":id,"recipe":rec,"side_recipe":side,"delivered":{},"patience":60.0,"max_patience":60.0,"portrait":2,"voice":"adult_f","mistakes":0}
 func plate(g:RefCounted,idx:int,kind:String,items:Array,packed:bool=false)->void:
-	g.state.plates[idx]={"base":true,"kind":kind,"items":items.duplicate(),"packed":packed}
+	g.state.plates[idx]={"base":true,"kind":kind,"items":items.duplicate(),"packed":packed,"folded":kind=="waffle" and not packed}
 func zone(f:Control,kind:String,id:Variant)->Dictionary:
 	for z in f.zones:
 		if z.kind==kind and z.id==id:return z
@@ -34,7 +34,7 @@ func run()->void:
 	var combo_count:=0
 	var eligible:=true
 	for i in range(120):
-		g.state.orders.clear();g._spawn()
+		g.state.orders.clear();g.state.traffic.attempted=0;g.state.traffic.arrived=0;g.state.traffic.blocked=0;g._spawn()
 		var o:Dictionary=g.state.orders[0]
 		if o.get("side_recipe","")!="":
 			combo_count+=1
@@ -63,8 +63,8 @@ func run()->void:
 	plate(g,1,"drink",["vanilla_shake"])
 	check(g.serve(500,1) and g.last_service.complete and g.state.served==1 and g.state.sales==117 and g.state.cash_due==0,"second item completes basket, waits to pay")
 	g.settle_payments(Model.PAYMENT_DELAY)
-	check(g.state.cash_due==129,"price plus one tip after meal")
-	check(g.collect_cash()==129 and g.collect_cash()==0 and not g.serve(500,0),"receipt and cash cannot replay")
+	check(g.state.cash_due==0 and g.state.gold>=129,"price plus one tip automatically credited after meal")
+	check(g.collect_cash()==0 and g.collect_cash()==0 and not g.serve(500,0),"receipt and cash cannot replay")
 	g.state.orders=[order(501,"recipe_vanilla_shake")]
 	plate(g,0,"drink",["vanilla_shake"])
 	check(g.serve(501,0) and g.state.orders[0].delivered.has("side") and g.state.cash_due==0,"side first is supported")
@@ -74,14 +74,14 @@ func run()->void:
 	var tips:int=g.state.tips
 	check(g.serve(501,0) and g.state.sales==sales+72+34 and g.state.tips==tips and g.state.cash_due==0,"discounted basket uses actual component price and no tip")
 	g.settle_payments(Model.PAYMENT_DELAY)
-	check(g.state.cash_due==106,"discounted payment after meal")
+	check(g.state.cash_due==0 and g.state.meal_payments.is_empty(),"discounted payment after meal")
 	g.collect_cash()
 	g.state.orders=[order(502)]
 	plate(g,0,"waffle",["banana"])
 	check(g.delivery_offer(502,0).discount==40,"extra and missing use largest discount")
 	check(g.serve(502,0) and g.state.cash_due==0 and g.last_service.discounted,"wrong edible waffle accepted at 60 percent")
 	g.settle_payments(Model.PAYMENT_DELAY)
-	check(g.state.cash_due==27,"discounted payment after consumption")
+	check(g.state.cash_due==0 and g.state.meal_payments.is_empty(),"discounted payment after consumption")
 	g.collect_cash()
 	g.state.orders=[order(503,"","packed_classic")]
 	plate(g,0,"waffle",["milk_choc","strawberry"])
@@ -89,7 +89,7 @@ func run()->void:
 	g.pack_plate(0)
 	check(g.serve(503,0) and g.state.cash_due==0,"required package accepted")
 	g.settle_payments(Model.PAYMENT_DELAY)
-	check(g.state.cash_due>0,"packed order pays after handoff interval")
+	check(g.state.cash_due==0 and g.state.meal_payments.is_empty(),"packed order pays after handoff interval")
 	g.collect_cash()
 	g.state.orders=[order(504,"","recipe_vanilla_shake")]
 	plate(g,0,"drink",[])
@@ -132,7 +132,7 @@ func run()->void:
 	g.serve(oid,0);gold=g.state.gold
 	var old_bonus:int=g.state.goal_bonus
 	var municipal_ok:=g.incident_action("municipal")
-	check(municipal_ok and g.state.gold==gold-g.municipal_cost()+int(g.state.goal_bonus)-old_bonus and g.state.cash_due==int(nr.price) and not g.incident_action("municipal"),"paid municipal recovery exactly once")
+	check(municipal_ok and g.state.gold==gold-g.municipal_cost()+int(g.state.goal_bonus)-old_bonus+int(nr.price) and g.state.cash_due==0 and not g.incident_action("municipal"),"paid municipal recovery exactly once")
 	g.collect_cash()
 	# Real playfield hit zones and visual actor path, with voices disabled.
 	g.state.orders=[order(600,"recipe_vanilla_shake")]
@@ -164,7 +164,7 @@ func run()->void:
 	f.observe(0.1);await redraw(f)
 	check(f.departures[-1].discounted and g.state.cash_due==0,"actual wrong product animation before payment")
 	g.settle_payments(Model.PAYMENT_DELAY)
-	check(g.state.cash_due==27,"reduced cash after meal")
+	check(g.state.cash_due==0 and g.state.meal_payments.is_empty(),"reduced cash after meal")
 	var d:Dictionary=f.departures[-1].duplicate(true);d.age=Motion.HANDOFF+Motion.EAT+0.1
 	check(Motion.departure_pose(d).pose==Motion.POSE_ANGRY,"discounted service has disappointed reaction")
 	f.free()

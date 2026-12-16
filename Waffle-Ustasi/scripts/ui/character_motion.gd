@@ -28,7 +28,7 @@ static func profile(order:Dictionary)->String:
 static func new_customer(order:Dictionary,cx:float)->Dictionary:
 	var id:=int(order.id)
 	return {"id":id,"age":0.0,"cx":cx,"portrait":int(order.get("portrait",0)),
-		"profile":profile(order),"impatient":false,"served":false,"wrong_left":0.0,
+		"profile":profile(order),"behavior":str(order.get("behavior","casual")),"impatient":false,"served":false,"wrong_left":0.0,
 		"direction":1.0 if id%2==0 else -1.0,"food":{},"dismissed":false,"announced":false,"partial_food":{},"partial_age":0.0,"carried":{}}
 
 static func update_customer(v:Dictionary,cx:float,delta:float)->void:
@@ -44,7 +44,9 @@ static func customer_pose(v:Dictionary,ratio:float,low:bool=false)->Dictionary:
 	var age:=maxf(0.0,float(v.get("age",ENTER)))
 	var enter:=smoothstep(0.0,ENTER,minf(age,ENTER))
 	var dir:=float(v.get("direction",1.0))
-	var step:=sin(age*TAU*3.5)
+	var behavior:=str(v.get("behavior","casual"))
+	var pace:=1.22 if behavior in ["hurry","quick"] else 0.82 if behavior in ["calm","loyal"] else 1.0
+	var step:=sin(age*TAU*3.5*pace)
 	var x:=lerpf(ENTRY_X,float(v.get("cx",900.0)),enter)
 	var y:=WAIT_CENTER_Y-111.0-28.0*(1.0-enter)
 	var pose:=POSE_ORDER
@@ -56,7 +58,7 @@ static func customer_pose(v:Dictionary,ratio:float,low:bool=false)->Dictionary:
 		pose=POSE_ANGRY
 		y+=sin(age*12.0)*2.5 if not low else 0.0
 	else:
-		y+=sin(age*2.7)*2.1 if not low else 0.0
+		y+=sin(age*2.7*pace)*(3.0 if behavior in ["hurry","quick"] else 1.5 if behavior=="calm" else 2.1) if not low else 0.0
 	return {"pose":pose,"center":Vector2(x,y+111.0),"alpha":lerpf(0.8,1.0,enter),"scale":lerpf(0.72,1.0,enter),"stage":"enter" if age<ENTER else "impatient" if impatient else "order"}
 
 static func departure(v:Dictionary)->Dictionary:

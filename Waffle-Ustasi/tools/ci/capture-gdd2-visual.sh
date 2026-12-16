@@ -23,7 +23,7 @@ PY
 godot="$work/godot"
 "$godot" --version
 "$godot" --headless --path "$project" --editor --import --quit
-for suite in tests/test_gdd2_visual.gd tests/test_gdd2_kitchen.gd tests/test_gdd2_service.gd tests/test_gdd2_progression.gd tests/test_gdd2_release_quality.gd tests/test_classic_responsive.gd tests/test_counter_gestures.gd tests/test_textless_counter.gd tests/test_object_customer_orders.gd tests/test_mobile.gd tests/test_playfield.gd tests/test_phase8_characters.gd; do
+for suite in tests/test_gdd2_visual.gd tests/test_gdd2_kitchen.gd tests/test_gdd2_service.gd tests/test_gdd2_progression.gd tests/test_gdd2_release_quality.gd tests/test_classic_responsive.gd tests/test_counter_gestures.gd tests/test_textless_counter.gd tests/test_object_customer_orders.gd tests/test_mobile.gd tests/test_playfield.gd tests/test_phase8_characters.gd tests/test_full_revision.gd tests/test_five_systems.gd; do
   "$godot" --headless --path "$project" --script "$suite" 2>&1 | tee -a "$work/test.log"
 done
 if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$work/test.log"; then exit 3; fi
@@ -43,6 +43,20 @@ if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '
   exit 0
 fi
 [[ -x "$(command -v xvfb-run)" ]]
+# Full revision: real viewport and exact-commit validation for points 5–12.
+if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Eq '\[waffle-(full-revision|five-systems)\]'; then
+  LIBGL_ALWAYS_SOFTWARE=1 timeout 90 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \
+    "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
+    --resolution 1920x1080 --script tools/capture_full_revision.gd -- "$out" 2>&1 | tee "$out/full.log"
+  if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/full.log"; then exit 3; fi
+  test -s "$out/Waffle-Ustasi-12-Arka-Oda.png"
+  test -s "$out/Waffle-Ustasi-9-11-Tam-Tezgah.png"
+  (cd "$out" && find . -maxdepth 1 -type f -name '*.png' -print0 | sort -z | xargs -0 -r sha256sum > sha256.txt)
+  cp "$work/test.log" "$out/test.log"
+  printf 'Source commit: %s\nReal Godot viewport; not physical device testing.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"
+  exit 0
+fi
+
 # Xvfb's normal authenticated local display; llvmpipe on CI, no screenshots from a mockup.
 LIBGL_ALWAYS_SOFTWARE=1 timeout 90 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \
   "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \

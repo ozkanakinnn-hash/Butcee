@@ -6,6 +6,7 @@ const Playfield = preload("res://scripts/ui/playfield.gd")
 const Engagement = preload("res://scripts/core/engagement.gd")
 const SoundBank = preload("res://scripts/ui/sound_bank.gd")
 const DecorPreview = preload("res://scripts/ui/decor_preview.gd")
+const BackRoom=preload("res://scripts/ui/back_room.gd")
 const ART_BACKGROUND = preload("res://assets/art/shop-background.png")
 var game := Model.new()
 var store := Store.new()
@@ -105,7 +106,7 @@ func _notification(what: int) -> void:
 		sim_accumulator=0.0
 		if is_instance_valid(playfield):
 			playfield.input_enabled=false
-			playfield.cancel(playfield.pointer)
+			playfield.cancel_all()
 		if is_instance_valid(root) and game.active():
 			build.call_deferred()
 		commit_save()
@@ -224,7 +225,9 @@ func toggle_pause() -> void:
 	build()
 
 func build() -> void:
+	if is_instance_valid(sound_bank):sound_bank.set_service_music(game.active() and not paused)
 	if preference_save_delay>=0:commit_save()
+	if is_instance_valid(playfield):playfield.cancel_all()
 	if is_instance_valid(root):
 		remove_child(root)
 		root.queue_free()
@@ -262,6 +265,8 @@ func build() -> void:
 	_apply_safe_area()
 	if active_hud:
 		build_classic_hud()
+	elif game.state.phase=="shop" and shop_tab=="home" and not corrupt_save:
+		hud=null
 	else:
 		var bar := row(root)
 		hud = label(bar,"",30)
@@ -283,7 +288,7 @@ func build() -> void:
 			home_button.custom_minimum_size.x=245
 	update_hud()
 	message = label(root,status if not game.active() else "",24)
-	message.visible = not game.active()
+	message.visible = not game.active() and not (game.state.phase=="shop" and shop_tab=="home" and not corrupt_save)
 	if corrupt_save:
 		button(root,trn("Yeni kayıt başlat (onayla)","Start new save (confirm)"),_confirm_reset)
 		return
@@ -328,10 +333,10 @@ func build_classic_hud()->void:
 	space.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	bar.add_child(space)
 	gold_hud=classic_hud_pill(bar,"",232,Color("29232f"))
-	token_hud=classic_hud_pill(bar,"",183,Color("29232f"))
-	var menu:=button(bar,"⌂",toggle_pause,not ads.busy(),Color("b42d26"))
+	token_hud=null
+	var menu:=button(bar,"Ⅱ",toggle_pause,not ads.busy(),Color("b42d26"))
 	menu.custom_minimum_size=Vector2(78,68)
-	menu.tooltip_text=trn("Ana Menü","Main Menu")
+	menu.tooltip_text=trn("Duraklat","Pause")
 	menu.size_flags_horizontal=Control.SIZE_SHRINK_END
 	menu.add_theme_font_size_override("font_size",29)
 	for state in ["normal","hover","pressed"]:
@@ -384,12 +389,12 @@ func _confirm_reset() -> void:
 	confirm.popup_centered()
 
 func update_hud() -> void:
+	if not is_instance_valid(hud):return
 	var clock := int(ceil(game.state.closing if game.state.phase == "closing" else game.state.time))
 	if active_hud:
 		hud.text="%s %d" % [trn("Gün","Day"),game.state.day]
 		time_hud.text="◷  %02d:%02d" % [clock/60,clock%60]
 		gold_hud.text="●  %d G" % int(game.state.gold)
-		token_hud.text="%d Token" % int(game.state.tokens)
 		return
 	if game.active():
 		hud.text="%s %d  •  %02d:%02d  •  %d G  •  %d Token" % [trn("Gün","Day"),game.state.day,clock/60,clock%60,game.state.gold,game.state.tokens]
@@ -408,12 +413,13 @@ func buy_upgrade(item:Dictionary,currency:String) -> void:
 
 func build_shop() -> void:
 	if shop_tab=="home":
-		var home:=panel(root,Color("71412c"))
-		label(home,"Waffle Ustası",52)
-		label(home,trn("Dükkânı hazırlayıp yeni güne başla.","Prepare your shop and open for the day."),29)
-		for entry in [["menu",trn("Tezgâh malzemeleri","Counter ingredients")],["upgrades",trn("Geliştirmeler","Upgrades")],["rewards",trn("Ödüller ve görevler","Rewards and quests")],["decor",trn("Dekorasyon","Decor")],["settings",trn("Ayarlar","Settings")]]:
-			button(home,entry[1],func():shop_tab=entry[0];build(),not ads.busy(),Color("936039"))
-		_build_shop_bottom()
+		var room:=BackRoom.new()
+		root.add_child(room)
+		room.configure(game)
+		room.opened.connect(func(dest:String):
+			if ads.busy():return
+			if dest=="start":start_from_room()
+			else:shop_tab=dest;build())
 		return
 	var navigation:=row(root)
 	for entry in [["menu",trn("Tezgâh","Counter")],["upgrades",trn("Geliştirmeler","Upgrades")],["rewards",trn("Ödüller","Rewards")],["decor",trn("Dekorasyon","Decor")],["settings",trn("Ayarlar","Settings")]]:
@@ -605,6 +611,13 @@ func build_counter_menu(parent:Node) -> void:
 			label(card,trn("Gün ","Day ")+str(unlock.day)+" • "+str(unlock.gold)+" G / "+str(unlock.tokens)+trn(" token"," tokens"),20)
 			button(card,trn("Geliştirmelerde aç","Unlock in upgrades"),func():shop_filter="materials";shop_tab="upgrades";build(),not ads.busy(),Color("75432e"))
 	if count==0:label(body,trn("Bu kategoride açık malzeme yok.","No unlocked ingredients in this category."),24)
+
+func start_from_room()->void:
+	if ads.busy():return
+	paused=false
+	if is_instance_valid(sound_bank):sound_bank.suspend(false)
+	selected_order=-1;selected_plate=0;menu_replace_id="";iron_phases=[]
+	tx(game.start_day())
 
 func _build_shop_bottom() -> void:
 	var bottom := row(root)
@@ -823,13 +836,23 @@ func _ad_finished(receipt: String, complete: bool) -> void:
 
 func build_counter() -> void:
 	if paused:
-		label(root,trn("Ana Menü • Oyun kaydedildi","Main Menu • Game saved"),52)
+		label(root,trn("Duraklatıldı • Oyun kaydedildi","Paused • Game saved"),38)
+		var pause_row:=row(root)
+		button(pause_row,trn("Ana Menü","Main Menu"),func():
+			if is_instance_valid(root):
+				for child in root.get_children():child.queue_free()
+				var room:=BackRoom.new();root.add_child(room);room.configure(game,true)
+				room.opened.connect(func(dest:String):
+					if dest=="start":toggle_pause()
+					else:build()))
 		build_settings(root)
 		button(root,trn("Mutfağa dön","Return to kitchen"),toggle_pause)
 		return
 	playfield = Playfield.new()
 	root.add_child(playfield)
 	playfield.configure(game)
+	playfield.resized.connect(func():
+		if is_instance_valid(gold_hud):playfield.gold_target=playfield.logical_position(gold_hud.get_global_rect().get_center()-playfield.global_position))
 	playfield.selected_order=selected_order
 	playfield.selected_plate=clampi(selected_plate,0,game.state.plates.size()-1)
 	playfield.action_finished.connect(_field_action)
@@ -892,6 +915,9 @@ func build_summary() -> void:
 		var card:=panel(stats,Color("68442f"))
 		label(card,entry[0],23)
 		label(card,str(entry[1]),32)
+	report_line(service,trn("Gelen / hedef müşteri","Arrived / target"),str(report.arrived)+" / "+str(report.demand))
+	report_line(service,trn("Kapasite dolu","Capacity blocked"),str(report.blocked))
+	report_line(service,trn("Dükkân itibarı","Shop reputation"),str(report.reputation)+" / 100")
 	report_line(service,trn("Tahsil edilemeyen sipariş (gelire dahil değil)","Unpaid orders (excluded from income)"),str(report.unpaid)+" G")
 	var buttons:=row(root)
 	button(buttons,trn("Ödüller ve görevler","Rewards and quests"),func():summary_rewards=true;build(),not ads.busy(),Color("8e6540"))

@@ -81,11 +81,12 @@ func run() -> void:
 		check(game.state.stock[ingredient_id]==old_stock-1 and ingredient_id in game.state.plates[0].items,"drag topping "+ingredient_id)
 		drag("ingredient",ingredient_id,"plate",0)
 		check(game.state.stock[ingredient_id]==old_stock-1,"duplicate topping not spent "+ingredient_id)
+	tap("fold",0)
 	var old_gold: int=game.state.gold
 	drag("plate",0,"order",int(order.id))
 	check(game.state.cash_due==0 and game.state.served==1,"exact order drag serves before payment")
 	game.tick(Model.PAYMENT_DELAY);field.observe(Model.PAYMENT_DELAY);await redraw()
-	check(game.state.cash_due>=int(rec.price),"meal payment reaches counter")
+	check(game.state.cash_due==0 and game.state.gold>=old_gold+int(rec.price),"meal payment reaches counter")
 	tap("cash",0)
 	check(game.state.gold>=old_gold+int(rec.price) and game.state.cash_due==0,"cash tap deposits earned payment")
 	check(not game.state.plates[0].base,"plate clears after successful service")

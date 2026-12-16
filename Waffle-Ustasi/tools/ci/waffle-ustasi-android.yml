@@ -25,8 +25,8 @@ concurrency:
 
 jobs:
   build:
-    # Manual APK build only; a visual revision should not publish a stale-named APK.
-    if: github.event_name == 'workflow_dispatch'
+    # Full revision or explicit manual offline test build.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[waffle-five-systems]')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -52,15 +52,15 @@ jobs:
           test -x "$manager"
           "$manager" --sdk_root="$sdk" --install "platform-tools" "platforms;android-36" "build-tools;36.1.0" </dev/null
       - name: Build and verify Waffle Ustasi offline test APK
-        run: bash tools/ci/android-alpha4.sh
+        run: bash tools/ci/android-final.sh
       - name: Upload verified APK and validation record
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
-          name: waffle-ustasi-v08-alpha4-offline-debug
+          name: waffle-ustasi-v092-five-systems-offline-debug
           path: |
-            Waffle-Ustasi/build/waffle-ustasi-v08-alpha4-debug.apk
-            Waffle-Ustasi/build/waffle-ustasi-v08-alpha4-debug.sha256
-            Waffle-Ustasi/build/waffle-ustasi-v08-alpha4-validation.txt
+            Waffle-Ustasi/build/Waffle-Ustasi-v0.9.2-test.apk
+            Waffle-Ustasi/build/Waffle-Ustasi-v0.9.2-test.sha256
+            Waffle-Ustasi/build/Waffle-Ustasi-v0.9.2-test-validation.txt
           if-no-files-found: error
           retention-days: 7
 

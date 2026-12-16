@@ -29,6 +29,9 @@ var sound_enabled:=true
 var music_enabled:=true
 var music_suspended:=false
 var music_base_db:=-22.0
+var service_music:=false
+var theme_tracks:Dictionary={}
+
 
 func _ready() -> void:
 	player=AudioStreamPlayer.new();add_child(player)
@@ -81,8 +84,19 @@ func prepare() -> void:
 	var cooking_loop:AudioStream=sync_effects["cook"].duplicate()
 	if cooking_loop is AudioStreamOggVorbis:cooking_loop.loop=true
 	cooking_player.stream=cooking_loop
-	music_player.stream=make_music()
+	theme_tracks[false]=make_music(false)
+	music_player.stream=theme_tracks[false]
 	if DisplayServer.get_name()!="headless" and music_enabled and not music_muted and not music_suspended:music_player.play()
+
+func set_service_music(active:bool)->void:
+	if service_music==active:return
+	service_music=active
+	if DisplayServer.get_name()=="headless" or not is_instance_valid(music_player):return
+	if not theme_tracks.has(active):theme_tracks[active]=make_music(active)
+	music_player.stop()
+	music_player.stream=theme_tracks[active]
+	music_player.stream_paused=music_suspended
+	if music_enabled and not music_muted and not music_suspended:music_player.play()
 
 func apply_settings(sfx: bool, music: bool) -> void:
 	sound_enabled=sfx;music_enabled=music
@@ -173,6 +187,7 @@ func shutdown()->void:
 	effects.clear()
 	sync_effects.clear()
 	voice_cache.clear()
+	theme_tracks.clear()
 
 func _exit_tree()->void:
 	shutdown()
@@ -266,18 +281,29 @@ static func make_effect(key: String) -> AudioStreamWAV:
 		samples[i]=v*env
 	return pcm(samples)
 
-static func make_music() -> AudioStreamWAV:
-	# Original 32-beat mellow loop. Soft plucks, bass and a gentle chord.
-	const BEAT:=0.58
-	var melody:=[64,67,69,67,62,65,69,65,60,64,67,64,62,65,67,62,69,72,76,72,67,71,74,71,65,69,72,69,67,65,62,60]
-	var bass:=[48,48,48,48,50,50,50,50,53,53,53,53,55,55,55,55,57,57,57,57,55,55,55,55,53,53,53,53,55,55,48,48]
-	var samples:=PackedFloat32Array();samples.resize(roundi(float(melody.size())*BEAT*RATE))
+static func make_music(service:bool=false) -> AudioStreamWAV:
+	# "Çilekli Sabah" — original 8-bar refrain with pickup, repeated hook,
+	# answering phrase and cadence. Two offline arrangements, not a reference song.
+	var beat:=0.68 if service else 0.58
+	var melody:=[72,76,79,76,74,77,81,79,72,76,79,76,74,72,69,71,72,76,79,84,83,79,77,74,76,79,81,77,74,71,72,72]
+	var roots:=[48,48,48,48,50,50,55,55,48,48,48,48,53,53,55,55,57,57,57,57,55,55,55,55,53,53,53,53,55,55,48,48]
+	var samples:=PackedFloat32Array();samples.resize(roundi(float(melody.size())*beat*RATE))
+	var frequencies:Array=[]
+	var lows:Array=[]
+	for n in range(melody.size()):
+		frequencies.append(440.0*pow(2.0,(float(melody[n])-69.0)/12.0))
+		lows.append(440.0*pow(2.0,(float(roots[n])-69.0)/12.0))
 	for i in range(samples.size()):
 		var t:=float(i)/RATE
-		var beat:=mini(melody.size()-1,int(t/BEAT));var local:=fmod(t,BEAT)
-		var env:=minf(local/0.018,1.0)*exp(-5.0*local)*minf((BEAT-local)/0.035,1.0)
-		var f:=440.0*pow(2.0,(float(melody[beat])-69.0)/12.0)
-		var low:=440.0*pow(2.0,(float(bass[beat])-69.0)/12.0)
-		var chord:=440.0*pow(2.0,(float(bass[beat]+7)-69.0)/12.0)
-		samples[i]=env*(0.25*sin(TAU*f*local)+0.07*sin(TAU*f*2.0*local)+0.16*sin(TAU*low*local)+0.08*sin(TAU*chord*local))+0.035*exp(-18.0*local)*sin(TAU*92.0*local)*minf(local/0.008,1.0)
+		var n:=mini(melody.size()-1,int(t/beat))
+		var local:=fmod(t,beat)
+		var envelope:=minf(local/0.018,1.0)*exp(-3.7*local)*minf((beat-local)/0.038,1.0)
+		var f:float=frequencies[n]
+		var low:float=lows[n]
+		var pluck:=sin(TAU*f*local)+0.22*sin(TAU*f*2.0*local)*exp(-8.0*local)
+		var chord:=sin(TAU*low*2.0*local)+0.36*sin(TAU*low*3.0*local)
+		var bass:=sin(TAU*low*local)
+		var kick:=0.055*exp(-22.0*local)*sin(TAU*88.0*local)*minf(local/0.008,1.0) if n%2==0 else 0.0
+		var tick:=0.024*exp(-35.0*local)*sin(TAU*950.0*local)*sin(TAU*1360.0*local)
+		samples[i]=envelope*((0.20 if service else 0.28)*pluck+0.11*bass+0.045*chord)+kick+tick
 	return pcm(samples,true)

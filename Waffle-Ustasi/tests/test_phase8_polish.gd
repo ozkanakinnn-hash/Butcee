@@ -140,10 +140,11 @@ func run()->void:
 	await redraw()
 	var order:Dictionary=game.state.orders[0]
 	var recipe:Dictionary=game.recipe(order.recipe)
-	check(field.drop_status(zone("plate",0),zone("order",int(order.id)))=="wrong","incomplete recipe preview amber")
+	check(field.drop_status(zone("plate",0),zone("order",int(order.id)))=="blocked","unfolded recipe blocked")
 	for id in recipe.items:
 		drag("ingredient",id,"plate",0)
 	field.observe(0.3)
+	tap("fold",0)
 	check(field.drop_status(zone("plate",0),zone("order",int(order.id)))=="valid","correct exact recipe preview green")
 	var stock_before:Dictionary=game.state.stock.duplicate()
 	var errors:=audio.count("error")
@@ -162,16 +163,16 @@ func run()->void:
 	field.zones.assign([actual,blocker])
 	check(field.assisted_target(source,near)==blocker,"explicit other control never redirected")
 	field.zones=explicit_zones
-	var old_cash:int=game.state.cash_due
+	var old_cash:int=game.state.gold
 	drag("plate",0,"order",int(order.id))
-	check(game.state.cash_due==old_cash and not game.state.plates[0].base and not "serve_land" in audio,"serve accepted once before visual landing")
+	check(game.state.gold==old_cash and not game.state.plates[0].base and not "serve_land" in audio,"serve accepted once before visual landing")
 	field.observe(0.5)
 	check(audio.count("serve_land")==1 and audio.count("bite")==1,"landing and bite both synchronized")
 	game.settle_payments(Model.PAYMENT_DELAY)
-	var earned:int=game.state.cash_due
+	var earned:int=game.state.gold
 	check(earned>old_cash,"payment only after meal timer")
 	field.observe(3.0)
-	check(game.state.cash_due==earned and audio.count("bite")==1,"no double reward or bite")
+	check(game.state.gold==earned and audio.count("bite")==1,"no double reward or bite")
 	for dims in [Vector2(1800,840),Vector2(2100,840),Vector2(1380,1000)]:
 		field.size=dims
 		for quality in ["low","medium","high"]:

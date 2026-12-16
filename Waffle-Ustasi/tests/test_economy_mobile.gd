@@ -38,6 +38,7 @@ func act(g:RefCounted) -> void:
 				if not g.add_topping(id,plate_idx):g.prep(id)
 				return
 		if r.get("packed",false) and not plate.packed and not g.owned("auto_pack"):g.pack_plate(plate_idx);return
+		if want=="waffle" and not plate.packed and not plate.get("folded",false) and not g.owned("auto_pack"):g.fold_plate(plate_idx);return
 		g.serve(int(o.id),plate_idx)
 		return
 	var empty:=-1

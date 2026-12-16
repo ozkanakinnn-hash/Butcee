@@ -74,6 +74,7 @@ func run()->void:
 	c.ads._native_event(id,"presenting");c.ads._native_event(id,"showing")
 	c.ads._native_event(id,"earned");c.ads._native_event(id,"dismissed")
 	check(c.game.state.tokens==initial+3 and c.reward_save_pending and c.save_retry_pending,"earned tokens retained in memory when storage fails")
+	c.shop_tab="rewards";c.build()
 	check(c.ad_button.disabled and "kaydediliyor" in c.ad_button.text.to_lower(),"new ads blocked while reward save pending")
 	c.ads._native_event(id,"dismissed")
 	check(c.game.state.tokens==initial+3,"duplicate close never adds another reward")

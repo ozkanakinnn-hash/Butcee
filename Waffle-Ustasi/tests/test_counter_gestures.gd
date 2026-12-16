@@ -89,6 +89,7 @@ func run()->void:
 	check(g.state.plates[0].items.size()==2 and g.state.plates[0].get("sauce_paths",{}).has("milk_choc"),"drag fruit and draw actual sauce on waffle")
 	g.state.orders[0].patience=8.0;f.observe(0.05);await redraw(f)
 	check(f.alert_active and audio.count("order_warning")==1 and f.visuals[101].impatient,"red patience and warning independent of speech")
+	drag(f,plate,zone(f,"fold",0))
 	drag(f,plate,zone(f,"order",101))
 	check(g.state.served==1 and g.state.orders.is_empty() and g.state.cash_due==0 and g.state.meal_payments.size()==1,"drag meal accepted, no money before eating")
 	check(g.occupied_customer_slots()==1 and not g.serve(101,0),"meal occupies guest slot and cannot be delivered twice")
@@ -101,18 +102,20 @@ func run()->void:
 	f.free();g.state=recovered
 	f=Field.new();root.add_child(f);f.size=Vector2(1800,900);f.configure(g);f.set_process(false)
 	check(f.departures.size()==1 and f.departures[0].food.items.size()==2,"resumed guest meal still visible")
+	var before_payment:int=g.state.gold
 	g.tick(Model.PAYMENT_DELAY-0.7);f.observe(Model.PAYMENT_DELAY-0.7);await redraw(f)
-	var amount:int=g.state.cash_due
+	var amount:int=g.state.gold-before_payment
 	check(amount>=45 and g.state.meal_payments.is_empty() and g.occupied_customer_slots()==0,"earned payment posted once after eating")
-	check(f.flight_motion.flights.values().any(func(x):return x.kind=="payment"),"coins animate from customer to register")
+	check(f.flight_motion.flights.values().any(func(x):return x.kind=="payment"),"coins animate from customer to gold counter")
 	var gold:int=g.state.gold
 	drag(f,zone(f,"cash_coins",0),zone(f,"cash",0))
-	check(g.state.cash_due==0 and g.state.gold==gold+amount,"drag physical coins into register")
-	g.tick(1.0);check(g.collect_cash()==0 and g.state.gold==gold+amount,"no duplicated receipt after further time")
+	check(g.state.cash_due==0 and g.state.gold==gold,"drag physical coins into register")
+	g.tick(1.0);check(g.collect_cash()==0 and g.state.gold==gold,"no duplicated receipt after further time")
 	# Complete a delivered order at closing without losing earned receipt.
 	g.state.phase="closing";g.state.closing=0.05
 	g.state.orders=[{"id":102,"recipe":"classic","patience":60.0,"max_patience":60.0}]
 	g.state.plates[0]={"base":true,"items":["milk_choc","strawberry"],"kind":"waffle","packed":false}
+	g.fold_plate(0)
 	check(g.serve(102,0) and g.state.meal_payments.size()==1,"final second service accepted")
 	g.tick(0.05)
 	var r:=g.day_report()

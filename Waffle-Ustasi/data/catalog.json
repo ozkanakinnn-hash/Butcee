@@ -547,7 +547,7 @@
       "en": "In a hurry",
       "patience": 42,
       "portrait": 3,
-      "day": 11,
+      "day": 5,
       "behavior": "hurry",
       "patience_factor": 0.9,
       "tip_bonus": 4,
@@ -573,7 +573,7 @@
       "en": "Retiree",
       "patience": 49,
       "portrait": 5,
-      "day": 10,
+      "day": 4,
       "behavior": "calm",
       "patience_factor": 1.15,
       "tip_bonus": 1,
@@ -586,7 +586,7 @@
       "en": "Courier",
       "patience": 56,
       "portrait": 6,
-      "day": 14,
+      "day": 8,
       "behavior": "hurry",
       "patience_factor": 0.95,
       "tip_bonus": 3,
@@ -599,7 +599,7 @@
       "en": "Bookworm",
       "patience": 63,
       "portrait": 7,
-      "day": 18,
+      "day": 9,
       "behavior": "calm",
       "patience_factor": 1.1,
       "tip_bonus": 2,
@@ -612,7 +612,7 @@
       "en": "Tourist",
       "patience": 44,
       "portrait": 8,
-      "day": 22,
+      "day": 10,
       "behavior": "explorer",
       "patience_factor": 1.05,
       "tip_bonus": 3,
@@ -625,7 +625,7 @@
       "en": "Athlete",
       "patience": 51,
       "portrait": 9,
-      "day": 26,
+      "day": 13,
       "behavior": "quick",
       "patience_factor": 1.0,
       "tip_bonus": 2,
@@ -638,7 +638,7 @@
       "en": "Student",
       "patience": 58,
       "portrait": 10,
-      "day": 30,
+      "day": 6,
       "behavior": "casual",
       "patience_factor": 1.0,
       "tip_bonus": 1,
@@ -651,7 +651,7 @@
       "en": "Manager",
       "patience": 65,
       "portrait": 11,
-      "day": 34,
+      "day": 14,
       "behavior": "vip",
       "patience_factor": 1.0,
       "tip_bonus": 4,
@@ -1737,8 +1737,8 @@
       "en": "Fast cooking",
       "day": 6,
       "requires": [],
-      "gold": 750,
-      "tokens": 15,
+      "gold": 650,
+      "tokens": 13,
       "effect": "10 s → 7 s",
       "station": "cook"
     },
@@ -1750,8 +1750,8 @@
       "requires": [
         "fast_cook"
       ],
-      "gold": 1200,
-      "tokens": 24,
+      "gold": 1000,
+      "tokens": 20,
       "effect": "1 → 2",
       "station": "cook"
     },
@@ -1761,8 +1761,8 @@
       "en": "Second plate",
       "day": 8,
       "requires": [],
-      "gold": 700,
-      "tokens": 14,
+      "gold": 550,
+      "tokens": 11,
       "effect": "1 → 2",
       "station": "tray"
     },
@@ -1785,8 +1785,8 @@
       "en": "Auto batter",
       "day": 11,
       "requires": [],
-      "gold": 1800,
-      "tokens": 36,
+      "gold": 1350,
+      "tokens": 27,
       "effect": "2 saniyede tampon / 2 s buffer",
       "station": "batter"
     },
@@ -1799,8 +1799,8 @@
         "fast_cook",
         "auto_batter"
       ],
-      "gold": 2200,
-      "tokens": 44,
+      "gold": 1800,
+      "tokens": 36,
       "effect": "İdeal pişirmede durur / Stops at ideal",
       "station": "cook"
     },
@@ -1825,8 +1825,8 @@
       "requires": [
         "kiwi"
       ],
-      "gold": 2500,
-      "tokens": 50,
+      "gold": 1950,
+      "tokens": 39,
       "effect": "3 saniyede 1 porsiyon / 1 serving per 3 s",
       "station": "fruit"
     },
@@ -2352,8 +2352,8 @@
       "en": "Fruit slicer",
       "day": 14,
       "requires": [],
-      "gold": 1100,
-      "tokens": 22,
+      "gold": 800,
+      "tokens": 16,
       "effect": "Kesme 3 → 2 hareket",
       "station": "fruit"
     },
@@ -2398,8 +2398,8 @@
       "en": "Large bins",
       "day": 20,
       "requires": [],
-      "gold": 1250,
-      "tokens": 25,
+      "gold": 1000,
+      "tokens": 20,
       "effect": "Kapasite 3 → 5",
       "station": "storage"
     },
@@ -2652,902 +2652,1002 @@
     {
       "day": 1,
       "seconds": 120,
-      "spawn": 18,
+      "spawn": 34.33,
       "customers": 1,
       "goal": 3,
       "goal_gold": 30,
-      "event_delay": 42
+      "event_delay": 42,
+      "demand": 4
     },
     {
       "day": 2,
       "seconds": 120,
-      "spawn": 18,
+      "spawn": 25.75,
       "customers": 2,
       "goal": 3,
-      "goal_gold": 32,
-      "event_delay": 42
+      "goal_gold": 40,
+      "event_delay": 42,
+      "demand": 5
     },
     {
       "day": 3,
       "seconds": 120,
-      "spawn": 18,
+      "spawn": 20.6,
       "customers": 2,
       "goal": 3,
-      "goal_gold": 34,
-      "event_delay": 42
+      "goal_gold": 50,
+      "event_delay": 42,
+      "demand": 6
     },
     {
       "day": 4,
       "seconds": 120,
-      "spawn": 18,
+      "spawn": 20.6,
       "customers": 2,
       "goal": 3,
-      "goal_gold": 36,
-      "event_delay": 42
+      "goal_gold": 50,
+      "event_delay": 42,
+      "demand": 6
     },
     {
       "day": 5,
       "seconds": 120,
-      "spawn": 18,
+      "spawn": 17.17,
       "customers": 2,
       "goal": 3,
-      "goal_gold": 38,
-      "event_delay": 42
+      "goal_gold": 60,
+      "event_delay": 42,
+      "demand": 7
     },
     {
       "day": 6,
       "seconds": 120,
-      "spawn": 18,
+      "spawn": 17.17,
       "customers": 2,
       "goal": 3,
-      "goal_gold": 40,
-      "event_delay": 42
+      "goal_gold": 60,
+      "event_delay": 42,
+      "demand": 7
     },
     {
       "day": 7,
       "seconds": 120,
-      "spawn": 18,
+      "spawn": 14.71,
       "customers": 2,
-      "goal": 3,
-      "goal_gold": 42,
-      "event_delay": 41
+      "goal": 4,
+      "goal_gold": 70,
+      "event_delay": 41,
+      "demand": 8
     },
     {
       "day": 8,
       "seconds": 120,
-      "spawn": 18,
-      "customers": 2,
-      "goal": 3,
-      "goal_gold": 44,
-      "event_delay": 41
+      "spawn": 14.71,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 70,
+      "event_delay": 41,
+      "demand": 8
     },
     {
       "day": 9,
       "seconds": 120,
-      "spawn": 18,
-      "customers": 2,
-      "goal": 3,
-      "goal_gold": 46,
-      "event_delay": 41
+      "spawn": 12.88,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 80,
+      "event_delay": 41,
+      "demand": 9
     },
     {
       "day": 10,
       "seconds": 120,
-      "spawn": 18,
-      "customers": 2,
-      "goal": 3,
-      "goal_gold": 48,
-      "event_delay": 41
+      "spawn": 12.88,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 80,
+      "event_delay": 41,
+      "demand": 9
     },
     {
       "day": 11,
       "seconds": 120,
-      "spawn": 18,
-      "customers": 2,
-      "goal": 3,
-      "goal_gold": 50,
-      "event_delay": 41
+      "spawn": 12.88,
+      "customers": 3,
+      "goal": 4,
+      "goal_gold": 80,
+      "event_delay": 41,
+      "demand": 9
     },
     {
       "day": 12,
       "seconds": 120,
-      "spawn": 18,
-      "customers": 2,
-      "goal": 3,
-      "goal_gold": 52,
-      "event_delay": 41
+      "spawn": 11.44,
+      "customers": 3,
+      "goal": 5,
+      "goal_gold": 90,
+      "event_delay": 41,
+      "demand": 10
     },
     {
       "day": 13,
       "seconds": 120,
-      "spawn": 18,
-      "customers": 2,
-      "goal": 3,
-      "goal_gold": 54,
-      "event_delay": 40
+      "spawn": 11.44,
+      "customers": 3,
+      "goal": 5,
+      "goal_gold": 90,
+      "event_delay": 40,
+      "demand": 10
     },
     {
       "day": 14,
       "seconds": 120,
-      "spawn": 18,
-      "customers": 2,
-      "goal": 3,
-      "goal_gold": 56,
-      "event_delay": 40
+      "spawn": 10.3,
+      "customers": 3,
+      "goal": 5,
+      "goal_gold": 100,
+      "event_delay": 40,
+      "demand": 11
     },
     {
       "day": 15,
       "seconds": 120,
-      "spawn": 18,
-      "customers": 2,
-      "goal": 3,
-      "goal_gold": 58,
-      "event_delay": 40
+      "spawn": 10.3,
+      "customers": 3,
+      "goal": 5,
+      "goal_gold": 100,
+      "event_delay": 40,
+      "demand": 11
     },
     {
       "day": 16,
       "seconds": 120,
-      "spawn": 18,
+      "spawn": 10.3,
       "customers": 3,
-      "goal": 4,
-      "goal_gold": 60,
-      "event_delay": 40
+      "goal": 5,
+      "goal_gold": 100,
+      "event_delay": 40,
+      "demand": 11
     },
     {
       "day": 17,
       "seconds": 120,
-      "spawn": 18,
+      "spawn": 9.36,
       "customers": 3,
-      "goal": 4,
-      "goal_gold": 62,
-      "event_delay": 40
+      "goal": 6,
+      "goal_gold": 110,
+      "event_delay": 40,
+      "demand": 12
     },
     {
       "day": 18,
       "seconds": 120,
-      "spawn": 18,
+      "spawn": 9.36,
       "customers": 3,
-      "goal": 4,
-      "goal_gold": 64,
-      "event_delay": 40
+      "goal": 6,
+      "goal_gold": 110,
+      "event_delay": 40,
+      "demand": 12
     },
     {
       "day": 19,
       "seconds": 120,
-      "spawn": 18,
+      "spawn": 9.36,
       "customers": 3,
-      "goal": 4,
-      "goal_gold": 66,
-      "event_delay": 39
+      "goal": 6,
+      "goal_gold": 110,
+      "event_delay": 39,
+      "demand": 12
     },
     {
       "day": 20,
       "seconds": 120,
-      "spawn": 18,
+      "spawn": 9.36,
       "customers": 3,
-      "goal": 4,
-      "goal_gold": 68,
-      "event_delay": 39
+      "goal": 6,
+      "goal_gold": 110,
+      "event_delay": 39,
+      "demand": 12
     },
     {
       "day": 21,
       "seconds": 120,
-      "spawn": 18,
+      "spawn": 8.58,
       "customers": 3,
-      "goal": 4,
-      "goal_gold": 70,
-      "event_delay": 39
+      "goal": 6,
+      "goal_gold": 120,
+      "event_delay": 39,
+      "demand": 13
     },
     {
       "day": 22,
       "seconds": 120,
-      "spawn": 18,
+      "spawn": 8.58,
       "customers": 3,
-      "goal": 4,
-      "goal_gold": 72,
-      "event_delay": 39
+      "goal": 6,
+      "goal_gold": 120,
+      "event_delay": 39,
+      "demand": 13
     },
     {
       "day": 23,
       "seconds": 120,
-      "spawn": 17,
+      "spawn": 8.58,
       "customers": 3,
-      "goal": 4,
-      "goal_gold": 74,
-      "event_delay": 39
+      "goal": 6,
+      "goal_gold": 120,
+      "event_delay": 39,
+      "demand": 13
     },
     {
       "day": 24,
       "seconds": 120,
-      "spawn": 17,
+      "spawn": 8.58,
       "customers": 3,
-      "goal": 4,
-      "goal_gold": 76,
-      "event_delay": 39
+      "goal": 6,
+      "goal_gold": 120,
+      "event_delay": 39,
+      "demand": 13
     },
     {
       "day": 25,
       "seconds": 120,
-      "spawn": 17,
+      "spawn": 8.58,
       "customers": 3,
-      "goal": 4,
-      "goal_gold": 78,
-      "event_delay": 38
+      "goal": 6,
+      "goal_gold": 120,
+      "event_delay": 38,
+      "demand": 13
     },
     {
       "day": 26,
       "seconds": 120,
-      "spawn": 17,
+      "spawn": 7.92,
       "customers": 3,
-      "goal": 4,
-      "goal_gold": 80,
-      "event_delay": 38
+      "goal": 7,
+      "goal_gold": 130,
+      "event_delay": 38,
+      "demand": 14
     },
     {
       "day": 27,
       "seconds": 120,
-      "spawn": 17,
+      "spawn": 7.92,
       "customers": 3,
-      "goal": 4,
-      "goal_gold": 82,
-      "event_delay": 38
+      "goal": 7,
+      "goal_gold": 130,
+      "event_delay": 38,
+      "demand": 14
     },
     {
       "day": 28,
       "seconds": 120,
-      "spawn": 17,
+      "spawn": 7.92,
       "customers": 3,
-      "goal": 4,
-      "goal_gold": 84,
-      "event_delay": 38
+      "goal": 7,
+      "goal_gold": 130,
+      "event_delay": 38,
+      "demand": 14
     },
     {
       "day": 29,
       "seconds": 120,
-      "spawn": 17,
+      "spawn": 7.92,
       "customers": 3,
-      "goal": 4,
-      "goal_gold": 86,
-      "event_delay": 38
+      "goal": 7,
+      "goal_gold": 130,
+      "event_delay": 38,
+      "demand": 14
     },
     {
       "day": 30,
       "seconds": 120,
-      "spawn": 17,
+      "spawn": 7.92,
       "customers": 3,
-      "goal": 4,
-      "goal_gold": 88,
-      "event_delay": 38
+      "goal": 7,
+      "goal_gold": 130,
+      "event_delay": 38,
+      "demand": 14
     },
     {
       "day": 31,
       "seconds": 120,
-      "spawn": 17,
-      "customers": 3,
-      "goal": 5,
-      "goal_gold": 90,
-      "event_delay": 37
+      "spawn": 7.92,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 130,
+      "event_delay": 37,
+      "demand": 14
     },
     {
       "day": 32,
       "seconds": 120,
-      "spawn": 17,
-      "customers": 3,
-      "goal": 5,
-      "goal_gold": 92,
-      "event_delay": 37
+      "spawn": 7.36,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 140,
+      "event_delay": 37,
+      "demand": 15
     },
     {
       "day": 33,
       "seconds": 120,
-      "spawn": 17,
-      "customers": 3,
-      "goal": 5,
-      "goal_gold": 94,
-      "event_delay": 37
+      "spawn": 7.36,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 140,
+      "event_delay": 37,
+      "demand": 15
     },
     {
       "day": 34,
       "seconds": 120,
-      "spawn": 17,
-      "customers": 3,
-      "goal": 5,
-      "goal_gold": 96,
-      "event_delay": 37
+      "spawn": 7.36,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 140,
+      "event_delay": 37,
+      "demand": 15
     },
     {
       "day": 35,
       "seconds": 120,
-      "spawn": 16,
-      "customers": 3,
-      "goal": 5,
-      "goal_gold": 98,
-      "event_delay": 37
+      "spawn": 7.36,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 140,
+      "event_delay": 37,
+      "demand": 15
     },
     {
       "day": 36,
       "seconds": 120,
-      "spawn": 16,
-      "customers": 3,
-      "goal": 5,
-      "goal_gold": 100,
-      "event_delay": 37
+      "spawn": 7.36,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 140,
+      "event_delay": 37,
+      "demand": 15
     },
     {
       "day": 37,
       "seconds": 120,
-      "spawn": 16,
-      "customers": 3,
-      "goal": 5,
-      "goal_gold": 102,
-      "event_delay": 36
+      "spawn": 7.36,
+      "customers": 4,
+      "goal": 7,
+      "goal_gold": 140,
+      "event_delay": 36,
+      "demand": 15
     },
     {
       "day": 38,
       "seconds": 120,
-      "spawn": 16,
-      "customers": 3,
-      "goal": 5,
-      "goal_gold": 104,
-      "event_delay": 36
+      "spawn": 6.87,
+      "customers": 4,
+      "goal": 8,
+      "goal_gold": 150,
+      "event_delay": 36,
+      "demand": 16
     },
     {
       "day": 39,
       "seconds": 120,
-      "spawn": 16,
-      "customers": 3,
-      "goal": 5,
-      "goal_gold": 106,
-      "event_delay": 36
+      "spawn": 6.87,
+      "customers": 4,
+      "goal": 8,
+      "goal_gold": 150,
+      "event_delay": 36,
+      "demand": 16
     },
     {
       "day": 40,
       "seconds": 120,
-      "spawn": 16,
+      "spawn": 6.87,
       "customers": 4,
-      "goal": 5,
-      "goal_gold": 108,
-      "event_delay": 36
+      "goal": 8,
+      "goal_gold": 150,
+      "event_delay": 36,
+      "demand": 16
     },
     {
       "day": 41,
       "seconds": 120,
-      "spawn": 16,
+      "spawn": 6.87,
       "customers": 4,
-      "goal": 5,
-      "goal_gold": 110,
-      "event_delay": 36
+      "goal": 8,
+      "goal_gold": 150,
+      "event_delay": 36,
+      "demand": 16
     },
     {
       "day": 42,
       "seconds": 120,
-      "spawn": 16,
+      "spawn": 6.87,
       "customers": 4,
-      "goal": 5,
-      "goal_gold": 112,
-      "event_delay": 36
+      "goal": 8,
+      "goal_gold": 150,
+      "event_delay": 36,
+      "demand": 16
     },
     {
       "day": 43,
       "seconds": 120,
-      "spawn": 16,
+      "spawn": 6.44,
       "customers": 4,
-      "goal": 5,
-      "goal_gold": 114,
-      "event_delay": 35
+      "goal": 8,
+      "goal_gold": 160,
+      "event_delay": 35,
+      "demand": 17
     },
     {
       "day": 44,
       "seconds": 120,
-      "spawn": 16,
+      "spawn": 6.44,
       "customers": 4,
-      "goal": 5,
-      "goal_gold": 116,
-      "event_delay": 35
+      "goal": 8,
+      "goal_gold": 160,
+      "event_delay": 35,
+      "demand": 17
     },
     {
       "day": 45,
       "seconds": 120,
-      "spawn": 16,
+      "spawn": 6.44,
       "customers": 4,
-      "goal": 5,
-      "goal_gold": 118,
-      "event_delay": 35
+      "goal": 8,
+      "goal_gold": 160,
+      "event_delay": 35,
+      "demand": 17
     },
     {
       "day": 46,
       "seconds": 120,
-      "spawn": 16,
+      "spawn": 6.44,
       "customers": 4,
-      "goal": 6,
-      "goal_gold": 120,
-      "event_delay": 35
+      "goal": 8,
+      "goal_gold": 160,
+      "event_delay": 35,
+      "demand": 17
     },
     {
       "day": 47,
       "seconds": 120,
-      "spawn": 15,
+      "spawn": 6.44,
       "customers": 4,
-      "goal": 6,
-      "goal_gold": 122,
-      "event_delay": 35
+      "goal": 8,
+      "goal_gold": 160,
+      "event_delay": 35,
+      "demand": 17
     },
     {
       "day": 48,
       "seconds": 120,
-      "spawn": 15,
+      "spawn": 6.06,
       "customers": 4,
-      "goal": 6,
-      "goal_gold": 124,
-      "event_delay": 35
+      "goal": 9,
+      "goal_gold": 170,
+      "event_delay": 35,
+      "demand": 18
     },
     {
       "day": 49,
       "seconds": 120,
-      "spawn": 15,
+      "spawn": 6.06,
       "customers": 4,
-      "goal": 6,
-      "goal_gold": 126,
-      "event_delay": 34
+      "goal": 9,
+      "goal_gold": 170,
+      "event_delay": 34,
+      "demand": 18
     },
     {
       "day": 50,
       "seconds": 120,
-      "spawn": 15,
+      "spawn": 6.06,
       "customers": 4,
-      "goal": 6,
-      "goal_gold": 128,
-      "event_delay": 34
+      "goal": 9,
+      "goal_gold": 170,
+      "event_delay": 34,
+      "demand": 18
     },
     {
       "day": 51,
       "seconds": 120,
-      "spawn": 15,
+      "spawn": 6.06,
       "customers": 4,
-      "goal": 6,
-      "goal_gold": 130,
-      "event_delay": 34
+      "goal": 9,
+      "goal_gold": 170,
+      "event_delay": 34,
+      "demand": 18
     },
     {
       "day": 52,
       "seconds": 120,
-      "spawn": 15,
+      "spawn": 6.06,
       "customers": 4,
-      "goal": 6,
-      "goal_gold": 132,
-      "event_delay": 34
+      "goal": 9,
+      "goal_gold": 170,
+      "event_delay": 34,
+      "demand": 18
     },
     {
       "day": 53,
       "seconds": 120,
-      "spawn": 15,
+      "spawn": 6.06,
       "customers": 4,
-      "goal": 6,
-      "goal_gold": 134,
-      "event_delay": 34
+      "goal": 9,
+      "goal_gold": 170,
+      "event_delay": 34,
+      "demand": 18
     },
     {
       "day": 54,
       "seconds": 120,
-      "spawn": 15,
+      "spawn": 6.06,
       "customers": 4,
-      "goal": 6,
-      "goal_gold": 136,
-      "event_delay": 34
+      "goal": 9,
+      "goal_gold": 170,
+      "event_delay": 34,
+      "demand": 18
     },
     {
       "day": 55,
       "seconds": 120,
-      "spawn": 15,
+      "spawn": 5.72,
       "customers": 4,
-      "goal": 6,
-      "goal_gold": 138,
-      "event_delay": 33
+      "goal": 9,
+      "goal_gold": 180,
+      "event_delay": 33,
+      "demand": 19
     },
     {
       "day": 56,
       "seconds": 120,
-      "spawn": 15,
+      "spawn": 5.72,
       "customers": 4,
-      "goal": 6,
-      "goal_gold": 140,
-      "event_delay": 33
+      "goal": 9,
+      "goal_gold": 180,
+      "event_delay": 33,
+      "demand": 19
     },
     {
       "day": 57,
       "seconds": 120,
-      "spawn": 15,
+      "spawn": 5.72,
       "customers": 4,
-      "goal": 6,
-      "goal_gold": 142,
-      "event_delay": 33
+      "goal": 9,
+      "goal_gold": 180,
+      "event_delay": 33,
+      "demand": 19
     },
     {
       "day": 58,
       "seconds": 120,
-      "spawn": 15,
+      "spawn": 5.72,
       "customers": 4,
-      "goal": 6,
-      "goal_gold": 144,
-      "event_delay": 33
+      "goal": 9,
+      "goal_gold": 180,
+      "event_delay": 33,
+      "demand": 19
     },
     {
       "day": 59,
       "seconds": 120,
-      "spawn": 14,
+      "spawn": 5.72,
       "customers": 4,
-      "goal": 6,
-      "goal_gold": 146,
-      "event_delay": 33
+      "goal": 9,
+      "goal_gold": 180,
+      "event_delay": 33,
+      "demand": 19
     },
     {
       "day": 60,
       "seconds": 120,
-      "spawn": 14,
+      "spawn": 5.72,
       "customers": 4,
-      "goal": 6,
-      "goal_gold": 148,
-      "event_delay": 33
+      "goal": 9,
+      "goal_gold": 180,
+      "event_delay": 33,
+      "demand": 19
     },
     {
       "day": 61,
       "seconds": 120,
-      "spawn": 14,
+      "spawn": 5.72,
       "customers": 4,
-      "goal": 7,
-      "goal_gold": 150,
-      "event_delay": 32
+      "goal": 9,
+      "goal_gold": 180,
+      "event_delay": 32,
+      "demand": 19
     },
     {
       "day": 62,
       "seconds": 120,
-      "spawn": 14,
+      "spawn": 5.72,
       "customers": 4,
-      "goal": 7,
-      "goal_gold": 152,
-      "event_delay": 32
+      "goal": 9,
+      "goal_gold": 180,
+      "event_delay": 32,
+      "demand": 19
     },
     {
       "day": 63,
       "seconds": 120,
-      "spawn": 14,
+      "spawn": 5.42,
       "customers": 4,
-      "goal": 7,
-      "goal_gold": 154,
-      "event_delay": 32
+      "goal": 10,
+      "goal_gold": 190,
+      "event_delay": 32,
+      "demand": 20
     },
     {
       "day": 64,
       "seconds": 120,
-      "spawn": 14,
+      "spawn": 5.42,
       "customers": 4,
-      "goal": 7,
-      "goal_gold": 156,
-      "event_delay": 32
+      "goal": 10,
+      "goal_gold": 190,
+      "event_delay": 32,
+      "demand": 20
     },
     {
       "day": 65,
       "seconds": 120,
-      "spawn": 14,
+      "spawn": 5.42,
       "customers": 4,
-      "goal": 7,
-      "goal_gold": 158,
-      "event_delay": 32
+      "goal": 10,
+      "goal_gold": 190,
+      "event_delay": 32,
+      "demand": 20
     },
     {
       "day": 66,
       "seconds": 120,
-      "spawn": 14,
+      "spawn": 5.42,
       "customers": 4,
-      "goal": 7,
-      "goal_gold": 160,
-      "event_delay": 32
+      "goal": 10,
+      "goal_gold": 190,
+      "event_delay": 32,
+      "demand": 20
     },
     {
       "day": 67,
       "seconds": 120,
-      "spawn": 14,
+      "spawn": 5.42,
       "customers": 4,
-      "goal": 7,
-      "goal_gold": 162,
-      "event_delay": 31
+      "goal": 10,
+      "goal_gold": 190,
+      "event_delay": 31,
+      "demand": 20
     },
     {
       "day": 68,
       "seconds": 120,
-      "spawn": 14,
+      "spawn": 5.42,
       "customers": 4,
-      "goal": 7,
-      "goal_gold": 164,
-      "event_delay": 31
+      "goal": 10,
+      "goal_gold": 190,
+      "event_delay": 31,
+      "demand": 20
     },
     {
       "day": 69,
       "seconds": 120,
-      "spawn": 14,
+      "spawn": 5.42,
       "customers": 4,
-      "goal": 7,
-      "goal_gold": 166,
-      "event_delay": 31
+      "goal": 10,
+      "goal_gold": 190,
+      "event_delay": 31,
+      "demand": 20
     },
     {
       "day": 70,
       "seconds": 120,
-      "spawn": 14,
+      "spawn": 5.42,
       "customers": 4,
-      "goal": 7,
-      "goal_gold": 168,
-      "event_delay": 31
+      "goal": 10,
+      "goal_gold": 190,
+      "event_delay": 31,
+      "demand": 20
     },
     {
       "day": 71,
       "seconds": 120,
-      "spawn": 13,
+      "spawn": 5.15,
       "customers": 4,
-      "goal": 7,
-      "goal_gold": 170,
-      "event_delay": 31
+      "goal": 10,
+      "goal_gold": 200,
+      "event_delay": 31,
+      "demand": 21
     },
     {
       "day": 72,
       "seconds": 120,
-      "spawn": 13,
+      "spawn": 5.15,
       "customers": 4,
-      "goal": 7,
-      "goal_gold": 172,
-      "event_delay": 31
+      "goal": 10,
+      "goal_gold": 200,
+      "event_delay": 31,
+      "demand": 21
     },
     {
       "day": 73,
       "seconds": 120,
-      "spawn": 13,
+      "spawn": 5.15,
       "customers": 4,
-      "goal": 7,
-      "goal_gold": 174,
-      "event_delay": 30
+      "goal": 10,
+      "goal_gold": 200,
+      "event_delay": 30,
+      "demand": 21
     },
     {
       "day": 74,
       "seconds": 120,
-      "spawn": 13,
+      "spawn": 5.15,
       "customers": 4,
-      "goal": 7,
-      "goal_gold": 176,
-      "event_delay": 30
+      "goal": 10,
+      "goal_gold": 200,
+      "event_delay": 30,
+      "demand": 21
     },
     {
       "day": 75,
       "seconds": 120,
-      "spawn": 13,
+      "spawn": 5.15,
       "customers": 4,
-      "goal": 7,
-      "goal_gold": 178,
-      "event_delay": 30
+      "goal": 10,
+      "goal_gold": 200,
+      "event_delay": 30,
+      "demand": 21
     },
     {
       "day": 76,
       "seconds": 120,
-      "spawn": 13,
+      "spawn": 5.15,
       "customers": 4,
-      "goal": 8,
-      "goal_gold": 180,
-      "event_delay": 30
+      "goal": 10,
+      "goal_gold": 200,
+      "event_delay": 30,
+      "demand": 21
     },
     {
       "day": 77,
       "seconds": 120,
-      "spawn": 13,
+      "spawn": 5.15,
       "customers": 4,
-      "goal": 8,
-      "goal_gold": 182,
-      "event_delay": 30
+      "goal": 10,
+      "goal_gold": 200,
+      "event_delay": 30,
+      "demand": 21
     },
     {
       "day": 78,
       "seconds": 120,
-      "spawn": 13,
+      "spawn": 5.15,
       "customers": 4,
-      "goal": 8,
-      "goal_gold": 184,
-      "event_delay": 30
+      "goal": 10,
+      "goal_gold": 200,
+      "event_delay": 30,
+      "demand": 21
     },
     {
       "day": 79,
       "seconds": 120,
-      "spawn": 13,
+      "spawn": 5.15,
       "customers": 4,
-      "goal": 8,
-      "goal_gold": 186,
-      "event_delay": 29
+      "goal": 10,
+      "goal_gold": 200,
+      "event_delay": 29,
+      "demand": 21
     },
     {
       "day": 80,
       "seconds": 120,
-      "spawn": 13,
+      "spawn": 4.9,
       "customers": 4,
-      "goal": 8,
-      "goal_gold": 188,
-      "event_delay": 29
+      "goal": 11,
+      "goal_gold": 210,
+      "event_delay": 29,
+      "demand": 22
     },
     {
       "day": 81,
       "seconds": 120,
-      "spawn": 13,
+      "spawn": 4.9,
       "customers": 4,
-      "goal": 8,
-      "goal_gold": 190,
-      "event_delay": 29
+      "goal": 11,
+      "goal_gold": 210,
+      "event_delay": 29,
+      "demand": 22
     },
     {
       "day": 82,
       "seconds": 120,
-      "spawn": 13,
+      "spawn": 4.9,
       "customers": 4,
-      "goal": 8,
-      "goal_gold": 192,
-      "event_delay": 29
+      "goal": 11,
+      "goal_gold": 210,
+      "event_delay": 29,
+      "demand": 22
     },
     {
       "day": 83,
       "seconds": 120,
-      "spawn": 12,
+      "spawn": 4.9,
       "customers": 4,
-      "goal": 8,
-      "goal_gold": 194,
-      "event_delay": 29
+      "goal": 11,
+      "goal_gold": 210,
+      "event_delay": 29,
+      "demand": 22
     },
     {
       "day": 84,
       "seconds": 120,
-      "spawn": 12,
+      "spawn": 4.9,
       "customers": 4,
-      "goal": 8,
-      "goal_gold": 196,
-      "event_delay": 29
+      "goal": 11,
+      "goal_gold": 210,
+      "event_delay": 29,
+      "demand": 22
     },
     {
       "day": 85,
       "seconds": 120,
-      "spawn": 12,
+      "spawn": 4.9,
       "customers": 4,
-      "goal": 8,
-      "goal_gold": 198,
-      "event_delay": 28
+      "goal": 11,
+      "goal_gold": 210,
+      "event_delay": 28,
+      "demand": 22
     },
     {
       "day": 86,
       "seconds": 120,
-      "spawn": 12,
+      "spawn": 4.9,
       "customers": 4,
-      "goal": 8,
-      "goal_gold": 200,
-      "event_delay": 28
+      "goal": 11,
+      "goal_gold": 210,
+      "event_delay": 28,
+      "demand": 22
     },
     {
       "day": 87,
       "seconds": 120,
-      "spawn": 12,
+      "spawn": 4.9,
       "customers": 4,
-      "goal": 8,
-      "goal_gold": 202,
-      "event_delay": 28
+      "goal": 11,
+      "goal_gold": 210,
+      "event_delay": 28,
+      "demand": 22
     },
     {
       "day": 88,
       "seconds": 120,
-      "spawn": 12,
+      "spawn": 4.68,
       "customers": 4,
-      "goal": 8,
-      "goal_gold": 204,
-      "event_delay": 28
+      "goal": 11,
+      "goal_gold": 220,
+      "event_delay": 28,
+      "demand": 23
     },
     {
       "day": 89,
       "seconds": 120,
-      "spawn": 12,
+      "spawn": 4.68,
       "customers": 4,
-      "goal": 8,
-      "goal_gold": 206,
-      "event_delay": 28
+      "goal": 11,
+      "goal_gold": 220,
+      "event_delay": 28,
+      "demand": 23
     },
     {
       "day": 90,
       "seconds": 120,
-      "spawn": 12,
+      "spawn": 4.68,
       "customers": 4,
-      "goal": 8,
-      "goal_gold": 208,
-      "event_delay": 28
+      "goal": 11,
+      "goal_gold": 220,
+      "event_delay": 28,
+      "demand": 23
     },
     {
       "day": 91,
       "seconds": 120,
-      "spawn": 12,
+      "spawn": 4.68,
       "customers": 4,
-      "goal": 9,
-      "goal_gold": 210,
-      "event_delay": 27
+      "goal": 11,
+      "goal_gold": 220,
+      "event_delay": 27,
+      "demand": 23
     },
     {
       "day": 92,
       "seconds": 120,
-      "spawn": 12,
+      "spawn": 4.68,
       "customers": 4,
-      "goal": 9,
-      "goal_gold": 212,
-      "event_delay": 27
+      "goal": 11,
+      "goal_gold": 220,
+      "event_delay": 27,
+      "demand": 23
     },
     {
       "day": 93,
       "seconds": 120,
-      "spawn": 12,
+      "spawn": 4.68,
       "customers": 4,
-      "goal": 9,
-      "goal_gold": 214,
-      "event_delay": 27
+      "goal": 11,
+      "goal_gold": 220,
+      "event_delay": 27,
+      "demand": 23
     },
     {
       "day": 94,
       "seconds": 120,
-      "spawn": 12,
+      "spawn": 4.68,
       "customers": 4,
-      "goal": 9,
-      "goal_gold": 216,
-      "event_delay": 27
+      "goal": 11,
+      "goal_gold": 220,
+      "event_delay": 27,
+      "demand": 23
     },
     {
       "day": 95,
       "seconds": 120,
-      "spawn": 11,
+      "spawn": 4.68,
       "customers": 4,
-      "goal": 9,
-      "goal_gold": 218,
-      "event_delay": 27
+      "goal": 11,
+      "goal_gold": 220,
+      "event_delay": 27,
+      "demand": 23
     },
     {
       "day": 96,
       "seconds": 120,
-      "spawn": 11,
+      "spawn": 4.48,
       "customers": 4,
-      "goal": 9,
-      "goal_gold": 220,
-      "event_delay": 27
+      "goal": 12,
+      "goal_gold": 230,
+      "event_delay": 27,
+      "demand": 24
     },
     {
       "day": 97,
       "seconds": 120,
-      "spawn": 11,
+      "spawn": 4.48,
       "customers": 4,
-      "goal": 9,
-      "goal_gold": 222,
-      "event_delay": 26
+      "goal": 12,
+      "goal_gold": 230,
+      "event_delay": 26,
+      "demand": 24
     },
     {
       "day": 98,
       "seconds": 120,
-      "spawn": 11,
+      "spawn": 4.48,
       "customers": 4,
-      "goal": 9,
-      "goal_gold": 224,
-      "event_delay": 26
+      "goal": 12,
+      "goal_gold": 230,
+      "event_delay": 26,
+      "demand": 24
     },
     {
       "day": 99,
       "seconds": 120,
-      "spawn": 11,
+      "spawn": 4.48,
       "customers": 4,
-      "goal": 9,
-      "goal_gold": 226,
-      "event_delay": 26
+      "goal": 12,
+      "goal_gold": 230,
+      "event_delay": 26,
+      "demand": 24
     },
     {
       "day": 100,
       "seconds": 120,
-      "spawn": 11,
+      "spawn": 4.48,
       "customers": 4,
-      "goal": 9,
-      "goal_gold": 228,
-      "event_delay": 26
+      "goal": 12,
+      "goal_gold": 230,
+      "event_delay": 26,
+      "demand": 24
     }
   ]
 }

@@ -17,6 +17,7 @@ const MENU_PRIORITY := ["strawberry","banana","kiwi","blueberry","milk_choc","wh
 const IDEAL_WINDOW := 3.0
 const TOKEN_REWARD := 3
 const AD_LIMIT := 5
+const TRAFFIC_TYPES := ["steady","after_school","tour_group","quiet_then_rush","weekend"]
 const CATALOG_PATH := "res://data/catalog.json"
 var catalog: Dictionary
 var state: Dictionary
@@ -46,9 +47,9 @@ func _init(seed_value: int = 0) -> void:
 func fresh() -> Dictionary:
 	return {"schema":SCHEMA,"day":1,"gold":100,"tokens":0,"upgrades":[],"phase":"shop",
 		"time":0.0,"closing":0.0,"spawn_in":0.0,"next_order":1,"orders":[],"irons":[],
-		"plates":[],"batter":0,"stock":{},"fruit_work":{},"fruit_board":{"id":""},"auto_batter_time":0.0,
+		"plates":[],"batter":0,"stock":{},"fruit_work":{},"fruit_board":{"id":""},"melt":{"id":"","time":0.0},"auto_batter_time":0.0,
 		"auto_fruit_time":0.0,"sales":0,"tips":0,"missed":0,"waste":0,"served":0,
-		"satisfaction":100,"ad_date":"","ad_count":0,"ad_receipts":[],"language":"tr",
+		"satisfaction":100,"reputation":50,"traffic":{},"service_history":[],"ad_date":"","ad_count":0,"ad_receipts":[],"language":"tr",
 		"incident":{},"incident_in":40.0,"incident_count":0,"stolen":0,"unpaid":0,"security_cost":0,"gifts":0,
 		"goal_paid":false,"goal_bonus":0,"auto_refill_time":0.0,"cash_due":0,"meal_payments":[],"counter_menu":[],"legacy_counter":false,"day_ledger":{},"engagement":Engagement.fresh()}
 
@@ -181,7 +182,7 @@ func reset_station() -> Dictionary:
 	return {"phase":"empty","elapsed":0.0}
 
 func empty_plate() -> Dictionary:
-	return {"base":false,"items":[],"kind":"waffle","packed":false}
+	return {"base":false,"items":[],"kind":"waffle","packed":false,"placed":false,"folded":false}
 
 func day_rules() -> Dictionary:
 	return catalog.days[clampi(int(state.day)-1,0,99)]
@@ -211,7 +212,7 @@ func pending_nonpayer() -> int:
 	return -1
 
 func goal_target() -> int:
-	return int(day_rules().goal)
+	return mini(int(day_rules().goal),maxi(3,int(state.traffic.get("target",day_rules().get("demand",7)))-1))
 
 
 func sync_calendar(date: String = "") -> bool:
@@ -249,6 +250,7 @@ func start_day(date: String = "") -> bool:
 	state.stock = {}
 	state.fruit_work = {}
 	state.fruit_board = {"id":""}
+	state.melt={"id":"","time":0.0}
 	for item in catalog.ingredients:
 		if unlocked(item):
 			state.stock[item.id] = stock_cap()
@@ -262,7 +264,7 @@ func start_day(date: String = "") -> bool:
 	state.served = 0
 	state.satisfaction = 100
 	state.incident={}
-	state.incident_in=float(day_rules().event_delay)
+	state.incident_in=float(day_rules().event_delay)*rng.randf_range(0.8,1.2)
 	state.incident_count=0
 	state.stolen=0
 	state.unpaid=0
@@ -271,15 +273,60 @@ func start_day(date: String = "") -> bool:
 	state.goal_paid=false
 	state.goal_bonus=0
 	state.auto_refill_time=0.0
+	start_traffic()
 	_spawn()
 	return true
 
 func cook_time() -> float:
 	return 5.0 if owned("cook_pro") else 7.0 if owned("fast_cook") else 10.0
 
+## Demand and counter capacity are separate: purchased machines reduce workload,
+## not the number of visitors the shop can ever attract.
 func max_customers() -> int:
-	# Capacity limits demand. Unlocking a recipe never forces more concurrent customers.
-	return mini(2 if state.day==1 else 4,mini(int(day_rules().customers),2 if not owned("second_iron") else 3 if not owned("auto_fruit") else 4))
+	return mini(4,int(day_rules().customers))
+
+func service_capacity() -> int:
+	# Conservative 120-second planning budget; does not force extra purchases.
+	var capacity:=7
+	if owned("fast_cook"):capacity+=2
+	if owned("second_iron"):capacity+=3
+	if owned("second_plate"):capacity+=2
+	if owned("auto_batter"):capacity+=2
+	if owned("auto_cook"):capacity+=3
+	if owned("auto_fruit"):capacity+=2
+	if owned("fruit_fast"):capacity+=1
+	if owned("spread_pump"):capacity+=1
+	if owned("auto_pack"):capacity+=1
+	return mini(24,capacity)
+
+func start_traffic() -> void:
+	var d:int=int(state.day)
+	var base:int=int(day_rules().get("demand",7))
+	var recent:float=0.75
+	if not state.service_history.is_empty():
+		recent=0.0
+		for value in state.service_history:recent+=float(value)
+		recent/=state.service_history.size()
+	# Small adjustment only. A poor day cannot erase progress; skill is rewarded.
+	var factor:=clampf(0.90+float(state.reputation)*0.002+(recent-0.75)*0.18,0.85,1.12)
+	var budget:=clampi(roundi(base*factor)+rng.randi_range(-1,1),4,service_capacity())
+	if d==1:budget=4
+	var style:String=TRAFFIC_TYPES[0] if d<=2 else TRAFFIC_TYPES[rng.randi_range(0,TRAFFIC_TYPES.size()-1)]
+	if d>2 and d%7==0:style="weekend";budget=mini(service_capacity(),budget+1)
+	if d==22:style="after_school"
+	state.traffic={"target":budget,"type":style,"arrived":0,"blocked":0,"attempted":0,"last_profile":"","last_recipe":"","last_incident":""}
+
+func traffic_interval() -> float:
+	var target:int=maxi(4,int(state.traffic.get("target",day_rules().get("demand",7))))
+	var elapsed:=DAY_SECONDS-float(state.time)
+	var wave:=1.0
+	match str(state.traffic.get("type","steady")):
+		"after_school":wave=1.18 if elapsed<30.0 else 0.77 if elapsed<78.0 else 1.22
+		"tour_group":wave=0.78 if elapsed<30.0 or elapsed>76.0 else 1.28
+		"quiet_then_rush":wave=1.32 if elapsed<45.0 else 0.76
+		"weekend":wave=0.85 if elapsed>25.0 and elapsed<95.0 else 1.2
+	var base:=96.0/float(maxi(1,target-1))
+	return clampf(base*wave*rng.randf_range(0.76,1.24),3.4,34.0)
 
 func occupied_customer_slots()->int:
 	# A guest remains at the counter until payment; arrivals cannot hide their meal.
@@ -288,16 +335,36 @@ func occupied_customer_slots()->int:
 func _spawn() -> void:
 	# The first guest of day one arrives only after a baked waffle exists.
 	if state.day==1 and int(state.next_order)==1 and not state.irons.any(func(i):return i.phase=="ready") and not state.plates.any(func(p):return p.base and p.get("kind","waffle")=="waffle"):return
-	if occupied_customer_slots() >= max_customers():
-		return
 	if state.phase!="day" or state.time<=LAST_ORDERS_SECONDS:return
+	if state.traffic.is_empty():start_traffic()
+	if int(state.traffic.attempted)>=int(state.traffic.target):
+		state.spawn_in=9999.0
+		return
+	# Count one demand opportunity, never a blocked frame. Do not queue an
+	# impossible rush if all lanes are busy.
+	state.traffic.attempted+=1
+	state.spawn_in=traffic_interval()
+	if occupied_customer_slots() >= max_customers():
+		state.traffic.blocked+=1
+		return
 	var recipes := eligible_recipes(true)
 	if recipes.is_empty():
 		return
 	var profiles: Array = catalog.customers.filter(func(p):return int(p.get("day",1))<=state.day)
+	var diverse:Array=profiles.filter(func(p):return str(p.id)!=str(state.traffic.last_profile))
+	if not diverse.is_empty():profiles=diverse
+	var style:String=state.traffic.type
+	var preferred:Array=profiles.filter(func(p):return p.behavior in ["hurry","quick","family"] if style=="after_school" else p.behavior in ["explorer","special","vip"] if style=="tour_group" else p.behavior in ["loyal","calm","casual"])
+	if not preferred.is_empty() and rng.randf()<0.45:profiles=preferred
 	var profile: Dictionary=profiles[rng.randi_range(0,profiles.size()-1)]
+	state.traffic.last_profile=profile.id
 	var chosen: Dictionary=choose_recipe(profile,recipes)
 	var patience: float=float(profile.patience)*float(profile.get("patience_factor",1.0))
+	# Rich baskets need time to complete; hurried customers get simple recipes.
+	patience+=maxi(0,chosen.items.size()-2)*3.0
+	if chosen.get("packed",false):patience+=5.0
+	if profile.behavior in ["hurry","quick"]:patience*=0.90
+	patience=clampf(patience,36.0,86.0)
 	var side:Dictionary={}
 	if chosen.get("kind","waffle")=="waffle" and owned("second_plate"):
 		var sides:Array=recipes.filter(func(r):return r.get("kind","waffle") in ["drink","sundae"])
@@ -308,7 +375,8 @@ func _spawn() -> void:
 		"en":profile.en,"profile":profile.id,"portrait":int(profile.portrait),"patience":patience,"max_patience":patience,
 		"voice":profile.get("voice","adult_m"),"behavior":profile.get("behavior","casual"),"tip_bonus":int(profile.get("tip_bonus",0)),"mistakes":0})
 	state.next_order += 1
-	state.spawn_in = float(day_rules().spawn)*rng.randf_range(0.90,1.10)
+	state.traffic.arrived+=1
+	state.traffic.last_recipe=chosen.id
 
 func choose_recipe(profile: Dictionary, recipes: Array) -> Dictionary:
 	# Prefer eligible recipes, never force an unavailable ingredient or station.
@@ -326,6 +394,8 @@ func choose_recipe(profile: Dictionary, recipes: Array) -> Dictionary:
 	elif preference=="classic":
 		preferred=recipes.filter(func(r):return r.get("product","")=="classic")
 	var pool:=preferred if not preferred.is_empty() and rng.randf()<0.8 else recipes
+	var other:Array=pool.filter(func(r):return str(r.id)!=str(state.traffic.get("last_recipe","")))
+	if not other.is_empty():pool=other
 	return pool[rng.randi_range(0,pool.size()-1)]
 
 func customer_tip(order: Dictionary) -> int:
@@ -372,9 +442,37 @@ func plate_base(index: int, plate_index: int) -> bool:
 	var iron: Dictionary = state.irons[index]
 	if iron.phase != "ready" or state.plates[plate_index].base:
 		return false
-	state.plates[plate_index] = {"base":true,"items":[],"kind":"waffle","packed":false}
+	if not state.plates[plate_index].get("placed",false):take_plate(plate_index)
+	state.plates[plate_index] = {"base":true,"items":[],"kind":"waffle","packed":false,"placed":true,"folded":false}
 	state.irons[index] = reset_station()
 	return true
+
+func take_plate(index:int)->bool:
+	if not active() or index<0 or index>=state.plates.size():return false
+	var plate:Dictionary=state.plates[index]
+	if plate.base or plate.get("placed",false):return false
+	plate.placed=true
+	automation_notice("plate",{"plate":index})
+	return true
+
+func can_melt(id:String)->bool:
+	return active() and state.melt.id=="" and state.stock.has(id) and int(state.stock[id])<stock_cap() and ingredient(id).get("group","") in ["spread","sauce"]
+
+func begin_melt(id:String)->bool:
+	if not can_melt(id):return false
+	state.melt={"id":id,"time":1.6}
+	automation_notice("melt",{"id":id})
+	return true
+
+func finish_melt(delta:float)->void:
+	if state.melt.id=="":return
+	state.melt.time=maxf(0.0,float(state.melt.time)-delta)
+	if state.melt.time>0:return
+	var id:String=state.melt.id
+	state.melt={"id":"","time":0.0}
+	if state.stock.has(id) and int(state.stock[id])<stock_cap():
+		state.stock[id]+=1
+		automation_notice("refill",{"id":id,"station":"melt"})
 
 func discard_iron(index: int) -> bool:
 	if not active() or index < 0 or index >= state.irons.size() or state.irons[index].phase == "empty":
@@ -387,6 +485,15 @@ func discard_iron(index: int) -> bool:
 ## own bin. Until transfer, no saleable stock is created.
 func board_id() -> String:
 	return str(state.get("fruit_board",{}).get("id",""))
+
+func assistant_refill(id:String)->bool:
+	if not active() or not state.stock.has(id) or int(state.stock[id])!=0:return false
+	var group:String=ingredient(id).group
+	if group in ["spread","sauce"]:return begin_melt(id)
+	if group=="fruit" and not board_id().is_empty():return false
+	state.stock[id]=1
+	automation_notice("refill",{"id":id,"station":"chef"})
+	return true
 
 func can_begin_fruit(id:String) -> bool:
 	return active() and not owned("auto_fruit") and board_id().is_empty() and state.stock.has(id) and int(state.stock[id])<stock_cap() and ingredient(id).get("group","")=="fruit"
@@ -426,6 +533,7 @@ func prep(id: String) -> bool:
 	if not active() or not state.stock.has(id) or state.stock[id] >= stock_cap():
 		return false
 	var item := ingredient(id)
+	if item.group in ["spread","sauce"] and not owned("spread_pump" if item.group=="spread" else "sauce_pump"):return begin_melt(id)
 	if id==board_id():return transfer_fruit(id) if fruit_ready() else cut_fruit()
 	if item.group == "fruit" and not owned("auto_fruit"):
 		state.fruit_work[id] += 1
@@ -449,7 +557,7 @@ func add_topping(id: String, plate_index: int, sauce_path:Array=[]) -> bool:
 	if not active() or plate_index < 0 or plate_index >= state.plates.size() or not state.stock.has(id) or state.stock[id] <= 0:
 		return false
 	var plate: Dictionary = state.plates[plate_index]
-	if not plate.base or id in plate.items or plate.get("packed",false):
+	if not plate.base or id in plate.items or plate.get("packed",false) or plate.get("folded",false):
 		return false
 	var group: String=ingredient(id).group
 	var kind: String=plate.get("kind","waffle")
@@ -477,7 +585,8 @@ func make_special(kind: String, plate_index: int) -> bool:
 		return false
 	if not owned("shake_station" if kind=="drink" else "ice_station"):
 		return false
-	state.plates[plate_index]={"base":true,"items":[],"kind":kind,"packed":false}
+	if not state.plates[plate_index].get("placed",false):take_plate(plate_index)
+	state.plates[plate_index]={"base":true,"items":[],"kind":kind,"packed":false,"placed":true,"folded":false}
 	return true
 
 ## A selected order is the player's explicit recipe choice. An upgraded
@@ -499,7 +608,8 @@ func prepare_order_special(kind:String,plate_index:int,order_id:int)->bool:
 		if not state.stock.has(id) or not unlocked(ingredient(id)) or int(state.stock[id])<1 or not id in automation_menu():return false
 	# All inputs checked before consuming even one.
 	for id in rec.items:state.stock[id]-=1
-	state.plates[plate_index]={"base":true,"items":rec.items.duplicate(),"kind":kind,"packed":false}
+	if not state.plates[plate_index].get("placed",false):take_plate(plate_index)
+	state.plates[plate_index]={"base":true,"items":rec.items.duplicate(),"kind":kind,"packed":false,"placed":true,"folded":false}
 	automation_notice("special",{"plate":plate_index,"station":kind})
 	return true
 
@@ -514,15 +624,25 @@ func can_pack_plate(plate_index: int) -> bool:
 func pack_plate(plate_index:int) -> bool:
 	if not can_pack_plate(plate_index):return false
 	state.plates[plate_index].packed=true
+	state.plates[plate_index].folded=false
+	return true
+
+func can_fold_plate(index:int)->bool:
+	if not active() or index<0 or index>=state.plates.size():return false
+	var p:Dictionary=state.plates[index]
+	return p.base and p.get("kind","waffle")=="waffle" and not p.get("packed",false) and not p.get("folded",false)
+
+func fold_plate(index:int)->bool:
+	if not can_fold_plate(index):return false
+	state.plates[index].folded=true
 	return true
 
 func receive_payment(amount:int,order_id:int=-1)->void:
 	if amount<=0:return
 	state.cash_due+=amount
 	if order_id>=0:automation_notice("payment",{"amount":amount,"order_id":order_id})
-	if owned("register_pro"):
-		var collected:=collect_cash()
-		if collected>0:automation_notice("cash",{"amount":collected})
+	var collected:=collect_cash()
+	if collected>0:automation_notice("cash",{"amount":collected})
 
 func settle_payments(delta:float)->void:
 	# Stored receipts settle exactly once, even on resume or at closing.
@@ -593,14 +713,14 @@ func delivery_offer(order_id:int,plate_index:int)->Dictionary:
 			if plate.get("kind","waffle")!=kind:continue
 			var needs_pack:bool=item.get("packed",false)
 			var actual_pack:bool=plate.get("packed",false)
-			if (needs_pack and not actual_pack and not owned("auto_pack")) or (not needs_pack and actual_pack):return {"status":"blocked","reason":"pack"}
+			if kind=="waffle" and not actual_pack and not owned("auto_pack") and (needs_pack or not plate.get("folded",false)):return {"status":"blocked","reason":"pack"}
 			# A cup/bowl without its actual drink/ice base is not edible.
 			if kind=="drink" and not plate.items.any(func(id):return ingredient(str(id)).get("group","")=="drink"):return {"status":"blocked","reason":"empty"}
 			if kind=="sundae" and not plate.items.any(func(id):return ingredient(str(id)).get("group","")=="ice"):return {"status":"blocked","reason":"empty"}
 			var extra:bool=plate.items.any(func(id):return not id in item.items)
 			var missing:bool=item.items.any(func(id):return not id in plate.items)
 			var discount:=INCORRECT_DISCOUNT if extra else MISSING_DISCOUNT if missing else 0
-			return {"status":"wrong" if discount>0 else "valid","component":key,"recipe":item.id,"discount":discount,"price":discounted_price(int(item.price),discount),"auto_packed":needs_pack and not actual_pack}
+			return {"status":"wrong" if discount>0 else "valid","component":key,"recipe":item.id,"discount":discount,"price":discounted_price(int(item.price),discount),"auto_packed":kind=="waffle" and not actual_pack and not plate.get("folded",false) and owned("auto_pack")}
 		for key in delivered:
 			if recipe(parts[key]).get("kind","waffle")==plate.get("kind","waffle"):return {"status":"blocked","reason":"already_delivered"}
 		return {"status":"blocked","reason":"kind"}
@@ -643,6 +763,7 @@ func serve(order_id: int, plate_index: int) -> bool:
 			event_order=event_order or recipe(parts[key]).has("event")
 		var tip:=0 if discounted else customer_tip(order)
 		var perfect:bool=not discounted and int(order.get("mistakes",0))==0 and float(order.patience)/maxf(1.0,float(order.max_patience))>=0.45
+		last_service.satisfaction=75 if discounted else 100
 		last_service.total=price
 		last_service.tip=tip
 		last_service.discounted=discounted
@@ -656,6 +777,7 @@ func serve(order_id: int, plate_index: int) -> bool:
 			state.meal_payments[-1].actor={"id":order_id,"portrait":int(order.get("portrait",0)),"voice":str(order.get("voice","adult_m"))}
 			state.meal_payments[-1].food=served_food
 			state.meal_payments[-1].discounted=discounted
+			state.meal_payments[-1].satisfaction=int(last_service.satisfaction)
 		state.orders.remove_at(i)
 		return true
 	return false
@@ -677,6 +799,7 @@ func spawn_incident(kind: String) -> bool:
 			var rec: Dictionary=available[0]
 			state.orders.append({"id":state.next_order,"recipe":rec.id,"name":"Ödeme riski olan müşteri","en":"Payment-risk customer","portrait":26,"kind":"nonpayer","arrival":ARRIVAL_SECONDS,"patience":52.0,"max_patience":52.0})
 			state.next_order+=1
+			if not state.traffic.is_empty():state.traffic.arrived+=1
 		_: return false
 	state.incident_count+=1
 	return true
@@ -687,9 +810,12 @@ func _schedule_incident() -> void:
 	var kinds: Array=["help"]
 	if state.day>=7: kinds.append("thief")
 	if state.day>=12: kinds.append("nonpayer")
-	var kind: String=kinds[(int(state.day)+int(state.incident_count))%kinds.size()]
+	var candidates:Array=kinds.filter(func(k):return k!=str(state.traffic.get("last_incident","")))
+	if candidates.is_empty():candidates=kinds
+	var kind:String=candidates[rng.randi_range(0,candidates.size()-1)]
 	if spawn_incident(kind):
-		state.incident_in=float(day_rules().event_delay)
+		state.traffic.last_incident=kind
+		state.incident_in=float(day_rules().event_delay)*rng.randf_range(0.8,1.2)
 	else:
 		state.incident_in=5.0
 
@@ -758,7 +884,9 @@ func day_report()->Dictionary:
 		"sales":int(state.sales),"tips":int(state.tips),"goal_bonus":int(state.goal_bonus),"income":income,
 		"security":int(state.security_cost),"gifts":int(state.gifts),"stolen":int(state.stolen),"unpaid":int(state.unpaid),
 		"costs":costs,"net":income-costs,"opening_gold":opening,"closing_gold":closing_,
-		"current_gold":int(state.gold),"cash_due":int(state.cash_due),"satisfaction":int(state.satisfaction)}
+		"current_gold":int(state.gold),"cash_due":int(state.cash_due),"satisfaction":int(state.satisfaction),
+		"arrived":int(state.traffic.get("arrived",0)),"blocked":int(state.traffic.get("blocked",0)),"demand":int(state.traffic.get("target",0)),
+		"traffic_type":str(state.traffic.get("type","steady")),"reputation":int(state.reputation)}
 
 func _end_day() -> void:
 	if not active():return
@@ -774,6 +902,12 @@ func _end_day() -> void:
 	var ledger:Dictionary=state.get("day_ledger",{})
 	var opening:int=int(ledger.get("opening_gold",-1)) if int(ledger.get("day",-1))==int(state.day) else -1
 	state.day_ledger={"day":int(state.day),"opening_gold":opening,"closing_gold":int(state.gold)}
+	if not state.traffic.is_empty():
+		var actual:int=maxi(1,int(state.traffic.arrived))
+		var ratio:=clampf(float(state.served)/actual,0.0,1.0)
+		state.service_history.append(ratio)
+		while state.service_history.size()>3:state.service_history.pop_front()
+		state.reputation=clampi(int(state.reputation)+clampi(roundi((ratio-0.65)*8.0),-3,3),0,100)
 	state.phase = "summary"
 	Engagement.record(state.engagement,"days")
 
@@ -796,6 +930,7 @@ func tick(delta: float) -> void:
 		_end_day()
 		return
 	settle_payments(delta)
+	finish_melt(delta)
 	if state.phase=="day":
 		state.time=maxf(0.0,remaining-delta)
 		if state.time<=LAST_ORDERS_SECONDS+0.000001:
@@ -840,7 +975,7 @@ func tick(delta: float) -> void:
 				iron.phase = "ready"
 				if owned("auto_cook"):
 					iron.elapsed = cook_time()
-	if state.day==1 and int(state.next_order)==1:_spawn()
+	if state.day==1 and int(state.next_order)==1 and state.spawn_in<=0.0:_spawn()
 	if owned("auto_batter"):
 		if state.batter >= batter_cap():
 			state.auto_batter_time = 0.0

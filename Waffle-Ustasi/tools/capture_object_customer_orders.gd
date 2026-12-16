@@ -33,6 +33,7 @@ func run()->void:
 	for id in g.recipe(g.state.orders[0].recipe).items:g.add_topping(id,0)
 	f.queue_redraw();scene.update_hud()
 	if not await shot(out,"Waffle-Ustasi-Madde4-Resimli-Siparis"):quit(5);return
+	g.fold_plate(0)
 	var source:Vector2=f.plate_rect(0).get_center()
 	var target:Vector2=f.customer_layout()[oid].rect.get_center()
 	f.press(source,7);f.move(source.lerp(target,0.5),7);f.release(target,7)

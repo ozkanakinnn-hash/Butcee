@@ -60,7 +60,7 @@ func _decode(candidate: String) -> Dictionary:
 	if historical_menu:
 		parsed.counter_menu=[]
 		parsed.legacy_counter=parsed.get("phase","") in ["day","closing"]
-	for key in ["cash_due","legacy_counter","fruit_board","day_ledger","meal_payments"]:
+	for key in ["cash_due","legacy_counter","fruit_board","day_ledger","meal_payments","melt","reputation","traffic","service_history"]:
 		if not parsed.has(key):parsed[key]=defaults_copy[key]
 	for key in defaults_copy:
 		if not parsed.has(key) or typeof(parsed[key]) != typeof(defaults_copy[key]) and not (typeof(parsed[key]) in [TYPE_FLOAT,TYPE_INT] and typeof(defaults_copy[key]) in [TYPE_FLOAT,TYPE_INT]):
@@ -72,6 +72,17 @@ func _decode(candidate: String) -> Dictionary:
 			return {}
 	if parsed.cash_due<0 or parsed.counter_menu.size()>MODEL.MENU_LIMIT or parsed.gold < 0 or parsed.tokens < 0 or parsed.day < 1 or not parsed.phase in ["day","shop","closing","summary"]:
 		return {}
+	if parsed.reputation>100 or parsed.service_history.size()>3:return {}
+	for value in parsed.service_history:
+		if not typeof(value) in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(value)) or value<0 or value>1:return {}
+	if not parsed.traffic.is_empty():
+		for key in ["target","arrived","blocked","attempted"]:
+			if not whole(parsed.traffic.get(key,-1)) or parsed.traffic[key]>30:return {}
+			parsed.traffic[key]=int(parsed.traffic[key])
+		if parsed.traffic.target<4 or parsed.traffic.target>24 or parsed.traffic.attempted>parsed.traffic.target or parsed.traffic.blocked>parsed.traffic.attempted:return {}
+		if not parsed.traffic.get("type","") in MODEL.TRAFFIC_TYPES:return {}
+		for key in ["last_profile","last_recipe","last_incident"]:
+			if not parsed.traffic.get(key,null) is String:return {}
 	# Earlier versions could run longer days. Never grant extra time during migration.
 	parsed.time=clampf(float(parsed.time),0.0,MODEL.DAY_SECONDS)
 	parsed.closing=clampf(float(parsed.closing),0.0,MODEL.LAST_ORDERS_SECONDS)
@@ -144,6 +155,10 @@ func _decode(candidate: String) -> Dictionary:
 		for plate in parsed.plates:
 			if not plate is Dictionary or not plate.get("base",null) is bool or not plate.get("items",null) is Array or not plate.get("kind","") in ["waffle","drink","sundae"] or not plate.get("packed",null) is bool:return {}
 		for plate in parsed.plates:
+			if not plate.has("placed"):plate.placed=plate.base
+			if not plate.has("folded"):plate.folded=false
+			if not plate.placed is bool or not plate.folded is bool:return {}
+			if plate.folded and (not plate.base or plate.packed or plate.kind!="waffle"):return {}
 			var paths:Variant=plate.get("sauce_paths",{})
 			if not paths is Dictionary:return {}
 			for id in paths:
@@ -187,6 +202,10 @@ func _decode(candidate: String) -> Dictionary:
 					if not validator.owned(required):return {}
 				for id in rec.items:
 					if not validator.unlocked(validator.ingredient(id)):return {}
+	var melt_id:Variant=parsed.melt.get("id",null)
+	var melt_time:Variant=parsed.melt.get("time",null)
+	if not melt_id is String or not typeof(melt_time) in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(melt_time)) or melt_time<0 or melt_time>1.6:return {}
+	if not melt_id.is_empty() and (not parsed.stock.has(melt_id) or validator.ingredient(melt_id).get("group","") not in ["spread","sauce"]):return {}
 	var board:Variant=parsed.fruit_board.get("id",null)
 	if not board is String:return {}
 	if not board.is_empty():

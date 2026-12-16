@@ -115,15 +115,15 @@ func run()->void:
 	g.state.orders[0].patience=40.0
 	g.state.plates[0]={"base":true,"items":[],"kind":"drink","packed":false}
 	field.selected_order=101;field.selected_plate=0
-	var wallet:int=g.state.cash_due
+	var wallet:int=g.state.gold
 	field.serve()
-	check(g.state.plates[0].base and g.state.cash_due==wallet and field.visuals[101].wrong_left>0,"wrong product kind not paid; emotional response")
+	check(g.state.plates[0].base and g.state.gold==wallet and field.visuals[101].wrong_left>0,"wrong product kind not paid; emotional response")
 	var rec:Dictionary=g.recipe("classic")
 	g.state.plates[0].kind="waffle"
 	g.state.plates[0].items=rec.items.duplicate()
-	field.selected_order=101;field.serve()
+	g.fold_plate(0);field.selected_order=101;field.serve()
 	check(field.motion_kind=="serve" and field.visuals[101].food.items==rec.items and not g.state.plates[0].base,"accepted dish snapshot preserves true recipe")
-	var cash_before:int=g.state.cash_due
+	var cash_before:int=g.state.gold
 	check(cash_before==wallet,"meal has not been paid at delivery")
 	field.observe(0.12);await redraw()
 	check(field.departures.size()==1 and field.departures[0].served and not field.visuals.has(101),"served actor transferred to departure")
@@ -139,9 +139,9 @@ func run()->void:
 			await redraw()
 			check(g.state==before,"render leaves model unchanged "+str(dims)+" "+quality)
 	g.settle_payments(Model.PAYMENT_DELAY)
-	var cash:int=g.state.cash_due
+	var cash:int=g.state.gold
 	field.observe(3.0)
-	check(cash>cash_before and field.departures.is_empty() and g.state.cash_due==cash and audio.count("bite")==1,"served motion expires with one payment and one bite")
+	check(cash>cash_before and field.departures.is_empty() and g.state.gold==cash and audio.count("bite")==1,"served motion expires with one payment and one bite")
 	g.state.orders.clear();field.observe(0.1)
 	check(field.departures.size()==1 and not field.departures[0].served,"unserved departure")
 	field.observe(2.0)
@@ -184,7 +184,7 @@ func run()->void:
 	g.tick(Model.ARRIVAL_SECONDS)
 	var recipe:Dictionary=g.recipe(nonpayer.recipe)
 	g.state.plates[0]={"base":true,"items":recipe.items.duplicate(),"kind":"waffle","packed":false}
-	field.selected_order=int(nonpayer.id);field.selected_plate=0;field.serve();field.observe(0.15)
+	g.fold_plate(0);field.selected_order=int(nonpayer.id);field.selected_plate=0;field.serve();field.observe(0.15)
 	check(g.state.incident.kind=="payment" and field.departures[0].profile=="nonpayer","served nonpayer progresses to payment risk")
 	field.observe(0.7);await redraw()
 	var unpaid_before:int=g.state.unpaid

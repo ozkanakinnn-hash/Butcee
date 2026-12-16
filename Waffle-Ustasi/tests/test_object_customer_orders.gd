@@ -43,10 +43,12 @@ func run()->void:
 	check(at(f,"order",oid).x>0 and f.labels.is_empty(),"ready customer has image only order and no text controls")
 	check(at(f,"serve",0).x<0 and at(f,"discard_plate",0).x>0,"no serve button, physical trash hit")
 	for id in g.recipe(o.recipe).items:check(g.add_topping(id,0),"prepared topping "+id)
+	drag(f,at(f,"plate",0),at(f,"fold",0))
 	drag(f,at(f,"plate",0),at(f,"order",oid))
 	check(not g.state.plates[0].base and g.state.served==1 and g.state.cash_due==0,"drag serves once before payment")
 	f.observe(0.1);check(f.departures.size()==1 and f.departures[0].served,"customer eats real served dish")
-	g.tick(Model.PAYMENT_DELAY);f.observe(Model.PAYMENT_DELAY);check(g.state.cash_due>0,"payment after meal")
+	var before_payment:int=g.state.gold
+	g.tick(Model.PAYMENT_DELAY);f.observe(Model.PAYMENT_DELAY);check(g.state.cash_due==0 and g.state.gold>before_payment,"payment after meal")
 	g=Model.new(235);g.state.day=18;g.state.gold=100;g.start_day();g.state.orders.clear();g.spawn_incident("thief")
 	f.game=g;f.visuals.clear();f.departures.clear();f.character_motion.reset(g.state);await redraw(f)
 	var gold:int=g.state.gold
