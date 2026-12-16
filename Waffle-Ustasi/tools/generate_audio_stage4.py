@@ -80,17 +80,18 @@ def say(line, lang, variant, pitch, speed):
     n=min(176,len(x)//2);x[:n]*=np.linspace(0,1,n);x[-n:]*=np.linspace(1,0,n)
     return normalize(x,.64)
 def voice_style(i,profile):
-    rig=profile.get('rig','')
-    female='f' in rig.split('_')[-1] if rig else i%2==0
+    rig=profile['voice_rig']
+    female=rig.endswith('_f')
     style=('f' if female else 'm')+str(1+i%4)
     pitch=(63 if female else 43)+(i%5-2)*4+(-7 if 'elder' in rig else 6 if 'young' in rig else 0)
     speed={'fidget':185,'bounce':177,'gentle':142,'look':157}.get(profile.get('motion'),165)+(i%3-1)*5
     return style,pitch,speed
 def voice_banks(out):
     catalog=json.loads((ROOT/'data/customer_personas.json').read_text())
+    voices={p['id']:p['voice'] for p in json.loads((ROOT/'data/catalog.json').read_text())['customers']}
     result={'version':1,'synthetic_engine':'eSpeak NG','profiles':{}}
     for i,(pid,p) in enumerate(catalog.items()):
-        style,pitch,speed=voice_style(i,p)
+        style,pitch,speed=voice_style(i,p | {'voice_rig':voices[pid]})
         result['profiles'][pid]={}
         for lang in ['tr','en']:
             clips={}; parts=[]; pos=0
@@ -103,7 +104,7 @@ def voice_banks(out):
                 gap=np.zeros(round(.30*VRATE));parts += [x,gap];pos+=len(x)+len(gap)
             path=f'assets/audio/voice/stage4/{lang}/{pid}.ogg'
             encode(np.concatenate(parts),VRATE,out/path)
-            result['profiles'][pid][lang]={'path':'res://'+path,'clips':clips,'style':style,'pitch':pitch,'speed':speed}
+            result['profiles'][pid][lang]={'path':'res://'+path,'clips':clips,'style':style,'pitch':pitch,'speed':speed,'voice_rig':voices[pid]}
     (out/'data').mkdir(parents=True,exist_ok=True)
     (out/'data/voice_stage4.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
 def sing_word(word,note):
