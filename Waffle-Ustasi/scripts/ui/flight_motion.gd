@@ -47,7 +47,7 @@ static func pose(f:Dictionary)->Dictionary:
 	var from:Vector2=f.from
 	var to:Vector2=f.to
 	var travel:=from.lerp(to,eased)
-	var height:=40.0 if f.kind in ["base","serve"] else 19.0
+	var height:=8.0 if f.kind=="serve" else 40.0 if f.kind=="base" else 19.0
 	var lift:=sin(eased*PI)*height
-	var scale_:=lerpf(1.08,0.63,eased) if f.kind=="serve" else 1.0+0.08*sin(eased*PI)
+	var scale_:=lerpf(1.08,68.0/160.0,eased) if f.kind=="serve" else 1.0+0.08*sin(eased*PI)
 	return {"position":travel-Vector2(0,lift),"shadow":travel+Vector2(0,11),"scale":scale_,"lift":lift,"alpha":1.0 if f.kind!="serve" else lerpf(1.0,0.88,eased)}

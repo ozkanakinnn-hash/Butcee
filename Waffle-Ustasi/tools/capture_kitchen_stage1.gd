@@ -77,14 +77,15 @@ func run()->void:
 	tap("fold",0);await update(0.31);check(g.state.plates[0].folded,"fold")
 	await shot("Waffle-Ustasi-A1-09-Katlama")
 	await update(0.3)
-	drag(plate,pos("station","pack"));await update(0.40)
+	drag(plate,pos("station","pack"));await update(0.22)
 	check(g.state.plates[0].packed,"packing")
 	await shot("Waffle-Ustasi-A1-10-Kutulama")
+	await update(0.4);await shot("Waffle-Ustasi-A1-11-Kapali-Kutu")
 	# Separate unpackaged classic dish for its real accepted service animation.
 	g.state.plates[0]={"base":true,"items":["milk_choc","strawberry"],"kind":"waffle","packed":false,"folded":true,"placed":true,"sauce_paths":{}}
 	g.state.orders=[{"id":102,"recipe":"classic","patience":50.0,"max_patience":50.0,"portrait":2,"voice":"adult_f","kind":"","behavior":"regular"}]
 	await update(0.8)
 	drag(plate,pos("order",102));await update(0.24)
 	check(g.state.plates[0].base==false,"actual handoff")
-	await shot("Waffle-Ustasi-A1-11-Teslim")
+	await shot("Waffle-Ustasi-A1-12-Teslim")
 	scene.sound_bank.shutdown();scene.queue_free();await process_frame;quit(1 if failed else 0)

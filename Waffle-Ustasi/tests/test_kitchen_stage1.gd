@@ -54,6 +54,10 @@ func run()->void:
 	var b:=flights.start("return_ingredient",{"id":"strawberry"},Vector2.ZERO,Vector2(90,90),0.32)
 	check(a!=b and flights.flights.size()==2,"two simultaneous return motions never overwrite each other")
 	flights.advance(0.5);check(flights.flights.is_empty(),"return tracks expire")
+	var handoff:={"kind":"serve","from":Vector2(100,440),"to":Vector2(100,340),"age":0.24,"duration":0.48}
+	check(Flight.pose(handoff).position.y>340,"handoff does not overshoot hand anchor into face")
+	handoff.age=0.48
+	check(is_equal_approx(float(Flight.pose(handoff).scale),68.0/160.0),"flight lands at exact held serving size")
 	var g:=Model.new(631);g.state.day=12;g.state.gold=5000
 	g.buy("fast_cook","gold");g.buy("second_iron","gold");g.buy("second_plate","gold");g.start_day()
 	g.state.stock.strawberry=0;g.begin_fruit("strawberry")
@@ -101,6 +105,13 @@ func run()->void:
 	var before:=g.state.duplicate(true)
 	f.observe(0.8);await redraw(f)
 	check(g.state==before,"animation advances and renders without modifying model")
+	g.state.upgrades.append("pack_station")
+	await redraw(f)
+	f.selected_plate=0
+	f.pack_selected(zone(f,"station","pack"))
+	check(g.state.plates[0].packed and f.packing_station_active(0),"station-bound packing owns foreground rendering")
+	f.observe(0.7);await redraw(f)
+	check(not f.packing_station_active(0) and g.state.plates[0].packed,"finished box returns to plate without duplicate")
 	f.free()
 	print("KITCHEN STAGE 1 RESULT: ",passed," passed, ",failed," failed")
 	quit(1 if failed>0 else 0)

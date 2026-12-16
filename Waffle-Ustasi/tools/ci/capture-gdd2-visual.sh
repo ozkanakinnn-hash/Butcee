@@ -49,7 +49,7 @@ if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '
     "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
     --resolution 1920x1080 --script tools/capture_kitchen_stage1.gd -- "$out" 2>&1 | tee "$out/kitchen-stage1.log"
   if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/kitchen-stage1.log"; then exit 3; fi
-  test "$(find "$out" -maxdepth 1 -name 'Waffle-Ustasi-A1-*.png' | wc -l)" -eq 11
+  test "$(find "$out" -maxdepth 1 -name 'Waffle-Ustasi-A1-*.png' | wc -l)" -eq 12
   (cd "$out" && find . -maxdepth 1 -type f -name '*.png' -print0 | sort -z | xargs -0 -r sha256sum > sha256.txt)
   cp "$work/test.log" "$out/test.log"
   printf 'Source commit: %s\nReal Godot viewport; synthetic touch; not physical device testing.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"

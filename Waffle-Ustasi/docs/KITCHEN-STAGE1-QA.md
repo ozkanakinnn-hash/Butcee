@@ -17,7 +17,8 @@ fiyat ve stok miktarları, kayıt formatı ve mevcut beş sistem korunur.
 - Kaplar: düşen miktarı gösteren fiziksel çukurluk, yüzey ve gölge;
   stok değeri modelden okunur, işlem yapılmaz.
 - Katlama/kutulama: iki yarıdan menteşe efekti, üst kapağın kapanışı,
-  teslimatta sürüklenen üründen başlayan uçuş; ayrı geri dönüş kanalları.
+  kutulama katmanı malzeme yığınının üstünde görünür; teslimatta yüzü
+  kapatmayan el hedefli uçuş; ayrı geri dönüş kanalları.
 - Çoklu dokunma: iki yerel parmak bağlamı, iki yönlü bırakma, bağımsız
   görsel takip, ortak kaynak kilidi, iptal/yeniden boyutlandırmada sıfırlama.
 

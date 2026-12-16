@@ -1253,7 +1253,7 @@ func draw_plate_food(plate:Dictionary,center:Vector2,diameter:float,tint:Color=C
 			var p:=equipment_motion.progress(channel)
 			var from:Vector2=equipment_motion.payload(channel).get("station",center)
 			var travel_:float=Motion.tween_curve((p-0.72)/0.28)
-			var position_:=Motion.arc(from,center,travel_,20)
+			var position_:=Motion.arc(from-Vector2(0,24) if from!=center else from,center,travel_,20)
 			draw_packing(plate,position_,diameter*lerpf(0.79,1.0,travel_) if from!=center else diameter,clampf(p/0.75,0.0,1.0) if from!=center else p,tint)
 		else:draw_branded_box(target,tint)
 	elif plate.get("folded",false):
@@ -1291,8 +1291,12 @@ func draw_folding(plate:Dictionary,c:Vector2,d:float,p:float,tint:Color)->void:
 	var top:=Rect2(src.position,Vector2(src.size.x,half))
 	var hinge_y:=c.y-4.0*float(pose.lift)
 	var dest:=Rect2(c.x-d/2.0,hinge_y if pose.front else hinge_y-h,d,h)
+	if pose.front:
+		var thickness:=d*0.055*float(pose.height)
+		dest.position.y-=thickness
+		Art.fit_region(self,Art.ROUND_FOOD,bottom,Rect2(fixed_half.position+Vector2(0,thickness*0.38),fixed_half.size),tint.darkened(0.24),true)
 	Art.fit_region(self,Art.ROUND_FOOD,bottom if pose.front else top,dest,tint.lightened(0.04*float(pose.lift)),true)
-	if pose.front:draw_line(c+Vector2(-d*0.32,5),c+Vector2(d*0.32,5),Color(0.43,0.25,0.12,0.35*tint.a),2.0,true)
+	if pose.front:draw_line(c+Vector2(-d*0.32,4),c+Vector2(d*0.32,4),Color(0.43,0.25,0.12,0.45*tint.a),maxf(1.0,d*0.015),true)
 
 func draw_branded_box(target:Rect2,tint:Color)->void:
 	MotionArt.tool(self,10,target,tint)
@@ -1343,7 +1347,8 @@ func draw_plates() -> void:
 		var dragging:bool=gesture_dragging("plate",i,18.0)
 		var transferring:bool=flight_motion.has_plate(i,"base") and plate.items.is_empty()
 		var returning:=flight_motion.has_plate(i,"return_plate")
-		if not dragging and not transferring and not returning:draw_plate_food(plate,c,153.0,Color.WHITE,i)
+		var station_pack:bool=packing_station_active(i)
+		if not dragging and not transferring and not returning and not station_pack:draw_plate_food(plate,c,153.0,Color.WHITE,i)
 		hit("plate",i,r)
 	var r:=Rect2(1330,685,138,143)
 	var c:=r.get_center()
@@ -1411,7 +1416,15 @@ func draw_footer() -> void:
 	if toast_time<=0.0:return
 	badge(toast,Rect2(40,857,W-80,36),Color("337b48") if toast_ok else Color("913e32"),22)
 
+func packing_station_active(i:int)->bool:
+	var key:="pack:"+str(i)
+	return i>=0 and i<game.state.plates.size() and game.state.plates[i].get("packed",false) and equipment_motion.active(key) and Vector2(equipment_motion.payload(key).get("station",plate_rect(i).get_center()))!=plate_rect(i).get_center()
+
 func draw_feedback_effects() -> void:
+	# Render station-bound box on top of the physical supply pile, not underneath it.
+	for i in range(game.state.plates.size()):
+		if packing_station_active(i) and not gesture_dragging("plate",i,18.0):
+			draw_plate_food(game.state.plates[i],plate_rect(i).get_center(),153.0,Color.WHITE,i)
 	for i in range(game.state.irons.size()):
 		var key:="pour:"+str(i)
 		if equipment_motion.active(key):
@@ -2236,7 +2249,11 @@ func serve(from_drag:bool=false) -> void:
 				v.partial_age=0.0
 				if int(result.discount)>0:v.wrong_left=1.2
 		var meal_target:=Vector2(target_x-12.0,CUSTOMER_CENTER_Y)+CharacterMotion.meal_offset(visuals.get(served_id,{}),0.0,plate)
-		begin_motion("serve",plate,drag_display+Vector2(0,-35) if from_drag else plate_rect(selected_plate).get_center(),meal_target,CharacterMotion.HANDOFF)
+		# Releasing on a customer's card must not route the dish through their face.
+		# Finish the lifted drag below the facial plane, then hand it to the actual hand anchor.
+		var handoff_from:=drag_display+Vector2(0,-35) if from_drag else plate_rect(selected_plate).get_center()
+		handoff_from.y=maxf(handoff_from.y,meal_target.y+55)
+		begin_motion("serve",plate,handoff_from,meal_target,CharacterMotion.HANDOFF)
 		if not result.complete:
 			var msg:=t("Ürün teslim edildi • diğer ürün bekleniyor","Item delivered • other item pending")
 			if int(result.discount)>0:msg=t("İndirimli ürün • diğer ürün bekleniyor","Discounted item • other item pending")
