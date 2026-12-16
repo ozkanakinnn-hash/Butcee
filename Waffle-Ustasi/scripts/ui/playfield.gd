@@ -149,7 +149,7 @@ func draw_customer_caption(v:Dictionary,cx:float,spacing:float,alpha:float=1.0)-
 	var line:=Personas.line(str(v.get("persona","")),str(v.get("caption","")),game.state.language=="en")
 	if line.is_empty():return
 	var w:=minf(300.0,spacing-20.0)
-	var r:=Rect2(cx-w*0.5,326.0,w,36.0)
+	var r:=Rect2(cx-w*0.5,20.0 if v.get("served",false) else 326.0,w,36.0)
 	var color:=Color("fff2d9")
 	var border:=Color("985d37") if v.caption!="return" else Color("57914f")
 	style(r,color,border,14,2)
@@ -419,7 +419,6 @@ func draw_departures(layout:Dictionary) -> void:
 			if str(v.get("persona","")).is_empty() and not v.get("discounted",false):
 				txt("♥",Rect2(c+Vector2(63,-78),Vector2(42,46)),36,Color(1,0.40,0.37,float(p.alpha)))
 			else:draw_persona_reaction(v,c,int(p.pose),float(p.alpha))
-		if p.stage in ["thanks","leave"]:draw_customer_caption(v,float(lane.cx),float(lane.spacing),float(p.alpha))
 
 func draw_security_scene(layout:Dictionary)->void:
 	var low:bool=game.state.engagement.quality=="low"
@@ -559,6 +558,13 @@ func _draw() -> void:
 	draw_tutorial()
 	draw_motion()
 	draw_drag()
+	# Captions are legible above a brief payment effect; departing guests occupy
+	# only their own free lane, and a served guest's former card area is empty.
+	for d in departures:
+		if not layout.has(int(d.id)):continue
+		var lane:Dictionary=layout[int(d.id)]
+		var pose:=CharacterMotion.departure_pose(d,game.state.engagement.quality=="low")
+		if pose.stage in ["thanks","leave"]:draw_customer_caption(d,float(lane.cx),float(lane.spacing),float(pose.alpha))
 	var primary:=gesture_snapshot()
 	for id in parked_gestures.keys():
 		var secondary:Dictionary=parked_gestures[id]
