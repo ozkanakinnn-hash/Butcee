@@ -64,7 +64,7 @@ func run()->void:
 	var saved_path:Array=g.state.plates[0].sauce_paths.milk_choc
 	var first:=Vector2(float(saved_path[0][0]),float(saved_path[0][1]))
 	var last:=Vector2(float(saved_path[-1][0]),float(saved_path[-1][1]))
-	check(g.state.stock.milk_choc==stock-1 and saved_path.size()>3 and Model.valid_sauce_path(saved_path) and first.is_equal_approx(Vector2(-22,0)/Vector2(153.0*0.24,153.0*0.24*0.75)) and last.is_equal_approx(Vector2(22,-6)/Vector2(153.0*0.24,153.0*0.24*0.75)),"real swipe retains its endpoints with interpolated samples and consumes once")
+	check(g.state.stock.milk_choc==stock-1 and saved_path.size()>3 and Model.valid_sauce_path(saved_path) and first.is_equal_approx(Vector2(-22,0)/Vector2(Field.FoodLook.SAUCE_RAD,Field.FoodLook.SAUCE_RAD*Field.FoodLook.SAUCE_ASPECT)) and last.is_equal_approx(Vector2(22,-6)/Vector2(Field.FoodLook.SAUCE_RAD,Field.FoodLook.SAUCE_RAD*Field.FoodLook.SAUCE_ASPECT)),"real swipe retains its endpoints with interpolated samples and consumes once")
 	g.state.stock.strawberry=0
 	drag(f,zone(f,"prep","strawberry"),Vector2(139,743))
 	check(g.board_id()=="strawberry","drag raw ingredient onto board")

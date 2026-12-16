@@ -7,6 +7,8 @@ const Model = preload("res://scripts/core/game_state.gd")
 const Decor = preload("res://scripts/ui/decor_layer.gd")
 const Engagement = preload("res://scripts/core/engagement.gd")
 const Art = preload("res://scripts/ui/kitchen_art.gd")
+const Atmosphere = preload("res://scripts/ui/shop_atmosphere.gd")
+const FoodLook = preload("res://scripts/ui/food_look.gd")
 const Motion = preload("res://scripts/ui/kitchen_motion.gd")
 const Feel = preload("res://scripts/ui/kitchen_feel.gd")
 const MotionArt = preload("res://scripts/ui/motion_art.gd")
@@ -110,6 +112,8 @@ const DROP_ASSIST:=19.0
 const QUALITY_INTERVAL={"low":1.0/20.0,"medium":1.0/30.0,"high":1.0/60.0}
 const MAX_STYLE_CACHE:=160
 var shadow_units:Dictionary={}
+var contact_texture:=FoodLook.soft_shadow()
+var atmosphere_profile:Dictionary={}
 var topping_order_cache:Dictionary={}
 const MAX_TOPPING_CACHE:=64
 
@@ -476,6 +480,9 @@ func _draw() -> void:
 	# Fill every pixel even if the device's aspect ratio adds decorative space.
 	draw_set_transform(Vector2.ZERO)
 	Art.full_window(self,size,sill)
+	var seconds:=Atmosphere.elapsed(game.state)
+	atmosphere_profile=Atmosphere.profile(int(game.state.day),seconds)
+	Atmosphere.draw_exterior(self,size,sill,int(game.state.day),seconds,str(game.state.engagement.quality))
 	draw_set_transform_matrix(field_transform())
 	zones.clear()
 	var layout:=customer_layout()
@@ -490,6 +497,7 @@ func _draw() -> void:
 	Art.full_foreground(self,size,sill,worktop,base)
 	draw_set_transform_matrix(field_transform())
 	Decor.draw(self,game.state.engagement,W,H,game.state.language=="en")
+	Atmosphere.draw_counter_light(self,atmosphere_profile,str(game.state.engagement.quality))
 	if game.state.engagement.equipped.sign=="sign_classic":
 		Art.fit_region(self,CLASSIC_SIGN,Rect2(Vector2.ZERO,CLASSIC_SIGN.get_size()),Rect2(15,0,168,128))
 	draw_counter()
@@ -1151,7 +1159,11 @@ static func stock_piece_centers(interior:Rect2,stock:int,capacity:int)->Array[Ve
 
 # Re-use the food itself from the original illustrated atlas. Only crop
 # the central contents, not the surrounding container or any UI pixels.
-func stock_food(id:String,target:Rect2)->void:
+func stock_food(id:String,target:Rect2,fraction:float=1.0)->void:
+	var illustrated:=FoodLook.tray_surface_region(Art.INGREDIENT_TRAYS.get_size(),id,fraction)
+	if illustrated.has_area():
+		Art.fit_region(self,Art.INGREDIENT_TRAYS,illustrated,target,Color.WHITE,true)
+		return
 	var item:Dictionary=game.ingredient(id)
 	var texture:Texture2D=SPRITES
 	var columns:=4
@@ -1171,31 +1183,46 @@ func stock_food(id:String,target:Rect2)->void:
 
 func draw_stock_tray(item:Dictionary,r:Rect2,stock:int,capacity:int)->void:
 	var id:String=item.id
-	draw_contact_shadow(r.get_center()+Vector2(0,32),Vector2(r.size.x*0.45,9),0.30)
-	style(Rect2(r.position+Vector2(0,7),r.size),Color("74616d"),Color("48343c"),12,3)
-	style(r,Color("bdb4b8"),Color("f5e2df"),12,3)
-	var inside:=r.grow(-8)
-	style(inside,Color("4d454e"),Color("827681"),8,2)
-	draw_line(inside.position+Vector2(6,3),Vector2(inside.end.x-6,inside.position.y+3),Color("a99ca5"),2,true)
+	draw_contact_shadow(Vector2(r.get_center().x,r.end.y-4),Vector2(r.size.x*0.55,12),0.35)
+	# A beveled steel food pan: recessed well, warm reflective rim and
+	# visible front wall. Touch bounds and actual portions remain unchanged.
+	var shell:=Rect2(r.position,Vector2(r.size.x,r.size.y-11))
+	var lip:=Rect2(r.position+Vector2(2,2),Vector2(r.size.x-4,r.size.y-15))
+	var front:=Rect2(r.position+Vector2(6,r.size.y-20),Vector2(r.size.x-12,18))
+	style(front,Color("8f7a6b"),Color("523e35"),7,2)
+	Atmosphere.quad(self,front.grow(-3),Color("c8b8a3"),Color("66554b"))
+	style(shell,Color("b6a79c"),Color("66574e"),11,2)
+	style(lip,Color("f0dcc3"),Color("9e9081"),9,2)
+	var inside:=FoodLook.tray_well(r)
+	style(inside,Color("534a43"),Color("65554b"),7,2)
+	Atmosphere.quad(self,inside.grow(-3),Color("3d3636"),Color("75685b"))
+	draw_line(inside.position+Vector2(5,2),Vector2(inside.end.x-5,inside.position.y+2),Color("a49b90"),1.5,true)
 	if stock<=0:return
-	var fill:=stock_fill_rect(inside.grow(-4),stock,capacity)
+	var fill:=stock_fill_rect(inside.grow(-3),stock,capacity)
 	if item.group=="fruit":
 		var centers:=stock_piece_centers(inside.grow(-3),stock,capacity)
-		var d:=minf(51.0,inside.size.x/float(capacity)*1.37)
+		var d:=minf(47.0,inside.size.x/float(capacity)*1.22)
 		for k in range(centers.size()):
 			var pos:=centers[k]
-			draw_contact_shadow(pos+Vector2(0,16),Vector2(d*0.36,6),0.25)
-			draw_piece(id,pos+Vector2(0,-11),d,Color("e5d4c9"))
-			draw_piece(id,pos+Vector2(0,12),d)
+			var back:=FoodLook.piece_pose(pos,d,k,false)
+			var fore:=FoodLook.piece_pose(pos,d,k,true)
+			draw_contact_shadow(pos+Vector2(0,12),Vector2(d*0.40,7),0.29)
+			draw_projected_piece(id,back.center,back.diameter,back.angle,back.aspect,Color("e8d9c9"))
+			draw_projected_piece(id,fore.center,fore.diameter,fore.angle,fore.aspect,Color.WHITE)
 	else:
-		# Smaller piles reveal the empty tray bottom; no count indicators.
 		var color:=Color.html(item.color)
-		style(fill,color.darkened(0.45),color.lightened(0.08),6,2)
-		if fill.size.x>8:
-			var surface:=Rect2(fill.position+Vector2(2,1),Vector2(fill.size.x-4,maxf(5,fill.size.y-13)))
-			style(surface,color.darkened(0.12),color.lightened(0.13),5,1)
-			if surface.size.x>8:stock_food(id,surface.grow(-2))
-			draw_line(surface.position+Vector2(4,4),Vector2(surface.end.x-4,surface.position.y+4),Color(color.lightened(0.35),0.85),2,true)
+		style(fill,color.darkened(0.44),color.lightened(0.12),5,1)
+		if fill.size.x>9:
+			var surface:=Rect2(fill.position+Vector2(2,1),Vector2(fill.size.x-4,maxf(5,fill.size.y-6)))
+			style(surface,color.darkened(0.09),color.lightened(0.12),4,1)
+			if surface.size.x>8:
+				stock_food(id,surface.grow(-2),float(stock)/maxi(1,capacity))
+			draw_line(surface.position+Vector2(5,3),Vector2(surface.end.x-5,surface.position.y+3),Color(color.lightened(0.33),0.7),1.5,true)
+
+func draw_projected_piece(id:String,c:Vector2,d:float,angle:float,aspect:float,tint:Color=Color.WHITE)->void:
+	draw_set_transform_matrix(field_transform()*Transform2D(angle,Vector2(1,aspect),0,c))
+	draw_piece(id,Vector2.ZERO,d,tint)
+	draw_set_transform_matrix(field_transform())
 
 func draw_ingredients() -> void:
 	var items:=visible_ingredients()
@@ -1270,27 +1297,29 @@ func draw_plate_food(plate:Dictionary,center:Vector2,diameter:float,tint:Color=C
 			var id:String=plate.items[j]
 			if not id in ice:draw_piece(id,center+Vector2((j-1)*diameter*0.12,-diameter*0.15),diameter*0.16,tint)
 	else:
-		Art.food(self,0,target,tint)
-		draw_toppings(plate.items,center,diameter*0.24,diameter/160.0,tint.a,plate_index,plate.get("sauce_paths",{}))
+		draw_contact_shadow(center+Vector2(0,diameter*0.27),Vector2(diameter*0.48,diameter*0.12),0.30*tint.a)
+		Art.food(self,0,FoodLook.waffle_rect(center,diameter),tint,true)
+		draw_toppings(plate.items,center,diameter*FoodLook.SAUCE_FRACTION,diameter/160.0,tint.a,plate_index,plate.get("sauce_paths",{}))
 
 func draw_folding(plate:Dictionary,c:Vector2,d:float,p:float,tint:Color)->void:
 	var pose:=Feel.fold_pose(p)
 	# At the start show the exact open waffle; fixed lower half and hinged upper half after that.
 	if p<=0.04:
-		Art.food(self,0,Rect2(c-Vector2.ONE*d/2.0,Vector2.ONE*d),tint)
-		draw_toppings(plate.items,c,d*0.24,d/160.0,tint.a,-1,plate.get("sauce_paths",{}))
+		Art.food(self,0,FoodLook.waffle_rect(c,d),tint,true)
+		draw_toppings(plate.items,c,d*FoodLook.SAUCE_FRACTION,d/160.0,tint.a,-1,plate.get("sauce_paths",{}))
 		return
 	var src:=Rect2(Vector2.ZERO,Art.ROUND_FOOD.get_size()/Vector2(3,1))
 	var half:=src.size.y*0.5
 	var bottom:=Rect2(src.position+Vector2(0,half),Vector2(src.size.x,half))
-	var fixed_half:=Rect2(c-Vector2(d/2.0,0),Vector2(d,d*0.50))
+	var extent:=FoodLook.waffle_rect(c,d).size
+	var fixed_half:=Rect2(c-Vector2(extent.x/2.0,0),Vector2(extent.x,extent.y*0.50))
 	Art.fit_region(self,Art.ROUND_FOOD,bottom,fixed_half,tint,true)
 	if not pose.front:
 		draw_toppings(plate.items,c+Vector2(0,d*0.10),d*0.18,d/180.0,tint.a,-1,plate.get("sauce_paths",{}))
-	var h:=maxf(2.0,d*0.50*float(pose.height))
+	var h:=maxf(2.0,extent.y*0.50*float(pose.height))
 	var top:=Rect2(src.position,Vector2(src.size.x,half))
 	var hinge_y:=c.y-4.0*float(pose.lift)
-	var dest:=Rect2(c.x-d/2.0,hinge_y if pose.front else hinge_y-h,d,h)
+	var dest:=Rect2(c.x-extent.x/2.0,hinge_y if pose.front else hinge_y-h,extent.x,h)
 	if pose.front:
 		var thickness:=d*0.055*float(pose.height)
 		dest.position.y-=thickness
@@ -1348,7 +1377,7 @@ func draw_plates() -> void:
 		var transferring:bool=flight_motion.has_plate(i,"base") and plate.items.is_empty()
 		var returning:=flight_motion.has_plate(i,"return_plate")
 		var station_pack:bool=packing_station_active(i)
-		if not dragging and not transferring and not returning and not station_pack:draw_plate_food(plate,c,153.0,Color.WHITE,i)
+		if not dragging and not transferring and not returning and not station_pack:draw_plate_food(plate,c,FoodLook.FOOD_DIAMETER,Color.WHITE,i)
 		hit("plate",i,r)
 	var r:=Rect2(1330,685,138,143)
 	var c:=r.get_center()
@@ -1398,19 +1427,24 @@ func draw_toppings(items:Array,center:Vector2,rad:float,marker_scale:float=1.0,a
 				var arrive:=clampf((u-delay)/0.54,0.0,1.0)
 				if arrive<=0.0:continue
 				var c:=landing-Vector2(0,(1.0-Motion.tween_curve(arrive))*35.0*marker_scale)
-				var diameter:=(23.0 if item.group!="extra" else 10.0)*marker_scale
-				draw_piece(id,c,diameter,Color(1,1,1,alpha))
+				var diameter:=(27.0 if item.group!="extra" else 11.0)*marker_scale
+				if marker_scale>=0.7:
+					draw_contact_shadow(landing+Vector2(0,diameter*0.23),Vector2(diameter*0.38,diameter*0.15),0.18*alpha*arrive)
+				draw_projected_piece(id,c,diameter,0.18*sin(a+0.8),0.83,Color(1,1,1,alpha))
 
 func draw_sauce_path(path:Array,center:Vector2,rad:float,marker_scale:float,color:Color)->void:
 	if path.is_empty():return
 	var pts:=PackedVector2Array()
-	for pt in path:pts.append(center+Vector2(float(pt[0]),float(pt[1])*0.75)*rad)
+	for pt in path:pts.append(center+Vector2(float(pt[0]),float(pt[1])*FoodLook.SAUCE_ASPECT)*rad)
 	if pts.size()==1:
 		draw_circle(pts[0],5*marker_scale,color)
 		return
-	draw_polyline(pts,color.darkened(0.16),13*marker_scale,true)
-	draw_polyline(pts,color,10*marker_scale,true)
-	draw_polyline(pts,color.lightened(0.28),2.8*marker_scale,true)
+	draw_polyline(pts,color.darkened(0.30),14*marker_scale,true)
+	draw_polyline(pts,color,10.5*marker_scale,true)
+	draw_polyline(pts,color.lightened(0.34),2.2*marker_scale,true)
+	for tip in [pts[0],pts[-1]]:
+		draw_circle(tip,5.3*marker_scale,color)
+		draw_circle(tip-Vector2(1.5,1.5)*marker_scale,1.6*marker_scale,color.lightened(0.34))
 
 func draw_footer() -> void:
 	if toast_time<=0.0:return
@@ -1424,7 +1458,7 @@ func draw_feedback_effects() -> void:
 	# Render station-bound box on top of the physical supply pile, not underneath it.
 	for i in range(game.state.plates.size()):
 		if packing_station_active(i) and not gesture_dragging("plate",i,18.0):
-			draw_plate_food(game.state.plates[i],plate_rect(i).get_center(),153.0,Color.WHITE,i)
+			draw_plate_food(game.state.plates[i],plate_rect(i).get_center(),FoodLook.FOOD_DIAMETER,Color.WHITE,i)
 	for i in range(game.state.irons.size()):
 		var key:="pour:"+str(i)
 		if equipment_motion.active(key):
@@ -1489,21 +1523,13 @@ func draw_batter_stream(from:Vector2,to:Vector2,u:float,pose:Dictionary={}) -> v
 			draw_circle(to+Vector2((n-1)*q*23,-sin(q*PI)*8),2.5*(1-q)+1,Color("f8da9e"))
 
 func draw_contact_shadow(center:Vector2,radii:Vector2,opacity:float)->void:
-	var quality:String=game.state.engagement.quality
-	var layers:=1 if quality=="low" else 2 if quality=="medium" else 3
-	var steps:=16 if quality=="low" else 24
-	if not shadow_units.has(steps):
-		var unit:=PackedVector2Array()
-		for k in range(steps):
-			var a:=float(k)*TAU/float(steps)
-			unit.append(Vector2(cos(a),sin(a)))
-		shadow_units[steps]=unit
-	var unit:PackedVector2Array=shadow_units[steps]
-	for j in range(layers):
-		var points:=PackedVector2Array()
-		var scale_:=1.0+float(j)*0.15
-		for vertex in unit:points.append(center+vertex*radii*scale_)
-		draw_colored_polygon(points,Color(0.19,0.09,0.06,opacity/float(layers)))
+	if radii.x<=0 or radii.y<=0 or opacity<=0:return
+	var shift:Vector2=atmosphere_profile.get("shadow_shift",Vector2(3,3))
+	var outer:=radii*1.28
+	draw_texture_rect(contact_texture,Rect2(center+shift-outer,outer*2.0),false,Color(1,1,1,clampf(opacity,0,1)))
+	if game.state.engagement.quality!="low" and radii.x>30:
+		var core:=radii*Vector2(0.85,0.70)
+		draw_texture_rect(contact_texture,Rect2(center-core,core*2.0),false,Color(1,1,1,clampf(opacity*0.45,0,1)))
 
 func draw_motion() -> void:
 	for key in flight_motion.flights:
@@ -1516,7 +1542,7 @@ func draw_motion() -> void:
 			draw_contact_shadow(p.shadow,Vector2(52,13)*scale_,0.16)
 		match str(f.kind):
 			"serve","return_plate":draw_plate_food(f.payload,c,160.0*scale_,tint)
-			"base","return_iron":Art.food(self,0,Rect2(c-Vector2(70,70)*scale_,Vector2(140,140)*scale_),tint)
+			"base","return_iron":Art.food(self,0,FoodLook.waffle_rect(c,140.0*scale_),tint,true)
 			"return_ingredient":draw_portion(str(f.payload.id),c,42*scale_)
 			"fruit_transfer":draw_cut_fruit(str(f.payload.id),c,37*scale_,game.slice_goal())
 			"return_raw":draw_whole_fruit(str(f.payload.id),c,68*scale_)
@@ -1565,7 +1591,7 @@ func draw_drag() -> void:
 		draw_plate_food(drag_plate,c,174,Color(1,1,1,0.98))
 	elif kind=="iron" and int(origin.id)<game.state.irons.size() and game.state.irons[int(origin.id)].phase=="ready":
 		draw_contact_shadow(drag_display+Vector2(0,10),Vector2(54,16),0.22)
-		Art.food(self,0,Rect2(c-Vector2(75,75),Vector2(150,150)))
+		Art.food(self,0,FoodLook.waffle_rect(c,150.0),Color.WHITE,true)
 	elif kind=="ingredient":
 		if target.get("kind","")=="cut_board" and game.ingredient(str(origin.id)).group=="fruit":draw_whole_fruit(str(origin.id),c,69)
 		else:draw_portion(str(origin.id),c,43)
@@ -1585,9 +1611,9 @@ func draw_drag() -> void:
 		var ingredient_id:=str(origin.id)
 		if plate.base and not plate.get("folded",false) and not plate.get("packed",false) and not ingredient_id in plate.items and not resource_busy("plate:"+str(sauce_plate)):
 			var sauce_color:=Color.html(game.ingredient(ingredient_id).color)
-			draw_sauce_path(sauce_trace,plate_rect(sauce_plate).get_center(),153.0*0.24,153.0/160.0,sauce_color)
+			draw_sauce_path(sauce_trace,plate_rect(sauce_plate).get_center(),FoodLook.SAUCE_RAD,FoodLook.FOOD_DIAMETER/160.0,sauce_color)
 			var last: Array=sauce_trace[-1]
-			var contact:=plate_rect(sauce_plate).get_center()+Vector2(float(last[0]),float(last[1])*0.75)*153.0*0.24
+			var contact:=FoodLook.sauce_contact(plate_rect(sauce_plate).get_center(),Vector2(float(last[0]),float(last[1])))
 			if last_pos.distance_to(contact)<15:
 				draw_circle(contact,4.8,sauce_color.lightened(0.08))
 	elif kind=="bowl" and drag_display.distance_to(Feel.BOWL_CENTER)>100:draw_ladle(c)
@@ -1919,7 +1945,7 @@ func record_sauce(p:Vector2)->void:
 		var plate:Dictionary=game.state.plates[i]
 		if not plate.base or plate.get("packed",false) or plate.get("folded",false) or resource_busy("plate:"+str(i)) or plate.get("kind","waffle")!="waffle" or id in plate.items or int(game.state.stock.get(id,0))<=0:continue
 		var delta:=p-plate_rect(i).get_center()
-		var pt:=delta/Vector2(153.0*0.24,153.0*0.24*0.75)
+		var pt:=FoodLook.sauce_coords(Vector2.ZERO,delta)
 		if pt.length_squared()>1.0:continue
 		if sauce_plate!=i:sauce_plate=i;sauce_trace=[]
 		Feel.append_sauce(sauce_trace,pt)

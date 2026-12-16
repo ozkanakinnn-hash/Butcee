@@ -26,7 +26,7 @@ concurrency:
 jobs:
   build:
     # Full revision or explicit manual offline test build.
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[waffle-kitchen-stage1]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[waffle-shop-stage2]')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -56,11 +56,11 @@ jobs:
       - name: Upload verified APK and validation record
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
-          name: waffle-ustasi-v093-kitchen-stage1-offline-debug
+          name: waffle-ustasi-v094-shop-stage2-offline-debug
           path: |
-            Waffle-Ustasi/build/Waffle-Ustasi-v0.9.3-test.apk
-            Waffle-Ustasi/build/Waffle-Ustasi-v0.9.3-test.sha256
-            Waffle-Ustasi/build/Waffle-Ustasi-v0.9.3-test-validation.txt
+            Waffle-Ustasi/build/Waffle-Ustasi-v0.9.4-test.apk
+            Waffle-Ustasi/build/Waffle-Ustasi-v0.9.4-test.sha256
+            Waffle-Ustasi/build/Waffle-Ustasi-v0.9.4-test-validation.txt
           if-no-files-found: error
           retention-days: 7
 
