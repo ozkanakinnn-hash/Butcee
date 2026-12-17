@@ -59,7 +59,7 @@ if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '
     sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=25 update
     sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=25 install -y --no-install-recommends ffmpeg
   fi
-  ffmpeg -hide_banner -loglevel error -y -i "$work/kitchen.avi" -i "$project/assets/audio/music/theme_song.ogg" -t 15 -map 0:v:0 -map 1:a:0 -vf "scale=1080:-2,pad=1080:1920:0:(oh-ih)/2:color=0x5f3424" -c:v libx264 -crf 23 -preset fast -c:a aac -movflags +faststart "$out/Waffle-Ustasi-Sosyal-Video.mp4"
+  ffmpeg -hide_banner -loglevel error -y -i "$work/kitchen.avi" -i "$project/assets/audio/music/theme_song.ogg" -t 15 -shortest -map 0:v:0 -map 1:a:0 -vf "setpts=PTS*0.64,scale=1080:-2,pad=1080:1920:0:(oh-ih)/2:color=0x5f3424" -c:v libx264 -crf 23 -preset fast -c:a aac -movflags +faststart "$out/Waffle-Ustasi-Sosyal-Video.mp4"
   cp "$project/assets/art/app-icon.png" "$out/Waffle-Ustasi-Magaza-Icon.png"
   cp "$work/test.log" "$out/test.log"
   cp "$project/docs/RELEASE-STAGES-5-10.md" "$out/Surum-Notlari.md"

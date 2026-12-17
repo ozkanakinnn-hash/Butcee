@@ -107,8 +107,10 @@ func run()->void:
 	await drag(c,pos("station","pack"));await hold(30)
 	check(scene.game.state.plates[0].packed,"product boxed")
 	await screenshot("Waffle-Ustasi-GDD2-Paket.png")
+	var opening_gold:int=scene.game.state.gold
 	await drag(c,pos("order",101));await hold(65)
-	check(scene.game.state.served==1 and scene.game.state.cash_due>0 and scene.game.state.orders.is_empty(),"one real order served and paid")
+	var expected:int=opening_gold+int(scene.game.state.sales)+int(scene.game.state.tips)+int(scene.game.state.goal_bonus)
+	check(scene.game.state.served==1 and scene.game.state.gold==expected and scene.game.state.cash_due==0 and scene.game.state.meal_payments.is_empty() and scene.game.state.orders.is_empty(),"one real order served and auto-collected")
 	await screenshot("Waffle-Ustasi-GDD2-Teslim.png")
 	scene.free()
 	quit(1 if failed else 0)
