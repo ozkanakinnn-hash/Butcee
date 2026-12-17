@@ -4,6 +4,8 @@ signal action_finished(ok: bool, feedback: String)
 signal sound_requested(key: String)
 signal voice_requested(category: String, variant: int, urgent: bool, english: bool, profile: String)
 signal persona_voice_requested(persona:String,event:String,urgent:bool,english:bool)
+signal localized_voice_requested(persona:String,event:String,urgent:bool,locale:String)
+const L10N=preload("res://scripts/core/locale.gd")
 const Model = preload("res://scripts/core/game_state.gd")
 const Decor = preload("res://scripts/ui/decor_layer.gd")
 const Engagement = preload("res://scripts/core/engagement.gd")
@@ -131,7 +133,7 @@ const CARD_HEIGHT:=107.0
 const WARNING_INTERVAL:=4.0
 
 func speak(category: String, urgent: bool=false, profile: String="adult_m") -> void:
-	if not game.state.engagement.voice or game.state.language=="en":return
+	if not game.state.engagement.voice or game.state.language!="tr":return
 	if dialogue.is_empty() or not dialogue.has(category) or (speech_cooldown>0.0 and not urgent):return
 	var lines:Array=dialogue[category]
 	var index:=int(clock*10.0)%lines.size()
@@ -147,12 +149,13 @@ func set_customer_caption(v:Dictionary,event:String)->bool:
 		v.caption=event
 		v.caption_left=3.2 if event in ["greeting","return"] else 2.6
 	if game.state.engagement.voice:
-		persona_voice_requested.emit(persona,event,event=="wrong",game.state.language=="en")
+		if game.state.language in ["tr","en"]:persona_voice_requested.emit(persona,event,event=="wrong",game.state.language=="en")
+		else:localized_voice_requested.emit(persona,event,event=="wrong",str(game.state.language))
 	return true
 
 func draw_customer_caption(v:Dictionary,cx:float,spacing:float,alpha:float=1.0)->void:
 	if float(v.get("caption_left",0.0))<=0.0 or alpha<0.55:return
-	var line:=Personas.line(str(v.get("persona","")),str(v.get("caption","")),game.state.language=="en")
+	var line:=Personas.localized_line(str(v.get("persona","")),str(v.get("caption","")),str(game.state.language))
 	if line.is_empty():return
 	var w:=minf(300.0,spacing-20.0)
 	var r:=Rect2(cx-w*0.5,20.0 if v.get("served",false) else 326.0,w,36.0)
@@ -483,7 +486,7 @@ func configure(g: RefCounted) -> void:
 	_geometry_changed()
 
 func t(tr: String, en: String) -> String:
-	return en if game.state.language == "en" else tr
+	return L10N.pick(str(game.state.language),tr,en)
 
 func _process(delta: float) -> void:
 	if not input_enabled:return

@@ -15,7 +15,8 @@ const TASKS := [
 	{"id":"a_streak","period":"lifetime","metric":"best_streak","goal":5,"gold":100,"tokens":2,"tr":"Kusursuz seri: 5","en":"Perfect streak: 5"},
 	{"id":"a_upgrade","period":"lifetime","metric":"upgrades","goal":12,"gold":250,"tokens":0,"tr":"12 geliştirme aç","en":"Unlock 12 upgrades"},
 	{"id":"a_event","period":"lifetime","metric":"event_served","goal":10,"gold":150,"tokens":2,"tr":"10 etkinlik siparişi","en":"10 event orders"},
-	{"id":"a_days","period":"lifetime","metric":"days","goal":50,"gold":400,"tokens":3,"tr":"50 oyun günü tamamla","en":"Complete 50 shop days"}
+	{"id":"a_days","period":"lifetime","metric":"days","goal":50,"gold":400,"tokens":3,"tr":"50 oyun günü tamamla","en":"Complete 50 shop days"},
+	{"id":"a_master","period":"lifetime","metric":"days","goal":100,"gold":600,"tokens":5,"tr":"100 günlük waffle ustası","en":"100-day waffle master"}
 ]
 # Free base theme and purchasable cosmetic groups. No gameplay bonuses or
 # real-money billing; future store SKUs intentionally unconfigured.
@@ -34,7 +35,12 @@ const COSMETICS := [
 	{"id":"sign_gift","group":"sign","tr":"Altın yıldız tabelası","en":"Golden star sign","gold":0,"tokens":0,"color":"edb943","gift":true},
 	{"id":"decor_plain","group":"decor","tr":"Sade","en":"Plain","gold":0,"tokens":0,"color":"ffffff"},
 	{"id":"decor_bunting","group":"decor","tr":"Festival süsleri","en":"Festival garland","gold":160,"tokens":4,"color":"e8a7cf"},
-	{"id":"decor_plants","group":"decor","tr":"Bitki köşeleri","en":"Green corners","gold":180,"tokens":5,"color":"80b782"}
+	{"id":"decor_plants","group":"decor","tr":"Bitki köşeleri","en":"Green corners","gold":180,"tokens":5,"color":"80b782"},
+	{"id":"wall_amber","group":"wall","tr":"Kehribar duvar","en":"Amber wall","gold":300,"tokens":8,"color":"e6b46d"},
+	{"id":"counter_marble","group":"counter","tr":"Krem mermer","en":"Cream marble","gold":420,"tokens":10,"color":"eee4d3"},
+	{"id":"light_gold","group":"light","tr":"Altın lambalar","en":"Golden lamps","gold":260,"tokens":7,"color":"ffe3a1"},
+	{"id":"sign_cocoa","group":"sign","tr":"Kakao tabelası","en":"Cocoa sign","gold":310,"tokens":8,"color":"5b3023"},
+	{"id":"decor_stars","group":"decor","tr":"Yıldız süsleri","en":"Star garland","gold":240,"tokens":6,"color":"ffd574"}
 ]
 const BASE := {"wall":"wall_classic","counter":"counter_classic","light":"light_classic","sign":"sign_classic","decor":"decor_plain"}
 

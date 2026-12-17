@@ -46,3 +46,9 @@ static func featured(day:int)->String:
 	if day>=9 and (day-9)%18==0:return "vip"
 	if day>=16 and (day-16)%23==0:return "special_guest"
 	return ""
+
+static var global_voice_index:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/voice_global.json")) if FileAccess.file_exists("res://data/voice_global.json") else {}
+static func localized_line(id:String,event:String,locale:String)->String:
+	if locale in ["tr","en"]:return line(id,event,locale=="en")
+	var entry:Dictionary=global_voice_index.get("profiles",{}).get(id,{}).get(locale,{}).get("clips",{}).get(event,{})
+	return str(entry.get("text",line(id,event,true)))

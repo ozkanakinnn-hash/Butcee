@@ -1,0 +1,249 @@
+Save unreadable. Confirm before starting a new save.|No se puede leer la partida. Confirma antes de crear otra.|Spielstand nicht lesbar. Neuen Spielstand bestätigen.|Não foi possível ler o jogo. Confirme antes de criar outro.|Sauvegarde illisible. Confirmez avant de recommencer.|تعذر قراءة الحفظ. أكد قبل بدء حفظ جديد.
+Save failed; retrying.|Error al guardar; reintentando.|Speichern fehlgeschlagen; neuer Versuch.|Falha ao salvar; tentando novamente.|Échec de la sauvegarde ; nouvel essai.|فشل الحفظ؛ إعادة المحاولة.
+Reward in memory; new ads paused until saved.|Recompensa pendiente; anuncios pausados hasta guardar.|Belohnung zwischengespeichert; Werbung pausiert.|Recompensa pendente; anúncios pausados até salvar.|Récompense en attente ; publicités en pause.|المكافأة معلقة؛ الإعلانات متوقفة حتى الحفظ.
++3 tokens saved|+3 fichas guardadas|+3 Token gespeichert|+3 fichas salvas|+3 jetons enregistrés|تم حفظ ٣ رموز
+Save completed.|Partida guardada.|Spielstand gespeichert.|Jogo salvo.|Sauvegarde terminée.|تم الحفظ.
+Done|Listo|Fertig|Pronto|Terminé|تم
+Resume|Continuar|Fortsetzen|Continuar|Reprendre|متابعة
+⌂ Main Menu|⌂ Menú principal|⌂ Hauptmenü|⌂ Menu principal|⌂ Menu principal|⌂ القائمة الرئيسية
+Main Menu|Menú principal|Hauptmenü|Menu principal|Menu principal|القائمة الرئيسية
+Start new save (confirm)|Nuevo juego (confirmar)|Neuer Spielstand (bestätigen)|Novo jogo (confirmar)|Nouvelle sauvegarde (confirmer)|حفظ جديد (تأكيد)
+Pause|Pausa|Pause|Pausa|Pause|إيقاف مؤقت
+Replace unreadable save with new progress?|¿Sustituir la partida dañada?|Beschädigten Spielstand ersetzen?|Substituir o jogo corrompido?|Remplacer la sauvegarde illisible ?|استبدال الحفظ التالف؟
+Day|Día|Tag|Dia|Jour|يوم
+Day |Día |Tag |Dia |Jour |يوم 
+Master mode|Modo maestro|Meistermodus|Modo mestre|Mode maître|وضع المحترف
+Endless|Sin fin|Endlos|Sem fim|Infini|بلا نهاية
+Time|Tiempo|Zeit|Tempo|Temps|الوقت
+Satisfaction|Satisfacción|Zufriedenheit|Satisfação|Satisfaction|الرضا
+Gold|Oro|Gold|Ouro|Or|ذهب
+gold|oro|Gold|ouro|or|ذهب
+Tokens|Fichas|Token|Fichas|Jetons|رموز
+ tokens| fichas| Token| fichas| jetons| رموز
+Counter|Mostrador|Theke|Balcão|Comptoir|المنضدة
+Upgrades|Mejoras|Verbesserungen|Melhorias|Améliorations|الترقيات
+Rewards|Premios|Belohnungen|Recompensas|Récompenses|المكافآت
+Decor|Decoración|Dekoration|Decoração|Décoration|الزينة
+Settings|Ajustes|Einstellungen|Configurações|Paramètres|الإعدادات
+Studio|Taller|Atelier|Ateliê|Atelier|الورشة
+Waffle Studio|Taller de waffles|Waffelatelier|Ateliê de waffles|Atelier de gaufres|ورشة الوافل
+Waffle Master • Upgrade the counter|Maestro del waffle • Mejora el mostrador|Waffelmeister • Theke verbessern|Mestre do waffle • Melhore o balcão|Maître des gaufres • Améliorer le comptoir|محترف الوافل • طور المنضدة
+Buy with gold or tokens. Ads are optional.|Compra con oro o fichas. Anuncios opcionales.|Kauf mit Gold oder Token. Werbung freiwillig.|Compre com ouro ou fichas. Anúncios opcionais.|Achetez avec or ou jetons. Publicités facultatives.|اشتر بالذهب أو الرموز. الإعلانات اختيارية.
+✓ Installed: |✓ Instalado: |✓ Installiert: |✓ Instalado: |✓ Installé : |✓ تم التركيب: 
+Upcoming|Próximas|Demnächst|Próximas|À venir|القادمة
+Machines|Máquinas|Maschinen|Máquinas|Machines|الآلات
+Materials|Ingredientes|Zutaten|Ingredientes|Ingrédients|المكونات
+All|Todos|Alle|Todos|Tout|الكل
+Daily goal|Meta diaria|Tagesziel|Meta diária|Objectif quotidien|الهدف اليومي
+Installed • tier |Instalado • nivel |Installiert • Stufe |Instalado • nível |Installé • niveau |مركب • مستوى 
+Visible on the next workday|Visible el próximo día|Am nächsten Tag sichtbar|Visível no próximo dia|Visible le prochain jour|يظهر في يوم العمل التالي
+Unlocked|Desbloqueado|Freigeschaltet|Desbloqueado|Débloqué|مفتوح
+Keep at least one waffle recipe after swapping.|Conserva al menos una receta de waffle.|Mindestens ein Waffelrezept behalten.|Mantenha pelo menos uma receita de waffle.|Gardez au moins une recette de gaufre.|احتفظ بوصفة وافل واحدة على الأقل.
+Maximum 8 ingredients and a valid waffle recipe.|Máximo 8 ingredientes y una receta válida.|Maximal 8 Zutaten und ein gültiges Rezept.|Máximo de 8 ingredientes e uma receita válida.|8 ingrédients maximum et une recette valide.|٨ مكونات كحد أقصى ووصفة صالحة.
+At least one waffle recipe is required.|Se necesita una receta de waffle.|Ein Waffelrezept ist erforderlich.|É necessária uma receita de waffle.|Une recette de gaufre est nécessaire.|يلزم وصفة وافل واحدة.
+ waffles| waffles| Waffeln| waffles| gaufres| وافل
+ sides| acompañamientos| Beilagen| acompanhamentos| accompagnements| إضافات
+Recommended|Recomendado|Empfohlen|Recomendado|Recommandé|موصى به
+Tap a selected ingredient, then swap it.|Toca un ingrediente y cámbialo.|Zutat antippen und tauschen.|Toque em um ingrediente e troque.|Touchez un ingrédient puis échangez-le.|اضغط على مكون ثم بدله.
+Swap: |Cambiar: |Tauschen: |Trocar: |Échanger : |تبديل: 
+Remove|Quitar|Entfernen|Remover|Retirer|إزالة
+Fruit|Fruta|Obst|Frutas|Fruits|فاكهة
+Sauces|Salsas|Soßen|Molhos|Sauces|صلصات
+Extras|Extras|Extras|Extras|Suppléments|إضافات
+Sides|Acompañamientos|Beilagen|Acompanhamentos|Accompagnements|أطباق جانبية
+Selected • swap|Seleccionado • cambiar|Ausgewählt • tauschen|Selecionado • trocar|Sélectionné • échange|محدد • تبديل
+Swap|Cambiar|Tauschen|Trocar|Échanger|تبديل
+Add|Añadir|Hinzufügen|Adicionar|Ajouter|إضافة
+Unlock in upgrades|Desbloquear en mejoras|In Verbesserungen freischalten|Desbloquear em melhorias|Débloquer dans les améliorations|افتح في الترقيات
+No unlocked ingredients in this category.|No hay ingredientes desbloqueados.|Keine freigeschalteten Zutaten.|Nenhum ingrediente desbloqueado.|Aucun ingrédient débloqué.|لا مكونات مفتوحة هنا.
+Start day|Empezar día|Tag beginnen|Começar dia|Commencer la journée|بدء اليوم
+Start Day|Empezar día|Tag beginnen|Começar dia|Commencer la journée|بدء اليوم
+Daily login • |Entrada diaria • |Tägliche Anmeldung • |Entrada diária • |Connexion quotidienne • |الدخول اليومي • 
+Special sign*|Letrero especial*|Spezialschild*|Placa especial*|Enseigne spéciale*|لافتة خاصة*
+Claim login reward|Recoger premio diario|Anmeldebelohnung abholen|Resgatar prêmio diário|Réclamer la récompense|استلام مكافأة الدخول
+Today's reward claimed / unavailable|Premio de hoy recogido / no disponible|Heutige Belohnung abgeholt / nicht verfügbar|Prêmio de hoje resgatado / indisponível|Récompense du jour prise / indisponible|مكافأة اليوم مستلمة / غير متاحة
+Missed days do not reset the cycle. *Repeat sign reward: 200 gold.|Los días perdidos no reinician el ciclo. Letrero repetido: 200 oro.|Verpasste Tage setzen nicht zurück. Erneutes Schild: 200 Gold.|Dias perdidos não reiniciam o ciclo. Placa repetida: 200 ouro.|Les jours manqués ne réinitialisent pas le cycle. Enseigne répétée : 200 or.|الأيام الفائتة لا تعيد الدورة. تكرار اللافتة: ٢٠٠ ذهب.
+Daily quests|Misiones diarias|Tagesaufgaben|Missões diárias|Quêtes quotidiennes|مهام يومية
+Weekly quests|Misiones semanales|Wochenaufgaben|Missões semanais|Quêtes hebdomadaires|مهام أسبوعية
+Achievements|Logros|Erfolge|Conquistas|Succès|الإنجازات
+Perfect: correct on first try, at least 45% time left. Best streak: |Perfecto: correcto al primer intento con 45 % de tiempo. Racha: |Perfekt: beim ersten Versuch, 45 % Zeit übrig. Serie: |Perfeito: certo de primeira com 45% do tempo. Sequência: |Parfait : correct au premier essai, 45 % de temps restant. Série : |مثالي: صحيح من أول مرة مع ٤٥٪ وقت متبق. السلسلة: 
+Claimed|Recogido|Abgeholt|Resgatado|Réclamé|مستلم
+Claim: |Recoger: |Abholen: |Resgatar: |Réclamer : |استلام: 
+Reward unavailable now|Premio no disponible|Belohnung nicht verfügbar|Prêmio indisponível|Récompense indisponible|المكافأة غير متاحة الآن
+Personalize your shop|Personaliza tu tienda|Laden gestalten|Personalize sua loja|Personnalisez votre boutique|خصص متجرك
+Visual changes only; no income or gameplay bonus.|Solo cambios visuales; sin ventajas económicas.|Nur optisch; kein Spielbonus.|Apenas visual; sem bônus de renda.|Visuels uniquement ; aucun bonus de revenu.|تغييرات بصرية فقط؛ دون مكافأة لعب.
+Wall|Pared|Wand|Parede|Mur|الجدار
+Lighting|Iluminación|Beleuchtung|Iluminação|Éclairage|الإضاءة
+Sign|Letrero|Schild|Placa|Enseigne|لافتة
+Equipped|Equipado|Ausgerüstet|Equipado|Équipé|مجهز
+Equip|Equipar|Ausrüsten|Equipar|Équiper|تجهيز
+7th login reward|Premio del séptimo acceso|Belohnung am 7. Tag|Prêmio do 7º acesso|Récompense du 7e accès|مكافأة الدخول السابع
+Sound and music|Sonido y música|Ton und Musik|Som e música|Son et musique|الصوت والموسيقى
+Sound effects|Efectos de sonido|Soundeffekte|Efeitos sonoros|Effets sonores|المؤثرات الصوتية
+Background music|Música de fondo|Hintergrundmusik|Música de fundo|Musique de fond|موسيقى الخلفية
+Customer voices|Voces de clientes|Kundenstimmen|Vozes dos clientes|Voix des clients|أصوات الزبائن
+On|Sí|An|Ligado|Activé|تشغيل
+Off|No|Aus|Desligado|Désactivé|إيقاف
+Effect volume|Volumen de efectos|Effektlautstärke|Volume dos efeitos|Volume des effets|مستوى المؤثرات
+Music volume|Volumen de música|Musiklautstärke|Volume da música|Volume de musique|مستوى الموسيقى
+Voice volume|Volumen de voces|Stimmenlautstärke|Volume das vozes|Volume des voix|مستوى الأصوات
+Theme song • Play / Stop|Tema • Reproducir / Parar|Titellied • Start / Stopp|Tema • Tocar / Parar|Chanson thème • Lire / Arrêter|أغنية اللعبة • تشغيل / إيقاف
+Play / stop|Reproducir / parar|Start / Stopp|Tocar / parar|Lire / arrêter|تشغيل / إيقاف
+Graphics quality / FPS|Calidad gráfica / FPS|Grafikqualität / FPS|Qualidade gráfica / FPS|Qualité graphique / FPS|جودة الرسومات / الإطارات
+Ads are optional. Real-money cosmetic sales are disabled in this version.|Anuncios opcionales. Sin compras con dinero real.|Werbung freiwillig. Kein Echtgeldverkauf.|Anúncios opcionais. Sem compras com dinheiro real.|Publicités facultatives. Pas d'achat en argent réel.|الإعلانات اختيارية. لا مشتريات بأموال حقيقية.
+Ad privacy|Privacidad de anuncios|Werbedatenschutz|Privacidade de anúncios|Confidentialité publicitaire|خصوصية الإعلانات
+Optional video +3 tokens|Vídeo opcional +3 fichas|Freiwilliges Video +3 Token|Vídeo opcional +3 fichas|Vidéo facultative +3 jetons|فيديو اختياري +٣ رموز
+Mock +3 tokens|Simulación +3 fichas|Simulation +3 Token|Simulação +3 fichas|Simulation +3 jetons|محاكاة +٣ رموز
+Test video +3 tokens|Vídeo de prueba +3 fichas|Testvideo +3 Token|Vídeo de teste +3 fichas|Vidéo test +3 jetons|فيديو تجريبي +٣ رموز
+Ads unavailable|Anuncios no disponibles|Werbung nicht verfügbar|Anúncios indisponíveis|Publicités indisponibles|الإعلانات غير متاحة
+Saving reward…|Guardando premio…|Belohnung wird gespeichert…|Salvando prêmio…|Sauvegarde de la récompense…|جار حفظ المكافأة…
+Ad in progress…|Anuncio en curso…|Werbung läuft…|Anúncio em andamento…|Publicité en cours…|الإعلان جار…
+Daily reward limit reached|Límite diario alcanzado|Tageslimit erreicht|Limite diário atingido|Limite quotidienne atteinte|تم بلوغ الحد اليومي
+Next video|Próximo vídeo|Nächstes Video|Próximo vídeo|Vidéo suivante|الفيديو التالي
+Ad timed out. Keep playing; restart to try again.|Anuncio agotado. Sigue jugando; reinicia para reintentar.|Werbung abgelaufen. Weiterspielen; neu starten.|Anúncio expirou. Continue jogando; reinicie para tentar.|Délai dépassé. Continuez à jouer ; redémarrez.|انتهت مهلة الإعلان. تابع اللعب وأعد التشغيل للمحاولة.
+Mock advertisement|Anuncio simulado|Testwerbung|Anúncio simulado|Publicité simulée|إعلان محاكى
+No live ad. Complete: +3 tokens; Cancel: no reward.|Sin anuncio real. Completar: +3 fichas; cancelar: nada.|Keine echte Werbung. Abschluss: +3 Token; Abbruch: nichts.|Sem anúncio real. Concluir: +3 fichas; cancelar: nada.|Pas de publicité réelle. Terminer : +3 jetons ; annuler : rien.|لا إعلان حقيقي. إكمال: +٣ رموز؛ إلغاء: دون مكافأة.
+Complete test|Completar prueba|Test abschließen|Concluir teste|Terminer le test|إكمال الاختبار
++3 tokens added|+3 fichas añadidas|+3 Token hinzugefügt|+3 fichas adicionadas|+3 jetons ajoutés|تمت إضافة ٣ رموز
+No reward; ad incomplete or unavailable. You can keep playing.|Sin premio; anuncio incompleto o no disponible. Sigue jugando.|Keine Belohnung; Werbung unvollständig oder nicht verfügbar.|Sem prêmio; anúncio incompleto ou indisponível. Continue jogando.|Pas de récompense ; publicité incomplète ou indisponible.|لا مكافأة؛ الإعلان غير مكتمل أو غير متاح. تابع اللعب.
+Relaxed kitchen • No career changes|Cocina libre • Sin cambios en la carrera|Entspannte Küche • Kein Karrierefortschritt|Cozinha livre • Sem mudanças na carreira|Cuisine libre • Aucun changement de carrière|مطبخ هادئ • لا تغيير في المسيرة
+Record challenge • 120 seconds|Desafío récord • 120 segundos|Rekord-Challenge • 120 Sekunden|Desafio recorde • 120 segundos|Défi record • 120 secondes|تحدي الرقم • ١٢٠ ثانية
+Save signature|Guardar especialidad|Signatur speichern|Salvar assinatura|Enregistrer la signature|حفظ الوصفة المميزة
+Waffle photo|Foto del waffle|Waffelfoto|Foto do waffle|Photo de gaufre|صورة الوافل
+Return to studio|Volver al taller|Zum Atelier|Voltar ao ateliê|Retour à l'atelier|العودة إلى الورشة
+Paused • Game saved|Pausa • Partida guardada|Pause • Spiel gespeichert|Pausa • Jogo salvo|Pause • Partie sauvegardée|متوقف • تم الحفظ
+Return to kitchen|Volver a la cocina|Zur Küche|Voltar à cozinha|Retour en cuisine|العودة إلى المطبخ
+Challenge result|Resultado del desafío|Challenge-Ergebnis|Resultado do desafio|Résultat du défi|نتيجة التحدي
+Served|Servidos|Bedient|Atendidos|Servis|تمت الخدمة
+Sales|Ventas|Umsatz|Vendas|Ventes|المبيعات
+New personal record!|¡Nuevo récord personal!|Neuer persönlicher Rekord!|Novo recorde pessoal!|Nouveau record personnel !|رقم شخصي جديد!
+Share score card|Compartir tarjeta de puntuación|Punktekarte teilen|Compartilhar cartão de pontuação|Partager la carte de score|مشاركة بطاقة النتيجة
+120-second record|Récord de 120 segundos|120-Sekunden-Rekord|Recorde de 120 segundos|Record de 120 secondes|رقم ١٢٠ ثانية
+Back to day summary|Volver al resumen del día|Zur Tagesübersicht|Voltar ao resumo do dia|Retour au bilan du jour|العودة إلى ملخص اليوم
+ • Closing| • Cierre| • Feierabend| • Fechamento| • Fermeture| • الإغلاق
+Net earnings|Ganancia neta|Nettogewinn|Ganho líquido|Bénéfice net|صافي الربح
+Income|Ingresos|Einnahmen|Receitas|Recettes|الدخل
+Tips|Propinas|Trinkgeld|Gorjetas|Pourboires|الإكراميات
+Goal bonus|Bono de meta|Zielbonus|Bônus da meta|Bonus d'objectif|مكافأة الهدف
+Total income|Ingresos totales|Gesamteinnahmen|Receita total|Recettes totales|إجمالي الدخل
+Expenses|Gastos|Ausgaben|Despesas|Dépenses|النفقات
+Security|Seguridad|Sicherheit|Segurança|Sécurité|الأمن
+Help|Ayuda|Hilfe|Ajuda|Aide|المساعدة
+Stolen gold|Oro robado|Gestohlenes Gold|Ouro roubado|Or volé|ذهب مسروق
+Total expenses|Gastos totales|Gesamtausgaben|Despesas totais|Dépenses totales|إجمالي النفقات
+Opening balance|Saldo inicial|Anfangsbestand|Saldo inicial|Solde initial|الرصيد الافتتاحي
+Closing balance|Saldo final|Endbestand|Saldo final|Solde final|الرصيد الختامي
+Current gold|Oro actual|Aktuelles Gold|Ouro atual|Or actuel|الذهب الحالي
+Legacy save|Partida antigua|Alter Spielstand|Jogo antigo|Ancienne sauvegarde|حفظ قديم
+Missed|Perdidos|Verpasst|Perdidos|Manqués|فائت
+Waste|Desperdicio|Abfall|Desperdício|Gaspillage|هدر
+Arrived / target|Llegadas / objetivo|Ankünfte / Ziel|Chegadas / meta|Arrivés / objectif|القادمون / الهدف
+Capacity blocked|Capacidad llena|Kapazität voll|Capacidade cheia|Capacité pleine|السعة ممتلئة
+Shop reputation|Reputación|Ansehen|Reputação|Réputation|سمعة المتجر
+Unpaid orders (excluded from income)|Pedidos impagados (no incluidos)|Unbezahlte Bestellungen (ohne Einnahmen)|Pedidos não pagos (fora da receita)|Commandes impayées (hors recettes)|طلبات غير مدفوعة (خارج الدخل)
+Score card|Tarjeta de puntuación|Punktekarte|Cartão de pontuação|Carte de score|بطاقة النتيجة
+Day summary|Resumen del día|Tagesübersicht|Resumo do dia|Bilan du jour|ملخص اليوم
+Rewards and quests|Premios y misiones|Belohnungen und Aufgaben|Prêmios e missões|Récompenses et quêtes|المكافآت والمهام
+Next day • Upgrades|Día siguiente • Mejoras|Nächster Tag • Verbesserungen|Próximo dia • Melhorias|Jour suivant • Améliorations|اليوم التالي • الترقيات
+Speed and prep time|Velocidad y preparación|Tempo und Vorbereitung|Velocidade e preparo|Vitesse et préparation|السرعة والتحضير
+Capacity and parallel service|Capacidad y servicio paralelo|Kapazität und Parallelservice|Capacidade e serviço paralelo|Capacité et service parallèle|السعة والخدمة المتوازية
+New product and order type|Nuevo producto y pedido|Neue Produkte und Bestellungen|Novo produto e pedido|Nouveau produit et commande|منتج وطلب جديدان
+Register and security|Caja y seguridad|Kasse und Sicherheit|Caixa e segurança|Caisse et sécurité|الصندوق والأمن
+Less manual work|Menos trabajo manual|Weniger Handarbeit|Menos trabalho manual|Moins de travail manuel|عمل يدوي أقل
+Relaxed kitchen|Cocina libre|Entspannte Küche|Cozinha livre|Cuisine libre|مطبخ هادئ
+Signature recipe|Receta especial|Signaturrezept|Receita assinatura|Recette signature|وصفة مميزة
+Prepare a waffle in relaxed kitchen, name it and save it.|Prepara un waffle en cocina libre, ponle nombre y guárdalo.|Waffel in der freien Küche zubereiten, benennen und speichern.|Prepare um waffle na cozinha livre, dê um nome e salve.|Préparez une gaufre en cuisine libre, nommez-la et enregistrez-la.|حضر وافل في المطبخ الهادئ وسمه واحفظه.
+Create signature photo|Crear foto de especialidad|Signaturfoto erstellen|Criar foto da assinatura|Créer la photo signature|إنشاء صورة الوصفة
+Personal records|Récords personales|Persönliche Rekorde|Recordes pessoais|Records personnels|الأرقام الشخصية
+Net|Neto|Netto|Líquido|Net|الصافي
+Collection|Colección|Sammlung|Coleção|Collection|المجموعة
+First day / today card|Tarjeta primer día / hoy|Karte erster Tag / heute|Cartão primeiro dia / hoje|Carte premier jour / aujourd'hui|بطاقة اليوم الأول / اليوم
+My shop is growing|Mi tienda crece|Mein Laden wächst|Minha loja está crescendo|Ma boutique grandit|متجري ينمو
+Signature waffle name|Nombre del waffle especial|Name der Signaturwaffel|Nome do waffle assinatura|Nom de la gaufre signature|اسم الوافل المميز
+Recipe name|Nombre de receta|Rezeptname|Nome da receita|Nom de la recette|اسم الوصفة
+My recipe|Mi receta|Mein Rezept|Minha receita|Ma recette|وصفتي
+Image ready|Imagen lista|Bild fertig|Imagem pronta|Image prête|الصورة جاهزة
+PNG saved on device.|PNG guardado en el dispositivo.|PNG auf dem Gerät gespeichert.|PNG salvo no dispositivo.|PNG enregistré sur l'appareil.|تم حفظ الصورة على الجهاز.
+Open file|Abrir archivo|Datei öffnen|Abrir arquivo|Ouvrir le fichier|فتح الملف
+My waffle|Mi waffle|Meine Waffel|Meu waffle|Ma gaufre|الوافل الخاص بي
+Personal best|Mejor marca personal|Persönliche Bestleistung|Melhor marca pessoal|Meilleur score personnel|أفضل نتيجة شخصية
+First day → Today|Primer día → Hoy|Erster Tag → Heute|Primeiro dia → Hoje|Premier jour → Aujourd'hui|اليوم الأول ← اليوم
+Irons|Planchas|Waffeleisen|Máquinas|Gaufriers|المكابس
+Plates|Platos|Teller|Pratos|Assiettes|الأطباق
+Discounted|Con descuento|Rabatt|Com desconto|Remisé|مخفض
+Auto|Auto|Auto|Auto|Auto|آلي
+Thief!|¡Ladrón!|Dieb!|Ladrão!|Voleur !|لص!
+Payment risk|Riesgo de impago|Zahlungsrisiko|Risco de pagamento|Risque d'impayé|خطر عدم الدفع
+Alarm! Thief left|Alarma. Se fue el ladrón|Alarm! Dieb ist weg|Alarme! Ladrão saiu|Alarme ! Voleur parti|إنذار! غادر اللص
+Municipal support|Ayuda municipal|Städtische Hilfe|Apoio municipal|Soutien municipal|دعم البلدية
+Help offered|Ayuda ofrecida|Hilfe angeboten|Ajuda oferecida|Aide offerte|تم تقديم المساعدة
+Loss|Pérdida|Verlust|Perda|Perte|خسارة
+Guest left|Cliente se fue|Gast gegangen|Cliente saiu|Client parti|غادر الزبون
+Make a Waffle|Prepara un waffle|Waffel machen|Faça um waffle|Préparez une gaufre|حضر وافل
+Drink|Bebida|Getränk|Bebida|Boisson|مشروب
+Sundae|Helado|Eisbecher|Sorvete|Coupe glacée|آيس كريم
+Pack|Empaquetar|Verpacken|Embalar|Emballer|تغليف
+Discount|Descuento|Rabatt|Desconto|Remise|خصم
+Slices ready • transfer|Rodajas listas • transferir|Scheiben fertig • umfüllen|Fatias prontas • transferir|Tranches prêtes • transférer|شرائح جاهزة • انقل
+Batter ready|Masa lista|Teig fertig|Massa pronta|Pâte prête|الخليط جاهز
+Move the knife across the fruit|Mueve el cuchillo por la fruta|Messer über Obst bewegen|Passe a faca pela fruta|Passez le couteau sur le fruit|حرك السكين عبر الفاكهة
+Plate ready|Plato listo|Teller fertig|Prato pronto|Assiette prête|الطبق جاهز
+Sauce melting|Derritiendo salsa|Soße schmilzt|Derretendo molho|Sauce en train de fondre|الصلصة تذوب
+Batter poured|Masa vertida|Teig eingefüllt|Massa despejada|Pâte versée|تم صب الخليط
+Iron occupied or no batter|Plancha ocupada o sin masa|Eisen belegt oder kein Teig|Máquina ocupada ou sem massa|Gaufrier occupé ou sans pâte|المكبس مشغول أو لا خليط
+Batter buffer full|Depósito de masa lleno|Teigvorrat voll|Reservatório de massa cheio|Réservoir de pâte plein|خزان الخليط ممتلئ
+Waffle plated|Waffle emplatado|Waffel auf Teller|Waffle no prato|Gaufre dressée|الوافل على الطبق
+Ideal cook or empty plate required|Cocción ideal o plato vacío necesario|Ideale Garung oder freier Teller nötig|Cozimento ideal ou prato vazio necessário|Cuisson idéale ou assiette vide requise|يلزم خبز مثالي أو طبق فارغ
+Fruit on board • slice|Fruta en tabla • cortar|Obst auf Brett • schneiden|Fruta na tábua • cortar|Fruit sur planche • couper|فاكهة على اللوح • قطع
+Board busy or bin full|Tabla ocupada o recipiente lleno|Brett belegt oder Fach voll|Tábua ocupada ou recipiente cheio|Planche occupée ou bac plein|اللوح مشغول أو الحاوية ممتلئة
+Slices transferred|Rodajas transferidas|Scheiben umgefüllt|Fatias transferidas|Tranches transférées|تم نقل الشرائح
+Slice first • use matching bin|Corta primero • usa el recipiente correcto|Erst schneiden • passendes Fach nutzen|Corte primeiro • use o recipiente certo|Coupez d'abord • utilisez le bon bac|قطع أولاً • استخدم الحاوية المطابقة
+Invalid drop • nothing consumed|Destino incorrecto • nada consumido|Ungültiges Ablegen • nichts verbraucht|Destino inválido • nada consumido|Dépôt invalide • rien consommé|إسقاط غير صالح • لم يستهلك شيء
+Cooking started|Cocción iniciada|Backen begonnen|Cozimento iniciado|Cuisson lancée|بدأ الخبز
+Iron cleaned|Plancha limpiada|Eisen gereinigt|Máquina limpa|Gaufrier nettoyé|تم تنظيف المكبس
+Wait for golden color|Espera el color dorado|Auf goldbraun warten|Espere dourar|Attendez la couleur dorée|انتظر اللون الذهبي
+Complete the required step first|Completa el paso anterior|Erforderlichen Schritt zuerst abschließen|Conclua a etapa necessária|Terminez d'abord l'étape requise|أكمل الخطوة المطلوبة أولاً
+Board cleared|Tabla limpia|Brett geleert|Tábua limpa|Planche vidée|تم إفراغ اللوح
+Waffle folded|Waffle doblado|Waffel gefaltet|Waffle dobrado|Gaufre pliée|تم طي الوافل
+Chef refilling|Chef reponiendo|Koch füllt nach|Chef repondo|Le chef recharge|الشيف يعيد التعبئة
+Selected product ready|Producto elegido listo|Gewähltes Produkt fertig|Produto selecionado pronto|Produit sélectionné prêt|المنتج المختار جاهز
+Station ready|Estación lista|Station bereit|Estação pronta|Station prête|المحطة جاهزة
+Empty plate, stock and suitable product required|Se requiere plato vacío, stock y producto adecuado|Freier Teller, Vorrat und passendes Produkt nötig|Prato vazio, estoque e produto adequado necessários|Assiette vide, stock et produit adapté requis|يلزم طبق فارغ ومخزون ومنتج مناسب
+Plate cleared|Plato vacío|Teller geleert|Prato limpo|Assiette vidée|تم إفراغ الطبق
+Plate already empty|Plato ya vacío|Teller schon leer|Prato já vazio|Assiette déjà vide|الطبق فارغ بالفعل
+Incident resolved|Incidente resuelto|Vorfall gelöst|Incidente resolvido|Incident résolu|تم حل الحادث
+No matching incident or insufficient gold|No hay incidente o falta oro|Kein passender Vorfall oder zu wenig Gold|Sem incidente ou ouro insuficiente|Pas d'incident ou or insuffisant|لا حادث مطابق أو ذهب غير كاف
+Topping added|Ingrediente añadido|Belag hinzugefügt|Cobertura adicionada|Garniture ajoutée|تمت إضافة مكون
+Base, stock or unused topping required|Se requiere base, stock e ingrediente nuevo|Basis, Vorrat oder ungenutzter Belag nötig|Base, estoque e cobertura nova necessários|Base, stock ou garniture inutilisée requis|يلزم قاعدة ومخزون ومكون غير مستخدم
+Slice fruit|Cortar fruta|Obst schneiden|Cortar fruta|Couper le fruit|قطع الفاكهة
+Waffle boxed|Waffle empaquetado|Waffel verpackt|Waffle embalado|Gaufre emballée|تم تغليف الوافل
+Valid waffle and packing station required|Waffle válido y estación necesarios|Gültige Waffel und Packstation nötig|Waffle válido e estação necessários|Gaufre valide et station d'emballage requises|يلزم وافل صالح ومحطة تغليف
+Bin full|Recipiente lleno|Fach voll|Recipiente cheio|Bac plein|الحاوية ممتلئة
+Finish fruit already on board|Termina la fruta de la tabla|Obst auf dem Brett fertig schneiden|Termine a fruta na tábua|Terminez le fruit sur la planche|أكمل الفاكهة على اللوح
+Bin refilled|Recipiente repuesto|Fach aufgefüllt|Recipiente reabastecido|Bac rempli|تمت إعادة تعبئة الحاوية
+Item delivered • other item pending|Producto entregado • otro pendiente|Produkt geliefert • weiteres ausstehend|Produto entregue • outro pendente|Produit livré • autre en attente|تم التسليم • منتج آخر معلق
+Discounted item • other item pending|Producto rebajado • otro pendiente|Rabattprodukt • weiteres ausstehend|Produto com desconto • outro pendente|Produit remisé • autre en attente|منتج مخفض • آخر معلق
+Payment risk • support|Riesgo de impago • ayuda|Zahlungsrisiko • Hilfe|Risco de pagamento • apoio|Risque d'impayé • aide|خطر عدم الدفع • دعم
+Discounted service • payment pending|Servicio rebajado • pago pendiente|Rabattservice • Zahlung ausstehend|Serviço com desconto • pagamento pendente|Service remisé • paiement en attente|خدمة مخفضة • الدفع معلق
+Order delivered • payment pending|Pedido entregado • pago pendiente|Bestellung geliefert • Zahlung ausstehend|Pedido entregue • pagamento pendente|Commande livrée • paiement en attente|تم تسليم الطلب • الدفع معلق
+Check product type, packaging and customer|Comprueba producto, embalaje y cliente|Produktart, Verpackung und Kunde prüfen|Verifique produto, embalagem e cliente|Vérifiez produit, emballage et client|تحقق من المنتج والتغليف والزبون
+Progress|Progreso|Fortschritt|Progresso|Progression|التقدم
+Shop time|Tiempo de tienda|Ladenzeit|Tempo de loja|Temps en boutique|وقت المتجر
+min|min|Min|min|min|د
+Classic waffle price|Precio del waffle clásico|Preis klassische Waffel|Preço do waffle clássico|Prix gaufre classique|سعر الوافل الكلاسيكي
+Shop|Tienda|Laden|Loja|Boutique|المتجر
+Ingredients|Ingredientes|Zutaten|Ingredientes|Ingrédients|المكونات
+Classic 120 seconds|Clásico 120 segundos|Klassisch 120 Sekunden|Clássico 120 segundos|Classique 120 secondes|كلاسيكي ١٢٠ ثانية
+Rush hour|Hora punta|Stoßzeit|Hora de pico|Heure de pointe|ساعة الذروة
+Master trial|Prueba de maestro|Meisterprüfung|Prova de mestre|Épreuve de maître|اختبار المحترف
+Five perfect orders|Cinco pedidos perfectos|Fünf perfekte Bestellungen|Cinco pedidos perfeitos|Cinq commandes parfaites|خمسة طلبات مثالية
+Festival master|Maestro del festival|Festivalmeister|Mestre do festival|Maître du festival|محترف المهرجان
+Recipe explorer|Explorador de recetas|Rezeptentdecker|Explorador de receitas|Explorateur de recettes|مستكشف الوصفات
+100-day master|Maestro de 100 días|100-Tage-Meister|Mestre de 100 dias|Maître en 100 jours|محترف ١٠٠ يوم
+Record holder|Poseedor del récord|Rekordhalter|Detentor do recorde|Détenteur du record|صاحب الرقم
+Signature waffle|Waffle especial|Signaturwaffel|Waffle assinatura|Gaufre signature|وافل مميز
+Winter celebration|Celebración de invierno|Winterfest|Festa de inverno|Fête d'hiver|احتفال الشتاء
+Berry hearts festival|Festival de corazones|Beerenherzenfest|Festival dos corações|Festival des cœurs|مهرجان القلوب
+Summer festival|Festival de verano|Sommerfest|Festival de verão|Festival d'été|مهرجان الصيف
+No seasonal event|Sin evento estacional|Kein Saisonereignis|Sem evento sazonal|Aucun événement saisonnier|لا حدث موسمي
+Language|Idioma|Sprache|Idioma|Langue|اللغة

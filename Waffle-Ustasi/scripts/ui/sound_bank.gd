@@ -19,6 +19,7 @@ var music_player: AudioStreamPlayer
 var music_fade_player: AudioStreamPlayer
 var preview_player: AudioStreamPlayer
 var stage4_index:Dictionary={}
+var global_index:Dictionary={}
 var music_mode:="menu"
 var rush_hold:=0.0
 var calm_hold:=0.0
@@ -75,6 +76,8 @@ func _ready() -> void:
 	persona_index=JSON.parse_string(FileAccess.get_file_as_string("res://data/voice_personas.json"))
 	var index:Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/voice_stage4.json")) if FileAccess.file_exists("res://data/voice_stage4.json") else {}
 	stage4_index=index if index is Dictionary else {}
+	var g:Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/voice_global.json")) if FileAccess.file_exists("res://data/voice_global.json") else {}
+	global_index=g if g is Dictionary else {}
 	if DisplayServer.get_name()=="headless":return
 	prepare()
 
@@ -150,9 +153,10 @@ func select_music(mode:String)->void:
 		music_fade_player.stop()
 		crossfade=1.0
 
-func start_theme_preview()->bool:
+func start_theme_preview(locale:String="tr")->bool:
 	if music_suspended or not music_enabled or music_muted or service_music:return false
-	var path:="res://assets/audio/music/theme_song.ogg"
+	var path:="res://assets/audio/music/theme_song.ogg" if locale=="tr" else "res://assets/audio/music/global/%s.ogg" % locale
+	if not ResourceLoader.exists(path):path="res://assets/audio/music/theme_song.ogg"
 	if not ResourceLoader.exists(path):return false
 	music_player.stop();music_fade_player.stop()
 	preview_player.stream=load(path)
@@ -231,16 +235,23 @@ func play_voice(category: String, variant: int, urgent: bool, english: bool, pro
 	voice_player.play(float(clip.get("start",0)))
 
 func persona_clip(persona:String,event:String,english:bool)->Dictionary:
-	var bank:Dictionary=stage4_index.get("profiles",{}).get(persona,{}).get("en" if english else "tr",{})
+	return locale_clip(persona,event,"en" if english else "tr")
+
+func locale_clip(persona:String,event:String,locale:String)->Dictionary:
+	var source:Dictionary=stage4_index if locale in ["tr","en"] else global_index
+	var bank:Dictionary=source.get("profiles",{}).get(persona,{}).get(locale,{})
 	var clip:Dictionary=bank.get("clips",{}).get(event,{})
 	if clip.is_empty():return {}
 	return clip.merged({"path":bank.path})
 
 func play_persona_voice(persona:String,event:String,urgent:bool,english:bool)->void:
+	play_localized_voice(persona,event,urgent,"en" if english else "tr")
+
+func play_localized_voice(persona:String,event:String,urgent:bool,locale:String)->void:
 	if DisplayServer.get_name()=="headless" or not voice_enabled or voice_muted or music_suspended or not is_instance_valid(voice_player):return
 	var priority:=2 if urgent else 1
 	if voice_player.playing and priority<=voice_priority:return
-	var clip:=persona_clip(persona,event,english)
+	var clip:=locale_clip(persona,event,locale)
 	if clip.is_empty():return
 	var path:String=clip.path
 	if not ResourceLoader.exists(path):return

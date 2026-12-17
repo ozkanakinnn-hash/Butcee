@@ -3,6 +3,8 @@ extends RefCounted
 const SCHEMA := 3
 const Engagement = preload("res://scripts/core/engagement.gd")
 const Personas = preload("res://scripts/core/customer_personas.gd")
+const Expansion = preload("res://scripts/core/expansion.gd")
+var run_mode:="campaign"
 const MAX_STOCK := 3
 const MENU_LIMIT := 8
 const ARRIVAL_SECONDS := 0.72
@@ -52,7 +54,7 @@ func fresh() -> Dictionary:
 		"auto_fruit_time":0.0,"sales":0,"tips":0,"missed":0,"waste":0,"served":0,
 		"satisfaction":100,"reputation":50,"traffic":{},"service_history":[],"customer_history":{},"ad_date":"","ad_count":0,"ad_receipts":[],"language":"tr",
 		"incident":{},"incident_in":40.0,"incident_count":0,"stolen":0,"unpaid":0,"security_cost":0,"gifts":0,
-		"goal_paid":false,"goal_bonus":0,"auto_refill_time":0.0,"cash_due":0,"meal_payments":[],"counter_menu":[],"legacy_counter":false,"day_ledger":{},"engagement":Engagement.fresh()}
+		"goal_paid":false,"goal_bonus":0,"auto_refill_time":0.0,"cash_due":0,"meal_payments":[],"counter_menu":[],"legacy_counter":false,"day_ledger":{},"engagement":Engagement.fresh(),"expansion":Expansion.fresh()}
 
 func owned(id: String) -> bool:
 	return id in state.upgrades
@@ -67,6 +69,10 @@ func upgrade(id: String) -> Dictionary:
 	return upgrade_index.get(id,{})
 
 func recipe(id: String) -> Dictionary:
+	if id=="signature" and state!=null:
+		var sig:Dictionary=state.get("expansion",{}).get("signature",{})
+		if not sig.is_empty():
+			return {"id":"signature","name":sig.name,"en":sig.name,"items":sig.items.duplicate(),"kind":"waffle","day":5,"price":14+sig.items.size()*5,"requires":[]}
 	return recipe_index.get(id,{})
 
 ## Empty choice means automatic selection with the core eight as priorities.
@@ -148,7 +154,10 @@ func refill_candidates()->Array:
 func eligible_recipes(counter_only:bool=false) -> Array:
 	var result: Array = []
 	var menu:=active_menu() if counter_only else []
-	for item in catalog.recipes:
+	var available_recipes:Array=catalog.recipes.duplicate()
+	var custom:=recipe("signature")
+	if not custom.is_empty():available_recipes.append(custom)
+	for item in available_recipes:
 		var ok: bool = state.day >= int(item.get("day",1))
 		if item.has("event") and item.event!=state.engagement.active_event:
 			continue
@@ -225,7 +234,7 @@ func start_day(date: String = "") -> bool:
 	var actual_date:=date if not date.is_empty() else Time.get_date_string_from_system()
 	sync_calendar(actual_date)
 	# On backwards clock, continue normal gameplay but do not advance event access.
-	state.engagement.active_event=Engagement.event_for(actual_date) if actual_date>=str(state.engagement.date) else ""
+	state.engagement.active_event=Expansion.festival_for(int(state.day),Engagement.event_for(actual_date) if actual_date>=str(state.engagement.date) else "")
 	# A calendar rollover may retire the only valid seasonal waffle.
 	if not eligible_recipes(true).any(func(r):return r.get("kind","waffle")=="waffle"):
 		state.counter_menu=[]
@@ -311,11 +320,14 @@ func start_traffic() -> void:
 	# Small adjustment only. A poor day cannot erase progress; skill is rewarded.
 	var factor:=clampf(0.90+float(state.reputation)*0.002+(recent-0.75)*0.18,0.85,1.12)
 	var budget:=clampi(roundi(base*factor)+rng.randi_range(-1,1),4,service_capacity())
+	if not str(state.engagement.active_event).is_empty() and d>=14:budget=mini(service_capacity(),budget+2)
+	if d>=101:budget=mini(service_capacity(),budget+1)
 	if d==1:budget=4
 	var style:String=TRAFFIC_TYPES[0] if d<=2 else TRAFFIC_TYPES[rng.randi_range(0,TRAFFIC_TYPES.size()-1)]
 	if d>2 and d%7==0:style="weekend";budget=mini(service_capacity(),budget+1)
 	if d==6 or d==22 or (d>=16 and d%16==6):style="after_school"
 	if d>=10 and d%10==0:style="tour_group"
+	if d>=14 and not str(state.engagement.active_event).is_empty():style="weekend"
 	state.traffic={"target":budget,"type":style,"arrived":0,"blocked":0,"attempted":0,"last_profile":"","last_recipe":"","last_incident":"","group_serial":0,"group_pending":0}
 
 func traffic_interval() -> float:
@@ -790,6 +802,7 @@ func serve(order_id: int, plate_index: int) -> bool:
 		var complete:bool=delivered.size()==parts.size()
 		last_service=offer.merged({"complete":complete,"remaining":parts.size()-delivered.size(),"order_id":order_id,"total":0,"tip":0},true)
 		if offer.get("auto_packed",false):automation_notice("pack",{"plate":plate_index})
+		if discount==0:Expansion.collect(state.expansion,str(parts[offer.component]))
 		if not complete:return true
 		var price:=0
 		var discounted:=false
@@ -949,6 +962,7 @@ func _end_day() -> void:
 		state.reputation=clampi(int(state.reputation)+clampi(roundi((ratio-0.65)*8.0),-3,3),0,100)
 	state.phase = "summary"
 	Engagement.record(state.engagement,"days")
+	if run_mode=="campaign":Expansion.record_day(state.expansion,state,day_report())
 
 func next_day() -> bool:
 	if state.phase != "summary":
@@ -960,6 +974,16 @@ func next_day() -> bool:
 
 func tick(delta: float) -> void:
 	if not active() or delta <= 0.0:
+		return
+	if run_mode=="relax":
+		# Real preparation, no deadlines, spoilage, customers or financial effects.
+		finish_melt(delta)
+		for iron in state.irons:
+			if iron.phase=="cooking":
+				iron.elapsed=minf(cook_time(),float(iron.elapsed)+delta)
+				if iron.elapsed>=cook_time():iron.phase="ready"
+		for id in state.stock:
+			if state.stock[id]<stock_cap():state.stock[id]=stock_cap()
 		return
 	# Closing is part of the 120 seconds, never an extra grace period.
 	# Clamp to remaining time so oversized ticks cannot advance a new day.

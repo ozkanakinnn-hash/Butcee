@@ -1,0 +1,3166 @@
+{
+  "Save unreadable. Confirm before starting a new save.": {
+    "es": "No se puede leer la partida. Confirma antes de crear otra.",
+    "de": "Spielstand nicht lesbar. Neuen Spielstand bestätigen.",
+    "pt_BR": "Não foi possível ler o jogo. Confirme antes de criar outro.",
+    "fr": "Sauvegarde illisible. Confirmez avant de recommencer.",
+    "ar": "تعذر قراءة الحفظ. أكد قبل بدء حفظ جديد."
+  },
+  "Save failed; retrying.": {
+    "es": "Error al guardar; reintentando.",
+    "de": "Speichern fehlgeschlagen; neuer Versuch.",
+    "pt_BR": "Falha ao salvar; tentando novamente.",
+    "fr": "Échec de la sauvegarde ; nouvel essai.",
+    "ar": "فشل الحفظ؛ إعادة المحاولة."
+  },
+  "Reward in memory; new ads paused until saved.": {
+    "es": "Recompensa pendiente; anuncios pausados hasta guardar.",
+    "de": "Belohnung zwischengespeichert; Werbung pausiert.",
+    "pt_BR": "Recompensa pendente; anúncios pausados até salvar.",
+    "fr": "Récompense en attente ; publicités en pause.",
+    "ar": "المكافأة معلقة؛ الإعلانات متوقفة حتى الحفظ."
+  },
+  "+3 tokens saved": {
+    "es": "+3 fichas guardadas",
+    "de": "+3 Token gespeichert",
+    "pt_BR": "+3 fichas salvas",
+    "fr": "+3 jetons enregistrés",
+    "ar": "تم حفظ ٣ رموز"
+  },
+  "Save completed.": {
+    "es": "Partida guardada.",
+    "de": "Spielstand gespeichert.",
+    "pt_BR": "Jogo salvo.",
+    "fr": "Sauvegarde terminée.",
+    "ar": "تم الحفظ."
+  },
+  "Done": {
+    "es": "Listo",
+    "de": "Fertig",
+    "pt_BR": "Pronto",
+    "fr": "Terminé",
+    "ar": "تم"
+  },
+  "Resume": {
+    "es": "Continuar",
+    "de": "Fortsetzen",
+    "pt_BR": "Continuar",
+    "fr": "Reprendre",
+    "ar": "متابعة"
+  },
+  "⌂ Main Menu": {
+    "es": "⌂ Menú principal",
+    "de": "⌂ Hauptmenü",
+    "pt_BR": "⌂ Menu principal",
+    "fr": "⌂ Menu principal",
+    "ar": "⌂ القائمة الرئيسية"
+  },
+  "Main Menu": {
+    "es": "Menú principal",
+    "de": "Hauptmenü",
+    "pt_BR": "Menu principal",
+    "fr": "Menu principal",
+    "ar": "القائمة الرئيسية"
+  },
+  "Start new save (confirm)": {
+    "es": "Nuevo juego (confirmar)",
+    "de": "Neuer Spielstand (bestätigen)",
+    "pt_BR": "Novo jogo (confirmar)",
+    "fr": "Nouvelle sauvegarde (confirmer)",
+    "ar": "حفظ جديد (تأكيد)"
+  },
+  "Pause": {
+    "es": "Pausa",
+    "de": "Pause",
+    "pt_BR": "Pausa",
+    "fr": "Pause",
+    "ar": "إيقاف مؤقت"
+  },
+  "Replace unreadable save with new progress?": {
+    "es": "¿Sustituir la partida dañada?",
+    "de": "Beschädigten Spielstand ersetzen?",
+    "pt_BR": "Substituir o jogo corrompido?",
+    "fr": "Remplacer la sauvegarde illisible ?",
+    "ar": "استبدال الحفظ التالف؟"
+  },
+  "Day": {
+    "es": "Día",
+    "de": "Tag",
+    "pt_BR": "Dia",
+    "fr": "Jour",
+    "ar": "يوم"
+  },
+  "Day ": {
+    "es": "Día ",
+    "de": "Tag ",
+    "pt_BR": "Dia ",
+    "fr": "Jour ",
+    "ar": "يوم "
+  },
+  "Master mode": {
+    "es": "Modo maestro",
+    "de": "Meistermodus",
+    "pt_BR": "Modo mestre",
+    "fr": "Mode maître",
+    "ar": "وضع المحترف"
+  },
+  "Endless": {
+    "es": "Sin fin",
+    "de": "Endlos",
+    "pt_BR": "Sem fim",
+    "fr": "Infini",
+    "ar": "بلا نهاية"
+  },
+  "Time": {
+    "es": "Tiempo",
+    "de": "Zeit",
+    "pt_BR": "Tempo",
+    "fr": "Temps",
+    "ar": "الوقت"
+  },
+  "Satisfaction": {
+    "es": "Satisfacción",
+    "de": "Zufriedenheit",
+    "pt_BR": "Satisfação",
+    "fr": "Satisfaction",
+    "ar": "الرضا"
+  },
+  "Gold": {
+    "es": "Oro",
+    "de": "Gold",
+    "pt_BR": "Ouro",
+    "fr": "Or",
+    "ar": "ذهب"
+  },
+  "gold": {
+    "es": "oro",
+    "de": "Gold",
+    "pt_BR": "ouro",
+    "fr": "or",
+    "ar": "ذهب"
+  },
+  "Tokens": {
+    "es": "Fichas",
+    "de": "Token",
+    "pt_BR": "Fichas",
+    "fr": "Jetons",
+    "ar": "رموز"
+  },
+  " tokens": {
+    "es": " fichas",
+    "de": " Token",
+    "pt_BR": " fichas",
+    "fr": " jetons",
+    "ar": " رموز"
+  },
+  "Counter": {
+    "es": "Mostrador",
+    "de": "Theke",
+    "pt_BR": "Balcão",
+    "fr": "Comptoir",
+    "ar": "المنضدة"
+  },
+  "Upgrades": {
+    "es": "Mejoras",
+    "de": "Verbesserungen",
+    "pt_BR": "Melhorias",
+    "fr": "Améliorations",
+    "ar": "الترقيات"
+  },
+  "Rewards": {
+    "es": "Premios",
+    "de": "Belohnungen",
+    "pt_BR": "Recompensas",
+    "fr": "Récompenses",
+    "ar": "المكافآت"
+  },
+  "Decor": {
+    "es": "Decoración",
+    "de": "Dekoration",
+    "pt_BR": "Decoração",
+    "fr": "Décoration",
+    "ar": "الزينة"
+  },
+  "Settings": {
+    "es": "Ajustes",
+    "de": "Einstellungen",
+    "pt_BR": "Configurações",
+    "fr": "Paramètres",
+    "ar": "الإعدادات"
+  },
+  "Studio": {
+    "es": "Taller",
+    "de": "Atelier",
+    "pt_BR": "Ateliê",
+    "fr": "Atelier",
+    "ar": "الورشة"
+  },
+  "Waffle Studio": {
+    "es": "Taller de waffles",
+    "de": "Waffelatelier",
+    "pt_BR": "Ateliê de waffles",
+    "fr": "Atelier de gaufres",
+    "ar": "ورشة الوافل"
+  },
+  "Waffle Master • Upgrade the counter": {
+    "es": "Maestro del waffle • Mejora el mostrador",
+    "de": "Waffelmeister • Theke verbessern",
+    "pt_BR": "Mestre do waffle • Melhore o balcão",
+    "fr": "Maître des gaufres • Améliorer le comptoir",
+    "ar": "محترف الوافل • طور المنضدة"
+  },
+  "Buy with gold or tokens. Ads are optional.": {
+    "es": "Compra con oro o fichas. Anuncios opcionales.",
+    "de": "Kauf mit Gold oder Token. Werbung freiwillig.",
+    "pt_BR": "Compre com ouro ou fichas. Anúncios opcionais.",
+    "fr": "Achetez avec or ou jetons. Publicités facultatives.",
+    "ar": "اشتر بالذهب أو الرموز. الإعلانات اختيارية."
+  },
+  "✓ Installed: ": {
+    "es": "✓ Instalado: ",
+    "de": "✓ Installiert: ",
+    "pt_BR": "✓ Instalado: ",
+    "fr": "✓ Installé : ",
+    "ar": "✓ تم التركيب: "
+  },
+  "Upcoming": {
+    "es": "Próximas",
+    "de": "Demnächst",
+    "pt_BR": "Próximas",
+    "fr": "À venir",
+    "ar": "القادمة"
+  },
+  "Machines": {
+    "es": "Máquinas",
+    "de": "Maschinen",
+    "pt_BR": "Máquinas",
+    "fr": "Machines",
+    "ar": "الآلات"
+  },
+  "Materials": {
+    "es": "Ingredientes",
+    "de": "Zutaten",
+    "pt_BR": "Ingredientes",
+    "fr": "Ingrédients",
+    "ar": "المكونات"
+  },
+  "All": {
+    "es": "Todos",
+    "de": "Alle",
+    "pt_BR": "Todos",
+    "fr": "Tout",
+    "ar": "الكل"
+  },
+  "Daily goal": {
+    "es": "Meta diaria",
+    "de": "Tagesziel",
+    "pt_BR": "Meta diária",
+    "fr": "Objectif quotidien",
+    "ar": "الهدف اليومي"
+  },
+  "Installed • tier ": {
+    "es": "Instalado • nivel ",
+    "de": "Installiert • Stufe ",
+    "pt_BR": "Instalado • nível ",
+    "fr": "Installé • niveau ",
+    "ar": "مركب • مستوى "
+  },
+  "Visible on the next workday": {
+    "es": "Visible el próximo día",
+    "de": "Am nächsten Tag sichtbar",
+    "pt_BR": "Visível no próximo dia",
+    "fr": "Visible le prochain jour",
+    "ar": "يظهر في يوم العمل التالي"
+  },
+  "Unlocked": {
+    "es": "Desbloqueado",
+    "de": "Freigeschaltet",
+    "pt_BR": "Desbloqueado",
+    "fr": "Débloqué",
+    "ar": "مفتوح"
+  },
+  "Keep at least one waffle recipe after swapping.": {
+    "es": "Conserva al menos una receta de waffle.",
+    "de": "Mindestens ein Waffelrezept behalten.",
+    "pt_BR": "Mantenha pelo menos uma receita de waffle.",
+    "fr": "Gardez au moins une recette de gaufre.",
+    "ar": "احتفظ بوصفة وافل واحدة على الأقل."
+  },
+  "Maximum 8 ingredients and a valid waffle recipe.": {
+    "es": "Máximo 8 ingredientes y una receta válida.",
+    "de": "Maximal 8 Zutaten und ein gültiges Rezept.",
+    "pt_BR": "Máximo de 8 ingredientes e uma receita válida.",
+    "fr": "8 ingrédients maximum et une recette valide.",
+    "ar": "٨ مكونات كحد أقصى ووصفة صالحة."
+  },
+  "At least one waffle recipe is required.": {
+    "es": "Se necesita una receta de waffle.",
+    "de": "Ein Waffelrezept ist erforderlich.",
+    "pt_BR": "É necessária uma receita de waffle.",
+    "fr": "Une recette de gaufre est nécessaire.",
+    "ar": "يلزم وصفة وافل واحدة."
+  },
+  " waffles": {
+    "es": " waffles",
+    "de": " Waffeln",
+    "pt_BR": " waffles",
+    "fr": " gaufres",
+    "ar": " وافل"
+  },
+  " sides": {
+    "es": " acompañamientos",
+    "de": " Beilagen",
+    "pt_BR": " acompanhamentos",
+    "fr": " accompagnements",
+    "ar": " إضافات"
+  },
+  "Recommended": {
+    "es": "Recomendado",
+    "de": "Empfohlen",
+    "pt_BR": "Recomendado",
+    "fr": "Recommandé",
+    "ar": "موصى به"
+  },
+  "Tap a selected ingredient, then swap it.": {
+    "es": "Toca un ingrediente y cámbialo.",
+    "de": "Zutat antippen und tauschen.",
+    "pt_BR": "Toque em um ingrediente e troque.",
+    "fr": "Touchez un ingrédient puis échangez-le.",
+    "ar": "اضغط على مكون ثم بدله."
+  },
+  "Swap: ": {
+    "es": "Cambiar: ",
+    "de": "Tauschen: ",
+    "pt_BR": "Trocar: ",
+    "fr": "Échanger : ",
+    "ar": "تبديل: "
+  },
+  "Remove": {
+    "es": "Quitar",
+    "de": "Entfernen",
+    "pt_BR": "Remover",
+    "fr": "Retirer",
+    "ar": "إزالة"
+  },
+  "Fruit": {
+    "es": "Fruta",
+    "de": "Obst",
+    "pt_BR": "Frutas",
+    "fr": "Fruits",
+    "ar": "فاكهة"
+  },
+  "Sauces": {
+    "es": "Salsas",
+    "de": "Soßen",
+    "pt_BR": "Molhos",
+    "fr": "Sauces",
+    "ar": "صلصات"
+  },
+  "Extras": {
+    "es": "Extras",
+    "de": "Extras",
+    "pt_BR": "Extras",
+    "fr": "Suppléments",
+    "ar": "إضافات"
+  },
+  "Sides": {
+    "es": "Acompañamientos",
+    "de": "Beilagen",
+    "pt_BR": "Acompanhamentos",
+    "fr": "Accompagnements",
+    "ar": "أطباق جانبية"
+  },
+  "Selected • swap": {
+    "es": "Seleccionado • cambiar",
+    "de": "Ausgewählt • tauschen",
+    "pt_BR": "Selecionado • trocar",
+    "fr": "Sélectionné • échange",
+    "ar": "محدد • تبديل"
+  },
+  "Swap": {
+    "es": "Cambiar",
+    "de": "Tauschen",
+    "pt_BR": "Trocar",
+    "fr": "Échanger",
+    "ar": "تبديل"
+  },
+  "Add": {
+    "es": "Añadir",
+    "de": "Hinzufügen",
+    "pt_BR": "Adicionar",
+    "fr": "Ajouter",
+    "ar": "إضافة"
+  },
+  "Unlock in upgrades": {
+    "es": "Desbloquear en mejoras",
+    "de": "In Verbesserungen freischalten",
+    "pt_BR": "Desbloquear em melhorias",
+    "fr": "Débloquer dans les améliorations",
+    "ar": "افتح في الترقيات"
+  },
+  "No unlocked ingredients in this category.": {
+    "es": "No hay ingredientes desbloqueados.",
+    "de": "Keine freigeschalteten Zutaten.",
+    "pt_BR": "Nenhum ingrediente desbloqueado.",
+    "fr": "Aucun ingrédient débloqué.",
+    "ar": "لا مكونات مفتوحة هنا."
+  },
+  "Start day": {
+    "es": "Empezar día",
+    "de": "Tag beginnen",
+    "pt_BR": "Começar dia",
+    "fr": "Commencer la journée",
+    "ar": "بدء اليوم"
+  },
+  "Start Day": {
+    "es": "Empezar día",
+    "de": "Tag beginnen",
+    "pt_BR": "Começar dia",
+    "fr": "Commencer la journée",
+    "ar": "بدء اليوم"
+  },
+  "Daily login • ": {
+    "es": "Entrada diaria • ",
+    "de": "Tägliche Anmeldung • ",
+    "pt_BR": "Entrada diária • ",
+    "fr": "Connexion quotidienne • ",
+    "ar": "الدخول اليومي • "
+  },
+  "Special sign*": {
+    "es": "Letrero especial*",
+    "de": "Spezialschild*",
+    "pt_BR": "Placa especial*",
+    "fr": "Enseigne spéciale*",
+    "ar": "لافتة خاصة*"
+  },
+  "Claim login reward": {
+    "es": "Recoger premio diario",
+    "de": "Anmeldebelohnung abholen",
+    "pt_BR": "Resgatar prêmio diário",
+    "fr": "Réclamer la récompense",
+    "ar": "استلام مكافأة الدخول"
+  },
+  "Today's reward claimed / unavailable": {
+    "es": "Premio de hoy recogido / no disponible",
+    "de": "Heutige Belohnung abgeholt / nicht verfügbar",
+    "pt_BR": "Prêmio de hoje resgatado / indisponível",
+    "fr": "Récompense du jour prise / indisponible",
+    "ar": "مكافأة اليوم مستلمة / غير متاحة"
+  },
+  "Missed days do not reset the cycle. *Repeat sign reward: 200 gold.": {
+    "es": "Los días perdidos no reinician el ciclo. Letrero repetido: 200 oro.",
+    "de": "Verpasste Tage setzen nicht zurück. Erneutes Schild: 200 Gold.",
+    "pt_BR": "Dias perdidos não reiniciam o ciclo. Placa repetida: 200 ouro.",
+    "fr": "Les jours manqués ne réinitialisent pas le cycle. Enseigne répétée : 200 or.",
+    "ar": "الأيام الفائتة لا تعيد الدورة. تكرار اللافتة: ٢٠٠ ذهب."
+  },
+  "Daily quests": {
+    "es": "Misiones diarias",
+    "de": "Tagesaufgaben",
+    "pt_BR": "Missões diárias",
+    "fr": "Quêtes quotidiennes",
+    "ar": "مهام يومية"
+  },
+  "Weekly quests": {
+    "es": "Misiones semanales",
+    "de": "Wochenaufgaben",
+    "pt_BR": "Missões semanais",
+    "fr": "Quêtes hebdomadaires",
+    "ar": "مهام أسبوعية"
+  },
+  "Achievements": {
+    "es": "Logros",
+    "de": "Erfolge",
+    "pt_BR": "Conquistas",
+    "fr": "Succès",
+    "ar": "الإنجازات"
+  },
+  "Perfect: correct on first try, at least 45% time left. Best streak: ": {
+    "es": "Perfecto: correcto al primer intento con 45 % de tiempo. Racha: ",
+    "de": "Perfekt: beim ersten Versuch, 45 % Zeit übrig. Serie: ",
+    "pt_BR": "Perfeito: certo de primeira com 45% do tempo. Sequência: ",
+    "fr": "Parfait : correct au premier essai, 45 % de temps restant. Série : ",
+    "ar": "مثالي: صحيح من أول مرة مع ٤٥٪ وقت متبق. السلسلة: "
+  },
+  "Claimed": {
+    "es": "Recogido",
+    "de": "Abgeholt",
+    "pt_BR": "Resgatado",
+    "fr": "Réclamé",
+    "ar": "مستلم"
+  },
+  "Claim: ": {
+    "es": "Recoger: ",
+    "de": "Abholen: ",
+    "pt_BR": "Resgatar: ",
+    "fr": "Réclamer : ",
+    "ar": "استلام: "
+  },
+  "Reward unavailable now": {
+    "es": "Premio no disponible",
+    "de": "Belohnung nicht verfügbar",
+    "pt_BR": "Prêmio indisponível",
+    "fr": "Récompense indisponible",
+    "ar": "المكافأة غير متاحة الآن"
+  },
+  "Personalize your shop": {
+    "es": "Personaliza tu tienda",
+    "de": "Laden gestalten",
+    "pt_BR": "Personalize sua loja",
+    "fr": "Personnalisez votre boutique",
+    "ar": "خصص متجرك"
+  },
+  "Visual changes only; no income or gameplay bonus.": {
+    "es": "Solo cambios visuales; sin ventajas económicas.",
+    "de": "Nur optisch; kein Spielbonus.",
+    "pt_BR": "Apenas visual; sem bônus de renda.",
+    "fr": "Visuels uniquement ; aucun bonus de revenu.",
+    "ar": "تغييرات بصرية فقط؛ دون مكافأة لعب."
+  },
+  "Wall": {
+    "es": "Pared",
+    "de": "Wand",
+    "pt_BR": "Parede",
+    "fr": "Mur",
+    "ar": "الجدار"
+  },
+  "Lighting": {
+    "es": "Iluminación",
+    "de": "Beleuchtung",
+    "pt_BR": "Iluminação",
+    "fr": "Éclairage",
+    "ar": "الإضاءة"
+  },
+  "Sign": {
+    "es": "Letrero",
+    "de": "Schild",
+    "pt_BR": "Placa",
+    "fr": "Enseigne",
+    "ar": "لافتة"
+  },
+  "Equipped": {
+    "es": "Equipado",
+    "de": "Ausgerüstet",
+    "pt_BR": "Equipado",
+    "fr": "Équipé",
+    "ar": "مجهز"
+  },
+  "Equip": {
+    "es": "Equipar",
+    "de": "Ausrüsten",
+    "pt_BR": "Equipar",
+    "fr": "Équiper",
+    "ar": "تجهيز"
+  },
+  "7th login reward": {
+    "es": "Premio del séptimo acceso",
+    "de": "Belohnung am 7. Tag",
+    "pt_BR": "Prêmio do 7º acesso",
+    "fr": "Récompense du 7e accès",
+    "ar": "مكافأة الدخول السابع"
+  },
+  "Sound and music": {
+    "es": "Sonido y música",
+    "de": "Ton und Musik",
+    "pt_BR": "Som e música",
+    "fr": "Son et musique",
+    "ar": "الصوت والموسيقى"
+  },
+  "Sound effects": {
+    "es": "Efectos de sonido",
+    "de": "Soundeffekte",
+    "pt_BR": "Efeitos sonoros",
+    "fr": "Effets sonores",
+    "ar": "المؤثرات الصوتية"
+  },
+  "Background music": {
+    "es": "Música de fondo",
+    "de": "Hintergrundmusik",
+    "pt_BR": "Música de fundo",
+    "fr": "Musique de fond",
+    "ar": "موسيقى الخلفية"
+  },
+  "Customer voices": {
+    "es": "Voces de clientes",
+    "de": "Kundenstimmen",
+    "pt_BR": "Vozes dos clientes",
+    "fr": "Voix des clients",
+    "ar": "أصوات الزبائن"
+  },
+  "On": {
+    "es": "Sí",
+    "de": "An",
+    "pt_BR": "Ligado",
+    "fr": "Activé",
+    "ar": "تشغيل"
+  },
+  "Off": {
+    "es": "No",
+    "de": "Aus",
+    "pt_BR": "Desligado",
+    "fr": "Désactivé",
+    "ar": "إيقاف"
+  },
+  "Effect volume": {
+    "es": "Volumen de efectos",
+    "de": "Effektlautstärke",
+    "pt_BR": "Volume dos efeitos",
+    "fr": "Volume des effets",
+    "ar": "مستوى المؤثرات"
+  },
+  "Music volume": {
+    "es": "Volumen de música",
+    "de": "Musiklautstärke",
+    "pt_BR": "Volume da música",
+    "fr": "Volume de musique",
+    "ar": "مستوى الموسيقى"
+  },
+  "Voice volume": {
+    "es": "Volumen de voces",
+    "de": "Stimmenlautstärke",
+    "pt_BR": "Volume das vozes",
+    "fr": "Volume des voix",
+    "ar": "مستوى الأصوات"
+  },
+  "Theme song • Play / Stop": {
+    "es": "Tema • Reproducir / Parar",
+    "de": "Titellied • Start / Stopp",
+    "pt_BR": "Tema • Tocar / Parar",
+    "fr": "Chanson thème • Lire / Arrêter",
+    "ar": "أغنية اللعبة • تشغيل / إيقاف"
+  },
+  "Play / stop": {
+    "es": "Reproducir / parar",
+    "de": "Start / Stopp",
+    "pt_BR": "Tocar / parar",
+    "fr": "Lire / arrêter",
+    "ar": "تشغيل / إيقاف"
+  },
+  "Graphics quality / FPS": {
+    "es": "Calidad gráfica / FPS",
+    "de": "Grafikqualität / FPS",
+    "pt_BR": "Qualidade gráfica / FPS",
+    "fr": "Qualité graphique / FPS",
+    "ar": "جودة الرسومات / الإطارات"
+  },
+  "Ads are optional. Real-money cosmetic sales are disabled in this version.": {
+    "es": "Anuncios opcionales. Sin compras con dinero real.",
+    "de": "Werbung freiwillig. Kein Echtgeldverkauf.",
+    "pt_BR": "Anúncios opcionais. Sem compras com dinheiro real.",
+    "fr": "Publicités facultatives. Pas d'achat en argent réel.",
+    "ar": "الإعلانات اختيارية. لا مشتريات بأموال حقيقية."
+  },
+  "Ad privacy": {
+    "es": "Privacidad de anuncios",
+    "de": "Werbedatenschutz",
+    "pt_BR": "Privacidade de anúncios",
+    "fr": "Confidentialité publicitaire",
+    "ar": "خصوصية الإعلانات"
+  },
+  "Optional video +3 tokens": {
+    "es": "Vídeo opcional +3 fichas",
+    "de": "Freiwilliges Video +3 Token",
+    "pt_BR": "Vídeo opcional +3 fichas",
+    "fr": "Vidéo facultative +3 jetons",
+    "ar": "فيديو اختياري +٣ رموز"
+  },
+  "Mock +3 tokens": {
+    "es": "Simulación +3 fichas",
+    "de": "Simulation +3 Token",
+    "pt_BR": "Simulação +3 fichas",
+    "fr": "Simulation +3 jetons",
+    "ar": "محاكاة +٣ رموز"
+  },
+  "Test video +3 tokens": {
+    "es": "Vídeo de prueba +3 fichas",
+    "de": "Testvideo +3 Token",
+    "pt_BR": "Vídeo de teste +3 fichas",
+    "fr": "Vidéo test +3 jetons",
+    "ar": "فيديو تجريبي +٣ رموز"
+  },
+  "Ads unavailable": {
+    "es": "Anuncios no disponibles",
+    "de": "Werbung nicht verfügbar",
+    "pt_BR": "Anúncios indisponíveis",
+    "fr": "Publicités indisponibles",
+    "ar": "الإعلانات غير متاحة"
+  },
+  "Saving reward…": {
+    "es": "Guardando premio…",
+    "de": "Belohnung wird gespeichert…",
+    "pt_BR": "Salvando prêmio…",
+    "fr": "Sauvegarde de la récompense…",
+    "ar": "جار حفظ المكافأة…"
+  },
+  "Ad in progress…": {
+    "es": "Anuncio en curso…",
+    "de": "Werbung läuft…",
+    "pt_BR": "Anúncio em andamento…",
+    "fr": "Publicité en cours…",
+    "ar": "الإعلان جار…"
+  },
+  "Daily reward limit reached": {
+    "es": "Límite diario alcanzado",
+    "de": "Tageslimit erreicht",
+    "pt_BR": "Limite diário atingido",
+    "fr": "Limite quotidienne atteinte",
+    "ar": "تم بلوغ الحد اليومي"
+  },
+  "Next video": {
+    "es": "Próximo vídeo",
+    "de": "Nächstes Video",
+    "pt_BR": "Próximo vídeo",
+    "fr": "Vidéo suivante",
+    "ar": "الفيديو التالي"
+  },
+  "Ad timed out. Keep playing; restart to try again.": {
+    "es": "Anuncio agotado. Sigue jugando; reinicia para reintentar.",
+    "de": "Werbung abgelaufen. Weiterspielen; neu starten.",
+    "pt_BR": "Anúncio expirou. Continue jogando; reinicie para tentar.",
+    "fr": "Délai dépassé. Continuez à jouer ; redémarrez.",
+    "ar": "انتهت مهلة الإعلان. تابع اللعب وأعد التشغيل للمحاولة."
+  },
+  "Mock advertisement": {
+    "es": "Anuncio simulado",
+    "de": "Testwerbung",
+    "pt_BR": "Anúncio simulado",
+    "fr": "Publicité simulée",
+    "ar": "إعلان محاكى"
+  },
+  "No live ad. Complete: +3 tokens; Cancel: no reward.": {
+    "es": "Sin anuncio real. Completar: +3 fichas; cancelar: nada.",
+    "de": "Keine echte Werbung. Abschluss: +3 Token; Abbruch: nichts.",
+    "pt_BR": "Sem anúncio real. Concluir: +3 fichas; cancelar: nada.",
+    "fr": "Pas de publicité réelle. Terminer : +3 jetons ; annuler : rien.",
+    "ar": "لا إعلان حقيقي. إكمال: +٣ رموز؛ إلغاء: دون مكافأة."
+  },
+  "Complete test": {
+    "es": "Completar prueba",
+    "de": "Test abschließen",
+    "pt_BR": "Concluir teste",
+    "fr": "Terminer le test",
+    "ar": "إكمال الاختبار"
+  },
+  "+3 tokens added": {
+    "es": "+3 fichas añadidas",
+    "de": "+3 Token hinzugefügt",
+    "pt_BR": "+3 fichas adicionadas",
+    "fr": "+3 jetons ajoutés",
+    "ar": "تمت إضافة ٣ رموز"
+  },
+  "No reward; ad incomplete or unavailable. You can keep playing.": {
+    "es": "Sin premio; anuncio incompleto o no disponible. Sigue jugando.",
+    "de": "Keine Belohnung; Werbung unvollständig oder nicht verfügbar.",
+    "pt_BR": "Sem prêmio; anúncio incompleto ou indisponível. Continue jogando.",
+    "fr": "Pas de récompense ; publicité incomplète ou indisponible.",
+    "ar": "لا مكافأة؛ الإعلان غير مكتمل أو غير متاح. تابع اللعب."
+  },
+  "Relaxed kitchen • No career changes": {
+    "es": "Cocina libre • Sin cambios en la carrera",
+    "de": "Entspannte Küche • Kein Karrierefortschritt",
+    "pt_BR": "Cozinha livre • Sem mudanças na carreira",
+    "fr": "Cuisine libre • Aucun changement de carrière",
+    "ar": "مطبخ هادئ • لا تغيير في المسيرة"
+  },
+  "Record challenge • 120 seconds": {
+    "es": "Desafío récord • 120 segundos",
+    "de": "Rekord-Challenge • 120 Sekunden",
+    "pt_BR": "Desafio recorde • 120 segundos",
+    "fr": "Défi record • 120 secondes",
+    "ar": "تحدي الرقم • ١٢٠ ثانية"
+  },
+  "Save signature": {
+    "es": "Guardar especialidad",
+    "de": "Signatur speichern",
+    "pt_BR": "Salvar assinatura",
+    "fr": "Enregistrer la signature",
+    "ar": "حفظ الوصفة المميزة"
+  },
+  "Waffle photo": {
+    "es": "Foto del waffle",
+    "de": "Waffelfoto",
+    "pt_BR": "Foto do waffle",
+    "fr": "Photo de gaufre",
+    "ar": "صورة الوافل"
+  },
+  "Return to studio": {
+    "es": "Volver al taller",
+    "de": "Zum Atelier",
+    "pt_BR": "Voltar ao ateliê",
+    "fr": "Retour à l'atelier",
+    "ar": "العودة إلى الورشة"
+  },
+  "Paused • Game saved": {
+    "es": "Pausa • Partida guardada",
+    "de": "Pause • Spiel gespeichert",
+    "pt_BR": "Pausa • Jogo salvo",
+    "fr": "Pause • Partie sauvegardée",
+    "ar": "متوقف • تم الحفظ"
+  },
+  "Return to kitchen": {
+    "es": "Volver a la cocina",
+    "de": "Zur Küche",
+    "pt_BR": "Voltar à cozinha",
+    "fr": "Retour en cuisine",
+    "ar": "العودة إلى المطبخ"
+  },
+  "Challenge result": {
+    "es": "Resultado del desafío",
+    "de": "Challenge-Ergebnis",
+    "pt_BR": "Resultado do desafio",
+    "fr": "Résultat du défi",
+    "ar": "نتيجة التحدي"
+  },
+  "Served": {
+    "es": "Servidos",
+    "de": "Bedient",
+    "pt_BR": "Atendidos",
+    "fr": "Servis",
+    "ar": "تمت الخدمة"
+  },
+  "Sales": {
+    "es": "Ventas",
+    "de": "Umsatz",
+    "pt_BR": "Vendas",
+    "fr": "Ventes",
+    "ar": "المبيعات"
+  },
+  "New personal record!": {
+    "es": "¡Nuevo récord personal!",
+    "de": "Neuer persönlicher Rekord!",
+    "pt_BR": "Novo recorde pessoal!",
+    "fr": "Nouveau record personnel !",
+    "ar": "رقم شخصي جديد!"
+  },
+  "Share score card": {
+    "es": "Compartir tarjeta de puntuación",
+    "de": "Punktekarte teilen",
+    "pt_BR": "Compartilhar cartão de pontuação",
+    "fr": "Partager la carte de score",
+    "ar": "مشاركة بطاقة النتيجة"
+  },
+  "120-second record": {
+    "es": "Récord de 120 segundos",
+    "de": "120-Sekunden-Rekord",
+    "pt_BR": "Recorde de 120 segundos",
+    "fr": "Record de 120 secondes",
+    "ar": "رقم ١٢٠ ثانية"
+  },
+  "Back to day summary": {
+    "es": "Volver al resumen del día",
+    "de": "Zur Tagesübersicht",
+    "pt_BR": "Voltar ao resumo do dia",
+    "fr": "Retour au bilan du jour",
+    "ar": "العودة إلى ملخص اليوم"
+  },
+  " • Closing": {
+    "es": " • Cierre",
+    "de": " • Feierabend",
+    "pt_BR": " • Fechamento",
+    "fr": " • Fermeture",
+    "ar": " • الإغلاق"
+  },
+  "Net earnings": {
+    "es": "Ganancia neta",
+    "de": "Nettogewinn",
+    "pt_BR": "Ganho líquido",
+    "fr": "Bénéfice net",
+    "ar": "صافي الربح"
+  },
+  "Income": {
+    "es": "Ingresos",
+    "de": "Einnahmen",
+    "pt_BR": "Receitas",
+    "fr": "Recettes",
+    "ar": "الدخل"
+  },
+  "Tips": {
+    "es": "Propinas",
+    "de": "Trinkgeld",
+    "pt_BR": "Gorjetas",
+    "fr": "Pourboires",
+    "ar": "الإكراميات"
+  },
+  "Goal bonus": {
+    "es": "Bono de meta",
+    "de": "Zielbonus",
+    "pt_BR": "Bônus da meta",
+    "fr": "Bonus d'objectif",
+    "ar": "مكافأة الهدف"
+  },
+  "Total income": {
+    "es": "Ingresos totales",
+    "de": "Gesamteinnahmen",
+    "pt_BR": "Receita total",
+    "fr": "Recettes totales",
+    "ar": "إجمالي الدخل"
+  },
+  "Expenses": {
+    "es": "Gastos",
+    "de": "Ausgaben",
+    "pt_BR": "Despesas",
+    "fr": "Dépenses",
+    "ar": "النفقات"
+  },
+  "Security": {
+    "es": "Seguridad",
+    "de": "Sicherheit",
+    "pt_BR": "Segurança",
+    "fr": "Sécurité",
+    "ar": "الأمن"
+  },
+  "Help": {
+    "es": "Ayuda",
+    "de": "Hilfe",
+    "pt_BR": "Ajuda",
+    "fr": "Aide",
+    "ar": "المساعدة"
+  },
+  "Stolen gold": {
+    "es": "Oro robado",
+    "de": "Gestohlenes Gold",
+    "pt_BR": "Ouro roubado",
+    "fr": "Or volé",
+    "ar": "ذهب مسروق"
+  },
+  "Total expenses": {
+    "es": "Gastos totales",
+    "de": "Gesamtausgaben",
+    "pt_BR": "Despesas totais",
+    "fr": "Dépenses totales",
+    "ar": "إجمالي النفقات"
+  },
+  "Opening balance": {
+    "es": "Saldo inicial",
+    "de": "Anfangsbestand",
+    "pt_BR": "Saldo inicial",
+    "fr": "Solde initial",
+    "ar": "الرصيد الافتتاحي"
+  },
+  "Closing balance": {
+    "es": "Saldo final",
+    "de": "Endbestand",
+    "pt_BR": "Saldo final",
+    "fr": "Solde final",
+    "ar": "الرصيد الختامي"
+  },
+  "Current gold": {
+    "es": "Oro actual",
+    "de": "Aktuelles Gold",
+    "pt_BR": "Ouro atual",
+    "fr": "Or actuel",
+    "ar": "الذهب الحالي"
+  },
+  "Legacy save": {
+    "es": "Partida antigua",
+    "de": "Alter Spielstand",
+    "pt_BR": "Jogo antigo",
+    "fr": "Ancienne sauvegarde",
+    "ar": "حفظ قديم"
+  },
+  "Missed": {
+    "es": "Perdidos",
+    "de": "Verpasst",
+    "pt_BR": "Perdidos",
+    "fr": "Manqués",
+    "ar": "فائت"
+  },
+  "Waste": {
+    "es": "Desperdicio",
+    "de": "Abfall",
+    "pt_BR": "Desperdício",
+    "fr": "Gaspillage",
+    "ar": "هدر"
+  },
+  "Arrived / target": {
+    "es": "Llegadas / objetivo",
+    "de": "Ankünfte / Ziel",
+    "pt_BR": "Chegadas / meta",
+    "fr": "Arrivés / objectif",
+    "ar": "القادمون / الهدف"
+  },
+  "Capacity blocked": {
+    "es": "Capacidad llena",
+    "de": "Kapazität voll",
+    "pt_BR": "Capacidade cheia",
+    "fr": "Capacité pleine",
+    "ar": "السعة ممتلئة"
+  },
+  "Shop reputation": {
+    "es": "Reputación",
+    "de": "Ansehen",
+    "pt_BR": "Reputação",
+    "fr": "Réputation",
+    "ar": "سمعة المتجر"
+  },
+  "Unpaid orders (excluded from income)": {
+    "es": "Pedidos impagados (no incluidos)",
+    "de": "Unbezahlte Bestellungen (ohne Einnahmen)",
+    "pt_BR": "Pedidos não pagos (fora da receita)",
+    "fr": "Commandes impayées (hors recettes)",
+    "ar": "طلبات غير مدفوعة (خارج الدخل)"
+  },
+  "Score card": {
+    "es": "Tarjeta de puntuación",
+    "de": "Punktekarte",
+    "pt_BR": "Cartão de pontuação",
+    "fr": "Carte de score",
+    "ar": "بطاقة النتيجة"
+  },
+  "Day summary": {
+    "es": "Resumen del día",
+    "de": "Tagesübersicht",
+    "pt_BR": "Resumo do dia",
+    "fr": "Bilan du jour",
+    "ar": "ملخص اليوم"
+  },
+  "Rewards and quests": {
+    "es": "Premios y misiones",
+    "de": "Belohnungen und Aufgaben",
+    "pt_BR": "Prêmios e missões",
+    "fr": "Récompenses et quêtes",
+    "ar": "المكافآت والمهام"
+  },
+  "Next day • Upgrades": {
+    "es": "Día siguiente • Mejoras",
+    "de": "Nächster Tag • Verbesserungen",
+    "pt_BR": "Próximo dia • Melhorias",
+    "fr": "Jour suivant • Améliorations",
+    "ar": "اليوم التالي • الترقيات"
+  },
+  "Speed and prep time": {
+    "es": "Velocidad y preparación",
+    "de": "Tempo und Vorbereitung",
+    "pt_BR": "Velocidade e preparo",
+    "fr": "Vitesse et préparation",
+    "ar": "السرعة والتحضير"
+  },
+  "Capacity and parallel service": {
+    "es": "Capacidad y servicio paralelo",
+    "de": "Kapazität und Parallelservice",
+    "pt_BR": "Capacidade e serviço paralelo",
+    "fr": "Capacité et service parallèle",
+    "ar": "السعة والخدمة المتوازية"
+  },
+  "New product and order type": {
+    "es": "Nuevo producto y pedido",
+    "de": "Neue Produkte und Bestellungen",
+    "pt_BR": "Novo produto e pedido",
+    "fr": "Nouveau produit et commande",
+    "ar": "منتج وطلب جديدان"
+  },
+  "Register and security": {
+    "es": "Caja y seguridad",
+    "de": "Kasse und Sicherheit",
+    "pt_BR": "Caixa e segurança",
+    "fr": "Caisse et sécurité",
+    "ar": "الصندوق والأمن"
+  },
+  "Less manual work": {
+    "es": "Menos trabajo manual",
+    "de": "Weniger Handarbeit",
+    "pt_BR": "Menos trabalho manual",
+    "fr": "Moins de travail manuel",
+    "ar": "عمل يدوي أقل"
+  },
+  "Relaxed kitchen": {
+    "es": "Cocina libre",
+    "de": "Entspannte Küche",
+    "pt_BR": "Cozinha livre",
+    "fr": "Cuisine libre",
+    "ar": "مطبخ هادئ"
+  },
+  "Signature recipe": {
+    "es": "Receta especial",
+    "de": "Signaturrezept",
+    "pt_BR": "Receita assinatura",
+    "fr": "Recette signature",
+    "ar": "وصفة مميزة"
+  },
+  "Prepare a waffle in relaxed kitchen, name it and save it.": {
+    "es": "Prepara un waffle en cocina libre, ponle nombre y guárdalo.",
+    "de": "Waffel in der freien Küche zubereiten, benennen und speichern.",
+    "pt_BR": "Prepare um waffle na cozinha livre, dê um nome e salve.",
+    "fr": "Préparez une gaufre en cuisine libre, nommez-la et enregistrez-la.",
+    "ar": "حضر وافل في المطبخ الهادئ وسمه واحفظه."
+  },
+  "Create signature photo": {
+    "es": "Crear foto de especialidad",
+    "de": "Signaturfoto erstellen",
+    "pt_BR": "Criar foto da assinatura",
+    "fr": "Créer la photo signature",
+    "ar": "إنشاء صورة الوصفة"
+  },
+  "Personal records": {
+    "es": "Récords personales",
+    "de": "Persönliche Rekorde",
+    "pt_BR": "Recordes pessoais",
+    "fr": "Records personnels",
+    "ar": "الأرقام الشخصية"
+  },
+  "Net": {
+    "es": "Neto",
+    "de": "Netto",
+    "pt_BR": "Líquido",
+    "fr": "Net",
+    "ar": "الصافي"
+  },
+  "Collection": {
+    "es": "Colección",
+    "de": "Sammlung",
+    "pt_BR": "Coleção",
+    "fr": "Collection",
+    "ar": "المجموعة"
+  },
+  "First day / today card": {
+    "es": "Tarjeta primer día / hoy",
+    "de": "Karte erster Tag / heute",
+    "pt_BR": "Cartão primeiro dia / hoje",
+    "fr": "Carte premier jour / aujourd'hui",
+    "ar": "بطاقة اليوم الأول / اليوم"
+  },
+  "My shop is growing": {
+    "es": "Mi tienda crece",
+    "de": "Mein Laden wächst",
+    "pt_BR": "Minha loja está crescendo",
+    "fr": "Ma boutique grandit",
+    "ar": "متجري ينمو"
+  },
+  "Signature waffle name": {
+    "es": "Nombre del waffle especial",
+    "de": "Name der Signaturwaffel",
+    "pt_BR": "Nome do waffle assinatura",
+    "fr": "Nom de la gaufre signature",
+    "ar": "اسم الوافل المميز"
+  },
+  "Recipe name": {
+    "es": "Nombre de receta",
+    "de": "Rezeptname",
+    "pt_BR": "Nome da receita",
+    "fr": "Nom de la recette",
+    "ar": "اسم الوصفة"
+  },
+  "My recipe": {
+    "es": "Mi receta",
+    "de": "Mein Rezept",
+    "pt_BR": "Minha receita",
+    "fr": "Ma recette",
+    "ar": "وصفتي"
+  },
+  "Image ready": {
+    "es": "Imagen lista",
+    "de": "Bild fertig",
+    "pt_BR": "Imagem pronta",
+    "fr": "Image prête",
+    "ar": "الصورة جاهزة"
+  },
+  "PNG saved on device.": {
+    "es": "PNG guardado en el dispositivo.",
+    "de": "PNG auf dem Gerät gespeichert.",
+    "pt_BR": "PNG salvo no dispositivo.",
+    "fr": "PNG enregistré sur l'appareil.",
+    "ar": "تم حفظ الصورة على الجهاز."
+  },
+  "Open file": {
+    "es": "Abrir archivo",
+    "de": "Datei öffnen",
+    "pt_BR": "Abrir arquivo",
+    "fr": "Ouvrir le fichier",
+    "ar": "فتح الملف"
+  },
+  "My waffle": {
+    "es": "Mi waffle",
+    "de": "Meine Waffel",
+    "pt_BR": "Meu waffle",
+    "fr": "Ma gaufre",
+    "ar": "الوافل الخاص بي"
+  },
+  "Personal best": {
+    "es": "Mejor marca personal",
+    "de": "Persönliche Bestleistung",
+    "pt_BR": "Melhor marca pessoal",
+    "fr": "Meilleur score personnel",
+    "ar": "أفضل نتيجة شخصية"
+  },
+  "First day → Today": {
+    "es": "Primer día → Hoy",
+    "de": "Erster Tag → Heute",
+    "pt_BR": "Primeiro dia → Hoje",
+    "fr": "Premier jour → Aujourd'hui",
+    "ar": "اليوم الأول ← اليوم"
+  },
+  "Irons": {
+    "es": "Planchas",
+    "de": "Waffeleisen",
+    "pt_BR": "Máquinas",
+    "fr": "Gaufriers",
+    "ar": "المكابس"
+  },
+  "Plates": {
+    "es": "Platos",
+    "de": "Teller",
+    "pt_BR": "Pratos",
+    "fr": "Assiettes",
+    "ar": "الأطباق"
+  },
+  "Discounted": {
+    "es": "Con descuento",
+    "de": "Rabatt",
+    "pt_BR": "Com desconto",
+    "fr": "Remisé",
+    "ar": "مخفض"
+  },
+  "Auto": {
+    "es": "Auto",
+    "de": "Auto",
+    "pt_BR": "Auto",
+    "fr": "Auto",
+    "ar": "آلي"
+  },
+  "Thief!": {
+    "es": "¡Ladrón!",
+    "de": "Dieb!",
+    "pt_BR": "Ladrão!",
+    "fr": "Voleur !",
+    "ar": "لص!"
+  },
+  "Payment risk": {
+    "es": "Riesgo de impago",
+    "de": "Zahlungsrisiko",
+    "pt_BR": "Risco de pagamento",
+    "fr": "Risque d'impayé",
+    "ar": "خطر عدم الدفع"
+  },
+  "Alarm! Thief left": {
+    "es": "Alarma. Se fue el ladrón",
+    "de": "Alarm! Dieb ist weg",
+    "pt_BR": "Alarme! Ladrão saiu",
+    "fr": "Alarme ! Voleur parti",
+    "ar": "إنذار! غادر اللص"
+  },
+  "Municipal support": {
+    "es": "Ayuda municipal",
+    "de": "Städtische Hilfe",
+    "pt_BR": "Apoio municipal",
+    "fr": "Soutien municipal",
+    "ar": "دعم البلدية"
+  },
+  "Help offered": {
+    "es": "Ayuda ofrecida",
+    "de": "Hilfe angeboten",
+    "pt_BR": "Ajuda oferecida",
+    "fr": "Aide offerte",
+    "ar": "تم تقديم المساعدة"
+  },
+  "Loss": {
+    "es": "Pérdida",
+    "de": "Verlust",
+    "pt_BR": "Perda",
+    "fr": "Perte",
+    "ar": "خسارة"
+  },
+  "Guest left": {
+    "es": "Cliente se fue",
+    "de": "Gast gegangen",
+    "pt_BR": "Cliente saiu",
+    "fr": "Client parti",
+    "ar": "غادر الزبون"
+  },
+  "Make a Waffle": {
+    "es": "Prepara un waffle",
+    "de": "Waffel machen",
+    "pt_BR": "Faça um waffle",
+    "fr": "Préparez une gaufre",
+    "ar": "حضر وافل"
+  },
+  "Drink": {
+    "es": "Bebida",
+    "de": "Getränk",
+    "pt_BR": "Bebida",
+    "fr": "Boisson",
+    "ar": "مشروب"
+  },
+  "Sundae": {
+    "es": "Helado",
+    "de": "Eisbecher",
+    "pt_BR": "Sorvete",
+    "fr": "Coupe glacée",
+    "ar": "آيس كريم"
+  },
+  "Pack": {
+    "es": "Empaquetar",
+    "de": "Verpacken",
+    "pt_BR": "Embalar",
+    "fr": "Emballer",
+    "ar": "تغليف"
+  },
+  "Discount": {
+    "es": "Descuento",
+    "de": "Rabatt",
+    "pt_BR": "Desconto",
+    "fr": "Remise",
+    "ar": "خصم"
+  },
+  "Slices ready • transfer": {
+    "es": "Rodajas listas • transferir",
+    "de": "Scheiben fertig • umfüllen",
+    "pt_BR": "Fatias prontas • transferir",
+    "fr": "Tranches prêtes • transférer",
+    "ar": "شرائح جاهزة • انقل"
+  },
+  "Batter ready": {
+    "es": "Masa lista",
+    "de": "Teig fertig",
+    "pt_BR": "Massa pronta",
+    "fr": "Pâte prête",
+    "ar": "الخليط جاهز"
+  },
+  "Move the knife across the fruit": {
+    "es": "Mueve el cuchillo por la fruta",
+    "de": "Messer über Obst bewegen",
+    "pt_BR": "Passe a faca pela fruta",
+    "fr": "Passez le couteau sur le fruit",
+    "ar": "حرك السكين عبر الفاكهة"
+  },
+  "Plate ready": {
+    "es": "Plato listo",
+    "de": "Teller fertig",
+    "pt_BR": "Prato pronto",
+    "fr": "Assiette prête",
+    "ar": "الطبق جاهز"
+  },
+  "Sauce melting": {
+    "es": "Derritiendo salsa",
+    "de": "Soße schmilzt",
+    "pt_BR": "Derretendo molho",
+    "fr": "Sauce en train de fondre",
+    "ar": "الصلصة تذوب"
+  },
+  "Batter poured": {
+    "es": "Masa vertida",
+    "de": "Teig eingefüllt",
+    "pt_BR": "Massa despejada",
+    "fr": "Pâte versée",
+    "ar": "تم صب الخليط"
+  },
+  "Iron occupied or no batter": {
+    "es": "Plancha ocupada o sin masa",
+    "de": "Eisen belegt oder kein Teig",
+    "pt_BR": "Máquina ocupada ou sem massa",
+    "fr": "Gaufrier occupé ou sans pâte",
+    "ar": "المكبس مشغول أو لا خليط"
+  },
+  "Batter buffer full": {
+    "es": "Depósito de masa lleno",
+    "de": "Teigvorrat voll",
+    "pt_BR": "Reservatório de massa cheio",
+    "fr": "Réservoir de pâte plein",
+    "ar": "خزان الخليط ممتلئ"
+  },
+  "Waffle plated": {
+    "es": "Waffle emplatado",
+    "de": "Waffel auf Teller",
+    "pt_BR": "Waffle no prato",
+    "fr": "Gaufre dressée",
+    "ar": "الوافل على الطبق"
+  },
+  "Ideal cook or empty plate required": {
+    "es": "Cocción ideal o plato vacío necesario",
+    "de": "Ideale Garung oder freier Teller nötig",
+    "pt_BR": "Cozimento ideal ou prato vazio necessário",
+    "fr": "Cuisson idéale ou assiette vide requise",
+    "ar": "يلزم خبز مثالي أو طبق فارغ"
+  },
+  "Fruit on board • slice": {
+    "es": "Fruta en tabla • cortar",
+    "de": "Obst auf Brett • schneiden",
+    "pt_BR": "Fruta na tábua • cortar",
+    "fr": "Fruit sur planche • couper",
+    "ar": "فاكهة على اللوح • قطع"
+  },
+  "Board busy or bin full": {
+    "es": "Tabla ocupada o recipiente lleno",
+    "de": "Brett belegt oder Fach voll",
+    "pt_BR": "Tábua ocupada ou recipiente cheio",
+    "fr": "Planche occupée ou bac plein",
+    "ar": "اللوح مشغول أو الحاوية ممتلئة"
+  },
+  "Slices transferred": {
+    "es": "Rodajas transferidas",
+    "de": "Scheiben umgefüllt",
+    "pt_BR": "Fatias transferidas",
+    "fr": "Tranches transférées",
+    "ar": "تم نقل الشرائح"
+  },
+  "Slice first • use matching bin": {
+    "es": "Corta primero • usa el recipiente correcto",
+    "de": "Erst schneiden • passendes Fach nutzen",
+    "pt_BR": "Corte primeiro • use o recipiente certo",
+    "fr": "Coupez d'abord • utilisez le bon bac",
+    "ar": "قطع أولاً • استخدم الحاوية المطابقة"
+  },
+  "Invalid drop • nothing consumed": {
+    "es": "Destino incorrecto • nada consumido",
+    "de": "Ungültiges Ablegen • nichts verbraucht",
+    "pt_BR": "Destino inválido • nada consumido",
+    "fr": "Dépôt invalide • rien consommé",
+    "ar": "إسقاط غير صالح • لم يستهلك شيء"
+  },
+  "Cooking started": {
+    "es": "Cocción iniciada",
+    "de": "Backen begonnen",
+    "pt_BR": "Cozimento iniciado",
+    "fr": "Cuisson lancée",
+    "ar": "بدأ الخبز"
+  },
+  "Iron cleaned": {
+    "es": "Plancha limpiada",
+    "de": "Eisen gereinigt",
+    "pt_BR": "Máquina limpa",
+    "fr": "Gaufrier nettoyé",
+    "ar": "تم تنظيف المكبس"
+  },
+  "Wait for golden color": {
+    "es": "Espera el color dorado",
+    "de": "Auf goldbraun warten",
+    "pt_BR": "Espere dourar",
+    "fr": "Attendez la couleur dorée",
+    "ar": "انتظر اللون الذهبي"
+  },
+  "Complete the required step first": {
+    "es": "Completa el paso anterior",
+    "de": "Erforderlichen Schritt zuerst abschließen",
+    "pt_BR": "Conclua a etapa necessária",
+    "fr": "Terminez d'abord l'étape requise",
+    "ar": "أكمل الخطوة المطلوبة أولاً"
+  },
+  "Board cleared": {
+    "es": "Tabla limpia",
+    "de": "Brett geleert",
+    "pt_BR": "Tábua limpa",
+    "fr": "Planche vidée",
+    "ar": "تم إفراغ اللوح"
+  },
+  "Waffle folded": {
+    "es": "Waffle doblado",
+    "de": "Waffel gefaltet",
+    "pt_BR": "Waffle dobrado",
+    "fr": "Gaufre pliée",
+    "ar": "تم طي الوافل"
+  },
+  "Chef refilling": {
+    "es": "Chef reponiendo",
+    "de": "Koch füllt nach",
+    "pt_BR": "Chef repondo",
+    "fr": "Le chef recharge",
+    "ar": "الشيف يعيد التعبئة"
+  },
+  "Selected product ready": {
+    "es": "Producto elegido listo",
+    "de": "Gewähltes Produkt fertig",
+    "pt_BR": "Produto selecionado pronto",
+    "fr": "Produit sélectionné prêt",
+    "ar": "المنتج المختار جاهز"
+  },
+  "Station ready": {
+    "es": "Estación lista",
+    "de": "Station bereit",
+    "pt_BR": "Estação pronta",
+    "fr": "Station prête",
+    "ar": "المحطة جاهزة"
+  },
+  "Empty plate, stock and suitable product required": {
+    "es": "Se requiere plato vacío, stock y producto adecuado",
+    "de": "Freier Teller, Vorrat und passendes Produkt nötig",
+    "pt_BR": "Prato vazio, estoque e produto adequado necessários",
+    "fr": "Assiette vide, stock et produit adapté requis",
+    "ar": "يلزم طبق فارغ ومخزون ومنتج مناسب"
+  },
+  "Plate cleared": {
+    "es": "Plato vacío",
+    "de": "Teller geleert",
+    "pt_BR": "Prato limpo",
+    "fr": "Assiette vidée",
+    "ar": "تم إفراغ الطبق"
+  },
+  "Plate already empty": {
+    "es": "Plato ya vacío",
+    "de": "Teller schon leer",
+    "pt_BR": "Prato já vazio",
+    "fr": "Assiette déjà vide",
+    "ar": "الطبق فارغ بالفعل"
+  },
+  "Incident resolved": {
+    "es": "Incidente resuelto",
+    "de": "Vorfall gelöst",
+    "pt_BR": "Incidente resolvido",
+    "fr": "Incident résolu",
+    "ar": "تم حل الحادث"
+  },
+  "No matching incident or insufficient gold": {
+    "es": "No hay incidente o falta oro",
+    "de": "Kein passender Vorfall oder zu wenig Gold",
+    "pt_BR": "Sem incidente ou ouro insuficiente",
+    "fr": "Pas d'incident ou or insuffisant",
+    "ar": "لا حادث مطابق أو ذهب غير كاف"
+  },
+  "Topping added": {
+    "es": "Ingrediente añadido",
+    "de": "Belag hinzugefügt",
+    "pt_BR": "Cobertura adicionada",
+    "fr": "Garniture ajoutée",
+    "ar": "تمت إضافة مكون"
+  },
+  "Base, stock or unused topping required": {
+    "es": "Se requiere base, stock e ingrediente nuevo",
+    "de": "Basis, Vorrat oder ungenutzter Belag nötig",
+    "pt_BR": "Base, estoque e cobertura nova necessários",
+    "fr": "Base, stock ou garniture inutilisée requis",
+    "ar": "يلزم قاعدة ومخزون ومكون غير مستخدم"
+  },
+  "Slice fruit": {
+    "es": "Cortar fruta",
+    "de": "Obst schneiden",
+    "pt_BR": "Cortar fruta",
+    "fr": "Couper le fruit",
+    "ar": "قطع الفاكهة"
+  },
+  "Waffle boxed": {
+    "es": "Waffle empaquetado",
+    "de": "Waffel verpackt",
+    "pt_BR": "Waffle embalado",
+    "fr": "Gaufre emballée",
+    "ar": "تم تغليف الوافل"
+  },
+  "Valid waffle and packing station required": {
+    "es": "Waffle válido y estación necesarios",
+    "de": "Gültige Waffel und Packstation nötig",
+    "pt_BR": "Waffle válido e estação necessários",
+    "fr": "Gaufre valide et station d'emballage requises",
+    "ar": "يلزم وافل صالح ومحطة تغليف"
+  },
+  "Bin full": {
+    "es": "Recipiente lleno",
+    "de": "Fach voll",
+    "pt_BR": "Recipiente cheio",
+    "fr": "Bac plein",
+    "ar": "الحاوية ممتلئة"
+  },
+  "Finish fruit already on board": {
+    "es": "Termina la fruta de la tabla",
+    "de": "Obst auf dem Brett fertig schneiden",
+    "pt_BR": "Termine a fruta na tábua",
+    "fr": "Terminez le fruit sur la planche",
+    "ar": "أكمل الفاكهة على اللوح"
+  },
+  "Bin refilled": {
+    "es": "Recipiente repuesto",
+    "de": "Fach aufgefüllt",
+    "pt_BR": "Recipiente reabastecido",
+    "fr": "Bac rempli",
+    "ar": "تمت إعادة تعبئة الحاوية"
+  },
+  "Item delivered • other item pending": {
+    "es": "Producto entregado • otro pendiente",
+    "de": "Produkt geliefert • weiteres ausstehend",
+    "pt_BR": "Produto entregue • outro pendente",
+    "fr": "Produit livré • autre en attente",
+    "ar": "تم التسليم • منتج آخر معلق"
+  },
+  "Discounted item • other item pending": {
+    "es": "Producto rebajado • otro pendiente",
+    "de": "Rabattprodukt • weiteres ausstehend",
+    "pt_BR": "Produto com desconto • outro pendente",
+    "fr": "Produit remisé • autre en attente",
+    "ar": "منتج مخفض • آخر معلق"
+  },
+  "Payment risk • support": {
+    "es": "Riesgo de impago • ayuda",
+    "de": "Zahlungsrisiko • Hilfe",
+    "pt_BR": "Risco de pagamento • apoio",
+    "fr": "Risque d'impayé • aide",
+    "ar": "خطر عدم الدفع • دعم"
+  },
+  "Discounted service • payment pending": {
+    "es": "Servicio rebajado • pago pendiente",
+    "de": "Rabattservice • Zahlung ausstehend",
+    "pt_BR": "Serviço com desconto • pagamento pendente",
+    "fr": "Service remisé • paiement en attente",
+    "ar": "خدمة مخفضة • الدفع معلق"
+  },
+  "Order delivered • payment pending": {
+    "es": "Pedido entregado • pago pendiente",
+    "de": "Bestellung geliefert • Zahlung ausstehend",
+    "pt_BR": "Pedido entregue • pagamento pendente",
+    "fr": "Commande livrée • paiement en attente",
+    "ar": "تم تسليم الطلب • الدفع معلق"
+  },
+  "Check product type, packaging and customer": {
+    "es": "Comprueba producto, embalaje y cliente",
+    "de": "Produktart, Verpackung und Kunde prüfen",
+    "pt_BR": "Verifique produto, embalagem e cliente",
+    "fr": "Vérifiez produit, emballage et client",
+    "ar": "تحقق من المنتج والتغليف والزبون"
+  },
+  "Progress": {
+    "es": "Progreso",
+    "de": "Fortschritt",
+    "pt_BR": "Progresso",
+    "fr": "Progression",
+    "ar": "التقدم"
+  },
+  "Shop time": {
+    "es": "Tiempo de tienda",
+    "de": "Ladenzeit",
+    "pt_BR": "Tempo de loja",
+    "fr": "Temps en boutique",
+    "ar": "وقت المتجر"
+  },
+  "min": {
+    "es": "min",
+    "de": "Min",
+    "pt_BR": "min",
+    "fr": "min",
+    "ar": "د"
+  },
+  "Classic waffle price": {
+    "es": "Precio del waffle clásico",
+    "de": "Preis klassische Waffel",
+    "pt_BR": "Preço do waffle clássico",
+    "fr": "Prix gaufre classique",
+    "ar": "سعر الوافل الكلاسيكي"
+  },
+  "Shop": {
+    "es": "Tienda",
+    "de": "Laden",
+    "pt_BR": "Loja",
+    "fr": "Boutique",
+    "ar": "المتجر"
+  },
+  "Ingredients": {
+    "es": "Ingredientes",
+    "de": "Zutaten",
+    "pt_BR": "Ingredientes",
+    "fr": "Ingrédients",
+    "ar": "المكونات"
+  },
+  "Classic 120 seconds": {
+    "es": "Clásico 120 segundos",
+    "de": "Klassisch 120 Sekunden",
+    "pt_BR": "Clássico 120 segundos",
+    "fr": "Classique 120 secondes",
+    "ar": "كلاسيكي ١٢٠ ثانية"
+  },
+  "Rush hour": {
+    "es": "Hora punta",
+    "de": "Stoßzeit",
+    "pt_BR": "Hora de pico",
+    "fr": "Heure de pointe",
+    "ar": "ساعة الذروة"
+  },
+  "Master trial": {
+    "es": "Prueba de maestro",
+    "de": "Meisterprüfung",
+    "pt_BR": "Prova de mestre",
+    "fr": "Épreuve de maître",
+    "ar": "اختبار المحترف"
+  },
+  "Five perfect orders": {
+    "es": "Cinco pedidos perfectos",
+    "de": "Fünf perfekte Bestellungen",
+    "pt_BR": "Cinco pedidos perfeitos",
+    "fr": "Cinq commandes parfaites",
+    "ar": "خمسة طلبات مثالية"
+  },
+  "Festival master": {
+    "es": "Maestro del festival",
+    "de": "Festivalmeister",
+    "pt_BR": "Mestre do festival",
+    "fr": "Maître du festival",
+    "ar": "محترف المهرجان"
+  },
+  "Recipe explorer": {
+    "es": "Explorador de recetas",
+    "de": "Rezeptentdecker",
+    "pt_BR": "Explorador de receitas",
+    "fr": "Explorateur de recettes",
+    "ar": "مستكشف الوصفات"
+  },
+  "100-day master": {
+    "es": "Maestro de 100 días",
+    "de": "100-Tage-Meister",
+    "pt_BR": "Mestre de 100 dias",
+    "fr": "Maître en 100 jours",
+    "ar": "محترف ١٠٠ يوم"
+  },
+  "Record holder": {
+    "es": "Poseedor del récord",
+    "de": "Rekordhalter",
+    "pt_BR": "Detentor do recorde",
+    "fr": "Détenteur du record",
+    "ar": "صاحب الرقم"
+  },
+  "Signature waffle": {
+    "es": "Waffle especial",
+    "de": "Signaturwaffel",
+    "pt_BR": "Waffle assinatura",
+    "fr": "Gaufre signature",
+    "ar": "وافل مميز"
+  },
+  "Winter celebration": {
+    "es": "Celebración de invierno",
+    "de": "Winterfest",
+    "pt_BR": "Festa de inverno",
+    "fr": "Fête d'hiver",
+    "ar": "احتفال الشتاء"
+  },
+  "Berry hearts festival": {
+    "es": "Festival de corazones",
+    "de": "Beerenherzenfest",
+    "pt_BR": "Festival dos corações",
+    "fr": "Festival des cœurs",
+    "ar": "مهرجان القلوب"
+  },
+  "Summer festival": {
+    "es": "Festival de verano",
+    "de": "Sommerfest",
+    "pt_BR": "Festival de verão",
+    "fr": "Festival d'été",
+    "ar": "مهرجان الصيف"
+  },
+  "No seasonal event": {
+    "es": "Sin evento estacional",
+    "de": "Kein Saisonereignis",
+    "pt_BR": "Sem evento sazonal",
+    "fr": "Aucun événement saisonnier",
+    "ar": "لا حدث موسمي"
+  },
+  "Language": {
+    "es": "Idioma",
+    "de": "Sprache",
+    "pt_BR": "Idioma",
+    "fr": "Langue",
+    "ar": "اللغة"
+  },
+  "Almond": {
+    "es": "Almendra",
+    "de": "Mandel",
+    "pt_BR": "Amêndoa",
+    "fr": "Amande",
+    "ar": "لوز"
+  },
+  "Apple": {
+    "es": "Manzana",
+    "de": "Apfel",
+    "pt_BR": "Maçã",
+    "fr": "Pomme",
+    "ar": "تفاح"
+  },
+  "Banana": {
+    "es": "Plátano",
+    "de": "Banane",
+    "pt_BR": "Banana",
+    "fr": "Banane",
+    "ar": "موز"
+  },
+  "Berry sauce": {
+    "es": "Salsa de frutos rojos",
+    "de": "Beerensoße",
+    "pt_BR": "Molho de frutas vermelhas",
+    "fr": "Sauce aux fruits rouges",
+    "ar": "صلصة التوت"
+  },
+  "Biscuit": {
+    "es": "Galleta",
+    "de": "Keks",
+    "pt_BR": "Biscoito",
+    "fr": "Biscuit",
+    "ar": "بسكويت"
+  },
+  "Blackberries": {
+    "es": "Moras",
+    "de": "Brombeeren",
+    "pt_BR": "Amoras",
+    "fr": "Mûres",
+    "ar": "توت أسود"
+  },
+  "Blueberries": {
+    "es": "Arándanos",
+    "de": "Blaubeeren",
+    "pt_BR": "Mirtilos",
+    "fr": "Myrtilles",
+    "ar": "توت أزرق"
+  },
+  "Caramel": {
+    "es": "Caramelo",
+    "de": "Karamell",
+    "pt_BR": "Caramelo",
+    "fr": "Caramel",
+    "ar": "كراميل"
+  },
+  "Cherries": {
+    "es": "Cerezas",
+    "de": "Kirschen",
+    "pt_BR": "Cerejas",
+    "fr": "Cerises",
+    "ar": "كرز"
+  },
+  "Choc chips": {
+    "es": "Chispas de chocolate",
+    "de": "Schokostückchen",
+    "pt_BR": "Gotas de chocolate",
+    "fr": "Pépites de chocolat",
+    "ar": "رقائق شوكولاتة"
+  },
+  "Chocolate ice": {
+    "es": "Helado de chocolate",
+    "de": "Schokoladeneis",
+    "pt_BR": "Sorvete de chocolate",
+    "fr": "Glace chocolat",
+    "ar": "آيس كريم بالشوكولاتة"
+  },
+  "Chocolate sauce": {
+    "es": "Salsa de chocolate",
+    "de": "Schokoladensoße",
+    "pt_BR": "Calda de chocolate",
+    "fr": "Sauce chocolat",
+    "ar": "صلصة الشوكولاتة"
+  },
+  "Chocolate shake": {
+    "es": "Batido de chocolate",
+    "de": "Schoko-Milchshake",
+    "pt_BR": "Milk-shake de chocolate",
+    "fr": "Milkshake chocolat",
+    "ar": "ميلك شيك شوكولاتة"
+  },
+  "Coconut": {
+    "es": "Coco",
+    "de": "Kokos",
+    "pt_BR": "Coco",
+    "fr": "Noix de coco",
+    "ar": "جوز الهند"
+  },
+  "Coconut flakes": {
+    "es": "Copos de coco",
+    "de": "Kokosraspeln",
+    "pt_BR": "Coco ralado",
+    "fr": "Copeaux de coco",
+    "ar": "رقائق جوز الهند"
+  },
+  "Cookie cream": {
+    "es": "Crema de galleta",
+    "de": "Kekscreme",
+    "pt_BR": "Creme de biscoito",
+    "fr": "Crème biscuit",
+    "ar": "كريمة البسكويت"
+  },
+  "Cookie crumble": {
+    "es": "Galleta triturada",
+    "de": "Keksbrösel",
+    "pt_BR": "Biscoito triturado",
+    "fr": "Biscuit émietté",
+    "ar": "فتات البسكويت"
+  },
+  "Dark chocolate": {
+    "es": "Chocolate negro",
+    "de": "Zartbitterschokolade",
+    "pt_BR": "Chocolate amargo",
+    "fr": "Chocolat noir",
+    "ar": "شوكولاتة داكنة"
+  },
+  "Fig": {
+    "es": "Higo",
+    "de": "Feige",
+    "pt_BR": "Figo",
+    "fr": "Figue",
+    "ar": "تين"
+  },
+  "Granola": {
+    "es": "Granola",
+    "de": "Granola",
+    "pt_BR": "Granola",
+    "fr": "Granola",
+    "ar": "جرانولا"
+  },
+  "Grapes": {
+    "es": "Uvas",
+    "de": "Trauben",
+    "pt_BR": "Uvas",
+    "fr": "Raisins",
+    "ar": "عنب"
+  },
+  "Hazelnut": {
+    "es": "Avellana",
+    "de": "Haselnuss",
+    "pt_BR": "Avelã",
+    "fr": "Noisette",
+    "ar": "بندق"
+  },
+  "Hazelnut cream": {
+    "es": "Crema de avellanas",
+    "de": "Haselnusscreme",
+    "pt_BR": "Creme de avelã",
+    "fr": "Crème noisette",
+    "ar": "كريمة البندق"
+  },
+  "Honey": {
+    "es": "Miel",
+    "de": "Honig",
+    "pt_BR": "Mel",
+    "fr": "Miel",
+    "ar": "عسل"
+  },
+  "Kiwi": {
+    "es": "Kiwi",
+    "de": "Kiwi",
+    "pt_BR": "Kiwi",
+    "fr": "Kiwi",
+    "ar": "كيوي"
+  },
+  "Lemon": {
+    "es": "Limón",
+    "de": "Zitrone",
+    "pt_BR": "Limão",
+    "fr": "Citron",
+    "ar": "ليمون"
+  },
+  "Mango": {
+    "es": "Mango",
+    "de": "Mango",
+    "pt_BR": "Manga",
+    "fr": "Mangue",
+    "ar": "مانجو"
+  },
+  "Mango ice": {
+    "es": "Helado de mango",
+    "de": "Mangoeis",
+    "pt_BR": "Sorvete de manga",
+    "fr": "Glace mangue",
+    "ar": "آيس كريم المانجو"
+  },
+  "Marshmallow": {
+    "es": "Malvavisco",
+    "de": "Marshmallow",
+    "pt_BR": "Marshmallow",
+    "fr": "Guimauve",
+    "ar": "مارشميلو"
+  },
+  "Milk chocolate": {
+    "es": "Chocolate con leche",
+    "de": "Milchschokolade",
+    "pt_BR": "Chocolate ao leite",
+    "fr": "Chocolat au lait",
+    "ar": "شوكولاتة بالحليب"
+  },
+  "Orange": {
+    "es": "Naranja",
+    "de": "Orange",
+    "pt_BR": "Laranja",
+    "fr": "Orange",
+    "ar": "برتقال"
+  },
+  "Passion fruit": {
+    "es": "Maracuyá",
+    "de": "Passionsfrucht",
+    "pt_BR": "Maracujá",
+    "fr": "Fruit de la passion",
+    "ar": "باشن فروت"
+  },
+  "Peach": {
+    "es": "Melocotón",
+    "de": "Pfirsich",
+    "pt_BR": "Pêssego",
+    "fr": "Pêche",
+    "ar": "خوخ"
+  },
+  "Pear": {
+    "es": "Pera",
+    "de": "Birne",
+    "pt_BR": "Pera",
+    "fr": "Poire",
+    "ar": "كمثرى"
+  },
+  "Pineapple": {
+    "es": "Piña",
+    "de": "Ananas",
+    "pt_BR": "Abacaxi",
+    "fr": "Ananas",
+    "ar": "أناناس"
+  },
+  "Pistachio": {
+    "es": "Pistacho",
+    "de": "Pistazie",
+    "pt_BR": "Pistache",
+    "fr": "Pistache",
+    "ar": "فستق"
+  },
+  "Pistachio cream": {
+    "es": "Crema de pistacho",
+    "de": "Pistaziencreme",
+    "pt_BR": "Creme de pistache",
+    "fr": "Crème pistache",
+    "ar": "كريمة الفستق"
+  },
+  "Pomegranate": {
+    "es": "Granada",
+    "de": "Granatapfel",
+    "pt_BR": "Romã",
+    "fr": "Grenade",
+    "ar": "رمان"
+  },
+  "Raspberries": {
+    "es": "Frambuesas",
+    "de": "Himbeeren",
+    "pt_BR": "Framboesas",
+    "fr": "Framboises",
+    "ar": "توت العليق"
+  },
+  "Sprinkles": {
+    "es": "Fideos de colores",
+    "de": "Streusel",
+    "pt_BR": "Confeitos",
+    "fr": "Vermicelles",
+    "ar": "حبيبات ملونة"
+  },
+  "Strawberry": {
+    "es": "Fresa",
+    "de": "Erdbeere",
+    "pt_BR": "Morango",
+    "fr": "Fraise",
+    "ar": "فراولة"
+  },
+  "Strawberry ice": {
+    "es": "Helado de fresa",
+    "de": "Erdbeereis",
+    "pt_BR": "Sorvete de morango",
+    "fr": "Glace fraise",
+    "ar": "آيس كريم الفراولة"
+  },
+  "Strawberry sauce": {
+    "es": "Salsa de fresa",
+    "de": "Erdbeersoße",
+    "pt_BR": "Calda de morango",
+    "fr": "Sauce fraise",
+    "ar": "صلصة الفراولة"
+  },
+  "Strawberry shake": {
+    "es": "Batido de fresa",
+    "de": "Erdbeershake",
+    "pt_BR": "Milk-shake de morango",
+    "fr": "Milkshake fraise",
+    "ar": "ميلك شيك فراولة"
+  },
+  "Vanilla cream": {
+    "es": "Crema de vainilla",
+    "de": "Vanillecreme",
+    "pt_BR": "Creme de baunilha",
+    "fr": "Crème vanille",
+    "ar": "كريمة الفانيليا"
+  },
+  "Vanilla ice": {
+    "es": "Helado de vainilla",
+    "de": "Vanilleeis",
+    "pt_BR": "Sorvete de baunilha",
+    "fr": "Glace vanille",
+    "ar": "آيس كريم فانيليا"
+  },
+  "Vanilla shake": {
+    "es": "Batido de vainilla",
+    "de": "Vanilleshake",
+    "pt_BR": "Milk-shake de baunilha",
+    "fr": "Milkshake vanille",
+    "ar": "ميلك شيك فانيليا"
+  },
+  "Walnut": {
+    "es": "Nuez",
+    "de": "Walnuss",
+    "pt_BR": "Noz",
+    "fr": "Noix",
+    "ar": "جوز"
+  },
+  "Watermelon": {
+    "es": "Sandía",
+    "de": "Wassermelone",
+    "pt_BR": "Melancia",
+    "fr": "Pastèque",
+    "ar": "بطيخ"
+  },
+  "White chocolate": {
+    "es": "Chocolate blanco",
+    "de": "Weiße Schokolade",
+    "pt_BR": "Chocolate branco",
+    "fr": "Chocolat blanc",
+    "ar": "شوكولاتة بيضاء"
+  },
+  "Alarm discount": {
+    "es": "Descuento de alarma",
+    "de": "Alarmrabatt",
+    "pt_BR": "Desconto no alarme",
+    "fr": "Réduction alarme",
+    "ar": "خصم الإنذار"
+  },
+  "Auto batter": {
+    "es": "Masa automática",
+    "de": "Automatikteig",
+    "pt_BR": "Massa automática",
+    "fr": "Pâte automatique",
+    "ar": "خليط آلي"
+  },
+  "Auto cleanup": {
+    "es": "Limpieza automática",
+    "de": "Automatikreinigung",
+    "pt_BR": "Limpeza automática",
+    "fr": "Nettoyage automatique",
+    "ar": "تنظيف آلي"
+  },
+  "Auto cooking": {
+    "es": "Cocción automática",
+    "de": "Automatikbacken",
+    "pt_BR": "Cozimento automático",
+    "fr": "Cuisson automatique",
+    "ar": "خبز آلي"
+  },
+  "Auto dry refill": {
+    "es": "Recarga seca automática",
+    "de": "Automatik-Nachfüllen",
+    "pt_BR": "Reposição seca automática",
+    "fr": "Recharge sèche automatique",
+    "ar": "تعبئة جافة آلية"
+  },
+  "Auto fruit": {
+    "es": "Fruta automática",
+    "de": "Automatikobst",
+    "pt_BR": "Fruta automática",
+    "fr": "Fruit automatique",
+    "ar": "فاكهة آلية"
+  },
+  "Auto ice refill": {
+    "es": "Recarga de helado automática",
+    "de": "Automatik-Eisnachfüllung",
+    "pt_BR": "Reposição automática de sorvete",
+    "fr": "Recharge glace automatique",
+    "ar": "تعبئة آيس كريم آلية"
+  },
+  "Auto packaging": {
+    "es": "Embalaje automático",
+    "de": "Automatikverpackung",
+    "pt_BR": "Embalagem automática",
+    "fr": "Emballage automatique",
+    "ar": "تغليف آلي"
+  },
+  "Auto plate transfer": {
+    "es": "Traslado de plato automático",
+    "de": "Automatischer Tellertransfer",
+    "pt_BR": "Transferência automática de prato",
+    "fr": "Transfert automatique d'assiette",
+    "ar": "نقل الطبق آلياً"
+  },
+  "Auto shake refill": {
+    "es": "Recarga de batido automática",
+    "de": "Automatik-Shakenachfüllung",
+    "pt_BR": "Reposição automática de milk-shake",
+    "fr": "Recharge milkshake automatique",
+    "ar": "تعبئة ميلك شيك آلية"
+  },
+  "Blueberry bin": {
+    "es": "Recipiente de arándanos",
+    "de": "Blaubeerfach",
+    "pt_BR": "Recipiente de mirtilos",
+    "fr": "Bac à myrtilles",
+    "ar": "حاوية التوت الأزرق"
+  },
+  "Chocolate pump": {
+    "es": "Bomba de chocolate",
+    "de": "Schokopumpe",
+    "pt_BR": "Bomba de chocolate",
+    "fr": "Pompe chocolat",
+    "ar": "مضخة الشوكولاتة"
+  },
+  "Express register": {
+    "es": "Caja exprés",
+    "de": "Expresskasse",
+    "pt_BR": "Caixa expresso",
+    "fr": "Caisse express",
+    "ar": "صندوق سريع"
+  },
+  "Fast cooking": {
+    "es": "Cocción rápida",
+    "de": "Schnelles Backen",
+    "pt_BR": "Cozimento rápido",
+    "fr": "Cuisson rapide",
+    "ar": "خبز سريع"
+  },
+  "Fruit slicer": {
+    "es": "Cortador de fruta",
+    "de": "Obstschneider",
+    "pt_BR": "Cortador de frutas",
+    "fr": "Coupe-fruits",
+    "ar": "قطاعة فواكه"
+  },
+  "Ice cream machine": {
+    "es": "Máquina de helados",
+    "de": "Eismaschine",
+    "pt_BR": "Máquina de sorvete",
+    "fr": "Machine à glace",
+    "ar": "آلة الآيس كريم"
+  },
+  "Kiwi bin": {
+    "es": "Recipiente de kiwi",
+    "de": "Kiwifach",
+    "pt_BR": "Recipiente de kiwi",
+    "fr": "Bac à kiwis",
+    "ar": "حاوية الكيوي"
+  },
+  "Large batter bowl": {
+    "es": "Bol de masa grande",
+    "de": "Große Teigschüssel",
+    "pt_BR": "Tigela grande",
+    "fr": "Grand bol à pâte",
+    "ar": "وعاء خليط كبير"
+  },
+  "Large bins": {
+    "es": "Recipientes grandes",
+    "de": "Große Fächer",
+    "pt_BR": "Recipientes grandes",
+    "fr": "Grands bacs",
+    "ar": "حاويات كبيرة"
+  },
+  "Master iron": {
+    "es": "Plancha maestra",
+    "de": "Meisterwaffeleisen",
+    "pt_BR": "Máquina mestre",
+    "fr": "Gaufrier maître",
+    "ar": "مكبس محترف"
+  },
+  "Packing station": {
+    "es": "Estación de embalaje",
+    "de": "Packstation",
+    "pt_BR": "Estação de embalagem",
+    "fr": "Station d'emballage",
+    "ar": "محطة التغليف"
+  },
+  "Safe register": {
+    "es": "Caja segura",
+    "de": "Sichere Kasse",
+    "pt_BR": "Caixa seguro",
+    "fr": "Caisse sécurisée",
+    "ar": "صندوق آمن"
+  },
+  "Sauce pump": {
+    "es": "Bomba de salsa",
+    "de": "Soßenpumpe",
+    "pt_BR": "Bomba de molho",
+    "fr": "Pompe sauce",
+    "ar": "مضخة الصلصة"
+  },
+  "Second iron": {
+    "es": "Segunda plancha",
+    "de": "Zweites Waffeleisen",
+    "pt_BR": "Segunda máquina",
+    "fr": "Deuxième gaufrier",
+    "ar": "مكبس ثانٍ"
+  },
+  "Second plate": {
+    "es": "Segundo plato",
+    "de": "Zweiter Teller",
+    "pt_BR": "Segundo prato",
+    "fr": "Deuxième assiette",
+    "ar": "طبق ثانٍ"
+  },
+  "Shake blender": {
+    "es": "Batidora de batidos",
+    "de": "Shake-Mixer",
+    "pt_BR": "Liquidificador",
+    "fr": "Mixeur milkshake",
+    "ar": "خلاط الميلك شيك"
+  },
+  "Speed fruit refill": {
+    "es": "Recarga rápida de fruta",
+    "de": "Schnelle Obstnachfüllung",
+    "pt_BR": "Reposição rápida de frutas",
+    "fr": "Recharge rapide de fruits",
+    "ar": "تعبئة فواكه سريعة"
+  },
+  "Speed mixer": {
+    "es": "Mezclador rápido",
+    "de": "Schnellmixer",
+    "pt_BR": "Misturador rápido",
+    "fr": "Mélangeur rapide",
+    "ar": "خلاط سريع"
+  },
+  "Support call discount": {
+    "es": "Descuento de llamada de ayuda",
+    "de": "Rabatt Hilferuf",
+    "pt_BR": "Desconto chamada de apoio",
+    "fr": "Réduction appel de soutien",
+    "ar": "خصم استدعاء الدعم"
+  },
+  "Artist": {
+    "es": "Artista",
+    "de": "Künstler",
+    "pt_BR": "Artista",
+    "fr": "Artiste",
+    "ar": "فنان"
+  },
+  "Athlete": {
+    "es": "Atleta",
+    "de": "Sportler",
+    "pt_BR": "Atleta",
+    "fr": "Athlète",
+    "ar": "رياضي"
+  },
+  "Baker": {
+    "es": "Panadero",
+    "de": "Bäcker",
+    "pt_BR": "Padeiro",
+    "fr": "Boulanger",
+    "ar": "خباز"
+  },
+  "Bookworm": {
+    "es": "Ratón de biblioteca",
+    "de": "Bücherwurm",
+    "pt_BR": "Leitor",
+    "fr": "Rat de bibliothèque",
+    "ar": "قارئ"
+  },
+  "Chef": {
+    "es": "Chef",
+    "de": "Koch",
+    "pt_BR": "Chef",
+    "fr": "Chef",
+    "ar": "شيف"
+  },
+  "Courier": {
+    "es": "Repartidor",
+    "de": "Kurier",
+    "pt_BR": "Entregador",
+    "fr": "Coursier",
+    "ar": "ساعي"
+  },
+  "Cyclist": {
+    "es": "Ciclista",
+    "de": "Radfahrer",
+    "pt_BR": "Ciclista",
+    "fr": "Cycliste",
+    "ar": "دراج"
+  },
+  "Dessert critic": {
+    "es": "Crítico de postres",
+    "de": "Dessertkritiker",
+    "pt_BR": "Crítico de sobremesas",
+    "fr": "Critique de desserts",
+    "ar": "ناقد حلويات"
+  },
+  "Florist": {
+    "es": "Florista",
+    "de": "Florist",
+    "pt_BR": "Florista",
+    "fr": "Fleuriste",
+    "ar": "بائع زهور"
+  },
+  "Food creator": {
+    "es": "Creador gastronómico",
+    "de": "Food-Creator",
+    "pt_BR": "Criador gastronômico",
+    "fr": "Créateur culinaire",
+    "ar": "صانع محتوى طعام"
+  },
+  "Gardener": {
+    "es": "Jardinero",
+    "de": "Gärtner",
+    "pt_BR": "Jardineiro",
+    "fr": "Jardinier",
+    "ar": "بستاني"
+  },
+  "Grandma": {
+    "es": "Abuela",
+    "de": "Oma",
+    "pt_BR": "Vovó",
+    "fr": "Mamie",
+    "ar": "جدة"
+  },
+  "Guest": {
+    "es": "Invitado",
+    "de": "Gast",
+    "pt_BR": "Convidado",
+    "fr": "Invité",
+    "ar": "ضيف"
+  },
+  "In a hurry": {
+    "es": "Con prisa",
+    "de": "In Eile",
+    "pt_BR": "Com pressa",
+    "fr": "Pressé",
+    "ar": "مستعجل"
+  },
+  "Little foodie": {
+    "es": "Pequeño gourmet",
+    "de": "Kleiner Genießer",
+    "pt_BR": "Pequeno gourmet",
+    "fr": "Petit gourmand",
+    "ar": "ذواق صغير"
+  },
+  "Manager": {
+    "es": "Gerente",
+    "de": "Manager",
+    "pt_BR": "Gerente",
+    "fr": "Responsable",
+    "ar": "مدير"
+  },
+  "Musician": {
+    "es": "Músico",
+    "de": "Musiker",
+    "pt_BR": "Músico",
+    "fr": "Musicien",
+    "ar": "موسيقي"
+  },
+  "Neighbor": {
+    "es": "Vecino",
+    "de": "Nachbar",
+    "pt_BR": "Vizinho",
+    "fr": "Voisin",
+    "ar": "جار"
+  },
+  "Office worker": {
+    "es": "Oficinista",
+    "de": "Büroangestellter",
+    "pt_BR": "Funcionário",
+    "fr": "Employé de bureau",
+    "ar": "موظف"
+  },
+  "Parent": {
+    "es": "Padre o madre",
+    "de": "Elternteil",
+    "pt_BR": "Pai ou mãe",
+    "fr": "Parent",
+    "ar": "والد"
+  },
+  "Photographer": {
+    "es": "Fotógrafo",
+    "de": "Fotograf",
+    "pt_BR": "Fotógrafo",
+    "fr": "Photographe",
+    "ar": "مصور"
+  },
+  "Professor": {
+    "es": "Profesor",
+    "de": "Professor",
+    "pt_BR": "Professor",
+    "fr": "Professeur",
+    "ar": "أستاذ"
+  },
+  "Regular": {
+    "es": "Habitual",
+    "de": "Stammgast",
+    "pt_BR": "Cliente habitual",
+    "fr": "Habitué",
+    "ar": "زبون دائم"
+  },
+  "Retiree": {
+    "es": "Jubilado",
+    "de": "Rentner",
+    "pt_BR": "Aposentado",
+    "fr": "Retraité",
+    "ar": "متقاعد"
+  },
+  "Student": {
+    "es": "Estudiante",
+    "de": "Student",
+    "pt_BR": "Estudante",
+    "fr": "Étudiant",
+    "ar": "طالب"
+  },
+  "Tourist": {
+    "es": "Turista",
+    "de": "Tourist",
+    "pt_BR": "Turista",
+    "fr": "Touriste",
+    "ar": "سائح"
+  },
+  "Traveler": {
+    "es": "Viajero",
+    "de": "Reisender",
+    "pt_BR": "Viajante",
+    "fr": "Voyageur",
+    "ar": "مسافر"
+  },
+  "Waffle fan": {
+    "es": "Fan de waffles",
+    "de": "Waffelfan",
+    "pt_BR": "Fã de waffles",
+    "fr": "Fan de gaufres",
+    "ar": "محب الوافل"
+  },
+  "Banana caramel": {
+    "es": "Plátano y caramelo",
+    "de": "Banane Karamell",
+    "pt_BR": "Banana e caramelo",
+    "fr": "Banane caramel",
+    "ar": "موز وكراميل"
+  },
+  "Berry classic": {
+    "es": "Clásico de frutos rojos",
+    "de": "Beerenklassiker",
+    "pt_BR": "Clássico de frutas vermelhas",
+    "fr": "Classique aux fruits rouges",
+    "ar": "توت كلاسيكي"
+  },
+  "Berry heart": {
+    "es": "Corazón de frutos rojos",
+    "de": "Beerenherz",
+    "pt_BR": "Coração de frutas vermelhas",
+    "fr": "Cœur de fruits rouges",
+    "ar": "قلب التوت"
+  },
+  "Forest berries": {
+    "es": "Frutos del bosque",
+    "de": "Waldbeeren",
+    "pt_BR": "Frutas silvestres",
+    "fr": "Fruits des bois",
+    "ar": "توت الغابة"
+  },
+  "Kiwi delight": {
+    "es": "Delicia de kiwi",
+    "de": "Kiwigenuss",
+    "pt_BR": "Delícia de kiwi",
+    "fr": "Délice kiwi",
+    "ar": "حلوى الكيوي"
+  },
+  "Nut waffle": {
+    "es": "Waffle de nueces",
+    "de": "Nusswaffel",
+    "pt_BR": "Waffle de nozes",
+    "fr": "Gaufre aux noix",
+    "ar": "وافل المكسرات"
+  },
+  "Party berry": {
+    "es": "Fiesta de frutos rojos",
+    "de": "Beerenparty",
+    "pt_BR": "Festa de frutas vermelhas",
+    "fr": "Fête des fruits rouges",
+    "ar": "حفلة التوت"
+  },
+  "Party box": {
+    "es": "Caja de fiesta",
+    "de": "Partybox",
+    "pt_BR": "Caixa de festa",
+    "fr": "Boîte fête",
+    "ar": "علبة الحفلة"
+  },
+  "Snowflake waffle": {
+    "es": "Waffle de copo de nieve",
+    "de": "Schneeflockenwaffel",
+    "pt_BR": "Waffle floco de neve",
+    "fr": "Gaufre flocon",
+    "ar": "وافل ندفة الثلج"
+  },
+  "Summer breeze": {
+    "es": "Brisa de verano",
+    "de": "Sommerbrise",
+    "pt_BR": "Brisa de verão",
+    "fr": "Brise d'été",
+    "ar": "نسيم الصيف"
+  },
+  "Sweet duo": {
+    "es": "Dúo dulce",
+    "de": "Süßes Duo",
+    "pt_BR": "Dupla doce",
+    "fr": "Duo sucré",
+    "ar": "ثنائي حلو"
+  },
+  "Takeaway berry waffle": {
+    "es": "Waffle de frutos rojos para llevar",
+    "de": "Beerenwaffel zum Mitnehmen",
+    "pt_BR": "Waffle de frutas vermelhas para viagem",
+    "fr": "Gaufre fruits rouges à emporter",
+    "ar": "وافل توت سفري"
+  },
+  "Tropical festival": {
+    "es": "Festival tropical",
+    "de": "Tropenfest",
+    "pt_BR": "Festival tropical",
+    "fr": "Festival tropical",
+    "ar": "مهرجان استوائي"
+  },
+  "Tropical waffle": {
+    "es": "Waffle tropical",
+    "de": "Tropenwaffel",
+    "pt_BR": "Waffle tropical",
+    "fr": "Gaufre tropicale",
+    "ar": "وافل استوائي"
+  },
+  "White chocolate banana": {
+    "es": "Plátano y chocolate blanco",
+    "de": "Banane weiße Schokolade",
+    "pt_BR": "Banana e chocolate branco",
+    "fr": "Banane chocolat blanc",
+    "ar": "موز وشوكولاتة بيضاء"
+  },
+  "Winter caramel": {
+    "es": "Caramelo de invierno",
+    "de": "Winterkaramell",
+    "pt_BR": "Caramelo de inverno",
+    "fr": "Caramel d'hiver",
+    "ar": "كراميل الشتاء"
+  },
+  "5 orders": {
+    "es": "5 pedidos",
+    "de": "5 Bestellungen",
+    "pt_BR": "5 pedidos",
+    "fr": "5 commandes",
+    "ar": "٥ طلبات"
+  },
+  "Serve 5 orders": {
+    "es": "Sirve 5 pedidos",
+    "de": "5 Bestellungen bedienen",
+    "pt_BR": "Sirva 5 pedidos",
+    "fr": "Servir 5 commandes",
+    "ar": "قدم ٥ طلبات"
+  },
+  "3 perfect orders": {
+    "es": "3 pedidos perfectos",
+    "de": "3 perfekte Bestellungen",
+    "pt_BR": "3 pedidos perfeitos",
+    "fr": "3 commandes parfaites",
+    "ar": "٣ طلبات مثالية"
+  },
+  "Earn 30 gold in tips": {
+    "es": "Gana 30 de oro en propinas",
+    "de": "30 Gold Trinkgeld verdienen",
+    "pt_BR": "Ganhe 30 ouro em gorjetas",
+    "fr": "Gagner 30 or en pourboires",
+    "ar": "اكسب ٣٠ ذهباً من الإكراميات"
+  },
+  "Serve 35 orders": {
+    "es": "Sirve 35 pedidos",
+    "de": "35 Bestellungen bedienen",
+    "pt_BR": "Sirva 35 pedidos",
+    "fr": "Servir 35 commandes",
+    "ar": "قدم ٣٥ طلباً"
+  },
+  "Finish 5 shop days": {
+    "es": "Completa 5 días",
+    "de": "5 Ladentage abschließen",
+    "pt_BR": "Conclua 5 dias de loja",
+    "fr": "Terminer 5 jours",
+    "ar": "أكمل ٥ أيام"
+  },
+  "20 perfect orders": {
+    "es": "20 pedidos perfectos",
+    "de": "20 perfekte Bestellungen",
+    "pt_BR": "20 pedidos perfeitos",
+    "fr": "20 commandes parfaites",
+    "ar": "٢٠ طلباً مثالياً"
+  },
+  "Waffle master: 100 orders": {
+    "es": "Maestro: 100 pedidos",
+    "de": "Waffelmeister: 100 Bestellungen",
+    "pt_BR": "Mestre: 100 pedidos",
+    "fr": "Maître : 100 commandes",
+    "ar": "محترف: ١٠٠ طلب"
+  },
+  "Perfect streak: 5": {
+    "es": "Racha perfecta: 5",
+    "de": "Perfektserie: 5",
+    "pt_BR": "Sequência perfeita: 5",
+    "fr": "Série parfaite : 5",
+    "ar": "سلسلة مثالية: ٥"
+  },
+  "Unlock 12 upgrades": {
+    "es": "Desbloquea 12 mejoras",
+    "de": "12 Verbesserungen freischalten",
+    "pt_BR": "Desbloqueie 12 melhorias",
+    "fr": "Débloquer 12 améliorations",
+    "ar": "افتح ١٢ ترقية"
+  },
+  "10 event orders": {
+    "es": "10 pedidos de evento",
+    "de": "10 Eventbestellungen",
+    "pt_BR": "10 pedidos de evento",
+    "fr": "10 commandes événement",
+    "ar": "١٠ طلبات مهرجان"
+  },
+  "Complete 50 shop days": {
+    "es": "Completa 50 días",
+    "de": "50 Ladentage abschließen",
+    "pt_BR": "Conclua 50 dias",
+    "fr": "Terminer 50 jours",
+    "ar": "أكمل ٥٠ يوماً"
+  },
+  "100-day waffle master": {
+    "es": "Maestro de 100 días",
+    "de": "100-Tage-Waffelmeister",
+    "pt_BR": "Mestre de 100 dias",
+    "fr": "Maître en 100 jours",
+    "ar": "محترف ١٠٠ يوم"
+  },
+  "Classic wall": {
+    "es": "Pared clásica",
+    "de": "Klassische Wand",
+    "pt_BR": "Parede clássica",
+    "fr": "Mur classique",
+    "ar": "جدار كلاسيكي"
+  },
+  "Rose wall": {
+    "es": "Pared rosa",
+    "de": "Rosa Wand",
+    "pt_BR": "Parede rosa",
+    "fr": "Mur rose",
+    "ar": "جدار وردي"
+  },
+  "Mint wall": {
+    "es": "Pared menta",
+    "de": "Minzwand",
+    "pt_BR": "Parede menta",
+    "fr": "Mur menthe",
+    "ar": "جدار نعناعي"
+  },
+  "Honey oak": {
+    "es": "Roble miel",
+    "de": "Honigeiche",
+    "pt_BR": "Carvalho mel",
+    "fr": "Chêne miel",
+    "ar": "بلوط عسلي"
+  },
+  "Walnut counter": {
+    "es": "Mostrador nogal",
+    "de": "Nusstheke",
+    "pt_BR": "Balcão nogueira",
+    "fr": "Comptoir noyer",
+    "ar": "منضدة جوز"
+  },
+  "Berry cream counter": {
+    "es": "Mostrador crema de fresa",
+    "de": "Beerensahnetheke",
+    "pt_BR": "Balcão creme de frutas",
+    "fr": "Comptoir crème de fruits",
+    "ar": "منضدة كريمة التوت"
+  },
+  "Warm light": {
+    "es": "Luz cálida",
+    "de": "Warmes Licht",
+    "pt_BR": "Luz quente",
+    "fr": "Lumière chaude",
+    "ar": "إضاءة دافئة"
+  },
+  "Pink glow": {
+    "es": "Resplandor rosa",
+    "de": "Rosa Schein",
+    "pt_BR": "Brilho rosa",
+    "fr": "Lueur rose",
+    "ar": "وهج وردي"
+  },
+  "Cool glow": {
+    "es": "Resplandor frío",
+    "de": "Kühler Schein",
+    "pt_BR": "Brilho frio",
+    "fr": "Lueur fraîche",
+    "ar": "وهج بارد"
+  },
+  "Waffle Master": {
+    "es": "Maestro del waffle",
+    "de": "Waffelmeister",
+    "pt_BR": "Mestre do waffle",
+    "fr": "Maître des gaufres",
+    "ar": "محترف الوافل"
+  },
+  "Garden sign": {
+    "es": "Letrero jardín",
+    "de": "Gartenschild",
+    "pt_BR": "Placa jardim",
+    "fr": "Enseigne jardin",
+    "ar": "لافتة حديقة"
+  },
+  "Golden star sign": {
+    "es": "Letrero estrella dorada",
+    "de": "Goldsternschild",
+    "pt_BR": "Placa estrela dourada",
+    "fr": "Enseigne étoile dorée",
+    "ar": "لافتة نجمة ذهبية"
+  },
+  "Plain": {
+    "es": "Sencillo",
+    "de": "Schlicht",
+    "pt_BR": "Simples",
+    "fr": "Simple",
+    "ar": "بسيط"
+  },
+  "Festival garland": {
+    "es": "Guirnalda festiva",
+    "de": "Festivalgirlande",
+    "pt_BR": "Guirlanda festiva",
+    "fr": "Guirlande festive",
+    "ar": "زينة مهرجان"
+  },
+  "Green corners": {
+    "es": "Rincones verdes",
+    "de": "Grüne Ecken",
+    "pt_BR": "Cantos verdes",
+    "fr": "Coins verts",
+    "ar": "زوايا خضراء"
+  },
+  "Amber wall": {
+    "es": "Pared ámbar",
+    "de": "Bernsteinwand",
+    "pt_BR": "Parede âmbar",
+    "fr": "Mur ambre",
+    "ar": "جدار كهرماني"
+  },
+  "Cream marble": {
+    "es": "Mármol crema",
+    "de": "Crememarmor",
+    "pt_BR": "Mármore creme",
+    "fr": "Marbre crème",
+    "ar": "رخام كريمي"
+  },
+  "Golden lamps": {
+    "es": "Lámparas doradas",
+    "de": "Goldlampen",
+    "pt_BR": "Lâmpadas douradas",
+    "fr": "Lampes dorées",
+    "ar": "مصابيح ذهبية"
+  },
+  "Cocoa sign": {
+    "es": "Letrero cacao",
+    "de": "Kakaoschild",
+    "pt_BR": "Placa cacau",
+    "fr": "Enseigne cacao",
+    "ar": "لافتة الكاكاو"
+  },
+  "Star garland": {
+    "es": "Guirnalda de estrellas",
+    "de": "Sterngirlande",
+    "pt_BR": "Guirlanda de estrelas",
+    "fr": "Guirlande d'étoiles",
+    "ar": "زينة نجوم"
+  },
+  "After school": {
+    "es": "Después de clase",
+    "de": "Nach der Schule",
+    "pt_BR": "Depois da escola",
+    "fr": "Après l'école",
+    "ar": "بعد المدرسة"
+  },
+  "Tour group": {
+    "es": "Grupo turístico",
+    "de": "Reisegruppe",
+    "pt_BR": "Grupo turístico",
+    "fr": "Groupe touristique",
+    "ar": "مجموعة سياحية"
+  },
+  "Payment-risk customer": {
+    "es": "Cliente con riesgo de impago",
+    "de": "Kunde mit Zahlungsrisiko",
+    "pt_BR": "Cliente com risco de pagamento",
+    "fr": "Client à risque d'impayé",
+    "ar": "زبون معرض لعدم الدفع"
+  },
+  "New ingredient and recipe": {
+    "es": "Nuevo ingrediente y receta",
+    "de": "Neue Zutat und Rezept",
+    "pt_BR": "Novo ingrediente e receita",
+    "fr": "Nouvel ingrédient et recette",
+    "ar": "مكون ووصفة جديدان"
+  },
+  "Raspberries waffle": {
+    "es": "Waffle de Frambuesas",
+    "de": "Waffel mit Himbeeren",
+    "pt_BR": "Waffle de Framboesas",
+    "fr": "Gaufre Framboises",
+    "ar": "وافل توت العليق"
+  },
+  "Blackberries waffle": {
+    "es": "Waffle de Moras",
+    "de": "Waffel mit Brombeeren",
+    "pt_BR": "Waffle de Amoras",
+    "fr": "Gaufre Mûres",
+    "ar": "وافل توت أسود"
+  },
+  "Mango waffle": {
+    "es": "Waffle de Mango",
+    "de": "Waffel mit Mango",
+    "pt_BR": "Waffle de Manga",
+    "fr": "Gaufre Mangue",
+    "ar": "وافل مانجو"
+  },
+  "Pineapple waffle": {
+    "es": "Waffle de Piña",
+    "de": "Waffel mit Ananas",
+    "pt_BR": "Waffle de Abacaxi",
+    "fr": "Gaufre Ananas",
+    "ar": "وافل أناناس"
+  },
+  "Peach waffle": {
+    "es": "Waffle de Melocotón",
+    "de": "Waffel mit Pfirsich",
+    "pt_BR": "Waffle de Pêssego",
+    "fr": "Gaufre Pêche",
+    "ar": "وافل خوخ"
+  },
+  "Cherries waffle": {
+    "es": "Waffle de Cerezas",
+    "de": "Waffel mit Kirschen",
+    "pt_BR": "Waffle de Cerejas",
+    "fr": "Gaufre Cerises",
+    "ar": "وافل كرز"
+  },
+  "Apple waffle": {
+    "es": "Waffle de Manzana",
+    "de": "Waffel mit Apfel",
+    "pt_BR": "Waffle de Maçã",
+    "fr": "Gaufre Pomme",
+    "ar": "وافل تفاح"
+  },
+  "Pear waffle": {
+    "es": "Waffle de Pera",
+    "de": "Waffel mit Birne",
+    "pt_BR": "Waffle de Pera",
+    "fr": "Gaufre Poire",
+    "ar": "وافل كمثرى"
+  },
+  "Grapes waffle": {
+    "es": "Waffle de Uvas",
+    "de": "Waffel mit Trauben",
+    "pt_BR": "Waffle de Uvas",
+    "fr": "Gaufre Raisins",
+    "ar": "وافل عنب"
+  },
+  "Orange waffle": {
+    "es": "Waffle de Naranja",
+    "de": "Waffel mit Orange",
+    "pt_BR": "Waffle de Laranja",
+    "fr": "Gaufre Orange",
+    "ar": "وافل برتقال"
+  },
+  "Lemon waffle": {
+    "es": "Waffle de Limón",
+    "de": "Waffel mit Zitrone",
+    "pt_BR": "Waffle de Limão",
+    "fr": "Gaufre Citron",
+    "ar": "وافل ليمون"
+  },
+  "Coconut waffle": {
+    "es": "Waffle de Coco",
+    "de": "Waffel mit Kokos",
+    "pt_BR": "Waffle de Coco",
+    "fr": "Gaufre Noix de coco",
+    "ar": "وافل جوز الهند"
+  },
+  "Pomegranate waffle": {
+    "es": "Waffle de Granada",
+    "de": "Waffel mit Granatapfel",
+    "pt_BR": "Waffle de Romã",
+    "fr": "Gaufre Grenade",
+    "ar": "وافل رمان"
+  },
+  "Fig waffle": {
+    "es": "Waffle de Higo",
+    "de": "Waffel mit Feige",
+    "pt_BR": "Waffle de Figo",
+    "fr": "Gaufre Figue",
+    "ar": "وافل تين"
+  },
+  "Watermelon waffle": {
+    "es": "Waffle de Sandía",
+    "de": "Waffel mit Wassermelone",
+    "pt_BR": "Waffle de Melancia",
+    "fr": "Gaufre Pastèque",
+    "ar": "وافل بطيخ"
+  },
+  "Passion fruit waffle": {
+    "es": "Waffle de Maracuyá",
+    "de": "Waffel mit Passionsfrucht",
+    "pt_BR": "Waffle de Maracujá",
+    "fr": "Gaufre Fruit de la passion",
+    "ar": "وافل باشن فروت"
+  },
+  "Dark chocolate waffle": {
+    "es": "Waffle de Chocolate negro",
+    "de": "Waffel mit Zartbitterschokolade",
+    "pt_BR": "Waffle de Chocolate amargo",
+    "fr": "Gaufre Chocolat noir",
+    "ar": "وافل شوكولاتة داكنة"
+  },
+  "Pistachio cream waffle": {
+    "es": "Waffle de Crema de pistacho",
+    "de": "Waffel mit Pistaziencreme",
+    "pt_BR": "Waffle de Creme de pistache",
+    "fr": "Gaufre Crème pistache",
+    "ar": "وافل كريمة الفستق"
+  },
+  "Hazelnut cream waffle": {
+    "es": "Waffle de Crema de avellanas",
+    "de": "Waffel mit Haselnusscreme",
+    "pt_BR": "Waffle de Creme de avelã",
+    "fr": "Gaufre Crème noisette",
+    "ar": "وافل كريمة البندق"
+  },
+  "Vanilla cream waffle": {
+    "es": "Waffle de Crema de vainilla",
+    "de": "Waffel mit Vanillecreme",
+    "pt_BR": "Waffle de Creme de baunilha",
+    "fr": "Gaufre Crème vanille",
+    "ar": "وافل كريمة الفانيليا"
+  },
+  "Cookie cream waffle": {
+    "es": "Waffle de Crema de galleta",
+    "de": "Waffel mit Kekscreme",
+    "pt_BR": "Waffle de Creme de biscoito",
+    "fr": "Gaufre Crème biscuit",
+    "ar": "وافل كريمة البسكويت"
+  },
+  "Strawberry sauce waffle": {
+    "es": "Waffle de Salsa de fresa",
+    "de": "Waffel mit Erdbeersoße",
+    "pt_BR": "Waffle de Calda de morango",
+    "fr": "Gaufre Sauce fraise",
+    "ar": "وافل صلصة الفراولة"
+  },
+  "Berry sauce waffle": {
+    "es": "Waffle de Salsa de frutos rojos",
+    "de": "Waffel mit Beerensoße",
+    "pt_BR": "Waffle de Molho de frutas vermelhas",
+    "fr": "Gaufre Sauce aux fruits rouges",
+    "ar": "وافل صلصة التوت"
+  },
+  "Honey waffle": {
+    "es": "Waffle de Miel",
+    "de": "Waffel mit Honig",
+    "pt_BR": "Waffle de Mel",
+    "fr": "Gaufre Miel",
+    "ar": "وافل عسل"
+  },
+  "Chocolate sauce waffle": {
+    "es": "Waffle de Salsa de chocolate",
+    "de": "Waffel mit Schokoladensoße",
+    "pt_BR": "Waffle de Calda de chocolate",
+    "fr": "Gaufre Sauce chocolat",
+    "ar": "وافل صلصة الشوكولاتة"
+  },
+  "Cookie crumble waffle": {
+    "es": "Waffle de Galleta triturada",
+    "de": "Waffel mit Keksbrösel",
+    "pt_BR": "Waffle de Biscoito triturado",
+    "fr": "Gaufre Biscuit émietté",
+    "ar": "وافل فتات البسكويت"
+  },
+  "Hazelnut waffle": {
+    "es": "Waffle de Avellana",
+    "de": "Waffel mit Haselnuss",
+    "pt_BR": "Waffle de Avelã",
+    "fr": "Gaufre Noisette",
+    "ar": "وافل بندق"
+  },
+  "Pistachio waffle": {
+    "es": "Waffle de Pistacho",
+    "de": "Waffel mit Pistazie",
+    "pt_BR": "Waffle de Pistache",
+    "fr": "Gaufre Pistache",
+    "ar": "وافل فستق"
+  },
+  "Almond waffle": {
+    "es": "Waffle de Almendra",
+    "de": "Waffel mit Mandel",
+    "pt_BR": "Waffle de Amêndoa",
+    "fr": "Gaufre Amande",
+    "ar": "وافل لوز"
+  },
+  "Walnut waffle": {
+    "es": "Waffle de Nuez",
+    "de": "Waffel mit Walnuss",
+    "pt_BR": "Waffle de Noz",
+    "fr": "Gaufre Noix",
+    "ar": "وافل جوز"
+  },
+  "Coconut flakes waffle": {
+    "es": "Waffle de Copos de coco",
+    "de": "Waffel mit Kokosraspeln",
+    "pt_BR": "Waffle de Coco ralado",
+    "fr": "Gaufre Copeaux de coco",
+    "ar": "وافل رقائق جوز الهند"
+  },
+  "Biscuit waffle": {
+    "es": "Waffle de Galleta",
+    "de": "Waffel mit Keks",
+    "pt_BR": "Waffle de Biscoito",
+    "fr": "Gaufre Biscuit",
+    "ar": "وافل بسكويت"
+  },
+  "Marshmallow waffle": {
+    "es": "Waffle de Malvavisco",
+    "de": "Waffel mit Marshmallow",
+    "pt_BR": "Waffle de Marshmallow",
+    "fr": "Gaufre Guimauve",
+    "ar": "وافل مارشميلو"
+  },
+  "Choc chips waffle": {
+    "es": "Waffle de Chispas de chocolate",
+    "de": "Waffel mit Schokostückchen",
+    "pt_BR": "Waffle de Gotas de chocolate",
+    "fr": "Gaufre Pépites de chocolat",
+    "ar": "وافل رقائق شوكولاتة"
+  },
+  "Granola waffle": {
+    "es": "Waffle de Granola",
+    "de": "Waffel mit Granola",
+    "pt_BR": "Waffle de Granola",
+    "fr": "Gaufre Granola",
+    "ar": "وافل جرانولا"
+  },
+  "Vanilla ice sundae": {
+    "es": "Copa de Helado de vainilla",
+    "de": "Eisbecher mit Vanilleeis",
+    "pt_BR": "Taça de Sorvete de baunilha",
+    "fr": "Coupe Glace vanille",
+    "ar": "كأس آيس كريم آيس كريم فانيليا"
+  },
+  "Vanilla ice waffle": {
+    "es": "Waffle de Helado de vainilla",
+    "de": "Waffel mit Vanilleeis",
+    "pt_BR": "Waffle de Sorvete de baunilha",
+    "fr": "Gaufre Glace vanille",
+    "ar": "وافل آيس كريم فانيليا"
+  },
+  "Strawberry ice sundae": {
+    "es": "Copa de Helado de fresa",
+    "de": "Eisbecher mit Erdbeereis",
+    "pt_BR": "Taça de Sorvete de morango",
+    "fr": "Coupe Glace fraise",
+    "ar": "كأس آيس كريم آيس كريم الفراولة"
+  },
+  "Strawberry ice waffle": {
+    "es": "Waffle de Helado de fresa",
+    "de": "Waffel mit Erdbeereis",
+    "pt_BR": "Waffle de Sorvete de morango",
+    "fr": "Gaufre Glace fraise",
+    "ar": "وافل آيس كريم الفراولة"
+  },
+  "Chocolate ice sundae": {
+    "es": "Copa de Helado de chocolate",
+    "de": "Eisbecher mit Schokoladeneis",
+    "pt_BR": "Taça de Sorvete de chocolate",
+    "fr": "Coupe Glace chocolat",
+    "ar": "كأس آيس كريم آيس كريم بالشوكولاتة"
+  },
+  "Chocolate ice waffle": {
+    "es": "Waffle de Helado de chocolate",
+    "de": "Waffel mit Schokoladeneis",
+    "pt_BR": "Waffle de Sorvete de chocolate",
+    "fr": "Gaufre Glace chocolat",
+    "ar": "وافل آيس كريم بالشوكولاتة"
+  },
+  "Mango ice sundae": {
+    "es": "Copa de Helado de mango",
+    "de": "Eisbecher mit Mangoeis",
+    "pt_BR": "Taça de Sorvete de manga",
+    "fr": "Coupe Glace mangue",
+    "ar": "كأس آيس كريم آيس كريم المانجو"
+  },
+  "Mango ice waffle": {
+    "es": "Waffle de Helado de mango",
+    "de": "Waffel mit Mangoeis",
+    "pt_BR": "Waffle de Sorvete de manga",
+    "fr": "Gaufre Glace mangue",
+    "ar": "وافل آيس كريم المانجو"
+  }
+}

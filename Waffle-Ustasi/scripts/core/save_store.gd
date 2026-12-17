@@ -60,9 +60,11 @@ func _decode(candidate: String) -> Dictionary:
 	if historical_menu:
 		parsed.counter_menu=[]
 		parsed.legacy_counter=parsed.get("phase","") in ["day","closing"]
-	for key in ["cash_due","legacy_counter","fruit_board","day_ledger","meal_payments","melt","reputation","traffic","service_history","customer_history"]:
+	for key in ["cash_due","legacy_counter","fruit_board","day_ledger","meal_payments","melt","reputation","traffic","service_history","customer_history","expansion"]:
 		if not parsed.has(key):parsed[key]=defaults_copy[key]
 	if not parsed.get("customer_history",{}) is Dictionary:parsed.customer_history={}
+	validator.state=parsed
+	parsed.expansion=MODEL.Expansion.normalize(parsed.expansion,validator)
 	for key in defaults_copy:
 		if not parsed.has(key) or typeof(parsed[key]) != typeof(defaults_copy[key]) and not (typeof(parsed[key]) in [TYPE_FLOAT,TYPE_INT] and typeof(defaults_copy[key]) in [TYPE_FLOAT,TYPE_INT]):
 			return {}
@@ -143,7 +145,7 @@ func _decode(candidate: String) -> Dictionary:
 		if ledger.day!=parsed.day or parsed.phase=="shop" or (parsed.phase=="summary" and ledger.closing_gold<0) or (parsed.phase in ["day","closing"] and ledger.closing_gold!=-1):return {}
 	for key in ["voice","sfx_volume","music_volume","voice_volume","quality"]:
 		if not parsed.engagement.has(key):parsed.engagement[key]=defaults_copy.engagement[key]
-	if not parsed.language in ["tr","en"] or parsed.satisfaction<0 or parsed.satisfaction>100 or parsed.ad_count<0 or parsed.ad_count>MODEL.AD_LIMIT:return {}
+	if not parsed.language in ["tr","en","es","de","pt_BR","fr","ar"] or parsed.satisfaction<0 or parsed.satisfaction>100 or parsed.ad_count<0 or parsed.ad_count>MODEL.AD_LIMIT:return {}
 	if (not parsed.ad_date.is_empty() and not MODEL.Engagement.valid_date(parsed.ad_date)) or (parsed.ad_date.is_empty() and parsed.ad_count>0):return {}
 	var receipts:Dictionary={}
 	for receipt in parsed.ad_receipts:

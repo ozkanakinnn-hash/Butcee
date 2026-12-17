@@ -23,7 +23,7 @@ PY
 godot="$work/godot"
 "$godot" --version
 "$godot" --headless --path "$project" --editor --import --quit
-for suite in tests/test_gdd2_visual.gd tests/test_gdd2_kitchen.gd tests/test_gdd2_service.gd tests/test_gdd2_progression.gd tests/test_gdd2_release_quality.gd tests/test_classic_responsive.gd tests/test_counter_gestures.gd tests/test_textless_counter.gd tests/test_object_customer_orders.gd tests/test_mobile.gd tests/test_playfield.gd tests/test_phase8_characters.gd tests/test_full_revision.gd tests/test_five_systems.gd tests/test_kitchen_stage1.gd tests/test_shop_stage2.gd tests/test_customer_stage3.gd tests/test_audio_stage4.gd; do
+for suite in tests/test_gdd2_visual.gd tests/test_gdd2_kitchen.gd tests/test_gdd2_service.gd tests/test_gdd2_progression.gd tests/test_gdd2_release_quality.gd tests/test_classic_responsive.gd tests/test_counter_gestures.gd tests/test_textless_counter.gd tests/test_object_customer_orders.gd tests/test_mobile.gd tests/test_playfield.gd tests/test_phase8_characters.gd tests/test_full_revision.gd tests/test_five_systems.gd tests/test_kitchen_stage1.gd tests/test_shop_stage2.gd tests/test_customer_stage3.gd tests/test_audio_stage4.gd tests/test_remaining_stages.gd; do
   "$godot" --headless --path "$project" --script "$suite" 2>&1 | tee -a "$work/test.log"
 done
 if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$work/test.log"; then exit 3; fi
@@ -43,6 +43,32 @@ if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '
   exit 0
 fi
 [[ -x "$(command -v xvfb-run)" ]]
+# Full release review: genuine rendered game screens and a scripted native game recording.
+if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '[waffle-release-stage10]'; then
+  LIBGL_ALWAYS_SOFTWARE=1 timeout 150 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \
+    "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
+    --resolution 1920x1080 --script tools/capture_release.gd -- "$out" 2>&1 | tee "$out/release-render.log"
+  if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/release-render.log"; then exit 3; fi
+  test "$(find "$out" -maxdepth 1 -name 'Waffle-Ustasi-*.png' | wc -l)" -ge 10
+  LIBGL_ALWAYS_SOFTWARE=1 timeout 240 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \
+    "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
+    --resolution 1280x720 --fixed-fps 24 --write-movie "$work/kitchen.avi" --script tools/capture_kitchen_v2.gd -- "$out" 2>&1 | tee "$out/kitchen.log"
+  if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/kitchen.log"; then exit 3; fi
+  test -s "$work/kitchen.avi"
+  if ! command -v ffmpeg >/dev/null; then
+    sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=25 update
+    sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=25 install -y --no-install-recommends ffmpeg
+  fi
+  ffmpeg -hide_banner -loglevel error -y -i "$work/kitchen.avi" -i "$project/assets/audio/music/theme_song.ogg" -t 15 -map 0:v:0 -map 1:a:0 -vf "scale=1080:-2,pad=1080:1920:0:(oh-ih)/2:color=0x5f3424" -c:v libx264 -crf 23 -preset fast -c:a aac -movflags +faststart "$out/Waffle-Ustasi-Sosyal-Video.mp4"
+  cp "$project/assets/art/app-icon.png" "$out/Waffle-Ustasi-Magaza-Icon.png"
+  cp "$work/test.log" "$out/test.log"
+  cp "$project/docs/RELEASE-STAGES-5-10.md" "$out/Surum-Notlari.md"
+  cp "$project/docs/STORE-LISTING.md" "$out/Magaza-Metinleri.md"
+  cp "$project/docs/SIMULATION-100-DAYS.csv" "$out/Simulasyon-100-Gun.csv"
+  printf 'Source commit: %s\nReal desktop Godot rendering and scripted gameplay, not physical phone or tablet captures. Late-game fixtures and score card example.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"
+  (cd "$out" && find . -maxdepth 1 -type f \( -name '*.png' -o -name '*.mp4' -o -name '*.csv' -o -name '*.md' \) -print0 | sort -z | xargs -0 -r sha256sum > sha256.txt)
+  exit 0
+fi
 # Stage 4: settings rendered at three real viewport sizes.
 if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '[waffle-audio-stage4]'; then
   LIBGL_ALWAYS_SOFTWARE=1 timeout 150 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \

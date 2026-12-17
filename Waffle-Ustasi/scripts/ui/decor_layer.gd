@@ -38,3 +38,16 @@ static func draw(canvas: CanvasItem,e: Dictionary,w: float,h: float,english: boo
 			for i in range(5):
 				var center:=Vector2(x+(i-2)*10,h*0.42-absf(i-2)*7)
 				canvas.draw_circle(center,13,Color("75a963") if i%2==0 else Color("468458"))
+
+	# Seasonal and purchased accents are behind the counter, never cover food.
+	var season:=str(e.active_event)
+	if e.equipped.decor=="decor_stars" or not season.is_empty():
+		var colors:Dictionary={"love":Color("f38aa2"),"winter":Color("cedeeb"),"summer":Color("ffda72")}
+		var tint:Color=colors.get(season,Color("ffd574"))
+		for i in range(9):
+			var p:=Vector2(w*(0.06+i*0.11),h*0.065)
+			var pts:=PackedVector2Array()
+			for n in range(10):
+				var angle:float=-PI*0.5+n*PI/5.0
+				pts.append(p+Vector2(cos(angle),sin(angle))*(15.0 if n%2==0 else 6.5))
+			canvas.draw_colored_polygon(pts,tint)

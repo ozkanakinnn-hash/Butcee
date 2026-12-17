@@ -7,6 +7,15 @@ const Engagement = preload("res://scripts/core/engagement.gd")
 const SoundBank = preload("res://scripts/ui/sound_bank.gd")
 const DecorPreview = preload("res://scripts/ui/decor_preview.gd")
 const BackRoom=preload("res://scripts/ui/back_room.gd")
+const L10N=preload("res://scripts/core/locale.gd")
+const Expansion=preload("res://scripts/core/expansion.gd")
+const SharePoster=preload("res://scripts/ui/share_poster.gd")
+const ShareExport=preload("res://scripts/platform/share_export.gd")
+var campaign:Model
+var mode_id:=""
+var challenge_new_record:=false
+var exporting_share:=false
+var signature_edit:LineEdit
 const ART_BACKGROUND = preload("res://assets/art/shop-background.png")
 var game := Model.new()
 var store := Store.new()
@@ -59,7 +68,7 @@ var upgrade_icon_cache:Dictionary={}
 
 
 func trn(turkish: String, english: String) -> String:
-	return english if game.state.language == "en" else turkish
+	return L10N.pick(str(game.state.language),turkish,english)
 
 func _ready() -> void:
 	if OS.has_feature("android"):
@@ -128,7 +137,7 @@ func _exit_tree()->void:
 func commit_save() -> bool:
 	preference_save_delay=-1.0
 	if corrupt_save:return false
-	if not store.save(game.state):
+	if not store.save(campaign.state if is_instance_valid(campaign) else game.state):
 		save_retry_pending=true
 		save_retry_clock=2.0
 		status = trn("Kayıt yapılamadı, tekrar denenecek.","Save failed; retrying.")
@@ -212,7 +221,7 @@ func tx(success: bool, fail: String = "") -> void:
 	build()
 
 func toggle_language() -> void:
-	game.state.language = "tr" if game.state.language == "en" else "en"
+	game.state.language = L10N.LANGS[(L10N.LANGS.find(game.state.language)+1)%L10N.LANGS.size()]
 	status = ""
 	commit_save()
 	build()
@@ -265,6 +274,8 @@ func build() -> void:
 	root.add_theme_constant_override("separation",0 if active_hud else 12)
 	add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Keep the physical kitchen coordinates unchanged in RTL; menus use native direction.
+	root.layout_direction=Control.LAYOUT_DIRECTION_RTL if L10N.rtl(game.state.language) and not active_hud and shop_tab!="home" else Control.LAYOUT_DIRECTION_LTR
 	_apply_safe_area()
 	if active_hud:
 		build_classic_hud()
@@ -278,7 +289,7 @@ func build() -> void:
 		hud.add_theme_constant_override("shadow_offset_y",3)
 		hud.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if not game.active():
-			var language_button:=button(bar,"TR / EN",toggle_language)
+			var language_button:=button(bar,L10N.display_name(game.state.language),toggle_language)
 			language_button.size_flags_horizontal=Control.SIZE_SHRINK_END
 			language_button.custom_minimum_size.x=170
 		if game.active():
@@ -403,9 +414,11 @@ func update_hud() -> void:
 	var clock := int(ceil(game.state.closing if game.state.phase == "closing" else game.state.time))
 	if active_hud:
 		hud.text="%s %d" % [trn("Gün","Day"),game.state.day]
-		time_hud.text="◷  %02d:%02d" % [clock/60,clock%60]
+		time_hud.text="∞" if mode_id=="relax" else "◷  %02d:%02d" % [clock/60,clock%60]
 		gold_hud.text="●  %d G" % int(game.state.gold)
-		if is_instance_valid(event_hud):event_hud.text=game.Personas.event_name(str(game.state.traffic.get("type","")),game.state.language=="en")
+		if is_instance_valid(event_hud):
+			event_hud.text=trn("Usta modu","Master mode") if game.state.day>100 else trn(game.Personas.event_name(str(game.state.traffic.get("type","")),false),game.Personas.event_name(str(game.state.traffic.get("type","")),true))
+			if not str(game.state.engagement.active_event).is_empty():event_hud.text=trn(Engagement.event_name(game.state.engagement.active_event,false),Engagement.event_name(game.state.engagement.active_event,true))
 		return
 	if game.active():
 		hud.text="%s %d  •  %02d:%02d  •  %d G  •  %d Token" % [trn("Gün","Day"),game.state.day,clock/60,clock%60,game.state.gold,game.state.tokens]
@@ -433,8 +446,11 @@ func build_shop() -> void:
 			else:shop_tab=dest;build())
 		return
 	var navigation:=row(root)
-	for entry in [["menu",trn("Tezgâh","Counter")],["upgrades",trn("Geliştirmeler","Upgrades")],["rewards",trn("Ödüller","Rewards")],["decor",trn("Dekorasyon","Decor")],["settings",trn("Ayarlar","Settings")]]:
+	for entry in [["menu",trn("Tezgâh","Counter")],["upgrades",trn("Geliştirmeler","Upgrades")],["rewards",trn("Ödüller","Rewards")],["decor",trn("Dekorasyon","Decor")],["settings",trn("Ayarlar","Settings")],["studio",trn("Atölye","Studio")]]:
 		button(navigation,entry[1],func():shop_tab=entry[0];build(),not ads.busy(),Color("41754b") if shop_tab==entry[0] else Color("75432e"))
+	if shop_tab=="studio":
+		build_studio(root)
+		return
 	if shop_tab=="menu":
 		build_counter_menu(root)
 		_build_shop_bottom()
@@ -494,7 +510,8 @@ func build_shop() -> void:
 		heading.add_child(art)
 		var name_label:=label(heading,trn(item.name,item.en),29)
 		name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		label(card,item.effect,23)
+		label(card,localized_upgrade_effect(item),23)
+		if item.get("station","")!="material":label(card,upgrade_focus(item.id),19)
 		if item.get("station","")!="material":
 			var station:String=item.get("station","")
 			var tier:int=game.equipment_tier(station)
@@ -658,7 +675,7 @@ func build_rewards(parent: Node) -> void:
 	var e:Dictionary=game.state.engagement
 	var date:=Time.get_date_string_from_system()
 	var body:=scroll_body(parent)
-	var event_name:=Engagement.event_name(str(e.active_event),game.state.language=="en")
+	var event_name:=trn(Engagement.event_name(str(e.active_event),false),Engagement.event_name(str(e.active_event),true))
 	label(body,trn("Günlük giriş • ","Daily login • ")+event_name,34)
 	var reward_row:=row(body)
 	for i in range(7):
@@ -725,7 +742,13 @@ func build_decor(parent: Node) -> void:
 
 func build_settings(parent: Node) -> void:
 	var body:=scroll_body(parent)
-	button(body,"TR / EN",toggle_language)
+	label(body,trn("Dil","Language"),26)
+	var selector:=OptionButton.new();selector.custom_minimum_size.y=52
+	for i in range(L10N.LANGS.size()):selector.add_item(L10N.NAMES[i],i)
+	selector.select(maxi(0,L10N.LANGS.find(game.state.language)))
+	body.add_child(selector)
+	selector.item_selected.connect(func(index:int):
+		game.state.language=L10N.LANGS[index];commit_save();build())
 	label(body,trn("Ses ve müzik","Sound and music"),38)
 	for entry in [["sound",trn("Ses efektleri","Sound effects")],["music",trn("Arka plan müziği","Background music")],["voice",trn("Müşteri replikleri","Customer voices")]]:
 		var key:String=entry[0]
@@ -746,7 +769,7 @@ func build_settings(parent: Node) -> void:
 			preference_save_delay=0.4)
 	var preview:=button(body,trn("Tema şarkısı • Başlat / Durdur","Theme song • Play / Stop"),func():
 		if sound_bank.preview_player.playing:sound_bank.stop_theme_preview()
-		else:sound_bank.start_theme_preview(),not paused and not ads.busy() and game.state.engagement.music and game.state.engagement.music_volume>0)
+		else:sound_bank.start_theme_preview(game.state.language),not paused and not ads.busy() and game.state.engagement.music and game.state.engagement.music_volume>0)
 	preview.tooltip_text=trn("Başlat / durdur","Play / stop")
 	label(body,trn("Grafik kalitesi / FPS","Graphics quality / FPS"),28)
 	for entry in [["low","30 FPS"],["medium","45 FPS"],["high","60 FPS"]]:
@@ -850,6 +873,13 @@ func _ad_finished(receipt: String, complete: bool) -> void:
 		commit_save()
 
 func build_counter() -> void:
+	if is_instance_valid(campaign):
+		var modebar:=row(root)
+		label(modebar,trn("Rahat mutfak • Kariyere etki etmez","Relaxed kitchen • No career changes") if mode_id=="relax" else trn("Rekor yarışması • 120 saniye","Record challenge • 120 seconds"),23).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		if mode_id=="relax" and not paused:
+			button(modebar,trn("İmza Kaydet","Save signature"),save_signature_dialog)
+			button(modebar,trn("Waffle görseli","Waffle photo"),share_current_plate)
+		button(modebar,trn("Atölyeye dön","Return to studio"),finish_mode,true,Color("41754b"))
 	if paused:
 		label(root,trn("Duraklatıldı • Oyun kaydedildi","Paused • Game saved"),38)
 		var pause_row:=row(root)
@@ -875,6 +905,7 @@ func build_counter() -> void:
 		playfield.sound_requested.connect(sound_bank.play_event)
 		playfield.voice_requested.connect(sound_bank.play_voice)
 		playfield.persona_voice_requested.connect(sound_bank.play_persona_voice)
+		playfield.localized_voice_requested.connect(sound_bank.play_localized_voice)
 
 func _field_action(ok: bool, feedback: String) -> void:
 	status=feedback
@@ -893,6 +924,14 @@ func report_line(parent:Node,title:String,value:String,accent:Color=Color("fff5d
 	amount.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 
 func build_summary() -> void:
+	if is_instance_valid(campaign):
+		var r:=game.day_report()
+		label(root,trn("Rekor yarışması sonucu","Challenge result"),44)
+		label(root,"%s %d  •  %s %d G  •  %s %d%%" % [trn("Teslimat","Served"),r.served,trn("Satış","Sales"),r.sales,trn("Memnuniyet","Satisfaction"),r.satisfaction],32)
+		if challenge_new_record:label(root,trn("Yeni kişisel rekor!","New personal record!"),38)
+		button(root,trn("Skor kartını paylaş","Share score card"),func():export_poster("score",r,trn("120 saniye rekoru","120-second record")))
+		button(root,trn("Atölyeye dön","Return to studio"),finish_mode)
+		return
 	if summary_rewards:
 		button(root,trn("Gün sonuna dön","Back to day summary"),func():summary_rewards=false;build())
 		build_rewards(root)
@@ -936,6 +975,7 @@ func build_summary() -> void:
 	report_line(service,trn("Dükkân itibarı","Shop reputation"),str(report.reputation)+" / 100")
 	report_line(service,trn("Tahsil edilemeyen sipariş (gelire dahil değil)","Unpaid orders (excluded from income)"),str(report.unpaid)+" G")
 	var buttons:=row(root)
+	button(buttons,trn("Skor kartı","Score card"),func():export_poster("score",report,trn("Gün sonu","Day summary")))
 	button(buttons,trn("Ödüller ve görevler","Rewards and quests"),func():summary_rewards=true;build(),not ads.busy(),Color("8e6540"))
 	_build_ad_offer(buttons)
 	button(buttons,trn("Yeni gün • Geliştirmeler","Next day • Upgrades"),func():
@@ -1004,6 +1044,8 @@ func _process(delta: float) -> void:
 	refresh_clock += delta
 	save_clock += delta
 	if not game.active():
+		if is_instance_valid(campaign) and mode_id!="relax":
+			challenge_new_record=Expansion.record_challenge(campaign.state.expansion,mode_id,game.day_report())
 		commit_save()
 		build()
 		return
@@ -1013,3 +1055,136 @@ func _process(delta: float) -> void:
 	if save_clock >= 5.0:
 		save_clock = 0.0
 		commit_save()
+
+func upgrade_focus(id:String)->String:
+	if id in ["fast_cook","cook_pro","fruit_fast","fruit_pro","fast_batter","auto_batter","auto_fruit"]:return trn("Hız ve hazırlık süresi","Speed and prep time")
+	if id in ["second_iron","second_plate","batter_capacity","large_bins","tray_auto"]:return trn("Kapasite ve paralel üretim","Capacity and parallel service")
+	if id in ["shake_station","ice_station","pack_station"]:return trn("Yeni ürün ve sipariş türü","New product and order type")
+	if id in ["safe_register","alarm_discount","municipal_discount","register_pro"]:return trn("Kasa ve güvenlik","Register and security")
+	return trn("Daha az manuel işlem","Less manual work")
+
+func build_studio(parent:Node)->void:
+	var body:=scroll_body(parent)
+	var p:Dictionary=game.state.expansion
+	label(body,trn("Waffle Atölyesi","Waffle Studio"),40)
+	var modes:=row(body)
+	button(modes,trn("Rahat mutfak","Relaxed kitchen"),func():start_extra_mode("relax"),not ads.busy(),Color("41754b"))
+	for id in Expansion.CHALLENGES:
+		var spec:Dictionary=Expansion.CHALLENGES[id]
+		button(modes,trn(spec.tr,spec.en),func():start_extra_mode(id),int(game.state.day)>=int(spec.unlock) and not ads.busy())
+	label(body,trn("İmza tarif","Signature recipe"),30)
+	if p.signature.is_empty():label(body,trn("Rahat mutfakta waffle hazırla, isim ver ve kaydet.","Prepare a waffle in relaxed kitchen, name it and save it."),23)
+	else:
+		label(body,str(p.signature.name)+" • "+", ".join(p.signature.items.map(func(id):return trn(game.ingredient(id).name,game.ingredient(id).en))),24)
+		button(body,trn("İmza görseli oluştur","Create signature photo"),func():export_poster("waffle",{"base":true,"kind":"waffle","items":p.signature.items,"sauce_paths":p.signature.get("sauce_paths",{})},p.signature.name))
+	label(body,trn("Kişisel rekorlar","Personal records"),30)
+	label(body,"%s %d G   •   %s %d   •   %s %d G" % [trn("Satış","Sales"),p.best.sales,trn("Teslimat","Served"),p.best.served,trn("Net","Net"),p.best.net],25)
+	for id in p.challenges:
+		var spec:Dictionary=Expansion.CHALLENGES[id]
+		label(body,trn(spec.tr,spec.en)+"  •  "+str(p.challenges[id].score),24)
+	label(body,trn("Koleksiyon","Collection")+" "+str(p.collection.size())+" / "+str(game.catalog.recipes.size()+1),30)
+	var items:=GridContainer.new();items.columns=3;body.add_child(items)
+	for id in p.collection:
+		var rec:Dictionary=game.recipe(id)
+		if not rec.is_empty():label(items,trn(rec.name,rec.en)+" ×"+str(p.collection[id]),21)
+	label(body,trn("Başarımlar","Achievements"),30)
+	for id in Expansion.BADGES:
+		var item:Dictionary=Expansion.BADGES[id]
+		label(body,("✓ " if id in p.badges else "○ ")+trn(item.tr,item.en),24)
+	button(body,trn("İlk gün / bugün kartı","First day / today card"),func():export_poster("growth",{},trn("Dükkânım büyüyor","My shop is growing")))
+	button(parent,trn("Ana Menü","Main Menu"),func():shop_tab="home";build())
+
+func start_extra_mode(id:String)->void:
+	if game.state.phase!="shop" or is_instance_valid(campaign) or ads.busy():return
+	if id!="relax" and (not Expansion.CHALLENGES.has(id) or int(game.state.day)<int(Expansion.CHALLENGES[id].unlock)):return
+	if not commit_save():return
+	campaign=game
+	mode_id=id;challenge_new_record=false;paused=false
+	var spec:Dictionary=Expansion.CHALLENGES.get(id,{})
+	game=Model.new(int(spec.get("seed",18519)))
+	game.state=campaign.state.duplicate(true)
+	game.state.phase="shop";game.run_mode="relax" if id=="relax" else "challenge"
+	if id!="relax":
+		game.state.day=int(spec.day);game.state.upgrades=[]
+		for item in game.catalog.upgrades:
+			if int(item.day)<=int(spec.day):game.state.upgrades.append(item.id)
+		game.state.counter_menu=[]
+		game.state.gold=200;game.state.tokens=0;game.state.ad_count=0
+		game.state.engagement=Engagement.fresh()
+		for key in ["sound","music","voice","sfx_volume","music_volume","voice_volume","quality"]:
+			game.state.engagement[key]=campaign.state.engagement[key]
+		game.state.next_order=1;game.state.reputation=50;game.state.service_history=[];game.state.customer_history={}
+		game.state.engagement.date="2026-03-01";game.state.engagement.week=Engagement.week_key("2026-03-01")
+		game.state.expansion.signature={}
+		game.start_day("2026-03-01")
+	else:
+		game.start_day()
+		game.state.orders=[];game.state.meal_payments=[];game.state.incident={}
+		game.state.traffic={}
+	selected_order=-1;selected_plate=0;iron_phases.clear()
+	build()
+
+func finish_mode()->void:
+	if not is_instance_valid(campaign):return
+	if is_instance_valid(playfield):playfield.cancel_all()
+	# Settings are allowed in a practice session but wallet/day/order state is not copied.
+	for key in ["sound","music","voice","sfx_volume","music_volume","voice_volume","quality"]:
+		campaign.state.engagement[key]=game.state.engagement[key]
+	campaign.state.language=game.state.language
+	game=campaign;campaign=null;mode_id="";paused=false
+	selected_order=-1;selected_plate=0;iron_phases.clear();shop_tab="studio"
+	_sync_audio_suspend();commit_save();build()
+
+func save_signature_dialog()->void:
+	if not is_instance_valid(campaign) or mode_id!="relax" or game.state.plates.is_empty():return
+	var plate:Dictionary=game.state.plates[clampi(selected_plate,0,game.state.plates.size()-1)].duplicate(true)
+	if plate.items.is_empty() or not plate.base:return
+	var dlg:=ConfirmationDialog.new();dlg.title=trn("İmza waffle ismi","Signature waffle name")
+	signature_edit=LineEdit.new();signature_edit.max_length=Expansion.MAX_NAME
+	signature_edit.placeholder_text=trn("Tarif ismi","Recipe name");signature_edit.custom_minimum_size.x=420
+	dlg.add_child(signature_edit);add_child(dlg)
+	dlg.confirmed.connect(func():
+		var sig:=Expansion.signature(signature_edit.text,plate,campaign)
+		if not sig.is_empty():
+			campaign.state.expansion.signature=sig
+			Expansion.badge(campaign.state.expansion,"artist")
+			Expansion.collect(campaign.state.expansion,"signature")
+			commit_save()
+		dlg.queue_free())
+	dlg.canceled.connect(dlg.queue_free);dlg.popup_centered(Vector2i(530,150))
+
+func share_current_plate()->void:
+	if game.state.plates.is_empty():return
+	var food:Dictionary=game.state.plates[clampi(selected_plate,0,game.state.plates.size()-1)]
+	if food.base:export_poster("waffle",food,trn("Benim tarifim","My recipe"))
+
+func export_poster(kind:String,data:Dictionary,title_:String)->void:
+	if exporting_share or DisplayServer.get_name()=="headless":return
+	exporting_share=true
+	var vp:=SubViewport.new();vp.size=Vector2i(1080,1080);vp.render_target_update_mode=SubViewport.UPDATE_ONCE
+	add_child(vp)
+	var poster:=SharePoster.new();vp.add_child(poster);poster.setup(game,kind,data,title_)
+	await RenderingServer.frame_post_draw
+	var im:=vp.get_texture().get_image()
+	var path:=ShareExport.save_png(im,kind)
+	vp.queue_free();exporting_share=false
+	if path.is_empty():return
+	var d:=AcceptDialog.new();d.title=trn("Görsel hazır","Image ready")
+	d.dialog_text=trn("PNG cihazda kaydedildi.","PNG saved on device.")+"\n"+path
+	add_child(d)
+	if OS.has_feature("android"):ShareExport.try_android_share(path)
+	else:d.add_button(trn("Dosyayı aç","Open file"),true,"open")
+	d.custom_action.connect(func(action):
+		if action=="open":OS.shell_open(ProjectSettings.globalize_path(path)))
+	d.confirmed.connect(d.queue_free);d.canceled.connect(d.queue_free);d.popup_centered(Vector2i(640,190))
+
+func localized_upgrade_effect(item:Dictionary)->String:
+	if item.get("station","")=="material":return trn("Yeni malzeme ve tarif","New ingredient and recipe")
+	var exact:=str(item.effect)
+	if game.state.language in ["tr","en"]:
+		var halves:=exact.split(" / ")
+		if halves.size()==2:return halves[0] if game.state.language=="tr" else halves[1]
+		if game.state.language=="tr":return exact
+	var numbers:Dictionary={"fast_cook":"10 s → 7 s","second_iron":"1 → 2","second_plate":"1 → 2","batter_capacity":"2 → 4","fast_batter":"2 s → 1 s","cook_pro":"7 s → 5 s","fruit_fast":"3 → 2","fruit_pro":"3 s → 1.5 s","large_bins":"3 → 5","alarm_discount":"15 G → 8 G","municipal_discount":"10 G → 6 G"}
+	var detail:=upgrade_focus(item.id)
+	return detail+" • "+numbers[item.id] if numbers.has(item.id) else detail

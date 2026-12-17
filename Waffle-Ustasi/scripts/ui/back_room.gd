@@ -2,6 +2,7 @@ extends Control
 ## Interactive shop room; all financial data comes from the saved game.
 signal opened(destination:String)
 const Art=preload("res://scripts/ui/kitchen_art.gd")
+const L10N=preload("res://scripts/core/locale.gd")
 const ROOM=preload("res://assets/art/shop-interior-v2.webp")
 const SIGN=preload("res://assets/art/waffle-sign-classic.webp")
 var game:RefCounted
@@ -21,11 +22,12 @@ func configure(model:RefCounted,paused_:bool=false)->void:
 		["rewards","Ödüller","Rewards",Rect2(825,540,310,200)],
 		["settings","Ayarlar","Settings",Rect2(1190,540,310,200)],
 		["menu","Malzemeler","Ingredients",Rect2(460,775,310,85)],
-		["decor","Dekorasyon","Decor",Rect2(825,775,310,85)]
+		["decor","Dekorasyon","Decor",Rect2(825,775,310,85)],
+		["studio","Waffle Atölyesi","Waffle Studio",Rect2(1190,775,310,85)]
 	]:
 		if paused_room and spec[0] not in ["start","settings"]:continue
 		var b:=Button.new()
-		b.text=("Mutfağa Dön" if game.state.language=="tr" else "Resume") if paused_room and spec[0]=="start" else trn(spec[1],spec[2])
+		b.text=trn("Mutfağa Dön","Resume") if paused_room and spec[0]=="start" else trn(spec[1],spec[2])
 		captions.append(b.text)
 		b.tooltip_text=b.text
 		b.name="Object_"+str(spec[0])
@@ -40,7 +42,7 @@ func configure(model:RefCounted,paused_:bool=false)->void:
 		add_child(b);buttons.append(b);placements.append(spec[3])
 	resized.connect(layout_objects)
 	layout_objects()
-func trn(a:String,b:String)->String:return b if game.state.language=="en" else a
+func trn(a:String,b:String)->String:return L10N.pick(str(game.state.language),a,b)
 func layout_objects()->void:
 	var sc:=size/SIZE
 	for i in range(buttons.size()):

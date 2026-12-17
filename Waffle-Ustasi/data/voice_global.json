@@ -1,0 +1,5522 @@
+{
+  "version": 1,
+  "synthetic_engine": "eSpeak NG",
+  "profiles": {
+    "regular": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/regular.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Hola, una pausa dulce!",
+            "start": 0.0,
+            "duration": 1.968390022675737
+          },
+          "wait": {
+            "text": "No hay prisa, gracias.",
+            "start": 2.268390022675737,
+            "duration": 1.965487528344671
+          },
+          "wrong": {
+            "text": "Creo que falta algo.",
+            "start": 4.533877551020408,
+            "duration": 1.534875283446712
+          },
+          "happy": {
+            "text": "¡Qué maravilla, gracias!",
+            "start": 6.36875283446712,
+            "duration": 1.699954648526077
+          },
+          "leave": {
+            "text": "¡Hasta pronto!",
+            "start": 8.368707482993198,
+            "duration": 0.8270748299319728
+          },
+          "return": {
+            "text": "¡He vuelto por mi waffle!",
+            "start": 9.49578231292517,
+            "duration": 1.692562358276644
+          }
+        },
+        "style": "f1",
+        "pitch": 48,
+        "speed": 137,
+        "voice_rig": "elder_f"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/regular.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hallo, eine süße Pause!",
+            "start": 0.0,
+            "duration": 1.873469387755102
+          },
+          "wait": {
+            "text": "Nur keine Eile, danke.",
+            "start": 2.173469387755102,
+            "duration": 2.044263038548753
+          },
+          "wrong": {
+            "text": "Ich glaube, etwas fehlt.",
+            "start": 4.517732426303855,
+            "duration": 2.1625850340136052
+          },
+          "happy": {
+            "text": "Wunderbar, vielen Dank!",
+            "start": 6.98031746031746,
+            "duration": 1.7850340136054421
+          },
+          "leave": {
+            "text": "Bis bald!",
+            "start": 9.065351473922902,
+            "duration": 0.6988208616780045
+          },
+          "return": {
+            "text": "Ich bin wieder da!",
+            "start": 10.064172335600906,
+            "duration": 1.3696598639455781
+          }
+        },
+        "style": "f1",
+        "pitch": 48,
+        "speed": 137,
+        "voice_rig": "elder_f"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/regular.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Olá, uma pausa doce!",
+            "start": 0.0,
+            "duration": 1.8499773242630386
+          },
+          "wait": {
+            "text": "Sem pressa, obrigado.",
+            "start": 2.1499773242630384,
+            "duration": 2.2077551020408164
+          },
+          "wrong": {
+            "text": "Acho que falta algo.",
+            "start": 4.657732426303855,
+            "duration": 1.5389115646258504
+          },
+          "happy": {
+            "text": "Que maravilha, obrigado!",
+            "start": 6.496643990929705,
+            "duration": 1.9912925170068028
+          },
+          "leave": {
+            "text": "Até logo!",
+            "start": 8.787936507936507,
+            "duration": 0.7517913832199546
+          },
+          "return": {
+            "text": "Voltei pelo meu waffle!",
+            "start": 9.839727891156462,
+            "duration": 1.5812698412698414
+          }
+        },
+        "style": "f1",
+        "pitch": 48,
+        "speed": 137,
+        "voice_rig": "elder_f"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/regular.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Bonjour, une pause sucrée !",
+            "start": 0.0,
+            "duration": 1.9987301587301587
+          },
+          "wait": {
+            "text": "Pas de précipitation, merci.",
+            "start": 2.2987301587301587,
+            "duration": 2.373514739229025
+          },
+          "wrong": {
+            "text": "Il manque quelque chose.",
+            "start": 4.972244897959183,
+            "duration": 1.5596371882086169
+          },
+          "happy": {
+            "text": "Quelle merveille, merci !",
+            "start": 6.8318820861678,
+            "duration": 1.5594104308390022
+          },
+          "leave": {
+            "text": "À bientôt !",
+            "start": 8.691292517006802,
+            "duration": 0.697641723356009
+          },
+          "return": {
+            "text": "Me revoilà pour ma gaufre !",
+            "start": 9.688934240362812,
+            "duration": 1.5643990929705216
+          }
+        },
+        "style": "f1",
+        "pitch": 48,
+        "speed": 137,
+        "voice_rig": "elder_f"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/regular.ogg",
+        "clips": {
+          "greeting": {
+            "text": "مرحباً، استراحة حلوة!",
+            "start": 0.0,
+            "duration": 2.8946485260770976
+          },
+          "wait": {
+            "text": "لا داعي للعجلة، شكراً.",
+            "start": 3.1946485260770974,
+            "duration": 3.1354195011337866
+          },
+          "wrong": {
+            "text": "أظن أن شيئاً ناقصاً.",
+            "start": 6.630068027210885,
+            "duration": 2.1675736961451246
+          },
+          "happy": {
+            "text": "رائع، شكراً جزيلاً!",
+            "start": 9.09764172335601,
+            "duration": 2.4026757369614513
+          },
+          "leave": {
+            "text": "إلى اللقاء!",
+            "start": 11.80031746031746,
+            "duration": 1.2541043083900227
+          },
+          "return": {
+            "text": "عدت من أجل الوافل!",
+            "start": 13.354421768707484,
+            "duration": 1.6812244897959183
+          }
+        },
+        "style": "f1",
+        "pitch": 48,
+        "speed": 137,
+        "voice_rig": "elder_f"
+      }
+    },
+    "traveler": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/traveler.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Hoy me apetece algo rico!",
+            "start": 0.0,
+            "duration": 1.7018140589569162
+          },
+          "wait": {
+            "text": "¡Qué ganas de probarlo!",
+            "start": 2.001814058956916,
+            "duration": 1.4612698412698413
+          },
+          "wrong": {
+            "text": "Me parece diferente.",
+            "start": 3.7630839002267575,
+            "duration": 1.4221315192743764
+          },
+          "happy": {
+            "text": "¡Volveré por otro!",
+            "start": 5.485215419501134,
+            "duration": 1.0143310657596372
+          },
+          "leave": {
+            "text": "¡Nos vemos otro día!",
+            "start": 6.7995464852607705,
+            "duration": 1.2593197278911565
+          },
+          "return": {
+            "text": "¡Qué alegría volver!",
+            "start": 8.358866213151927,
+            "duration": 1.2201814058956917
+          }
+        },
+        "style": "m2",
+        "pitch": 39,
+        "speed": 157,
+        "voice_rig": "adult_m"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/traveler.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Heute etwas Leckeres!",
+            "start": 0.0,
+            "duration": 1.3604988662131519
+          },
+          "wait": {
+            "text": "Ich freue mich darauf!",
+            "start": 1.660498866213152,
+            "duration": 1.3671201814058958
+          },
+          "wrong": {
+            "text": "Das sieht anders aus.",
+            "start": 3.3276190476190477,
+            "duration": 1.2875736961451247
+          },
+          "happy": {
+            "text": "Ich komme gerne wieder!",
+            "start": 4.915192743764172,
+            "duration": 1.1678458049886622
+          },
+          "leave": {
+            "text": "Bis zum nächsten Mal!",
+            "start": 6.383038548752834,
+            "duration": 1.3854875283446713
+          },
+          "return": {
+            "text": "Schön, wieder hier zu sein!",
+            "start": 8.068526077097506,
+            "duration": 1.982267573696145
+          }
+        },
+        "style": "m2",
+        "pitch": 39,
+        "speed": 157,
+        "voice_rig": "adult_m"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/traveler.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hoje quero algo gostoso!",
+            "start": 0.0,
+            "duration": 1.5515192743764172
+          },
+          "wait": {
+            "text": "Mal posso esperar!",
+            "start": 1.8515192743764173,
+            "duration": 1.340952380952381
+          },
+          "wrong": {
+            "text": "Parece diferente.",
+            "start": 3.492471655328798,
+            "duration": 1.4235827664399092
+          },
+          "happy": {
+            "text": "Vou voltar para outro!",
+            "start": 5.216054421768708,
+            "duration": 1.485986394557823
+          },
+          "leave": {
+            "text": "Até a próxima!",
+            "start": 7.002040816326531,
+            "duration": 1.1151473922902495
+          },
+          "return": {
+            "text": "Que alegria voltar!",
+            "start": 8.41718820861678,
+            "duration": 1.3124263038548754
+          }
+        },
+        "style": "m2",
+        "pitch": 39,
+        "speed": 157,
+        "voice_rig": "adult_m"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/traveler.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Une petite gourmandise !",
+            "start": 0.0,
+            "duration": 1.2829931972789115
+          },
+          "wait": {
+            "text": "J'ai hâte de goûter !",
+            "start": 1.5829931972789115,
+            "duration": 1.0868480725623584
+          },
+          "wrong": {
+            "text": "Cela semble différent.",
+            "start": 2.96984126984127,
+            "duration": 1.3671655328798187
+          },
+          "happy": {
+            "text": "Je reviendrai avec plaisir !",
+            "start": 4.637006802721088,
+            "duration": 1.6550566893424037
+          },
+          "leave": {
+            "text": "À la prochaine !",
+            "start": 6.592063492063492,
+            "duration": 0.9523809523809523
+          },
+          "return": {
+            "text": "Quel plaisir de revenir !",
+            "start": 7.844444444444444,
+            "duration": 1.383718820861678
+          }
+        },
+        "style": "m2",
+        "pitch": 39,
+        "speed": 157,
+        "voice_rig": "adult_m"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/traveler.ogg",
+        "clips": {
+          "greeting": {
+            "text": "أريد شيئاً لذيذاً اليوم!",
+            "start": 0.0,
+            "duration": 2.165034013605442
+          },
+          "wait": {
+            "text": "أتطلع إلى تذوقه!",
+            "start": 2.4650340136054423,
+            "duration": 1.4978231292517006
+          },
+          "wrong": {
+            "text": "يبدو مختلفاً.",
+            "start": 4.2628571428571425,
+            "duration": 1.5010884353741496
+          },
+          "happy": {
+            "text": "سأعود لأطلب المزيد!",
+            "start": 6.0639455782312925,
+            "duration": 1.524625850340136
+          },
+          "leave": {
+            "text": "أراك في المرة القادمة!",
+            "start": 7.888571428571429,
+            "duration": 2.263265306122449
+          },
+          "return": {
+            "text": "كم يسعدني الرجوع!",
+            "start": 10.451836734693877,
+            "duration": 2.2667573696145125
+          }
+        },
+        "style": "m2",
+        "pitch": 39,
+        "speed": 157,
+        "voice_rig": "adult_m"
+      }
+    },
+    "enthusiast": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/enthusiast.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Qué bien huele aquí!",
+            "start": 0.0,
+            "duration": 1.0720634920634922
+          },
+          "wait": {
+            "text": "¡Ya casi está!",
+            "start": 1.372063492063492,
+            "duration": 0.999546485260771
+          },
+          "wrong": {
+            "text": "Este no era mi pedido.",
+            "start": 2.671609977324263,
+            "duration": 1.273514739229025
+          },
+          "happy": {
+            "text": "¡Está delicioso!",
+            "start": 4.245124716553288,
+            "duration": 0.9806349206349206
+          },
+          "leave": {
+            "text": "Gracias por atenderme.",
+            "start": 5.525759637188209,
+            "duration": 1.206530612244898
+          },
+          "return": {
+            "text": "¡Mi sitio favorito!",
+            "start": 7.032290249433107,
+            "duration": 1.1304308390022675
+          }
+        },
+        "style": "f3",
+        "pitch": 63,
+        "speed": 182,
+        "voice_rig": "adult_f"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/enthusiast.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hier duftet es herrlich!",
+            "start": 0.0,
+            "duration": 1.1039909297052155
+          },
+          "wait": {
+            "text": "Gleich ist es so weit!",
+            "start": 1.4039909297052153,
+            "duration": 1.159047619047619
+          },
+          "wrong": {
+            "text": "Das war nicht meine Bestellung.",
+            "start": 2.8630385487528343,
+            "duration": 1.31124716553288
+          },
+          "happy": {
+            "text": "Das schmeckt köstlich!",
+            "start": 4.474285714285714,
+            "duration": 1.017687074829932
+          },
+          "leave": {
+            "text": "Danke für die Bedienung.",
+            "start": 5.791972789115646,
+            "duration": 1.0565079365079366
+          },
+          "return": {
+            "text": "Mein Lieblingsladen!",
+            "start": 7.148480725623583,
+            "duration": 0.9829478458049886
+          }
+        },
+        "style": "f3",
+        "pitch": 63,
+        "speed": 182,
+        "voice_rig": "adult_f"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/enthusiast.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Que cheiro maravilhoso!",
+            "start": 0.0,
+            "duration": 1.34
+          },
+          "wait": {
+            "text": "Já está quase pronto!",
+            "start": 1.64,
+            "duration": 1.454829931972789
+          },
+          "wrong": {
+            "text": "Esse não era meu pedido.",
+            "start": 3.3948299319727893,
+            "duration": 1.3159637188208617
+          },
+          "happy": {
+            "text": "Está delicioso!",
+            "start": 5.010793650793651,
+            "duration": 0.9998185941043084
+          },
+          "leave": {
+            "text": "Obrigado pelo atendimento.",
+            "start": 6.31061224489796,
+            "duration": 1.7641269841269842
+          },
+          "return": {
+            "text": "Meu lugar favorito!",
+            "start": 8.374739229024943,
+            "duration": 1.2346485260770974
+          }
+        },
+        "style": "f3",
+        "pitch": 63,
+        "speed": 182,
+        "voice_rig": "adult_f"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/enthusiast.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Ça sent merveilleusement bon !",
+            "start": 0.0,
+            "duration": 1.3053514739229024
+          },
+          "wait": {
+            "text": "C'est presque prêt !",
+            "start": 1.6053514739229024,
+            "duration": 1.006530612244898
+          },
+          "wrong": {
+            "text": "Ce n'est pas ma commande.",
+            "start": 2.9118820861678003,
+            "duration": 0.98281179138322
+          },
+          "happy": {
+            "text": "C'est délicieux !",
+            "start": 4.19469387755102,
+            "duration": 0.7479365079365079
+          },
+          "leave": {
+            "text": "Merci pour le service.",
+            "start": 5.242630385487528,
+            "duration": 1.1362358276643991
+          },
+          "return": {
+            "text": "Mon endroit préféré !",
+            "start": 6.678866213151927,
+            "duration": 1.133015873015873
+          }
+        },
+        "style": "f3",
+        "pitch": 63,
+        "speed": 182,
+        "voice_rig": "adult_f"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/enthusiast.ogg",
+        "clips": {
+          "greeting": {
+            "text": "يا لها من رائحة جميلة!",
+            "start": 0.0,
+            "duration": 1.9862585034013605
+          },
+          "wait": {
+            "text": "أوشك على أن يصبح جاهزاً!",
+            "start": 2.2862585034013607,
+            "duration": 2.2058956916099772
+          },
+          "wrong": {
+            "text": "هذا ليس طلبي.",
+            "start": 4.792154195011338,
+            "duration": 1.4731065759637187
+          },
+          "happy": {
+            "text": "إنه لذيذ جداً!",
+            "start": 6.565260770975057,
+            "duration": 1.2043990929705215
+          },
+          "leave": {
+            "text": "شكراً على الخدمة.",
+            "start": 8.069659863945578,
+            "duration": 1.4475736961451247
+          },
+          "return": {
+            "text": "محلي المفضل!",
+            "start": 9.817233560090703,
+            "duration": 1.4666666666666666
+          }
+        },
+        "style": "f3",
+        "pitch": 63,
+        "speed": 182,
+        "voice_rig": "adult_f"
+      }
+    },
+    "quick": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/quick.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Un waffle, por favor!",
+            "start": 0.0,
+            "duration": 1.5029478458049887
+          },
+          "wait": {
+            "text": "Tengo un poco de prisa.",
+            "start": 1.8029478458049886,
+            "duration": 1.4890249433106575
+          },
+          "wrong": {
+            "text": "¿Podemos revisarlo?",
+            "start": 3.5919727891156463,
+            "duration": 1.1082539682539683
+          },
+          "happy": {
+            "text": "¡Fantástico, me encanta!",
+            "start": 5.000226757369615,
+            "duration": 1.4597278911564626
+          },
+          "leave": {
+            "text": "Me tengo que ir.",
+            "start": 6.759954648526077,
+            "duration": 0.8740136054421769
+          },
+          "return": {
+            "text": "Como la última vez, gracias.",
+            "start": 7.933968253968254,
+            "duration": 1.7850340136054421
+          }
+        },
+        "style": "m4",
+        "pitch": 53,
+        "speed": 180,
+        "voice_rig": "young_m"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/quick.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Eine Waffel, bitte!",
+            "start": 0.0,
+            "duration": 1.0314739229024943
+          },
+          "wait": {
+            "text": "Ich habe es etwas eilig.",
+            "start": 1.3314739229024943,
+            "duration": 1.4468934240362812
+          },
+          "wrong": {
+            "text": "Können wir nachsehen?",
+            "start": 3.0783673469387756,
+            "duration": 0.9448979591836735
+          },
+          "happy": {
+            "text": "Fantastisch, ich liebe es!",
+            "start": 4.323265306122449,
+            "duration": 1.309705215419501
+          },
+          "leave": {
+            "text": "Ich muss weiter.",
+            "start": 5.93297052154195,
+            "duration": 0.8098866213151927
+          },
+          "return": {
+            "text": "Wie beim letzten Mal, bitte.",
+            "start": 7.042857142857143,
+            "duration": 1.7198185941043085
+          }
+        },
+        "style": "m4",
+        "pitch": 53,
+        "speed": 180,
+        "voice_rig": "young_m"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/quick.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Um waffle, por favor!",
+            "start": 0.0,
+            "duration": 1.4224036281179138
+          },
+          "wait": {
+            "text": "Estou com um pouco de pressa.",
+            "start": 1.7224036281179138,
+            "duration": 1.7307936507936508
+          },
+          "wrong": {
+            "text": "Podemos conferir?",
+            "start": 3.7531972789115646,
+            "duration": 1.1230839002267574
+          },
+          "happy": {
+            "text": "Fantástico, adorei!",
+            "start": 5.176281179138322,
+            "duration": 1.3947392290249434
+          },
+          "leave": {
+            "text": "Preciso ir.",
+            "start": 6.8710204081632655,
+            "duration": 0.8145578231292517
+          },
+          "return": {
+            "text": "Como da última vez, por favor.",
+            "start": 7.985578231292517,
+            "duration": 2.102403628117914
+          }
+        },
+        "style": "m4",
+        "pitch": 53,
+        "speed": 180,
+        "voice_rig": "young_m"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/quick.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Une gaufre, s'il vous plaît !",
+            "start": 0.0,
+            "duration": 1.3599092970521542
+          },
+          "wait": {
+            "text": "Je suis un peu pressé.",
+            "start": 1.6599092970521543,
+            "duration": 1.0969614512471655
+          },
+          "wrong": {
+            "text": "On peut vérifier ?",
+            "start": 3.05687074829932,
+            "duration": 0.9190929705215419
+          },
+          "happy": {
+            "text": "Fantastique, j'adore !",
+            "start": 4.2759637188208615,
+            "duration": 1.2073015873015873
+          },
+          "leave": {
+            "text": "Je dois y aller.",
+            "start": 5.783265306122449,
+            "duration": 0.7453968253968254
+          },
+          "return": {
+            "text": "Comme la dernière fois, merci.",
+            "start": 6.828662131519274,
+            "duration": 1.6940589569160998
+          }
+        },
+        "style": "m4",
+        "pitch": 53,
+        "speed": 180,
+        "voice_rig": "young_m"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/quick.ogg",
+        "clips": {
+          "greeting": {
+            "text": "وافل من فضلك!",
+            "start": 0.0,
+            "duration": 1.0894784580498866
+          },
+          "wait": {
+            "text": "أنا مستعجل قليلاً.",
+            "start": 1.3894784580498867,
+            "duration": 1.5797278911564625
+          },
+          "wrong": {
+            "text": "هل يمكننا المراجعة؟",
+            "start": 3.2692063492063492,
+            "duration": 1.9329705215419501
+          },
+          "happy": {
+            "text": "ممتاز، لقد أحببته!",
+            "start": 5.5021768707483,
+            "duration": 1.326485260770975
+          },
+          "leave": {
+            "text": "عليّ الذهاب.",
+            "start": 7.128662131519274,
+            "duration": 1.1542403628117914
+          },
+          "return": {
+            "text": "مثل المرة الماضية، من فضلك.",
+            "start": 8.582902494331066,
+            "duration": 2.5352380952380953
+          }
+        },
+        "style": "m4",
+        "pitch": 53,
+        "speed": 180,
+        "voice_rig": "young_m"
+      }
+    },
+    "florist": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/florist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Qué bien huele aquí!",
+            "start": 0.0,
+            "duration": 1.3358730158730159
+          },
+          "wait": {
+            "text": "¡Ya casi está!",
+            "start": 1.635873015873016,
+            "duration": 1.217641723356009
+          },
+          "wrong": {
+            "text": "Este no era mi pedido.",
+            "start": 3.153514739229025,
+            "duration": 1.5927437641723357
+          },
+          "happy": {
+            "text": "¡Está delicioso!",
+            "start": 5.0462585034013605,
+            "duration": 1.1182312925170068
+          },
+          "leave": {
+            "text": "Gracias por atenderme.",
+            "start": 6.464489795918367,
+            "duration": 1.3933786848072562
+          },
+          "return": {
+            "text": "¡Mi sitio favorito!",
+            "start": 8.157868480725623,
+            "duration": 1.313514739229025
+          }
+        },
+        "style": "f1",
+        "pitch": 77,
+        "speed": 142,
+        "voice_rig": "young_f"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/florist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hier duftet es herrlich!",
+            "start": 0.0,
+            "duration": 1.4090702947845806
+          },
+          "wait": {
+            "text": "Gleich ist es so weit!",
+            "start": 1.7090702947845804,
+            "duration": 1.5413151927437643
+          },
+          "wrong": {
+            "text": "Das war nicht meine Bestellung.",
+            "start": 3.5503854875283447,
+            "duration": 1.6193197278911564
+          },
+          "happy": {
+            "text": "Das schmeckt köstlich!",
+            "start": 5.469705215419501,
+            "duration": 1.228344671201814
+          },
+          "leave": {
+            "text": "Danke für die Bedienung.",
+            "start": 6.998049886621315,
+            "duration": 1.2933333333333332
+          },
+          "return": {
+            "text": "Mein Lieblingsladen!",
+            "start": 8.591383219954649,
+            "duration": 1.1580045351473922
+          }
+        },
+        "style": "f1",
+        "pitch": 77,
+        "speed": 142,
+        "voice_rig": "young_f"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/florist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Que cheiro maravilhoso!",
+            "start": 0.0,
+            "duration": 1.5892063492063493
+          },
+          "wait": {
+            "text": "Já está quase pronto!",
+            "start": 1.8892063492063491,
+            "duration": 1.7816780045351475
+          },
+          "wrong": {
+            "text": "Esse não era meu pedido.",
+            "start": 3.9708843537414964,
+            "duration": 1.5671655328798186
+          },
+          "happy": {
+            "text": "Está delicioso!",
+            "start": 5.838049886621315,
+            "duration": 1.1374149659863946
+          },
+          "leave": {
+            "text": "Obrigado pelo atendimento.",
+            "start": 7.27546485260771,
+            "duration": 2.1129705215419503
+          },
+          "return": {
+            "text": "Meu lugar favorito!",
+            "start": 9.68843537414966,
+            "duration": 1.4961451247165534
+          }
+        },
+        "style": "f1",
+        "pitch": 77,
+        "speed": 142,
+        "voice_rig": "young_f"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/florist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Ça sent merveilleusement bon !",
+            "start": 0.0,
+            "duration": 1.5979138321995465
+          },
+          "wait": {
+            "text": "C'est presque prêt !",
+            "start": 1.8979138321995466,
+            "duration": 1.1899319727891156
+          },
+          "wrong": {
+            "text": "Ce n'est pas ma commande.",
+            "start": 3.387845804988662,
+            "duration": 1.2824943310657597
+          },
+          "happy": {
+            "text": "C'est délicieux !",
+            "start": 4.970340136054422,
+            "duration": 0.8275283446712018
+          },
+          "leave": {
+            "text": "Merci pour le service.",
+            "start": 6.097868480725624,
+            "duration": 1.4587301587301587
+          },
+          "return": {
+            "text": "Mon endroit préféré !",
+            "start": 7.8565986394557825,
+            "duration": 1.339591836734694
+          }
+        },
+        "style": "f1",
+        "pitch": 77,
+        "speed": 142,
+        "voice_rig": "young_f"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/florist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "يا لها من رائحة جميلة!",
+            "start": 0.0,
+            "duration": 2.810748299319728
+          },
+          "wait": {
+            "text": "أوشك على أن يصبح جاهزاً!",
+            "start": 3.1107482993197277,
+            "duration": 2.7392743764172334
+          },
+          "wrong": {
+            "text": "هذا ليس طلبي.",
+            "start": 6.150022675736961,
+            "duration": 1.980408163265306
+          },
+          "happy": {
+            "text": "إنه لذيذ جداً!",
+            "start": 8.430430839002268,
+            "duration": 1.4816780045351474
+          },
+          "leave": {
+            "text": "شكراً على الخدمة.",
+            "start": 10.212108843537415,
+            "duration": 1.7620408163265306
+          },
+          "return": {
+            "text": "محلي المفضل!",
+            "start": 12.274149659863946,
+            "duration": 1.7991836734693878
+          }
+        },
+        "style": "f1",
+        "pitch": 77,
+        "speed": 142,
+        "voice_rig": "young_f"
+      }
+    },
+    "retiree": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/retiree.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Qué bien huele aquí!",
+            "start": 0.0,
+            "duration": 1.3087074829931973
+          },
+          "wait": {
+            "text": "¡Ya casi está!",
+            "start": 1.6087074829931973,
+            "duration": 1.2317006802721089
+          },
+          "wrong": {
+            "text": "Este no era mi pedido.",
+            "start": 3.140408163265306,
+            "duration": 1.587392290249433
+          },
+          "happy": {
+            "text": "¡Está delicioso!",
+            "start": 5.02780045351474,
+            "duration": 1.1962358276643992
+          },
+          "leave": {
+            "text": "Gracias por atenderme.",
+            "start": 6.524036281179138,
+            "duration": 1.465532879818594
+          },
+          "return": {
+            "text": "¡Mi sitio favorito!",
+            "start": 8.289569160997733,
+            "duration": 1.378548752834467
+          }
+        },
+        "style": "m2",
+        "pitch": 28,
+        "speed": 147,
+        "voice_rig": "elder_m"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/retiree.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hier duftet es herrlich!",
+            "start": 0.0,
+            "duration": 1.3308390022675738
+          },
+          "wait": {
+            "text": "Gleich ist es so weit!",
+            "start": 1.6308390022675736,
+            "duration": 1.4518820861678003
+          },
+          "wrong": {
+            "text": "Das war nicht meine Bestellung.",
+            "start": 3.3827210884353742,
+            "duration": 1.707891156462585
+          },
+          "happy": {
+            "text": "Das schmeckt köstlich!",
+            "start": 5.390612244897959,
+            "duration": 1.2127891156462585
+          },
+          "leave": {
+            "text": "Danke für die Bedienung.",
+            "start": 6.903401360544217,
+            "duration": 1.3453968253968254
+          },
+          "return": {
+            "text": "Mein Lieblingsladen!",
+            "start": 8.548798185941044,
+            "duration": 1.232108843537415
+          }
+        },
+        "style": "m2",
+        "pitch": 28,
+        "speed": 147,
+        "voice_rig": "elder_m"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/retiree.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Que cheiro maravilhoso!",
+            "start": 0.0,
+            "duration": 1.647437641723356
+          },
+          "wait": {
+            "text": "Já está quase pronto!",
+            "start": 1.947437641723356,
+            "duration": 1.7981859410430838
+          },
+          "wrong": {
+            "text": "Esse não era meu pedido.",
+            "start": 4.0456235827664395,
+            "duration": 1.6710657596371883
+          },
+          "happy": {
+            "text": "Está delicioso!",
+            "start": 6.0166893424036285,
+            "duration": 1.245124716553288
+          },
+          "leave": {
+            "text": "Obrigado pelo atendimento.",
+            "start": 7.561814058956916,
+            "duration": 2.1498866213151926
+          },
+          "return": {
+            "text": "Meu lugar favorito!",
+            "start": 10.011700680272108,
+            "duration": 1.5500680272108844
+          }
+        },
+        "style": "m2",
+        "pitch": 28,
+        "speed": 147,
+        "voice_rig": "elder_m"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/retiree.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Ça sent merveilleusement bon !",
+            "start": 0.0,
+            "duration": 1.583673469387755
+          },
+          "wait": {
+            "text": "C'est presque prêt !",
+            "start": 1.883673469387755,
+            "duration": 1.2568707482993198
+          },
+          "wrong": {
+            "text": "Ce n'est pas ma commande.",
+            "start": 3.4405442176870746,
+            "duration": 1.2110204081632654
+          },
+          "happy": {
+            "text": "C'est délicieux !",
+            "start": 4.95156462585034,
+            "duration": 0.8963265306122449
+          },
+          "leave": {
+            "text": "Merci pour le service.",
+            "start": 6.147891156462585,
+            "duration": 1.405124716553288
+          },
+          "return": {
+            "text": "Mon endroit préféré !",
+            "start": 7.853015873015873,
+            "duration": 1.3877551020408163
+          }
+        },
+        "style": "m2",
+        "pitch": 28,
+        "speed": 147,
+        "voice_rig": "elder_m"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/retiree.ogg",
+        "clips": {
+          "greeting": {
+            "text": "يا لها من رائحة جميلة!",
+            "start": 0.0,
+            "duration": 2.533424036281179
+          },
+          "wait": {
+            "text": "أوشك على أن يصبح جاهزاً!",
+            "start": 2.8334240362811793,
+            "duration": 2.7121541950113377
+          },
+          "wrong": {
+            "text": "هذا ليس طلبي.",
+            "start": 5.845578231292517,
+            "duration": 1.89437641723356
+          },
+          "happy": {
+            "text": "إنه لذيذ جداً!",
+            "start": 8.039954648526077,
+            "duration": 1.4829024943310658
+          },
+          "leave": {
+            "text": "شكراً على الخدمة.",
+            "start": 9.822857142857142,
+            "duration": 1.787437641723356
+          },
+          "return": {
+            "text": "محلي المفضل!",
+            "start": 11.910294784580499,
+            "duration": 1.8366439909297052
+          }
+        },
+        "style": "m2",
+        "pitch": 28,
+        "speed": 147,
+        "voice_rig": "elder_m"
+      }
+    },
+    "courier": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/courier.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Hoy me apetece algo rico!",
+            "start": 0.0,
+            "duration": 1.3154195011337868
+          },
+          "wait": {
+            "text": "¡Qué ganas de probarlo!",
+            "start": 1.6154195011337869,
+            "duration": 1.1326530612244898
+          },
+          "wrong": {
+            "text": "Me parece diferente.",
+            "start": 3.0480725623582767,
+            "duration": 1.1059410430839003
+          },
+          "happy": {
+            "text": "¡Volveré por otro!",
+            "start": 4.454013605442177,
+            "duration": 0.76140589569161
+          },
+          "leave": {
+            "text": "¡Nos vemos otro día!",
+            "start": 5.5154195011337865,
+            "duration": 0.9980952380952381
+          },
+          "return": {
+            "text": "¡Qué alegría volver!",
+            "start": 6.813514739229025,
+            "duration": 0.9917460317460317
+          }
+        },
+        "style": "m3",
+        "pitch": 45,
+        "speed": 180,
+        "voice_rig": "young_m"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/courier.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Heute etwas Leckeres!",
+            "start": 0.0,
+            "duration": 1.1800453514739229
+          },
+          "wait": {
+            "text": "Ich freue mich darauf!",
+            "start": 1.480045351473923,
+            "duration": 1.1696598639455782
+          },
+          "wrong": {
+            "text": "Das sieht anders aus.",
+            "start": 2.949705215419501,
+            "duration": 1.0736961451247165
+          },
+          "happy": {
+            "text": "Ich komme gerne wieder!",
+            "start": 4.323401360544218,
+            "duration": 0.8891609977324263
+          },
+          "leave": {
+            "text": "Bis zum nächsten Mal!",
+            "start": 5.512562358276644,
+            "duration": 1.098639455782313
+          },
+          "return": {
+            "text": "Schön, wieder hier zu sein!",
+            "start": 6.911201814058957,
+            "duration": 1.574467120181406
+          }
+        },
+        "style": "m3",
+        "pitch": 45,
+        "speed": 180,
+        "voice_rig": "young_m"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/courier.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hoje quero algo gostoso!",
+            "start": 0.0,
+            "duration": 1.219954648526077
+          },
+          "wait": {
+            "text": "Mal posso esperar!",
+            "start": 1.519954648526077,
+            "duration": 1.0442630385487528
+          },
+          "wrong": {
+            "text": "Parece diferente.",
+            "start": 2.86421768707483,
+            "duration": 1.113061224489796
+          },
+          "happy": {
+            "text": "Vou voltar para outro!",
+            "start": 4.2772789115646255,
+            "duration": 1.1891609977324262
+          },
+          "leave": {
+            "text": "Até a próxima!",
+            "start": 5.766439909297052,
+            "duration": 0.8599092970521542
+          },
+          "return": {
+            "text": "Que alegria voltar!",
+            "start": 6.926349206349206,
+            "duration": 1.0972789115646258
+          }
+        },
+        "style": "m3",
+        "pitch": 45,
+        "speed": 180,
+        "voice_rig": "young_m"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/courier.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Une petite gourmandise !",
+            "start": 0.0,
+            "duration": 1.1048072562358278
+          },
+          "wait": {
+            "text": "J'ai hâte de goûter !",
+            "start": 1.4048072562358276,
+            "duration": 0.8097052154195011
+          },
+          "wrong": {
+            "text": "Cela semble différent.",
+            "start": 2.514512471655329,
+            "duration": 1.0755555555555556
+          },
+          "happy": {
+            "text": "Je reviendrai avec plaisir !",
+            "start": 3.8900680272108845,
+            "duration": 1.3817233560090703
+          },
+          "leave": {
+            "text": "À la prochaine !",
+            "start": 5.571791383219955,
+            "duration": 0.7294331065759637
+          },
+          "return": {
+            "text": "Quel plaisir de revenir !",
+            "start": 6.601224489795919,
+            "duration": 1.1327437641723357
+          }
+        },
+        "style": "m3",
+        "pitch": 45,
+        "speed": 180,
+        "voice_rig": "young_m"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/courier.ogg",
+        "clips": {
+          "greeting": {
+            "text": "أريد شيئاً لذيذاً اليوم!",
+            "start": 0.0,
+            "duration": 1.7508843537414966
+          },
+          "wait": {
+            "text": "أتطلع إلى تذوقه!",
+            "start": 2.0508843537414965,
+            "duration": 1.3427664399092971
+          },
+          "wrong": {
+            "text": "يبدو مختلفاً.",
+            "start": 3.693650793650794,
+            "duration": 1.1154648526077098
+          },
+          "happy": {
+            "text": "سأعود لأطلب المزيد!",
+            "start": 5.109115646258504,
+            "duration": 1.3420408163265307
+          },
+          "leave": {
+            "text": "أراك في المرة القادمة!",
+            "start": 6.751156462585034,
+            "duration": 1.8055328798185941
+          },
+          "return": {
+            "text": "كم يسعدني الرجوع!",
+            "start": 8.856689342403628,
+            "duration": 1.9694331065759638
+          }
+        },
+        "style": "m3",
+        "pitch": 45,
+        "speed": 180,
+        "voice_rig": "young_m"
+      }
+    },
+    "bookworm": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/bookworm.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Hola, una pausa dulce!",
+            "start": 0.0,
+            "duration": 1.7708843537414967
+          },
+          "wait": {
+            "text": "No hay prisa, gracias.",
+            "start": 2.0708843537414965,
+            "duration": 1.730657596371882
+          },
+          "wrong": {
+            "text": "Creo que falta algo.",
+            "start": 4.101541950113378,
+            "duration": 1.3995011337868482
+          },
+          "happy": {
+            "text": "¡Qué maravilla, gracias!",
+            "start": 5.801043083900227,
+            "duration": 1.5648979591836734
+          },
+          "leave": {
+            "text": "¡Hasta pronto!",
+            "start": 7.6659410430839,
+            "duration": 0.7592743764172336
+          },
+          "return": {
+            "text": "¡He vuelto por mi waffle!",
+            "start": 8.725215419501135,
+            "duration": 1.5537868480725623
+          }
+        },
+        "style": "m4",
+        "pitch": 49,
+        "speed": 157,
+        "voice_rig": "young_m"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/bookworm.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hallo, eine süße Pause!",
+            "start": 0.0,
+            "duration": 1.6521541950113379
+          },
+          "wait": {
+            "text": "Nur keine Eile, danke.",
+            "start": 1.952154195011338,
+            "duration": 1.7845351473922904
+          },
+          "wrong": {
+            "text": "Ich glaube, etwas fehlt.",
+            "start": 4.036689342403628,
+            "duration": 1.9306575963718822
+          },
+          "happy": {
+            "text": "Wunderbar, vielen Dank!",
+            "start": 6.2673469387755105,
+            "duration": 1.6221768707482993
+          },
+          "leave": {
+            "text": "Bis bald!",
+            "start": 8.18952380952381,
+            "duration": 0.6513832199546485
+          },
+          "return": {
+            "text": "Ich bin wieder da!",
+            "start": 9.140907029478457,
+            "duration": 1.2378231292517006
+          }
+        },
+        "style": "m4",
+        "pitch": 49,
+        "speed": 157,
+        "voice_rig": "young_m"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/bookworm.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Olá, uma pausa doce!",
+            "start": 0.0,
+            "duration": 1.6372335600907029
+          },
+          "wait": {
+            "text": "Sem pressa, obrigado.",
+            "start": 1.937233560090703,
+            "duration": 1.9400907029478458
+          },
+          "wrong": {
+            "text": "Acho que falta algo.",
+            "start": 4.177324263038549,
+            "duration": 1.4052607709750566
+          },
+          "happy": {
+            "text": "Que maravilha, obrigado!",
+            "start": 5.882585034013606,
+            "duration": 1.7938321995464852
+          },
+          "leave": {
+            "text": "Até logo!",
+            "start": 7.976417233560091,
+            "duration": 0.6704761904761904
+          },
+          "return": {
+            "text": "Voltei pelo meu waffle!",
+            "start": 8.946893424036281,
+            "duration": 1.428344671201814
+          }
+        },
+        "style": "m4",
+        "pitch": 49,
+        "speed": 157,
+        "voice_rig": "young_m"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/bookworm.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Bonjour, une pause sucrée !",
+            "start": 0.0,
+            "duration": 1.8411791383219955
+          },
+          "wait": {
+            "text": "Pas de précipitation, merci.",
+            "start": 2.1411791383219954,
+            "duration": 2.104172335600907
+          },
+          "wrong": {
+            "text": "Il manque quelque chose.",
+            "start": 4.545351473922903,
+            "duration": 1.4131972789115645
+          },
+          "happy": {
+            "text": "Quelle merveille, merci !",
+            "start": 6.258548752834467,
+            "duration": 1.437732426303855
+          },
+          "leave": {
+            "text": "À bientôt !",
+            "start": 7.996281179138322,
+            "duration": 0.6328344671201814
+          },
+          "return": {
+            "text": "Me revoilà pour ma gaufre !",
+            "start": 8.929115646258504,
+            "duration": 1.4151020408163266
+          }
+        },
+        "style": "m4",
+        "pitch": 49,
+        "speed": 157,
+        "voice_rig": "young_m"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/bookworm.ogg",
+        "clips": {
+          "greeting": {
+            "text": "مرحباً، استراحة حلوة!",
+            "start": 0.0,
+            "duration": 2.522403628117914
+          },
+          "wait": {
+            "text": "لا داعي للعجلة، شكراً.",
+            "start": 2.8224036281179137,
+            "duration": 2.7122902494331065
+          },
+          "wrong": {
+            "text": "أظن أن شيئاً ناقصاً.",
+            "start": 5.83469387755102,
+            "duration": 1.9873015873015873
+          },
+          "happy": {
+            "text": "رائع، شكراً جزيلاً!",
+            "start": 8.121995464852608,
+            "duration": 2.1908843537414966
+          },
+          "leave": {
+            "text": "إلى اللقاء!",
+            "start": 10.612879818594104,
+            "duration": 1.124671201814059
+          },
+          "return": {
+            "text": "عدت من أجل الوافل!",
+            "start": 12.037551020408163,
+            "duration": 1.5749659863945578
+          }
+        },
+        "style": "m4",
+        "pitch": 49,
+        "speed": 157,
+        "voice_rig": "young_m"
+      }
+    },
+    "tourist": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/tourist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Hoy me apetece algo rico!",
+            "start": 0.0,
+            "duration": 1.5699773242630386
+          },
+          "wait": {
+            "text": "¡Qué ganas de probarlo!",
+            "start": 1.8699773242630386,
+            "duration": 1.35297052154195
+          },
+          "wrong": {
+            "text": "Me parece diferente.",
+            "start": 3.5229478458049885,
+            "duration": 1.24562358276644
+          },
+          "happy": {
+            "text": "¡Volveré por otro!",
+            "start": 5.0685714285714285,
+            "duration": 0.8666213151927438
+          },
+          "leave": {
+            "text": "¡Nos vemos otro día!",
+            "start": 6.2351927437641725,
+            "duration": 1.1370068027210884
+          },
+          "return": {
+            "text": "¡Qué alegría volver!",
+            "start": 7.672199546485261,
+            "duration": 1.1766893424036282
+          }
+        },
+        "style": "f1",
+        "pitch": 67,
+        "speed": 162,
+        "voice_rig": "adult_f"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/tourist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Heute etwas Leckeres!",
+            "start": 0.0,
+            "duration": 1.3422222222222222
+          },
+          "wait": {
+            "text": "Ich freue mich darauf!",
+            "start": 1.6422222222222222,
+            "duration": 1.3793650793650793
+          },
+          "wrong": {
+            "text": "Das sieht anders aus.",
+            "start": 3.3215873015873014,
+            "duration": 1.3080272108843538
+          },
+          "happy": {
+            "text": "Ich komme gerne wieder!",
+            "start": 4.929614512471655,
+            "duration": 1.0453968253968253
+          },
+          "leave": {
+            "text": "Bis zum nächsten Mal!",
+            "start": 6.275011337868481,
+            "duration": 1.3152380952380953
+          },
+          "return": {
+            "text": "Schön, wieder hier zu sein!",
+            "start": 7.890249433106576,
+            "duration": 1.906439909297052
+          }
+        },
+        "style": "f1",
+        "pitch": 67,
+        "speed": 162,
+        "voice_rig": "adult_f"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/tourist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hoje quero algo gostoso!",
+            "start": 0.0,
+            "duration": 1.4795918367346939
+          },
+          "wait": {
+            "text": "Mal posso esperar!",
+            "start": 1.779591836734694,
+            "duration": 1.2709750566893423
+          },
+          "wrong": {
+            "text": "Parece diferente.",
+            "start": 3.3505668934240362,
+            "duration": 1.282857142857143
+          },
+          "happy": {
+            "text": "Vou voltar para outro!",
+            "start": 4.933424036281179,
+            "duration": 1.3164172335600908
+          },
+          "leave": {
+            "text": "Até a próxima!",
+            "start": 6.54984126984127,
+            "duration": 0.9515192743764173
+          },
+          "return": {
+            "text": "Que alegria voltar!",
+            "start": 7.801360544217687,
+            "duration": 1.2328344671201814
+          }
+        },
+        "style": "f1",
+        "pitch": 67,
+        "speed": 162,
+        "voice_rig": "adult_f"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/tourist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Une petite gourmandise !",
+            "start": 0.0,
+            "duration": 1.273922902494331
+          },
+          "wait": {
+            "text": "J'ai hâte de goûter !",
+            "start": 1.573922902494331,
+            "duration": 0.9724716553287982
+          },
+          "wrong": {
+            "text": "Cela semble différent.",
+            "start": 2.846394557823129,
+            "duration": 1.2269387755102041
+          },
+          "happy": {
+            "text": "Je reviendrai avec plaisir !",
+            "start": 4.373333333333333,
+            "duration": 1.5733786848072562
+          },
+          "leave": {
+            "text": "À la prochaine !",
+            "start": 6.24671201814059,
+            "duration": 0.8444897959183674
+          },
+          "return": {
+            "text": "Quel plaisir de revenir !",
+            "start": 7.391201814058957,
+            "duration": 1.3235374149659864
+          }
+        },
+        "style": "f1",
+        "pitch": 67,
+        "speed": 162,
+        "voice_rig": "adult_f"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/tourist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "أريد شيئاً لذيذاً اليوم!",
+            "start": 0.0,
+            "duration": 2.075419501133787
+          },
+          "wait": {
+            "text": "أتطلع إلى تذوقه!",
+            "start": 2.375419501133787,
+            "duration": 1.483764172335601
+          },
+          "wrong": {
+            "text": "يبدو مختلفاً.",
+            "start": 4.159183673469387,
+            "duration": 1.4103854875283446
+          },
+          "happy": {
+            "text": "سأعود لأطلب المزيد!",
+            "start": 5.869569160997733,
+            "duration": 1.442312925170068
+          },
+          "leave": {
+            "text": "أراك في المرة القادمة!",
+            "start": 7.6118820861678005,
+            "duration": 2.159092970521542
+          },
+          "return": {
+            "text": "كم يسعدني الرجوع!",
+            "start": 10.070975056689342,
+            "duration": 2.289387755102041
+          }
+        },
+        "style": "f1",
+        "pitch": 67,
+        "speed": 162,
+        "voice_rig": "adult_f"
+      }
+    },
+    "athlete": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/athlete.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Qué bien huele aquí!",
+            "start": 0.0,
+            "duration": 1.1402267573696145
+          },
+          "wait": {
+            "text": "¡Ya casi está!",
+            "start": 1.4402267573696146,
+            "duration": 1.0527437641723356
+          },
+          "wrong": {
+            "text": "Este no era mi pedido.",
+            "start": 2.79297052154195,
+            "duration": 1.3667573696145126
+          },
+          "happy": {
+            "text": "¡Está delicioso!",
+            "start": 4.459727891156462,
+            "duration": 1.0464399092970522
+          },
+          "leave": {
+            "text": "Gracias por atenderme.",
+            "start": 5.806167800453514,
+            "duration": 1.291111111111111
+          },
+          "return": {
+            "text": "¡Mi sitio favorito!",
+            "start": 7.397278911564626,
+            "duration": 1.20702947845805
+          }
+        },
+        "style": "m2",
+        "pitch": 57,
+        "speed": 172,
+        "voice_rig": "young_m"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/athlete.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hier duftet es herrlich!",
+            "start": 0.0,
+            "duration": 1.1845351473922903
+          },
+          "wait": {
+            "text": "Gleich ist es so weit!",
+            "start": 1.4845351473922903,
+            "duration": 1.2514739229024943
+          },
+          "wrong": {
+            "text": "Das war nicht meine Bestellung.",
+            "start": 3.0360090702947846,
+            "duration": 1.4835374149659863
+          },
+          "happy": {
+            "text": "Das schmeckt köstlich!",
+            "start": 4.819546485260771,
+            "duration": 1.069705215419501
+          },
+          "leave": {
+            "text": "Danke für die Bedienung.",
+            "start": 6.1892517006802725,
+            "duration": 1.1844897959183673
+          },
+          "return": {
+            "text": "Mein Lieblingsladen!",
+            "start": 7.673741496598639,
+            "duration": 1.100453514739229
+          }
+        },
+        "style": "m2",
+        "pitch": 57,
+        "speed": 172,
+        "voice_rig": "young_m"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/athlete.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Que cheiro maravilhoso!",
+            "start": 0.0,
+            "duration": 1.4243083900226758
+          },
+          "wait": {
+            "text": "Já está quase pronto!",
+            "start": 1.7243083900226757,
+            "duration": 1.5331519274376417
+          },
+          "wrong": {
+            "text": "Esse não era meu pedido.",
+            "start": 3.5574603174603174,
+            "duration": 1.3970521541950114
+          },
+          "happy": {
+            "text": "Está delicioso!",
+            "start": 5.254512471655329,
+            "duration": 1.0658503401360544
+          },
+          "leave": {
+            "text": "Obrigado pelo atendimento.",
+            "start": 6.6203628117913835,
+            "duration": 1.8585034013605441
+          },
+          "return": {
+            "text": "Meu lugar favorito!",
+            "start": 8.778866213151927,
+            "duration": 1.3141950113378684
+          }
+        },
+        "style": "m2",
+        "pitch": 57,
+        "speed": 172,
+        "voice_rig": "young_m"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/athlete.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Ça sent merveilleusement bon !",
+            "start": 0.0,
+            "duration": 1.3821315192743764
+          },
+          "wait": {
+            "text": "C'est presque prêt !",
+            "start": 1.6821315192743764,
+            "duration": 1.0703854875283447
+          },
+          "wrong": {
+            "text": "Ce n'est pas ma commande.",
+            "start": 3.052517006802721,
+            "duration": 1.0620408163265307
+          },
+          "happy": {
+            "text": "C'est délicieux !",
+            "start": 4.414557823129251,
+            "duration": 0.7955102040816326
+          },
+          "leave": {
+            "text": "Merci pour le service.",
+            "start": 5.510068027210885,
+            "duration": 1.223718820861678
+          },
+          "return": {
+            "text": "Mon endroit préféré !",
+            "start": 7.0337868480725625,
+            "duration": 1.1950566893424037
+          }
+        },
+        "style": "m2",
+        "pitch": 57,
+        "speed": 172,
+        "voice_rig": "young_m"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/athlete.ogg",
+        "clips": {
+          "greeting": {
+            "text": "يا لها من رائحة جميلة!",
+            "start": 0.0,
+            "duration": 2.1551020408163266
+          },
+          "wait": {
+            "text": "أوشك على أن يصبح جاهزاً!",
+            "start": 2.4551020408163264,
+            "duration": 2.3393650793650793
+          },
+          "wrong": {
+            "text": "هذا ليس طلبي.",
+            "start": 5.094467120181406,
+            "duration": 1.598049886621315
+          },
+          "happy": {
+            "text": "إنه لذيذ جداً!",
+            "start": 6.992517006802721,
+            "duration": 1.2844897959183674
+          },
+          "leave": {
+            "text": "شكراً على الخدمة.",
+            "start": 8.577006802721089,
+            "duration": 1.548344671201814
+          },
+          "return": {
+            "text": "محلي المفضل!",
+            "start": 10.425351473922902,
+            "duration": 1.629750566893424
+          }
+        },
+        "style": "m2",
+        "pitch": 57,
+        "speed": 172,
+        "voice_rig": "young_m"
+      }
+    },
+    "student": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/student.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Qué bien huele aquí!",
+            "start": 0.0,
+            "duration": 1.1058049886621315
+          },
+          "wait": {
+            "text": "¡Ya casi está!",
+            "start": 1.4058049886621315,
+            "duration": 1.0062131519274375
+          },
+          "wrong": {
+            "text": "Este no era mi pedido.",
+            "start": 2.7120181405895694,
+            "duration": 1.3183673469387756
+          },
+          "happy": {
+            "text": "¡Está delicioso!",
+            "start": 4.3303854875283445,
+            "duration": 1.0029024943310658
+          },
+          "leave": {
+            "text": "Gracias por atenderme.",
+            "start": 5.633287981859411,
+            "duration": 1.2384580498866213
+          },
+          "return": {
+            "text": "¡Mi sitio favorito!",
+            "start": 7.171746031746031,
+            "duration": 1.1602267573696146
+          }
+        },
+        "style": "f3",
+        "pitch": 61,
+        "speed": 177,
+        "voice_rig": "young_f"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/student.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hier duftet es herrlich!",
+            "start": 0.0,
+            "duration": 1.1276643990929704
+          },
+          "wait": {
+            "text": "Gleich ist es so weit!",
+            "start": 1.4276643990929705,
+            "duration": 1.1968707482993197
+          },
+          "wrong": {
+            "text": "Das war nicht meine Bestellung.",
+            "start": 2.92453514739229,
+            "duration": 1.3537868480725623
+          },
+          "happy": {
+            "text": "Das schmeckt köstlich!",
+            "start": 4.578321995464853,
+            "duration": 1.033015873015873
+          },
+          "leave": {
+            "text": "Danke für die Bedienung.",
+            "start": 5.911337868480726,
+            "duration": 1.080045351473923
+          },
+          "return": {
+            "text": "Mein Lieblingsladen!",
+            "start": 7.291383219954649,
+            "duration": 1.0057142857142858
+          }
+        },
+        "style": "f3",
+        "pitch": 61,
+        "speed": 177,
+        "voice_rig": "young_f"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/student.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Que cheiro maravilhoso!",
+            "start": 0.0,
+            "duration": 1.377687074829932
+          },
+          "wait": {
+            "text": "Já está quase pronto!",
+            "start": 1.677687074829932,
+            "duration": 1.4963718820861678
+          },
+          "wrong": {
+            "text": "Esse não era meu pedido.",
+            "start": 3.4740589569160996,
+            "duration": 1.3468027210884355
+          },
+          "happy": {
+            "text": "Está delicioso!",
+            "start": 5.120861678004535,
+            "duration": 1.0386394557823129
+          },
+          "leave": {
+            "text": "Obrigado pelo atendimento.",
+            "start": 6.459501133786848,
+            "duration": 1.787891156462585
+          },
+          "return": {
+            "text": "Meu lugar favorito!",
+            "start": 8.547392290249434,
+            "duration": 1.270249433106576
+          }
+        },
+        "style": "f3",
+        "pitch": 61,
+        "speed": 177,
+        "voice_rig": "young_f"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/student.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Ça sent merveilleusement bon !",
+            "start": 0.0,
+            "duration": 1.3400907029478457
+          },
+          "wait": {
+            "text": "C'est presque prêt !",
+            "start": 1.6400907029478458,
+            "duration": 1.030657596371882
+          },
+          "wrong": {
+            "text": "Ce n'est pas ma commande.",
+            "start": 2.970748299319728,
+            "duration": 1.000544217687075
+          },
+          "happy": {
+            "text": "C'est délicieux !",
+            "start": 4.271292517006803,
+            "duration": 0.76281179138322
+          },
+          "leave": {
+            "text": "Merci pour le service.",
+            "start": 5.334104308390023,
+            "duration": 1.1638548752834468
+          },
+          "return": {
+            "text": "Mon endroit préféré !",
+            "start": 6.797959183673469,
+            "duration": 1.16421768707483
+          }
+        },
+        "style": "f3",
+        "pitch": 61,
+        "speed": 177,
+        "voice_rig": "young_f"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/student.ogg",
+        "clips": {
+          "greeting": {
+            "text": "يا لها من رائحة جميلة!",
+            "start": 0.0,
+            "duration": 2.0592743764172337
+          },
+          "wait": {
+            "text": "أوشك على أن يصبح جاهزاً!",
+            "start": 2.3592743764172335,
+            "duration": 2.257233560090703
+          },
+          "wrong": {
+            "text": "هذا ليس طلبي.",
+            "start": 4.916507936507936,
+            "duration": 1.5346485260770975
+          },
+          "happy": {
+            "text": "إنه لذيذ جداً!",
+            "start": 6.751156462585034,
+            "duration": 1.2373696145124717
+          },
+          "leave": {
+            "text": "شكراً على الخدمة.",
+            "start": 8.288526077097506,
+            "duration": 1.4872562358276644
+          },
+          "return": {
+            "text": "محلي المفضل!",
+            "start": 10.07578231292517,
+            "duration": 1.5130612244897959
+          }
+        },
+        "style": "f3",
+        "pitch": 61,
+        "speed": 177,
+        "voice_rig": "young_f"
+      }
+    },
+    "manager": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/manager.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Un waffle, por favor!",
+            "start": 0.0,
+            "duration": 1.5403174603174603
+          },
+          "wait": {
+            "text": "Tengo un poco de prisa.",
+            "start": 1.8403174603174604,
+            "duration": 1.44984126984127
+          },
+          "wrong": {
+            "text": "¿Podemos revisarlo?",
+            "start": 3.59015873015873,
+            "duration": 1.1718820861678005
+          },
+          "happy": {
+            "text": "¡Fantástico, me encanta!",
+            "start": 5.0620408163265305,
+            "duration": 1.5221768707482992
+          },
+          "leave": {
+            "text": "Me tengo que ir.",
+            "start": 6.8842176870748295,
+            "duration": 0.9009977324263039
+          },
+          "return": {
+            "text": "Como la última vez, gracias.",
+            "start": 8.085215419501134,
+            "duration": 1.6924263038548752
+          }
+        },
+        "style": "f4",
+        "pitch": 59,
+        "speed": 190,
+        "voice_rig": "adult_f"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/manager.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Eine Waffel, bitte!",
+            "start": 0.0,
+            "duration": 1.0941950113378685
+          },
+          "wait": {
+            "text": "Ich habe es etwas eilig.",
+            "start": 1.3941950113378685,
+            "duration": 1.3780498866213151
+          },
+          "wrong": {
+            "text": "Können wir nachsehen?",
+            "start": 3.072244897959184,
+            "duration": 1.0204081632653061
+          },
+          "happy": {
+            "text": "Fantastisch, ich liebe es!",
+            "start": 4.39265306122449,
+            "duration": 1.2670294784580498
+          },
+          "leave": {
+            "text": "Ich muss weiter.",
+            "start": 5.9596825396825395,
+            "duration": 0.8801360544217687
+          },
+          "return": {
+            "text": "Wie beim letzten Mal, bitte.",
+            "start": 7.139818594104308,
+            "duration": 1.7401814058956917
+          }
+        },
+        "style": "f4",
+        "pitch": 59,
+        "speed": 190,
+        "voice_rig": "adult_f"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/manager.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Um waffle, por favor!",
+            "start": 0.0,
+            "duration": 1.4525170068027211
+          },
+          "wait": {
+            "text": "Estou com um pouco de pressa.",
+            "start": 1.7525170068027212,
+            "duration": 1.7451700680272109
+          },
+          "wrong": {
+            "text": "Podemos conferir?",
+            "start": 3.797687074829932,
+            "duration": 1.170702947845805
+          },
+          "happy": {
+            "text": "Fantástico, adorei!",
+            "start": 5.268390022675737,
+            "duration": 1.4564625850340136
+          },
+          "leave": {
+            "text": "Preciso ir.",
+            "start": 7.02485260770975,
+            "duration": 0.8576417233560091
+          },
+          "return": {
+            "text": "Como da última vez, por favor.",
+            "start": 8.18249433106576,
+            "duration": 2.062721088435374
+          }
+        },
+        "style": "f4",
+        "pitch": 59,
+        "speed": 190,
+        "voice_rig": "adult_f"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/manager.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Une gaufre, s'il vous plaît !",
+            "start": 0.0,
+            "duration": 1.412018140589569
+          },
+          "wait": {
+            "text": "Je suis un peu pressé.",
+            "start": 1.7120181405895691,
+            "duration": 1.1714739229024944
+          },
+          "wrong": {
+            "text": "On peut vérifier ?",
+            "start": 3.1834920634920634,
+            "duration": 0.9615419501133787
+          },
+          "happy": {
+            "text": "Fantastique, j'adore !",
+            "start": 4.445034013605442,
+            "duration": 1.2536507936507937
+          },
+          "leave": {
+            "text": "Je dois y aller.",
+            "start": 5.998684807256236,
+            "duration": 0.8385034013605442
+          },
+          "return": {
+            "text": "Comme la dernière fois, merci.",
+            "start": 7.13718820861678,
+            "duration": 1.7243537414965986
+          }
+        },
+        "style": "f4",
+        "pitch": 59,
+        "speed": 190,
+        "voice_rig": "adult_f"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/manager.ogg",
+        "clips": {
+          "greeting": {
+            "text": "وافل من فضلك!",
+            "start": 0.0,
+            "duration": 1.1319727891156464
+          },
+          "wait": {
+            "text": "أنا مستعجل قليلاً.",
+            "start": 1.4319727891156462,
+            "duration": 1.5918820861678005
+          },
+          "wrong": {
+            "text": "هل يمكننا المراجعة؟",
+            "start": 3.323854875283447,
+            "duration": 1.9275283446712017
+          },
+          "happy": {
+            "text": "ممتاز، لقد أحببته!",
+            "start": 5.551383219954649,
+            "duration": 1.2680272108843538
+          },
+          "leave": {
+            "text": "عليّ الذهاب.",
+            "start": 7.119410430839002,
+            "duration": 1.113560090702948
+          },
+          "return": {
+            "text": "مثل المرة الماضية، من فضلك.",
+            "start": 8.53297052154195,
+            "duration": 2.444671201814059
+          }
+        },
+        "style": "f4",
+        "pitch": 59,
+        "speed": 190,
+        "voice_rig": "adult_f"
+      }
+    },
+    "baker": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/baker.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Qué bien huele aquí!",
+            "start": 0.0,
+            "duration": 1.2479818594104308
+          },
+          "wait": {
+            "text": "¡Ya casi está!",
+            "start": 1.5479818594104309,
+            "duration": 1.1788208616780045
+          },
+          "wrong": {
+            "text": "Este no era mi pedido.",
+            "start": 3.026802721088435,
+            "duration": 1.5895238095238096
+          },
+          "happy": {
+            "text": "¡Está delicioso!",
+            "start": 4.916326530612245,
+            "duration": 1.132517006802721
+          },
+          "leave": {
+            "text": "Gracias por atenderme.",
+            "start": 6.348843537414966,
+            "duration": 1.4185487528344671
+          },
+          "return": {
+            "text": "¡Mi sitio favorito!",
+            "start": 8.067392290249433,
+            "duration": 1.331655328798186
+          }
+        },
+        "style": "m1",
+        "pitch": 43,
+        "speed": 137,
+        "voice_rig": "adult_m"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/baker.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hier duftet es herrlich!",
+            "start": 0.0,
+            "duration": 1.4109297052154195
+          },
+          "wait": {
+            "text": "Gleich ist es so weit!",
+            "start": 1.7109297052154195,
+            "duration": 1.530204081632653
+          },
+          "wrong": {
+            "text": "Das war nicht meine Bestellung.",
+            "start": 3.541133786848073,
+            "duration": 1.6873922902494332
+          },
+          "happy": {
+            "text": "Das schmeckt köstlich!",
+            "start": 5.5285260770975055,
+            "duration": 1.257641723356009
+          },
+          "leave": {
+            "text": "Danke für die Bedienung.",
+            "start": 7.086167800453515,
+            "duration": 1.3183673469387756
+          },
+          "return": {
+            "text": "Mein Lieblingsladen!",
+            "start": 8.70453514739229,
+            "duration": 1.1907936507936507
+          }
+        },
+        "style": "m1",
+        "pitch": 43,
+        "speed": 137,
+        "voice_rig": "adult_m"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/baker.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Que cheiro maravilhoso!",
+            "start": 0.0,
+            "duration": 1.6457142857142857
+          },
+          "wait": {
+            "text": "Já está quase pronto!",
+            "start": 1.9457142857142857,
+            "duration": 1.7824489795918368
+          },
+          "wrong": {
+            "text": "Esse não era meu pedido.",
+            "start": 4.028163265306122,
+            "duration": 1.6751927437641723
+          },
+          "happy": {
+            "text": "Está delicioso!",
+            "start": 6.003356009070295,
+            "duration": 1.1856689342403628
+          },
+          "leave": {
+            "text": "Obrigado pelo atendimento.",
+            "start": 7.489024943310658,
+            "duration": 2.164761904761905
+          },
+          "return": {
+            "text": "Meu lugar favorito!",
+            "start": 9.953786848072562,
+            "duration": 1.5213605442176872
+          }
+        },
+        "style": "m1",
+        "pitch": 43,
+        "speed": 137,
+        "voice_rig": "adult_m"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/baker.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Ça sent merveilleusement bon !",
+            "start": 0.0,
+            "duration": 1.5915192743764173
+          },
+          "wait": {
+            "text": "C'est presque prêt !",
+            "start": 1.8915192743764173,
+            "duration": 1.1985034013605442
+          },
+          "wrong": {
+            "text": "Ce n'est pas ma commande.",
+            "start": 3.3900226757369616,
+            "duration": 1.311201814058957
+          },
+          "happy": {
+            "text": "C'est délicieux !",
+            "start": 5.001224489795918,
+            "duration": 0.8100226757369614
+          },
+          "leave": {
+            "text": "Merci pour le service.",
+            "start": 6.1112471655328795,
+            "duration": 1.4847619047619047
+          },
+          "return": {
+            "text": "Mon endroit préféré !",
+            "start": 7.8960090702947845,
+            "duration": 1.358049886621315
+          }
+        },
+        "style": "m1",
+        "pitch": 43,
+        "speed": 137,
+        "voice_rig": "adult_m"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/baker.ogg",
+        "clips": {
+          "greeting": {
+            "text": "يا لها من رائحة جميلة!",
+            "start": 0.0,
+            "duration": 2.726893424036281
+          },
+          "wait": {
+            "text": "أوشك على أن يصبح جاهزاً!",
+            "start": 3.026893424036281,
+            "duration": 2.790204081632653
+          },
+          "wrong": {
+            "text": "هذا ليس طلبي.",
+            "start": 6.1170975056689345,
+            "duration": 1.933015873015873
+          },
+          "happy": {
+            "text": "إنه لذيذ جداً!",
+            "start": 8.350113378684807,
+            "duration": 1.4268934240362812
+          },
+          "leave": {
+            "text": "شكراً على الخدمة.",
+            "start": 10.077006802721089,
+            "duration": 1.7751473922902494
+          },
+          "return": {
+            "text": "محلي المفضل!",
+            "start": 12.152154195011338,
+            "duration": 1.856281179138322
+          }
+        },
+        "style": "m1",
+        "pitch": 43,
+        "speed": 137,
+        "voice_rig": "adult_m"
+      }
+    },
+    "gardener": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/gardener.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Qué bien huele aquí!",
+            "start": 0.0,
+            "duration": 1.3566439909297052
+          },
+          "wait": {
+            "text": "¡Ya casi está!",
+            "start": 1.6566439909297053,
+            "duration": 1.2603174603174603
+          },
+          "wrong": {
+            "text": "Este no era mi pedido.",
+            "start": 3.2169614512471654,
+            "duration": 1.6406349206349207
+          },
+          "happy": {
+            "text": "¡Está delicioso!",
+            "start": 5.157596371882086,
+            "duration": 1.2156462585034014
+          },
+          "leave": {
+            "text": "Gracias por atenderme.",
+            "start": 6.673242630385488,
+            "duration": 1.4940589569160998
+          },
+          "return": {
+            "text": "¡Mi sitio favorito!",
+            "start": 8.467301587301588,
+            "duration": 1.4205442176870748
+          }
+        },
+        "style": "m2",
+        "pitch": 40,
+        "speed": 142,
+        "voice_rig": "elder_m"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/gardener.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hier duftet es herrlich!",
+            "start": 0.0,
+            "duration": 1.372108843537415
+          },
+          "wait": {
+            "text": "Gleich ist es so weit!",
+            "start": 1.672108843537415,
+            "duration": 1.4964625850340136
+          },
+          "wrong": {
+            "text": "Das war nicht meine Bestellung.",
+            "start": 3.4685714285714284,
+            "duration": 1.7304761904761905
+          },
+          "happy": {
+            "text": "Das schmeckt köstlich!",
+            "start": 5.499047619047619,
+            "duration": 1.2528344671201814
+          },
+          "leave": {
+            "text": "Danke für die Bedienung.",
+            "start": 7.051882086167801,
+            "duration": 1.384126984126984
+          },
+          "return": {
+            "text": "Mein Lieblingsladen!",
+            "start": 8.736009070294784,
+            "duration": 1.3019501133786848
+          }
+        },
+        "style": "m2",
+        "pitch": 40,
+        "speed": 142,
+        "voice_rig": "elder_m"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/gardener.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Que cheiro maravilhoso!",
+            "start": 0.0,
+            "duration": 1.7215419501133786
+          },
+          "wait": {
+            "text": "Já está quase pronto!",
+            "start": 2.0215419501133787,
+            "duration": 1.8382766439909297
+          },
+          "wrong": {
+            "text": "Esse não era meu pedido.",
+            "start": 4.159818594104308,
+            "duration": 1.711111111111111
+          },
+          "happy": {
+            "text": "Está delicioso!",
+            "start": 6.1709297052154195,
+            "duration": 1.277732426303855
+          },
+          "leave": {
+            "text": "Obrigado pelo atendimento.",
+            "start": 7.748662131519274,
+            "duration": 2.2154648526077096
+          },
+          "return": {
+            "text": "Meu lugar favorito!",
+            "start": 10.264126984126984,
+            "duration": 1.600907029478458
+          }
+        },
+        "style": "m2",
+        "pitch": 40,
+        "speed": 142,
+        "voice_rig": "elder_m"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/gardener.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Ça sent merveilleusement bon !",
+            "start": 0.0,
+            "duration": 1.6457142857142857
+          },
+          "wait": {
+            "text": "C'est presque prêt !",
+            "start": 1.9457142857142857,
+            "duration": 1.2806349206349206
+          },
+          "wrong": {
+            "text": "Ce n'est pas ma commande.",
+            "start": 3.5263492063492063,
+            "duration": 1.2815419501133787
+          },
+          "happy": {
+            "text": "C'est délicieux !",
+            "start": 5.107891156462585,
+            "duration": 0.9129251700680272
+          },
+          "leave": {
+            "text": "Merci pour le service.",
+            "start": 6.320816326530612,
+            "duration": 1.4139682539682539
+          },
+          "return": {
+            "text": "Mon endroit préféré !",
+            "start": 8.034784580498867,
+            "duration": 1.4351020408163266
+          }
+        },
+        "style": "m2",
+        "pitch": 40,
+        "speed": 142,
+        "voice_rig": "elder_m"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/gardener.ogg",
+        "clips": {
+          "greeting": {
+            "text": "يا لها من رائحة جميلة!",
+            "start": 0.0,
+            "duration": 2.6234920634920633
+          },
+          "wait": {
+            "text": "أوشك على أن يصبح جاهزاً!",
+            "start": 2.9234920634920636,
+            "duration": 2.7848979591836733
+          },
+          "wrong": {
+            "text": "هذا ليس طلبي.",
+            "start": 6.008390022675737,
+            "duration": 1.9824489795918367
+          },
+          "happy": {
+            "text": "إنه لذيذ جداً!",
+            "start": 8.290839002267573,
+            "duration": 1.5191383219954648
+          },
+          "leave": {
+            "text": "شكراً على الخدمة.",
+            "start": 10.109977324263038,
+            "duration": 1.8250340136054422
+          },
+          "return": {
+            "text": "محلي المفضل!",
+            "start": 12.23501133786848,
+            "duration": 1.903174603174603
+          }
+        },
+        "style": "m2",
+        "pitch": 40,
+        "speed": 142,
+        "voice_rig": "elder_m"
+      }
+    },
+    "musician": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/musician.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Un waffle, por favor!",
+            "start": 0.0,
+            "duration": 1.3236281179138323
+          },
+          "wait": {
+            "text": "Tengo un poco de prisa.",
+            "start": 1.623628117913832,
+            "duration": 1.2918367346938775
+          },
+          "wrong": {
+            "text": "¿Podemos revisarlo?",
+            "start": 3.2154648526077096,
+            "duration": 1.030612244897959
+          },
+          "happy": {
+            "text": "¡Fantástico, me encanta!",
+            "start": 4.546077097505669,
+            "duration": 1.3957369614512471
+          },
+          "leave": {
+            "text": "Me tengo que ir.",
+            "start": 6.241814058956916,
+            "duration": 0.76421768707483
+          },
+          "return": {
+            "text": "Como la última vez, gracias.",
+            "start": 7.306031746031746,
+            "duration": 1.6053061224489795
+          }
+        },
+        "style": "m3",
+        "pitch": 57,
+        "speed": 182,
+        "voice_rig": "young_m"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/musician.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Eine Waffel, bitte!",
+            "start": 0.0,
+            "duration": 0.9574149659863945
+          },
+          "wait": {
+            "text": "Ich habe es etwas eilig.",
+            "start": 1.2574149659863945,
+            "duration": 1.413015873015873
+          },
+          "wrong": {
+            "text": "Können wir nachsehen?",
+            "start": 2.9704308390022676,
+            "duration": 0.9099773242630386
+          },
+          "happy": {
+            "text": "Fantastisch, ich liebe es!",
+            "start": 4.180408163265306,
+            "duration": 1.2241269841269842
+          },
+          "leave": {
+            "text": "Ich muss weiter.",
+            "start": 5.70453514739229,
+            "duration": 0.6893424036281179
+          },
+          "return": {
+            "text": "Wie beim letzten Mal, bitte.",
+            "start": 6.6938775510204085,
+            "duration": 1.536190476190476
+          }
+        },
+        "style": "m3",
+        "pitch": 57,
+        "speed": 182,
+        "voice_rig": "young_m"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/musician.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Um waffle, por favor!",
+            "start": 0.0,
+            "duration": 1.2831746031746032
+          },
+          "wait": {
+            "text": "Estou com um pouco de pressa.",
+            "start": 1.5831746031746032,
+            "duration": 1.663265306122449
+          },
+          "wrong": {
+            "text": "Podemos conferir?",
+            "start": 3.546439909297052,
+            "duration": 1.0633106575963718
+          },
+          "happy": {
+            "text": "Fantástico, adorei!",
+            "start": 4.909750566893424,
+            "duration": 1.304625850340136
+          },
+          "leave": {
+            "text": "Preciso ir.",
+            "start": 6.51437641723356,
+            "duration": 0.6999092970521542
+          },
+          "return": {
+            "text": "Como da última vez, por favor.",
+            "start": 7.514285714285714,
+            "duration": 1.9081632653061225
+          }
+        },
+        "style": "m3",
+        "pitch": 57,
+        "speed": 182,
+        "voice_rig": "young_m"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/musician.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Une gaufre, s'il vous plaît !",
+            "start": 0.0,
+            "duration": 1.236281179138322
+          },
+          "wait": {
+            "text": "Je suis un peu pressé.",
+            "start": 1.536281179138322,
+            "duration": 1.0629931972789115
+          },
+          "wrong": {
+            "text": "On peut vérifier ?",
+            "start": 2.8992743764172335,
+            "duration": 0.800453514739229
+          },
+          "happy": {
+            "text": "Fantastique, j'adore !",
+            "start": 3.9997278911564624,
+            "duration": 1.0847165532879819
+          },
+          "leave": {
+            "text": "Je dois y aller.",
+            "start": 5.384444444444444,
+            "duration": 0.6647165532879818
+          },
+          "return": {
+            "text": "Comme la dernière fois, merci.",
+            "start": 6.349160997732426,
+            "duration": 1.5492517006802722
+          }
+        },
+        "style": "m3",
+        "pitch": 57,
+        "speed": 182,
+        "voice_rig": "young_m"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/musician.ogg",
+        "clips": {
+          "greeting": {
+            "text": "وافل من فضلك!",
+            "start": 0.0,
+            "duration": 1.0248072562358277
+          },
+          "wait": {
+            "text": "أنا مستعجل قليلاً.",
+            "start": 1.3248072562358277,
+            "duration": 1.457142857142857
+          },
+          "wrong": {
+            "text": "هل يمكننا المراجعة؟",
+            "start": 3.0819501133786846,
+            "duration": 1.737687074829932
+          },
+          "happy": {
+            "text": "ممتاز، لقد أحببته!",
+            "start": 5.119637188208617,
+            "duration": 1.2900226757369615
+          },
+          "leave": {
+            "text": "عليّ الذهاب.",
+            "start": 6.7096598639455785,
+            "duration": 1.0526077097505668
+          },
+          "return": {
+            "text": "مثل المرة الماضية، من فضلك.",
+            "start": 8.062267573696145,
+            "duration": 2.308299319727891
+          }
+        },
+        "style": "m3",
+        "pitch": 57,
+        "speed": 182,
+        "voice_rig": "young_m"
+      }
+    },
+    "neighbor": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/neighbor.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Qué bien huele aquí!",
+            "start": 0.0,
+            "duration": 1.5021315192743765
+          },
+          "wait": {
+            "text": "¡Ya casi está!",
+            "start": 1.8021315192743763,
+            "duration": 1.4246258503401361
+          },
+          "wrong": {
+            "text": "Este no era mi pedido.",
+            "start": 3.5267573696145122,
+            "duration": 1.7825396825396826
+          },
+          "happy": {
+            "text": "¡Está delicioso!",
+            "start": 5.609297052154195,
+            "duration": 1.2824489795918368
+          },
+          "leave": {
+            "text": "Gracias por atenderme.",
+            "start": 7.191746031746032,
+            "duration": 1.579092970521542
+          },
+          "return": {
+            "text": "¡Mi sitio favorito!",
+            "start": 9.070839002267574,
+            "duration": 1.480952380952381
+          }
+        },
+        "style": "f4",
+        "pitch": 55,
+        "speed": 137,
+        "voice_rig": "adult_f"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/neighbor.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hier duftet es herrlich!",
+            "start": 0.0,
+            "duration": 1.480997732426304
+          },
+          "wait": {
+            "text": "Gleich ist es so weit!",
+            "start": 1.7809977324263038,
+            "duration": 1.66702947845805
+          },
+          "wrong": {
+            "text": "Das war nicht meine Bestellung.",
+            "start": 3.7480272108843535,
+            "duration": 1.7775056689342403
+          },
+          "happy": {
+            "text": "Das schmeckt köstlich!",
+            "start": 5.825532879818594,
+            "duration": 1.296689342403628
+          },
+          "leave": {
+            "text": "Danke für die Bedienung.",
+            "start": 7.4222222222222225,
+            "duration": 1.4788208616780045
+          },
+          "return": {
+            "text": "Mein Lieblingsladen!",
+            "start": 9.201043083900228,
+            "duration": 1.3471201814058957
+          }
+        },
+        "style": "f4",
+        "pitch": 55,
+        "speed": 137,
+        "voice_rig": "adult_f"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/neighbor.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Que cheiro maravilhoso!",
+            "start": 0.0,
+            "duration": 1.7890249433106575
+          },
+          "wait": {
+            "text": "Já está quase pronto!",
+            "start": 2.089024943310658,
+            "duration": 1.9815419501133786
+          },
+          "wrong": {
+            "text": "Esse não era meu pedido.",
+            "start": 4.370566893424036,
+            "duration": 1.7615419501133787
+          },
+          "happy": {
+            "text": "Está delicioso!",
+            "start": 6.4321088435374145,
+            "duration": 1.3161904761904761
+          },
+          "leave": {
+            "text": "Obrigado pelo atendimento.",
+            "start": 8.04829931972789,
+            "duration": 2.335192743764172
+          },
+          "return": {
+            "text": "Meu lugar favorito!",
+            "start": 10.683492063492064,
+            "duration": 1.6774603174603175
+          }
+        },
+        "style": "f4",
+        "pitch": 55,
+        "speed": 137,
+        "voice_rig": "adult_f"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/neighbor.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Ça sent merveilleusement bon !",
+            "start": 0.0,
+            "duration": 1.7960997732426305
+          },
+          "wait": {
+            "text": "C'est presque prêt !",
+            "start": 2.0960997732426305,
+            "duration": 1.415419501133787
+          },
+          "wrong": {
+            "text": "Ce n'est pas ma commande.",
+            "start": 3.8115192743764172,
+            "duration": 1.4035374149659865
+          },
+          "happy": {
+            "text": "C'est délicieux !",
+            "start": 5.515056689342404,
+            "duration": 1.008843537414966
+          },
+          "leave": {
+            "text": "Merci pour le service.",
+            "start": 6.823900226757369,
+            "duration": 1.530249433106576
+          },
+          "return": {
+            "text": "Mon endroit préféré !",
+            "start": 8.654149659863945,
+            "duration": 1.534920634920635
+          }
+        },
+        "style": "f4",
+        "pitch": 55,
+        "speed": 137,
+        "voice_rig": "adult_f"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/neighbor.ogg",
+        "clips": {
+          "greeting": {
+            "text": "يا لها من رائحة جميلة!",
+            "start": 0.0,
+            "duration": 2.9695238095238095
+          },
+          "wait": {
+            "text": "أوشك على أن يصبح جاهزاً!",
+            "start": 3.2695238095238097,
+            "duration": 2.9773242630385486
+          },
+          "wrong": {
+            "text": "هذا ليس طلبي.",
+            "start": 6.546848072562359,
+            "duration": 2.1416780045351476
+          },
+          "happy": {
+            "text": "إنه لذيذ جداً!",
+            "start": 8.988526077097506,
+            "duration": 1.6275283446712019
+          },
+          "leave": {
+            "text": "شكراً على الخدمة.",
+            "start": 10.916054421768708,
+            "duration": 1.938185941043084
+          },
+          "return": {
+            "text": "محلي المفضل!",
+            "start": 13.154240362811791,
+            "duration": 1.9818140589569162
+          }
+        },
+        "style": "f4",
+        "pitch": 55,
+        "speed": 137,
+        "voice_rig": "adult_f"
+      }
+    },
+    "chef": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/chef.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Hoy me apetece algo rico!",
+            "start": 0.0,
+            "duration": 1.5633560090702947
+          },
+          "wait": {
+            "text": "¡Qué ganas de probarlo!",
+            "start": 1.8633560090702947,
+            "duration": 1.3375056689342404
+          },
+          "wrong": {
+            "text": "Me parece diferente.",
+            "start": 3.500861678004535,
+            "duration": 1.2760544217687075
+          },
+          "happy": {
+            "text": "¡Volveré por otro!",
+            "start": 5.076916099773243,
+            "duration": 0.886077097505669
+          },
+          "leave": {
+            "text": "¡Nos vemos otro día!",
+            "start": 6.262993197278911,
+            "duration": 1.1485260770975056
+          },
+          "return": {
+            "text": "¡Qué alegría volver!",
+            "start": 7.711519274376418,
+            "duration": 1.1458049886621315
+          }
+        },
+        "style": "m1",
+        "pitch": 39,
+        "speed": 157,
+        "voice_rig": "adult_m"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/chef.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Heute etwas Leckeres!",
+            "start": 0.0,
+            "duration": 1.349251700680272
+          },
+          "wait": {
+            "text": "Ich freue mich darauf!",
+            "start": 1.649251700680272,
+            "duration": 1.3709297052154195
+          },
+          "wrong": {
+            "text": "Das sieht anders aus.",
+            "start": 3.3201814058956916,
+            "duration": 1.2946031746031745
+          },
+          "happy": {
+            "text": "Ich komme gerne wieder!",
+            "start": 4.914784580498866,
+            "duration": 1.024625850340136
+          },
+          "leave": {
+            "text": "Bis zum nächsten Mal!",
+            "start": 6.239410430839002,
+            "duration": 1.2779138321995465
+          },
+          "return": {
+            "text": "Schön, wieder hier zu sein!",
+            "start": 7.817324263038548,
+            "duration": 1.8633106575963718
+          }
+        },
+        "style": "m1",
+        "pitch": 39,
+        "speed": 157,
+        "voice_rig": "adult_m"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/chef.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hoje quero algo gostoso!",
+            "start": 0.0,
+            "duration": 1.4384580498866213
+          },
+          "wait": {
+            "text": "Mal posso esperar!",
+            "start": 1.7384580498866213,
+            "duration": 1.2652154195011338
+          },
+          "wrong": {
+            "text": "Parece diferente.",
+            "start": 3.303673469387755,
+            "duration": 1.3136961451247167
+          },
+          "happy": {
+            "text": "Vou voltar para outro!",
+            "start": 4.917369614512472,
+            "duration": 1.3415419501133787
+          },
+          "leave": {
+            "text": "Até a próxima!",
+            "start": 6.55891156462585,
+            "duration": 0.9980498866213152
+          },
+          "return": {
+            "text": "Que alegria voltar!",
+            "start": 7.856961451247166,
+            "duration": 1.2385034013605443
+          }
+        },
+        "style": "m1",
+        "pitch": 39,
+        "speed": 157,
+        "voice_rig": "adult_m"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/chef.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Une petite gourmandise !",
+            "start": 0.0,
+            "duration": 1.298140589569161
+          },
+          "wait": {
+            "text": "J'ai hâte de goûter !",
+            "start": 1.598140589569161,
+            "duration": 0.9637641723356009
+          },
+          "wrong": {
+            "text": "Cela semble différent.",
+            "start": 2.861904761904762,
+            "duration": 1.2524263038548753
+          },
+          "happy": {
+            "text": "Je reviendrai avec plaisir !",
+            "start": 4.4143310657596375,
+            "duration": 1.5788662131519275
+          },
+          "leave": {
+            "text": "À la prochaine !",
+            "start": 6.293197278911564,
+            "duration": 0.8448526077097506
+          },
+          "return": {
+            "text": "Quel plaisir de revenir !",
+            "start": 7.438049886621315,
+            "duration": 1.3128798185941044
+          }
+        },
+        "style": "m1",
+        "pitch": 39,
+        "speed": 157,
+        "voice_rig": "adult_m"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/chef.ogg",
+        "clips": {
+          "greeting": {
+            "text": "أريد شيئاً لذيذاً اليوم!",
+            "start": 0.0,
+            "duration": 2.08453514739229
+          },
+          "wait": {
+            "text": "أتطلع إلى تذوقه!",
+            "start": 2.3845351473922904,
+            "duration": 1.5059863945578231
+          },
+          "wrong": {
+            "text": "يبدو مختلفاً.",
+            "start": 4.190521541950114,
+            "duration": 1.3637641723356009
+          },
+          "happy": {
+            "text": "سأعود لأطلب المزيد!",
+            "start": 5.854285714285714,
+            "duration": 1.4787301587301587
+          },
+          "leave": {
+            "text": "أراك في المرة القادمة!",
+            "start": 7.633015873015873,
+            "duration": 2.152517006802721
+          },
+          "return": {
+            "text": "كم يسعدني الرجوع!",
+            "start": 10.085532879818594,
+            "duration": 2.267074829931973
+          }
+        },
+        "style": "m1",
+        "pitch": 39,
+        "speed": 157,
+        "voice_rig": "adult_m"
+      }
+    },
+    "professor": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/professor.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Hoy me apetece algo rico!",
+            "start": 0.0,
+            "duration": 1.6463945578231292
+          },
+          "wait": {
+            "text": "¡Qué ganas de probarlo!",
+            "start": 1.9463945578231292,
+            "duration": 1.4375510204081632
+          },
+          "wrong": {
+            "text": "Me parece diferente.",
+            "start": 3.6839455782312927,
+            "duration": 1.3677097505668934
+          },
+          "happy": {
+            "text": "¡Volveré por otro!",
+            "start": 5.351655328798186,
+            "duration": 0.9823582766439909
+          },
+          "leave": {
+            "text": "¡Nos vemos otro día!",
+            "start": 6.634013605442177,
+            "duration": 1.2271201814058956
+          },
+          "return": {
+            "text": "¡Qué alegría volver!",
+            "start": 8.161133786848072,
+            "duration": 1.2248526077097506
+          }
+        },
+        "style": "m2",
+        "pitch": 36,
+        "speed": 162,
+        "voice_rig": "elder_m"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/professor.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Heute etwas Leckeres!",
+            "start": 0.0,
+            "duration": 1.3315192743764173
+          },
+          "wait": {
+            "text": "Ich freue mich darauf!",
+            "start": 1.6315192743764173,
+            "duration": 1.3068934240362813
+          },
+          "wrong": {
+            "text": "Das sieht anders aus.",
+            "start": 3.2384126984126986,
+            "duration": 1.268344671201814
+          },
+          "happy": {
+            "text": "Ich komme gerne wieder!",
+            "start": 4.8067573696145125,
+            "duration": 1.116281179138322
+          },
+          "leave": {
+            "text": "Bis zum nächsten Mal!",
+            "start": 6.223038548752834,
+            "duration": 1.3453061224489795
+          },
+          "return": {
+            "text": "Schön, wieder hier zu sein!",
+            "start": 7.868344671201814,
+            "duration": 1.9355555555555555
+          }
+        },
+        "style": "m2",
+        "pitch": 36,
+        "speed": 162,
+        "voice_rig": "elder_m"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/professor.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hoje quero algo gostoso!",
+            "start": 0.0,
+            "duration": 1.5325623582766439
+          },
+          "wait": {
+            "text": "Mal posso esperar!",
+            "start": 1.832562358276644,
+            "duration": 1.318095238095238
+          },
+          "wrong": {
+            "text": "Parece diferente.",
+            "start": 3.450657596371882,
+            "duration": 1.3811791383219956
+          },
+          "happy": {
+            "text": "Vou voltar para outro!",
+            "start": 5.131836734693877,
+            "duration": 1.4331519274376416
+          },
+          "leave": {
+            "text": "Até a próxima!",
+            "start": 6.86498866213152,
+            "duration": 1.0887528344671202
+          },
+          "return": {
+            "text": "Que alegria voltar!",
+            "start": 8.25374149659864,
+            "duration": 1.2881632653061224
+          }
+        },
+        "style": "m2",
+        "pitch": 36,
+        "speed": 162,
+        "voice_rig": "elder_m"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/professor.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Une petite gourmandise !",
+            "start": 0.0,
+            "duration": 1.2583673469387755
+          },
+          "wait": {
+            "text": "J'ai hâte de goûter !",
+            "start": 1.5583673469387755,
+            "duration": 1.0667120181405896
+          },
+          "wrong": {
+            "text": "Cela semble différent.",
+            "start": 2.925079365079365,
+            "duration": 1.347482993197279
+          },
+          "happy": {
+            "text": "Je reviendrai avec plaisir !",
+            "start": 4.572562358276644,
+            "duration": 1.606485260770975
+          },
+          "leave": {
+            "text": "À la prochaine !",
+            "start": 6.479047619047619,
+            "duration": 0.9238095238095239
+          },
+          "return": {
+            "text": "Quel plaisir de revenir !",
+            "start": 7.702857142857143,
+            "duration": 1.3515192743764173
+          }
+        },
+        "style": "m2",
+        "pitch": 36,
+        "speed": 162,
+        "voice_rig": "elder_m"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/professor.ogg",
+        "clips": {
+          "greeting": {
+            "text": "أريد شيئاً لذيذاً اليوم!",
+            "start": 0.0,
+            "duration": 2.1073015873015875
+          },
+          "wait": {
+            "text": "أتطلع إلى تذوقه!",
+            "start": 2.4073015873015873,
+            "duration": 1.4840816326530613
+          },
+          "wrong": {
+            "text": "يبدو مختلفاً.",
+            "start": 4.191383219954648,
+            "duration": 1.441859410430839
+          },
+          "happy": {
+            "text": "سأعود لأطلب المزيد!",
+            "start": 5.933242630385488,
+            "duration": 1.4984126984126984
+          },
+          "leave": {
+            "text": "أراك في المرة القادمة!",
+            "start": 7.731655328798186,
+            "duration": 2.2141496598639456
+          },
+          "return": {
+            "text": "كم يسعدني الرجوع!",
+            "start": 10.245804988662131,
+            "duration": 2.2208163265306125
+          }
+        },
+        "style": "m2",
+        "pitch": 36,
+        "speed": 162,
+        "voice_rig": "elder_m"
+      }
+    },
+    "cyclist": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/cyclist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Un waffle, por favor!",
+            "start": 0.0,
+            "duration": 1.438684807256236
+          },
+          "wait": {
+            "text": "Tengo un poco de prisa.",
+            "start": 1.7386848072562358,
+            "duration": 1.4473922902494332
+          },
+          "wrong": {
+            "text": "¿Podemos revisarlo?",
+            "start": 3.4860770975056687,
+            "duration": 1.1699773242630385
+          },
+          "happy": {
+            "text": "¡Fantástico, me encanta!",
+            "start": 4.956054421768708,
+            "duration": 1.4905668934240364
+          },
+          "leave": {
+            "text": "Me tengo que ir.",
+            "start": 6.746621315192744,
+            "duration": 0.8525170068027211
+          },
+          "return": {
+            "text": "Como la última vez, gracias.",
+            "start": 7.899138321995465,
+            "duration": 1.6452154195011337
+          }
+        },
+        "style": "f3",
+        "pitch": 73,
+        "speed": 180,
+        "voice_rig": "young_f"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/cyclist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Eine Waffel, bitte!",
+            "start": 0.0,
+            "duration": 1.0901133786848072
+          },
+          "wait": {
+            "text": "Ich habe es etwas eilig.",
+            "start": 1.3901133786848072,
+            "duration": 1.4329251700680272
+          },
+          "wrong": {
+            "text": "Können wir nachsehen?",
+            "start": 3.1230385487528345,
+            "duration": 1.0202267573696144
+          },
+          "happy": {
+            "text": "Fantastisch, ich liebe es!",
+            "start": 4.443265306122449,
+            "duration": 1.2554648526077097
+          },
+          "leave": {
+            "text": "Ich muss weiter.",
+            "start": 5.998730158730159,
+            "duration": 0.832108843537415
+          },
+          "return": {
+            "text": "Wie beim letzten Mal, bitte.",
+            "start": 7.130839002267574,
+            "duration": 1.69156462585034
+          }
+        },
+        "style": "f3",
+        "pitch": 73,
+        "speed": 180,
+        "voice_rig": "young_f"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/cyclist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Um waffle, por favor!",
+            "start": 0.0,
+            "duration": 1.3714739229024944
+          },
+          "wait": {
+            "text": "Estou com um pouco de pressa.",
+            "start": 1.6714739229024944,
+            "duration": 1.7941043083900228
+          },
+          "wrong": {
+            "text": "Podemos conferir?",
+            "start": 3.765578231292517,
+            "duration": 1.1427664399092972
+          },
+          "happy": {
+            "text": "Fantástico, adorei!",
+            "start": 5.208344671201814,
+            "duration": 1.4441269841269841
+          },
+          "leave": {
+            "text": "Preciso ir.",
+            "start": 6.952471655328798,
+            "duration": 0.7838095238095238
+          },
+          "return": {
+            "text": "Como da última vez, por favor.",
+            "start": 8.036281179138323,
+            "duration": 2.030294784580499
+          }
+        },
+        "style": "f3",
+        "pitch": 73,
+        "speed": 180,
+        "voice_rig": "young_f"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/cyclist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Une gaufre, s'il vous plaît !",
+            "start": 0.0,
+            "duration": 1.3801814058956916
+          },
+          "wait": {
+            "text": "Je suis un peu pressé.",
+            "start": 1.6801814058956916,
+            "duration": 1.1833106575963719
+          },
+          "wrong": {
+            "text": "On peut vérifier ?",
+            "start": 3.1634920634920634,
+            "duration": 0.9399546485260771
+          },
+          "happy": {
+            "text": "Fantastique, j'adore !",
+            "start": 4.40344671201814,
+            "duration": 1.159047619047619
+          },
+          "leave": {
+            "text": "Je dois y aller.",
+            "start": 5.86249433106576,
+            "duration": 0.7987301587301587
+          },
+          "return": {
+            "text": "Comme la dernière fois, merci.",
+            "start": 6.961224489795918,
+            "duration": 1.6932879818594104
+          }
+        },
+        "style": "f3",
+        "pitch": 73,
+        "speed": 180,
+        "voice_rig": "young_f"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/cyclist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "وافل من فضلك!",
+            "start": 0.0,
+            "duration": 1.1503854875283446
+          },
+          "wait": {
+            "text": "أنا مستعجل قليلاً.",
+            "start": 1.4503854875283446,
+            "duration": 1.597233560090703
+          },
+          "wrong": {
+            "text": "هل يمكننا المراجعة؟",
+            "start": 3.3476190476190477,
+            "duration": 1.9083446712018142
+          },
+          "happy": {
+            "text": "ممتاز، لقد أحببته!",
+            "start": 5.555963718820862,
+            "duration": 1.2789569160997731
+          },
+          "leave": {
+            "text": "عليّ الذهاب.",
+            "start": 7.134920634920635,
+            "duration": 1.1127891156462586
+          },
+          "return": {
+            "text": "مثل المرة الماضية، من فضلك.",
+            "start": 8.547709750566893,
+            "duration": 2.47891156462585
+          }
+        },
+        "style": "f3",
+        "pitch": 73,
+        "speed": 180,
+        "voice_rig": "young_f"
+      }
+    },
+    "parent": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/parent.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Hola, una pausa dulce!",
+            "start": 0.0,
+            "duration": 2.078095238095238
+          },
+          "wait": {
+            "text": "No hay prisa, gracias.",
+            "start": 2.3780952380952383,
+            "duration": 1.923219954648526
+          },
+          "wrong": {
+            "text": "Creo que falta algo.",
+            "start": 4.6013151927437645,
+            "duration": 1.6295238095238096
+          },
+          "happy": {
+            "text": "¡Qué maravilla, gracias!",
+            "start": 6.530839002267574,
+            "duration": 1.7248072562358276
+          },
+          "leave": {
+            "text": "¡Hasta pronto!",
+            "start": 8.555646258503401,
+            "duration": 0.9579591836734694
+          },
+          "return": {
+            "text": "¡He vuelto por mi waffle!",
+            "start": 9.81360544217687,
+            "duration": 1.7531065759637188
+          }
+        },
+        "style": "f4",
+        "pitch": 71,
+        "speed": 142,
+        "voice_rig": "adult_f"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/parent.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hallo, eine süße Pause!",
+            "start": 0.0,
+            "duration": 1.9366439909297053
+          },
+          "wait": {
+            "text": "Nur keine Eile, danke.",
+            "start": 2.2366439909297053,
+            "duration": 2.100272108843537
+          },
+          "wrong": {
+            "text": "Ich glaube, etwas fehlt.",
+            "start": 4.636916099773242,
+            "duration": 2.166984126984127
+          },
+          "happy": {
+            "text": "Wunderbar, vielen Dank!",
+            "start": 7.10390022675737,
+            "duration": 1.8429931972789115
+          },
+          "leave": {
+            "text": "Bis bald!",
+            "start": 9.246893424036282,
+            "duration": 0.7565079365079365
+          },
+          "return": {
+            "text": "Ich bin wieder da!",
+            "start": 10.303401360544218,
+            "duration": 1.4662585034013604
+          }
+        },
+        "style": "f4",
+        "pitch": 71,
+        "speed": 142,
+        "voice_rig": "adult_f"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/parent.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Olá, uma pausa doce!",
+            "start": 0.0,
+            "duration": 1.9640816326530612
+          },
+          "wait": {
+            "text": "Sem pressa, obrigado.",
+            "start": 2.264081632653061,
+            "duration": 2.292063492063492
+          },
+          "wrong": {
+            "text": "Acho que falta algo.",
+            "start": 4.856145124716553,
+            "duration": 1.6356916099773242
+          },
+          "happy": {
+            "text": "Que maravilha, obrigado!",
+            "start": 6.791836734693877,
+            "duration": 2.146984126984127
+          },
+          "leave": {
+            "text": "Até logo!",
+            "start": 9.238820861678004,
+            "duration": 0.8848072562358277
+          },
+          "return": {
+            "text": "Voltei pelo meu waffle!",
+            "start": 10.423628117913832,
+            "duration": 1.650294784580499
+          }
+        },
+        "style": "f4",
+        "pitch": 71,
+        "speed": 142,
+        "voice_rig": "adult_f"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/parent.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Bonjour, une pause sucrée !",
+            "start": 0.0,
+            "duration": 2.165124716553288
+          },
+          "wait": {
+            "text": "Pas de précipitation, merci.",
+            "start": 2.465124716553288,
+            "duration": 2.4680725623582767
+          },
+          "wrong": {
+            "text": "Il manque quelque chose.",
+            "start": 5.233197278911565,
+            "duration": 1.539092970521542
+          },
+          "happy": {
+            "text": "Quelle merveille, merci !",
+            "start": 7.072290249433107,
+            "duration": 1.7324716553287982
+          },
+          "leave": {
+            "text": "À bientôt !",
+            "start": 9.104761904761904,
+            "duration": 0.8495238095238096
+          },
+          "return": {
+            "text": "Me revoilà pour ma gaufre !",
+            "start": 10.254285714285714,
+            "duration": 1.523356009070295
+          }
+        },
+        "style": "f4",
+        "pitch": 71,
+        "speed": 142,
+        "voice_rig": "adult_f"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/parent.ogg",
+        "clips": {
+          "greeting": {
+            "text": "مرحباً، استراحة حلوة!",
+            "start": 0.0,
+            "duration": 2.933061224489796
+          },
+          "wait": {
+            "text": "لا داعي للعجلة، شكراً.",
+            "start": 3.233061224489796,
+            "duration": 3.149160997732426
+          },
+          "wrong": {
+            "text": "أظن أن شيئاً ناقصاً.",
+            "start": 6.682222222222222,
+            "duration": 2.2485714285714287
+          },
+          "happy": {
+            "text": "رائع، شكراً جزيلاً!",
+            "start": 9.23079365079365,
+            "duration": 2.5491156462585036
+          },
+          "leave": {
+            "text": "إلى اللقاء!",
+            "start": 12.079909297052154,
+            "duration": 1.379138321995465
+          },
+          "return": {
+            "text": "عدت من أجل الوافل!",
+            "start": 13.75904761904762,
+            "duration": 1.7472108843537415
+          }
+        },
+        "style": "f4",
+        "pitch": 71,
+        "speed": 142,
+        "voice_rig": "adult_f"
+      }
+    },
+    "photographer": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/photographer.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Hola, una pausa dulce!",
+            "start": 0.0,
+            "duration": 1.5694784580498866
+          },
+          "wait": {
+            "text": "No hay prisa, gracias.",
+            "start": 1.8694784580498867,
+            "duration": 1.5297052154195012
+          },
+          "wrong": {
+            "text": "Creo que falta algo.",
+            "start": 3.699183673469388,
+            "duration": 1.257233560090703
+          },
+          "happy": {
+            "text": "¡Qué maravilla, gracias!",
+            "start": 5.25641723356009,
+            "duration": 1.389297052154195
+          },
+          "leave": {
+            "text": "¡Hasta pronto!",
+            "start": 6.945714285714286,
+            "duration": 0.6960997732426304
+          },
+          "return": {
+            "text": "¡He vuelto por mi waffle!",
+            "start": 7.941814058956916,
+            "duration": 1.3933786848072562
+          }
+        },
+        "style": "m1",
+        "pitch": 35,
+        "speed": 162,
+        "voice_rig": "adult_m"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/photographer.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hallo, eine süße Pause!",
+            "start": 0.0,
+            "duration": 1.5521541950113378
+          },
+          "wait": {
+            "text": "Nur keine Eile, danke.",
+            "start": 1.8521541950113378,
+            "duration": 1.6020861678004534
+          },
+          "wrong": {
+            "text": "Ich glaube, etwas fehlt.",
+            "start": 3.7542403628117915,
+            "duration": 1.7499773242630385
+          },
+          "happy": {
+            "text": "Wunderbar, vielen Dank!",
+            "start": 5.80421768707483,
+            "duration": 1.4800907029478458
+          },
+          "leave": {
+            "text": "Bis bald!",
+            "start": 7.5843083900226755,
+            "duration": 0.5844897959183674
+          },
+          "return": {
+            "text": "Ich bin wieder da!",
+            "start": 8.468798185941043,
+            "duration": 1.0777324263038548
+          }
+        },
+        "style": "m1",
+        "pitch": 35,
+        "speed": 162,
+        "voice_rig": "adult_m"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/photographer.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Olá, uma pausa doce!",
+            "start": 0.0,
+            "duration": 1.4699773242630385
+          },
+          "wait": {
+            "text": "Sem pressa, obrigado.",
+            "start": 1.7699773242630386,
+            "duration": 1.7607709750566893
+          },
+          "wrong": {
+            "text": "Acho que falta algo.",
+            "start": 3.830748299319728,
+            "duration": 1.2212244897959184
+          },
+          "happy": {
+            "text": "Que maravilha, obrigado!",
+            "start": 5.351972789115647,
+            "duration": 1.6512925170068027
+          },
+          "leave": {
+            "text": "Até logo!",
+            "start": 7.303265306122449,
+            "duration": 0.6333786848072562
+          },
+          "return": {
+            "text": "Voltei pelo meu waffle!",
+            "start": 8.236643990929705,
+            "duration": 1.3093877551020408
+          }
+        },
+        "style": "m1",
+        "pitch": 35,
+        "speed": 162,
+        "voice_rig": "adult_m"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/photographer.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Bonjour, une pause sucrée !",
+            "start": 0.0,
+            "duration": 1.583718820861678
+          },
+          "wait": {
+            "text": "Pas de précipitation, merci.",
+            "start": 1.883718820861678,
+            "duration": 1.9451700680272108
+          },
+          "wrong": {
+            "text": "Il manque quelque chose.",
+            "start": 4.128888888888889,
+            "duration": 1.2777777777777777
+          },
+          "happy": {
+            "text": "Quelle merveille, merci !",
+            "start": 5.706666666666667,
+            "duration": 1.2814965986394558
+          },
+          "leave": {
+            "text": "À bientôt !",
+            "start": 7.288163265306123,
+            "duration": 0.5754195011337868
+          },
+          "return": {
+            "text": "Me revoilà pour ma gaufre !",
+            "start": 8.163582766439909,
+            "duration": 1.3024943310657597
+          }
+        },
+        "style": "m1",
+        "pitch": 35,
+        "speed": 162,
+        "voice_rig": "adult_m"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/photographer.ogg",
+        "clips": {
+          "greeting": {
+            "text": "مرحباً، استراحة حلوة!",
+            "start": 0.0,
+            "duration": 2.3510204081632655
+          },
+          "wait": {
+            "text": "لا داعي للعجلة، شكراً.",
+            "start": 2.6510204081632653,
+            "duration": 2.389750566893424
+          },
+          "wrong": {
+            "text": "أظن أن شيئاً ناقصاً.",
+            "start": 5.34077097505669,
+            "duration": 1.7941043083900228
+          },
+          "happy": {
+            "text": "رائع، شكراً جزيلاً!",
+            "start": 7.434875283446712,
+            "duration": 1.9212244897959183
+          },
+          "leave": {
+            "text": "إلى اللقاء!",
+            "start": 9.65609977324263,
+            "duration": 0.9878004535147392
+          },
+          "return": {
+            "text": "عدت من أجل الوافل!",
+            "start": 10.94390022675737,
+            "duration": 1.4605442176870749
+          }
+        },
+        "style": "m1",
+        "pitch": 35,
+        "speed": 162,
+        "voice_rig": "adult_m"
+      }
+    },
+    "artist": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/artist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Un waffle, por favor!",
+            "start": 0.0,
+            "duration": 1.5608163265306123
+          },
+          "wait": {
+            "text": "Tengo un poco de prisa.",
+            "start": 1.8608163265306124,
+            "duration": 1.5612698412698414
+          },
+          "wrong": {
+            "text": "¿Podemos revisarlo?",
+            "start": 3.7220861678004535,
+            "duration": 1.2284353741496599
+          },
+          "happy": {
+            "text": "¡Fantástico, me encanta!",
+            "start": 5.250521541950113,
+            "duration": 1.5919727891156463
+          },
+          "leave": {
+            "text": "Me tengo que ir.",
+            "start": 7.14249433106576,
+            "duration": 0.9129251700680272
+          },
+          "return": {
+            "text": "Como la última vez, gracias.",
+            "start": 8.355419501133786,
+            "duration": 1.7474829931972788
+          }
+        },
+        "style": "m2",
+        "pitch": 39,
+        "speed": 172,
+        "voice_rig": "adult_m"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/artist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Eine Waffel, bitte!",
+            "start": 0.0,
+            "duration": 1.1451700680272108
+          },
+          "wait": {
+            "text": "Ich habe es etwas eilig.",
+            "start": 1.4451700680272108,
+            "duration": 1.5351927437641724
+          },
+          "wrong": {
+            "text": "Können wir nachsehen?",
+            "start": 3.2803628117913832,
+            "duration": 1.071156462585034
+          },
+          "happy": {
+            "text": "Fantastisch, ich liebe es!",
+            "start": 4.651519274376417,
+            "duration": 1.3064399092970522
+          },
+          "leave": {
+            "text": "Ich muss weiter.",
+            "start": 6.25795918367347,
+            "duration": 0.8980045351473923
+          },
+          "return": {
+            "text": "Wie beim letzten Mal, bitte.",
+            "start": 7.455963718820862,
+            "duration": 1.8029024943310659
+          }
+        },
+        "style": "m2",
+        "pitch": 39,
+        "speed": 172,
+        "voice_rig": "adult_m"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/artist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Um waffle, por favor!",
+            "start": 0.0,
+            "duration": 1.4718367346938777
+          },
+          "wait": {
+            "text": "Estou com um pouco de pressa.",
+            "start": 1.7718367346938775,
+            "duration": 1.909251700680272
+          },
+          "wrong": {
+            "text": "Podemos conferir?",
+            "start": 3.98108843537415,
+            "duration": 1.2350113378684808
+          },
+          "happy": {
+            "text": "Fantástico, adorei!",
+            "start": 5.5160997732426305,
+            "duration": 1.512108843537415
+          },
+          "leave": {
+            "text": "Preciso ir.",
+            "start": 7.328208616780046,
+            "duration": 0.8665306122448979
+          },
+          "return": {
+            "text": "Como da última vez, por favor.",
+            "start": 8.494739229024944,
+            "duration": 2.1458049886621313
+          }
+        },
+        "style": "m2",
+        "pitch": 39,
+        "speed": 172,
+        "voice_rig": "adult_m"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/artist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Une gaufre, s'il vous plaît !",
+            "start": 0.0,
+            "duration": 1.4673922902494332
+          },
+          "wait": {
+            "text": "Je suis un peu pressé.",
+            "start": 1.767392290249433,
+            "duration": 1.2659410430839002
+          },
+          "wrong": {
+            "text": "On peut vérifier ?",
+            "start": 3.3333333333333335,
+            "duration": 0.9951020408163266
+          },
+          "happy": {
+            "text": "Fantastique, j'adore !",
+            "start": 4.62843537414966,
+            "duration": 1.2467120181405895
+          },
+          "leave": {
+            "text": "Je dois y aller.",
+            "start": 6.175147392290249,
+            "duration": 0.8453061224489796
+          },
+          "return": {
+            "text": "Comme la dernière fois, merci.",
+            "start": 7.320453514739229,
+            "duration": 1.7742857142857142
+          }
+        },
+        "style": "m2",
+        "pitch": 39,
+        "speed": 172,
+        "voice_rig": "adult_m"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/artist.ogg",
+        "clips": {
+          "greeting": {
+            "text": "وافل من فضلك!",
+            "start": 0.0,
+            "duration": 1.2312925170068028
+          },
+          "wait": {
+            "text": "أنا مستعجل قليلاً.",
+            "start": 1.5312925170068028,
+            "duration": 1.7197278911564626
+          },
+          "wrong": {
+            "text": "هل يمكننا المراجعة؟",
+            "start": 3.5510204081632653,
+            "duration": 2.01437641723356
+          },
+          "happy": {
+            "text": "ممتاز، لقد أحببته!",
+            "start": 5.865396825396825,
+            "duration": 1.3516553287981858
+          },
+          "leave": {
+            "text": "عليّ الذهاب.",
+            "start": 7.517052154195011,
+            "duration": 1.1846258503401361
+          },
+          "return": {
+            "text": "مثل المرة الماضية، من فضلك.",
+            "start": 9.001678004535147,
+            "duration": 2.6156009070294783
+          }
+        },
+        "style": "m2",
+        "pitch": 39,
+        "speed": 172,
+        "voice_rig": "adult_m"
+      }
+    },
+    "office": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/office.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Hoy me apetece algo rico!",
+            "start": 0.0,
+            "duration": 1.2853968253968253
+          },
+          "wait": {
+            "text": "¡Qué ganas de probarlo!",
+            "start": 1.5853968253968254,
+            "duration": 1.1171428571428572
+          },
+          "wrong": {
+            "text": "Me parece diferente.",
+            "start": 3.0025396825396826,
+            "duration": 1.0643083900226757
+          },
+          "happy": {
+            "text": "¡Volveré por otro!",
+            "start": 4.366848072562358,
+            "duration": 0.7529251700680272
+          },
+          "leave": {
+            "text": "¡Nos vemos otro día!",
+            "start": 5.419773242630385,
+            "duration": 0.9672562358276644
+          },
+          "return": {
+            "text": "¡Qué alegría volver!",
+            "start": 6.68702947845805,
+            "duration": 0.9464852607709751
+          }
+        },
+        "style": "m3",
+        "pitch": 43,
+        "speed": 185,
+        "voice_rig": "adult_m"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/office.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Heute etwas Leckeres!",
+            "start": 0.0,
+            "duration": 1.1421768707482993
+          },
+          "wait": {
+            "text": "Ich freue mich darauf!",
+            "start": 1.4421768707482994,
+            "duration": 1.1188208616780044
+          },
+          "wrong": {
+            "text": "Das sieht anders aus.",
+            "start": 2.860997732426304,
+            "duration": 1.041904761904762
+          },
+          "happy": {
+            "text": "Ich komme gerne wieder!",
+            "start": 4.202902494331066,
+            "duration": 0.8907936507936508
+          },
+          "leave": {
+            "text": "Bis zum nächsten Mal!",
+            "start": 5.393696145124717,
+            "duration": 1.0749659863945578
+          },
+          "return": {
+            "text": "Schön, wieder hier zu sein!",
+            "start": 6.7686621315192745,
+            "duration": 1.5262585034013605
+          }
+        },
+        "style": "m3",
+        "pitch": 43,
+        "speed": 185,
+        "voice_rig": "adult_m"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/office.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hoje quero algo gostoso!",
+            "start": 0.0,
+            "duration": 1.198095238095238
+          },
+          "wait": {
+            "text": "Mal posso esperar!",
+            "start": 1.4980952380952381,
+            "duration": 1.01437641723356
+          },
+          "wrong": {
+            "text": "Parece diferente.",
+            "start": 2.8124716553287983,
+            "duration": 1.0893424036281179
+          },
+          "happy": {
+            "text": "Vou voltar para outro!",
+            "start": 4.201814058956916,
+            "duration": 1.1685260770975057
+          },
+          "leave": {
+            "text": "Até a próxima!",
+            "start": 5.670340136054421,
+            "duration": 0.8444444444444444
+          },
+          "return": {
+            "text": "Que alegria voltar!",
+            "start": 6.814784580498866,
+            "duration": 1.0468027210884354
+          }
+        },
+        "style": "m3",
+        "pitch": 43,
+        "speed": 185,
+        "voice_rig": "adult_m"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/office.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Une petite gourmandise !",
+            "start": 0.0,
+            "duration": 1.05859410430839
+          },
+          "wait": {
+            "text": "J'ai hâte de goûter !",
+            "start": 1.35859410430839,
+            "duration": 0.8004081632653062
+          },
+          "wrong": {
+            "text": "Cela semble différent.",
+            "start": 2.459002267573696,
+            "duration": 1.0294331065759637
+          },
+          "happy": {
+            "text": "Je reviendrai avec plaisir !",
+            "start": 3.78843537414966,
+            "duration": 1.342358276643991
+          },
+          "leave": {
+            "text": "À la prochaine !",
+            "start": 5.4307936507936505,
+            "duration": 0.7142857142857143
+          },
+          "return": {
+            "text": "Quel plaisir de revenir !",
+            "start": 6.445079365079365,
+            "duration": 1.0998639455782313
+          }
+        },
+        "style": "m3",
+        "pitch": 43,
+        "speed": 185,
+        "voice_rig": "adult_m"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/office.ogg",
+        "clips": {
+          "greeting": {
+            "text": "أريد شيئاً لذيذاً اليوم!",
+            "start": 0.0,
+            "duration": 1.6970521541950114
+          },
+          "wait": {
+            "text": "أتطلع إلى تذوقه!",
+            "start": 1.9970521541950113,
+            "duration": 1.2987755102040817
+          },
+          "wrong": {
+            "text": "يبدو مختلفاً.",
+            "start": 3.595827664399093,
+            "duration": 1.0878458049886621
+          },
+          "happy": {
+            "text": "سأعود لأطلب المزيد!",
+            "start": 4.983673469387755,
+            "duration": 1.3234920634920635
+          },
+          "leave": {
+            "text": "أراك في المرة القادمة!",
+            "start": 6.607165532879819,
+            "duration": 1.7374603174603174
+          },
+          "return": {
+            "text": "كم يسعدني الرجوع!",
+            "start": 8.644625850340136,
+            "duration": 1.9187301587301586
+          }
+        },
+        "style": "m3",
+        "pitch": 43,
+        "speed": 185,
+        "voice_rig": "adult_m"
+      }
+    },
+    "casual": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/casual.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Qué bien huele aquí!",
+            "start": 0.0,
+            "duration": 1.4061678004535147
+          },
+          "wait": {
+            "text": "¡Ya casi está!",
+            "start": 1.7061678004535148,
+            "duration": 1.3243990929705216
+          },
+          "wrong": {
+            "text": "Este no era mi pedido.",
+            "start": 3.3305668934240362,
+            "duration": 1.6452154195011337
+          },
+          "happy": {
+            "text": "¡Está delicioso!",
+            "start": 5.27578231292517,
+            "duration": 1.2306122448979593
+          },
+          "leave": {
+            "text": "Gracias por atenderme.",
+            "start": 6.806394557823129,
+            "duration": 1.4955102040816326
+          },
+          "return": {
+            "text": "¡Mi sitio favorito!",
+            "start": 8.601904761904763,
+            "duration": 1.4100226757369614
+          }
+        },
+        "style": "f4",
+        "pitch": 73,
+        "speed": 147,
+        "voice_rig": "young_f"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/casual.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hier duftet es herrlich!",
+            "start": 0.0,
+            "duration": 1.3777324263038548
+          },
+          "wait": {
+            "text": "Gleich ist es so weit!",
+            "start": 1.6777324263038549,
+            "duration": 1.5643990929705216
+          },
+          "wrong": {
+            "text": "Das war nicht meine Bestellung.",
+            "start": 3.5421315192743763,
+            "duration": 1.6728798185941043
+          },
+          "happy": {
+            "text": "Das schmeckt köstlich!",
+            "start": 5.515011337868481,
+            "duration": 1.236235827664399
+          },
+          "leave": {
+            "text": "Danke für die Bedienung.",
+            "start": 7.05124716553288,
+            "duration": 1.3850793650793651
+          },
+          "return": {
+            "text": "Mein Lieblingsladen!",
+            "start": 8.736326530612246,
+            "duration": 1.283310657596372
+          }
+        },
+        "style": "f4",
+        "pitch": 73,
+        "speed": 147,
+        "voice_rig": "young_f"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/casual.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Que cheiro maravilhoso!",
+            "start": 0.0,
+            "duration": 1.6750113378684808
+          },
+          "wait": {
+            "text": "Já está quase pronto!",
+            "start": 1.9750113378684808,
+            "duration": 1.8485714285714285
+          },
+          "wrong": {
+            "text": "Esse não era meu pedido.",
+            "start": 4.12358276643991,
+            "duration": 1.6326984126984128
+          },
+          "happy": {
+            "text": "Está delicioso!",
+            "start": 6.056281179138322,
+            "duration": 1.2443083900226757
+          },
+          "leave": {
+            "text": "Obrigado pelo atendimento.",
+            "start": 7.600589569160998,
+            "duration": 2.173832199546485
+          },
+          "return": {
+            "text": "Meu lugar favorito!",
+            "start": 10.074421768707483,
+            "duration": 1.556825396825397
+          }
+        },
+        "style": "f4",
+        "pitch": 73,
+        "speed": 147,
+        "voice_rig": "young_f"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/casual.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Ça sent merveilleusement bon !",
+            "start": 0.0,
+            "duration": 1.6853968253968254
+          },
+          "wait": {
+            "text": "C'est presque prêt !",
+            "start": 1.9853968253968255,
+            "duration": 1.3233560090702947
+          },
+          "wrong": {
+            "text": "Ce n'est pas ma commande.",
+            "start": 3.6087528344671203,
+            "duration": 1.300498866213152
+          },
+          "happy": {
+            "text": "C'est délicieux !",
+            "start": 5.209251700680272,
+            "duration": 0.9538321995464852
+          },
+          "leave": {
+            "text": "Merci pour le service.",
+            "start": 6.463083900226757,
+            "duration": 1.4351020408163266
+          },
+          "return": {
+            "text": "Mon endroit préféré !",
+            "start": 8.198185941043084,
+            "duration": 1.4277097505668934
+          }
+        },
+        "style": "f4",
+        "pitch": 73,
+        "speed": 147,
+        "voice_rig": "young_f"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/casual.ogg",
+        "clips": {
+          "greeting": {
+            "text": "يا لها من رائحة جميلة!",
+            "start": 0.0,
+            "duration": 2.7616326530612243
+          },
+          "wait": {
+            "text": "أوشك على أن يصبح جاهزاً!",
+            "start": 3.0616326530612246,
+            "duration": 2.78843537414966
+          },
+          "wrong": {
+            "text": "هذا ليس طلبي.",
+            "start": 6.150068027210884,
+            "duration": 1.9828571428571429
+          },
+          "happy": {
+            "text": "إنه لذيذ جداً!",
+            "start": 8.432925170068026,
+            "duration": 1.5211791383219955
+          },
+          "leave": {
+            "text": "شكراً على الخدمة.",
+            "start": 10.254104308390023,
+            "duration": 1.810249433106576
+          },
+          "return": {
+            "text": "محلي المفضل!",
+            "start": 12.364353741496599,
+            "duration": 1.849297052154195
+          }
+        },
+        "style": "f4",
+        "pitch": 73,
+        "speed": 147,
+        "voice_rig": "young_f"
+      }
+    },
+    "grandma": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/grandma.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Hola, una pausa dulce!",
+            "start": 0.0,
+            "duration": 1.965986394557823
+          },
+          "wait": {
+            "text": "No hay prisa, gracias.",
+            "start": 2.265986394557823,
+            "duration": 1.9718367346938777
+          },
+          "wrong": {
+            "text": "Creo que falta algo.",
+            "start": 4.5378231292517,
+            "duration": 1.5394557823129251
+          },
+          "happy": {
+            "text": "¡Qué maravilla, gracias!",
+            "start": 6.377278911564626,
+            "duration": 1.6989569160997733
+          },
+          "leave": {
+            "text": "¡Hasta pronto!",
+            "start": 8.376235827664399,
+            "duration": 0.8174149659863945
+          },
+          "return": {
+            "text": "¡He vuelto por mi waffle!",
+            "start": 9.493650793650794,
+            "duration": 1.6970068027210885
+          }
+        },
+        "style": "f1",
+        "pitch": 64,
+        "speed": 137,
+        "voice_rig": "elder_f"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/grandma.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hallo, eine süße Pause!",
+            "start": 0.0,
+            "duration": 1.8771428571428572
+          },
+          "wait": {
+            "text": "Nur keine Eile, danke.",
+            "start": 2.177142857142857,
+            "duration": 2.042766439909297
+          },
+          "wrong": {
+            "text": "Ich glaube, etwas fehlt.",
+            "start": 4.519909297052155,
+            "duration": 2.1606349206349207
+          },
+          "happy": {
+            "text": "Wunderbar, vielen Dank!",
+            "start": 6.980544217687075,
+            "duration": 1.7866666666666666
+          },
+          "leave": {
+            "text": "Bis bald!",
+            "start": 9.067210884353742,
+            "duration": 0.6996825396825397
+          },
+          "return": {
+            "text": "Ich bin wieder da!",
+            "start": 10.066893424036282,
+            "duration": 1.3686167800453515
+          }
+        },
+        "style": "f1",
+        "pitch": 64,
+        "speed": 137,
+        "voice_rig": "elder_f"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/grandma.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Olá, uma pausa doce!",
+            "start": 0.0,
+            "duration": 1.8431292517006803
+          },
+          "wait": {
+            "text": "Sem pressa, obrigado.",
+            "start": 2.1431292517006804,
+            "duration": 2.2019501133786847
+          },
+          "wrong": {
+            "text": "Acho que falta algo.",
+            "start": 4.645079365079365,
+            "duration": 1.5356009070294785
+          },
+          "happy": {
+            "text": "Que maravilha, obrigado!",
+            "start": 6.4806802721088435,
+            "duration": 1.9894331065759636
+          },
+          "leave": {
+            "text": "Até logo!",
+            "start": 8.770113378684806,
+            "duration": 0.7546938775510204
+          },
+          "return": {
+            "text": "Voltei pelo meu waffle!",
+            "start": 9.824807256235827,
+            "duration": 1.5817687074829931
+          }
+        },
+        "style": "f1",
+        "pitch": 64,
+        "speed": 137,
+        "voice_rig": "elder_f"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/grandma.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Bonjour, une pause sucrée !",
+            "start": 0.0,
+            "duration": 1.9960090702947846
+          },
+          "wait": {
+            "text": "Pas de précipitation, merci.",
+            "start": 2.2960090702947844,
+            "duration": 2.369886621315193
+          },
+          "wrong": {
+            "text": "Il manque quelque chose.",
+            "start": 4.965895691609977,
+            "duration": 1.5560544217687076
+          },
+          "happy": {
+            "text": "Quelle merveille, merci !",
+            "start": 6.821950113378684,
+            "duration": 1.5643083900226757
+          },
+          "leave": {
+            "text": "À bientôt !",
+            "start": 8.68625850340136,
+            "duration": 0.6993650793650794
+          },
+          "return": {
+            "text": "Me revoilà pour ma gaufre !",
+            "start": 9.68562358276644,
+            "duration": 1.5626303854875283
+          }
+        },
+        "style": "f1",
+        "pitch": 64,
+        "speed": 137,
+        "voice_rig": "elder_f"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/grandma.ogg",
+        "clips": {
+          "greeting": {
+            "text": "مرحباً، استراحة حلوة!",
+            "start": 0.0,
+            "duration": 2.889705215419501
+          },
+          "wait": {
+            "text": "لا داعي للعجلة، شكراً.",
+            "start": 3.189705215419501,
+            "duration": 3.1271201814058958
+          },
+          "wrong": {
+            "text": "أظن أن شيئاً ناقصاً.",
+            "start": 6.616825396825397,
+            "duration": 2.1707936507936507
+          },
+          "happy": {
+            "text": "رائع، شكراً جزيلاً!",
+            "start": 9.087619047619048,
+            "duration": 2.399727891156463
+          },
+          "leave": {
+            "text": "إلى اللقاء!",
+            "start": 11.78734693877551,
+            "duration": 1.2560997732426304
+          },
+          "return": {
+            "text": "عدت من أجل الوافل!",
+            "start": 13.34344671201814,
+            "duration": 1.685578231292517
+          }
+        },
+        "style": "f1",
+        "pitch": 64,
+        "speed": 137,
+        "voice_rig": "elder_f"
+      }
+    },
+    "child": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/child.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Qué bien huele aquí!",
+            "start": 0.0,
+            "duration": 1.1682539682539683
+          },
+          "wait": {
+            "text": "¡Ya casi está!",
+            "start": 1.4682539682539681,
+            "duration": 1.0778231292517007
+          },
+          "wrong": {
+            "text": "Este no era mi pedido.",
+            "start": 2.846077097505669,
+            "duration": 1.3603628117913833
+          },
+          "happy": {
+            "text": "¡Está delicioso!",
+            "start": 4.506439909297052,
+            "duration": 1.0453968253968253
+          },
+          "leave": {
+            "text": "Gracias por atenderme.",
+            "start": 5.851836734693878,
+            "duration": 1.2793197278911566
+          },
+          "return": {
+            "text": "¡Mi sitio favorito!",
+            "start": 7.431156462585034,
+            "duration": 1.198639455782313
+          }
+        },
+        "style": "f2",
+        "pitch": 55,
+        "speed": 177,
+        "voice_rig": "adult_f"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/child.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hier duftet es herrlich!",
+            "start": 0.0,
+            "duration": 1.1713378684807256
+          },
+          "wait": {
+            "text": "Gleich ist es so weit!",
+            "start": 1.4713378684807257,
+            "duration": 1.2518367346938775
+          },
+          "wrong": {
+            "text": "Das war nicht meine Bestellung.",
+            "start": 3.023174603174603,
+            "duration": 1.439909297052154
+          },
+          "happy": {
+            "text": "Das schmeckt köstlich!",
+            "start": 4.763083900226757,
+            "duration": 1.0743764172335601
+          },
+          "leave": {
+            "text": "Danke für die Bedienung.",
+            "start": 6.1374603174603175,
+            "duration": 1.1817687074829932
+          },
+          "return": {
+            "text": "Mein Lieblingsladen!",
+            "start": 7.61922902494331,
+            "duration": 1.1010430839002268
+          }
+        },
+        "style": "f2",
+        "pitch": 55,
+        "speed": 177,
+        "voice_rig": "adult_f"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/child.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Que cheiro maravilhoso!",
+            "start": 0.0,
+            "duration": 1.4230839002267575
+          },
+          "wait": {
+            "text": "Já está quase pronto!",
+            "start": 1.7230839002267573,
+            "duration": 1.5381405895691609
+          },
+          "wrong": {
+            "text": "Esse não era meu pedido.",
+            "start": 3.561224489795918,
+            "duration": 1.370748299319728
+          },
+          "happy": {
+            "text": "Está delicioso!",
+            "start": 5.2319727891156464,
+            "duration": 1.0568707482993198
+          },
+          "leave": {
+            "text": "Obrigado pelo atendimento.",
+            "start": 6.588843537414966,
+            "duration": 1.8449886621315192
+          },
+          "return": {
+            "text": "Meu lugar favorito!",
+            "start": 8.733832199546486,
+            "duration": 1.3123356009070295
+          }
+        },
+        "style": "f2",
+        "pitch": 55,
+        "speed": 177,
+        "voice_rig": "adult_f"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/child.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Ça sent merveilleusement bon !",
+            "start": 0.0,
+            "duration": 1.3963718820861677
+          },
+          "wait": {
+            "text": "C'est presque prêt !",
+            "start": 1.6963718820861677,
+            "duration": 1.0779138321995465
+          },
+          "wrong": {
+            "text": "Ce n'est pas ma commande.",
+            "start": 3.0742857142857143,
+            "duration": 1.0471655328798186
+          },
+          "happy": {
+            "text": "C'est délicieux !",
+            "start": 4.421451247165533,
+            "duration": 0.8067573696145125
+          },
+          "leave": {
+            "text": "Merci pour le service.",
+            "start": 5.528208616780045,
+            "duration": 1.1989569160997733
+          },
+          "return": {
+            "text": "Mon endroit préféré !",
+            "start": 7.027165532879819,
+            "duration": 1.2082086167800454
+          }
+        },
+        "style": "f2",
+        "pitch": 55,
+        "speed": 177,
+        "voice_rig": "adult_f"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/child.ogg",
+        "clips": {
+          "greeting": {
+            "text": "يا لها من رائحة جميلة!",
+            "start": 0.0,
+            "duration": 2.156780045351474
+          },
+          "wait": {
+            "text": "أوشك على أن يصبح جاهزاً!",
+            "start": 2.456780045351474,
+            "duration": 2.321814058956916
+          },
+          "wrong": {
+            "text": "هذا ليس طلبي.",
+            "start": 5.07859410430839,
+            "duration": 1.6157369614512471
+          },
+          "happy": {
+            "text": "إنه لذيذ جداً!",
+            "start": 6.994331065759638,
+            "duration": 1.2974149659863945
+          },
+          "leave": {
+            "text": "شكراً على الخدمة.",
+            "start": 8.591746031746032,
+            "duration": 1.541904761904762
+          },
+          "return": {
+            "text": "محلي المفضل!",
+            "start": 10.433650793650793,
+            "duration": 1.5524263038548753
+          }
+        },
+        "style": "f2",
+        "pitch": 55,
+        "speed": 177,
+        "voice_rig": "adult_f"
+      }
+    },
+    "vip": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/vip.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Hoy me apetece algo rico!",
+            "start": 0.0,
+            "duration": 1.4705215419501134
+          },
+          "wait": {
+            "text": "¡Qué ganas de probarlo!",
+            "start": 1.7705215419501135,
+            "duration": 1.2577777777777779
+          },
+          "wrong": {
+            "text": "Me parece diferente.",
+            "start": 3.328299319727891,
+            "duration": 1.2351473922902494
+          },
+          "happy": {
+            "text": "¡Volveré por otro!",
+            "start": 4.86344671201814,
+            "duration": 0.8412244897959184
+          },
+          "leave": {
+            "text": "¡Nos vemos otro día!",
+            "start": 6.004671201814059,
+            "duration": 1.084172335600907
+          },
+          "return": {
+            "text": "¡Qué alegría volver!",
+            "start": 7.388843537414966,
+            "duration": 1.0778684807256236
+          }
+        },
+        "style": "m3",
+        "pitch": 32,
+        "speed": 162,
+        "voice_rig": "elder_m"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/vip.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Heute etwas Leckeres!",
+            "start": 0.0,
+            "duration": 1.2932426303854876
+          },
+          "wait": {
+            "text": "Ich freue mich darauf!",
+            "start": 1.5932426303854876,
+            "duration": 1.2867120181405896
+          },
+          "wrong": {
+            "text": "Das sieht anders aus.",
+            "start": 3.1799546485260772,
+            "duration": 1.2295691609977324
+          },
+          "happy": {
+            "text": "Ich komme gerne wieder!",
+            "start": 4.70952380952381,
+            "duration": 0.9833560090702947
+          },
+          "leave": {
+            "text": "Bis zum nächsten Mal!",
+            "start": 5.992879818594104,
+            "duration": 1.1923356009070294
+          },
+          "return": {
+            "text": "Schön, wieder hier zu sein!",
+            "start": 7.485215419501134,
+            "duration": 1.7747392290249433
+          }
+        },
+        "style": "m3",
+        "pitch": 32,
+        "speed": 162,
+        "voice_rig": "elder_m"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/vip.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hoje quero algo gostoso!",
+            "start": 0.0,
+            "duration": 1.3545578231292517
+          },
+          "wait": {
+            "text": "Mal posso esperar!",
+            "start": 1.6545578231292517,
+            "duration": 1.201451247165533
+          },
+          "wrong": {
+            "text": "Parece diferente.",
+            "start": 3.1560090702947847,
+            "duration": 1.2402721088435373
+          },
+          "happy": {
+            "text": "Vou voltar para outro!",
+            "start": 4.696281179138322,
+            "duration": 1.3058956916099773
+          },
+          "leave": {
+            "text": "Até a próxima!",
+            "start": 6.3021768707482995,
+            "duration": 0.9809070294784581
+          },
+          "return": {
+            "text": "Que alegria voltar!",
+            "start": 7.583083900226757,
+            "duration": 1.1817233560090703
+          }
+        },
+        "style": "m3",
+        "pitch": 32,
+        "speed": 162,
+        "voice_rig": "elder_m"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/vip.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Une petite gourmandise !",
+            "start": 0.0,
+            "duration": 1.225986394557823
+          },
+          "wait": {
+            "text": "J'ai hâte de goûter !",
+            "start": 1.5259863945578231,
+            "duration": 0.920907029478458
+          },
+          "wrong": {
+            "text": "Cela semble différent.",
+            "start": 2.7468934240362812,
+            "duration": 1.2015873015873015
+          },
+          "happy": {
+            "text": "Je reviendrai avec plaisir !",
+            "start": 4.248480725623582,
+            "duration": 1.505034013605442
+          },
+          "leave": {
+            "text": "À la prochaine !",
+            "start": 6.0535147392290245,
+            "duration": 0.8046712018140589
+          },
+          "return": {
+            "text": "Quel plaisir de revenir !",
+            "start": 7.158185941043084,
+            "duration": 1.2647619047619048
+          }
+        },
+        "style": "m3",
+        "pitch": 32,
+        "speed": 162,
+        "voice_rig": "elder_m"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/vip.ogg",
+        "clips": {
+          "greeting": {
+            "text": "أريد شيئاً لذيذاً اليوم!",
+            "start": 0.0,
+            "duration": 1.9741950113378686
+          },
+          "wait": {
+            "text": "أتطلع إلى تذوقه!",
+            "start": 2.2741950113378686,
+            "duration": 1.4550566893424037
+          },
+          "wrong": {
+            "text": "يبدو مختلفاً.",
+            "start": 4.029251700680272,
+            "duration": 1.2564172335600907
+          },
+          "happy": {
+            "text": "سأعود لأطلب المزيد!",
+            "start": 5.5856689342403625,
+            "duration": 1.4494331065759638
+          },
+          "leave": {
+            "text": "أراك في المرة القادمة!",
+            "start": 7.335102040816326,
+            "duration": 2.010748299319728
+          },
+          "return": {
+            "text": "كم يسعدني الرجوع!",
+            "start": 9.645850340136054,
+            "duration": 2.165668934240363
+          }
+        },
+        "style": "m3",
+        "pitch": 32,
+        "speed": 162,
+        "voice_rig": "elder_m"
+      }
+    },
+    "special_guest": {
+      "es": {
+        "path": "res://assets/audio/voice/global/es/special_guest.ogg",
+        "clips": {
+          "greeting": {
+            "text": "¡Qué bien huele aquí!",
+            "start": 0.0,
+            "duration": 1.1455328798185942
+          },
+          "wait": {
+            "text": "¡Ya casi está!",
+            "start": 1.445532879818594,
+            "duration": 1.0501133786848074
+          },
+          "wrong": {
+            "text": "Este no era mi pedido.",
+            "start": 2.7956462585034014,
+            "duration": 1.3570068027210884
+          },
+          "happy": {
+            "text": "¡Está delicioso!",
+            "start": 4.45265306122449,
+            "duration": 0.9629024943310658
+          },
+          "leave": {
+            "text": "Gracias por atenderme.",
+            "start": 5.7155555555555555,
+            "duration": 1.220453514739229
+          },
+          "return": {
+            "text": "¡Mi sitio favorito!",
+            "start": 7.236009070294784,
+            "duration": 1.123718820861678
+          }
+        },
+        "style": "m4",
+        "pitch": 43,
+        "speed": 172,
+        "voice_rig": "adult_m"
+      },
+      "de": {
+        "path": "res://assets/audio/voice/global/de/special_guest.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Hier duftet es herrlich!",
+            "start": 0.0,
+            "duration": 1.209342403628118
+          },
+          "wait": {
+            "text": "Gleich ist es so weit!",
+            "start": 1.509342403628118,
+            "duration": 1.3400907029478457
+          },
+          "wrong": {
+            "text": "Das war nicht meine Bestellung.",
+            "start": 3.1494331065759638,
+            "duration": 1.384671201814059
+          },
+          "happy": {
+            "text": "Das schmeckt köstlich!",
+            "start": 4.834104308390023,
+            "duration": 1.0796371882086169
+          },
+          "leave": {
+            "text": "Danke für die Bedienung.",
+            "start": 6.213741496598639,
+            "duration": 1.1378231292517007
+          },
+          "return": {
+            "text": "Mein Lieblingsladen!",
+            "start": 7.65156462585034,
+            "duration": 1.008843537414966
+          }
+        },
+        "style": "m4",
+        "pitch": 43,
+        "speed": 172,
+        "voice_rig": "adult_m"
+      },
+      "pt_BR": {
+        "path": "res://assets/audio/voice/global/pt_BR/special_guest.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Que cheiro maravilhoso!",
+            "start": 0.0,
+            "duration": 1.3573696145124716
+          },
+          "wait": {
+            "text": "Já está quase pronto!",
+            "start": 1.6573696145124717,
+            "duration": 1.51718820861678
+          },
+          "wrong": {
+            "text": "Esse não era meu pedido.",
+            "start": 3.4745578231292518,
+            "duration": 1.287936507936508
+          },
+          "happy": {
+            "text": "Está delicioso!",
+            "start": 5.06249433106576,
+            "duration": 0.966031746031746
+          },
+          "leave": {
+            "text": "Obrigado pelo atendimento.",
+            "start": 6.328526077097505,
+            "duration": 1.8160997732426303
+          },
+          "return": {
+            "text": "Meu lugar favorito!",
+            "start": 8.444625850340136,
+            "duration": 1.2335147392290249
+          }
+        },
+        "style": "m4",
+        "pitch": 43,
+        "speed": 172,
+        "voice_rig": "adult_m"
+      },
+      "fr": {
+        "path": "res://assets/audio/voice/global/fr/special_guest.ogg",
+        "clips": {
+          "greeting": {
+            "text": "Ça sent merveilleusement bon !",
+            "start": 0.0,
+            "duration": 1.3617687074829932
+          },
+          "wait": {
+            "text": "C'est presque prêt !",
+            "start": 1.6617687074829932,
+            "duration": 1.0019501133786848
+          },
+          "wrong": {
+            "text": "Ce n'est pas ma commande.",
+            "start": 2.963718820861678,
+            "duration": 1.0849433106575963
+          },
+          "happy": {
+            "text": "C'est délicieux !",
+            "start": 4.348662131519275,
+            "duration": 0.719092970521542
+          },
+          "leave": {
+            "text": "Merci pour le service.",
+            "start": 5.3677551020408165,
+            "duration": 1.2489342403628119
+          },
+          "return": {
+            "text": "Mon endroit préféré !",
+            "start": 6.916689342403628,
+            "duration": 1.1538775510204082
+          }
+        },
+        "style": "m4",
+        "pitch": 43,
+        "speed": 172,
+        "voice_rig": "adult_m"
+      },
+      "ar": {
+        "path": "res://assets/audio/voice/global/ar/special_guest.ogg",
+        "clips": {
+          "greeting": {
+            "text": "يا لها من رائحة جميلة!",
+            "start": 0.0,
+            "duration": 2.399727891156463
+          },
+          "wait": {
+            "text": "أوشك على أن يصبح جاهزاً!",
+            "start": 2.6997278911564626,
+            "duration": 2.329614512471655
+          },
+          "wrong": {
+            "text": "هذا ليس طلبي.",
+            "start": 5.329342403628118,
+            "duration": 1.5881632653061224
+          },
+          "happy": {
+            "text": "إنه لذيذ جداً!",
+            "start": 7.2175056689342405,
+            "duration": 1.2385034013605443
+          },
+          "leave": {
+            "text": "شكراً على الخدمة.",
+            "start": 8.756009070294784,
+            "duration": 1.5160090702947846
+          },
+          "return": {
+            "text": "محلي المفضل!",
+            "start": 10.572018140589568,
+            "duration": 1.5333333333333334
+          }
+        },
+        "style": "m4",
+        "pitch": 43,
+        "speed": 172,
+        "voice_rig": "adult_m"
+      }
+    }
+  }
+}
