@@ -449,9 +449,9 @@ func draw_security_scene(layout:Dictionary)->void:
 				if layout.has(int(v.id)) and v.get("profile","")=="nonpayer" and v.get("served",false):guest_in_motion=true;break
 		if not guest_in_motion:
 			if p.kind in ["thief","help"]:
-				var actor_rect:=Rect2(Vector2(clampf(float(p.center.x),1695,1740)-64,p.center.y-100),Vector2(128,200))
+				var actor_rect:=Rect2(Vector2(clampf(float(p.center.x),1680,1710)-89,p.center.y-105),Vector2(178,210))
 				hit("thief_actor" if p.kind=="thief" else "help_actor",0,actor_rect)
-			CharacterArt.draw_security(self,actor_kind,int(p.pose),Vector2(clampf(float(p.center.x),1695,1740),p.center.y),Vector2(108,190),Color(1,1,1,float(p.alpha)))
+			CharacterArt.draw_security(self,actor_kind,int(p.pose),Vector2(clampf(float(p.center.x),1680,1710),p.center.y),Vector2(178,210),Color(1,1,1,float(p.alpha)))
 	var response:=character_motion.resolution_pose()
 	if response.is_empty():return
 	var kind:String="nonpayer" if response.kind in ["payment","nonpayer"] else response.kind
@@ -461,9 +461,12 @@ func draw_security_scene(layout:Dictionary)->void:
 		for v in departures:
 			if layout.has(int(v.id)) and v.get("profile","")=="nonpayer" and v.get("dismissed",false):dismissed_guest_in_lane=true;break
 	if kind in CharacterArt.SECURITY_KINDS and not dismissed_guest_in_lane:
-		CharacterArt.draw_security(self,kind,2,center,Vector2(104,185),Color(1,1,1,float(response.alpha)))
+		CharacterArt.draw_security(self,kind,2,center,Vector2(160,200),Color(1,1,1,float(response.alpha)))
 	if response.action=="municipal":
 		CharacterArt.draw_security(self,"municipal",1 if float(response.progress)<0.55 else 2,Vector2(1636,262),Vector2(96,180),Color(1,1,1,float(response.officer_alpha)))
+	if response.action=="shoo":
+		var u:float=response.progress
+		draw_arc(Vector2(1703,181),22+u*32,0,TAU,22,Color(1,0.73,0.35,(1-u)*0.7),3,true)
 	if response.action=="alarm":
 		var u:float=response.progress
 		draw_arc(Vector2(1703,181),25+u*53,0,TAU,30,Color(1,0.22,0.12,(1-u)*0.85),5,true)
@@ -873,18 +876,18 @@ func draw_security() -> void:
 	var response:=character_motion.resolution_pose()
 	if not response.is_empty() and kind.is_empty() and not nonpayer:
 		var action:String=response.action
-		var label_:String=t("Alarm! Hırsız uzaklaştı","Alarm! Thief left") if action=="alarm" else t("Zabıta müdahale etti","Municipal support") if action=="municipal" else t("İkram edildi","Help offered") if action=="help" else t("Kayıp","Loss")+" −"+str(response.amount)+" G" if action in ["stolen","unpaid"] else t("Misafir ayrıldı","Guest left")
+		var label_:String=t("Alarm! Hırsız uzaklaştı","Alarm! Thief left") if action=="alarm" else t("Hırsız uzaklaştı","Thief fled") if action=="shoo" else t("Zabıta müdahale etti","Municipal support") if action=="municipal" else t("İkram edildi","Help offered") if action=="help" else t("Kayıp","Loss")+" −"+str(response.amount)+" G" if action in ["stolen","unpaid"] else t("Misafir ayrıldı","Guest left")
 		style(risk_r,Color("59372a"),Color("e8ae70"),12,2)
 		txt(label_,risk_r.grow(-7),20,Color("ffad94") if action in ["stolen","unpaid"] else Color("c9f6a7"))
 	# Wall-mounted physical bell and rotary telephone. The wall's lower left
 	# has no customer/ingredient hit zones.
 	var alarm_r:=Rect2(1565,600,222,119)
 	var phone_r:=Rect2(1565,733,222,119)
-	if game.state.language=="tr" and kind.is_empty() and not nonpayer:
+	if game.state.language=="tr" and kind.is_empty() and not nonpayer and game.owned("alarm_discount"):
 		reference_piece(Rect2(1347,602,177,112),alarm_r,[Vector2(1373,608),Vector2(1390,605),Vector2(1490,605),Vector2(1509,614),Vector2(1519,630),Vector2(1522,683),Vector2(1515,702),Vector2(1502,710),Vector2(1377,710),Vector2(1361,702),Vector2(1352,686),Vector2(1352,633),Vector2(1359,617)])
 		reference_piece(Rect2(1347,719,177,116),phone_r,[Vector2(1374,723),Vector2(1493,722),Vector2(1510,730),Vector2(1519,747),Vector2(1521,805),Vector2(1514,822),Vector2(1498,833),Vector2(1374,833),Vector2(1359,825),Vector2(1350,809),Vector2(1350,749),Vector2(1359,734)])
 	else:
-		premium_security_button(alarm_r,3,t("Alarm","Alarm"),Color("c52224"),kind=="thief")
+		premium_security_button(alarm_r,3,t("Alarm","Alarm") if game.owned("alarm_discount") else t("Alarm kilitli","Alarm locked"),Color("c52224") if game.owned("alarm_discount") else Color("8d6653"),kind=="thief" and game.owned("alarm_discount"))
 		premium_security_button(phone_r,4,t("Zabıta","Security"),Color("1475b9"),kind=="payment" or nonpayer)
 	hit("incident","alarm",alarm_r)
 	hit("incident","municipal",phone_r)
@@ -1561,6 +1564,7 @@ func draw_toppings(items:Array,center:Vector2,rad:float,marker_scale:float=1.0,a
 		var u:=topping_progress(plate_index,id)
 		var path:Array=paths.get(id,[])
 		if j==0 and spreads.is_empty():draw_full_spread(surface,rad,Motion.tween_curve((u-0.10)/0.82),color,id)
+		elif id=="caramel":draw_full_spread(surface,rad,Motion.tween_curve((u-0.10)/0.82),Color(color,alpha*0.68),id)
 		if path.size()>=2:draw_sauce_path(path,center,rad*FoodLook.SAUCE_FRACTION/FoodLook.SURFACE_FRACTION,marker_scale,color)
 		elif j>0 or not spreads.is_empty():draw_drizzle(surface,rad,marker_scale,color,Motion.tween_curve((u-0.10)/0.82),j,2.0 if id=="caramel" else 1.0)
 	# Draw small extras underneath fruit so entire distinct slices stay legible.
@@ -1813,7 +1817,7 @@ func relevant_drop(source:Dictionary,target:Dictionary)->bool:
 		"prep":return target.kind in ["cut_board","melter"]
 		"plate_stack":return target.kind=="plate"
 		"cut_board":return target.kind in ["cut_board","ingredient","prep"]
-		"plate":return target.kind in ["order","discard_plate","fold"] or (target.kind=="station" and target.id=="pack")
+		"plate":return target.kind in ["order","discard_plate","fold","help_actor"] or (target.kind=="station" and target.id=="pack")
 		"knife":return target.kind in ["knife","cut_board"]
 		"cash_coins":return target.kind=="cash"
 		"station":return target.kind=="plate" and source.id in ["drink","sundae"]

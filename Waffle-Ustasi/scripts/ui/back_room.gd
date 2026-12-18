@@ -4,6 +4,7 @@ signal opened(destination:String)
 const Art=preload("res://scripts/ui/kitchen_art.gd")
 const L10N=preload("res://scripts/core/locale.gd")
 const ROOM=preload("res://assets/art/shop-interior-v2.webp")
+const Premium=preload("res://scripts/ui/premium_art.gd")
 const Brand=preload("res://scripts/ui/brand.gd")
 var game:RefCounted
 var buttons:Array[Button]=[]
@@ -21,9 +22,9 @@ func configure(model:RefCounted,paused_:bool=false)->void:
 		["upgrades","Dükkân","Shop",Rect2(460,540,310,200)],
 		["rewards","Ödüller","Rewards",Rect2(825,540,310,200)],
 		["settings","Ayarlar","Settings",Rect2(1190,540,310,200)],
-		["menu","Malzemeler","Ingredients",Rect2(460,775,310,85)],
-		["decor","Dekorasyon","Decor",Rect2(825,775,310,85)],
-		["studio","Waffle Atölyesi","Waffle Studio",Rect2(1190,775,310,85)]
+		["menu","Malzemeler","Ingredients",Rect2(460,736,310,135)],
+		["decor","Dekorasyon","Decor",Rect2(825,736,310,135)],
+		["studio","Waffle Atölyesi","Waffle Studio",Rect2(1190,736,310,135)]
 	]:
 		if paused_room and spec[0] not in ["start","settings"]:continue
 		var b:=Button.new()
@@ -66,30 +67,36 @@ func _draw()->void:
 	Art.fit_region(self,Brand.logo(str(game.state.language)),Rect2(Vector2.ZERO,Brand.logo(str(game.state.language)).get_size()),Rect2(25,15,220,190))
 	var board:=Rect2(390,44,1040,435)
 	panel(board,Color("254237"),Color("a26339"),18)
+	var worked_seconds:=maxi(0,int(game.state.engagement.lifetime.days)-100)*300
+	for day in range(mini(100,int(game.state.engagement.lifetime.days))):
+		worked_seconds+=int(game.catalog.days[mini(day,99)].seconds)
 	var entries:Array=[
 		trn("Altın","Gold")+"  "+str(game.state.gold)+" G    •    "+trn("Token","Tokens")+"  "+str(game.state.tokens),
 		trn("Gün","Day")+"  "+str(game.state.day)+"    •    "+trn("İlerleme","Progress")+"  %"+str(clampi(int(game.state.day)-1,0,100)),
 		trn("Geliştirmeler","Upgrades")+"  "+str(game.state.upgrades.size())+" / "+str(game.catalog.upgrades.size()),
-		trn("Toplam çalışma","Shop time")+"  "+str(int(game.state.engagement.lifetime.days)*2)+" "+trn("dk","min"),
+		trn("Toplam çalışma","Shop time")+"  "+str(worked_seconds/60)+" "+trn("dk","min"),
 		trn("Klasik waffle fiyatı","Classic waffle price")+"  "+str(game.recipe("classic").price)+" G"
 	]
 	line(Brand.title(str(game.state.language)),Rect2(410,65,1000,60),54,Color("ffce79"))
 	for i in range(entries.size()):line(entries[i],Rect2(410,155+i*54,1000,48),35)
 	# Appliances are the actual navigation surfaces.
 	var start:=Rect2(117,490,276,250)
-	Art.prop(self,1,start)
+	Premium.tool(self,2,start)
 	if not paused_room:
-		panel(Rect2(490,495,252,188),Color("93532e"),Color("d5a16e"))
-		for i in range(2):
-			panel(Rect2(503+i*118,508,111,158),Color("6b432c"),Color("b77b4a"),6)
-			draw_circle(Vector2(596-i*14,588),7,Color("f2bd63"))
-		Art.prop(self,5,Rect2(850,480,258,221))
+		Premium.tool(self,5,Rect2(470,470,292,235))
+		Premium.hud(self,2,Rect2(850,480,258,221))
 	var gear_c:=Vector2(1345,590)
 	for n in range(12):
 		var a:=TAU*n/12.0
 		var v:=Vector2(cos(a),sin(a))
 		draw_line(gear_c+v*59,gear_c+v*91,Color("e7bc83"),25,true)
 	draw_circle(gear_c,72,Color("e7bc83"));draw_circle(gear_c,47,Color("78482e"));draw_circle(gear_c,29,Color("d4bc9f"))
+	if not paused_room:
+		Premium.icon(self,"strawberry",Rect2(485,731,88,85))
+		Premium.icon(self,"banana",Rect2(574,731,88,85))
+		Premium.icon(self,"milk_choc",Rect2(663,731,88,85))
+		Premium.hud(self,0,Rect2(936,720,86,104))
+		Art.food(self,0,Rect2(1290,722,108,98))
 	for i in range(placements.size()):
 		var r:=placements[i]
 		panel(Rect2(r.position.x,r.end.y-52,r.size.x,58),Color("70402b"),Color("d5a16e"),12)

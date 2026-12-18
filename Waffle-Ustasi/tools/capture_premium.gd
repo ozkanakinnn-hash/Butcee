@@ -97,6 +97,12 @@ func run()->void:
 	scene.playfield.perform_tap({"kind":"chef","id":0})
 	scene.playfield.toast_time=0.0;scene.playfield.queue_redraw()
 	if not await screenshot(out,"Waffle-Premium-Usta.png",Vector2i(1920,1080)):quit(8);return
+	scene.game.state.incident={"kind":"help","time":13.0,"max_time":14.0}
+	scene.playfield.chef_open=false;scene.playfield.chef_slide=0.0
+	scene.playfield.observe(0.8);scene.playfield.queue_redraw()
+	if not await screenshot(out,"Waffle-Premium-Yardim.png",Vector2i(1920,1080)):quit(8);return
+	scene.game.state.phase="shop";scene.shop_tab="home";scene.build()
+	if not await screenshot(out,"Waffle-Premium-Ana-Menu.png",Vector2i(1920,1080)):quit(8);return
 	scene.sound_bank.shutdown()
 	var drain_until:=Time.get_ticks_msec()+350
 	while Time.get_ticks_msec()<drain_until:await process_frame

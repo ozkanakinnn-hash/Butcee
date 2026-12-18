@@ -98,7 +98,7 @@ func run()->void:
 		samples.append({"profile":i,"rows":rows})
 	var file:=FileAccess.open("user://five-simulation.json",FileAccess.WRITE)
 	file.store_string(JSON.stringify(samples));file.close()
-	var g:=Model.new(77);g.state.day=12;g.state.gold=4000
+	var g:=Model.new(77);g.state.day=12;g.state.gold=10000
 	for id in ["fast_cook","second_iron","second_plate"]:check(g.buy(id,"gold"),"equipment purchased "+id)
 	g.start_day()
 	g.state.stock.strawberry=0
@@ -157,3 +157,4 @@ func run()->void:
 	for suffix in ["",".tmp",".bak"]:DirAccess.remove_absolute(ProjectSettings.globalize_path(store.path+suffix))
 	print("FIVE SYSTEMS RESULT: ",passed," passed, ",failed," failed")
 	quit(0 if failed==0 else 1)
+
