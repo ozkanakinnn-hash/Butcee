@@ -104,7 +104,16 @@ object ReligiousAmounts {
 }
 
 private fun money(v: Double): String = NumberFormat.getNumberInstance(Locale.forLanguageTag("tr")).apply { maximumFractionDigits = 2 }.format(v) + " TL"
-private fun parse(s: String): Double = s.replace(".", "").replace(",", ".").trim().toDoubleOrNull() ?: 0.0
+/** "5.250,75" (Türkçe) ve "5250.75" (nokta ondalık) yazımlarını da doğru okur; "5.250" binlik ayraç sayılır. */
+private fun parse(s: String): Double {
+  val t = s.trim()
+  val normalized = when {
+    t.contains(',') -> t.replace(".", "").replace(",", ".")
+    Regex("""^\d+\.\d{1,2}$""").matches(t) -> t
+    else -> t.replace(".", "")
+  }
+  return normalized.toDoubleOrNull() ?: 0.0
+}
 
 @Composable
 fun CalculatorsScreen(onNavigateBack: () -> Unit) {
@@ -194,6 +203,11 @@ private fun ZakatTab() {
   val net = parse(cash) + parse(gold) + parse(other) - parse(debts)
   val price = parse(goldPrice)
   val z = ReligiousAmounts.zakat(net, price)
+  // 1 gram altının fiyatı yerine toplam tutar yazılırsa nisap çok büyür ve "zekât düşmüyor" çıkar
+  if (price > 100_000) Text(
+    L("Gram altın fiyatı çok yüksek görünüyor. Bu alana 1 gram altının bugünkü TL fiyatını yazın; altınlarınızın toplam değerini \"Altın / gümüş\" alanına girin.",
+      "The gold price looks too high. Enter the price of 1 gram of gold here; put the total value of your gold in the \"Gold / silver\" field."),
+    color = com.example.ui.theme.Midnight.danger, fontSize = 13.sp, modifier = Modifier.testTag("zakat_price_warning"))
   when {
     price <= 0 -> ResultCard(L("Zekât", "Zakat"), "—", L("Nisabı hesaplamak için gram altın fiyatını girin.", "Enter the gold price to calculate the nisab."))
     z == null -> ResultCard(L("Zekât düşmüyor", "No zakat due"), money(0.0),
