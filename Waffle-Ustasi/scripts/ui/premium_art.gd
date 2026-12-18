@@ -4,6 +4,8 @@ const BACKDROP=preload("res://assets/art/premium-background.webp")
 const TOOLS=preload("res://assets/art/premium-tools.webp")
 const INGREDIENTS=preload("res://assets/art/premium-ingredients.webp")
 const CUSTOMERS=preload("res://assets/art/premium-customers.webp")
+const EXPRESSIONS=preload("res://assets/art/premium-expressions.webp")
+const EXPRESSIONS_REGIONS=[Rect2(19,5,306,316),Rect2(355,7,281,314),Rect2(653,2,316,319),Rect2(3,329,322,317),Rect2(325,328,316,318),Rect2(650,329,323,317),Rect2(28,656,297,315),Rect2(325,655,312,316),Rect2(654,650,315,321),Rect2(4,978,321,317),Rect2(325,975,317,320),Rect2(650,977,323,318)]
 const HUD=preload("res://assets/art/premium-hud.webp")
 const TOOLS_REGIONS=[Rect2(55,19,259,326),Rect2(398,57,255,281),Rect2(760,13,229,329),Rect2(1111,13,229,329),Rect2(90,363,211,314),Rect2(364,382,336,291),Rect2(700,442,350,177),Rect2(1065,432,319,209),Rect2(7,763,336,235),Rect2(357,759,336,239),Rect2(707,747,336,251),Rect2(1057,747,336,251)]
 const INGREDIENTS_REGIONS=[Rect2(11,54,286,228),Rect2(308,56,286,226),Rect2(607,56,286,226),Rect2(904,56,286,226),Rect2(10,334,287,227),Rect2(309,334,287,227),Rect2(607,334,286,227),Rect2(904,334,286,226),Rect2(10,618,287,227),Rect2(308,618,287,227),Rect2(607,618,285,227),Rect2(903,618,287,227)]
@@ -26,10 +28,11 @@ static func hud_texture(index:int)->AtlasTexture:
 	var t:=AtlasTexture.new()
 	t.atlas=HUD;t.region=HUD_REGIONS[index];t.filter_clip=true
 	return t
-static func customer(canvas:CanvasItem,profile:String,target:Rect2,tint:Color=Color.WHITE)->bool:
+static func customer(canvas:CanvasItem,profile:String,target:Rect2,tint:Color=Color.WHITE,emotion:int=0)->bool:
 	var index:=CUSTOMER_IDS.find(profile)
 	if index<0:return false
-	draw(canvas,CUSTOMERS,CUSTOMERS_REGIONS[index],target,tint)
+	if emotion==0:draw(canvas,CUSTOMERS,CUSTOMERS_REGIONS[index],target,tint)
+	else:draw(canvas,EXPRESSIONS,EXPRESSIONS_REGIONS[index+(6 if emotion>0 else 0)],target,tint)
 	return true
 static func tray(canvas:CanvasItem,id:String,target:Rect2,stock:int,capacity:int)->bool:
 	var i:=BIN_IDS.find(id)

@@ -401,7 +401,7 @@ func draw_actor(v:Dictionary,pose:int,c:Vector2,dimensions:Vector2,alpha:float=1
 	var profile:=str(identity.get("rig",v.get("profile","")))
 	var featured:=false
 	if persona.is_empty() or identity.has("rig"):
-		featured=Premium.customer(self,profile,Rect2(-dimensions*0.5,dimensions),tint)
+		featured=Premium.customer(self,profile,Rect2(-dimensions*0.5,dimensions),tint,-1 if pose==CharacterMotion.POSE_ANGRY else 1 if pose in [CharacterMotion.POSE_EAT,CharacterMotion.POSE_HAPPY] else 0)
 	if not featured and not CharacterArt.draw_persona(self,persona,pose,Vector2.ZERO,dimensions,tint,float(v.get("age",0.0)),game.state.engagement.quality=="low"):
 		if not CharacterArt.draw_customer(self,str(v.get("profile","adult_m")),pose,Vector2.ZERO,dimensions,tint):
 			portrait_sprite(int(v.get("portrait",0)),Rect2(-dimensions*0.5,dimensions),tint)
@@ -812,7 +812,12 @@ func draw_patience(bubble:Rect2,ratio:float)->void:
 	var c:=r.get_center()+Vector2(0,70)
 	draw_circle(c,23,Color("fff8e9"))
 	draw_circle(c,19,Color("8c2433"))
-	txt("♥",Rect2(c-Vector2(22,23),Vector2(44,44)),38,Color("ff353e"))
+	var heart:=PackedVector2Array()
+	for i in range(41):
+		var a:=float(i)*TAU/40.0
+		heart.append(c+Vector2(16.0*pow(sin(a),3.0),-13.0*cos(a)+5.0*cos(2.0*a)+2.0*cos(3.0*a)+cos(4.0*a)))
+	draw_colored_polygon(heart,Color("ff353e"))
+	draw_polyline(heart,Color("731b2c"),2,true)
 
 func machine_light(center:Vector2,working:bool=false)->void:
 	draw_circle(center,7,Color("243a38"))
