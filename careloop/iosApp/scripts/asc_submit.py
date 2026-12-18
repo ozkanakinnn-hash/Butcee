@@ -55,7 +55,7 @@ def fill_age_rating():
              "profanityOrCrudeHumor", "sexualContentGraphicAndNudity", "sexualContentOrNudity",
              "violenceCartoonOrFantasy", "violenceRealistic", "violenceRealisticProlongedGraphicOrSadistic"]
     bools = ["advertising", "ageAssurance", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat",
-             "parentalControls", "unrestrictedWebAccess", "userGeneratedContent", "socialMedia"]
+             "parentalControls", "unrestrictedWebAccess", "userGeneratedContent", "socialMedia", "datingAndRelationships", "sharedLocation", "socialMediaAgeRestricted"]
     override = {"medicalOrTreatmentInformation": "INFREQUENT_OR_MILD", "healthOrWellnessTopics": True}
     infos = call("GET", f"/apps/{aid}/appInfos")["data"]
     info = next((i for i in infos if i["attributes"].get("appStoreState") not in ("READY_FOR_SALE", "REPLACED_WITH_NEW_INFO")), infos[0])
