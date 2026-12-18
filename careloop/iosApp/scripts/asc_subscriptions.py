@@ -53,6 +53,8 @@ def main():
                  "attributes": {"locale": loc, "name": v["group"]},
                  "relationships": {"subscriptionGroup": {"data": {"type": "subscriptionGroups", "id": gid}}}}}, ok_fail=True)
 
+    for l in call("GET", f"/subscriptionGroups/{gid}/subscriptionGroupLocalizations?limit=50")["data"]:
+        print("grup dili:", l["attributes"].get("locale"), l["attributes"].get("state"))
     subs = {s["attributes"]["productId"]: s for s in call("GET", f"/subscriptionGroups/{gid}/subscriptions?limit=50")["data"]}
     shot = os.environ.get("REVIEW_SHOT")
     for p in cfg["products"]:
@@ -125,8 +127,11 @@ def main():
         print(f"  yeni deneme teklifi: {n}")
 
         # İnceleme ekran görüntüsü
-        if shot and os.path.exists(shot):
-            cur = call("GET", f"/subscriptions/{sid}/appStoreReviewScreenshot", ok_fail=True)
+        cur = call("GET", f"/subscriptions/{sid}/appStoreReviewScreenshot", ok_fail=True)
+        cur_ok = bool(cur and cur.get("data") and ((cur["data"]["attributes"].get("assetDeliveryState") or {}).get("state") == "COMPLETE"))
+        if cur and cur.get("data"):
+            print("  görsel durumu:", json.dumps(cur["data"]["attributes"].get("assetDeliveryState")))
+        if shot and os.path.exists(shot) and not cur_ok:
             if cur and cur.get("data"):
                 call("DELETE", f"/subscriptionAppStoreReviewScreenshots/{cur['data']['id']}", ok_fail=True)
             data = open(shot, "rb").read()
@@ -141,6 +146,11 @@ def main():
             patch("subscriptionAppStoreReviewScreenshots", res["id"], {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()})
             print("  inceleme görseli yüklendi")
 
+        for l in call("GET", f"/subscriptions/{sid}/subscriptionLocalizations?limit=50")["data"]:
+            print("  dil:", l["attributes"].get("locale"), l["attributes"].get("state"))
+        av = call("GET", f"/subscriptions/{sid}/subscriptionAvailability", ok_fail=True)
+        print("  satış:", bool(av and av.get("data")))
+        print("  özellikler:", json.dumps(call("GET", f"/subscriptions/{sid}")["data"]["attributes"], ensure_ascii=False)[:600])
         st = call("GET", f"/subscriptions/{sid}")["data"]["attributes"].get("state")
         print(f"  durum: {st}")
         if os.environ.get("SUBMIT_SUBS") == "1" and st == "READY_TO_SUBMIT":
