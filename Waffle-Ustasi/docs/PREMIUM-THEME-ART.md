@@ -6,3 +6,10 @@ Prompt set: exact matching glossy 2.5D warm cartoon game style; 16:9 empty shop,
 Validation: compare actual Godot captures from progressed and fresh fixtures, including wide and tablet aspect ratios, with the reference. No mockup image is a release screenshot.
 
 Refinement after the first rendered review: separate impatient/satisfied expression atlas; isolated ingredient icons; enlarged working board and plated food; readable non-overlapping header and security controls; no ferry/reflection sprites on the plaza background. Full prepared-food art is selected only for exact ingredient combinations and no custom sauce paths or active topping motion; all other dishes keep dynamic topping rendering.
+
+## Whole waffle and independent spreading (v1.0.3)
+Generated with the built-in image generation tool as two independent transparent sprites, then encoded to WebP at 768×512 preserving alpha:
+- `assets/art/premium-waffle-chocolate.webp`: prompt: single isolated layer of glossy melted milk chocolate, 45-degree elevated frontal view, ellipse, short front drips, shallow spatula swirls, no waffle, plate, fruit, nuts or text, transparent alpha.
+- `assets/art/premium-waffle-cream.webp`: prompt: single isolated glossy ivory white chocolate, matching oval perspective and front drips, neutral cream suitable for other flavor tints, transparent alpha, no other objects.
+
+The renderer selects spread textures only from actual plate ingredient IDs, shades dark and other cream flavors separately, overlays additional sauces with rounded strokes, and distributes real fruit slices throughout the top ellipse. Prepared/served waffles retain a whole circular base; the saved finish state remains compatible with existing progression and serving requirements. The older composed waffle images remain in the atlas but are not used by runtime recipe rendering.

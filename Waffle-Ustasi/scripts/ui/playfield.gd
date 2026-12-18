@@ -10,6 +10,8 @@ const Model = preload("res://scripts/core/game_state.gd")
 const Decor = preload("res://scripts/ui/decor_layer.gd")
 const Engagement = preload("res://scripts/core/engagement.gd")
 const Premium=preload("res://scripts/ui/premium_art.gd")
+const CHOCOLATE_SPREAD=preload("res://assets/art/premium-waffle-chocolate.webp")
+const CREAM_SPREAD=preload("res://assets/art/premium-waffle-cream.webp")
 const Art = preload("res://scripts/ui/kitchen_art.gd")
 const Atmosphere = preload("res://scripts/ui/shop_atmosphere.gd")
 const FoodLook = preload("res://scripts/ui/food_look.gd")
@@ -1489,6 +1491,7 @@ func draw_plates() -> void:
 func draw_toppings(items:Array,center:Vector2,rad:float,marker_scale:float=1.0,alpha:float=1.0,plate_index:int=-1,paths:Dictionary={}) -> void:
 	# Each real ingredient is rendered independently for ALL recipes, including
 	# customer previews, drag/serve flights, finished and boxed waffles.
+	var surface:=center-Vector2(0,rad*0.15)
 	var spreads:Array[String]=[]
 	var sauces:Array[String]=[]
 	var fruits:Array[String]=[]
@@ -1506,10 +1509,10 @@ func draw_toppings(items:Array,center:Vector2,rad:float,marker_scale:float=1.0,a
 		var u:=topping_progress(plate_index,id)
 		var coverage:=Motion.tween_curve((u-0.10)/0.82)
 		if coverage<=0.001:continue
-		if j==0:draw_full_spread(center,rad,coverage,color)
+		if j==0:draw_full_spread(surface,rad,coverage,color,id)
 		else:
 			# Additional spreads remain visible as broad contrasting ribbons.
-			draw_drizzle(center,rad,marker_scale,color,coverage,j,1.9)
+			draw_drizzle(surface,rad,marker_scale,color,coverage,j,1.5)
 		var path:Array=paths.get(id,[])
 		if path.size()>=2:draw_sauce_path(path,center,rad*FoodLook.SAUCE_FRACTION/FoodLook.SURFACE_FRACTION,marker_scale,color)
 	for j in range(sauces.size()):
@@ -1518,7 +1521,7 @@ func draw_toppings(items:Array,center:Vector2,rad:float,marker_scale:float=1.0,a
 		var u:=topping_progress(plate_index,id)
 		var path:Array=paths.get(id,[])
 		if path.size()>=2:draw_sauce_path(path,center,rad*FoodLook.SAUCE_FRACTION/FoodLook.SURFACE_FRACTION,marker_scale,color)
-		else:draw_drizzle(center,rad,marker_scale,color,Motion.tween_curve((u-0.10)/0.82),j)
+		else:draw_drizzle(surface,rad,marker_scale,color,Motion.tween_curve((u-0.10)/0.82),j)
 	# Draw small extras underneath fruit so entire distinct slices stay legible.
 	for j in range(extras.size()):
 		var id:=extras[j]
@@ -1527,7 +1530,7 @@ func draw_toppings(items:Array,center:Vector2,rad:float,marker_scale:float=1.0,a
 			var pos:=FoodLook.surface_sample(k,11,float(j)*1.7,0.88)
 			var arrive:=clampf((u-0.20-float(k)*0.018)/0.55,0,1)
 			if arrive<=0:continue
-			var c:=center+pos*rad-Vector2(0,(1-Motion.tween_curve(arrive))*32*marker_scale)
+			var c:=surface+pos*rad-Vector2(0,(1-Motion.tween_curve(arrive))*32*marker_scale)
 			var d:=rad*0.20
 			var target:=Rect2(c-Vector2.ONE*d/2,Vector2.ONE*d)
 			if not Premium.icon(self,id,target,Color(1,1,1,alpha)):ingredient_sprite(id,target,Color(1,1,1,alpha))
@@ -1538,9 +1541,9 @@ func draw_toppings(items:Array,center:Vector2,rad:float,marker_scale:float=1.0,a
 		var u:=topping_progress(plate_index,id)
 		var arrive:=clampf((u-0.18-float(k%7)*0.035)/0.54,0,1)
 		if arrive<=0:continue
-		var pos:=FoodLook.surface_sample(k,total,0.22,0.77)
-		var landing:=center+pos*rad
-		var d:=rad*clampf(0.66-sqrt(float(total))*0.055,0.24,0.49)
+		var pos:=FoodLook.surface_sample(k,total,0.22,0.82)
+		var landing:=surface+pos*rad
+		var d:=rad*clampf(0.79-sqrt(float(total))*0.05,0.38,0.64)
 		var c:=landing-Vector2(0,(1-Motion.tween_curve(arrive))*36*marker_scale)
 		if marker_scale>=0.7:draw_contact_shadow(landing+Vector2(0,d*0.19),Vector2(d*0.38,d*0.15),0.25*alpha*arrive)
 		draw_projected_piece(id,c,d,0.19*sin(k*1.7),0.91,Color(1,1,1,alpha))
@@ -1548,35 +1551,25 @@ func draw_toppings(items:Array,center:Vector2,rad:float,marker_scale:float=1.0,a
 func topping_progress(plate_index:int,id:String)->float:
 	return equipment_motion.progress("topping:"+str(plate_index)+":"+id) if plate_index>=0 else 1.0
 
-func draw_full_spread(center:Vector2,rad:float,u:float,color:Color)->void:
-	# A continuous glossy spread grows over the full round top, never a half.
+func draw_full_spread(center:Vector2,rad:float,u:float,color:Color,id:String)->void:
+	# Genuine isolated glossy surface, not a baked recipe. It grows from the
+	# center while the spatula moves and leaves the entire golden crust intact.
 	var radius:=rad*sqrt(u)
-	for layer in range(3):
-		var points:=PackedVector2Array()
-		var inset:=1.0-layer*0.027
-		for k in range(65):
-			var a:=float(k)*TAU/64.0
-			var edge:=0.97+0.025*sin(a*9.0)+0.018*cos(a*15.0)
-			points.append(center+Vector2(cos(a),sin(a)*0.72)*radius*edge*inset)
-		var shade:=color.darkened(0.38) if layer==0 else color.darkened(0.12) if layer==1 else color
-		draw_colored_polygon(points,shade)
-	# Subtle swirls and highlights give chocolate thickness without fake toppings.
-	for j in range(5):
-		var points:=PackedVector2Array()
-		for k in range(23):
-			var a:=float(k)*0.105+j*1.26
-			var r:=radius*(0.32+0.45*float(k)/22.0)
-			points.append(center+Vector2(cos(a),sin(a)*0.72)*r)
-		draw_polyline(points,Color(color.darkened(0.29),color.a*0.66),maxf(1.0,radius*0.057),true)
-		draw_polyline(points,Color(color.lightened(0.42),color.a*0.42),maxf(1.0,radius*0.017),true)
+	var dims:=Vector2(radius*2.05,radius*1.39)
+	var texture:Texture2D=CHOCOLATE_SPREAD if id in ["milk_choc","dark_choc"] else CREAM_SPREAD
+	var tint:=Color(1,1,1,color.a)
+	if id=="dark_choc":tint=Color(0.60,0.59,0.57,color.a)
+	elif not id in ["milk_choc","white_choc"]:tint=Color(color.lightened(0.22),color.a)
+	draw_texture_rect(texture,Rect2(center-dims/2.0,dims),false,tint)
+
 
 func draw_drizzle(center:Vector2,rad:float,marker_scale:float,color:Color,u:float,index:int,width_scale:float=1.0)->void:
 	if u<=0.01:return
 	var points:Array=[]
-	var count:=clampi(ceili(u*35),2,35)
+	var count:=clampi(ceili(u*31),2,31)
 	for k in range(count):
-		var x:float=lerpf(-0.91,0.91,float(k)/34.0)
-		var y:float=sin(float(k)*0.72+float(index)*1.35)*sqrt(maxf(0.0,0.92-x*x))*0.88
+		var x:float=lerpf(-0.91,0.91,float(k)/30.0)
+		var y:float=sin(float(k)*0.40+float(index)*1.35)*sqrt(maxf(0.0,0.92-x*x))*0.88
 		points.append([x,y])
 	draw_sauce_path(points,center,rad,marker_scale*width_scale,color)
 
@@ -1585,15 +1578,16 @@ func draw_sauce_path(path:Array,center:Vector2,rad:float,marker_scale:float,colo
 	if path.is_empty():return
 	var pts:=PackedVector2Array()
 	for pt in path:pts.append(center+Vector2(float(pt[0]),float(pt[1])*FoodLook.SAUCE_ASPECT)*rad)
-	if pts.size()==1:
-		draw_circle(pts[0],5*marker_scale,color)
-		return
-	draw_polyline(pts,color.darkened(0.30),14*marker_scale,true)
-	draw_polyline(pts,color,10.5*marker_scale,true)
-	draw_polyline(pts,color.lightened(0.34),2.2*marker_scale,true)
-	for tip in [pts[0],pts[-1]]:
-		draw_circle(tip,5.3*marker_scale,color)
-		draw_circle(tip-Vector2(1.5,1.5)*marker_scale,1.6*marker_scale,color.lightened(0.34))
+	# Round caps and joins prevent sharp miter spikes on a zig-zag or touch path.
+	for layer in range(3):
+		var width:float=[14.0,10.5,2.2][layer]*marker_scale
+		var tone:Color=[color.darkened(0.30),color,color.lightened(0.34)][layer]
+		var shift:=Vector2(0,-1.8*marker_scale) if layer==2 else Vector2.ZERO
+		for j in range(pts.size()):
+			var point:=pts[j]+shift
+			if j>0:draw_line(pts[j-1]+shift,point,tone,width,true)
+			draw_circle(point,width*0.5,tone,true)
+
 
 func draw_footer() -> void:
 	if toast_time<=0.0:return
