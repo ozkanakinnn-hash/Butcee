@@ -345,7 +345,7 @@ func observe(delta:float) -> void:
 					if not equipment_motion.active("slice"):equipment_motion.start("slice","slice",{"id":id,"from":Vector2(139,743)})
 			"plate":
 				var i:int=event.plate
-				if i<game.state.plates.size() and not game.state.plates[i].base:begin_motion("plate_pickup",{"plate":i},Vector2(1443,800),plate_rect(i).get_center(),0.34)
+				if i<game.state.plates.size() and not game.state.plates[i].base:begin_motion("plate_pickup",{"plate":i},Vector2(1495,840),plate_rect(i).get_center(),0.34)
 			"tray":
 				var i:int=event.plate
 				if i>=0 and i<game.state.plates.size() and game.state.plates[i].base and game.state.plates[i].items.is_empty():
@@ -547,7 +547,7 @@ func _draw() -> void:
 	Art.full_window(self,size,sill)
 	var seconds:=Atmosphere.elapsed(game.state)
 	atmosphere_profile=Atmosphere.profile(int(game.state.day),seconds)
-	Atmosphere.draw_exterior(self,size,sill,int(game.state.day),seconds,str(game.state.engagement.quality))
+	Atmosphere.draw_exterior(self,size,sill,int(game.state.day),seconds,str(game.state.engagement.quality),false)
 	draw_set_transform_matrix(field_transform())
 	zones.clear()
 	var layout:=customer_layout()
@@ -721,7 +721,7 @@ func draw_order_bubble(r:Rect2, recipe:Dictionary, selected:bool, payment_risk:b
 	for j in range(items.size()):
 		var ir:=Rect2(icon_left+j*step,r.position.y+(r.size.y-step)*0.5,step-2,step-2)
 		# Whole fruit/portion imagery, not a duplicate stock container, where available.
-		if not MotionArt.piece(self,str(items[j]),ir):
+		if not Premium.icon(self,str(items[j]),ir) and not MotionArt.piece(self,str(items[j]),ir):
 			ingredient_sprite(str(items[j]),ir)
 	# Classic picture bubble, with visible vertical patience in its own lane.
 	draw_line(Vector2(icon_left-7,r.position.y+13),Vector2(icon_left-7,r.end.y-13),Color("d8b18f"),2.0,true)
@@ -851,17 +851,17 @@ func draw_security() -> void:
 	elif game.owned("register_pro"):machine_light(Vector2(1725,531),false)
 	hit("cash",0,cash_r)
 	if game.state.cash_due>0:hit("cash_coins",0,Rect2(1552,494,207,71))
-	var risk_r:=Rect2(1320,610,235,95)
+	var risk_r:=Rect2(1270,548,235,95)
 	if kind=="thief" or kind=="payment" or nonpayer or kind=="help":
 		style(risk_r,Color("59372a"),Color("e8ae70"),12,2)
-		portrait_sprite(27 if kind=="thief" else 25 if kind=="help" else 26,Rect2(1325,614,72,72))
+		portrait_sprite(27 if kind=="thief" else 25 if kind=="help" else 26,Rect2(1275,552,72,72))
 		var line:=t("Hırsız!","Thief!") if kind=="thief" else "" if kind=="help" else t("Ödeme riski","Payment risk")
-		txt(line,Rect2(1396,615,151,44),21,GOLD)
+		txt(line,Rect2(1346,553,151,44),21,GOLD)
 		if kind=="help":
-			Art.food(self,0,Rect2(1420,618,80,80))
+			Art.food(self,0,Rect2(1370,556,80,80))
 			hit("incident","help",risk_r)
 		elif not kind.is_empty():
-			progress(Rect2(1401,675,140,19),float(incident.get("time",0))/maxf(1.0,float(incident.get("max_time",1))),Color("e35d51"))
+			progress(Rect2(1351,611,140,19),float(incident.get("time",0))/maxf(1.0,float(incident.get("max_time",1))),Color("e35d51"))
 	var response:=character_motion.resolution_pose()
 	if not response.is_empty() and kind.is_empty() and not nonpayer:
 		var action:String=response.action
@@ -870,18 +870,26 @@ func draw_security() -> void:
 		txt(label_,risk_r.grow(-7),20,Color("ffad94") if action in ["stolen","unpaid"] else Color("c9f6a7"))
 	# Wall-mounted physical bell and rotary telephone. The wall's lower left
 	# has no customer/ingredient hit zones.
-	var alarm_r:=Rect2(1570,575,215,98)
-	var phone_r:=Rect2(1570,680,215,98)
-	Premium.hud(self,3,alarm_r,Color.WHITE,true)
-	Premium.hud(self,4,phone_r,Color.WHITE,true)
-	# Labels are only on the two security controls, not ingredient bins or stations.
-	var font:=get_theme_default_font()
-	draw_string(font,alarm_r.position+Vector2(0,86),t("Alarm","Alarm"),HORIZONTAL_ALIGNMENT_CENTER,alarm_r.size.x,26,Color.WHITE)
-	draw_string(font,phone_r.position+Vector2(0,86),t("Zabıta","Security"),HORIZONTAL_ALIGNMENT_CENTER,phone_r.size.x,26,Color.WHITE)
-	if kind=="thief":draw_arc(alarm_r.get_center(),45,0,TAU,32,Color(1,.92,.3,.8),4,true)
-	if kind=="payment" or nonpayer:draw_arc(phone_r.get_center(),45,0,TAU,32,Color(1,.92,.3,.8),4,true)
+	var alarm_r:=Rect2(1565,565,222,110)
+	var phone_r:=Rect2(1565,688,222,110)
+	premium_security_button(alarm_r,3,t("Alarm","Alarm"),Color("c52224"),kind=="thief")
+	premium_security_button(phone_r,4,t("Zabıta","Security"),Color("1475b9"),kind=="payment" or nonpayer)
 	hit("incident","alarm",alarm_r)
 	hit("incident","municipal",phone_r)
+
+func premium_security_button(r:Rect2,icon:int,title_:String,color:Color,active:bool)->void:
+	style(Rect2(r.position+Vector2(0,5),r.size),Color("613529"),Color("432119"),25,3)
+	style(r,color.darkened(.25),Color("f7db9d") if icon==3 else Color("c8f2ff"),23,5)
+	style(r.grow(-7),color,color.lightened(.45),17,2)
+	var region:Rect2=Premium.HUD_REGIONS[icon]
+	var uv:=Rect2(0.19,0.12,0.62,0.66)
+	var inner:=Rect2(region.position+region.size*uv.position,region.size*uv.size)
+	Premium.draw(self,Premium.HUD,inner,Rect2(r.position+Vector2(69,8),Vector2(84,63)),Color.WHITE,true)
+	var font:=get_theme_default_font()
+	var pos:=r.position+Vector2(0,93)
+	draw_string_outline(font,pos,title_,HORIZONTAL_ALIGNMENT_CENTER,r.size.x,28,6,Color("512029") if icon==3 else Color("163b66"))
+	draw_string(font,pos,title_,HORIZONTAL_ALIGNMENT_CENTER,r.size.x,28,Color.WHITE)
+	if active:draw_arc(r.get_center(),49,0,TAU,32,Color(1,.92,.3,.78),4,true)
 
 func draw_wall_bell(r:Rect2,active:bool)->void:
 	var c:=r.get_center()
@@ -948,7 +956,7 @@ func draw_chef()->void:
 	hit("chef",0,Rect2(25,230,170,140))
 
 func draw_plate_stack()->void:
-	var r:=Rect2(1380,745,120,135)
+	var r:=Rect2(1435,790,120,100)
 	var c:=r.get_center()
 	for i in range(4):Premium.tool(self,7,Rect2(c+Vector2(-63,-13-i*10),Vector2(126,75)),Color.WHITE,true)
 	hit("plate_stack",0,r)
@@ -1347,10 +1355,10 @@ func draw_ingredients() -> void:
 		hit("prep",id,prep_rect)
 
 func plate_diameter(i:int)->float:
-	return FoodLook.FOOD_DIAMETER*(1.55 if i==0 else 1.05)
+	return FoodLook.FOOD_DIAMETER*(1.95 if i==0 else 1.22)
 
 func plate_rect(i:int) -> Rect2:
-	return Rect2(620,664,410,220) if i==0 else Rect2(1052,665,220,150)
+	return Rect2(606,650,500,234) if i==0 else Rect2(1240,648,290,142)
 
 func draw_plate_food(plate:Dictionary,center:Vector2,diameter:float,tint:Color=Color.WHITE,plate_index:int=-1) -> void:
 	if not plate.get("base",false):return
@@ -1383,8 +1391,14 @@ func draw_plate_food(plate:Dictionary,center:Vector2,diameter:float,tint:Color=C
 			if not id in ice:draw_piece(id,center+Vector2((j-1)*diameter*0.12,-diameter*0.15),diameter*0.16,tint)
 	else:
 		draw_contact_shadow(center+Vector2(0,diameter*0.27),Vector2(diameter*0.48,diameter*0.12),0.30*tint.a)
-		Premium.tool(self,8,FoodLook.waffle_rect(center,diameter),tint,true)
-		draw_toppings(plate.items,center,diameter*FoodLook.SAUCE_FRACTION,diameter/160.0,tint.a,plate_index,plate.get("sauce_paths",{}))
+		var animating:=false
+		if plate_index>=0:
+			for id in plate.items:
+				if equipment_motion.active("topping:"+str(plate_index)+":"+str(id)):animating=true
+		var target_food:=FoodLook.waffle_rect(center,diameter)
+		if animating or not plate.get("sauce_paths",{}).is_empty() or not Premium.preview_recipe(self,plate.items,target_food,tint):
+			Premium.tool(self,8,target_food,tint,true)
+			draw_toppings(plate.items,center,diameter*FoodLook.SAUCE_FRACTION,diameter/160.0,tint.a,plate_index,plate.get("sauce_paths",{}))
 
 func draw_folding(plate:Dictionary,c:Vector2,d:float,p:float,tint:Color)->void:
 	var pose:=Feel.fold_pose(p)
@@ -1441,6 +1455,9 @@ func draw_plates() -> void:
 		var r:=plate_rect(i)
 		var plate:Dictionary=game.state.plates[i]
 		var c:=r.get_center()
+		if i==0:
+			draw_contact_shadow(c+Vector2(0,95),Vector2(232,24),0.35)
+			MotionArt.tool(self,2,Rect2(c-Vector2(235,108),Vector2(470,218)),Color.WHITE,true)
 		# The paid transfer upgrade adds a physical roller support beneath each plate.
 		if game.owned("tray_auto"):
 			var rail:=Rect2(c-Vector2(132,61),Vector2(264,135))
@@ -1450,15 +1467,15 @@ func draw_plates() -> void:
 				style(Rect2(x,rail.position.y+5,9,rail.size.y-10),Color("7d9993"),Color("c0ccbb"),3,1)
 		# Real plate sprite with an unobtrusive, physical selection rim.
 		draw_contact_shadow(c+Vector2(0,48),Vector2(110,25),0.24)
-		if (not plate.base and plate.get("placed",false)) or (plate.base and (plate.get("packed",false) or plate.get("folded",false) or plate.get("kind","waffle")!="waffle")):Premium.tool(self,7,Rect2(c-Vector2(185,108),Vector2(370,216)) if i==0 else Rect2(c-Vector2(115,70),Vector2(230,140)),Color.WHITE,true)
+		if (not plate.base and plate.get("placed",false)) or (plate.base and (plate.get("packed",false) or plate.get("folded",false) or plate.get("kind","waffle")!="waffle")):Premium.tool(self,7,Rect2(c-Vector2(216,116),Vector2(432,232)) if i==0 else Rect2(c-Vector2(137,77),Vector2(274,154)),Color.WHITE,true)
 		elif not plate.base:
-			style(Rect2(c-Vector2(185,100),Vector2(370,200)) if i==0 else Rect2(c-Vector2(110,66),Vector2(220,132)),Color("b66c33"),Color("efbe74"),18,3)
+			if i!=0:style(Rect2(c-Vector2(110,66),Vector2(220,132)),Color("b66c33"),Color("efbe74"),18,3)
 			draw_arc(c,64,0,TAU,40,Color(1,0.94,0.78,0.44),3,true)
 		if selected_plate==i and (plate.base or plate.get("placed",false)):
 			var ellipse:=PackedVector2Array()
 			for k in range(65):
 				var angle:=TAU*float(k)/64.0
-				ellipse.append(c+Vector2(cos(angle)*(157 if i==0 else 105),sin(angle)*(100 if i==0 else 66)))
+				ellipse.append(c+Vector2(cos(angle)*(201 if i==0 else 128),sin(angle)*(111 if i==0 else 75)))
 			draw_polyline(ellipse,Color("ffe0a2"),3,true)
 		var dragging:bool=gesture_dragging("plate",i,18.0)
 		var transferring:bool=flight_motion.has_plate(i,"base") and plate.items.is_empty()
@@ -1466,7 +1483,7 @@ func draw_plates() -> void:
 		var station_pack:bool=packing_station_active(i)
 		if not dragging and not transferring and not returning and not station_pack:draw_plate_food(plate,c,plate_diameter(i),Color.WHITE,i)
 		hit("plate",i,r)
-	var r:=Rect2(1270,760,105,127)
+	var r:=Rect2(1140,760,105,127)
 	var c:=r.get_center()
 	draw_contact_shadow(c+Vector2(0,67),Vector2(55,11),0.30)
 	style(Rect2(c-Vector2(44,43),Vector2(88,102)),Color("53766b"),Color("314c43"),14,4)
@@ -1501,6 +1518,14 @@ func draw_toppings(items:Array,center:Vector2,rad:float,marker_scale:float=1.0,a
 			else:
 				var count:=clampi(floori(Motion.tween_curve((u-0.15)/0.75)*25),0,25)
 				if count<2:continue
+				if item.group=="spread":
+					var coverage:=clampf(float(count)/25.0,0,1)
+					var blob:=PackedVector2Array()
+					for n in range(41):
+						var a:=float(n)*TAU/40.0
+						var q:=0.88+0.10*sin(a*5.0+j)
+						blob.append(center+Vector2(cos(a),sin(a)*0.73)*rad*q*sqrt(coverage))
+					draw_colored_polygon(blob,color.darkened(0.12))
 				var points:Array=[]
 				for k in range(count):
 					points.append([-1.0+2.0*k/24.0,sin(k*0.72+j)*0.46])

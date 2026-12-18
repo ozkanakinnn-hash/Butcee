@@ -30,6 +30,7 @@ func run()->void:
 	scene.game.state.time=120
 	scene.game.state.cash_due=52
 	scene.game.state.engagement.quality="high"
+	scene.game.state.engagement.active_event=""
 	scene.game.state.engagement.voice=false
 	scene.game.state.engagement.music=false
 	scene.game.state.engagement.sound=false
@@ -38,8 +39,8 @@ func run()->void:
 		{"id":101,"recipe":"classic","patience":43.0,"max_patience":50.0,"portrait":0,"voice":"elder_f","kind":"","behavior":"regular"},
 		{"id":102,"recipe":"white","patience":30.0,"max_patience":50.0,"portrait":3,"voice":"young_m","kind":"","behavior":"regular"},
 		{"id":103,"recipe":"berry","patience":9.0,"max_patience":50.0,"portrait":2,"voice":"adult_f","kind":"","behavior":"regular"}]
-	scene.game.state.plates[0]={"base":true,"items":["milk_choc","strawberry","banana","sprinkles"],"kind":"waffle","packed":false}
-	scene.game.state.plates[1]={"base":true,"items":["white_choc","banana","hazelnut"],"kind":"waffle","packed":false}
+	scene.game.state.plates[0]={"base":true,"items":["milk_choc","strawberry","banana","sprinkles","hazelnut"],"kind":"waffle","packed":false}
+	scene.game.state.plates[1]={"base":true,"items":["white_choc","banana","hazelnut","milk_choc"],"kind":"waffle","packed":false}
 	scene.game.state.irons[0].phase="cooking";scene.game.state.irons[0].elapsed=scene.game.cook_time()*0.55
 	scene.game.state.irons[1].phase="ready"
 	scene.paused=false

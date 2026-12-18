@@ -343,7 +343,7 @@ func premium_frame(index:int,left:float=0.0)->StyleBoxTexture:
 	var frame:=StyleBoxTexture.new()
 	frame.texture=Premium.hud_texture(index)
 	frame.content_margin_left=left;frame.content_margin_right=10
-	frame.content_margin_top=4;frame.content_margin_bottom=4
+	frame.content_margin_top=25 if index==6 else 4;frame.content_margin_bottom=4
 	return frame
 
 func premium_hud_label(parent:Node,index:int,width:float,left:float=0.0,fs:int=34,dark:bool=false)->Label:
@@ -385,7 +385,7 @@ func build_classic_hud()->void:
 	root.add_child(inset)
 	var bar:=row(inset)
 	bar.add_theme_constant_override("separation",16)
-	hud=premium_hud_label(bar,6,122,4,28,true)
+	hud=premium_hud_label(bar,6,124,4,25,true)
 	time_hud=premium_hud_label(bar,7,252,78,39)
 	event_hud=Label.new()
 	event_hud.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -400,14 +400,14 @@ func build_classic_hud()->void:
 	gold_hud=premium_currency(bar,1,238)
 	token_hud=premium_currency(bar,2,165)
 	var menu:=button(bar,trn("Ana Menü","Main Menu"),toggle_pause,not ads.busy(),Color("b42d26"))
-	menu.custom_minimum_size=Vector2(255,82)
+	menu.custom_minimum_size=Vector2(278,82)
 	menu.tooltip_text=trn("Duraklat","Pause")
 	menu.size_flags_horizontal=Control.SIZE_SHRINK_END
-	menu.add_theme_font_size_override("font_size",31)
+	menu.add_theme_font_size_override("font_size",29)
 	menu.add_theme_color_override("font_outline_color",Color("4a151b"))
 	menu.add_theme_constant_override("outline_size",5)
 	for state in ["normal","hover","pressed","disabled"]:
-		menu.add_theme_stylebox_override(state,premium_frame(5,82))
+		menu.add_theme_stylebox_override(state,premium_frame(5,108))
 
 # Screen-safe insets are converted from real window pixels into the actual
 # canvas dimensions. Multi-window/split-screen intersects its own rectangle,
@@ -451,13 +451,22 @@ func _confirm_reset() -> void:
 		tx(true))
 	confirm.popup_centered()
 
+func format_gold(value:int)->String:
+	var digits:=str(absi(value))
+	var suffix:="" 
+	var separator:="." if game.state.language=="tr" else ","
+	while digits.length()>3:
+		suffix=separator+digits.right(3)+suffix
+		digits=digits.left(digits.length()-3)
+	return ("-" if value<0 else "")+digits+suffix
+
 func update_hud() -> void:
 	if not is_instance_valid(hud):return
 	var clock := int(ceil(game.state.closing if game.state.phase == "closing" else game.state.time))
 	if active_hud:
 		hud.text="%s\n%d" % [trn("Gün","Day"),game.state.day]
 		time_hud.text="∞" if mode_id=="relax" else "%02d:%02d" % [clock/60,clock%60]
-		gold_hud.text="%d" % int(game.state.gold)
+		gold_hud.text=format_gold(int(game.state.gold))
 		if is_instance_valid(token_hud):token_hud.text=str(game.state.tokens)
 		if is_instance_valid(event_hud):
 			event_hud.text=trn("Usta modu","Master mode") if game.state.day>100 else trn(game.Personas.event_name(str(game.state.traffic.get("type","")),false),game.Personas.event_name(str(game.state.traffic.get("type","")),true))

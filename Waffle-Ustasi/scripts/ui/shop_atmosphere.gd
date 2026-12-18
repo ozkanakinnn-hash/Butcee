@@ -98,7 +98,7 @@ static func draw_bird(canvas:CanvasItem,p:Dictionary,evening:float)->void:
 	canvas.draw_polyline(PackedVector2Array([left,c+Vector2(-5,-2-wing*2),c,c+Vector2(5,-2-wing*2),right]),shade,3.3,true)
 	canvas.draw_polyline(PackedVector2Array([left,c+Vector2(-5,-3-wing*2),c-Vector2(0,1),c+Vector2(5,-3-wing*2),right]),col,2.0,true)
 
-static func draw_exterior(canvas:CanvasItem,extent:Vector2,sill:float,day:int,seconds:float,quality:String)->void:
+static func draw_exterior(canvas:CanvasItem,extent:Vector2,sill:float,day:int,seconds:float,quality:String,has_water:bool=true)->void:
 	if sill<=0 or extent.x<=0:return
 	var p:=profile(day,seconds)
 	var b:=budget(quality)
@@ -121,12 +121,13 @@ static func draw_exterior(canvas:CanvasItem,extent:Vector2,sill:float,day:int,se
 		quad(canvas,Rect2(WINDOW.position+Vector2(0,16),Vector2(WINDOW.size.x,WINDOW.size.y-16)),Color(0.33,0.43,0.56,cloud*0.25),Color(0.53,0.62,0.65,cloud*0.16))
 	# Animated, bounded reflections stay inside the water and away from the
 	# foreground arches/lamps. They are painted before customers and HUD.
-	for i in range(int(b.water)):
-		var x:=835+fposmod(float(i)*41.7+seconds*10.5,397)
-		var y:=363+float(i%3)*5.0
-		var glow:=(0.3+0.7*absf(sin(seconds*2+float(i)*1.75)))*(1.0-cloud*0.45)
-		canvas.draw_line(Vector2(x,y),Vector2(minf(x+8+(i%3)*5,1238),y),Color(0.94,0.98,1.0,glow*0.36),1.5,true)
-	draw_ferry(canvas,ferry_pose(seconds,day),seconds,p.outdoor)
+	if has_water:
+		for i in range(int(b.water)):
+			var x:=835+fposmod(float(i)*41.7+seconds*10.5,397)
+			var y:=363+float(i%3)*5.0
+			var glow:=(0.3+0.7*absf(sin(seconds*2+float(i)*1.75)))*(1.0-cloud*0.45)
+			canvas.draw_line(Vector2(x,y),Vector2(minf(x+8+(i%3)*5,1238),y),Color(0.94,0.98,1.0,glow*0.36),1.5,true)
+		draw_ferry(canvas,ferry_pose(seconds,day),seconds,p.outdoor)
 	for i in range(int(b.birds)):
 		var bird:=bird_pose(seconds,i,day)
 		bird.alpha=float(bird.alpha)*(1.0-cloud*0.5)
@@ -151,3 +152,4 @@ static func draw_counter_light(canvas:CanvasItem,p:Dictionary,quality:String)->v
 			var k:=float(n)
 			var r:=Rect2(x-120-k*25,392+k*12,240+k*50,101+k*30)
 			quad(canvas,r,Color(1.0,0.85,0.48,lamp*0.032/float(layers)),Color(1.0,0.72,0.4,0.0))
+
