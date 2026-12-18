@@ -24,7 +24,8 @@ const SPRITES = preload("res://assets/art/waffle-sprites.png")
 const TOPPINGS_A = preload("res://assets/art/toppings-a.png")
 const TOPPINGS_B = preload("res://assets/art/toppings-machines-b.png")
 const CUSTOMERS = preload("res://assets/art/customers-v3.png")
-const CLASSIC_SIGN = preload("res://assets/art/waffle-sign-classic.webp")
+const Brand=preload("res://scripts/ui/brand.gd")
+const CLASSIC_SIGN=Brand.TURKISH
 const W := 1800.0
 const H := 900.0
 const CREAM := Color("fff2cf")
@@ -557,7 +558,7 @@ func _draw() -> void:
 	Decor.draw(self,game.state.engagement,W,H,game.state.language=="en")
 	Atmosphere.draw_counter_light(self,atmosphere_profile,str(game.state.engagement.quality))
 	if game.state.engagement.equipped.sign=="sign_classic":
-		Art.fit_region(self,CLASSIC_SIGN,Rect2(Vector2.ZERO,CLASSIC_SIGN.get_size()),Rect2(15,0,168,128))
+		Art.fit_region(self,Brand.logo(str(game.state.language)),Rect2(Vector2.ZERO,Brand.logo(str(game.state.language)).get_size()),Rect2(15,0,168,128))
 	draw_counter()
 	draw_security()
 	draw_footer()
@@ -1401,7 +1402,7 @@ func draw_folding(plate:Dictionary,c:Vector2,d:float,p:float,tint:Color)->void:
 
 func draw_branded_box(target:Rect2,tint:Color)->void:
 	MotionArt.tool(self,10,target,tint)
-	Art.fit_region(self,CLASSIC_SIGN,Rect2(Vector2.ZERO,CLASSIC_SIGN.get_size()),Rect2(target.get_center()-target.size*0.18,target.size*0.36),tint)
+	Art.fit_region(self,Brand.logo(str(game.state.language)),Rect2(Vector2.ZERO,Brand.logo(str(game.state.language)).get_size()),Rect2(target.get_center()-target.size*0.18,target.size*0.36),tint)
 
 func draw_packing(plate:Dictionary,center:Vector2,diameter:float,p:float,tint:Color)->void:
 	if p>=0.94:

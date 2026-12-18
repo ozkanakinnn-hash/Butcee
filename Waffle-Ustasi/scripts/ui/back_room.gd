@@ -4,7 +4,7 @@ signal opened(destination:String)
 const Art=preload("res://scripts/ui/kitchen_art.gd")
 const L10N=preload("res://scripts/core/locale.gd")
 const ROOM=preload("res://assets/art/shop-interior-v2.webp")
-const SIGN=preload("res://assets/art/waffle-sign-classic.webp")
+const Brand=preload("res://scripts/ui/brand.gd")
 var game:RefCounted
 var buttons:Array[Button]=[]
 var placements:Array[Rect2]=[]
@@ -63,7 +63,7 @@ func _draw()->void:
 	draw_set_transform(Vector2.ZERO,0,size/SIZE)
 	draw_texture_rect(ROOM,Rect2(Vector2.ZERO,SIZE),false)
 	draw_rect(Rect2(Vector2.ZERO,SIZE),Color(0.15,0.08,0.03,0.13))
-	Art.fit_region(self,SIGN,Rect2(Vector2.ZERO,SIGN.get_size()),Rect2(25,15,220,190))
+	Art.fit_region(self,Brand.logo(str(game.state.language)),Rect2(Vector2.ZERO,Brand.logo(str(game.state.language)).get_size()),Rect2(25,15,220,190))
 	var board:=Rect2(390,44,1040,435)
 	panel(board,Color("254237"),Color("a26339"),18)
 	var entries:Array=[
@@ -73,7 +73,7 @@ func _draw()->void:
 		trn("Toplam çalışma","Shop time")+"  "+str(int(game.state.engagement.lifetime.days)*2)+" "+trn("dk","min"),
 		trn("Klasik waffle fiyatı","Classic waffle price")+"  "+str(game.recipe("classic").price)+" G"
 	]
-	line("Waffle Ustası",Rect2(410,65,1000,60),54,Color("ffce79"))
+	line(Brand.title(str(game.state.language)),Rect2(410,65,1000,60),54,Color("ffce79"))
 	for i in range(entries.size()):line(entries[i],Rect2(410,155+i*54,1000,48),35)
 	# Appliances are the actual navigation surfaces.
 	var start:=Rect2(117,490,276,250)

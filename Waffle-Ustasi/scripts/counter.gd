@@ -7,6 +7,7 @@ const Engagement = preload("res://scripts/core/engagement.gd")
 const SoundBank = preload("res://scripts/ui/sound_bank.gd")
 const DecorPreview = preload("res://scripts/ui/decor_preview.gd")
 const BackRoom=preload("res://scripts/ui/back_room.gd")
+const Brand=preload("res://scripts/ui/brand.gd")
 const L10N=preload("res://scripts/core/locale.gd")
 const Expansion=preload("res://scripts/core/expansion.gd")
 const SharePoster=preload("res://scripts/ui/share_poster.gd")
@@ -81,6 +82,8 @@ func _ready() -> void:
 		game.state = loaded
 	elif store.exists():
 		corrupt_save = true
+	elif OS.has_feature("mobile"):
+		game.state.language=Brand.default_language(OS.get_locale())
 	ads.finished.connect(_ad_finished)
 	ads.changed.connect(_ad_changed)
 	sound_bank=SoundBank.new()
@@ -235,6 +238,7 @@ func toggle_pause() -> void:
 	build()
 
 func build() -> void:
+	if DisplayServer.get_name()!="headless":DisplayServer.window_set_title(Brand.title(str(game.state.language)))
 	if is_instance_valid(sound_bank):
 		sound_bank.stop_theme_preview()
 		sound_bank.set_service_music(game.active() and not paused)

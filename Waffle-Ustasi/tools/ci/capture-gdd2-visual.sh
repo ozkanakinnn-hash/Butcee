@@ -43,6 +43,23 @@ if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '
   exit 0
 fi
 [[ -x "$(command -v xvfb-run)" ]]
+# Branding QA runs every Godot suite, including explicit native-ad-package skip.
+if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '[waffle-branding-qa]'; then
+  for suite in tests/test_*.gd; do
+    echo "SUITE: $suite" | tee -a "$out/all-tests.log"
+    timeout 240 "$godot" --headless --path "$project" --script "$suite" 2>&1 | tee -a "$out/all-tests.log"
+  done
+  if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/all-tests.log"; then exit 3; fi
+  LIBGL_ALWAYS_SOFTWARE=1 timeout 150 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \
+    "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
+    --resolution 1920x1080 --script tools/capture_branding.gd -- "$out" 2>&1 | tee "$out/branding-render.log"
+  if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/branding-render.log"; then exit 3; fi
+  test "$(find "$out" -maxdepth 1 -name 'Waffle-101-*.png' | wc -l)" -eq 5
+  cp "$work/test.log" "$out/test.log"
+  printf 'Source commit: %s\nReal Godot desktop captures; not physical Android screenshots.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"
+  (cd "$out" && sha256sum Waffle-101-*.png > sha256.txt)
+  exit 0
+fi
 # Full release review: genuine rendered game screens and a scripted native game recording.
 if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '[waffle-release-stage10]'; then
   LIBGL_ALWAYS_SOFTWARE=1 timeout 150 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \

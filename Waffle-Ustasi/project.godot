@@ -3,8 +3,10 @@ config_version=5
 
 [application]
 config/name="Waffle Ustası"
-config/icon="res://assets/art/app-icon.png"
-run/main_scene="res://scenes/counter.tscn"
+config/icon="res://assets/art/brand-app-icon.png"
+run/main_scene="res://scenes/studio_intro.tscn"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.114, 0.071, 0.063, 1)
 config/features=PackedStringArray("4.5", "GL Compatibility")
 
 [display]

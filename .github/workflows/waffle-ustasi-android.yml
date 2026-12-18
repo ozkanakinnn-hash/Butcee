@@ -11,6 +11,10 @@ on:
       - "Waffle-Ustasi/scripts/ui/**"
       - "Waffle-Ustasi/scripts/core/**"
       - "Waffle-Ustasi/scripts/counter.gd"
+      - "Waffle-Ustasi/project.godot"
+      - "Waffle-Ustasi/scenes/studio_intro.tscn"
+      - "Waffle-Ustasi/tests/test_branding.gd"
+      - "Waffle-Ustasi/tools/capture_branding.gd"
       - "Waffle-Ustasi/assets/art/**"
       - "Waffle-Ustasi/assets/audio/**"
       - "Waffle-Ustasi/data/**"
@@ -63,7 +67,7 @@ jobs:
           retention-days: 7
   build:
     # Full revision or explicit manual offline test build.
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[waffle-release-stage10]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[waffle-release-stage10]') || contains(github.event.head_commit.message, '[waffle-branding-qa]')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -93,11 +97,11 @@ jobs:
       - name: Upload verified APK and validation record
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
-          name: waffle-ustasi-v100-release-offline-debug
+          name: waffle-ustasi-v101-branding-offline-debug
           path: |
-            Waffle-Ustasi/build/Waffle-Ustasi-v1.0.0-test.apk
-            Waffle-Ustasi/build/Waffle-Ustasi-v1.0.0-test.sha256
-            Waffle-Ustasi/build/Waffle-Ustasi-v1.0.0-test-validation.txt
+            Waffle-Ustasi/build/Waffle-Ustasi-v1.0.1-test.apk
+            Waffle-Ustasi/build/Waffle-Ustasi-v1.0.1-test.sha256
+            Waffle-Ustasi/build/Waffle-Ustasi-v1.0.1-test-validation.txt
           if-no-files-found: error
           retention-days: 7
 

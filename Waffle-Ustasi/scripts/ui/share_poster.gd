@@ -17,7 +17,8 @@ func _draw()->void:
 	draw_rect(Rect2(Vector2.ZERO,DIM),Color("6c3524"))
 	draw_rect(Rect2(24,24,1032,1032),Color("a86a37"))
 	draw_rect(Rect2(35,35,1010,1010),Color("48281d"))
-	poster_text("WAFFLE USTASI",120,65,Color("ffce79"))
+	var logo:=Brand.logo(str(game.state.language))
+	Art.fit_region(self,logo,Rect2(Vector2.ZERO,logo.get_size()),Rect2(400,40,280,145))
 	poster_text(poster_title,221,52)
 	if poster_kind=="waffle":
 		draw_circle(Vector2(540,570),358,Color("e9c89d"))
