@@ -113,13 +113,24 @@ def main():
         sys.exit("Uygulama kaydı yok")
     app_id = app[0]["id"]; print("Uygulama:", app[0]["attributes"]["name"], app[0]["attributes"]["primaryLocale"])
 
+    # 0) Yayındaki sürümden sonra yeni sürüm gerekiyorsa önce onu aç (uygulama bilgisi ancak o zaman düzenlenir)
+    vlist = call("GET", f"/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=10")["data"]
+    editable = [v for v in vlist if v["attributes"].get("appStoreState") in
+                ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED")]
+    if not editable and vs not in [v["attributes"]["versionString"] for v in vlist]:
+        call("POST", "/appStoreVersions", {"data": {"type": "appStoreVersions",
+             "attributes": {"versionString": vs, "platform": "IOS", "releaseType": "AFTER_APPROVAL"},
+             "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}})
+        print("Yeni sürüm oluşturuldu:", vs)
+
     # 1) Uygulama bilgisi: alt başlık, gizlilik adresi, kategori
     infos = call("GET", f"/apps/{app_id}/appInfos")["data"]
     info = next((i for i in infos if i["attributes"].get("appStoreState") in
                  ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", None)), infos[0])
     for loc in call("GET", f"/appInfos/{info['id']}/appInfoLocalizations")["data"]:
         if loc["attributes"]["locale"].startswith("tr"):
-            patch("appInfoLocalizations", loc["id"], {"subtitle": meta["subtitle"], "privacyPolicyUrl": meta["privacyPolicyUrl"]})
+            call("PATCH", f"/appInfoLocalizations/{loc['id']}", {"data": {"type": "appInfoLocalizations", "id": loc["id"],
+                 "attributes": {"subtitle": meta["subtitle"], "privacyPolicyUrl": meta["privacyPolicyUrl"]}}}, ok_fail=True)
             print("Alt başlık ve gizlilik adresi yazıldı")
     call("PATCH", f"/appInfos/{info['id']}", {"data": {"type": "appInfos", "id": info["id"], "relationships": {
         "primaryCategory": {"data": {"type": "appCategories", "id": "MEDICAL"}},
