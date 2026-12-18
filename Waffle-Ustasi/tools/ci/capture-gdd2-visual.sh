@@ -56,7 +56,7 @@ if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '
   if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/premium-render.log"; then exit 3; fi
   test "$(find "$out" -maxdepth 1 -name 'Waffle-Premium-*.png' | wc -l)" -eq 14
   printf 'Source commit: %s\nReal Godot viewport captures, not concept mockups.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"
-  (cd "$out" && sha256sum Waffle-Premium-*.png > sha256.txt)
+  (cd "$out" && sha256sum Waffle-Premium-*.png Waffle-v106-*.png > sha256.txt)
   exit 0
 fi
 # Branding QA runs every Godot suite, including explicit native-ad-package skip.

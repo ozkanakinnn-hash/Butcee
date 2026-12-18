@@ -1,4 +1,5 @@
 extends Control
+const TouchScroll=preload("res://scripts/ui/touch_scroll.gd")
 const Model = preload("res://scripts/core/game_state.gd")
 const Store = preload("res://scripts/core/save_store.gd")
 const Ads = preload("res://scripts/platform/ads_adapter.gd")
@@ -179,7 +180,7 @@ func theme_style(color: Color, border_color: Color = Color("ba7947")) -> StyleBo
 func label(parent: Node, value: String, font_size: int = 30) -> Label:
 	var l := Label.new()
 	l.text = value
-	l.add_theme_font_size_override("font_size",font_size)
+	l.add_theme_font_size_override("font_size",maxi(font_size,30) if game != null and not game.active() else font_size)
 	l.add_theme_color_override("font_color",Color("fff5dc"))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(l)
@@ -188,9 +189,11 @@ func label(parent: Node, value: String, font_size: int = 30) -> Label:
 func button(parent: Node, title: String, call: Callable, enabled: bool = true, color: Color = Color("935334")) -> Button:
 	var b := Button.new()
 	b.text = title
-	b.custom_minimum_size = Vector2(0,68)
+	b.mouse_filter=Control.MOUSE_FILTER_PASS
+	b.action_mode=BaseButton.ACTION_MODE_BUTTON_RELEASE
+	b.custom_minimum_size = Vector2(0,84)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.add_theme_font_size_override("font_size",27)
+	b.add_theme_font_size_override("font_size",34)
 	b.add_theme_stylebox_override("normal",theme_style(color))
 	b.add_theme_stylebox_override("pressed",theme_style(color.darkened(0.25)))
 	b.add_theme_stylebox_override("hover",theme_style(color.lightened(0.1)))
@@ -203,6 +206,7 @@ func button(parent: Node, title: String, call: Callable, enabled: bool = true, c
 
 func panel(parent: Node, color: Color = Color("71412c")) -> VBoxContainer:
 	var p := PanelContainer.new()
+	p.mouse_filter=Control.MOUSE_FILTER_PASS
 	p.add_theme_stylebox_override("panel",theme_style(color))
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -308,7 +312,7 @@ func build() -> void:
 			home_button.custom_minimum_size.x=245
 	update_hud()
 	message = label(root,status if not game.active() else "",24)
-	message.visible = not game.active() and not (game.state.phase=="shop" and shop_tab=="home" and not corrupt_save)
+	message.visible = not game.active() and (corrupt_save or (not status.is_empty() and status!=trn("Tamamlandı","Done") and shop_tab!="home"))
 	if corrupt_save:
 		button(root,trn("Yeni kayıt başlat (onayla)","Start new save (confirm)"),_confirm_reset)
 		return
@@ -476,6 +480,9 @@ func update_hud() -> void:
 	if game.active():
 		hud.text="%s %d  •  %02d:%02d  •  %d G  •  %d Token" % [trn("Gün","Day"),game.state.day,clock/60,clock%60,game.state.gold,game.state.tokens]
 		return
+	if game.state.phase=="shop":
+		hud.text="%s %d  •  %s %d  •  Token %d" % [trn("Gün","Day"),game.state.day,trn("Altın","Gold"),game.state.gold,game.state.tokens]
+		return
 	hud.text = "%s %s  •  %s %s  •  %s %s%%  •  %s %s  •  %s %s" % [
 		trn("Sonsuz","Endless") if game.state.day>100 else trn("Gün","Day"),game.state.day,trn("Süre","Time"),"%02d:%02d" % [clock/60,clock%60],
 		trn("Memnuniyet","Satisfaction"),game.state.satisfaction,trn("Altın","Gold"),game.state.gold,
@@ -520,8 +527,6 @@ func build_shop() -> void:
 		build_settings(root)
 		_build_shop_bottom()
 		return
-	label(root,trn("Waffle Ustası • Tezgâhı geliştir","Waffle Master • Upgrade the counter"),40)
-	label(root,trn("Altın veya token ile satın al. Reklam zorunlu değil.","Buy with gold or tokens. Ads are optional."),27)
 	if not install_notice.is_empty():
 		var notice:=label(root,trn("✓ Kuruldu: ","✓ Installed: ")+install_notice,28)
 		notice.modulate.a=0.05
@@ -533,15 +538,11 @@ func build_shop() -> void:
 	var filters:=row(root)
 	for entry in [["available",trn("Yakındaki","Upcoming")],["machines",trn("Makineler","Machines")],["materials",trn("Malzemeler","Materials")],["all",trn("Tümü","All")]]:
 		button(filters,entry[1],func():shop_filter=entry[0];build(),true,Color("41754b") if shop_filter==entry[0] else Color("75432e"))
-	label(root,trn("Günlük hedef","Daily goal")+" "+str(game.goal_target())+" • "+str(game.day_rules().goal_gold)+" G",26)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(scroll)
+	var scroll := touch_scroll(root)
 	var grid := GridContainer.new()
-	grid.columns = 2 if size.x<1600.0 else 3
-	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-	grid.add_theme_constant_override("h_separation",12)
-	grid.add_theme_constant_override("v_separation",12)
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation",18)
+	grid.add_theme_constant_override("v_separation",18)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(grid)
 	var upgrades: Array=game.catalog.upgrades.duplicate()
@@ -556,22 +557,22 @@ func build_shop() -> void:
 		var card := panel(grid,Color("6a3a29"))
 		var heading:=row(card)
 		var art:=TextureRect.new()
-		art.custom_minimum_size=Vector2(132,112)
+		art.custom_minimum_size=Vector2(200,170)
 		art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		art.texture=upgrade_icon(item)
 		heading.add_child(art)
-		var name_label:=label(heading,trn(item.name,item.en),29)
+		var name_label:=label(heading,trn(item.name,item.en),42)
 		name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		label(card,localized_upgrade_effect(item),23)
-		if item.get("station","")!="material":label(card,upgrade_focus(item.id),19)
+		label(card,localized_upgrade_effect(item),34)
+		
 		if item.get("station","")!="material":
 			var station:String=item.get("station","")
 			var tier:int=game.equipment_tier(station)
 			if game.owned(item.id):
 				label(card,trn("Takılı • seviye ","Installed • tier ")+str(tier),20)
 			else:
-				label(card,trn("Yeni günde tezgâhta görünür","Visible on the next workday"),20)
+				pass
 		var prerequisites: Array = []
 		for req in item.requires:
 			var r := game.upgrade(req)
@@ -580,10 +581,10 @@ func build_shop() -> void:
 		if game.owned(item.id):
 			label(card,trn("Açıldı","Unlocked"),24)
 		else:
-			label(card,"%s %s%s" % [trn("Gün","Day"),item.day,(" • "+", ".join(prerequisites)) if not prerequisites.is_empty() else ""],23)
+			label(card,"%s %s%s" % [trn("Gün","Day"),int(item.day),(" • "+", ".join(prerequisites)) if not prerequisites.is_empty() else ""],23)
 			var buttons := row(card)
-			button(buttons,"%s %s" % [item.gold,trn("altın","gold")],func(): buy_upgrade(item,"gold"),game.can_buy(item.id,"gold"),Color("8d642a"))
-			button(buttons,"%s token" % item.tokens,func(): buy_upgrade(item,"tokens"),game.can_buy(item.id,"tokens"),Color("64538e"))
+			button(buttons,"%s %s" % [int(item.gold),trn("altın","gold")],func(): buy_upgrade(item,"gold"),game.can_buy(item.id,"gold"),Color("8d642a"))
+			button(buttons,"%s token" % int(item.tokens),func(): buy_upgrade(item,"tokens"),game.can_buy(item.id,"tokens"),Color("64538e"))
 	_build_shop_bottom()
 
 func menu_category(item:Dictionary)->String:
@@ -664,7 +665,7 @@ func build_counter_menu(parent:Node) -> void:
 		b.add_theme_font_size_override("font_size",23)
 	var body:=scroll_body(parent)
 	var grid:=GridContainer.new()
-	grid.columns=3 if size.x>=1600 else 2
+	grid.columns=2
 	grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation",8)
 	grid.add_theme_constant_override("v_separation",8)
@@ -680,9 +681,9 @@ func build_counter_menu(parent:Node) -> void:
 		var card:=panel(grid,Color("64422f") if unlocked else Color("4d3931"))
 		var title:=row(card)
 		var art:=TextureRect.new()
-		art.texture=ingredient_icon(item);art.custom_minimum_size=Vector2(110,92);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.texture=ingredient_icon(item);art.custom_minimum_size=Vector2(180,150);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		title.add_child(art)
-		var name_label:=label(title,trn(item.name,item.en),24)
+		var name_label:=label(title,trn(item.name,item.en),36)
 		name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		if unlocked:
 			var action:=trn("Seçili • değiştir","Selected • swap") if marked else trn("Değiştir","Swap") if not menu_replace_id.is_empty() else trn("Ekle","Add")
@@ -713,14 +714,35 @@ func _build_shop_bottom() -> void:
 		iron_phases=[]
 		tx(game.start_day()),not ads.busy(),Color("487441"))
 
-func scroll_body(parent: Node) -> VBoxContainer:
-	var scroll:=ScrollContainer.new()
+func touch_scroll(parent:Node)->ScrollContainer:
+	var line:=row(parent)
+	line.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	var scroll:ScrollContainer=TouchScroll.new() if shop_tab in ["upgrades","menu"] and not paused else ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-	parent.add_child(scroll)
+	scroll.scroll_deadzone=8
+	line.add_child(scroll)
+	var bar:=scroll.get_v_scroll_bar()
+	bar.custom_minimum_size.x=38
+	bar.add_theme_stylebox_override("scroll",theme_style(Color("3d241b"),Color("b78b53")))
+	bar.add_theme_stylebox_override("grabber",theme_style(Color("eeb65d"),Color("ffd990")))
+	bar.add_theme_stylebox_override("grabber_highlight",theme_style(Color("ffd078")))
+	var pager:=VBoxContainer.new()
+	pager.custom_minimum_size.x=110
+	line.add_child(pager)
+	button(pager,"▲",func():scroll.scroll_vertical-=roundi(scroll.size.y*0.78)).custom_minimum_size.y=115
+	var spacer:=Control.new()
+	spacer.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	pager.add_child(spacer)
+	button(pager,"▼",func():scroll.scroll_vertical+=roundi(scroll.size.y*0.78)).custom_minimum_size.y=115
+	return scroll
+
+func scroll_body(parent: Node) -> VBoxContainer:
+	var scroll:=touch_scroll(parent)
 	var body:=VBoxContainer.new()
 	body.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation",12)
+	body.add_theme_constant_override("separation",16)
 	scroll.add_child(body)
 	return body
 
@@ -1236,6 +1258,6 @@ func localized_upgrade_effect(item:Dictionary)->String:
 		var halves:=exact.split(" / ")
 		if halves.size()==2:return halves[0] if game.state.language=="tr" else halves[1]
 		if game.state.language=="tr":return exact
-	var numbers:Dictionary={"fast_cook":"10 s → 7 s","second_iron":"1 → 2","second_plate":"1 → 2","batter_capacity":"2 → 4","fast_batter":"2 s → 1 s","cook_pro":"7 s → 5 s","fruit_fast":"3 → 2","fruit_pro":"3 s → 1.5 s","large_bins":"4 → 8","alarm_discount":"Otomatik alarm","municipal_discount":"10 G → 6 G"}
+	var numbers:Dictionary={"fast_cook":"10 s → 7 s","second_iron":"1 → 2","second_plate":"1 → 2","batter_capacity":"2 → 4","fast_batter":"2 s → 1 s","cook_pro":"7 s → 5 s","fruit_fast":"3 → 2","fruit_pro":"3 s → 1.5 s","large_bins":"5 → 10","alarm_discount":"Otomatik alarm","municipal_discount":"10 G → 6 G"}
 	var detail:=upgrade_focus(item.id)
 	return detail+" • "+numbers[item.id] if numbers.has(item.id) else detail

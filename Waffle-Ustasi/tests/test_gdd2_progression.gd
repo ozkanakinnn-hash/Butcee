@@ -30,7 +30,7 @@ func run()->void:
 	check(g.equipment_tier("cook")==1 and g.cook_time()==7,"accelerated tier not automatic")
 	var full:=rich()
 	check(full.equipment_tier("batter")==3 and full.batter_cap()==4 and full.cook_time()==5,"advanced mixer and pro oven capacities")
-	check(full.equipment_tier("fruit")==3 and full.stock_cap()==8 and full.equipment_tier("register")==2,"advanced fruit stock and safe register")
+	check(full.equipment_tier("fruit")==3 and full.stock_cap()==10 and full.equipment_tier("register")==2,"advanced fruit stock and safe register")
 	var ids:Array=["milk_choc","strawberry","banana","caramel","sprinkles","vanilla_shake","vanilla_ice","kiwi"]
 	check(full.set_counter_menu(ids) and full.active_menu().size()==8,"eight explicit slots")
 	check(full.replace_counter_ingredient("kiwi","mango") and full.active_menu().size()==8 and "mango" in full.active_menu(),"atomic swap at full capacity")

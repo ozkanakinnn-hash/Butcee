@@ -9,6 +9,7 @@ const L10N=preload("res://scripts/core/locale.gd")
 const Model = preload("res://scripts/core/game_state.gd")
 const Decor = preload("res://scripts/ui/decor_layer.gd")
 const Engagement = preload("res://scripts/core/engagement.gd")
+const HELP_VISITOR=preload("res://assets/art/help-visitor-v106.webp")
 const Premium=preload("res://scripts/ui/premium_art.gd")
 const REFERENCE=preload("res://assets/art/reference-counter.webp")
 const CHOCOLATE_SPREAD=preload("res://assets/art/premium-waffle-chocolate.webp")
@@ -186,10 +187,10 @@ func draw_persona_reaction(v:Dictionary,center:Vector2,pose:int,alpha:float=1.0)
 	txt(mark,Rect2(c-Vector2(19,18),Vector2(38,36)),25,color)
 
 func customer_x(i:int,count:int) -> float:
-	return CUSTOMER_LANE_CENTER+(float(i)-(float(count)-1.0)/2.0)*customer_spacing(count)
+	return (CUSTOMER_LANE_CENTER-100.0 if game!=null and game.state.incident.get("kind","") in ["help","thief"] else CUSTOMER_LANE_CENTER)+(float(i)-(float(count)-1.0)/2.0)*customer_spacing(count)
 
 func customer_spacing(count:int)->float:
-	return minf(425.0,CUSTOMER_LANE_WIDTH/maxf(1.0,float(count)))
+	return minf(425.0,(CUSTOMER_LANE_WIDTH-240.0 if game!=null and game.state.incident.get("kind","") in ["help","thief"] else CUSTOMER_LANE_WIDTH)/maxf(1.0,float(count)))
 
 # Active orders always have first claim on the four display lanes. Recent
 # departures can eat/fade in unused lanes; they never draw over a live order.
@@ -449,9 +450,20 @@ func draw_security_scene(layout:Dictionary)->void:
 				if layout.has(int(v.id)) and v.get("profile","")=="nonpayer" and v.get("served",false):guest_in_motion=true;break
 		if not guest_in_motion:
 			if p.kind in ["thief","help"]:
-				var actor_rect:=Rect2(Vector2(clampf(float(p.center.x),1680,1710)-89,p.center.y-105),Vector2(178,210))
+				var actor_center:=Vector2(1680,250)
+				var actor_rect:=Rect2(1524,108,312,282)
 				hit("thief_actor" if p.kind=="thief" else "help_actor",0,actor_rect)
-			CharacterArt.draw_security(self,actor_kind,int(p.pose),Vector2(clampf(float(p.center.x),1680,1710),p.center.y),Vector2(178,210),Color(1,1,1,float(p.alpha)))
+				if p.kind=="help":
+					var bob:=sin(clock*2.8)*3.0
+					draw_texture_rect(HELP_VISITOR,Rect2(actor_center-Vector2(145,145)+Vector2(0,bob),Vector2(290,294)),false,Color(1,1,1,float(p.alpha)))
+				else:CharacterArt.draw_security(self,actor_kind,int(p.pose),actor_center,Vector2(300,300),Color(1,1,1,float(p.alpha)))
+				var bubble:=Rect2(1490,30,370,76)
+				style(bubble,Color("fff3db"),Color("ae372d") if p.kind=="thief" else Color("94613b"),15,3)
+				var words:=t("HIRSIZ! • %d dokunuş kaldı","THIEF! • %d taps left") % (3-int(game.state.incident.get("taps",0))) if p.kind=="thief" else t("Bir waffle ikram eder misin?","Could I have a waffle?")
+				txt(words,bubble.grow(-8),24,Color("592b20"))
+			else:
+				CharacterArt.draw_security(self,actor_kind,int(p.pose),Vector2(1700,p.center.y),Vector2(178,210),Color(1,1,1,float(p.alpha)))
+
 	var response:=character_motion.resolution_pose()
 	if response.is_empty():return
 	var kind:String="nonpayer" if response.kind in ["payment","nonpayer"] else response.kind
@@ -461,7 +473,9 @@ func draw_security_scene(layout:Dictionary)->void:
 		for v in departures:
 			if layout.has(int(v.id)) and v.get("profile","")=="nonpayer" and v.get("dismissed",false):dismissed_guest_in_lane=true;break
 	if kind in CharacterArt.SECURITY_KINDS and not dismissed_guest_in_lane:
-		CharacterArt.draw_security(self,kind,2,center,Vector2(160,200),Color(1,1,1,float(response.alpha)))
+		if kind=="help":
+			draw_texture_rect(HELP_VISITOR,Rect2(center-Vector2(100,110),Vector2(200,220)),false,Color(1,1,1,float(response.alpha)))
+		else:CharacterArt.draw_security(self,kind,2,center,Vector2(160,200),Color(1,1,1,float(response.alpha)))
 	if response.action=="municipal":
 		CharacterArt.draw_security(self,"municipal",1 if float(response.progress)<0.55 else 2,Vector2(1636,262),Vector2(96,180),Color(1,1,1,float(response.officer_alpha)))
 	if response.action=="shoo":
@@ -1161,9 +1175,8 @@ func draw_bowl() -> void:
 	else:
 		# The premium idle sprite has a baked-in ladle; use independent bowl and
 		# whisk during stirring so that the utensil follows the player's gesture.
-		if mixing:
-			MotionArt.effect(self,0,Rect2(15,454,214,160),Color.WHITE,true)
-		else:Premium.tool(self,0,Rect2(5,374,220,250),Color.WHITE,true)
+		MotionArt.effect(self,0,Rect2(15,454,214,160),Color.WHITE,true)
+		if not mixing:rotated_tool(1,Feel.BOWL_CENTER+Vector2(15,-48),Vector2(121,139),-0.28)
 	if mixing:
 		var surface:=Feel.BOWL_CENTER
 		for n in range(3 if game.state.engagement.quality!="low" else 2):
@@ -1292,12 +1305,21 @@ static func stock_fill_rect(interior:Rect2,stock:int,capacity:int)->Rect2:
 	var fraction:=clampf(float(stock)/maxi(1,capacity),0,1)
 	return Rect2(interior.position,Vector2(interior.size.x*fraction,interior.size.y))
 
+static func stock_grade(stock:int,capacity:int)->int:
+	return clampi(ceili(5.0*stock/maxi(1,capacity)),0,5)
+
 static func stock_piece_centers(interior:Rect2,stock:int,capacity:int)->Array[Vector2]:
+	var candidates:Array[Vector2]=[]
+	for y in range(5):
+		for x in range(6):
+			var uv:=Vector2((x+0.5)/6.0,(y+0.5)/5.0)
+			uv+=Vector2(sin(x*13.0+y*7.0)*0.025,cos(x*5.0+y*11.0)*0.025)
+			candidates.append(interior.position+interior.size*uv)
+	var center:=interior.get_center()
+	candidates.sort_custom(func(a,b):return a.distance_squared_to(center)<b.distance_squared_to(center))
 	var result:Array[Vector2]=[]
-	var cap:=maxi(1,capacity)
-	for n in range(clampi(stock,0,cap)):
-		var x:=interior.position.x+interior.size.x*(float(n)+0.5)/cap
-		result.append(Vector2(x,interior.get_center().y))
+	for i in range(stock_grade(stock,capacity)*6):result.append(candidates[i])
+	result.sort_custom(func(a,b):return a.y<b.y)
 	return result
 
 # Re-use the food itself from the original illustrated atlas. Only crop
@@ -1326,59 +1348,22 @@ func stock_food(id:String,target:Rect2,fraction:float=1.0)->void:
 
 func draw_stock_tray(item:Dictionary,r:Rect2,stock:int,capacity:int)->void:
 	var id:String=item.id
-	if stock>=capacity and Premium.tray(self,id,r,stock,capacity):return
-	if id in Premium.BIN_IDS and Premium.tray(self,id,r,0,capacity):
-		if stock<=0:return
-		var level:=ceili(4.0*stock/maxi(1,capacity))
-		var well:=FoodLook.tray_well(r).grow(-4)
-		if item.group in ["fruit","extra"]:
-			for k in range(level):
-				var c:=well.get_center()+Vector2((float(k%2)-0.5)*well.size.x*0.43,(float(k/2)-0.5)*well.size.y*0.37) if level>1 else well.get_center()
-				draw_projected_piece(id,c,minf(well.size.x*0.43,well.size.y*0.77),sin(k*2.2)*0.3,0.85)
-		else:
-			var size:=Vector2(well.size.x*sqrt(level/4.0),well.size.y*sqrt(level/4.0))
-			var target:=Rect2(well.get_center()-size/2,size)
-			if not Premium.icon(self,id,target):
-				draw_full_spread(well.get_center(),minf(size.x/2,size.y/1.39),1.0,Color.html(item.color),id)
-		return
-	draw_contact_shadow(Vector2(r.get_center().x,r.end.y-4),Vector2(r.size.x*0.55,12),0.35)
-	# A beveled steel food pan: recessed well, warm reflective rim and
-	# visible front wall. Touch bounds and actual portions remain unchanged.
-	var shell:=Rect2(r.position,Vector2(r.size.x,r.size.y-11))
-	var lip:=Rect2(r.position+Vector2(2,2),Vector2(r.size.x-4,r.size.y-15))
-	var front:=Rect2(r.position+Vector2(6,r.size.y-20),Vector2(r.size.x-12,18))
-	style(front,Color("8f7a6b"),Color("523e35"),7,2)
-	Atmosphere.quad(self,front.grow(-3),Color("c8b8a3"),Color("66554b"))
-	style(shell,Color("b6a79c"),Color("66574e"),11,2)
-	style(lip,Color("f0dcc3"),Color("9e9081"),9,2)
-	var inside:=FoodLook.tray_well(r)
-	style(inside,Color("534a43"),Color("65554b"),7,2)
-	Atmosphere.quad(self,inside.grow(-3),Color("3d3636"),Color("75685b"))
-	draw_line(inside.position+Vector2(5,2),Vector2(inside.end.x-5,inside.position.y+2),Color("a49b90"),1.5,true)
-	if stock<=0:return
-	var grade:=ceili(4.0*stock/maxi(1,capacity))
-	var area:=inside.grow(-3)
-	var fill_size:=area.size*sqrt(grade/4.0)
-	var fill:=Rect2(area.get_center()-fill_size/2.0,fill_size)
-	if item.group=="fruit":
-		var centers:=stock_piece_centers(inside.grow(-3),grade,4)
-		var d:=minf(47.0,inside.size.x/4.0*1.22)
-		for k in range(centers.size()):
-			var pos:=centers[k]
-			var back:=FoodLook.piece_pose(pos,d,k,false)
-			var fore:=FoodLook.piece_pose(pos,d,k,true)
-			draw_contact_shadow(pos+Vector2(0,12),Vector2(d*0.40,7),0.29)
-			draw_projected_piece(id,back.center,back.diameter,back.angle,back.aspect,Color("e8d9c9"))
-			draw_projected_piece(id,fore.center,fore.diameter,fore.angle,fore.aspect,Color.WHITE)
+	Premium.tray(self,"",r,0,capacity)
+	var grade:=stock_grade(stock,capacity)
+	if grade==0:return
+	var well:=FoodLook.tray_well(r).grow(-3)
+	if item.group in ["fruit","extra"]:
+		var centers:=stock_piece_centers(well,stock,capacity)
+		var diameter:=minf(well.size.x/4.8,well.size.y/3.1)
+		for c in centers:
+			var angle:=sin(c.x*0.41+c.y*0.23)*0.55
+			draw_contact_shadow(c+Vector2(0,diameter*0.12),Vector2(diameter*0.38,3),0.22)
+			draw_projected_piece(id,c,diameter,angle,0.82)
 	else:
-		var color:=Color.html(item.color)
-		style(fill,color.darkened(0.44),color.lightened(0.12),5,1)
-		if fill.size.x>9:
-			var surface:=Rect2(fill.position+Vector2(2,1),Vector2(fill.size.x-4,maxf(5,fill.size.y-6)))
-			style(surface,color.darkened(0.09),color.lightened(0.12),4,1)
-			if surface.size.x>8:
-				stock_food(id,surface.grow(-2),float(stock)/maxi(1,capacity))
-			draw_line(surface.position+Vector2(5,3),Vector2(surface.end.x-5,surface.position.y+3),Color(color.lightened(0.33),0.7),1.5,true)
+		var extent:=well.size*sqrt(float(grade)/5.0)
+		var target:=Rect2(well.get_center()-extent/2.0,extent)
+		if not Premium.icon(self,id,target):
+			draw_full_spread(well.get_center(),minf(extent.x/2,extent.y/1.39),1.0,Color.html(item.color),id)
 
 func draw_projected_piece(id:String,c:Vector2,d:float,angle:float,aspect:float,tint:Color=Color.WHITE)->void:
 	draw_set_transform_matrix(field_transform()*Transform2D(angle,Vector2(1,aspect),0,c))
@@ -1408,15 +1393,7 @@ func draw_ingredients() -> void:
 			continue
 		var id:String=item.id
 		var stock:int=int(game.state.stock.get(id,0))
-		var canonical:=["strawberry","banana","kiwi","blueberry","milk_choc","white_choc","hazelnut","sprinkles"]
-		var n:=canonical.find(id)
-		if stock>=game.stock_cap() and n>=0 and n!=7:
-			var source:=Rect2(570+n%4*130,420 if n<4 else 514,137,99 if n<4 else 114)
-			var a:=source.position
-			var w:=source.size.x
-			var h:=source.size.y
-			reference_piece(source,r,[a+Vector2(16,2),a+Vector2(w-17,2),a+Vector2(w-8,8),a+Vector2(w-2,h-16),a+Vector2(w-6,h-5),a+Vector2(w-15,h-1),a+Vector2(11,h-1),a+Vector2(2,h-8),a+Vector2(1,h-16),a+Vector2(8,12)])
-		else:draw_stock_tray(item,r,stock,game.stock_cap())
+		draw_stock_tray(item,r,stock,game.stock_cap())
 		if game.unlocked(item):hit("ingredient",id,r)
 
 func plate_diameter(i:int)->float:

@@ -101,6 +101,16 @@ func run()->void:
 	scene.playfield.chef_open=false;scene.playfield.chef_slide=0.0
 	scene.playfield.observe(0.8);scene.playfield.queue_redraw()
 	if not await screenshot(out,"Waffle-Premium-Yardim.png",Vector2i(1920,1080)):quit(8);return
+	scene.game.state.incident={"kind":"thief","time":20.0,"max_time":20.0,"taps":0}
+	scene.playfield.observe(1.1);scene.playfield.queue_redraw()
+	if not await screenshot(out,"Waffle-v106-Hirsiz.png",Vector2i(1536,708)):quit(8);return
+	scene.game.state.incident={}
+	scene.playfield.observe(1.1);scene.playfield.queue_redraw()
+	if not await screenshot(out,"Waffle-v106-Kase-Sabit.png",Vector2i(1536,708)):quit(8);return
+	scene.playfield.equipment_motion.start("mix","mix");scene.playfield.queue_redraw()
+	if not await screenshot(out,"Waffle-v106-Kase-Cirpma.png",Vector2i(1536,708)):quit(8);return
+	scene.game.state.phase="shop";scene.game.state.day=2;scene.shop_tab="upgrades";scene.shop_filter="machines";scene.build()
+	if not await screenshot(out,"Waffle-v106-Magaza.png",Vector2i(1536,708)):quit(8);return
 	scene.game.state.phase="shop";scene.shop_tab="home";scene.build()
 	if not await screenshot(out,"Waffle-Premium-Ana-Menu.png",Vector2i(1920,1080)):quit(8);return
 	scene.sound_bank.shutdown()

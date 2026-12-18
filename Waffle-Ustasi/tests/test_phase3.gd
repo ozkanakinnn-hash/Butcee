@@ -53,7 +53,7 @@ func run() -> void:
 	check(purchased==g.catalog.upgrades.size(),"all upgrades reachable with prerequisite ordering")
 	check(g.eligible_recipes().size()==g.catalog.recipes.filter(func(r):return not r.has("event")).size(),"all permanent recipes become available")
 	g.start_day("2026-12-15")
-	check(g.stock_cap()==8 and g.batter_cap()==4 and g.cook_time()==5.0,"capacity and speed improvements")
+	check(g.stock_cap()==10 and g.batter_cap()==4 and g.cook_time()==5.0,"capacity and speed improvements")
 	check(g.max_customers()==4,"four customer capacity")
 	check(g.state.stock.size()==50,"all 50 ingredients accessible in late game")
 	g.state.orders=[]
@@ -90,12 +90,12 @@ func run() -> void:
 	check(ev.incident_action("shoo") and ev.incident_action("shoo") and ev.incident_action("shoo") and ev.state.gold==100 and ev.state.incident.is_empty(),"three manual taps prevent theft without alarm")
 	check(not ev.incident_action("alarm") and ev.state.gold==100,"no charge for inactive alarm")
 	check(ev.spawn_incident("thief"),"next thief can arrive")
-	ev.tick(10.1)
+	ev.tick(20.1)
 	check(ev.state.stolen==25 and ev.state.gold==75,"ignored thief steals bounded cash")
 	ev.state.gold=5
 	check(ev.spawn_incident("thief"),"low balance thief")
 	check(not ev.incident_action("alarm") and ev.state.gold==5,"insufficient alarm funds unchanged")
-	ev.tick(10.1)
+	ev.tick(20.1)
 	check(ev.state.gold==0 and ev.state.stolen==30,"theft cannot make balance negative")
 	ev.state.gold=100
 	ev.state.orders=[]
@@ -121,7 +121,7 @@ func run() -> void:
 	ev.spawn_incident("nonpayer")
 	check(ev.incident_action("municipal") and ev.pending_nonpayer()==-1 and ev.state.gold==125,"paid preventive call cancels risky order")
 	check(ev.spawn_incident("help") and ev.incident_action("help") and ev.state.gold==120 and ev.state.gifts==5,"unhoused guest optional help, distinct from thief")
-	ev.spawn_incident("help");ev.tick(14.1)
+	ev.spawn_incident("help");ev.tick(24.1)
 	check(ev.state.gold==120,"ignoring help does not lose money")
 	# old schema migration
 	var store:=Store.new("user://phase3-migration-"+str(Time.get_ticks_usec())+".json")

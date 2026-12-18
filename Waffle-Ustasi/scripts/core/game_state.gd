@@ -5,7 +5,7 @@ const Engagement = preload("res://scripts/core/engagement.gd")
 const Personas = preload("res://scripts/core/customer_personas.gd")
 const Expansion = preload("res://scripts/core/expansion.gd")
 var run_mode:="campaign"
-const MAX_STOCK := 4
+const MAX_STOCK := 5
 const MENU_LIMIT := 8
 const ARRIVAL_SECONDS := 0.72
 const DAY_SECONDS := 120.0
@@ -198,7 +198,7 @@ func day_rules() -> Dictionary:
 	return catalog.days[clampi(int(state.day)-1,0,99)]
 
 func stock_cap() -> int:
-	return 8 if owned("large_bins") else MAX_STOCK
+	return 10 if owned("large_bins") else MAX_STOCK
 
 func batter_cap() -> int:
 	return 4 if owned("batter_capacity") else 2
@@ -275,7 +275,7 @@ func start_day(date: String = "") -> bool:
 	state.served = 0
 	state.satisfaction = 100
 	state.incident={}
-	state.incident_in=float(day_rules().event_delay)*rng.randf_range(0.8,1.2)
+	state.incident_in=25.0 if state.day<=4 else minf(35.0,float(day_rules().event_delay))
 	state.incident_count=0
 	state.stolen=0
 	state.unpaid=0
@@ -396,6 +396,14 @@ func _spawn() -> void:
 	if int(state.traffic.attempted)==1 and not featured.is_empty():
 		var guests:Array=available_profiles.filter(func(p):return p.id==featured)
 		if not guests.is_empty():profiles=guests
+	if not group_member and not group_start and not (int(state.traffic.attempted)==1 and not featured.is_empty() and available_profiles.any(func(p):return p.id==featured)):
+		profiles=available_profiles.duplicate()
+		var free:Array=profiles.filter(func(p):return not state.orders.any(func(o):return o.get("profile","")==p.id))
+		if not free.is_empty():profiles=free
+		var least:=999999
+		for p in profiles:least=mini(least,int(state.customer_history.get(p.id,{}).get("visits",0)))
+		var fresh:Array=profiles.filter(func(p):return int(state.customer_history.get(p.id,{}).get("visits",0))==least)
+		if not fresh.is_empty():profiles=fresh
 	# Do not duplicate a visible identity when another eligible profile exists.
 	var unique:Array=profiles.filter(func(p):return not state.orders.any(func(o):return o.get("profile","")==p.id))
 	if not unique.is_empty():profiles=unique
@@ -404,7 +412,7 @@ func _spawn() -> void:
 	if not unseen.is_empty():profiles=unseen
 	var profile: Dictionary=profiles[rng.randi_range(0,profiles.size()-1)]
 	recent.append(profile.id)
-	if recent.size()>6:recent.pop_front()
+	if recent.size()>12:recent.pop_front()
 	state.traffic.recent_profiles=recent
 	if group_start and profile.id in group_pool:
 		state.traffic.group_serial=int(state.traffic.get("group_serial",0))+1
@@ -865,11 +873,11 @@ func spawn_incident(kind: String) -> bool:
 		return false
 	match kind:
 		"help":
-			if state.day<5: return false
-			state.incident={"kind":"help","time":14.0,"max_time":14.0}
+			if state.day<2: return false
+			state.incident={"kind":"help","time":24.0,"max_time":24.0}
 		"thief":
-			if state.day<7: return false
-			state.incident={"kind":"thief","time":10.0,"max_time":10.0,"taps":0,"alarm_delay":1.0}
+			if state.day<3: return false
+			state.incident={"kind":"thief","time":20.0,"max_time":20.0,"taps":0,"alarm_delay":1.0}
 		"nonpayer":
 			if state.day<12 or occupied_customer_slots()>=max_customers(): return false
 			var available: Array=eligible_recipes(true).filter(func(r): return r.get("kind","waffle")=="waffle" and not r.get("packed",false))
@@ -883,17 +891,13 @@ func spawn_incident(kind: String) -> bool:
 	return true
 
 func _schedule_incident() -> void:
-	if state.day<5 or state.incident_count >= (1 if state.day<40 else 2):
+	if state.day<2 or state.incident_count >= (1 if state.day<=3 else 2):
 		return
-	var kinds: Array=["help"]
-	if state.day>=7: kinds.append("thief")
-	if state.day>=12: kinds.append("nonpayer")
-	var candidates:Array=kinds.filter(func(k):return k!=str(state.traffic.get("last_incident","")))
-	if candidates.is_empty():candidates=kinds
-	var kind:String=candidates[rng.randi_range(0,candidates.size()-1)]
+	var kind:String="help" if state.day==2 else "thief" if state.day==3 else "help" if (int(state.day)+int(state.incident_count))%2==0 else "thief"
+	if state.day>=12 and state.incident_count==1 and state.day%3==0:kind="nonpayer"
 	if spawn_incident(kind):
 		state.traffic.last_incident=kind
-		state.incident_in=float(day_rules().event_delay)*rng.randf_range(0.8,1.2)
+		state.incident_in=40.0
 	else:
 		state.incident_in=5.0
 
@@ -1056,7 +1060,7 @@ func tick(delta: float) -> void:
 			if state.incident.alarm_delay<=0:incident_action("alarm")
 		if not state.incident.is_empty() and state.incident.time<=0.0:
 			_expire_incident()
-	if state.phase=="day" and state.day>=5:
+	if state.phase=="day" and state.day>=2:
 		state.incident_in-=delta
 		if state.incident_in<=0:
 			_schedule_incident()

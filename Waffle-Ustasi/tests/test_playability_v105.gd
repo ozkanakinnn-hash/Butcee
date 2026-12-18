@@ -20,7 +20,7 @@ func run()->void:
 	var g:=G.new(111);g.state.day=12;g.state.gold=100000
 	g.buy("second_iron","gold");g.buy("second_plate","gold")
 	g.start_day();g.state.orders=[];g.state.spawn_in=999
-	check(g.stock_cap()==4 and g.state.stock.milk_choc==4,"four full stock portions")
+	check(g.stock_cap()==5 and g.state.stock.milk_choc==5,"five full stock portions")
 	check(g.state.time==180,"day 12 is three minutes")
 	g.state.plates[0].base=true;g.state.plates[1].base=true
 	var f:=F.new();root.add_child(f);f.size=Vector2(1800,900);f.configure(g);f.set_process(false)
@@ -32,7 +32,7 @@ func run()->void:
 	drag(f,0,f.plate_rect(0).get_center());drag(f,1,f.plate_rect(1).get_center())
 	touch(f,1,f.plate_rect(1).get_center(),false);touch(f,0,f.plate_rect(0).get_center(),false)
 	check(g.state.plates[0].items==["milk_choc"] and g.state.plates[1].items==["strawberry"],"out-of-order touch release preserves independent targets")
-	check(g.state.stock.milk_choc==3 and g.state.stock.strawberry==3,"both consumptions exactly once")
+	check(g.state.stock.milk_choc==4 and g.state.stock.strawberry==4,"both consumptions exactly once")
 	g.state.stock.banana=0;g.begin_fruit("banana")
 	f.zones=[{"kind":"knife","id":0,"rect":Rect2(45,683,248,130)}]
 	touch(f,2,Vector2(95,743),true)
@@ -47,9 +47,9 @@ func run()->void:
 	check(g.state.incident.is_empty() and g.state.gold==gold and g.automation_events.any(func(e):return e.kind=="alarm"),"purchased alarm auto-dismisses and sounds")
 	g.spawn_incident("help");check(g.donate_plate(0) and not g.state.plates[0].base and g.state.incident.is_empty(),"donate real waffle, not a fake cash sale")
 	g.state.day=70;g.state.phase="shop";g.state.gold=1000000;g.buy("large_bins","gold");g.start_day()
-	check(g.stock_cap()==8 and g.state.time==300,"expanded bins and 5-minute late game")
+	check(g.stock_cap()==10 and g.state.time==300,"expanded bins and 5-minute late game")
 	var store:=S.new("user://v105-test-"+str(Time.get_ticks_usec())+".json")
-	check(store.save(g.state) and store.load_state().get("time",0)==300 and store.load_state().stock.milk_choc==8,"long day and eight-unit stock persist")
+	check(store.save(g.state) and store.load_state().get("time",0)==300 and store.load_state().stock.milk_choc==10,"long day and ten-unit stock persist")
 	for suffix in ["",".bak",".tmp"]:DirAccess.remove_absolute(ProjectSettings.globalize_path(store.path+suffix))
 	f.queue_free();await process_frame
 	print("PLAYABILITY RESULT: ",passed," passed, ",failed," failed")

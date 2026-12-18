@@ -159,7 +159,7 @@ func _decode(candidate: String) -> Dictionary:
 	# JSON numbers can be fractional or malformed. Reject corrupt inventory
 	# before any arithmetic, rather than silently losing gold or crashing prep.
 	for id in parsed.stock:
-		if not id is String or validator.ingredient(id).is_empty() or not whole(parsed.stock[id]) or parsed.stock[id]>8:return {}
+		if not id is String or validator.ingredient(id).is_empty() or not whole(parsed.stock[id]) or parsed.stock[id]>10:return {}
 		parsed.stock[id]=int(parsed.stock[id])
 		if not parsed.fruit_work.has(id):parsed.fruit_work[id]=0
 	for id in parsed.fruit_work:

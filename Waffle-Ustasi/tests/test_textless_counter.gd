@@ -27,7 +27,7 @@ func run()->void:
 		for stock in range(cap+1):
 			var fill:=Field.stock_fill_rect(inside,stock,cap)
 			var pieces:=Field.stock_piece_centers(inside,stock,cap)
-			check(is_equal_approx(fill.size.x,120.0*stock/cap) and pieces.size()==stock,"stock geometry matches %d/%d"%[stock,cap])
+			check(is_equal_approx(fill.size.x,120.0*stock/cap) and pieces.size()==Field.stock_grade(stock,cap)*6,"stock geometry matches %d/%d"%[stock,cap])
 			check(pieces.all(func(pos):return inside.has_point(pos)),"physical portions stay in bin")
 	for n in range(4):
 		var pieces:=Field.slice_centers(Vector2(139,743),48,n)
@@ -51,7 +51,7 @@ func run()->void:
 		for u in g.catalog.upgrades:g.buy(u.id,"gold")
 	g.set_counter_menu(["milk_choc","strawberry","banana","caramel","sprinkles","kiwi","blueberry","white_choc"])
 	g.start_day()
-	check(g.owned("auto_fruit") and g.owned("large_bins") and g.stock_cap()==8,"advanced automation and eight-unit upgraded bins are actually installed")
+	check(g.owned("auto_fruit") and g.owned("large_bins") and g.stock_cap()==10,"advanced automation and ten-unit upgraded bins are actually installed")
 	f.game=g
 	g.state.language="en"
 	await redraw(f)
