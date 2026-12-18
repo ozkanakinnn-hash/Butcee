@@ -2,6 +2,7 @@ extends RefCounted
 ## Visual projection utility; no writes to stock, recipe or saved game.
 const FOOD_DIAMETER:=172.0
 const SAUCE_FRACTION:=0.30
+const SURFACE_FRACTION:=0.40
 const SAUCE_ASPECT:=0.75
 const SAUCE_RAD:=FOOD_DIAMETER*SAUCE_FRACTION
 const TRAY_IDS:=["milk_choc","strawberry","banana","caramel","sprinkles","kiwi","blueberry","white_choc"]
@@ -42,3 +43,15 @@ static func soft_shadow()->GradientTexture2D:
 	texture.fill=GradientTexture2D.FILL_RADIAL
 	texture.fill_from=Vector2(0.5,0.5);texture.fill_to=Vector2(1,0.5)
 	return texture
+
+
+
+## Equal-area deterministic distribution across the intact waffle's top ellipse.
+static func fruit_slot_count(types:int)->int:
+	return 0 if types<=0 else maxi(types,mini(types*7,28))
+
+static func surface_sample(index:int,total:int,phase:float=0.0,radius:float=0.77)->Vector2:
+	if total<=0:return Vector2.ZERO
+	var r:=radius*sqrt((float(index)+0.5)/float(total))
+	var a:=float(index)*2.39996323+phase
+	return Vector2(cos(a),sin(a)*0.72)*r

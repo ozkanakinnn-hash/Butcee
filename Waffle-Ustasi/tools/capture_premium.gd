@@ -39,7 +39,7 @@ func run()->void:
 		{"id":101,"recipe":"classic","patience":43.0,"max_patience":50.0,"portrait":0,"voice":"elder_f","kind":"","behavior":"regular"},
 		{"id":102,"recipe":"white","patience":30.0,"max_patience":50.0,"portrait":3,"voice":"young_m","kind":"","behavior":"regular"},
 		{"id":103,"recipe":"berry","patience":9.0,"max_patience":50.0,"portrait":2,"voice":"adult_f","kind":"","behavior":"regular"}]
-	scene.game.state.plates[0]={"base":true,"items":["milk_choc","strawberry","banana","sprinkles","hazelnut"],"kind":"waffle","packed":false}
+	scene.game.state.plates[0]={"base":true,"items":["milk_choc","strawberry","banana","kiwi","blueberry","sprinkles","hazelnut"],"kind":"waffle","packed":false}
 	scene.game.state.plates[1]={"base":true,"items":["white_choc","banana","hazelnut","milk_choc"],"kind":"waffle","packed":false}
 	scene.game.state.irons[0].phase="cooking";scene.game.state.irons[0].elapsed=scene.game.cook_time()*0.55
 	scene.game.state.irons[1].phase="ready"
@@ -51,6 +51,21 @@ func run()->void:
 	scene.playfield.observe(1.0)
 	scene.playfield.queue_redraw()
 	if not await screenshot(out,"Waffle-Premium-Gelistirilmis-TR.png",Vector2i(1920,1080)):quit(3);return
+	# Same actual viewport, different ingredient lists and no baked recipe art.
+	var main_plate:Dictionary=scene.game.state.plates[0].duplicate(true)
+	for fixture in [["Sade",[]],["Cilek",["milk_choc","strawberry"]],["Muz",["white_choc","banana"]],["Karismis",main_plate.items]]:
+		scene.game.state.plates[0].items=fixture[1].duplicate()
+		scene.playfield.queue_redraw()
+		if not await screenshot(out,"Waffle-Premium-"+str(fixture[0])+".png",Vector2i(1920,1080)):quit(7);return
+	scene.game.state.plates[0]=main_plate
+	scene.game.state.plates[0].folded=true
+	scene.playfield.queue_redraw()
+	if not await screenshot(out,"Waffle-Premium-Butun-Servis.png",Vector2i(1920,1080)):quit(7);return
+	scene.game.state.plates[0].folded=false
+	scene.playfield.equipment_motion.start("mix","mix")
+	scene.playfield.queue_redraw()
+	if not await screenshot(out,"Waffle-Premium-Hamur-Cirpma.png",Vector2i(1920,1080)):quit(7);return
+	scene.playfield.equipment_motion.tracks.erase("mix")
 	if OS.get_cmdline_user_args().size()==1:
 		# A fourth guest enters while three are standing, plus a separate
 		# security event. Capture both phone and tablet proportions.

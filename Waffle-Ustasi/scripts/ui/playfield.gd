@@ -710,9 +710,8 @@ func draw_order_bubble(r:Rect2, recipe:Dictionary, selected:bool, payment_risk:b
 		"sundae":
 			atlas_sprite(TOPPINGS_B,5,18,product_rect)
 		_:
-			if not Premium.preview_recipe(self,items,product_rect):
-				Premium.tool(self,8,product_rect.grow(-2),Color.WHITE,true)
-				draw_toppings(items,product_rect.get_center()+Vector2(0,2),34.0,0.64)
+			Premium.tool(self,8,product_rect.grow(-2),Color.WHITE,true)
+			draw_toppings(items,product_rect.get_center(),product_rect.size.x*0.36,product_rect.size.x/180.0)
 			if recipe.get("packed",false):
 				atlas_sprite(TOPPINGS_B,5,19,Rect2(product_rect.position+Vector2(55,47),Vector2(36,36)))
 	var icon_left:=r.position.x+163.0
@@ -964,7 +963,7 @@ func draw_plate_stack()->void:
 	if game.owned("pack_station"):
 		MotionArt.tool(self,10,box)
 		hit("station","pack",box)
-	# Paper for folding is available from day one.
+	# Paper for finishing an intact waffle is available from day one.
 	var paper:=Rect2(565,718,64,87)
 	for i in range(4):style(Rect2(paper.position+Vector2(0,-i*4),paper.size),Color("fff0cf"),Color("c7a87d"),4,2)
 	draw_line(paper.position+Vector2(8,8),paper.end-Vector2(8,8),Color("c9a77d"),2,true)
@@ -1108,7 +1107,11 @@ func draw_bowl() -> void:
 		draw_line(axle-Vector2(0,48),axle,Color("d9dcd5"),7,true)
 		if tier>=3:machine_light(Vector2(184,474),mixing)
 	else:
-		Premium.tool(self,0,Rect2(5,374,220,250),Color.WHITE,true)
+		# The premium idle sprite has a baked-in ladle; use independent bowl and
+		# whisk during stirring so that the utensil follows the player's gesture.
+		if mixing:
+			MotionArt.effect(self,0,Rect2(15,454,214,160),Color.WHITE,true)
+		else:Premium.tool(self,0,Rect2(5,374,220,250),Color.WHITE,true)
 	if mixing:
 		var surface:=Feel.BOWL_CENTER
 		for n in range(3 if game.state.engagement.quality!="low" else 2):
@@ -1123,6 +1126,9 @@ func draw_bowl() -> void:
 			for n in range(3):
 				var bubble:=surface+Vector2(cos(a+n*2.1)*31,sin(a+n*2.1)*12)
 				draw_circle(bubble,2.5+sin(a+n)*0.7,Color(1,0.96,0.79,0.65))
+		if tier==0:
+			# The whisk head moves through the batter, with its handle above the bowl.
+			rotated_tool(1,surface+swish+Vector2(15,-48),Vector2(121,139),-0.28+0.48*cos(a))
 	# Recessed physical batter reservoir: its visible surface grows with stock.
 	var reserve:=Rect2(60,619,128,30)
 	style(reserve,Color("b8a69b"),Color("f3dec6"),9,3)
@@ -1163,7 +1169,13 @@ func draw_irons() -> void:
 			if asset==1:target=Rect2(r.position+Vector2(-6,33),Vector2(207,220))
 			Premium.tool(self,asset,target,Color("ad8275") if phase=="burnt" else Color.WHITE,true)
 			if phase=="burnt" and lid>=0.94:Art.food(self,1,Rect2(r.position+Vector2(35,147),Vector2(124,62)),Color.WHITE,true)
-			elif phase=="batter" and lid>=0.94:Art.food(self,2,Rect2(r.position+Vector2(35,147),Vector2(124,62)),Color.WHITE,true)
+			elif phase=="batter" and lid>=0.94:
+				var fill:float=Feel.pour_pose(Vector2.ZERO,Vector2.ZERO,equipment_motion.progress(pour_key)).fill
+				if fill>0.01:
+					var batter_size:=Vector2(124,62)*sqrt(fill)
+					var batter_center:=r.position+Vector2(97,178)
+					Art.food(self,2,Rect2(batter_center-batter_size/2,batter_size),Color.WHITE,true)
+					if fill<0.99:draw_ellipse_ring(batter_center,Vector2(15+37*fill,5+12*fill),Color(1,0.94,0.71,0.7*(1-fill)),2.0)
 		else:MotionArt.iron_lid(self,pose)
 		var tier:int=game.equipment_tier("cook")
 		if tier>0:
@@ -1207,7 +1219,7 @@ func draw_steam(c:Vector2,phase:String,index:int,cook_progress:float=1.0)->void:
 		var center:=c+Vector2(x,-26-u*92)
 		var dimensions:=Vector2(29+u*13,42+u*24)
 		var heat:=clampf(cook_progress,0,1)
-		var alpha:=sin(u*PI)*(0.34 if phase=="ready" else 0.72 if phase=="burnt" else lerpf(0.16,0.49,heat))
+		var alpha:=sin(u*PI)*(0.56 if phase=="ready" else 0.72 if phase=="burnt" else lerpf(0.29,0.65,heat))
 		var tint:=Color(0.29,0.25,0.22,alpha) if phase=="burnt" else Color(1.0,0.98,0.94,alpha)
 		MotionArt.effect(self,2+n%2,Rect2(center-dimensions/2.0,dimensions),tint)
 
@@ -1391,40 +1403,21 @@ func draw_plate_food(plate:Dictionary,center:Vector2,diameter:float,tint:Color=C
 			if not id in ice:draw_piece(id,center+Vector2((j-1)*diameter*0.12,-diameter*0.15),diameter*0.16,tint)
 	else:
 		draw_contact_shadow(center+Vector2(0,diameter*0.27),Vector2(diameter*0.48,diameter*0.12),0.30*tint.a)
-		var animating:=false
-		if plate_index>=0:
-			for id in plate.items:
-				if equipment_motion.active("topping:"+str(plate_index)+":"+str(id)):animating=true
-		var target_food:=FoodLook.waffle_rect(center,diameter)
-		if animating or not plate.get("sauce_paths",{}).is_empty() or not Premium.preview_recipe(self,plate.items,target_food,tint):
-			Premium.tool(self,8,target_food,tint,true)
-			draw_toppings(plate.items,center,diameter*FoodLook.SAUCE_FRACTION,diameter/160.0,tint.a,plate_index,plate.get("sauce_paths",{}))
+		draw_whole_waffle(plate,center,diameter,tint,plate_index)
+
+func draw_whole_waffle(plate:Dictionary,c:Vector2,d:float,tint:Color,plate_index:int=-1)->void:
+	Premium.tool(self,8,FoodLook.waffle_rect(c,d),tint,true)
+	draw_toppings(plate.items,c,d*FoodLook.SURFACE_FRACTION,d/160.0,tint.a,plate_index,plate.get("sauce_paths",{}))
 
 func draw_folding(plate:Dictionary,c:Vector2,d:float,p:float,tint:Color)->void:
-	var pose:=Feel.fold_pose(p)
-	# At the start show the exact open waffle; fixed lower half and hinged upper half after that.
-	if p<=0.04:
-		Art.food(self,0,FoodLook.waffle_rect(c,d),tint,true)
-		draw_toppings(plate.items,c,d*FoodLook.SAUCE_FRACTION,d/160.0,tint.a,-1,plate.get("sauce_paths",{}))
-		return
-	var src:=Rect2(Vector2.ZERO,Art.ROUND_FOOD.get_size()/Vector2(3,1))
-	var half:=src.size.y*0.5
-	var bottom:=Rect2(src.position+Vector2(0,half),Vector2(src.size.x,half))
-	var extent:=FoodLook.waffle_rect(c,d).size
-	var fixed_half:=Rect2(c-Vector2(extent.x/2.0,0),Vector2(extent.x,extent.y*0.50))
-	Art.fit_region(self,Art.ROUND_FOOD,bottom,fixed_half,tint,true)
-	if not pose.front:
-		draw_toppings(plate.items,c+Vector2(0,d*0.10),d*0.18,d/180.0,tint.a,-1,plate.get("sauce_paths",{}))
-	var h:=maxf(2.0,extent.y*0.50*float(pose.height))
-	var top:=Rect2(src.position,Vector2(src.size.x,half))
-	var hinge_y:=c.y-4.0*float(pose.lift)
-	var dest:=Rect2(c.x-extent.x/2.0,hinge_y if pose.front else hinge_y-h,extent.x,h)
-	if pose.front:
-		var thickness:=d*0.055*float(pose.height)
-		dest.position.y-=thickness
-		Art.fit_region(self,Art.ROUND_FOOD,bottom,Rect2(fixed_half.position+Vector2(0,thickness*0.38),fixed_half.size),tint.darkened(0.24),true)
-	Art.fit_region(self,Art.ROUND_FOOD,bottom if pose.front else top,dest,tint.lightened(0.04*float(pose.lift)),true)
-	if pose.front:draw_line(c+Vector2(-d*0.32,4),c+Vector2(d*0.32,4),Color(0.43,0.25,0.12,0.45*tint.a),maxf(1.0,d*0.015),true)
+	# Preserve the existing finish/serve state, but the paper wraps underneath
+	# an intact round waffle; never split, hinge or hide any of its toppings.
+	var u:=Motion.tween_curve(p)
+	var paper:=Rect2(c+Vector2(-d*0.46,-d*0.27+(1-u)*d*0.24),Vector2(d*0.92,d*0.65))
+	style(paper,Color(0.99,0.91,0.76,tint.a*u),Color(0.73,0.55,0.34,tint.a*u),8,2)
+	draw_whole_waffle(plate,c,d,tint)
+	if p<0.97:draw_ellipse_ring(c,Vector2(d*0.51,d*0.38),Color(1,0.86,0.42,0.7*sin(p*PI)*tint.a),3.0)
+
 
 func draw_branded_box(target:Rect2,tint:Color)->void:
 	MotionArt.tool(self,10,target,tint)
@@ -1441,7 +1434,7 @@ func draw_packing(plate:Dictionary,center:Vector2,diameter:float,p:float,tint:Co
 	# The decorated waffle settles into the box before the lid folds around its hinge.
 	var food_c:=box_center-Vector2(0,14*(1-Motion.tween_curve(p/0.30)))*scale_
 	Art.food(self,0,Rect2(food_c-Vector2(47,28)*scale_,Vector2(94,56)*scale_),tint,true)
-	draw_toppings(plate.items,food_c,25*scale_,0.58*scale_,tint.a,-1,plate.get("sauce_paths",{}))
+	draw_toppings(plate.items,food_c,36*scale_,0.58*scale_,tint.a,-1,plate.get("sauce_paths",{}))
 	var closing:=Motion.tween_curve((p-0.42)/0.53)
 	var extension:=-cos(closing*PI)*65.0*scale_
 	if extension<0:
@@ -1467,7 +1460,7 @@ func draw_plates() -> void:
 				style(Rect2(x,rail.position.y+5,9,rail.size.y-10),Color("7d9993"),Color("c0ccbb"),3,1)
 		# Real plate sprite with an unobtrusive, physical selection rim.
 		draw_contact_shadow(c+Vector2(0,48),Vector2(110,25),0.24)
-		if (not plate.base and plate.get("placed",false)) or (plate.base and (plate.get("packed",false) or plate.get("folded",false) or plate.get("kind","waffle")!="waffle")):Premium.tool(self,7,Rect2(c-Vector2(216,116),Vector2(432,232)) if i==0 else Rect2(c-Vector2(137,77),Vector2(274,154)),Color.WHITE,true)
+		if (not plate.base and plate.get("placed",false)) or (plate.base and (plate.get("packed",false) or plate.get("kind","waffle")!="waffle")):Premium.tool(self,7,Rect2(c-Vector2(216,116),Vector2(432,232)) if i==0 else Rect2(c-Vector2(137,77),Vector2(274,154)),Color.WHITE,true)
 		elif not plate.base:
 			if i!=0:style(Rect2(c-Vector2(110,66),Vector2(220,132)),Color("b66c33"),Color("efbe74"),18,3)
 			draw_arc(c,64,0,TAU,40,Color(1,0.94,0.78,0.44),3,true)
@@ -1494,55 +1487,99 @@ func draw_plates() -> void:
 	hit("discard_plate",0,r)
 
 func draw_toppings(items:Array,center:Vector2,rad:float,marker_scale:float=1.0,alpha:float=1.0,plate_index:int=-1,paths:Dictionary={}) -> void:
-	# The visible layer follows the current animation progress; the recipe was already
-	# committed once by GameState. Static order/drag previews use complete portions.
-	var signature:=str(items)
-	if not topping_order_cache.has(signature):
-		var ordered_items:Array=items.duplicate()
-		ordered_items.sort_custom(func(a,b):return int(game.ingredient(a).group=="extra")-int(game.ingredient(a).group in ["spread","sauce"])<int(game.ingredient(b).group=="extra")-int(game.ingredient(b).group in ["spread","sauce"]))
-		if topping_order_cache.size()>=MAX_TOPPING_CACHE:topping_order_cache.erase(topping_order_cache.keys()[0])
-		topping_order_cache[signature]=ordered_items
-	var ordered:Array=topping_order_cache[signature]
-	for j in range(ordered.size()):
-		var id:String=ordered[j]
-		var item:Dictionary=game.ingredient(id)
-		if item.is_empty():continue
-		var color:=Color(Color.html(item.color),alpha)
-		var key:="topping:"+str(plate_index)+":"+id
-		var u:=equipment_motion.progress(key) if plate_index>=0 else 1.0
-		if item.group in ["spread","sauce"]:
-			var path:Array=paths.get(id,[])
-			if path.size()>=2:
-				# A recorded swipe was already visible in the live preview.
-				draw_sauce_path(path,center,rad,marker_scale,color)
-			else:
-				var count:=clampi(floori(Motion.tween_curve((u-0.15)/0.75)*25),0,25)
-				if count<2:continue
-				if item.group=="spread":
-					var coverage:=clampf(float(count)/25.0,0,1)
-					var blob:=PackedVector2Array()
-					for n in range(41):
-						var a:=float(n)*TAU/40.0
-						var q:=0.88+0.10*sin(a*5.0+j)
-						blob.append(center+Vector2(cos(a),sin(a)*0.73)*rad*q*sqrt(coverage))
-					draw_colored_polygon(blob,color.darkened(0.12))
-				var points:Array=[]
-				for k in range(count):
-					points.append([-1.0+2.0*k/24.0,sin(k*0.72+j)*0.46])
-				draw_sauce_path(points,center,rad,marker_scale,color)
+	# Each real ingredient is rendered independently for ALL recipes, including
+	# customer previews, drag/serve flights, finished and boxed waffles.
+	var spreads:Array[String]=[]
+	var sauces:Array[String]=[]
+	var fruits:Array[String]=[]
+	var extras:Array[String]=[]
+	for value in items:
+		var id:=str(value)
+		match str(game.ingredient(id).get("group","")):
+			"spread":spreads.append(id)
+			"sauce":sauces.append(id)
+			"fruit":fruits.append(id)
+			"extra","ice":extras.append(id)
+	for j in range(spreads.size()):
+		var id:=spreads[j]
+		var color:=Color(Color.html(game.ingredient(id).color),alpha)
+		var u:=topping_progress(plate_index,id)
+		var coverage:=Motion.tween_curve((u-0.10)/0.82)
+		if coverage<=0.001:continue
+		if j==0:draw_full_spread(center,rad,coverage,color)
 		else:
-			var total:=5 if item.group!="extra" else 10
-			for k in range(total):
-				var a:=k*TAU/float(total)+j*1.31
-				var landing:=center+Vector2(cos(a),sin(a)*0.73)*rad*(0.55+0.31*(k%2))
-				var delay:=0.27+0.18*float(k)/maxf(1.0,float(total-1))
-				var arrive:=clampf((u-delay)/0.54,0.0,1.0)
-				if arrive<=0.0:continue
-				var c:=landing-Vector2(0,(1.0-Motion.tween_curve(arrive))*35.0*marker_scale)
-				var diameter:=(36.0 if item.group!="extra" else 13.0)*marker_scale
-				if marker_scale>=0.7:
-					draw_contact_shadow(landing+Vector2(0,diameter*0.23),Vector2(diameter*0.38,diameter*0.15),0.18*alpha*arrive)
-				draw_projected_piece(id,c,diameter,0.18*sin(a+0.8),0.83,Color(1,1,1,alpha))
+			# Additional spreads remain visible as broad contrasting ribbons.
+			draw_drizzle(center,rad,marker_scale,color,coverage,j,1.9)
+		var path:Array=paths.get(id,[])
+		if path.size()>=2:draw_sauce_path(path,center,rad*FoodLook.SAUCE_FRACTION/FoodLook.SURFACE_FRACTION,marker_scale,color)
+	for j in range(sauces.size()):
+		var id:=sauces[j]
+		var color:=Color(Color.html(game.ingredient(id).color),alpha)
+		var u:=topping_progress(plate_index,id)
+		var path:Array=paths.get(id,[])
+		if path.size()>=2:draw_sauce_path(path,center,rad*FoodLook.SAUCE_FRACTION/FoodLook.SURFACE_FRACTION,marker_scale,color)
+		else:draw_drizzle(center,rad,marker_scale,color,Motion.tween_curve((u-0.10)/0.82),j)
+	# Draw small extras underneath fruit so entire distinct slices stay legible.
+	for j in range(extras.size()):
+		var id:=extras[j]
+		var u:=topping_progress(plate_index,id)
+		for k in range(11):
+			var pos:=FoodLook.surface_sample(k,11,float(j)*1.7,0.88)
+			var arrive:=clampf((u-0.20-float(k)*0.018)/0.55,0,1)
+			if arrive<=0:continue
+			var c:=center+pos*rad-Vector2(0,(1-Motion.tween_curve(arrive))*32*marker_scale)
+			var d:=rad*0.20
+			var target:=Rect2(c-Vector2.ONE*d/2,Vector2.ONE*d)
+			if not Premium.icon(self,id,target,Color(1,1,1,alpha)):ingredient_sprite(id,target,Color(1,1,1,alpha))
+	# Interleave slots: no fruit type is confined to one half of the waffle.
+	var total:=FoodLook.fruit_slot_count(fruits.size())
+	for k in range(total):
+		var id:=fruits[k%fruits.size()]
+		var u:=topping_progress(plate_index,id)
+		var arrive:=clampf((u-0.18-float(k%7)*0.035)/0.54,0,1)
+		if arrive<=0:continue
+		var pos:=FoodLook.surface_sample(k,total,0.22,0.77)
+		var landing:=center+pos*rad
+		var d:=rad*clampf(0.66-sqrt(float(total))*0.055,0.24,0.49)
+		var c:=landing-Vector2(0,(1-Motion.tween_curve(arrive))*36*marker_scale)
+		if marker_scale>=0.7:draw_contact_shadow(landing+Vector2(0,d*0.19),Vector2(d*0.38,d*0.15),0.25*alpha*arrive)
+		draw_projected_piece(id,c,d,0.19*sin(k*1.7),0.91,Color(1,1,1,alpha))
+
+func topping_progress(plate_index:int,id:String)->float:
+	return equipment_motion.progress("topping:"+str(plate_index)+":"+id) if plate_index>=0 else 1.0
+
+func draw_full_spread(center:Vector2,rad:float,u:float,color:Color)->void:
+	# A continuous glossy spread grows over the full round top, never a half.
+	var radius:=rad*sqrt(u)
+	for layer in range(3):
+		var points:=PackedVector2Array()
+		var inset:=1.0-layer*0.027
+		for k in range(65):
+			var a:=float(k)*TAU/64.0
+			var edge:=0.97+0.025*sin(a*9.0)+0.018*cos(a*15.0)
+			points.append(center+Vector2(cos(a),sin(a)*0.72)*radius*edge*inset)
+		var shade:=color.darkened(0.38) if layer==0 else color.darkened(0.12) if layer==1 else color
+		draw_colored_polygon(points,shade)
+	# Subtle swirls and highlights give chocolate thickness without fake toppings.
+	for j in range(5):
+		var points:=PackedVector2Array()
+		for k in range(23):
+			var a:=float(k)*0.105+j*1.26
+			var r:=radius*(0.32+0.45*float(k)/22.0)
+			points.append(center+Vector2(cos(a),sin(a)*0.72)*r)
+		draw_polyline(points,Color(color.darkened(0.29),color.a*0.66),maxf(1.0,radius*0.057),true)
+		draw_polyline(points,Color(color.lightened(0.42),color.a*0.42),maxf(1.0,radius*0.017),true)
+
+func draw_drizzle(center:Vector2,rad:float,marker_scale:float,color:Color,u:float,index:int,width_scale:float=1.0)->void:
+	if u<=0.01:return
+	var points:Array=[]
+	var count:=clampi(ceili(u*35),2,35)
+	for k in range(count):
+		var x:float=lerpf(-0.91,0.91,float(k)/34.0)
+		var y:float=sin(float(k)*0.72+float(index)*1.35)*sqrt(maxf(0.0,0.92-x*x))*0.88
+		points.append([x,y])
+	draw_sauce_path(points,center,rad,marker_scale*width_scale,color)
+
 
 func draw_sauce_path(path:Array,center:Vector2,rad:float,marker_scale:float,color:Color)->void:
 	if path.is_empty():return
@@ -2239,7 +2276,7 @@ func perform_tap(z: Dictionary) -> void:
 				if game.fold_plate(selected_plate):
 					equipment_motion.cancel_plate(selected_plate)
 					equipment_motion.start("pack:"+str(selected_plate),"pack",{"plate":selected_plate})
-					report(true,t("Waffle katlandı","Waffle folded"),"","pack",true)
+					report(true,t("Waffle servise hazır","Waffle ready to serve"),"","pack",true)
 		"plate_stack":
 			report(game.take_plate(selected_plate),t("Tabak hazır","Plate ready"))
 		"chef":

@@ -57,14 +57,3 @@ static func icon(canvas:CanvasItem,id:String,target:Rect2,tint:Color=Color.WHITE
 	if i<0 or i>=8:return false
 	draw(canvas,ICONS,ICONS_REGIONS[i],target,tint)
 	return true
-static func preview_recipe(canvas:CanvasItem,items:Array,target:Rect2,tint:Color=Color.WHITE)->bool:
-	# Only use a composed recipe texture for an exact ingredient combination.
-	# All other recipes retain the original independently drawn ingredient layers.
-	var ids:=items.duplicate();ids.sort()
-	if ids==["banana","hazelnut","milk_choc","sprinkles","strawberry"]:
-		tool(canvas,9,target,tint,true);return true
-	if ids==["banana","hazelnut","milk_choc","white_choc"]:
-		tool(canvas,10,target,tint,true);return true
-	if ids==["blueberry","sprinkles","strawberry","white_choc"]:
-		tool(canvas,11,target,tint,true);return true
-	return false
