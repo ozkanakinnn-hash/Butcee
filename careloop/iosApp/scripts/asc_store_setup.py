@@ -50,6 +50,61 @@ def upload(set_id, path):
     return res["id"]
 
 
+def set_screens(loc_id, files):
+    sets = call("GET", f"/appStoreVersionLocalizations/{loc_id}/appScreenshotSets")["data"]
+    s = next((x for x in sets if x["attributes"]["screenshotDisplayType"] == "APP_IPHONE_67"), None)
+    if not s:
+        s = call("POST", "/appScreenshotSets", {"data": {"type": "appScreenshotSets",
+                 "attributes": {"screenshotDisplayType": "APP_IPHONE_67"},
+                 "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc_id}}}}})["data"]
+    for o in call("GET", f"/appScreenshotSets/{s['id']}/appScreenshots")["data"]:
+        call("DELETE", f"/appScreenshots/{o['id']}")
+    return [upload(s["id"], f) for f in files]
+
+
+def upload_locales(ldir, info, ver, locs, is_update):
+    info_locs = {l["attributes"]["locale"]: l for l in call("GET", f"/appInfos/{info['id']}/appInfoLocalizations")["data"]}
+    ver_locs = {l["attributes"]["locale"]: l for l in locs}
+    all_ids = []
+    for mf in sorted(glob.glob(os.path.join(ldir, "metadata_*.json"))):
+        loc = os.path.basename(mf)[len("metadata_"):-5]
+        m = json.load(open(mf))
+        ia = {"name": m["name"], "subtitle": m["subtitle"], "privacyPolicyUrl": m["privacyPolicyUrl"]}
+        if loc in info_locs:
+            r = call("PATCH", f"/appInfoLocalizations/{info_locs[loc]['id']}", {"data": {"type": "appInfoLocalizations", "id": info_locs[loc]["id"], "attributes": ia}}, ok_fail=True)
+        else:
+            r = call("POST", "/appInfoLocalizations", {"data": {"type": "appInfoLocalizations", "attributes": dict(ia, locale=loc),
+                     "relationships": {"appInfo": {"data": {"type": "appInfos", "id": info["id"]}}}}}, ok_fail=True)
+        if r is None:  # ad başka uygulamada kullanılıyorsa sade "CareLoop" + dil eki dene
+            ia["name"] = "CareLoop " + m["subtitle"][: 30 - 9]
+            if loc in info_locs:
+                call("PATCH", f"/appInfoLocalizations/{info_locs[loc]['id']}", {"data": {"type": "appInfoLocalizations", "id": info_locs[loc]["id"], "attributes": ia}}, ok_fail=True)
+            else:
+                call("POST", "/appInfoLocalizations", {"data": {"type": "appInfoLocalizations", "attributes": dict(ia, locale=loc),
+                     "relationships": {"appInfo": {"data": {"type": "appInfos", "id": info["id"]}}}}}, ok_fail=True)
+        va = {k: m[k] for k in ("description", "keywords", "promotionalText", "supportUrl", "marketingUrl")}
+        if is_update and m.get("whatsNew"):
+            va["whatsNew"] = m["whatsNew"]
+        if loc in ver_locs:
+            vl = ver_locs[loc]
+            call("PATCH", f"/appStoreVersionLocalizations/{vl['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": vl["id"], "attributes": va}}, ok_fail=True)
+        else:
+            vl = call("POST", "/appStoreVersionLocalizations", {"data": {"type": "appStoreVersionLocalizations", "attributes": dict(va, locale=loc),
+                      "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": ver["id"]}}}}}, ok_fail=True)
+            vl = vl and vl["data"]
+        if not vl:
+            print("Dil eklenemedi:", loc); continue
+        files = sorted(glob.glob(os.path.join(ldir, loc, "*.png")))
+        all_ids += set_screens(vl["id"], files)
+        print("Dil yüklendi:", loc, len(files), "görsel")
+    for _ in range(60):
+        st = [(call("GET", f"/appScreenshots/{i}")["data"]["attributes"].get("assetDeliveryState") or {}).get("state") for i in all_ids]
+        if all(x in ("COMPLETE", "FAILED") for x in st):
+            break
+        time.sleep(5)
+    print("Diğer dillerin görselleri:", {x: st.count(x) for x in set(st)} if all_ids else "yok")
+
+
 def main():
     meta = json.load(open(os.environ["META"]))
     vs = os.environ["VERSION"]
@@ -75,7 +130,16 @@ def main():
     ver = next((v for v in versions if v["attributes"].get("appStoreState") in
                 ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED")), None)
     if not ver:
-        sys.exit("Düzenlenebilir sürüm yok")
+        live = [v["attributes"]["versionString"] for v in versions]
+        if vs in live:
+            sys.exit(f"{vs} zaten yayında/incelemede; yeni sürüm için RELEASE_VERSION artırılmalı")
+        ver = call("POST", "/appStoreVersions", {"data": {"type": "appStoreVersions",
+                   "attributes": {"versionString": vs, "platform": "IOS", "releaseType": "AFTER_APPROVAL"},
+                   "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}})["data"]
+        print("Yeni sürüm oluşturuldu:", vs)
+        infos = call("GET", f"/apps/{app_id}/appInfos")["data"]
+        info = next((i for i in infos if i["attributes"].get("appStoreState") in
+                     ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", None)), info)
     if ver["attributes"]["versionString"] != vs:
         patch("appStoreVersions", ver["id"], {"versionString": vs})
     patch("appStoreVersions", ver["id"], {"copyright": meta["copyright"]})
@@ -85,6 +149,9 @@ def main():
     locs = call("GET", f"/appStoreVersions/{ver['id']}/appStoreVersionLocalizations")["data"]
     tr = next((l for l in locs if l["attributes"]["locale"].startswith("tr")), None)
     attrs = {k: meta[k] for k in ("description", "keywords", "promotionalText", "supportUrl", "marketingUrl")}
+    is_update = any(v["attributes"].get("appStoreState") in ("READY_FOR_SALE", "REPLACED_WITH_NEW_VERSION") for v in versions)
+    if is_update and meta.get("whatsNew"):
+        attrs["whatsNew"] = meta["whatsNew"]
     if tr:
         patch("appStoreVersionLocalizations", tr["id"], attrs)
     else:
@@ -110,6 +177,11 @@ def main():
             break
         time.sleep(5)
     print("Ekran görüntüleri:", st)
+
+    # 4b) Diğer diller (LOCALES_DIR/metadata_<locale>.json + LOCALES_DIR/<locale>/*.png)
+    ldir = os.environ.get("LOCALES_DIR")
+    if ldir and os.path.isdir(ldir):
+        upload_locales(ldir, info, ver, locs, is_update)
 
     # 5) İnceleme notu (iletişim bilgileri kullanıcıya bırakılır)
     det = call("GET", f"/appStoreVersions/{ver['id']}/appStoreReviewDetail").get("data")

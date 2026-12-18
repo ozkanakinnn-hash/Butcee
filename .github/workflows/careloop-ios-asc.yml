@@ -29,6 +29,7 @@ jobs:
       BUNDLE_ID: com.ozkanakin.careloop
       META: careloop/docs/appstore/metadata_tr.json
       SHOTS_DIR: careloop/docs/appstore/tr
+      LOCALES_DIR: careloop/docs/appstore/locales
     steps:
       - uses: actions/checkout@v5
       - name: Anahtar
