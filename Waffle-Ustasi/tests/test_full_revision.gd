@@ -62,8 +62,9 @@ func run()->void:
 	for child in c.root.get_children():
 		if child.has_node("Object_start") and child.has_node("Object_upgrades") and child.has_node("Object_rewards") and child.has_node("Object_settings"):found=true;child.get_node("Object_start").pressed.emit()
 	check(found and c.game.active(),"object room starts actual game")
-	check(is_instance_valid(c.gold_hud) and not is_instance_valid(c.token_hud),"in-play HUD contains no token")
+	check(is_instance_valid(c.gold_hud) and is_instance_valid(c.token_hud) and c.token_hud.text==str(c.game.state.tokens),"approved HUD displays the actual token balance")
 	c.toggle_pause();check(c.paused and "Token" in c.hud.text,"pause contains token and stops clock")
 	c.free()
 	print("FULL REVISION RESULT: ",passed," passed, ",failed," failed")
 	quit(1 if failed else 0)
+

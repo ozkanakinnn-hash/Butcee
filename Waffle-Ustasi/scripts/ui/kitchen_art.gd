@@ -1,5 +1,6 @@
 extends RefCounted
 ## Original GDD v2.0 art direction. Keep source art separated from touch zones and GameState.
+const Premium=preload("res://scripts/ui/premium_art.gd")
 const BACKGROUND = preload("res://assets/art/shop-background.png")
 const CLASSIC_SPRITES = preload("res://assets/art/waffle-sprites.png")
 const ROUND_FOOD = preload("res://assets/art/waffle-round-classic.webp")
@@ -44,13 +45,15 @@ static func foreground(canvas:CanvasItem,w:float,h:float) -> void:
 	full_foreground(canvas,Vector2(w,h),h*370.0/900.0,h*390.0/900.0,h*837.0/900.0)
 
 static func full_window(canvas:CanvasItem,extent:Vector2,sill:float)->void:
-	var sx:=float(BACKGROUND.get_width())
-	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,0,extent.x,sill),Rect2(0,65,sx,373))
+	var sx:=float(Premium.BACKDROP.get_width())
+	var sy:=float(Premium.BACKDROP.get_height())
+	canvas.draw_texture_rect_region(Premium.BACKDROP,Rect2(0,0,extent.x,sill),Rect2(0,sy*0.075,sx,sy*0.375))
 
 static func full_foreground(canvas:CanvasItem,extent:Vector2,sill:float,worktop:float,_base:float)->void:
-	var sx:=float(BACKGROUND.get_width())
-	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,sill,extent.x,worktop-sill),Rect2(0,438,sx,29))
-	canvas.draw_texture_rect_region(BACKGROUND,Rect2(0,worktop,extent.x,extent.y-worktop),Rect2(0,467,sx,351))
+	var sx:=float(Premium.BACKDROP.get_width())
+	var sy:=float(Premium.BACKDROP.get_height())
+	canvas.draw_texture_rect_region(Premium.BACKDROP,Rect2(0,sill,extent.x,worktop-sill),Rect2(0,sy*0.45,sx,sy*0.045))
+	canvas.draw_texture_rect_region(Premium.BACKDROP,Rect2(0,worktop,extent.x,extent.y-worktop),Rect2(0,sy*0.495,sx,sy*0.505))
 
 static func prop(canvas:CanvasItem,index:int,target:Rect2,tint:Color=Color.WHITE,stretch:bool=false) -> void:
 	fit_region(canvas,WORKSTATION,PROP_REGIONS[index],target,tint,stretch)
@@ -69,3 +72,4 @@ static func food(canvas:CanvasItem,index:int,target:Rect2,tint:Color=Color.WHITE
 		var cell:=ROUND_FOOD.get_size()/Vector2(3,1)
 		fit_region(canvas,ROUND_FOOD,Rect2(Vector2(index*cell.x,0),cell),target,tint,stretch)
 	else:fit_region(canvas,WAFFLE_STATES,FOOD_REGIONS[index],target,tint,stretch)
+

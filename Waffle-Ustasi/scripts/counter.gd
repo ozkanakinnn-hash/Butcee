@@ -7,6 +7,7 @@ const Engagement = preload("res://scripts/core/engagement.gd")
 const SoundBank = preload("res://scripts/ui/sound_bank.gd")
 const DecorPreview = preload("res://scripts/ui/decor_preview.gd")
 const BackRoom=preload("res://scripts/ui/back_room.gd")
+const Premium=preload("res://scripts/ui/premium_art.gd")
 const Brand=preload("res://scripts/ui/brand.gd")
 const L10N=preload("res://scripts/core/locale.gd")
 const Expansion=preload("res://scripts/core/expansion.gd")
@@ -270,6 +271,7 @@ func build() -> void:
 	active_hud=game.active() and not paused and not corrupt_save
 	var back_node:TextureRect=get_node("Background")
 	back_node.visible=true
+	back_node.texture=Premium.BACKDROP if active_hud else ART_BACKGROUND
 	back_node.modulate=Color.WHITE if active_hud else Color(0.35,0.28,0.24)
 	back_node.stretch_mode=TextureRect.STRETCH_SCALE if active_hud else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	# No outer gameplay margin or empty HUD ribbon: backdrop runs under the
@@ -337,16 +339,54 @@ func classic_hud_pill(parent:Node,value:String,width:float,color:Color)->Label:
 	l.add_theme_constant_override("outline_size",3)
 	return l
 
+func premium_frame(index:int,left:float=0.0)->StyleBoxTexture:
+	var frame:=StyleBoxTexture.new()
+	frame.texture=Premium.hud_texture(index)
+	frame.content_margin_left=left;frame.content_margin_right=10
+	frame.content_margin_top=4;frame.content_margin_bottom=4
+	return frame
+
+func premium_hud_label(parent:Node,index:int,width:float,left:float=0.0,fs:int=34,dark:bool=false)->Label:
+	var panel_:=PanelContainer.new()
+	panel_.custom_minimum_size=Vector2(width,88)
+	panel_.add_theme_stylebox_override("panel",premium_frame(index,left))
+	parent.add_child(panel_)
+	var value:=label(panel_,"",fs)
+	value.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	value.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	value.autowrap_mode=TextServer.AUTOWRAP_OFF
+	value.add_theme_color_override("font_color",Color("42271c") if dark else Color.WHITE)
+	if not dark:
+		value.add_theme_color_override("font_outline_color",Color("211619"))
+		value.add_theme_constant_override("outline_size",5)
+	return value
+
+func premium_currency(parent:Node,index:int,width:float)->Label:
+	var panel_:=PanelContainer.new()
+	panel_.custom_minimum_size=Vector2(width,72)
+	var frame:=theme_style(Color("24212e"),Color("ffe2a5")).duplicate() as StyleBoxFlat
+	frame.set_corner_radius_all(30);frame.set_border_width_all(4)
+	frame.shadow_color=Color("50231c");frame.shadow_size=6
+	panel_.add_theme_stylebox_override("panel",frame);parent.add_child(panel_)
+	var inner:=HBoxContainer.new();inner.add_theme_constant_override("separation",8);panel_.add_child(inner)
+	var icon:=TextureRect.new();icon.texture=Premium.hud_texture(index);icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;icon.custom_minimum_size=Vector2(70,62)
+	inner.add_child(icon)
+	var l:=label(inner,"",37);l.size_flags_horizontal=Control.SIZE_EXPAND_FILL;l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;l.autowrap_mode=TextServer.AUTOWRAP_OFF
+	l.add_theme_color_override("font_outline_color",Color("20121b"));l.add_theme_constant_override("outline_size",5)
+	return l
+
 func build_classic_hud()->void:
 	var inset:=MarginContainer.new()
 	for side in ["left","right"]:inset.add_theme_constant_override("margin_"+side,12)
-	inset.add_theme_constant_override("margin_top",6)
-	inset.add_theme_constant_override("margin_bottom",8)
+	inset.add_theme_constant_override("margin_top",2)
+	inset.add_theme_constant_override("margin_bottom",0)
 	root.add_child(inset)
 	var bar:=row(inset)
 	bar.add_theme_constant_override("separation",16)
-	hud=classic_hud_pill(bar,"",146,Color("ab3929"))
-	time_hud=classic_hud_pill(bar,"",218,Color("24202e"))
+	hud=premium_hud_label(bar,6,122,4,28,true)
+	time_hud=premium_hud_label(bar,7,252,78,39)
 	event_hud=Label.new()
 	event_hud.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	event_hud.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
@@ -357,19 +397,17 @@ func build_classic_hud()->void:
 	event_hud.add_theme_color_override("font_outline_color",Color("663121"))
 	event_hud.add_theme_constant_override("outline_size",6)
 	bar.add_child(event_hud)
-	gold_hud=classic_hud_pill(bar,"",232,Color("29232f"))
-	token_hud=null
-	var menu:=button(bar,"Ⅱ",toggle_pause,not ads.busy(),Color("b42d26"))
-	menu.custom_minimum_size=Vector2(78,68)
+	gold_hud=premium_currency(bar,1,238)
+	token_hud=premium_currency(bar,2,165)
+	var menu:=button(bar,trn("Ana Menü","Main Menu"),toggle_pause,not ads.busy(),Color("b42d26"))
+	menu.custom_minimum_size=Vector2(255,82)
 	menu.tooltip_text=trn("Duraklat","Pause")
 	menu.size_flags_horizontal=Control.SIZE_SHRINK_END
-	menu.add_theme_font_size_override("font_size",29)
-	for state in ["normal","hover","pressed"]:
-		var col:=Color("bb3027") if state=="normal" else Color("de4534") if state=="hover" else Color("8c211c")
-		var frame:=theme_style(col,Color("ffcc83")).duplicate() as StyleBoxFlat
-		frame.set_border_width_all(4);frame.set_corner_radius_all(24)
-		frame.shadow_color=Color("60271e");frame.shadow_size=6;frame.shadow_offset=Vector2(0,4)
-		menu.add_theme_stylebox_override(state,frame)
+	menu.add_theme_font_size_override("font_size",31)
+	menu.add_theme_color_override("font_outline_color",Color("4a151b"))
+	menu.add_theme_constant_override("outline_size",5)
+	for state in ["normal","hover","pressed","disabled"]:
+		menu.add_theme_stylebox_override(state,premium_frame(5,82))
 
 # Screen-safe insets are converted from real window pixels into the actual
 # canvas dimensions. Multi-window/split-screen intersects its own rectangle,
@@ -417,9 +455,10 @@ func update_hud() -> void:
 	if not is_instance_valid(hud):return
 	var clock := int(ceil(game.state.closing if game.state.phase == "closing" else game.state.time))
 	if active_hud:
-		hud.text="%s %d" % [trn("Gün","Day"),game.state.day]
-		time_hud.text="∞" if mode_id=="relax" else "◷  %02d:%02d" % [clock/60,clock%60]
-		gold_hud.text="●  %d G" % int(game.state.gold)
+		hud.text="%s\n%d" % [trn("Gün","Day"),game.state.day]
+		time_hud.text="∞" if mode_id=="relax" else "%02d:%02d" % [clock/60,clock%60]
+		gold_hud.text="%d" % int(game.state.gold)
+		if is_instance_valid(token_hud):token_hud.text=str(game.state.tokens)
 		if is_instance_valid(event_hud):
 			event_hud.text=trn("Usta modu","Master mode") if game.state.day>100 else trn(game.Personas.event_name(str(game.state.traffic.get("type","")),false),game.Personas.event_name(str(game.state.traffic.get("type","")),true))
 			if not str(game.state.engagement.active_event).is_empty():event_hud.text=trn(Engagement.event_name(game.state.engagement.active_event,false),Engagement.event_name(game.state.engagement.active_event,true))
