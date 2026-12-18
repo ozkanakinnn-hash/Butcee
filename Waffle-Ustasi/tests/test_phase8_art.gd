@@ -41,7 +41,7 @@ func run()->void:
 			field.queue_redraw()
 			await process_frame;await process_frame
 			var ids:=field.zones.filter(func(z):return z.kind=="ingredient").map(func(z):return z.id)
-			check(ids==Art.BASE_IDS,"all visible touch zones at "+str(dimensions)+" "+quality)
+			check(ids.size()==Art.BASE_IDS.size() and ids.all(func(id):return id in Art.BASE_IDS),"all visible touch zones at "+str(dimensions)+" "+quality)
 			var all_inside:=true
 			for z in field.zones:
 				all_inside=all_inside and Rect2(0,0,Field.W,Field.H).encloses(z.rect)
@@ -56,3 +56,4 @@ func run()->void:
 	field.free()
 	print("PHASE8 ART RESULT: ",passed," passed, ",failed," failed")
 	quit(1 if failed>0 else 0)
+

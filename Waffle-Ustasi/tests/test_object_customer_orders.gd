@@ -9,7 +9,7 @@ class Trace extends Field:
 	func _draw()->void:
 		if game==null:return
 		labels.clear();zones.clear()
-		draw_customers(customer_layout());draw_counter();draw_security();draw_incident_confirmation()
+		draw_customers(customer_layout());draw_counter();draw_security();draw_chef_drawer();draw_incident_confirmation()
 var passed:=0
 var failed:=0
 func _initialize()->void:call_deferred("run")
@@ -41,9 +41,8 @@ func run()->void:
 	check(at(f,"order",oid).x<0,"walking customer cannot be targeted")
 	g.tick(Model.ARRIVAL_SECONDS);f.observe(Model.ARRIVAL_SECONDS);await redraw(f)
 	check(at(f,"order",oid).x>0 and f.labels.is_empty(),"ready customer has image only order and no text controls")
-	check(at(f,"serve",0).x<0 and at(f,"discard_plate",0).x>0,"no serve button, physical trash hit")
+	check(at(f,"serve",0).x<0 and at(f,"discard_plate",0).x<0,"no serve button or exposed trash")
 	for id in g.recipe(o.recipe).items:check(g.add_topping(id,0),"prepared topping "+id)
-	drag(f,at(f,"plate",0),at(f,"fold",0))
 	drag(f,at(f,"plate",0),at(f,"order",oid))
 	check(not g.state.plates[0].base and g.state.served==1 and g.state.cash_due==0,"drag serves once before payment")
 	f.observe(0.1);check(f.departures.size()==1 and f.departures[0].served,"customer eats real served dish")
@@ -61,8 +60,9 @@ func run()->void:
 	tap(f,"incident","alarm");await redraw(f);tap(f,"incident_confirm","alarm")
 	check(g.state.gold==gold-g.alarm_cost() and g.state.incident.is_empty(),"confirmation pays exactly once")
 	g.state.plates[0]={"base":true,"items":[],"kind":"waffle","packed":false}
-	await redraw(f);drag(f,at(f,"plate",0),at(f,"discard_plate",0))
-	check(not g.state.plates[0].base,"trash discards dragged food")
+	await redraw(f);tap(f,"chef",0);await redraw(f);tap(f,"discard_plate",0)
+	check(not g.state.plates[0].base,"drawer clears selected plate")
 	f.free()
 	print("OBJECT CUSTOMER ORDERS RESULT: ",passed," passed, ",failed," failed")
 	quit(1 if failed else 0)
+

@@ -10,6 +10,7 @@ const Model = preload("res://scripts/core/game_state.gd")
 const Decor = preload("res://scripts/ui/decor_layer.gd")
 const Engagement = preload("res://scripts/core/engagement.gd")
 const Premium=preload("res://scripts/ui/premium_art.gd")
+const REFERENCE=preload("res://assets/art/reference-counter.webp")
 const CHOCOLATE_SPREAD=preload("res://assets/art/premium-waffle-chocolate.webp")
 const CREAM_SPREAD=preload("res://assets/art/premium-waffle-cream.webp")
 const Art = preload("res://scripts/ui/kitchen_art.gd")
@@ -93,6 +94,8 @@ var automation_cursor:=0
 var machine_flashes:Dictionary={}
 var auto_cash:int=0
 var gold_target:=Vector2(1530,-42)
+var chef_open:=false
+var chef_slide:=0.0
 var chef_mood:=0.0
 var chef_refill_id:=""
 var action_fx:=""
@@ -340,8 +343,8 @@ func observe(delta:float) -> void:
 				chef_refill_id=id;chef_mood=0.9
 				machine_flashes["stock:"+id]=0.65
 				if event.station in ["melt","chef"]:
-					for n in range(visible_ingredients().size()):
-						if visible_ingredients()[n].id==id:begin_motion("return_ingredient",{"id":id},Vector2(500,746) if event.station=="melt" else Vector2(90,330),ingredient_rect(n).get_center(),0.55);break
+					for n in range(counter_slots().size()):
+						if counter_slots()[n].get("id","")==id:begin_motion("return_ingredient",{"id":id},Vector2(70,330),ingredient_rect(n).get_center(),0.55);break
 				if event.station=="fruit":
 					machine_flashes["fruit"]=0.65
 					if not equipment_motion.active("slice"):equipment_motion.start("slice","slice",{"id":id,"from":Vector2(139,743)})
@@ -500,6 +503,7 @@ func t(tr: String, en: String) -> String:
 func _process(delta: float) -> void:
 	if not input_enabled:return
 	clock += delta
+	chef_slide=move_toward(chef_slide,1.0 if chef_open else 0.0,delta*5.0)
 	observe(delta)
 	drag_display=drag_display.lerp(last_pos,1.0-exp(-27.0*maxf(0.0,delta)))
 	for id in parked_gestures:
@@ -553,7 +557,6 @@ func _draw() -> void:
 	draw_set_transform_matrix(field_transform())
 	zones.clear()
 	var layout:=customer_layout()
-	draw_chef()
 	draw_departures(layout)
 	draw_customers(layout)
 	for d in departures:
@@ -591,6 +594,8 @@ func _draw() -> void:
 		parked_gestures.erase(int(primary.pointer))
 		parked_gestures[id]=secondary
 		gesture_restore(primary)
+	draw_chef_drawer()
+	if chef_open:draw_footer()
 	draw_incident_confirmation()
 	draw_set_transform(Vector2.ZERO)
 
@@ -836,12 +841,12 @@ func draw_security() -> void:
 	var nonpayer:bool=game.pending_nonpayer()>=0
 	var cash_r:=Rect2(1518,368,252,199)
 	if game.equipment_tier("register")>0:
-		Premium.tool(self,5,Rect2(1518,368,250,190),Color.WHITE,true)
+		reference_piece(Rect2(1270,372,247,210),Rect2(1490,350,285,217),[Vector2(1354,376),Vector2(1455,376),Vector2(1473,386),Vector2(1472,425),Vector2(1510,448),Vector2(1510,550),Vector2(1477,577),Vector2(1282,568),Vector2(1276,549),Vector2(1277,479),Vector2(1320,430),Vector2(1347,421)])
 		if game.owned("safe_register"):
 			machine_base(Rect2(1574,494,167,27),machine_flashes.has("cash"))
 			draw_rect(Rect2(1641,497,21,17),Color("d4b278"))
 			draw_arc(Vector2(1651,498),8,PI,TAU,12,Color("f3d99b"),3,true)
-	else:Premium.tool(self,5,Rect2(1518,368,250,190),Color.WHITE,true)
+	else:reference_piece(Rect2(1270,372,247,210),Rect2(1490,350,285,217),[Vector2(1354,376),Vector2(1455,376),Vector2(1473,386),Vector2(1472,425),Vector2(1510,448),Vector2(1510,550),Vector2(1477,577),Vector2(1282,568),Vector2(1276,549),Vector2(1277,479),Vector2(1320,430),Vector2(1347,421)])
 	if game.state.cash_due>0:
 		var coin_r:=Rect2(1552,494,207,71)
 		if not (pointer!=-2 and origin.get("kind","")=="cash_coins" and travel>18):
@@ -871,10 +876,14 @@ func draw_security() -> void:
 		txt(label_,risk_r.grow(-7),20,Color("ffad94") if action in ["stolen","unpaid"] else Color("c9f6a7"))
 	# Wall-mounted physical bell and rotary telephone. The wall's lower left
 	# has no customer/ingredient hit zones.
-	var alarm_r:=Rect2(1565,565,222,110)
-	var phone_r:=Rect2(1565,688,222,110)
-	premium_security_button(alarm_r,3,t("Alarm","Alarm"),Color("c52224"),kind=="thief")
-	premium_security_button(phone_r,4,t("Zabıta","Security"),Color("1475b9"),kind=="payment" or nonpayer)
+	var alarm_r:=Rect2(1565,600,222,119)
+	var phone_r:=Rect2(1565,733,222,119)
+	if game.state.language=="tr" and kind.is_empty() and not nonpayer:
+		reference_piece(Rect2(1347,602,177,112),alarm_r)
+		reference_piece(Rect2(1347,719,177,116),phone_r)
+	else:
+		premium_security_button(alarm_r,3,t("Alarm","Alarm"),Color("c52224"),kind=="thief")
+		premium_security_button(phone_r,4,t("Zabıta","Security"),Color("1475b9"),kind=="payment" or nonpayer)
 	hit("incident","alarm",alarm_r)
 	hit("incident","municipal",phone_r)
 
@@ -933,6 +942,19 @@ func draw_incident_confirmation()->void:
 	hit("incident_confirm",incident_confirmation,yes)
 	hit("incident_cancel",0,no)
 
+# Source artwork supplies only stationary objects; orders, stock and food are live.
+func reference_piece(source:Rect2,target:Rect2,outline:Array=[])->void:
+	if outline.is_empty():
+		draw_texture_rect_region(REFERENCE,target,source)
+		return
+	var points:=PackedVector2Array()
+	var uvs:=PackedVector2Array()
+	for point in outline:
+		var q:Vector2=point
+		points.append(target.position+(q-source.position)/source.size*target.size)
+		uvs.append(q/REFERENCE.get_size())
+	draw_polygon(points,PackedColorArray([Color.WHITE]),uvs,REFERENCE)
+
 func draw_counter() -> void:
 	# Full physical wooden surface, no nested menu or ingredient pages.
 	draw_bowl()
@@ -940,47 +962,60 @@ func draw_counter() -> void:
 	draw_ingredients()
 	draw_plates()
 	draw_special_stations()
-	if game.owned("auto_waste"):
-		var r:=Rect2(1396,514,122,118)
-		atlas_sprite(TOPPINGS_B,5,24,Rect2(r.position+Vector2(8,0),Vector2(106,88)))
-		machine_light(r.position+Vector2(105,91),machine_flashes.has("waste"))
 	draw_cutting_board()
 	draw_plate_stack()
-	draw_melter()
-
-# Original small, hand-drawn chef with animated eyes, brows, shoulders and hand.
-# Placed behind the foreground counter; left half naturally clipped by viewport.
-func draw_chef()->void:
-	var c:=Vector2(112,302+sin(clock*2.1)*2.0)
-	Premium.hud(self,0,Rect2(c-Vector2(70,72),Vector2(140,150)))
-	if chef_mood>0 and not chef_refill_id.is_empty():draw_portion(chef_refill_id,c+Vector2(65,20),34)
-	hit("chef",0,Rect2(25,230,170,140))
+	# The reference's red checked cloth is the discreet chef drawer handle.
+	reference_piece(Rect2(0,650,120,214),Rect2(0,681,108,219))
+	if not chef_open:
+		var tab:=Rect2(0,690,72,62)
+		style(tab,Color("a92a32"),Color("f7d69d"),13,3)
+		Premium.hud(self,0,Rect2(3,690,40,52))
+		draw_line(Vector2(46,708),Vector2(60,720),CREAM,4,true)
+		draw_line(Vector2(60,720),Vector2(46,732),CREAM,4,true)
+		hit("chef",0,tab)
 
 func draw_plate_stack()->void:
-	var r:=Rect2(1435,790,120,100)
-	var c:=r.get_center()
-	for i in range(4):Premium.tool(self,7,Rect2(c+Vector2(-63,-13-i*10),Vector2(126,75)),Color.WHITE,true)
+	# One spare plate, rather than a visible stack of dishes.
+	var r:=Rect2(1240,745,290,145)
+	Premium.tool(self,7,r,Color.WHITE,true)
 	hit("plate_stack",0,r)
-	var box:=Rect2(1580,785,120,102)
-	if game.owned("pack_station"):
-		MotionArt.tool(self,10,box)
-		hit("station","pack",box)
-	# Paper for finishing an intact waffle is available from day one.
-	var paper:=Rect2(565,718,64,87)
-	for i in range(4):style(Rect2(paper.position+Vector2(0,-i*4),paper.size),Color("fff0cf"),Color("c7a87d"),4,2)
-	draw_line(paper.position+Vector2(8,8),paper.end-Vector2(8,8),Color("c9a77d"),2,true)
-	hit("fold",0,paper)
 
-func draw_melter()->void:
-	var r:=Rect2(432,675,129,139)
-	atlas_sprite(TOPPINGS_B,5,22,r)
-	if not str(game.state.melt.id).is_empty():
-		var u:=1.0-float(game.state.melt.time)/1.6
-		var c:=r.get_center()
-		draw_portion(str(game.state.melt.id),c+Vector2(0,-35),32*(1-u)+10)
-		draw_line(c+Vector2(4,15),c+Vector2(4,53),Color.html(game.ingredient(str(game.state.melt.id)).color),8,true)
-		machine_light(c+Vector2(45,58),true)
-	hit("melter",0,r)
+func draw_chef_drawer()->void:
+	if chef_slide<=0.0 and not chef_open:return
+	var x:=lerpf(-465.0,0.0,chef_slide)
+	var drawer:=Rect2(x,75,465,800)
+	draw_rect(Rect2(0,0,W,H),Color(0.09,0.04,0.02,0.30*chef_slide))
+	zones.clear()
+	style(drawer,Color("54281c"),Color("f5c981"),22,4)
+	Premium.hud(self,0,Rect2(x+16,90,132,150))
+	txt(t("Usta","Chef"),Rect2(x+157,103,205,65),38)
+	var close:=Rect2(x+386,89,64,62)
+	classic_button("×",close,Color("ac2630"),35)
+	hit("chef",0,close)
+	txt(t("Çikolata ve sos iste","Request chocolate and sauce"),Rect2(x+16,244,429,52),26)
+	var index:=0
+	for item in visible_ingredients():
+		var id:String=item.id
+		if item.group not in ["spread","sauce"]:continue
+		var pending:bool=game.state.melt.id==id
+		var available:bool=game.can_melt(id)
+		var pos:=Vector2(x+18+(index%2)*218,306+floori(index/2.0)*111)
+		var r:=Rect2(pos,Vector2(211,103))
+		style(r,Color("855037"),Color("d8a675"),12,2)
+		ingredient_sprite(id,Rect2(pos+Vector2(7,3),Vector2(56,56)))
+		txt(str(game.state.stock.get(id,0))+"/"+str(game.stock_cap()),Rect2(pos+Vector2(69,3),Vector2(126,50)),24)
+		var request:=Rect2(pos+Vector2(7,56),Vector2(197,41))
+		classic_button(t("Hazırlanıyor","Preparing") if pending else t("İste","Request") if available else t("Dolu","Full"),request,Color("45894b") if available else Color("725e4b"),22)
+		hit("chef_request",id,r)
+		index+=1
+	# Legacy waste/pack gameplay remains accessible off the main reference counter.
+	var discard:=Rect2(x+18,775,204,65)
+	classic_button(t("Tablayı temizle","Clear plate"),discard,Color("994839"),22)
+	hit("discard_plate",0,discard)
+	if game.owned("pack_station"):
+		var pack:=Rect2(x+236,775,209,65)
+		classic_button(t("Paketle","Pack"),pack,Color("a06832"),24)
+		hit("station","pack",pack)
 
 func draw_tutorial()->void:
 	if int(game.state.day)!=1 or int(game.state.next_order)!=1:return
@@ -1024,7 +1059,7 @@ func draw_cutting_board() -> void:
 		hit("cut_board",0,r)
 		return
 	var id:String=game.board_id()
-	if id.is_empty():Premium.tool(self,6,Rect2(35,662,376,205),Color.WHITE,true)
+	if id.is_empty():reference_piece(Rect2(78,682,442,173),Rect2(87,681,515,209))
 	else:MotionArt.tool(self,2,Rect2(35,670,286,151),Color.WHITE,true)
 	var cuts:int=int(game.state.fruit_work.get(id,0))
 	var ready:bool=game.fruit_ready()
@@ -1131,14 +1166,6 @@ func draw_bowl() -> void:
 		if tier==0:
 			# The whisk head moves through the batter, with its handle above the bowl.
 			rotated_tool(1,surface+swish+Vector2(15,-48),Vector2(121,139),-0.28+0.48*cos(a))
-	# Recessed physical batter reservoir: its visible surface grows with stock.
-	var reserve:=Rect2(60,619,128,30)
-	style(reserve,Color("b8a69b"),Color("f3dec6"),9,3)
-	style(reserve.grow(-5),Color("574a44"),Color("806b65"),6,2)
-	var fill:=stock_fill_rect(reserve.grow(-7),game.state.batter,game.batter_cap())
-	if fill.has_area():
-		style(fill,Color("f2cb83"),Color("ffe6aa"),5,2)
-		draw_line(fill.position+Vector2(4,3),Vector2(fill.end.x-4,fill.position.y+3),Color("fff0cc"),2,true)
 	if tier>0:machine_light(Vector2(187,426),mixing)
 	hit("bowl",0,r)
 
@@ -1192,8 +1219,8 @@ func draw_irons() -> void:
 		if equipment_motion.active("clean:"+str(i)):
 			var u:=equipment_motion.progress("clean:"+str(i))
 			rotated_tool(9,Vector2(r.position.x+45+112*u,r.position.y+139),Vector2(85,44),-0.2)
-		var color:=GREEN if phase=="ready" else Color("d95340") if phase=="burnt" else GOLD
-		progress(Rect2(r.position+Vector2(16,218),Vector2(161,15)),1.0 if phase=="ready" else float(iron.elapsed)/game.cook_time(),color)
+		if phase=="cooking":
+			draw_arc(r.position+Vector2(96,130),26,-PI/2,-PI/2+TAU*clampf(float(iron.elapsed)/game.cook_time(),0,1),32,GREEN,5,true)
 		# Actual cooking phase is visible via lid, food, steam and indicator light.
 		var light:=r.position+Vector2(96.5,248)
 		var lamp:=GREEN if phase=="ready" else Color("ef6048") if phase=="burnt" else GOLD if phase=="cooking" else Color("bda181")
@@ -1231,7 +1258,7 @@ func draw_special_stations() -> void:
 		var item:Array=entries[i]
 		if not game.owned(item[1]) or item[0]=="pack":continue
 		var r:=Rect2(1280+i%2*123,387+floori(i/2.0)*121,118,175)
-		if item[0]=="drink":Premium.tool(self,4,Rect2(r.position+Vector2(-8,-5),Vector2(145,176)),Color.WHITE,true)
+		if item[0]=="drink":reference_piece(Rect2(1120,377,150,205),Rect2(1295,364,175,218),[Vector2(1140,406),Vector2(1157,389),Vector2(1171,380),Vector2(1200,380),Vector2(1217,391),Vector2(1237,404),Vector2(1237,425),Vector2(1256,426),Vector2(1264,443),Vector2(1259,485),Vector2(1239,510),Vector2(1228,530),Vector2(1240,551),Vector2(1239,565),Vector2(1224,575),Vector2(1146,575),Vector2(1133,562),Vector2(1143,538),Vector2(1153,521),Vector2(1139,443)])
 		else:atlas_sprite(TOPPINGS_B,5,int(item[2]),Rect2(r.position+Vector2(8,0),Vector2(106,88)))
 		var station:String=["shake","ice","pack"][i]
 		var automatic:bool=game.equipment_tier(station)>=2
@@ -1241,7 +1268,7 @@ func draw_special_stations() -> void:
 		hit("station",item[0],r)
 
 func ingredient_rect(index: int) -> Rect2:
-	return Rect2(650.0+float(index%4)*155.0,395.0+floorf(float(index)/4.0)*128.0,150,124)
+	return Rect2(650.0+float(index%4)*155.0,390.0+floorf(float(index)/4.0)*118.0,150,114)
 
 # Stock is the model's actual count, not a timer, label, or decorative bar.
 # A partially filled tray exposes the same recessed metal surface.
@@ -1325,54 +1352,42 @@ func draw_projected_piece(id:String,c:Vector2,d:float,angle:float,aspect:float,t
 	draw_piece(id,Vector2.ZERO,d,tint)
 	draw_set_transform_matrix(field_transform())
 
+func counter_slots()->Array:
+	var slots:Array=[{},{},{},{},{},{},{},{}]
+	var canonical:=["strawberry","banana","kiwi","blueberry","milk_choc","white_choc","hazelnut","sprinkles"]
+	var other:Array=[]
+	for item in visible_ingredients():
+		var pos:=canonical.find(item.id)
+		if pos>=0:slots[pos]=item
+		else:other.append(item)
+	for item in other:
+		for i in range(slots.size()):
+			if slots[i].is_empty():slots[i]=item;break
+	return slots
+
 func draw_ingredients() -> void:
-	var items:=visible_ingredients()
-	for i in range(Model.MENU_LIMIT):
-		if i>=items.size():
-			var vacant:=ingredient_rect(i)
-			Premium.tray(self,"",Rect2(vacant.position,Vector2(150,99)),0,1)
-			continue
+	var items:=counter_slots()
+	for i in range(items.size()):
 		var r:=ingredient_rect(i)
 		var item:Dictionary=items[i]
+		if item.is_empty():
+			Premium.tray(self,"",r,0,1)
+			continue
 		var id:String=item.id
 		var stock:int=int(game.state.stock.get(id,0))
-		var group:String=item.group
-		var pump:bool=game.owned("spread_pump") and group=="spread" or game.owned("sauce_pump") and group=="sauce"
-		var tray:=Rect2(r.position,Vector2(150,99))
-		if pump:tray.size.x=91
-		draw_stock_tray(item,tray,stock,game.stock_cap())
-		if pump:
-			atlas_sprite(TOPPINGS_B,5,22 if group=="spread" else 23,Rect2(r.position+Vector2(76,-5),Vector2(77,91)))
-			machine_light(r.position+Vector2(118,75),machine_flashes.has("stock:"+id))
-		if game.owned("large_bins"):
-			machine_light(r.position+Vector2(139,91),machine_flashes.has("stock:"+id))
-		if machine_flashes.has("stock:"+id):
-			draw_arc(tray.get_center(),tray.size.y*0.5,0,TAU,24,Color("99e39a"),3,true)
-		if not game.unlocked(item):continue
-		hit("ingredient",id,Rect2(r.position,Vector2(150,99)))
-		var prep_rect:=Rect2(r.position+Vector2(1,100),Vector2(148,24))
-		var automated:bool=pump or group=="fruit" and game.owned("auto_fruit") or group=="extra" and game.owned("auto_bins") or group=="drink" and game.owned("auto_shake") or group=="ice" and game.owned("auto_ice")
-		# Physical ingredient supply, still the original refill/drag target.
-		# The raw fruit also identifies an empty tray without any text.
-		var supply:=Rect2(prep_rect.get_center()-Vector2(33,11),Vector2(66,22))
-		style(supply,Color("9f6033"),Color("f5c281"),8,2)
-		if group=="fruit":
-			draw_whole_fruit(id,supply.get_center(),34)
-		elif group=="spread":
-			var bar:=Rect2(supply.get_center()-Vector2(22,12),Vector2(44,24))
-			style(bar,Color.html(item.color),Color("6b3c25"),4,2)
-			for x in range(1,4):draw_line(bar.position+Vector2(x*11,1),bar.position+Vector2(x*11,23),Color("663d2a"),2,true)
-			draw_line(bar.position+Vector2(1,12),bar.position+Vector2(43,12),Color("663d2a"),2,true)
-		else:
-			ingredient_sprite(id,Rect2(supply.get_center()-Vector2(22,20),Vector2(44,40)))
-		if automated:machine_light(supply.end-Vector2(6,6),machine_flashes.has("stock:"+id))
-		hit("prep",id,prep_rect)
+		var canonical:=["strawberry","banana","kiwi","blueberry","milk_choc","white_choc","hazelnut","sprinkles"]
+		var n:=canonical.find(id)
+		if stock>=game.stock_cap() and n>=0:
+			var source:=Rect2(575+n%4*130,420 if n<4 else 515,130,98 if n<4 else 111)
+			reference_piece(source,r)
+		else:draw_stock_tray(item,r,stock,game.stock_cap())
+		if game.unlocked(item):hit("ingredient",id,r)
 
 func plate_diameter(i:int)->float:
 	return FoodLook.FOOD_DIAMETER*(1.95 if i==0 else 1.22)
 
 func plate_rect(i:int) -> Rect2:
-	return Rect2(606,650,500,234) if i==0 else Rect2(1240,648,290,142)
+	return Rect2(621,631,580,252) if i==0 else Rect2(1240,587,290,146)
 
 func draw_plate_food(plate:Dictionary,center:Vector2,diameter:float,tint:Color=Color.WHITE,plate_index:int=-1) -> void:
 	if not plate.get("base",false):return
@@ -1390,9 +1405,6 @@ func draw_plate_food(plate:Dictionary,center:Vector2,diameter:float,tint:Color=C
 			var position_:=Motion.arc(from-Vector2(0,24) if from!=center else from,center,travel_,20)
 			draw_packing(plate,position_,diameter*lerpf(0.79,1.0,travel_) if from!=center else diameter,clampf(p/0.75,0.0,1.0) if from!=center else p,tint)
 		else:draw_branded_box(target,tint)
-	elif plate.get("folded",false):
-		var u:=equipment_motion.progress("pack:"+str(plate_index)) if plate_index>=0 and equipment_motion.active("pack:"+str(plate_index)) else 1.0
-		draw_folding(plate,center,diameter,u,tint)
 	elif plate.get("kind","waffle")=="drink":
 		if plate.items.is_empty():atlas_sprite(TOPPINGS_B,5,17,target,tint)
 		else:ingredient_sprite(str(plate.items[0]),target,tint)
@@ -1462,7 +1474,7 @@ func draw_plates() -> void:
 				style(Rect2(x,rail.position.y+5,9,rail.size.y-10),Color("7d9993"),Color("c0ccbb"),3,1)
 		# Real plate sprite with an unobtrusive, physical selection rim.
 		draw_contact_shadow(c+Vector2(0,48),Vector2(110,25),0.24)
-		if (not plate.base and plate.get("placed",false)) or (plate.base and (plate.get("packed",false) or plate.get("kind","waffle")!="waffle")):Premium.tool(self,7,Rect2(c-Vector2(216,116),Vector2(432,232)) if i==0 else Rect2(c-Vector2(137,77),Vector2(274,154)),Color.WHITE,true)
+		if not plate.base or (plate.base and (plate.get("packed",false) or plate.get("kind","waffle")!="waffle")):Premium.tool(self,7,Rect2(c-Vector2(216,116),Vector2(432,232)) if i==0 else Rect2(c-Vector2(137,77),Vector2(274,154)),Color.WHITE,true)
 		elif not plate.base:
 			if i!=0:style(Rect2(c-Vector2(110,66),Vector2(220,132)),Color("b66c33"),Color("efbe74"),18,3)
 			draw_arc(c,64,0,TAU,40,Color(1,0.94,0.78,0.44),3,true)
@@ -1478,15 +1490,6 @@ func draw_plates() -> void:
 		var station_pack:bool=packing_station_active(i)
 		if not dragging and not transferring and not returning and not station_pack:draw_plate_food(plate,c,plate_diameter(i),Color.WHITE,i)
 		hit("plate",i,r)
-	var r:=Rect2(1140,760,105,127)
-	var c:=r.get_center()
-	draw_contact_shadow(c+Vector2(0,67),Vector2(55,11),0.30)
-	style(Rect2(c-Vector2(44,43),Vector2(88,102)),Color("53766b"),Color("314c43"),14,4)
-	for i in range(4):
-		draw_line(c+Vector2(-27+i*18,-26),c+Vector2(-27+i*18,43),Color("9fba9c"),4,true)
-	style(Rect2(c-Vector2(53,50),Vector2(106,19)),Color("72988a"),Color("314c43"),7,3)
-	style(Rect2(c-Vector2(19,61),Vector2(38,10)),Color("c4b594"),Color("314c43"),5,2)
-	hit("discard_plate",0,r)
 
 func draw_toppings(items:Array,center:Vector2,rad:float,marker_scale:float=1.0,alpha:float=1.0,plate_index:int=-1,paths:Dictionary={}) -> void:
 	# Each real ingredient is rendered independently for ALL recipes, including
@@ -1752,7 +1755,7 @@ func draw_drag() -> void:
 	if kind=="ingredient" and sauce_plate>=0 and not sauce_trace.is_empty():
 		var plate:Dictionary=game.state.plates[sauce_plate]
 		var ingredient_id:=str(origin.id)
-		if plate.base and not plate.get("folded",false) and not plate.get("packed",false) and not ingredient_id in plate.items and not resource_busy("plate:"+str(sauce_plate)):
+		if plate.base and not plate.get("packed",false) and not ingredient_id in plate.items and not resource_busy("plate:"+str(sauce_plate)):
 			var sauce_color:=Color.html(game.ingredient(ingredient_id).color)
 			draw_sauce_path(sauce_trace,plate_rect(sauce_plate).get_center(),plate_diameter(sauce_plate)*FoodLook.SAUCE_FRACTION,plate_diameter(sauce_plate)/160.0,sauce_color)
 			var last: Array=sauce_trace[-1]
@@ -1798,7 +1801,7 @@ func drop_status(source:Dictionary,target:Dictionary)->String:
 			var i:=int(target.id)
 			if i<0 or i>=game.state.plates.size():return "blocked"
 			var p:Dictionary=game.state.plates[i]
-			return "valid" if p.base and not p.get("packed",false) and not p.get("folded",false) and not id in p.items and int(game.state.stock.get(id,0))>0 and ((p.get("kind","waffle")=="drink")== (group=="drink")) else "blocked"
+			return "valid" if game.topping_block_reason(id,i).is_empty() else "blocked"
 		"prep":return "valid" if (game.can_melt(str(source.id)) if target.kind=="melter" else game.can_begin_fruit(str(source.id))) else "blocked"
 		"plate_stack":return "valid" if not game.state.plates[int(target.id)].base and not game.state.plates[int(target.id)].get("placed",false) else "blocked"
 		"cut_board":
@@ -2087,7 +2090,7 @@ func record_sauce(p:Vector2)->void:
 	if game.ingredient(id).get("group","") not in ["spread","sauce"]:return
 	for i in range(game.state.plates.size()):
 		var plate:Dictionary=game.state.plates[i]
-		if not plate.base or plate.get("packed",false) or plate.get("folded",false) or resource_busy("plate:"+str(i)) or plate.get("kind","waffle")!="waffle" or id in plate.items or int(game.state.stock.get(id,0))<=0:continue
+		if not plate.base or plate.get("packed",false) or resource_busy("plate:"+str(i)) or plate.get("kind","waffle")!="waffle" or id in plate.items or int(game.state.stock.get(id,0))<=0:continue
 		var delta:=p-plate_rect(i).get_center()
 		var pt:=FoodLook.sauce_coords(Vector2.ZERO,delta*FoodLook.FOOD_DIAMETER/plate_diameter(i))
 		if pt.length_squared()>1.0:continue
@@ -2256,7 +2259,11 @@ func perform_tap(z: Dictionary) -> void:
 					"burnt":equipment_motion.start("clean:"+str(i),"clean")
 			var cue:String={"empty":"pour","batter":"lid_close","ready":"plate_land","burnt":"clean"}.get(previous_phase,"tap")
 			report(ok,msg if ok else t("Önce gerekli hazırlığı yap","Complete the required step first"),"iron"+str(i),cue,ok)
-		"ingredient": add_ingredient(str(z.id))
+		"ingredient":
+			var id:=str(z.id)
+			if int(game.state.stock.get(id,0))<=0 and game.ingredient(id).get("group","")=="fruit":prepare(id)
+			elif int(game.state.stock.get(id,0))<=0 and game.ingredient(id).get("group","")=="extra":prepare(id)
+			else:add_ingredient(id)
 		"prep": prepare(str(z.id))
 		"cut_board","knife":cut_board()
 		"board_clear":
@@ -2274,10 +2281,13 @@ func perform_tap(z: Dictionary) -> void:
 		"plate_stack":
 			report(game.take_plate(selected_plate),t("Tabak hazır","Plate ready"))
 		"chef":
-			var ok:=false
-			for id in game.refill_candidates():
-				if game.assistant_refill(id):ok=true;break
-			report(ok,t("Usta kabı hazırlıyor","Chef refilling"),"","tap")
+			chef_open=not chef_open
+			if not is_processing():chef_slide=1.0 if chef_open else 0.0
+			queue_redraw()
+		"chef_request":
+			var id:=str(z.id)
+			var ok:bool=game.begin_melt(id)
+			report(ok,t("Usta çikolatayı hazırlıyor","Chef preparing chocolate") if ok else t("Kap dolu veya usta hazırlıyor","Bin full or chef busy"))
 		"melter":
 			var ok:=false
 			for id in game.active_menu():
@@ -2294,6 +2304,8 @@ func perform_tap(z: Dictionary) -> void:
 			if ok:
 				equipment_motion.cancel_plate(selected_plate)
 				if z.id=="pack":
+					chef_open=false
+					if not is_processing():chef_slide=0.0
 					cancel_plate_flight(selected_plate)
 					equipment_motion.start("pack:"+str(selected_plate),"pack",{"plate":selected_plate})
 				else:equipment_motion.start("special:"+str(selected_plate),"special",{"plate":selected_plate})
@@ -2311,6 +2323,8 @@ func perform_tap(z: Dictionary) -> void:
 		"discard_plate":
 			var ok: bool=game.discard_plate(selected_plate)
 			if ok:
+				chef_open=false
+				if not is_processing():chef_slide=0.0
 				equipment_motion.cancel_plate(selected_plate)
 				cancel_plate_flight(selected_plate)
 			report(ok,t("Tabla temizlendi","Plate cleared") if ok else t("Tabla zaten boş","Plate already empty"))
@@ -2331,6 +2345,7 @@ func resolve_incident(action:String)->void:
 	report(ok,t("Olay çözüldü","Incident resolved") if ok else t("Uygun olay veya yeterli altın yok","No matching incident or insufficient gold"),"", "alarm" if action=="alarm" else "support" if action=="municipal" else "gift")
 
 func add_ingredient(id: String,source:Vector2=Vector2.INF,path:Array=[]) -> bool:
+	var reason:String=game.topping_block_reason(id,selected_plate)
 	var ok: bool=game.add_topping(id,selected_plate,path)
 	if ok:
 		var group:String=game.ingredient(id).group
@@ -2342,7 +2357,21 @@ func add_ingredient(id: String,source:Vector2=Vector2.INF,path:Array=[]) -> bool
 		var pump:bool=group=="spread" and game.owned("spread_pump") or group=="sauce" and game.owned("sauce_pump")
 		equipment_motion.start("topping:"+str(selected_plate)+":"+id,"spread" if group in ["spread","sauce"] else "topping",{"id":id,"plate":selected_plate,"from":source,"pump":pump})
 		cancel_plate_flight(selected_plate)
-	report(ok,t("Malzeme eklendi","Topping added") if ok else t("Taban, stok veya boş malzeme alanı gerekli","Base, stock or unused topping required"),id,"topping",ok)
+	var msg:=t("Malzeme eklendi","Topping added")
+	if not ok:
+		match reason:
+			"base":msg=t("Önce waffle tabanını koy","Place a waffle first")
+			"duplicate":msg=t("Bu malzeme zaten eklendi","Already added")
+			"packed":msg=t("Paketlenmiş waffle değiştirilemez","Boxed waffle cannot be changed")
+			"stock":
+				if game.ingredient(id).get("group","") in ["spread","sauce"]:
+					chef_open=true
+					if not is_processing():chef_slide=1.0
+					msg=t("Çikolata bitti • ustadan iste","Chocolate empty • ask chef")
+				else:msg=t("Malzeme bitti","Ingredient empty")
+			"kind":msg=t("Bu ürün ile uyumsuz","Incompatible product")
+			_:msg=t("Malzeme eklenemedi","Cannot add topping")
+	report(ok,msg,id,"topping",ok)
 	return ok
 
 func cut_board()->void:

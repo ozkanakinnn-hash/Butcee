@@ -83,7 +83,7 @@ func run()->void:
 			var q:Vector2=f.offset+z.rect.end*f.field_scale
 			good=good and p.x>=-0.01 and p.y>=-0.01 and q.x<=resolution.x+0.01 and q.y<=resolution.y+0.01
 			good=good and f.logical_position(f.offset+z.rect.get_center()*f.field_scale).is_equal_approx(z.rect.get_center())
-		check(good and f.zones.size()>15,"mapped touch zones at "+str(resolution))
+		check(good and f.zones.size()>=11,"mapped touch zones at "+str(resolution))
 		check(maxf(geometry.scale.x/geometry.scale.y,geometry.scale.y/geometry.scale.x)<=Field.MAX_ASPECT_STRETCH+0.0001,"bounded aspect distortion "+str(resolution))
 	var notch:=Counter.device_insets(Vector2(2400,1080),Rect2(0,0,2400,1080),Rect2(90,30,2220,1010))
 	check(notch==Vector4(90,30,90,40),"notch/home-indicator margins projected")
@@ -102,4 +102,5 @@ func run()->void:
 	scene.free()
 	print("CLASSIC RESPONSIVE RESULT: ",passed," passed, ",failed," failed")
 	quit(1 if failed else 0)
+
 

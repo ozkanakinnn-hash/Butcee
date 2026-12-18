@@ -47,7 +47,7 @@ func run() -> void:
 	field.size=Vector2(1800,840)
 	field.configure(game)
 	await redraw()
-	check(field.zones.size()>15,"scene produces live hit regions")
+	check(field.zones.size()>=11,"scene produces live hit regions")
 	check(Field.SPRITES.get_width()>1000 and Field.SPRITES.get_image().detect_alpha()!=Image.ALPHA_NONE,"transparent sprite atlas available")
 	check(Field.BACKGROUND.get_width()>1500,"original scene background available")
 	check(center("ingredient","kiwi").x<0,"locked ingredient cannot receive input")
@@ -81,7 +81,6 @@ func run() -> void:
 		check(game.state.stock[ingredient_id]==old_stock-1 and ingredient_id in game.state.plates[0].items,"drag topping "+ingredient_id)
 		drag("ingredient",ingredient_id,"plate",0)
 		check(game.state.stock[ingredient_id]==old_stock-1,"duplicate topping not spent "+ingredient_id)
-	tap("fold",0)
 	var old_gold: int=game.state.gold
 	drag("plate",0,"order",int(order.id))
 	check(game.state.cash_due==0 and game.state.served==1,"exact order drag serves before payment")
@@ -101,9 +100,9 @@ func run() -> void:
 	field.move(fruit_center,3)
 	field.release(fruit_center+Vector2(35,0),3)
 	check(game.board_id()==fruit and game.state.fruit_work[fruit]==0,"swipe across fruit loads raw fruit")
-	for n in range(3):tap("prep",fruit)
+	for n in range(3):tap("cut_board",0)
 	check(game.state.stock[fruit]==0 and game.fruit_ready(),"three cut movements still need transfer")
-	tap("prep",fruit)
+	drag("cut_board",0,"ingredient",fruit)
 	check(game.state.stock[fruit]==1 and game.board_id().is_empty(),"tap transfer restocks exactly one portion")
 	field.press(bowl,3)
 	field.cancel(3)
@@ -146,3 +145,4 @@ func run() -> void:
 	await process_frame
 	print("PLAYFIELD RESULT: ",passed," passed, ",failed," failed")
 	quit(0 if failed==0 else 1)
+

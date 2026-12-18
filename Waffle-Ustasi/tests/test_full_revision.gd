@@ -35,15 +35,14 @@ func run()->void:
 	g.plate_base(0,0);g.tick(Model.ARRIVAL_SECONDS)
 	g.state.orders=[{"id":900,"recipe":"classic","patience":60.0,"max_patience":60.0,"portrait":0}]
 	var f:=Field.new();root.add_child(f);f.size=Vector2(1800,900);f.configure(g);f.set_process(false);f.observe(1.0);await redraw(f)
-	check(zone(f,"chef",0).x>=0 and zone(f,"plate_stack",0).x>0 and zone(f,"melter",0).x>0,"chef stack and melter physical targets")
+	check(zone(f,"chef",0).x>=0 and zone(f,"plate_stack",0).x>0 and zone(f,"melter",0).x<0,"chef handle and spare plate, no exposed melter")
+	g.state.plates[0].folded=true # Historical visually open waffle.
 	tap(f,"ingredient","milk_choc")
+	check(not g.state.plates[0].folded,"legacy hidden finish flag cleared on real topping tap")
 	drag(f,zone(f,"ingredient","milk_choc"),zone(f,"plate",0))
 	check(g.state.stock.milk_choc==0 and g.state.plates[0].items==["milk_choc"],"tap and drag cannot double spend")
 	tap(f,"ingredient","strawberry")
-	check(g.delivery_offer(900,0).status=="blocked","unfolded waffle cannot serve")
-	tap(f,"fold",0)
-	check(g.state.plates[0].folded and f.equipment_motion.active("pack:0") and not g.fold_plate(0),"fold animation and atomic finish")
-	check(not g.add_topping("banana",0),"folded product cannot change contents")
+	check(g.delivery_offer(900,0).status=="valid","whole waffle can serve without folding")
 	var before:int=g.state.gold
 	drag(f,zone(f,"plate",0),zone(f,"order",900))
 	var earned:int=g.state.meal_payments[0].amount

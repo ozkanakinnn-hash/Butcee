@@ -83,6 +83,19 @@ func run()->void:
 	scene.game.start_day();scene.shop_tab="home";scene.paused=false;scene.in_main_menu=false;scene.build()
 	scene.playfield.set_process(false)
 	if not await screenshot(out,"Waffle-Premium-Ilk-Gun.png",Vector2i(1920,1080)):quit(6);return
+	scene.game.mix();scene.game.pour(0);scene.game.begin_cook(0);scene.game.tick(scene.game.cook_time());scene.game.plate_base(0,0)
+	scene.playfield.observe(1.0);scene.playfield.queue_redraw()
+	await process_frame;await process_frame
+	for id in ["milk_choc","strawberry"]:
+		for z in scene.playfield.zones:
+			if z.kind=="ingredient" and z.id==id:
+				var point:Vector2=z.rect.get_center()
+				scene.playfield.press(point,7);scene.playfield.release(point,7);break
+	scene.playfield.observe(1.0);scene.playfield.toast_time=0.0;scene.playfield.queue_redraw()
+	if not await screenshot(out,"Waffle-Premium-Ilk-Gun-Cikolata.png",Vector2i(1920,1080)):quit(8);return
+	scene.playfield.perform_tap({"kind":"chef","id":0})
+	scene.playfield.toast_time=0.0;scene.playfield.queue_redraw()
+	if not await screenshot(out,"Waffle-Premium-Usta.png",Vector2i(1920,1080)):quit(8);return
 	scene.sound_bank.shutdown()
 	var drain_until:=Time.get_ticks_msec()+350
 	while Time.get_ticks_msec()<drain_until:await process_frame

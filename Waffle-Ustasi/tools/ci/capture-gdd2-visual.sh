@@ -54,7 +54,7 @@ if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '
     "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
     --resolution 1920x1080 --script tools/capture_premium.gd -- "$out" 2>&1 | tee "$out/premium-render.log"
   if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/premium-render.log"; then exit 3; fi
-  test "$(find "$out" -maxdepth 1 -name 'Waffle-Premium-*.png' | wc -l)" -eq 10
+  test "$(find "$out" -maxdepth 1 -name 'Waffle-Premium-*.png' | wc -l)" -eq 12
   printf 'Source commit: %s\nReal Godot viewport captures, not concept mockups.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"
   (cd "$out" && sha256sum Waffle-Premium-*.png > sha256.txt)
   exit 0

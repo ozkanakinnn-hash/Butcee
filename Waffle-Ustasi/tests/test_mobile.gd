@@ -69,7 +69,7 @@ func run() -> void:
 	check(field.pointer==-2 and g.state.batter==1,"outside-control release cancels capture without spending stock")
 	for resolution in [Vector2(960,540),Vector2(1280,720),Vector2(1600,720),Vector2(1024,768),Vector2(2340,1080)]:
 		field.size=resolution;await process_frame;await process_frame
-		var fits:=field.zones.size()>12
+		var fits:=field.zones.size()>=11
 		for z in field.zones:
 			var a:Vector2=field.offset+z.rect.position*field.field_scale
 			var b:Vector2=field.offset+z.rect.end*field.field_scale
@@ -106,3 +106,4 @@ func run() -> void:
 	for suffix in ["",".bak",".tmp"]:DirAccess.remove_absolute(ProjectSettings.globalize_path(path+suffix))
 	print("MOBILE RESULT: ",passed," passed, ",failed," failed")
 	quit(0 if failed==0 else 1)
+

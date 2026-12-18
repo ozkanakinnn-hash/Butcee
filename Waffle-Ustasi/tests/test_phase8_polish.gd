@@ -140,11 +140,10 @@ func run()->void:
 	await redraw()
 	var order:Dictionary=game.state.orders[0]
 	var recipe:Dictionary=game.recipe(order.recipe)
-	check(field.drop_status(zone("plate",0),zone("order",int(order.id)))=="blocked","unfolded recipe blocked")
+	check(field.drop_status(zone("plate",0),zone("order",int(order.id)))=="wrong","incomplete whole waffle previews discounted service")
 	for id in recipe.items:
 		drag("ingredient",id,"plate",0)
 	field.observe(0.3)
-	tap("fold",0)
 	check(field.drop_status(zone("plate",0),zone("order",int(order.id)))=="valid","correct exact recipe preview green")
 	var stock_before:Dictionary=game.state.stock.duplicate()
 	var errors:=audio.count("error")
@@ -186,3 +185,4 @@ func run()->void:
 	field.free()
 	print("PHASE8 POLISH RESULT: ",passed," passed, ",failed," failed")
 	quit(1 if failed>0 else 0)
+

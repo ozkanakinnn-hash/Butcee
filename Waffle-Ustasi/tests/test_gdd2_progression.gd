@@ -124,7 +124,7 @@ func run()->void:
 	scene.paused=false;scene.selected_order=100;scene.selected_plate=1;scene.build()
 	await process_frame;await process_frame
 	var field:Control=scene.playfield;field.set_process(false)
-	check(field.zones.filter(func(z):return z.kind=="ingredient").size()==8 and field.zones.filter(func(z):return z.kind=="station").size()==3,"eight visual bins and three physical side stations")
+	check(field.zones.filter(func(z):return z.kind=="ingredient").size()==8 and field.zones.filter(func(z):return z.kind=="station").size()==2,"eight visual bins and two unlocked side stations; pack in drawer")
 	var zone:Dictionary=field.zones.filter(func(z):return z.kind=="station" and z.id=="drink")[0]
 	field.press(zone.rect.get_center(),7);field.release(zone.rect.get_center(),7)
 	check(scene.game.state.plates[1].items==["vanilla_shake"] and field.equipment_motion.active("special:1"),"actual station tap prepares selected side with motion")
@@ -140,3 +140,4 @@ func run()->void:
 	for suffix in ["",".bak",".tmp"]:DirAccess.remove_absolute(ProjectSettings.globalize_path(path+suffix))
 	print("GDD2 PROGRESSION RESULT: ",passed," passed, ",failed," failed")
 	quit(0 if failed==0 else 1)
+

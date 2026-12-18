@@ -66,7 +66,7 @@ func run()->void:
 	var last:=Vector2(float(saved_path[-1][0]),float(saved_path[-1][1]))
 	check(g.state.stock.milk_choc==stock-1 and saved_path.size()>3 and Model.valid_sauce_path(saved_path) and first.is_equal_approx(Vector2(-22,0)/(Vector2(Field.FoodLook.SAUCE_RAD,Field.FoodLook.SAUCE_RAD*Field.FoodLook.SAUCE_ASPECT)*f.plate_diameter(0)/Field.FoodLook.FOOD_DIAMETER)) and last.is_equal_approx(Vector2(22,-6)/(Vector2(Field.FoodLook.SAUCE_RAD,Field.FoodLook.SAUCE_RAD*Field.FoodLook.SAUCE_ASPECT)*f.plate_diameter(0)/Field.FoodLook.FOOD_DIAMETER)),"real swipe retains its endpoints with interpolated samples and consumes once")
 	g.state.stock.strawberry=0
-	drag(f,zone(f,"prep","strawberry"),Vector2(139,743))
+	drag(f,zone(f,"ingredient","strawberry"),Vector2(139,743))
 	check(g.board_id()=="strawberry","drag raw ingredient onto board")
 	for n in range(g.slice_goal()):drag(f,Vector2(95,743),Vector2(195,743))
 	check(g.fruit_ready() and g.state.stock.strawberry==0,"real board swipes produce slices")
@@ -77,9 +77,12 @@ func run()->void:
 	check(not g.can_pack_plate(0),"locked station rejected")
 	g.state.upgrades.append("pack_station")
 	f.queue_redraw();await process_frame;await process_frame
+	var chef:=zone(f,"chef",0)
+	f.press(chef,7);f.release(chef,7)
+	f.queue_redraw();await process_frame;await process_frame
 	var pack:=zone(f,"station","pack")
-	drag(f,plate,pack)
-	check(g.state.plates[0].packed and f.equipment_motion.active("pack:0"),"physical product drag packs and animates")
+	f.press(pack,7);f.release(pack,7)
+	check(g.state.plates[0].packed and f.equipment_motion.active("pack:0"),"drawer pack control packs and animates")
 	check(not g.pack_plate(0),"cannot pack twice")
 	f.free()
 	for suffix in ["",".bak",".tmp"]:

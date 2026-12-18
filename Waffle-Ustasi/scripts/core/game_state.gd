@@ -602,20 +602,31 @@ static func valid_sauce_path(path:Array) -> bool:
 		if Vector2(float(pt[0]),float(pt[1])).length_squared()>1.0001:return false
 	return true
 
+# Single validator for taps, drag previews and actual ingredient consumption.
+func topping_block_reason(id:String,plate_index:int)->String:
+	if not active():return "inactive"
+	if plate_index<0 or plate_index>=state.plates.size():return "plate"
+	var plate:Dictionary=state.plates[plate_index]
+	if not plate.base:return "base"
+	if plate.get("packed",false):return "packed"
+	if id in plate.items:return "duplicate"
+	if not state.stock.has(id):return "locked"
+	if int(state.stock[id])<=0:return "stock"
+	var group:String=ingredient(id).get("group","")
+	var kind:String=plate.get("kind","waffle")
+	if (kind=="drink")!=(group=="drink"):return "kind"
+	return ""
+
 func add_topping(id: String, plate_index: int, sauce_path:Array=[]) -> bool:
-	if not active() or plate_index < 0 or plate_index >= state.plates.size() or not state.stock.has(id) or state.stock[id] <= 0:
-		return false
-	var plate: Dictionary = state.plates[plate_index]
-	if not plate.base or id in plate.items or plate.get("packed",false) or plate.get("folded",false):
-		return false
-	var group: String=ingredient(id).group
-	var kind: String=plate.get("kind","waffle")
-	if (kind=="drink" and group!="drink") or (kind!="drink" and group=="drink"):
-		return false
+	if not topping_block_reason(id,plate_index).is_empty():return false
+	var plate:Dictionary=state.plates[plate_index]
+	var group:String=ingredient(id).group
+	var kind:String=plate.get("kind","waffle")
 	if not sauce_path.is_empty():
 		if group not in ["spread","sauce"] or kind!="waffle" or not valid_sauce_path(sauce_path):return false
 		if not plate.has("sauce_paths"):plate.sauce_paths={}
 		plate.sauce_paths[id]=sauce_path.duplicate(true)
+	plate.folded=false # Old save flags cannot lock an visibly open waffle.
 	plate.items.append(id)
 	state.stock[id] -= 1
 	return true
@@ -762,14 +773,14 @@ func delivery_offer(order_id:int,plate_index:int)->Dictionary:
 			if plate.get("kind","waffle")!=kind:continue
 			var needs_pack:bool=item.get("packed",false)
 			var actual_pack:bool=plate.get("packed",false)
-			if kind=="waffle" and not actual_pack and not owned("auto_pack") and (needs_pack or not plate.get("folded",false)):return {"status":"blocked","reason":"pack"}
+			if kind=="waffle" and not actual_pack and not owned("auto_pack") and needs_pack:return {"status":"blocked","reason":"pack"}
 			# A cup/bowl without its actual drink/ice base is not edible.
 			if kind=="drink" and not plate.items.any(func(id):return ingredient(str(id)).get("group","")=="drink"):return {"status":"blocked","reason":"empty"}
 			if kind=="sundae" and not plate.items.any(func(id):return ingredient(str(id)).get("group","")=="ice"):return {"status":"blocked","reason":"empty"}
 			var extra:bool=plate.items.any(func(id):return not id in item.items)
 			var missing:bool=item.items.any(func(id):return not id in plate.items)
 			var discount:=INCORRECT_DISCOUNT if extra else MISSING_DISCOUNT if missing else 0
-			return {"status":"wrong" if discount>0 else "valid","component":key,"recipe":item.id,"discount":discount,"price":discounted_price(int(item.price),discount),"auto_packed":kind=="waffle" and not actual_pack and not plate.get("folded",false) and owned("auto_pack")}
+			return {"status":"wrong" if discount>0 else "valid","component":key,"recipe":item.id,"discount":discount,"price":discounted_price(int(item.price),discount),"auto_packed":kind=="waffle" and not actual_pack and needs_pack and owned("auto_pack")}
 		for key in delivered:
 			if recipe(parts[key]).get("kind","waffle")==plate.get("kind","waffle"):return {"status":"blocked","reason":"already_delivered"}
 		return {"status":"blocked","reason":"kind"}
@@ -1117,3 +1128,4 @@ func reward_ad(receipt: String, date: String, completed: bool) -> bool:
 	state.ad_count += 1
 	state.tokens += TOKEN_REWARD
 	return true
+

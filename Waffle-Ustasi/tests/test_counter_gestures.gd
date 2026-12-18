@@ -63,7 +63,7 @@ func run()->void:
 	g.tick(g.cook_time());f.observe(g.cook_time());await redraw(f)
 	drag(f,iron,zone(f,"plate",0))
 	check(g.state.plates[0].base,"drag baked waffle onto plate")
-	drag(f,zone(f,"prep","strawberry"),Vector2(139,743))
+	drag(f,zone(f,"ingredient","strawberry"),Vector2(139,743))
 	await redraw(f)
 	check(g.board_id()=="strawberry","whole fruit dragged to physical cutting board")
 	var knife:=zone(f,"knife",0)
@@ -89,7 +89,6 @@ func run()->void:
 	check(g.state.plates[0].items.size()==2 and g.state.plates[0].get("sauce_paths",{}).has("milk_choc"),"drag fruit and draw actual sauce on waffle")
 	g.state.orders[0].patience=8.0;f.observe(0.05);await redraw(f)
 	check(f.alert_active and audio.count("order_warning")==1 and f.visuals[101].impatient,"red patience and warning independent of speech")
-	drag(f,plate,zone(f,"fold",0))
 	drag(f,plate,zone(f,"order",101))
 	check(g.state.served==1 and g.state.orders.is_empty() and g.state.cash_due==0 and g.state.meal_payments.size()==1,"drag meal accepted, no money before eating")
 	check(g.occupied_customer_slots()==1 and not g.serve(101,0),"meal occupies guest slot and cannot be delivered twice")
@@ -124,3 +123,4 @@ func run()->void:
 	for suffix in ["",".tmp",".bak"]:DirAccess.remove_absolute(ProjectSettings.globalize_path(store.path+suffix))
 	print("COUNTER GESTURES RESULT: ",ok_count," passed, ",failed," failed")
 	quit(1 if failed else 0)
+
