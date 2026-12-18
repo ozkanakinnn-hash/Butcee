@@ -1,9 +1,9 @@
 package com.careloop.shared.platform
 
 /**
- * iOS ilk sürümü satın almasız yayınlanır (App Review 2.1/3.1.1: satın alınamayan ücretli plan gösterilmez).
- * Apple ürünleri ve satın alma akışı hazır olunca true yapılır; abonelik/deneme mantığı değişmez, yalnız kart gizlenir.
+ * iOS: CareLoop Plus abonelikleri (StoreKit 2) açık; hak yalnız sunucuda doğrulanan kayıttan okunur.
+ * Kapatmak için false: plan kartı gizlenir, tüm özellikler serbest kalır.
  */
 object StoreFlags {
-    const val PURCHASES_ENABLED = false
+    const val PURCHASES_ENABLED = true
 }

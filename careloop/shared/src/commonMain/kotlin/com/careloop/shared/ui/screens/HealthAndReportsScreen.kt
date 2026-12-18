@@ -263,6 +263,7 @@ fun HealthAndReportsScreen(
     // PDF yalnız açık kullanıcı isteğiyle, arka plan iş parçacığında üretilir; uygulama önbelleğinde
     // (herkese açık olmayan konum) tutulur ve FileProvider ile paylaşılır.
     fun launchPdfExport(config: ReportConfig) {
+        if (!com.careloop.shared.platform.PlusStore.requirePlus()) return
         if (pdfBusy) return
         pdfBusy = true
         pdfScope.launch {

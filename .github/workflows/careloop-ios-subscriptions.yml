@@ -1,0 +1,42 @@
+name: CareLoop iOS abonelikler (Plus)
+
+# Yalnız SUBSCRIPTIONS_REQUEST değişince ya da elle çalışır: CareLoop Plus abonelik ürünlerini kurar.
+on:
+  workflow_dispatch:
+  push:
+    paths: ["careloop/iosApp/SUBSCRIPTIONS_REQUEST"]
+
+permissions:
+  contents: read
+
+jobs:
+  availability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUNDLE_ID: com.ozkanakin.careloop
+      SUBS: careloop/docs/appstore/subscriptions.json
+      REVIEW_SHOT: careloop/docs/appstore/plus_review.png
+      SUBMIT_SUBS: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - name: Anahtar
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey.p8"
+          python3 - "$KEY" <<'PY'
+          import os, re, sys, textwrap
+          body = re.sub(r"-----(BEGIN|END)[A-Z ]*-----", "", os.environ["ASC_PRIVATE_KEY"])
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", body)
+          open(sys.argv[1], "w").write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(body, 64)) + "\n-----END PRIVATE KEY-----\n")
+          PY
+          echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
+          echo "VERSION=$(tr -d ' \n\r' < careloop/iosApp/RELEASE_VERSION)" >> "$GITHUB_ENV"
+          pip install -q "PyJWT[crypto]"
+      - name: Abonelikler
+        run: python3 careloop/iosApp/scripts/asc_subscriptions.py
+      - name: Anahtarı sil
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"

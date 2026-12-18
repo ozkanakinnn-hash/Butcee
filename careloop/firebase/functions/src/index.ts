@@ -542,6 +542,26 @@ export const verifySubscriptionPurchase = onCall(async (request) => {
     const nowMs = Date.now();
     const mapped = mapVerifiedSubscriptionToUserUpdate(platform, verified, nowMs);
 
+    // Bir Apple aboneliği yalnızca bir CareLoop hesabına bağlanır (ilk doğrulayan hesap).
+    if (platform === "apple_app_store" && verified.originalTransactionId) {
+      const bindRef = db.collection("appleSubscriptions").doc(verified.originalTransactionId);
+      const boundUid = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(bindRef);
+        const owner = snap.exists ? String(snap.get("uid") || "") : "";
+        if (owner && owner !== uid) return owner;
+        tx.set(bindRef, {
+          uid,
+          productId,
+          expiresAtMs: mapped.subscriptionExpiresAtMs,
+          updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+        return uid;
+      });
+      if (boundUid !== uid) {
+        throw new Error("APPLE_SUBSCRIPTION_LINKED_TO_ANOTHER_ACCOUNT");
+      }
+    }
+
     await db.collection("users").doc(uid).set(
       {
         subscriptionTier: mapped.subscriptionTier,

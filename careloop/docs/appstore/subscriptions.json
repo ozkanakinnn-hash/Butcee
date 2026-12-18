@@ -1,0 +1,22 @@
+{
+  "groupReference": "CareLoop Plus",
+  "products": [
+    {"productId": "com.ozkanakin.careloop.plus.monthly", "reference": "CareLoop Plus Aylık", "period": "ONE_MONTH", "usd": "3.99", "try": "79.99"},
+    {"productId": "com.ozkanakin.careloop.plus.yearly", "reference": "CareLoop Plus Yıllık", "period": "ONE_YEAR", "usd": "29.99", "try": "599.99"}
+  ],
+  "trial": {"duration": "ONE_WEEK", "periods": 1},
+  "excludeTerritories": ["CHN"],
+  "reviewNote": "CareLoop Plus unlocks family/caregiver linking (Family tab > invite code), additional patient profiles (Settings > Profiles), PDF reports (Health > Report) and the AI care assistant (Today screen). Medication reminders, tracking and history stay free. Open Settings > CareLoop Plus to see the purchase screen. Purchases are verified on our server with Apple's signed transactions. Guest mode shows a sign-in notice instead of purchase buttons.",
+  "locales": {
+    "tr":    {"group": "CareLoop Plus", "monthly": ["Plus Aylık", "Aile bağlantısı, çoklu profil, PDF ve AI"], "yearly": ["Plus Yıllık", "Aile bağlantısı, çoklu profil, PDF ve AI"]},
+    "en-US": {"group": "CareLoop Plus", "monthly": ["Plus Monthly", "Family link, profiles, PDF reports, AI"], "yearly": ["Plus Yearly", "Family link, profiles, PDF reports, AI"]},
+    "de-DE": {"group": "CareLoop Plus", "monthly": ["Plus Monatlich", "Familie, Profile, PDF-Berichte, KI"], "yearly": ["Plus Jährlich", "Familie, Profile, PDF-Berichte, KI"]},
+    "fr-FR": {"group": "CareLoop Plus", "monthly": ["Plus Mensuel", "Famille, profils, rapports PDF, IA"], "yearly": ["Plus Annuel", "Famille, profils, rapports PDF, IA"]},
+    "es-ES": {"group": "CareLoop Plus", "monthly": ["Plus Mensual", "Familia, perfiles, informes PDF, IA"], "yearly": ["Plus Anual", "Familia, perfiles, informes PDF, IA"]},
+    "it":    {"group": "CareLoop Plus", "monthly": ["Plus Mensile", "Famiglia, profili, report PDF, IA"], "yearly": ["Plus Annuale", "Famiglia, profili, report PDF, IA"]},
+    "ja":    {"group": "CareLoop Plus", "monthly": ["Plus 月額", "家族連携・複数プロフィール・PDF・AI"], "yearly": ["Plus 年額", "家族連携・複数プロフィール・PDF・AI"]},
+    "ko":    {"group": "CareLoop Plus", "monthly": ["Plus 월간", "가족 연결, 다중 프로필, PDF, AI"], "yearly": ["Plus 연간", "가족 연결, 다중 프로필, PDF, AI"]},
+    "pt-BR": {"group": "CareLoop Plus", "monthly": ["Plus Mensal", "Família, perfis, relatórios PDF, IA"], "yearly": ["Plus Anual", "Família, perfis, relatórios PDF, IA"]},
+    "ar-SA": {"group": "CareLoop Plus", "monthly": ["Plus شهري", "ربط العائلة وملفات متعددة وPDF وذكاء"], "yearly": ["Plus سنوي", "ربط العائلة وملفات متعددة وPDF وذكاء"]}
+  }
+}

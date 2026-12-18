@@ -321,6 +321,8 @@ export interface VerifiedSubscriptionResult {
   expiresAtMs: number;
   autoRenewing: boolean;
   reason?: string;
+  /** Apple originalTransactionId: aynı aboneliğin tek hesaba bağlanması için. */
+  originalTransactionId?: string;
 }
 
 export interface SubscriptionVerifierProvider {
@@ -447,15 +449,81 @@ export class GooglePlayBillingVerifier implements SubscriptionVerifierProvider {
   }
 }
 
+export const APPLE_BUNDLE_ID = "com.ozkanakin.careloop";
+export const APPLE_APP_ID = 6846409296;
+export const APPLE_PLUS_PRODUCT_IDS = new Set([
+  "com.ozkanakin.careloop.plus.monthly",
+  "com.ozkanakin.careloop.plus.yearly",
+]);
+const APPLE_ROOT_CA_URLS = [
+  "https://www.apple.com/certificateauthority/AppleRootCA-G3.cer",
+  "https://www.apple.com/appleca/AppleIncRootCertificate.cer",
+];
+let appleRootsCache: Buffer[] | null = null;
+
+async function appleRootCertificates(): Promise<Buffer[]> {
+  if (appleRootsCache) return appleRootsCache;
+  const certs: Buffer[] = [];
+  for (const url of APPLE_ROOT_CA_URLS) {
+    const res = await fetch(url).catch(() => null);
+    if (!res || !res.ok) throw new Error("APPLE_ROOT_CA_UNAVAILABLE");
+    certs.push(Buffer.from(await res.arrayBuffer()));
+  }
+  appleRootsCache = certs;
+  return certs;
+}
+
+/** Bir Apple işlem yükünü (imzası doğrulanmış) abonelik sonucuna çevirir. */
+export function mapAppleTransaction(
+  tx: { productId?: string; bundleId?: string; expiresDate?: number; revocationDate?: number; originalTransactionId?: string },
+  expectedProductId: string,
+  nowMs: number
+): VerifiedSubscriptionResult {
+  if (tx.bundleId !== APPLE_BUNDLE_ID) throw new Error("APPLE_BUNDLE_MISMATCH");
+  if (!tx.productId || !APPLE_PLUS_PRODUCT_IDS.has(tx.productId)) throw new Error("APPLE_UNKNOWN_PRODUCT");
+  if (expectedProductId && expectedProductId !== tx.productId) throw new Error("APPLE_PRODUCT_MISMATCH");
+  const expiresAtMs = typeof tx.expiresDate === "number" ? tx.expiresDate : 0;
+  const revoked = typeof tx.revocationDate === "number";
+  const active = !revoked && expiresAtMs > nowMs;
+  return {
+    valid: !revoked,
+    status: revoked ? "canceled" : active ? "active" : "expired",
+    tier: active ? "premium" : "free",
+    isPremium: active,
+    expiresAtMs,
+    autoRenewing: active,
+    originalTransactionId: tx.originalTransactionId,
+  };
+}
+
 /**
- * Future-ready Apple App Store Server API verification hook.
+ * Apple App Store: cihazdan gelen imzalı işlemi (JWS) Apple kök sertifikalarıyla doğrular.
+ * Önce Production, olmazsa Sandbox (TestFlight / App Review) ortamı denenir. Sahte başarı üretmez.
  */
 export class AppleAppStoreVerifier implements SubscriptionVerifierProvider {
   async verify(input: SubscriptionVerificationInput): Promise<VerifiedSubscriptionResult> {
     if (!input.purchaseToken || input.purchaseToken.trim().length < 10) {
       throw new Error("INVALID_APP_STORE_TRANSACTION");
     }
-    throw new Error("APPLE_APP_STORE_API_NOT_CONFIGURED");
+    if (input.purchaseToken.split(".").length !== 3) throw new Error("INVALID_APP_STORE_TRANSACTION");
+    const lib = await import("@apple/app-store-server-library");
+    const roots = await appleRootCertificates();
+    let lastErr: unknown = null;
+    for (const env of [lib.Environment.PRODUCTION, lib.Environment.SANDBOX]) {
+      try {
+        const verifier = new lib.SignedDataVerifier(
+          roots, true, env, APPLE_BUNDLE_ID,
+          env === lib.Environment.PRODUCTION ? APPLE_APP_ID : undefined
+        );
+        const tx = await verifier.verifyAndDecodeTransaction(input.purchaseToken);
+        return mapAppleTransaction(tx, input.productId, Date.now());
+      } catch (e) {
+        lastErr = e;
+        if (e instanceof Error && e.message.startsWith("APPLE_")) throw e;
+      }
+    }
+    const status = (lastErr as { status?: unknown } | null)?.status;
+    throw new Error("APPLE_VERIFICATION_FAILED" + (status !== undefined ? `_${String(status)}` : ""));
   }
 }
 

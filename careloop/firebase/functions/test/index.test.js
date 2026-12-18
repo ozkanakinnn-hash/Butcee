@@ -87,7 +87,12 @@ test("GooglePlayBillingVerifier and AppleAppStoreVerifier reject unconfigured cr
   const apple = new core.AppleAppStoreVerifier();
   await assert.rejects(
     () => apple.verify({ uid: "u1", platform: "apple_app_store", productId: "plus_mo", purchaseToken: "tok_1234567890" }),
-    /APPLE_APP_STORE_API_NOT_CONFIGURED/
+    /INVALID_APP_STORE_TRANSACTION/
+  );
+  // İmzası Apple'a ait olmayan JWS de kabul edilmez (ağ yoksa kök sertifika hatası, varsa imza hatası)
+  await assert.rejects(
+    () => apple.verify({ uid: "u1", platform: "apple_app_store", productId: "plus_mo", purchaseToken: "eyJhbGciOiJFUzI1NiJ9.e30.c2ln" }),
+    /APPLE_/
   );
 });
 

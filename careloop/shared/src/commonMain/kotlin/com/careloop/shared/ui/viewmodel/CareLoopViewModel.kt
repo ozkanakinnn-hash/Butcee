@@ -474,6 +474,7 @@ class CareLoopViewModel(
         photoUri: String,
         uiMode: String
     ) {
+        if (!com.careloop.shared.platform.PlusStore.requirePlus()) return
         viewModelScope.launch {
             _isBusy.value = true
             val res = userRepo.createAdditionalPatientProfile(familySpaceId, fullName, birthDate, photoUri, uiMode)
@@ -873,6 +874,7 @@ class CareLoopViewModel(
         permissions: CaregiverPermissionSet,
         onCreated: (String) -> Unit
     ) {
+        if (!com.careloop.shared.platform.PlusStore.requirePlus()) return
         viewModelScope.launch {
             _isBusy.value = true
             val res = userRepo.createInvitation(

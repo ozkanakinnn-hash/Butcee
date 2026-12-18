@@ -82,6 +82,14 @@ interface HostBridge {
     fun shareFile(path: String, title: String, onResult: (Boolean) -> Unit)
     /** Firebase AI Logic (Gemini) ile yanıt üretir: roller "user"/"model". (metin, hata kodu) */
     fun aiGenerate(model: String, systemInstruction: String, roles: List<String>, texts: List<String>, onResult: (String?, String?) -> Unit)
+    /** StoreKit ürünleri: her satır "id␟ad␟fiyat␟month|year␟denemeGünü" (␟ = U+001F). */
+    fun storeProducts(ids: List<String>, onResult: (List<String>) -> Unit)
+    /** Satın alma: (imzalı işlem JWS, hata: "cancelled" | "pending" | ileti). */
+    fun storePurchase(productId: String, onResult: (String?, String?) -> Unit)
+    /** Geçerli abonelikler: her satır "ürünId␟JWS". */
+    fun storeEntitlements(onResult: (List<String>) -> Unit)
+    /** App Store ile eşitle (Satın Alımları Geri Yükle). */
+    fun storeSync(onResult: (Boolean) -> Unit)
 }
 
 object Host {

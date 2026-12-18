@@ -170,6 +170,7 @@ class GuestCareLoopViewModel(
         photoUri: String,
         uiMode: String
     ) {
+        if (!com.careloop.shared.platform.PlusStore.requirePlus()) return
         val patId = "guest_pat_${UUID.randomUUID().toString().take(6)}"
         val patient = PatientProfile(
             id = patId,
@@ -691,6 +692,7 @@ class GuestCareLoopViewModel(
         permissions: CaregiverPermissionSet,
         onCreated: (String) -> Unit
     ) {
+        if (!com.careloop.shared.platform.PlusStore.requirePlus()) return
         _actionMessage.value = guestCloudNoticeProvider()
     }
 

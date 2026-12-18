@@ -310,6 +310,11 @@ private fun CareLoopSessionHost(
 
     val successState = (uiState as? UiState.Success)?.data
     val account = successState?.userAccount
+    LaunchedEffect(account) { com.careloop.shared.platform.PlusStore.updateFrom(if (controller.isGuestMode) null else account) }
+    LaunchedEffect(currentUid, controller.isGuestMode) {
+        // Girişte cihazdaki geçerli Apple aboneliği bu hesaba sunucuda doğrulatılır (yenilemeler dahil)
+        if (!controller.isGuestMode) runCatching { com.careloop.shared.platform.PlusStore.refreshEntitlements() }
+    }
     val activePatient = successState?.activePatient
     val uiMode = UiMode.fromRaw(account?.uiMode ?: activePatient?.uiMode)
     val effectiveTheme = account?.themeMode ?: localPrefs.themeMode
@@ -417,6 +422,12 @@ private fun CareLoopSessionHost(
         largeAccessibilityMode = uiMode == UiMode.SIMPLE,
         uiMode = uiMode
     ) {
+        val showPlusPaywall by com.careloop.shared.platform.PlusStore.showPaywall.collectAsStateWithLifecycle()
+        if (showPlusPaywall) {
+            com.careloop.shared.ui.components.PlusPaywallDialog(isGuest = controller.isGuestMode) {
+                com.careloop.shared.platform.PlusStore.dismissPaywall()
+            }
+        }
         when (val s = uiState) {
             is UiState.Loading -> {
                 Scaffold { p -> CareLoopLoadingState(Modifier.padding(p).fillMaxSize()) }
@@ -729,7 +740,7 @@ internal fun MainCareLoopScaffold(
                                     pendingOpenAddMed = true
                                     currentTab = CareLoopTab.MEDICATIONS
                                 },
-                                onOpenAiAssistant = { showAiAssistantSheet = true }
+                                onOpenAiAssistant = { if (com.careloop.shared.platform.PlusStore.requirePlus()) showAiAssistantSheet = true }
                             )
 
                             CareLoopTab.MEDICATIONS -> MedicationsScreen(
@@ -770,7 +781,7 @@ internal fun MainCareLoopScaffold(
                                 onSaveThresholds = { sys, dia, glu, spo2, temp ->
                                     vm.updateThresholdsAndGoals(patient, patient.waterGoalMl, patient.walkGoalMin, sys, dia, glu, spo2, temp)
                                 },
-                                onOpenAiAssistant = { showAiAssistantSheet = true }
+                                onOpenAiAssistant = { if (com.careloop.shared.platform.PlusStore.requirePlus()) showAiAssistantSheet = true }
                             )
 
                             CareLoopTab.FAMILY -> FamilyScreen(

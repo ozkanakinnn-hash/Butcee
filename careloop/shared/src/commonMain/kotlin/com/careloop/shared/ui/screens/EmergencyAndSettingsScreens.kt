@@ -70,6 +70,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
@@ -320,7 +321,6 @@ fun SettingsScreen(
     var showChildPinDialog by rememberSaveable { mutableStateOf(false) }
     var pendingModeUnlock by remember { mutableStateOf<UiMode?>(null) }
     var showWhoCanSeeDialog by rememberSaveable { mutableStateOf(false) }
-    var showPlansDialog by rememberSaveable { mutableStateOf(false) }
     var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
 
     var permRefreshTick by remember { mutableStateOf(0) }
@@ -639,6 +639,7 @@ fun SettingsScreen(
             if (uiMode != UiMode.CHILD) {
                 // Plans & 7-Day Trial + Privacy & Data (iOS: satın alma açılana kadar plan kartı gizli)
                 if (StoreFlags.PURCHASES_ENABLED) item {
+                    val plusActive by com.careloop.shared.platform.PlusStore.isPlus.collectAsState()
                     CareLoopCard {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Filled.WorkspacePremium, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -646,10 +647,10 @@ fun SettingsScreen(
                         }
                         Spacer(Modifier.height(8.dp))
                         OutlinedButton(
-                            onClick = { showPlansDialog = true },
+                            onClick = { com.careloop.shared.platform.PlusStore.openPaywall() },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("open_plans_button")
                         ) {
-                            Text(strings.get("subscription_premium_title"))
+                            Text(strings.get(if (plusActive) "plus_active" else "plus_open"))
                         }
                     }
                 }
@@ -845,33 +846,6 @@ fun SettingsScreen(
         )
     }
 
-    if (showPlansDialog) {
-        val lang = LanguageRegistry.byCode(currentLanguageCode)
-        val currency = account?.currencyCode ?: lang.defaultCurrencyCode
-        val monthlyPrice = RegionalFormatter.formatCurrency(4.99, currency, lang)
-        val entitlement = remember(account) { SubscriptionEntitlementManager.evaluate(account) }
-        val statusText = when (entitlement.planState) {
-            EffectivePlanState.PREMIUM_ACTIVE -> strings.get("subscription_status_premium")
-            EffectivePlanState.SERVER_TRIAL_ACTIVE -> strings.get("subscription_status_trial")
-            EffectivePlanState.TRIAL_EXPIRED, EffectivePlanState.SUBSCRIPTION_EXPIRED -> strings.get("subscription_status_expired")
-            EffectivePlanState.FREE -> strings.get("subscription_status_free")
-        }
-        AlertDialog(
-            onDismissRequest = { showPlansDialog = false },
-            title = { Text(strings.get("subscription_title")) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(statusText, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                    Text(strings.get("subscription_free_title"), fontWeight = FontWeight.Bold)
-                    Text(strings.get("subscription_free_desc"), style = MaterialTheme.typography.bodySmall)
-                    Text("${strings.get("subscription_premium_title")} — $monthlyPrice / mo", fontWeight = FontWeight.Bold)
-                    Text(strings.get("subscription_premium_desc"), style = MaterialTheme.typography.bodySmall)
-                    Text(strings.get("subscription_preview_note"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            },
-            confirmButton = { TextButton(onClick = { showPlansDialog = false }) { Text(strings.get("close")) } }
-        )
-    }
 
     if (showDeleteConfirm) {
         AlertDialog(
