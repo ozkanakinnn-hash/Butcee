@@ -1477,16 +1477,13 @@ func draw_plates() -> void:
 		var c:=r.get_center()
 		if i==0:
 			draw_contact_shadow(c+Vector2(0,95),Vector2(232,24),0.35)
-			var board:=Rect2(c-Vector2(285,101),Vector2(570,222))
-			var source:=Rect2(523,650,510,203)
-			# The baked reference waffle is never sampled. Only its board's
-			# exposed left, right and lower wood surfaces are used.
-			style(board,Color("a75a23"),Color("7e3c18"),25,5)
-			style(board.grow(-8),Color("d88e45"),Color("f1c381"),18,3)
-			reference_piece(Rect2(550,790,29,30),board.grow(-9))
-			reference_piece(source,board,[Vector2(524,817),Vector2(542,751),Vector2(560,683),Vector2(580,664),Vector2(609,658),Vector2(602,677),Vector2(585,713),Vector2(584,748),Vector2(594,784),Vector2(616,814),Vector2(654,841),Vector2(641,850),Vector2(543,850),Vector2(528,839)])
-			reference_piece(source,board,[Vector2(947,658),Vector2(982,658),Vector2(1000,672),Vector2(1018,736),Vector2(1031,815),Vector2(1027,839),Vector2(1009,851),Vector2(896,851),Vector2(885,842),Vector2(924,816),Vector2(947,784),Vector2(957,748),Vector2(953,707)])
-			reference_piece(Rect2(542,843,465,9),Rect2(board.position+Vector2(20,board.size.y-13),Vector2(board.size.x-40,9)))
+			# Draw the reference serving board and plate rim as one isolated
+			# silhouette. The source food is fully obscured by an opaque
+			# empty plate every frame, including drag/transfer states.
+			var board:=Rect2(c-Vector2(258,119),Vector2(516,236))
+			reference_piece(Rect2(523,625,510,229),board,[Vector2(524,817),Vector2(542,751),Vector2(560,683),Vector2(580,664),Vector2(610,659),Vector2(646,643),Vector2(707,631),Vector2(766,628),Vector2(829,632),Vector2(894,645),Vector2(927,658),Vector2(982,658),Vector2(1000,672),Vector2(1018,736),Vector2(1031,815),Vector2(1027,839),Vector2(1009,851),Vector2(543,850),Vector2(528,839)])
+			var live_waffle:bool=plate.base and not plate.get("packed",false) and plate.get("kind","waffle")=="waffle" and not gesture_dragging("plate",i,18.0) and not (flight_motion.has_plate(i,"base") and plate.items.is_empty()) and not flight_motion.has_plate(i,"return_plate")
+			if not live_waffle:Premium.tool(self,7,Rect2(c-Vector2(216,126),Vector2(432,252)),Color.WHITE,true)
 		# The paid transfer upgrade adds a physical roller support beneath each plate.
 		if game.owned("tray_auto"):
 			var rail:=Rect2(c-Vector2(132,61),Vector2(264,135))
@@ -1496,11 +1493,8 @@ func draw_plates() -> void:
 				style(Rect2(x,rail.position.y+5,9,rail.size.y-10),Color("7d9993"),Color("c0ccbb"),3,1)
 		# Real plate sprite with an unobtrusive, physical selection rim.
 		draw_contact_shadow(c+Vector2(0,48),Vector2(110,25),0.24)
-		if not plate.base or (plate.base and (plate.get("packed",false) or plate.get("kind","waffle")!="waffle")):Premium.tool(self,7,Rect2(c-Vector2(216,116),Vector2(432,232)) if i==0 else Rect2(c-Vector2(137,77),Vector2(274,154)),Color.WHITE,true)
-		elif not plate.base:
-			if i!=0:style(Rect2(c-Vector2(110,66),Vector2(220,132)),Color("b66c33"),Color("efbe74"),18,3)
-			draw_arc(c,64,0,TAU,40,Color(1,0.94,0.78,0.44),3,true)
-		if selected_plate==i and (plate.base or plate.get("placed",false)):
+		if i!=0 and (not plate.base or (plate.base and (plate.get("packed",false) or plate.get("kind","waffle")!="waffle"))):Premium.tool(self,7,Rect2(c-Vector2(216,116),Vector2(432,232)) if i==0 else Rect2(c-Vector2(137,77),Vector2(274,154)),Color.WHITE,true)
+		if selected_plate==i and i!=0 and (plate.base or plate.get("placed",false)):
 			var ellipse:=PackedVector2Array()
 			for k in range(65):
 				var angle:=TAU*float(k)/64.0
