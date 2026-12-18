@@ -83,7 +83,7 @@ func run()->void:
 	scene.game.start_day();scene.shop_tab="home";scene.paused=false;scene.in_main_menu=false;scene.build()
 	scene.playfield.set_process(false)
 	if not await screenshot(out,"Waffle-Premium-Ilk-Gun.png",Vector2i(1920,1080)):quit(6);return
-	scene.game.mix();scene.game.pour(0);scene.game.begin_cook(0);scene.game.tick(scene.game.cook_time());scene.game.plate_base(0,0)
+	scene.game.mix();scene.game.pour(0);scene.game.begin_cook(0);scene.game.tick(scene.game.cook_time());scene.game.plate_base(0,0);scene.game.tick(Model.ARRIVAL_SECONDS)
 	scene.playfield.observe(1.0);scene.playfield.queue_redraw()
 	await process_frame;await process_frame
 	for id in ["milk_choc","strawberry"]:

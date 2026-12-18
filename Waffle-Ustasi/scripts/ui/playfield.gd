@@ -879,8 +879,8 @@ func draw_security() -> void:
 	var alarm_r:=Rect2(1565,600,222,119)
 	var phone_r:=Rect2(1565,733,222,119)
 	if game.state.language=="tr" and kind.is_empty() and not nonpayer:
-		reference_piece(Rect2(1347,602,177,112),alarm_r)
-		reference_piece(Rect2(1347,719,177,116),phone_r)
+		reference_piece(Rect2(1347,602,177,112),alarm_r,[Vector2(1373,608),Vector2(1390,605),Vector2(1490,605),Vector2(1509,614),Vector2(1519,630),Vector2(1522,683),Vector2(1515,702),Vector2(1502,710),Vector2(1377,710),Vector2(1361,702),Vector2(1352,686),Vector2(1352,633),Vector2(1359,617)])
+		reference_piece(Rect2(1347,719,177,116),phone_r,[Vector2(1374,723),Vector2(1493,722),Vector2(1510,730),Vector2(1519,747),Vector2(1521,805),Vector2(1514,822),Vector2(1498,833),Vector2(1374,833),Vector2(1359,825),Vector2(1350,809),Vector2(1350,749),Vector2(1359,734)])
 	else:
 		premium_security_button(alarm_r,3,t("Alarm","Alarm"),Color("c52224"),kind=="thief")
 		premium_security_button(phone_r,4,t("Zabıta","Security"),Color("1475b9"),kind=="payment" or nonpayer)
@@ -965,7 +965,7 @@ func draw_counter() -> void:
 	draw_cutting_board()
 	draw_plate_stack()
 	# The reference's red checked cloth is the discreet chef drawer handle.
-	reference_piece(Rect2(0,650,120,214),Rect2(0,681,108,219))
+	reference_piece(Rect2(0,650,124,214),Rect2(0,681,123,219),[Vector2(0,650),Vector2(40,656),Vector2(82,668),Vector2(111,683),Vector2(122,695),Vector2(113,710),Vector2(88,744),Vector2(54,787),Vector2(15,847),Vector2(0,864)])
 	if not chef_open:
 		var tab:=Rect2(0,690,72,62)
 		style(tab,Color("a92a32"),Color("f7d69d"),13,3)
@@ -1059,7 +1059,7 @@ func draw_cutting_board() -> void:
 		hit("cut_board",0,r)
 		return
 	var id:String=game.board_id()
-	if id.is_empty():reference_piece(Rect2(78,682,442,173),Rect2(87,681,515,209))
+	if id.is_empty():reference_piece(Rect2(78,682,442,173),Rect2(87,681,515,209),[Vector2(79,817),Vector2(85,794),Vector2(124,727),Vector2(131,696),Vector2(145,691),Vector2(159,691),Vector2(170,686),Vector2(185,684),Vector2(202,685),Vector2(217,691),Vector2(452,690),Vector2(473,700),Vector2(484,725),Vector2(487,750),Vector2(505,786),Vector2(510,805),Vector2(503,826),Vector2(487,842),Vector2(466,847),Vector2(102,847),Vector2(85,839)])
 	else:MotionArt.tool(self,2,Rect2(35,670,286,151),Color.WHITE,true)
 	var cuts:int=int(game.state.fruit_work.get(id,0))
 	var ready:bool=game.fruit_ready()
@@ -1111,6 +1111,15 @@ func rotated_tool(i:int,c:Vector2,dimensions:Vector2,angle:float,tint:Color=Colo
 func draw_piece(id:String,c:Vector2,diameter:float,tint:Color=Color.WHITE)->void:
 	var item:Dictionary=game.ingredient(id)
 	if item.is_empty():return
+	var dst:=Rect2(c-Vector2.ONE*diameter/2.0,Vector2.ONE*diameter)
+	if tint==Color.WHITE:
+		match id:
+			"strawberry":
+				reference_piece(Rect2(198,748,70,54),dst,[Vector2(199,781),Vector2(207,765),Vector2(225,750),Vector2(244,751),Vector2(258,758),Vector2(265,770),Vector2(260,782),Vector2(243,790),Vector2(219,799),Vector2(205,795)])
+				return
+			"banana":
+				reference_piece(Rect2(300,722,58,47),dst,[Vector2(303,744),Vector2(308,732),Vector2(321,725),Vector2(338,724),Vector2(350,730),Vector2(356,740),Vector2(353,753),Vector2(342,764),Vector2(325,767),Vector2(310,761),Vector2(302,752)])
+				return
 	var idx:=RAW_FRUIT_IDS.find(id)
 	if idx>=0:
 		var cell:=SLICED_FRUIT.get_size()/Vector2(5,4)
@@ -1220,12 +1229,13 @@ func draw_irons() -> void:
 			var u:=equipment_motion.progress("clean:"+str(i))
 			rotated_tool(9,Vector2(r.position.x+45+112*u,r.position.y+139),Vector2(85,44),-0.2)
 		if phase=="cooking":
-			draw_arc(r.position+Vector2(96,130),26,-PI/2,-PI/2+TAU*clampf(float(iron.elapsed)/game.cook_time(),0,1),32,GREEN,5,true)
+			draw_arc(r.position+Vector2(96,100),31,-PI/2,-PI/2+TAU*clampf(float(iron.elapsed)/game.cook_time(),0,1),32,GREEN,5,true)
 		# Actual cooking phase is visible via lid, food, steam and indicator light.
-		var light:=r.position+Vector2(96.5,248)
+		var light:=r.position+Vector2(96.5,216 if lid<0.06 else 220)
 		var lamp:=GREEN if phase=="ready" else Color("ef6048") if phase=="burnt" else GOLD if phase=="cooking" else Color("bda181")
-		draw_circle(light,8,Color("303737"))
-		draw_circle(light,5,lamp)
+		if not premium_stable:
+			draw_circle(light,8,Color("303737"))
+			draw_circle(light,5,lamp)
 		if phase=="ready" or phase=="burnt":
 			var pulse:=0.5+0.5*sin(clock*9.0)
 			draw_circle(light,10+5*pulse,Color(lamp,0.16+0.14*pulse))
@@ -1377,9 +1387,12 @@ func draw_ingredients() -> void:
 		var stock:int=int(game.state.stock.get(id,0))
 		var canonical:=["strawberry","banana","kiwi","blueberry","milk_choc","white_choc","hazelnut","sprinkles"]
 		var n:=canonical.find(id)
-		if stock>=game.stock_cap() and n>=0:
-			var source:=Rect2(575+n%4*130,420 if n<4 else 515,130,98 if n<4 else 111)
-			reference_piece(source,r)
+		if stock>=game.stock_cap() and n>=0 and n!=7:
+			var source:=Rect2(570+n%4*130,420 if n<4 else 514,137,99 if n<4 else 114)
+			var a:=source.position
+			var w:=source.size.x
+			var h:=source.size.y
+			reference_piece(source,r,[a+Vector2(16,2),a+Vector2(w-17,2),a+Vector2(w-8,8),a+Vector2(w-2,h-16),a+Vector2(w-6,h-5),a+Vector2(w-15,h-1),a+Vector2(11,h-1),a+Vector2(2,h-8),a+Vector2(1,h-16),a+Vector2(8,12)])
 		else:draw_stock_tray(item,r,stock,game.stock_cap())
 		if game.unlocked(item):hit("ingredient",id,r)
 
@@ -1464,7 +1477,16 @@ func draw_plates() -> void:
 		var c:=r.get_center()
 		if i==0:
 			draw_contact_shadow(c+Vector2(0,95),Vector2(232,24),0.35)
-			MotionArt.tool(self,2,Rect2(c-Vector2(235,108),Vector2(470,218)),Color.WHITE,true)
+			var board:=Rect2(c-Vector2(285,101),Vector2(570,222))
+			var source:=Rect2(523,650,510,203)
+			# The baked reference waffle is never sampled. Only its board's
+			# exposed left, right and lower wood surfaces are used.
+			style(board,Color("a75a23"),Color("7e3c18"),25,5)
+			style(board.grow(-8),Color("d88e45"),Color("f1c381"),18,3)
+			reference_piece(Rect2(550,790,29,30),board.grow(-9))
+			reference_piece(source,board,[Vector2(524,817),Vector2(542,751),Vector2(560,683),Vector2(580,664),Vector2(609,658),Vector2(602,677),Vector2(585,713),Vector2(584,748),Vector2(594,784),Vector2(616,814),Vector2(654,841),Vector2(641,850),Vector2(543,850),Vector2(528,839)])
+			reference_piece(source,board,[Vector2(947,658),Vector2(982,658),Vector2(1000,672),Vector2(1018,736),Vector2(1031,815),Vector2(1027,839),Vector2(1009,851),Vector2(896,851),Vector2(885,842),Vector2(924,816),Vector2(947,784),Vector2(957,748),Vector2(953,707)])
+			reference_piece(Rect2(542,843,465,9),Rect2(board.position+Vector2(20,board.size.y-13),Vector2(board.size.x-40,9)))
 		# The paid transfer upgrade adds a physical roller support beneath each plate.
 		if game.owned("tray_auto"):
 			var rail:=Rect2(c-Vector2(132,61),Vector2(264,135))
@@ -1483,7 +1505,8 @@ func draw_plates() -> void:
 			for k in range(65):
 				var angle:=TAU*float(k)/64.0
 				ellipse.append(c+Vector2(cos(angle)*(201 if i==0 else 128),sin(angle)*(111 if i==0 else 75)))
-			draw_polyline(ellipse,Color("ffe0a2"),3,true)
+			for glow in [15.0,9.0,5.0]:draw_polyline(ellipse,Color(1.0,0.8,0.18,0.13 if glow>5 else 0.85),glow,true)
+			draw_polyline(ellipse,Color("fff6c7"),3,true)
 		var dragging:bool=gesture_dragging("plate",i,18.0)
 		var transferring:bool=flight_motion.has_plate(i,"base") and plate.items.is_empty()
 		var returning:=flight_motion.has_plate(i,"return_plate")
@@ -1523,8 +1546,9 @@ func draw_toppings(items:Array,center:Vector2,rad:float,marker_scale:float=1.0,a
 		var color:=Color(Color.html(game.ingredient(id).color),alpha)
 		var u:=topping_progress(plate_index,id)
 		var path:Array=paths.get(id,[])
+		if id=="chocolate_sauce" and spreads.is_empty():draw_full_spread(surface,rad,Motion.tween_curve((u-0.10)/0.82),color,id)
 		if path.size()>=2:draw_sauce_path(path,center,rad*FoodLook.SAUCE_FRACTION/FoodLook.SURFACE_FRACTION,marker_scale,color)
-		else:draw_drizzle(surface,rad,marker_scale,color,Motion.tween_curve((u-0.10)/0.82),j)
+		elif id!="chocolate_sauce" or not spreads.is_empty():draw_drizzle(surface,rad,marker_scale,color,Motion.tween_curve((u-0.10)/0.82),j)
 	# Draw small extras underneath fruit so entire distinct slices stay legible.
 	for j in range(extras.size()):
 		var id:=extras[j]
@@ -1547,6 +1571,7 @@ func draw_toppings(items:Array,center:Vector2,rad:float,marker_scale:float=1.0,a
 		var pos:=FoodLook.surface_sample(k,total,0.22,0.82)
 		var landing:=surface+pos*rad
 		var d:=rad*clampf(0.79-sqrt(float(total))*0.05,0.38,0.64)
+		if id=="blueberry":d*=0.62
 		var c:=landing-Vector2(0,(1-Motion.tween_curve(arrive))*36*marker_scale)
 		if marker_scale>=0.7:draw_contact_shadow(landing+Vector2(0,d*0.19),Vector2(d*0.38,d*0.15),0.25*alpha*arrive)
 		draw_projected_piece(id,c,d,0.19*sin(k*1.7),0.91,Color(1,1,1,alpha))
@@ -1559,10 +1584,10 @@ func draw_full_spread(center:Vector2,rad:float,u:float,color:Color,id:String)->v
 	# center while the spatula moves and leaves the entire golden crust intact.
 	var radius:=rad*sqrt(u)
 	var dims:=Vector2(radius*2.05,radius*1.39)
-	var texture:Texture2D=CHOCOLATE_SPREAD if id in ["milk_choc","dark_choc"] else CREAM_SPREAD
+	var texture:Texture2D=CHOCOLATE_SPREAD if id in ["milk_choc","dark_choc","chocolate_sauce"] else CREAM_SPREAD
 	var tint:=Color(1,1,1,color.a)
 	if id=="dark_choc":tint=Color(0.60,0.59,0.57,color.a)
-	elif not id in ["milk_choc","white_choc"]:tint=Color(color.lightened(0.22),color.a)
+	elif not id in ["milk_choc","white_choc","chocolate_sauce"]:tint=Color(color.lightened(0.22),color.a)
 	draw_texture_rect(texture,Rect2(center-dims/2.0,dims),false,tint)
 
 
