@@ -16,7 +16,7 @@ for info in infos:
     if not decl or not decl.get("data"): continue
     d = decl["data"]; cur = d["attributes"]
     empty = [k for k, v in cur.items() if v is None and k not in ("kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2",
-             "koreaAgeRatingOverride", "seventeenPlus", "developerAgeRatingInfoUrl")]
+             "koreaAgeRatingOverride", "seventeenPlus", "developerAgeRatingInfoUrl", "gracRatingClassificationNumber")]
     print("appInfo", info["attributes"].get("appStoreState"), "boş yaş alanları:", empty)
     if not empty: continue
     attrs = {}
@@ -52,14 +52,14 @@ if av and av.get("data"):
             changed += 1
     print("Var olan kayıt güncellendi, değişen bölge:", changed)
 else:
-    ids = [t for t in terrs if t not in EXCLUDE]
+    ids = terrs
     body = {"data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": True},
                      "relationships": {"app": {"data": {"type": "apps", "id": aid}},
                                        "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": "${t-%s}" % t} for t in ids]}}},
-            "included": [{"type": "territoryAvailabilities", "id": "${t-%s}" % t, "attributes": {"available": True},
+            "included": [{"type": "territoryAvailabilities", "id": "${t-%s}" % t, "attributes": {"available": t not in EXCLUDE},
                           "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in ids]}
     r = call("POST", "https://api.appstoreconnect.apple.com/v2/appAvailabilities", body, ok_fail=True)
-    print("Satışa açıldı:" if r else "Satışa açılamadı:", len(ids), "bölge (Çin hariç)")
+    print("Satışa açıldı:" if r else "Satışa açılamadı:", len([t for t in ids if t not in EXCLUDE]), "bölge (Çin hariç)")
 
 # 3) Durum
 ver = call("GET", f"/apps/{aid}/appStoreVersions?filter[platform]=IOS&limit=3")["data"]
