@@ -9,7 +9,8 @@ const DAY_SECONDS:=120.0
 
 static func elapsed(state:Dictionary)->float:
 	var remaining:=float(state.get("closing",0.0)) if state.get("phase","day")=="closing" else float(state.get("time",DAY_SECONDS))
-	return clampf(DAY_SECONDS-remaining,0.0,DAY_SECONDS)
+	var duration:=maxf(DAY_SECONDS,float(state.get("day_duration",DAY_SECONDS)))
+	return clampf((duration-remaining)*DAY_SECONDS/duration,0.0,DAY_SECONDS)
 
 static func weather(day:int)->String:
 	# A visual-only calendar. Stable on reload; never consumes the model RNG.

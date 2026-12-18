@@ -53,7 +53,7 @@ func run() -> void:
 	check(purchased==g.catalog.upgrades.size(),"all upgrades reachable with prerequisite ordering")
 	check(g.eligible_recipes().size()==g.catalog.recipes.filter(func(r):return not r.has("event")).size(),"all permanent recipes become available")
 	g.start_day("2026-12-15")
-	check(g.stock_cap()==5 and g.batter_cap()==4 and g.cook_time()==5.0,"capacity and speed improvements")
+	check(g.stock_cap()==8 and g.batter_cap()==4 and g.cook_time()==5.0,"capacity and speed improvements")
 	check(g.max_customers()==4,"four customer capacity")
 	check(g.state.stock.size()==50,"all 50 ingredients accessible in late game")
 	g.state.orders=[]
@@ -87,11 +87,11 @@ func run() -> void:
 	var ev:=Model.new(5)
 	ev.state.day=15;ev.state.gold=100;ev.start_day();ev.state.orders=[]
 	check(ev.spawn_incident("thief"),"thief event starts")
-	check(ev.incident_action("alarm") and ev.state.gold==85 and ev.state.incident.is_empty(),"alarm costs 15 and prevents theft")
-	check(not ev.incident_action("alarm") and ev.state.gold==85,"no charge for inactive alarm")
+	check(ev.incident_action("shoo") and ev.incident_action("shoo") and ev.incident_action("shoo") and ev.state.gold==100 and ev.state.incident.is_empty(),"three manual taps prevent theft without alarm")
+	check(not ev.incident_action("alarm") and ev.state.gold==100,"no charge for inactive alarm")
 	check(ev.spawn_incident("thief"),"next thief can arrive")
 	ev.tick(10.1)
-	check(ev.state.stolen==25 and ev.state.gold==60,"ignored thief steals bounded cash")
+	check(ev.state.stolen==25 and ev.state.gold==75,"ignored thief steals bounded cash")
 	ev.state.gold=5
 	check(ev.spawn_incident("thief"),"low balance thief")
 	check(not ev.incident_action("alarm") and ev.state.gold==5,"insufficient alarm funds unchanged")
@@ -114,7 +114,7 @@ func run() -> void:
 	ev.tick(Model.ARRIVAL_SECONDS)
 	ev.fold_plate(0)
 	ev.serve(oid,0)
-	check(ev.incident_action("municipal") and ev.state.cash_due==0 and ev.state.gold==135 and ev.state.security_cost==25,"paid municipal call recovers food payment exactly once")
+	check(ev.incident_action("municipal") and ev.state.cash_due==0 and ev.state.gold==135 and ev.state.security_cost==10,"paid municipal call recovers food payment exactly once")
 	ev.collect_cash()
 	check(not ev.incident_action("municipal") and ev.state.gold==135,"duplicate municipal call has no cost")
 	ev.state.orders=[]
@@ -163,11 +163,10 @@ func run() -> void:
 	var alarm:Dictionary=field.zones.filter(func(z):return z.kind=="incident" and z.id=="alarm")[0]
 	old_gold=g.state.gold
 	field.press(alarm.rect.get_center(),0);field.release(alarm.rect.get_center(),0)
-	check(g.state.gold==old_gold and field.incident_confirmation=="alarm","touch physical bell opens fee confirmation")
+	check(g.state.gold==old_gold and g.state.incident.is_empty(),"owned alarm can dismiss thief immediately")
 	field.queue_redraw();await process_frame;await process_frame
-	var confirm:Dictionary=field.zones.filter(func(z):return z.kind=="incident_confirm")[0]
-	field.press(confirm.rect.get_center(),0);field.release(confirm.rect.get_center(),0)
-	check(g.state.incident.is_empty() and g.state.gold==old_gold-g.alarm_cost(),"confirmation charges discounted cost")
+	field.perform_tap({"kind":"incident","id":"alarm"})
+	check(g.state.incident.is_empty() and g.state.gold==old_gold,"alarm does not charge again")
 	field.queue_free();await process_frame
 	print("PHASE3 RESULT: ",passed," passed, ",failed," failed")
 	quit(0 if failed==0 else 1)

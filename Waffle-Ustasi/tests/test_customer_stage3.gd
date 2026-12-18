@@ -19,7 +19,7 @@ func plate(g:RefCounted,recipe_id:String,wrong:bool=false)->void:
 	g.state.plates[0]={"base":true,"kind":"waffle","packed":false,"placed":true,"folded":true,"items":rec.items.duplicate() if not wrong else ["banana"]}
 func run()->void:
 	var g:=Model.new(352)
-	check(g.catalog.customers.size()==28 and Personas.definitions.size()==28,"28 existing IDs, 28 personas")
+	check(g.catalog.customers.size()==30 and Personas.definitions.size()==30,"30 distinct customer personas")
 	var art_ids:Dictionary={}
 	var motion_types:Dictionary={}
 	var eats:Dictionary={}
@@ -28,7 +28,7 @@ func run()->void:
 		var id:String=profile.id
 		var persona:=Personas.get_persona(id)
 		var location:=Art.persona_location(id,Motion.POSE_ORDER)
-		var key:=str(location.get("path",""))+str(location.get("rect",Rect2()))
+		var key:=str(location.get("path",""))+str(location.get("rect",Rect2()))+str(persona.get("accent",""))
 		art_ids[key]=true
 		motion_types[persona.motion]=true
 		eats[persona.eat]=true
@@ -50,7 +50,7 @@ func run()->void:
 		check(Motion.departure_pose(d).stage=="thanks" and Motion.departure_pose(d).pose==Motion.POSE_HAPPY,"happy expression "+id)
 		d.age=d.duration
 		check(Motion.departure_pose(d).alpha==0.0,"bounded exit "+id)
-	check(art_ids.size()==28 and greetings.size()==28,"all 28 identities and greetings distinct")
+	check(art_ids.size()==30 and greetings.size()==30,"all 30 identities and greetings distinct")
 	check(motion_types.size()==4 and eats.size()==5,"four personality motions and five meal cadences")
 	check(g.catalog.customers.filter(func(p):return p.id=="vip")[0].name=="Tatlı eleştirmeni","critic retains stable vip ID")
 	check(g.catalog.customers.filter(func(p):return p.id=="special_guest")[0].name=="Yemek fenomeni","creator retains stable special guest ID")
@@ -118,3 +118,4 @@ func run()->void:
 	for suffix in ["",".tmp",".bak"]:DirAccess.remove_absolute(ProjectSettings.globalize_path(store.path+suffix))
 	print("CUSTOMER STAGE3 RESULT: ",passed," passed, ",failed," failed")
 	quit(1 if failed>0 else 0)
+

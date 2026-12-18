@@ -13,7 +13,7 @@ func order(id:int,main:String,side:String="")->Dictionary:
 	return {"id":id,"recipe":main,"side_recipe":side,"delivered":{},"arrival":0.0,"patience":120.0,"max_patience":120.0,"portrait":2,"voice":"adult_f","kind":""}
 func rich()->RefCounted:
 	var g:=Model.new(86)
-	g.state.day=70;g.state.gold=100000;g.state.tokens=1000
+	g.state.day=70;g.state.gold=10000000;g.state.tokens=1000
 	for n in range(4):
 		for item in g.catalog.upgrades:g.buy(item.id,"gold")
 	return g
@@ -30,7 +30,7 @@ func run()->void:
 	check(g.equipment_tier("cook")==1 and g.cook_time()==7,"accelerated tier not automatic")
 	var full:=rich()
 	check(full.equipment_tier("batter")==3 and full.batter_cap()==4 and full.cook_time()==5,"advanced mixer and pro oven capacities")
-	check(full.equipment_tier("fruit")==3 and full.stock_cap()==5 and full.equipment_tier("register")==2,"advanced fruit stock and safe register")
+	check(full.equipment_tier("fruit")==3 and full.stock_cap()==8 and full.equipment_tier("register")==2,"advanced fruit stock and safe register")
 	var ids:Array=["milk_choc","strawberry","banana","caramel","sprinkles","vanilla_shake","vanilla_ice","kiwi"]
 	check(full.set_counter_menu(ids) and full.active_menu().size()==8,"eight explicit slots")
 	check(full.replace_counter_ingredient("kiwi","mango") and full.active_menu().size()==8 and "mango" in full.active_menu(),"atomic swap at full capacity")
@@ -83,7 +83,7 @@ func run()->void:
 	check(full.prepare_order_special("sundae",0,12) and full.state.stock.sprinkles==1 and full.state.stock.vanilla_ice==ice-1,"auto sundae consumes both ingredients once")
 	full.serve(12,0)
 	full.state.orders=[]
-	check(full.spawn_incident("thief") and full.incident_action("alarm"),"paid security cost")
+	check(full.spawn_incident("thief") and full.incident_action("alarm"),"purchased alarm resolves without a fee")
 	check(full.spawn_incident("help") and full.incident_action("help"),"paid gift cost")
 	check(full.spawn_incident("thief"),"second risk for ledger");full._expire_incident()
 	full.state.incident={"kind":"payment","price":45,"time":0.1,"max_time":8.0};full._expire_incident()

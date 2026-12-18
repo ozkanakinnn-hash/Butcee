@@ -11,7 +11,7 @@ func _initialize() -> void:call_deferred("run")
 func act(g:RefCounted) -> void:
 	var s:Dictionary=g.state
 	var kind:String=s.incident.get("kind","")
-	if kind=="thief" and g.incident_action("alarm"):return
+	if kind=="thief" and not g.owned("alarm_discount") and g.incident_action("shoo"):return
 	if kind=="payment" and g.incident_action("municipal"):return
 	if kind=="help" and g.incident_action("help"):return
 	if s.orders.is_empty():
@@ -65,7 +65,7 @@ func run() -> void:
 			if g.can_buy(item.id,"gold"):g.buy(item.id,"gold")
 		var start_gold:int=g.state.gold
 		var ok:bool=g.start_day("2026-12-15")
-		for i in range(1000):
+		for i in range(1300):
 			if not g.active():break
 			act(g);g.tick(0.25)
 		var s:Dictionary=g.state
@@ -80,3 +80,4 @@ func run() -> void:
 	print("ECONOMY METRICS: services=",total_services,", sales=",total_sales,", upgrades day20=",upgrades_at_20,", final=",g.state.upgrades.size(),"/",g.catalog.upgrades.size(),", gold=",g.state.gold)
 	print("ECONOMY RESULT: ",passed," passed, ",failed," failed")
 	quit(0 if failed==0 else 1)
+

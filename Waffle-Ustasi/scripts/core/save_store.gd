@@ -60,7 +60,7 @@ func _decode(candidate: String) -> Dictionary:
 	if historical_menu:
 		parsed.counter_menu=[]
 		parsed.legacy_counter=parsed.get("phase","") in ["day","closing"]
-	for key in ["cash_due","legacy_counter","fruit_board","day_ledger","meal_payments","melt","reputation","traffic","service_history","customer_history","expansion"]:
+	for key in ["cash_due","legacy_counter","fruit_board","day_ledger","meal_payments","melt","reputation","traffic","service_history","customer_history","expansion","day_duration"]:
 		if not parsed.has(key):parsed[key]=defaults_copy[key]
 	if not parsed.get("customer_history",{}) is Dictionary:parsed.customer_history={}
 	validator.state=parsed
@@ -94,9 +94,9 @@ func _decode(candidate: String) -> Dictionary:
 	parsed.customer_history=history
 	if not parsed.traffic.is_empty():
 		for key in ["target","arrived","blocked","attempted"]:
-			if not whole(parsed.traffic.get(key,-1)) or parsed.traffic[key]>30:return {}
+			if not whole(parsed.traffic.get(key,-1)) or parsed.traffic[key]>64:return {}
 			parsed.traffic[key]=int(parsed.traffic[key])
-		if parsed.traffic.target<4 or parsed.traffic.target>24 or parsed.traffic.attempted>parsed.traffic.target or parsed.traffic.blocked>parsed.traffic.attempted:return {}
+		if parsed.traffic.target<4 or parsed.traffic.target>48 or parsed.traffic.attempted>parsed.traffic.target or parsed.traffic.blocked>parsed.traffic.attempted:return {}
 		if not parsed.traffic.get("type","") in MODEL.TRAFFIC_TYPES:return {}
 		for key in ["group_pending","group_serial"]:
 			if not whole(parsed.traffic.get(key,0)) or int(parsed.traffic.get(key,0))>1:parsed.traffic[key]=0
@@ -104,7 +104,8 @@ func _decode(candidate: String) -> Dictionary:
 		for key in ["last_profile","last_recipe","last_incident"]:
 			if not parsed.traffic.get(key,null) is String:return {}
 	# Earlier versions could run longer days. Never grant extra time during migration.
-	parsed.time=clampf(float(parsed.time),0.0,MODEL.DAY_SECONDS)
+	parsed.day_duration=clampf(float(parsed.get("day_duration",MODEL.DAY_SECONDS)),MODEL.DAY_SECONDS,300.0)
+	parsed.time=clampf(float(parsed.time),0.0,parsed.day_duration)
 	parsed.closing=clampf(float(parsed.closing),0.0,MODEL.LAST_ORDERS_SECONDS)
 	if parsed.phase=="day" and parsed.time<=MODEL.LAST_ORDERS_SECONDS:
 		parsed.phase="closing"
@@ -158,7 +159,7 @@ func _decode(candidate: String) -> Dictionary:
 	# JSON numbers can be fractional or malformed. Reject corrupt inventory
 	# before any arithmetic, rather than silently losing gold or crashing prep.
 	for id in parsed.stock:
-		if not id is String or validator.ingredient(id).is_empty() or not whole(parsed.stock[id]) or parsed.stock[id]>5:return {}
+		if not id is String or validator.ingredient(id).is_empty() or not whole(parsed.stock[id]) or parsed.stock[id]>8:return {}
 		parsed.stock[id]=int(parsed.stock[id])
 		if not parsed.fruit_work.has(id):parsed.fruit_work[id]=0
 	for id in parsed.fruit_work:

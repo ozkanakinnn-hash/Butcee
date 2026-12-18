@@ -102,6 +102,9 @@ func prepare() -> void:
 	for key in ["mix","pour","slice","bite","cook"]:
 		var path: String="res://assets/audio/foley/sync/"+key+".ogg"
 		sync_effects[key]=load(path) if ResourceLoader.exists(path) else effects[key]
+	for key in ["mix","pour"]:
+		effects[key]=make_batter(key)
+		sync_effects[key]=effects[key]
 	for key in ["spread","pack","clean","special","lid_open","lid_close","plate_land","serve_land","topping"]:
 		sync_effects[key]=make_contact(key)
 		effects[key]=sync_effects[key]
@@ -110,7 +113,7 @@ func prepare() -> void:
 	cooking_player.stream=cooking_loop
 	for mode in ["menu","service","rush"]:
 		var path:="res://assets/audio/music/%s.ogg" % mode
-		var track:AudioStream=load(path) if ResourceLoader.exists(path) else make_music(mode!="menu")
+		var track:AudioStream=make_music(mode!="menu",mode=="rush")
 		if track is AudioStreamOggVorbis:track.loop=true
 		theme_tracks[mode]=track
 	music_player.stream=theme_tracks[music_mode]
@@ -134,6 +137,11 @@ func update_intensity(pressure:float,delta:float)->void:
 		if calm_hold>=CALM_HOLD:
 			rush_hold=0.0;select_music("service")
 
+func update_countdown(remaining:float,delta:float)->void:
+	var speed:=1.38 if service_music and remaining<=10.0 else 1.12 if service_music else 1.0
+	for channel in [music_player,music_fade_player]:
+		if is_instance_valid(channel):channel.pitch_scale=move_toward(channel.pitch_scale,speed,delta*1.8)
+
 func select_music(mode:String)->void:
 	if music_mode==mode or not mode in ["menu","service","rush"]:return
 	music_mode=mode
@@ -155,11 +163,8 @@ func select_music(mode:String)->void:
 
 func start_theme_preview(locale:String="tr")->bool:
 	if music_suspended or not music_enabled or music_muted or service_music:return false
-	var path:="res://assets/audio/music/theme_song.ogg" if locale=="tr" else "res://assets/audio/music/global/%s.ogg" % locale
-	if not ResourceLoader.exists(path):path="res://assets/audio/music/theme_song.ogg"
-	if not ResourceLoader.exists(path):return false
 	music_player.stop();music_fade_player.stop()
-	preview_player.stream=load(path)
+	preview_player.stream=theme_tracks.get("menu")
 	preview_player.volume_db=music_base_db
 	if DisplayServer.get_name()!="headless":preview_player.play()
 	return true
@@ -189,7 +194,7 @@ func apply_preferences(e: Dictionary) -> void:
 	music_muted=float(e.music_volume)<=0.0
 	voice_muted=float(e.voice_volume)<=0.0
 	apply_settings(e.sound,e.music)
-	voice_enabled=e.voice
+	voice_enabled=false
 	if not is_instance_valid(voice_player):return
 	player.volume_db=linear_to_db(maxf(0.0001,float(e.sfx_volume)/100.0)*0.65)
 	cooking_player.volume_db=player.volume_db-9.0
@@ -407,10 +412,10 @@ static func make_effect(key: String) -> AudioStreamWAV:
 		samples[i]=v*env
 	return pcm(samples)
 
-static func make_music(service:bool=false) -> AudioStreamWAV:
+static func make_music(service:bool=false,rush:bool=false) -> AudioStreamWAV:
 	# "Çilekli Sabah" — original 8-bar refrain with pickup, repeated hook,
 	# answering phrase and cadence. Two offline arrangements, not a reference song.
-	var beat:=0.68 if service else 0.58
+	var beat:=0.60
 	var melody:=[72,76,79,76,74,77,81,79,72,76,79,76,74,72,69,71,72,76,79,84,83,79,77,74,76,79,81,77,74,71,72,72]
 	var roots:=[48,48,48,48,50,50,55,55,48,48,48,48,53,53,55,55,57,57,57,57,55,55,55,55,53,53,53,53,55,55,48,48]
 	var samples:=PackedFloat32Array();samples.resize(roundi(float(melody.size())*beat*RATE))
@@ -426,10 +431,31 @@ static func make_music(service:bool=false) -> AudioStreamWAV:
 		var envelope:=minf(local/0.018,1.0)*exp(-3.7*local)*minf((beat-local)/0.038,1.0)
 		var f:float=frequencies[n]
 		var low:float=lows[n]
-		var pluck:=sin(TAU*f*local)+0.22*sin(TAU*f*2.0*local)*exp(-8.0*local)
+		var pluck:=sin(TAU*f*local)+0.30*sin(TAU*f*2.0*local)*exp(-8.0*local)
+		if service:pluck+=0.16*sin(TAU*f*1.5*local)*exp(-5.0*local)
+		if rush:pluck+=0.30*sin(TAU*f*2.0*local)*exp(-12.0*local)
 		var chord:=sin(TAU*low*2.0*local)+0.36*sin(TAU*low*3.0*local)
 		var bass:=sin(TAU*low*local)
-		var kick:=0.055*exp(-22.0*local)*sin(TAU*88.0*local)*minf(local/0.008,1.0) if n%2==0 else 0.0
-		var tick:=0.024*exp(-35.0*local)*sin(TAU*950.0*local)*sin(TAU*1360.0*local)
+		var kick:=0.12*exp(-22.0*local)*sin(TAU*88.0*local)*minf(local/0.008,1.0) if n%2==0 else 0.0
+		var tick:=0.056*exp(-35.0*local)*sin(TAU*950.0*local)*sin(TAU*1360.0*local)
 		samples[i]=envelope*((0.20 if service else 0.28)*pluck+0.11*bass+0.045*chord)+kick+tick
 	return pcm(samples,true)
+
+
+static func make_batter(key:String)->AudioStreamWAV:
+	var duration:=0.72 if key=="pour" else 0.82
+	var samples:=PackedFloat32Array()
+	samples.resize(roundi(duration*RATE))
+	var rng:=RandomNumberGenerator.new();rng.seed=87129
+	var low:=0.0
+	var slow:=0.0
+	for i in range(samples.size()):
+		var t:=float(i)/RATE
+		var noise:=rng.randf_range(-1.0,1.0)
+		low=lerpf(low,noise,0.035)
+		slow=lerpf(slow,noise,0.12)
+		var env:=minf(1.0,t/0.055)*minf(1.0,(duration-t)/0.09)
+		var rhythm:=0.35+0.65*pow(0.5+0.5*sin(TAU*5.5*t),2.0)
+		var viscosity:=low*2.1+slow*0.65+sin(TAU*85*t)*0.07
+		samples[i]=clampf(env*(viscosity*(rhythm if key=="mix" else 0.8)+(0.15*(noise-slow)*rhythm if key=="mix" else 0.04*slow)),-0.8,0.8)
+	return pcm(samples)

@@ -153,7 +153,7 @@ func run()->void:
 	field.perform_tap({"kind":"incident","id":"municipal"});field.perform_tap({"kind":"incident_confirm","id":"municipal"})
 	check(g.state.gold==gold and field.character_motion.resolution.is_empty(),"wrong event button not charged or animated")
 	field.perform_tap({"kind":"incident","id":"alarm"});field.perform_tap({"kind":"incident_confirm","id":"alarm"})
-	check(g.state.gold==gold-g.alarm_cost() and field.character_motion.resolution.action=="alarm","paid alarm and real response")
+	check(g.state.gold==gold and g.state.incident.kind=="thief","unowned alarm cannot charge or dismiss")
 	var cost_after:int=g.state.gold
 	field.perform_tap({"kind":"incident","id":"alarm"});field.perform_tap({"kind":"incident_confirm","id":"alarm"})
 	check(g.state.gold==cost_after,"no repeat payment")
@@ -198,3 +198,4 @@ func run()->void:
 	field.free()
 	print("PHASE8 CHARACTERS RESULT: ",passed," passed, ",failed," failed")
 	quit(1 if failed>0 else 0)
+

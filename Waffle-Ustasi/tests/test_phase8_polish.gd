@@ -102,7 +102,7 @@ func run()->void:
 	var bank:=Bank.new();root.add_child(bank);bank.prepare()
 	for kind in ["mix","pour","slice","bite"]:
 		var clip:AudioStream=bank.sync_effects.get(kind)
-		check(clip is AudioStreamOggVorbis and clip.get_length()>0.12 and clip.get_length()<bank.effects[kind].get_length(),"edited recorded foley "+kind)
+		check((clip is AudioStreamWAV and clip.get_length()>0.6) if kind in ["mix","pour"] else (clip is AudioStreamOggVorbis and clip.get_length()>0.12 and clip.get_length()<bank.effects[kind].get_length()),"distinct batter foley or recorded edit "+kind)
 	check(bank.cooking_player.stream is AudioStreamOggVorbis and bank.cooking_player.stream.loop,"crossfaded cooking loop enabled")
 	for kind in ["lid_open","lid_close","spread","pack","clean","special","plate_land","serve_land","topping"]:
 		var clip:AudioStream=bank.sync_effects.get(kind)

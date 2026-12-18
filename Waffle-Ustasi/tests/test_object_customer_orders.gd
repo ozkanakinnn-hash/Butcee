@@ -52,13 +52,9 @@ func run()->void:
 	f.game=g;f.visuals.clear();f.departures.clear();f.character_motion.reset(g.state);await redraw(f)
 	var gold:int=g.state.gold
 	tap(f,"incident","alarm");await redraw(f)
-	check(f.incident_confirmation=="alarm" and g.state.gold==gold and f.labels.has(str(g.alarm_cost())+" G"),"bell displays fee without charging")
-	tap(f,"incident_cancel",0);await redraw(f)
-	check(g.state.gold==gold and g.state.incident.kind=="thief","cancel does not charge")
-	tap(f,"incident","alarm");f.observe(5.1);await redraw(f)
-	check(f.incident_confirmation.is_empty() and g.state.gold==gold,"confirmation expires without charge")
-	tap(f,"incident","alarm");await redraw(f);tap(f,"incident_confirm","alarm")
-	check(g.state.gold==gold-g.alarm_cost() and g.state.incident.is_empty(),"confirmation pays exactly once")
+	check(f.incident_confirmation.is_empty() and g.state.gold==gold and g.state.incident.kind=="thief","unowned alarm cannot charge")
+	for i in range(3):f.perform_tap({"kind":"thief_actor","id":0})
+	check(g.state.incident.is_empty() and g.state.gold==gold,"three taps repel thief without charge")
 	g.state.plates[0]={"base":true,"items":[],"kind":"waffle","packed":false}
 	await redraw(f);tap(f,"chef",0);await redraw(f);tap(f,"discard_plate",0)
 	check(not g.state.plates[0].base,"drawer clears selected plate")

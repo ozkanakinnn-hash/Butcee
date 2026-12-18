@@ -894,5 +894,71 @@
         "en": "My followers asked for more!"
       }
     }
+  },
+  "nurse": {
+    "rig": "young_f",
+    "motion": "gentle",
+    "eat": "nibble",
+    "reaction": "flower",
+    "lines": {
+      "greeting": {
+        "tr": "Molamda bir tatlı olsun.",
+        "en": "A sweet break, please."
+      },
+      "wait": {
+        "tr": "Vardiyaya yetişeceğim.",
+        "en": "My shift starts soon."
+      },
+      "wrong": {
+        "tr": "Bir malzeme eksik.",
+        "en": "An ingredient is missing."
+      },
+      "happy": {
+        "tr": "Günüm güzelleşti!",
+        "en": "You made my day!"
+      },
+      "leave": {
+        "tr": "Hastaneye dönüyorum.",
+        "en": "Back to the hospital."
+      },
+      "return": {
+        "tr": "Yine tatlı molası!",
+        "en": "Another sweet break!"
+      }
+    },
+    "accent": "36a99e"
+  },
+  "sailor": {
+    "cell": 21,
+    "motion": "look",
+    "eat": "nibble",
+    "reaction": "spark",
+    "lines": {
+      "greeting": {
+        "tr": "Rüzgâr çok güzel bugün.",
+        "en": "Lovely wind today."
+      },
+      "wait": {
+        "tr": "Teknem bekliyor.",
+        "en": "My boat is waiting."
+      },
+      "wrong": {
+        "tr": "Bunu böyle istemedim.",
+        "en": "Not quite my order."
+      },
+      "happy": {
+        "tr": "Deniz havası gibi güzel!",
+        "en": "As lovely as the sea!"
+      },
+      "leave": {
+        "tr": "İskeleye gidiyorum.",
+        "en": "Back to the pier."
+      },
+      "return": {
+        "tr": "Yine limandayım!",
+        "en": "Back in port!"
+      }
+    },
+    "accent": "3c6da8"
   }
 }

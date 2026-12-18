@@ -24,7 +24,7 @@ func _initialize() -> void:
 	g.state.day = 11
 	g.state.tokens = 20
 	check(g.buy("white_choc","tokens") and g.state.tokens==8 and g.state.gold==150,"token only payment")
-	check(not g.buy("second_iron","tokens"),"missing prerequisite blocks purchase")
+	check(not g.buy("cook_pro","tokens"),"missing prerequisite blocks purchase")
 	check(not g.buy("kiwi","cash"),"invalid currency rejected")
 	check(not g.reward_ad("cancel","2026-12-15",false),"cancelled ad earns zero")
 	check(g.reward_ad("one","2026-12-15",true) and g.state.tokens==11,"completed ad awards three")
@@ -76,8 +76,8 @@ func _initialize() -> void:
 	g.tick(10.0)
 	check(g.state.phase=="summary" and g.next_day() and g.state.phase=="shop","summary and next day")
 	var auto := Model.new(123)
-	auto.state.day=21
-	auto.state.gold=20000
+	auto.state.day=30
+	auto.state.gold=100000
 	for id in ["kiwi","fast_cook","second_iron","second_plate","auto_batter","auto_cook","auto_fruit"]:
 		check(auto.buy(id,"gold"),"automation unlock "+id)
 	check(auto.start_day() and auto.state.irons.size()==2 and auto.state.plates.size()==2,"expanded station capacity")
@@ -88,11 +88,11 @@ func _initialize() -> void:
 	auto.tick(5)
 	check(auto.state.irons[0].phase=="ready","auto cooking avoids burning")
 	check(auto.plate_base(0,0) and auto.add_topping("strawberry",0),"automatic waffle still needs player choice")
-	check(auto.state.stock.strawberry==2,"topping consumes one portion")
+	check(auto.state.stock.strawberry==3,"topping consumes one portion")
 	auto.tick(3)
-	check(auto.state.stock.strawberry==3,"automatic fruit refills depleted stock")
+	check(auto.state.stock.strawberry==4,"automatic fruit refills depleted stock")
 	auto.tick(3)
-	check(auto.state.stock.strawberry==3,"stock cap respected")
+	check(auto.state.stock.strawberry==4,"stock cap respected")
 	check(not auto.add_topping("blueberry",0),"no locked topping")
 	var storage := Store.new("user://waffle-test-%s.json" % Time.get_ticks_usec())
 	check(storage.save(auto.state),"save file written")
@@ -112,3 +112,4 @@ func _initialize() -> void:
 	check(adapter.pending.is_empty(),"cancel clears pending")
 	print("RESULT: ",passed," passed, ",failed," failed")
 	quit(0 if failed==0 else 1)
+

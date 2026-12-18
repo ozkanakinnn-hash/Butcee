@@ -27,7 +27,7 @@ func run() -> void:
 			ok=ok and g.add_topping(id,0)
 		ok=ok and g.fold_plate(0) and g.serve(int(order.id),0)
 		# Continue until summary, approving no ads and ignoring special incidents.
-		for i in range(230):
+		for i in range(310):
 			if not g.active(): break
 			g.tick(1.0)
 		ok=ok and g.state.phase=="summary" and g.state.gold>=0 and g.next_day()
@@ -45,3 +45,4 @@ func run() -> void:
 	check(g.make_special("drink",0),"drink station remains usable with auto tray")
 	print("PROGRESSION RESULT: ",passed," passed, ",failed," failed")
 	quit(0 if failed==0 else 1)
+

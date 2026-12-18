@@ -45,7 +45,7 @@ var pointer := -2
 # Other native fingers retain independent source, path, cut/stir counters and plate snapshot.
 var parked_gestures:Dictionary={}
 const MAX_FINGERS:=2
-const GESTURE_FIELDS:=["pointer","origin","start_pos","last_pos","travel","max_displacement","cut_gesture","cut_axis","cut_side","held_cuts","stir_distance","stir_segments","stir_angle","stirred","drag_plate","sauce_trace","sauce_plate","drag_display"]
+const GESTURE_FIELDS:=["pointer","origin","start_pos","last_pos","travel","max_displacement","cut_gesture","cut_axis","cut_side","held_cuts","stir_distance","stir_segments","stir_angle","stirred","drag_plate","sauce_trace","sauce_plate","drag_display","gesture_plate"]
 var origin: Dictionary = {}
 var start_pos := Vector2.ZERO
 var last_pos := Vector2.ZERO
@@ -139,13 +139,8 @@ const MAX_ASPECT_STRETCH:=1.18
 const CARD_HEIGHT:=122.0
 const WARNING_INTERVAL:=4.0
 
-func speak(category: String, urgent: bool=false, profile: String="adult_m") -> void:
-	if not game.state.engagement.voice or game.state.language!="tr":return
-	if dialogue.is_empty() or not dialogue.has(category) or (speech_cooldown>0.0 and not urgent):return
-	var lines:Array=dialogue[category]
-	var index:=int(clock*10.0)%lines.size()
-	speech_cooldown=3.4
-	voice_requested.emit(category,index,urgent,game.state.language=="en",profile)
+func speak(_category: String, _urgent: bool=false, _profile: String="adult_m") -> void:
+	pass
 
 # Named customers speak the exact authored line in both locales. The
 # first day stays image-only; the optional voice toggle is independent.
@@ -155,9 +150,6 @@ func set_customer_caption(v:Dictionary,event:String)->bool:
 	if int(game.state.day)!=1:
 		v.caption=event
 		v.caption_left=3.2 if event in ["greeting","return"] else 2.6
-	if game.state.engagement.voice:
-		if game.state.language in ["tr","en"]:persona_voice_requested.emit(persona,event,event=="wrong",game.state.language=="en")
-		else:localized_voice_requested.emit(persona,event,event=="wrong",str(game.state.language))
 	return true
 
 func draw_customer_caption(v:Dictionary,cx:float,spacing:float,alpha:float=1.0)->void:
@@ -334,6 +326,9 @@ func observe(delta:float) -> void:
 		if serial<=automation_cursor:continue
 		automation_cursor=serial
 		match str(event.kind):
+			"alarm","shoo","help":
+				character_motion.resolve(str(event.kind),"help" if event.kind=="help" else "thief")
+				if event.kind=="alarm":sound_requested.emit("alarm")
 			"mix":
 				machine_flashes["batter"]=0.65
 				if not equipment_motion.active("mix"):equipment_motion.start("mix","mix")
@@ -410,6 +405,10 @@ func draw_actor(v:Dictionary,pose:int,c:Vector2,dimensions:Vector2,alpha:float=1
 	if not featured and not CharacterArt.draw_persona(self,persona,pose,Vector2.ZERO,dimensions,tint,float(v.get("age",0.0)),game.state.engagement.quality=="low"):
 		if not CharacterArt.draw_customer(self,str(v.get("profile","adult_m")),pose,Vector2.ZERO,dimensions,tint):
 			portrait_sprite(int(v.get("portrait",0)),Rect2(-dimensions*0.5,dimensions),tint)
+	if identity.has("accent"):
+		var pin:=Vector2(dimensions.x*0.18,dimensions.y*0.23)
+		draw_circle(pin,dimensions.x*0.065,Color.html(identity.accent),true)
+		draw_circle(pin,dimensions.x*0.033,Color("fff3d4"),true)
 	draw_set_transform_matrix(field_transform())
 
 func draw_departures(layout:Dictionary) -> void:
@@ -449,6 +448,9 @@ func draw_security_scene(layout:Dictionary)->void:
 			for v in departures:
 				if layout.has(int(v.id)) and v.get("profile","")=="nonpayer" and v.get("served",false):guest_in_motion=true;break
 		if not guest_in_motion:
+			if p.kind in ["thief","help"]:
+				var actor_rect:=Rect2(Vector2(clampf(float(p.center.x),1695,1740)-64,p.center.y-100),Vector2(128,200))
+				hit("thief_actor" if p.kind=="thief" else "help_actor",0,actor_rect)
 			CharacterArt.draw_security(self,actor_kind,int(p.pose),Vector2(clampf(float(p.center.x),1695,1740),p.center.y),Vector2(108,190),Color(1,1,1,float(p.alpha)))
 	var response:=character_motion.resolution_pose()
 	if response.is_empty():return
@@ -861,7 +863,7 @@ func draw_security() -> void:
 	if kind=="thief" or kind=="payment" or nonpayer or kind=="help":
 		style(risk_r,Color("59372a"),Color("e8ae70"),12,2)
 		portrait_sprite(27 if kind=="thief" else 25 if kind=="help" else 26,Rect2(1275,552,72,72))
-		var line:=t("Hırsız!","Thief!") if kind=="thief" else "" if kind=="help" else t("Ödeme riski","Payment risk")
+		var line:=t("Dokun: ","Tap: ")+str(3-int(incident.get("taps",0))) if kind=="thief" else t("Bir waffle olur mu?","May I have a waffle?") if kind=="help" else t("Ödeme riski","Payment risk")
 		txt(line,Rect2(1346,553,151,44),21,GOLD)
 		if kind=="help":
 			Art.food(self,0,Rect2(1370,556,80,80))
@@ -967,11 +969,12 @@ func draw_counter() -> void:
 	# The reference's red checked cloth is the discreet chef drawer handle.
 	reference_piece(Rect2(0,650,124,214),Rect2(0,681,123,219),[Vector2(0,650),Vector2(40,656),Vector2(82,668),Vector2(111,683),Vector2(122,695),Vector2(113,710),Vector2(88,744),Vector2(54,787),Vector2(15,847),Vector2(0,864)])
 	if not chef_open:
-		var tab:=Rect2(0,690,72,62)
+		var tab:=Rect2(0,234,86,148)
 		style(tab,Color("a92a32"),Color("f7d69d"),13,3)
-		Premium.hud(self,0,Rect2(3,690,40,52))
-		draw_line(Vector2(46,708),Vector2(60,720),CREAM,4,true)
-		draw_line(Vector2(60,720),Vector2(46,732),CREAM,4,true)
+		Premium.hud(self,0,Rect2(7,239,72,76))
+		draw_string(get_theme_default_font(),Vector2(10,335),t("Mutfak","Kitchen"),HORIZONTAL_ALIGNMENT_LEFT,-1,18,CREAM)
+		draw_line(Vector2(32,351),Vector2(51,361),CREAM,4,true)
+		draw_line(Vector2(51,361),Vector2(32,371),CREAM,4,true)
 		hit("chef",0,tab)
 
 func draw_plate_stack()->void:
@@ -1320,7 +1323,21 @@ func stock_food(id:String,target:Rect2,fraction:float=1.0)->void:
 
 func draw_stock_tray(item:Dictionary,r:Rect2,stock:int,capacity:int)->void:
 	var id:String=item.id
-	if Premium.tray(self,id,r,stock,capacity):return
+	if stock>=capacity and Premium.tray(self,id,r,stock,capacity):return
+	if id in Premium.BIN_IDS and Premium.tray(self,id,r,0,capacity):
+		if stock<=0:return
+		var level:=ceili(4.0*stock/maxi(1,capacity))
+		var well:=FoodLook.tray_well(r).grow(-4)
+		if item.group in ["fruit","extra"]:
+			for k in range(level):
+				var c:=well.get_center()+Vector2((float(k%2)-0.5)*well.size.x*0.43,(float(k/2)-0.5)*well.size.y*0.37) if level>1 else well.get_center()
+				draw_projected_piece(id,c,minf(well.size.x*0.43,well.size.y*0.77),sin(k*2.2)*0.3,0.85)
+		else:
+			var size:=Vector2(well.size.x*sqrt(level/4.0),well.size.y*sqrt(level/4.0))
+			var target:=Rect2(well.get_center()-size/2,size)
+			if not Premium.icon(self,id,target):
+				draw_full_spread(well.get_center(),minf(size.x/2,size.y/1.39),1.0,Color.html(item.color),id)
+		return
 	draw_contact_shadow(Vector2(r.get_center().x,r.end.y-4),Vector2(r.size.x*0.55,12),0.35)
 	# A beveled steel food pan: recessed well, warm reflective rim and
 	# visible front wall. Touch bounds and actual portions remain unchanged.
@@ -1336,10 +1353,13 @@ func draw_stock_tray(item:Dictionary,r:Rect2,stock:int,capacity:int)->void:
 	Atmosphere.quad(self,inside.grow(-3),Color("3d3636"),Color("75685b"))
 	draw_line(inside.position+Vector2(5,2),Vector2(inside.end.x-5,inside.position.y+2),Color("a49b90"),1.5,true)
 	if stock<=0:return
-	var fill:=stock_fill_rect(inside.grow(-3),stock,capacity)
+	var grade:=ceili(4.0*stock/maxi(1,capacity))
+	var area:=inside.grow(-3)
+	var fill_size:=area.size*sqrt(grade/4.0)
+	var fill:=Rect2(area.get_center()-fill_size/2.0,fill_size)
 	if item.group=="fruit":
-		var centers:=stock_piece_centers(inside.grow(-3),stock,capacity)
-		var d:=minf(47.0,inside.size.x/float(capacity)*1.22)
+		var centers:=stock_piece_centers(inside.grow(-3),grade,4)
+		var d:=minf(47.0,inside.size.x/4.0*1.22)
 		for k in range(centers.size()):
 			var pos:=centers[k]
 			var back:=FoodLook.piece_pose(pos,d,k,false)
@@ -1540,9 +1560,9 @@ func draw_toppings(items:Array,center:Vector2,rad:float,marker_scale:float=1.0,a
 		var color:=Color(Color.html(game.ingredient(id).color),alpha)
 		var u:=topping_progress(plate_index,id)
 		var path:Array=paths.get(id,[])
-		if id=="chocolate_sauce" and spreads.is_empty():draw_full_spread(surface,rad,Motion.tween_curve((u-0.10)/0.82),color,id)
+		if j==0 and spreads.is_empty():draw_full_spread(surface,rad,Motion.tween_curve((u-0.10)/0.82),color,id)
 		if path.size()>=2:draw_sauce_path(path,center,rad*FoodLook.SAUCE_FRACTION/FoodLook.SURFACE_FRACTION,marker_scale,color)
-		elif id!="chocolate_sauce" or not spreads.is_empty():draw_drizzle(surface,rad,marker_scale,color,Motion.tween_curve((u-0.10)/0.82),j)
+		elif j>0 or not spreads.is_empty():draw_drizzle(surface,rad,marker_scale,color,Motion.tween_curve((u-0.10)/0.82),j,2.0 if id=="caramel" else 1.0)
 	# Draw small extras underneath fruit so entire distinct slices stay legible.
 	for j in range(extras.size()):
 		var id:=extras[j]
@@ -1832,7 +1852,7 @@ func drop_status(source:Dictionary,target:Dictionary)->String:
 			return "valid" if int(target.id)<game.state.plates.size() and not game.state.plates[int(target.id)].base else "blocked"
 		"plate":
 			var i:=int(source.id)
-			if target.kind=="discard_plate":return "valid" if game.state.plates[i].base else "blocked"
+			if target.kind in ["discard_plate","help_actor"]:return "valid" if game.state.plates[i].base else "blocked"
 			if target.kind=="station":return "valid" if game.can_pack_plate(i) else "blocked"
 			if target.kind=="fold":return "valid" if game.can_fold_plate(i) else "blocked"
 			var offer:Dictionary=game.delivery_offer(int(target.id),i)
@@ -1904,11 +1924,16 @@ func _gui_input(event: InputEvent) -> void:
 # Once a gesture starts, capture movement/release beyond Control bounds.
 # Input events here are viewport coordinates, not Control-local coordinates.
 func _input(event:InputEvent) -> void:
-	if (pointer==-2 and parked_gestures.is_empty()) or event.device==InputEvent.DEVICE_ID_EMULATION:return
+	if event.device==InputEvent.DEVICE_ID_EMULATION or game==null:return
 	if not input_enabled or not game.active():
 		cancel_all()
 		return
-	if event is InputEventScreenDrag and has_gesture(event.index):
+	if event is InputEventScreenTouch and event.pressed and not event.canceled:
+		var p:=logical_position(get_global_transform_with_canvas().affine_inverse()*event.position)
+		if zone_at(p).is_empty():return
+		press(p,event.index)
+		if not has_gesture(event.index):return
+	elif event is InputEventScreenDrag and has_gesture(event.index):
 		move(logical_position(get_global_transform_with_canvas().affine_inverse()*event.position),event.index)
 	elif event is InputEventScreenTouch and has_gesture(event.index) and not event.pressed:
 		if event.canceled:cancel(event.index)
@@ -1920,6 +1945,8 @@ func _input(event:InputEvent) -> void:
 	else:return
 	get_viewport().set_input_as_handled()
 
+var gesture_plate:=0
+
 func press_active(p: Vector2, id: int) -> void:
 	if pointer!=-2 or not input_enabled or game==null or not game.active():
 		return
@@ -1930,6 +1957,7 @@ func press_active(p: Vector2, id: int) -> void:
 		return
 	if z.kind=="plate" and flight_motion.has_plate(int(z.id),"return_plate"):cancel_plate_flight(int(z.id))
 	pointer=id
+	gesture_plate=selected_plate
 	origin=z
 	drag_plate=game.state.plates[int(z.id)].duplicate(true) if z.kind=="plate" else {}
 	start_pos=p
@@ -2058,27 +2086,23 @@ func cut_side_at(p:Vector2,axis:Vector2)->int:
 func held_action(previous:Vector2,p:Vector2)->void:
 	# A stroke needs opposite sides of the fruit, not jitter or motion off the board.
 	if cut_gesture and not game.fruit_ready():
-		if not CUT_WORK_RECT.has_point(p) or not CUT_WORK_RECT.has_point(previous):
-			cut_side=0
-		else:
-			if held_cuts==0 and travel<135.0 and (p-start_pos).length()>25.0:
-				var d:=p-start_pos
-				var axis:=Vector2.RIGHT if absf(d.x)>=absf(d.y) else Vector2.DOWN
-				if axis!=cut_axis:
-					cut_axis=axis
-					cut_side=cut_side_at(start_pos,axis)
-			var side:=cut_side_at(p,cut_axis)
-			if side!=0:
-				if cut_side!=0 and side!=cut_side:
-					var perpendicular:=Vector2(-cut_axis.y,cut_axis.x)
-					if absf((previous-CUT_CENTER).dot(perpendicular))<=42 and absf((p-CUT_CENTER).dot(perpendicular))<=42:
-						var fruit:String=game.board_id()
-						if game.cut_fruit():
-							held_cuts+=1
-							equipment_motion.start("slice","slice",{"id":fruit,"from":CUT_CENTER,"silent":true})
-							sound_requested.emit("slice")
-							if game.fruit_ready():report(true,t("Dilimler hazır • kaba taşı","Slices ready • transfer"),"","slice",true)
-				cut_side=side
+		if held_cuts==0 and travel<165.0 and (p-start_pos).length()>25.0:
+			var d:=p-start_pos
+			var axis:=Vector2.RIGHT if absf(d.x)>=absf(d.y) else Vector2.DOWN
+			if axis!=cut_axis:
+				cut_axis=axis
+				cut_side=cut_side_at(start_pos,axis)
+		var side:=cut_side_at(p,cut_axis)
+		var closest:=Geometry2D.get_closest_point_to_segment(CUT_CENTER,previous,p) if previous.distance_squared_to(p)>0.01 else p
+		if side!=0:
+			if cut_side!=0 and side!=cut_side and closest.distance_to(CUT_CENTER)<=48.0:
+				var fruit:String=game.board_id()
+				if game.cut_fruit():
+					held_cuts+=1
+					equipment_motion.start("slice","slice",{"id":fruit,"from":CUT_CENTER,"silent":true})
+					sound_requested.emit("slice")
+					if game.fruit_ready():report(true,t("Dilimler hazır • kaba taşı","Slices ready • transfer"),"","slice",true)
+			cut_side=side
 	if origin.get("kind","")=="bowl" and not stirred:
 		var angular:=Feel.stir_step(previous,p)
 		if angular>0:
@@ -2144,7 +2168,7 @@ func release_active(p: Vector2, id: int) -> void:
 	var tap_target:=resource_key(target)
 	var tap_plate:bool=not moved and source.get("kind","") in ["ingredient","fold","station","plate_stack","discard_plate"]
 	if not moved and source.get("kind","")=="iron" and game.state.irons[int(source.id)].phase=="ready":tap_plate=true
-	if resource_busy(tap_target) or (tap_plate and resource_busy("plate:"+str(selected_plate))) or (not moved and source.get("kind","")=="prep" and resource_busy("board")):
+	if resource_busy(tap_target) or (tap_plate and resource_busy("plate:"+str(gesture_plate))) or (not moved and source.get("kind","")=="prep" and resource_busy("board")):
 		cancel_active(id)
 		return
 	var was_cut:=cut_gesture
@@ -2163,6 +2187,7 @@ func release_active(p: Vector2, id: int) -> void:
 	elif moved:
 		perform_drag(source,target)
 	elif not target.is_empty() and source.kind==target.kind and source.id==target.id:
+		if tap_plate:selected_plate=gesture_plate
 		perform_tap(source)
 	# A tap released outside its original hit region is cancelled.
 	sauce_trace=[];sauce_plate=-1
@@ -2237,6 +2262,10 @@ func perform_drag(source: Dictionary, target: Dictionary) -> void:
 	elif src=="plate" and dst=="station" and target.id=="pack":
 		selected_plate=int(source.id)
 		pack_selected(target.rect.get_center())
+	elif src=="plate" and dst=="help_actor":
+		var ok:bool=game.donate_plate(int(source.id))
+		if ok:equipment_motion.cancel_plate(int(source.id))
+		report(ok,t("İkram edildi","Waffle donated"),"","gift")
 	elif src=="plate" and dst=="order":
 		selected_plate=int(source.id)
 		selected_order=int(target.id)
@@ -2329,9 +2358,18 @@ func perform_tap(z: Dictionary) -> void:
 					equipment_motion.start("pack:"+str(selected_plate),"pack",{"plate":selected_plate})
 				else:equipment_motion.start("special:"+str(selected_plate),"special",{"plate":selected_plate})
 			report(ok,(t("Seçili ürün hazır","Selected product ready") if not auto_recipe.is_empty() else t("İstasyon hazır","Station ready")) if ok else t("Boş tabla, stok ve uygun ürün gerekli","Empty plate, stock and suitable product required"),"","pack" if z.id=="pack" else "special",ok)
+		"thief_actor":
+			if game.incident_action("shoo"):
+				report(true,t("Hırsız uzaklaşıyor","Thief is backing away"),"","tap")
+		"help_actor":
+			incident_confirmation="help";confirmation_left=5.0
 		"incident":
-			incident_confirmation=str(z.id)
-			confirmation_left=5.0
+			if z.id=="alarm":
+				if game.owned("alarm_discount"):resolve_incident("alarm")
+				else:report(false,t("Alarmı mağazadan satın al • hırsıza dokun","Buy alarm in shop • tap thief"))
+			else:
+				incident_confirmation=str(z.id)
+				confirmation_left=5.0
 		"incident_confirm":
 			if incident_confirmation==str(z.id) and confirmation_left>0.0:
 				var action:=incident_confirmation
@@ -2488,7 +2526,7 @@ func serve(from_drag:bool=false) -> void:
 			if str(visuals.get(served_id,{}).get("persona","")).is_empty():speak("wrong",false,profile)
 		else:
 			sparkle_time=0.7
-			report(true,t("Sipariş teslim edildi • ödeme bekleniyor","Order delivered • payment pending"),"","serve_land",true)
+			report(true,t("Kusursuz seri! +25 G","Perfect combo! +25 G") if result.has("combo") else t("Sipariş teslim edildi • ödeme bekleniyor","Order delivered • payment pending"),"","serve_land",true)
 	else:
 		if visuals.has(served_id):
 			visuals[served_id].wrong_left=0.90

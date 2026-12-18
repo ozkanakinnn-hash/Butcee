@@ -27,8 +27,9 @@ func run()->void:
 	scene.game.start_day()
 	scene.game.state.gold=1250
 	scene.game.state.tokens=5
-	scene.game.state.time=120
+	scene.game.state.time=150
 	scene.game.state.cash_due=52
+	scene.game.state.stock.strawberry=3;scene.game.state.stock.banana=2;scene.game.state.stock.milk_choc=1
 	scene.game.state.engagement.quality="high"
 	scene.game.state.engagement.active_event=""
 	scene.game.state.engagement.voice=false
@@ -53,7 +54,7 @@ func run()->void:
 	if not await screenshot(out,"Waffle-Premium-Gelistirilmis-TR.png",Vector2i(1920,1080)):quit(3);return
 	# Same actual viewport, different ingredient lists and no baked recipe art.
 	var main_plate:Dictionary=scene.game.state.plates[0].duplicate(true)
-	for fixture in [["Sade",[]],["Cilek",["milk_choc","strawberry"]],["Muz",["white_choc","banana"]],["Karismis",main_plate.items]]:
+	for fixture in [["Karamel",["caramel"]],["Cilek",["milk_choc","strawberry"]],["Muz",["white_choc","banana"]],["Karismis",main_plate.items]]:
 		scene.game.state.plates[0].items=fixture[1].duplicate()
 		scene.playfield.queue_redraw()
 		if not await screenshot(out,"Waffle-Premium-"+str(fixture[0])+".png",Vector2i(1920,1080)):quit(7);return
@@ -71,7 +72,7 @@ func run()->void:
 		# security event. Capture both phone and tablet proportions.
 		scene.game.state.orders.append({"id":104,"recipe":"classic","patience":28.0,"max_patience":50.0,"portrait":4,"voice":"young_f","kind":"","behavior":"regular","arrival":Model.ARRIVAL_SECONDS})
 		scene.game.state.incident={"kind":"thief","time":8.0,"max_time":10.0}
-		scene.playfield.observe(0.1)
+		scene.playfield.observe(0.8)
 		scene.playfield.queue_redraw()
 		if not await screenshot(out,"Waffle-Premium-Genis-Telefon.png",Vector2i(1600,720)):quit(4);return
 		scene.game.state.orders[3].arrival=0.0

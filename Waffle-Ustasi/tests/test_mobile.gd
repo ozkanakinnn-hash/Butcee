@@ -79,7 +79,7 @@ func run() -> void:
 	var bank:=Sound.new();root.add_child(bank)
 	g.state.engagement.sfx_volume=0;g.state.engagement.music_volume=0;g.state.engagement.voice_volume=0
 	g.state.engagement.voice=true;bank.apply_preferences(g.state.engagement)
-	check(bank.sfx_muted and bank.music_muted and bank.voice_muted and bank.voice_enabled,"zero-volume independent mute, preferences preserved")
+	check(bank.sfx_muted and bank.music_muted and bank.voice_muted and not bank.voice_enabled,"zero-volume independent mute, spoken audio disabled")
 	g.state.engagement.sfx_volume=15;bank.apply_preferences(g.state.engagement)
 	check(not bank.sfx_muted and bank.music_muted and bank.voice_muted,"unmuting effects leaves music/voice untouched")
 	bank.queue_free();await process_frame

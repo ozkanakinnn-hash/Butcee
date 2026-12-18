@@ -188,7 +188,7 @@ func label(parent: Node, value: String, font_size: int = 30) -> Label:
 func button(parent: Node, title: String, call: Callable, enabled: bool = true, color: Color = Color("935334")) -> Button:
 	var b := Button.new()
 	b.text = title
-	b.custom_minimum_size = Vector2(0,56)
+	b.custom_minimum_size = Vector2(0,68)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.add_theme_font_size_override("font_size",27)
 	b.add_theme_stylebox_override("normal",theme_style(color))
@@ -370,7 +370,7 @@ func premium_currency(parent:Node,index:int,width:float)->Label:
 	panel_.add_theme_stylebox_override("panel",frame);parent.add_child(panel_)
 	var inner:=HBoxContainer.new();inner.add_theme_constant_override("separation",8);panel_.add_child(inner)
 	var icon:=TextureRect.new();icon.texture=Premium.hud_texture(index);icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;icon.custom_minimum_size=Vector2(70,62)
+	icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;icon.custom_minimum_size=Vector2(94,80)
 	inner.add_child(icon)
 	var l:=label(inner,"",37);l.size_flags_horizontal=Control.SIZE_EXPAND_FILL;l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;l.autowrap_mode=TextServer.AUTOWRAP_OFF
@@ -466,6 +466,7 @@ func update_hud() -> void:
 	if active_hud:
 		hud.text="%s\n%d" % [trn("Gün","Day"),game.state.day]
 		time_hud.text="∞" if mode_id=="relax" else "%02d:%02d" % [clock/60,clock%60]
+		time_hud.modulate=Color("ffad77") if clock<=10 or game.rush_active() else Color.WHITE
 		gold_hud.text=format_gold(int(game.state.gold))
 		if is_instance_valid(token_hud):token_hud.text=str(game.state.tokens)
 		if is_instance_valid(event_hud):
@@ -555,7 +556,7 @@ func build_shop() -> void:
 		var card := panel(grid,Color("6a3a29"))
 		var heading:=row(card)
 		var art:=TextureRect.new()
-		art.custom_minimum_size=Vector2(92,82)
+		art.custom_minimum_size=Vector2(132,112)
 		art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		art.texture=upgrade_icon(item)
@@ -679,7 +680,7 @@ func build_counter_menu(parent:Node) -> void:
 		var card:=panel(grid,Color("64422f") if unlocked else Color("4d3931"))
 		var title:=row(card)
 		var art:=TextureRect.new()
-		art.texture=ingredient_icon(item);art.custom_minimum_size=Vector2(78,65);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.texture=ingredient_icon(item);art.custom_minimum_size=Vector2(110,92);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		title.add_child(art)
 		var name_label:=label(title,trn(item.name,item.en),24)
 		name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -802,13 +803,13 @@ func build_settings(parent: Node) -> void:
 	selector.item_selected.connect(func(index:int):
 		game.state.language=L10N.LANGS[index];commit_save();build())
 	label(body,trn("Ses ve müzik","Sound and music"),38)
-	for entry in [["sound",trn("Ses efektleri","Sound effects")],["music",trn("Arka plan müziği","Background music")],["voice",trn("Müşteri replikleri","Customer voices")]]:
+	for entry in [["sound",trn("Ses efektleri","Sound effects")],["music",trn("Arka plan müziği","Background music")]]:
 		var key:String=entry[0]
 		button(body,entry[1]+" • "+(trn("Açık","On") if game.state.engagement[key] else trn("Kapalı","Off")),func():
 			game.state.engagement[key]=not game.state.engagement[key]
 			sound_bank.apply_preferences(game.state.engagement)
 			tx(true),not ads.busy())
-	for entry in [["sfx_volume",trn("Efekt seviyesi","Effect volume")],["music_volume",trn("Müzik seviyesi","Music volume")],["voice_volume",trn("Konuşma seviyesi","Voice volume")]]:
+	for entry in [["sfx_volume",trn("Efekt seviyesi","Effect volume")],["music_volume",trn("Müzik seviyesi","Music volume")]]:
 		var key:String=entry[0]
 		label(body,entry[1],24)
 		var slider:=HSlider.new()
@@ -955,9 +956,6 @@ func build_counter() -> void:
 	playfield.action_finished.connect(_field_action)
 	if is_instance_valid(sound_bank):
 		playfield.sound_requested.connect(sound_bank.play_event)
-		playfield.voice_requested.connect(sound_bank.play_voice)
-		playfield.persona_voice_requested.connect(sound_bank.play_persona_voice)
-		playfield.localized_voice_requested.connect(sound_bank.play_localized_voice)
 
 func _field_action(ok: bool, feedback: String) -> void:
 	status=feedback
@@ -1092,7 +1090,8 @@ func _process(delta: float) -> void:
 				ready+=1
 				if float(order.patience)/maxf(1.0,float(order.max_patience))<=0.25:urgent+=1
 		var hot:int=game.state.irons.filter(func(iron):return iron.phase=="cooking").size()
-		sound_bank.update_intensity(SoundBank.service_pressure(ready,urgent,hot),delta)
+		sound_bank.update_intensity(maxf(SoundBank.service_pressure(ready,urgent,hot),0.8 if game.rush_active() else 0.0),delta)
+		sound_bank.update_countdown(float(game.state.closing if game.state.phase=="closing" else game.state.time),delta)
 	refresh_clock += delta
 	save_clock += delta
 	if not game.active():
@@ -1237,6 +1236,6 @@ func localized_upgrade_effect(item:Dictionary)->String:
 		var halves:=exact.split(" / ")
 		if halves.size()==2:return halves[0] if game.state.language=="tr" else halves[1]
 		if game.state.language=="tr":return exact
-	var numbers:Dictionary={"fast_cook":"10 s → 7 s","second_iron":"1 → 2","second_plate":"1 → 2","batter_capacity":"2 → 4","fast_batter":"2 s → 1 s","cook_pro":"7 s → 5 s","fruit_fast":"3 → 2","fruit_pro":"3 s → 1.5 s","large_bins":"3 → 5","alarm_discount":"15 G → 8 G","municipal_discount":"10 G → 6 G"}
+	var numbers:Dictionary={"fast_cook":"10 s → 7 s","second_iron":"1 → 2","second_plate":"1 → 2","batter_capacity":"2 → 4","fast_batter":"2 s → 1 s","cook_pro":"7 s → 5 s","fruit_fast":"3 → 2","fruit_pro":"3 s → 1.5 s","large_bins":"4 → 8","alarm_discount":"Otomatik alarm","municipal_discount":"10 G → 6 G"}
 	var detail:=upgrade_focus(item.id)
 	return detail+" • "+numbers[item.id] if numbers.has(item.id) else detail

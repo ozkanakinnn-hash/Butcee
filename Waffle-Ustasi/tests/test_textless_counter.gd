@@ -51,7 +51,7 @@ func run()->void:
 		for u in g.catalog.upgrades:g.buy(u.id,"gold")
 	g.set_counter_menu(["milk_choc","strawberry","banana","caramel","sprinkles","kiwi","blueberry","white_choc"])
 	g.start_day()
-	check(g.owned("auto_fruit") and g.owned("large_bins") and g.stock_cap()==5,"advanced automation and five-unit bins are actually installed")
+	check(g.owned("auto_fruit") and g.owned("large_bins") and g.stock_cap()==8,"advanced automation and eight-unit upgraded bins are actually installed")
 	f.game=g
 	g.state.language="en"
 	await redraw(f)
@@ -63,3 +63,4 @@ func run()->void:
 	f.queue_free();await process_frame
 	print("TEXTLESS COUNTER RESULT: ",passed," passed, ",failed," failed")
 	quit(1 if failed else 0)
+

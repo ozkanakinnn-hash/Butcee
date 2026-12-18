@@ -115,7 +115,7 @@ func run()->void:
 	g.state.cash_due=60;g.state.gold=200
 	check(g.spawn_incident("thief"),"thief event")
 	var gold:int=g.state.gold
-	check(g.incident_action("alarm") and g.state.gold==gold-g.alarm_cost() and g.state.cash_due==60 and not g.incident_action("alarm"),"paid alarm once preserves loose cash")
+	check(g.incident_action("shoo") and g.incident_action("shoo") and g.incident_action("shoo") and g.state.gold==gold and g.state.cash_due==60 and not g.incident_action("alarm"),"manual taps preserve loose cash")
 	g.spawn_incident("thief");gold=g.state.gold;g._expire_incident()
 	check(g.state.stolen>0 and g.state.cash_due<60 and g.state.gold==gold,"thief targets loose register money first")
 	g.collect_cash()
@@ -171,3 +171,4 @@ func run()->void:
 	for suffix in ["",".bak",".tmp"]:DirAccess.remove_absolute(ProjectSettings.globalize_path(store.path+suffix))
 	print("GDD2 SERVICE RESULT: ",passed," passed, ",failed," failed")
 	quit(1 if failed else 0)
+

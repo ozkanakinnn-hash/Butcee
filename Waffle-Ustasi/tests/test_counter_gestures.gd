@@ -19,7 +19,7 @@ func drag(f:Control,a:Vector2,b:Vector2)->void:
 	f.press(a,7);f.move(a.lerp(b,0.5),7);f.release(b,7)
 func run()->void:
 	var g:=Model.new(61)
-	check(g.catalog.days.all(func(d):return d.seconds==120),"all 100 days have 120 seconds")
+	check(g.catalog.days[0].seconds==120 and g.catalog.days[49].seconds==240 and g.catalog.days[99].seconds==300,"campaign length increases from 120 to 300 seconds")
 	g.start_day()
 	check(g.state.time==120.0 and g.state.orders.is_empty(),"day begins with exactly 02:00 and no guest")
 	check(g.mix() and g.pour(0) and g.begin_cook(0),"prepare before customer")

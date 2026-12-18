@@ -53,7 +53,7 @@ func run()->void:
 	check(not field.alert_active and audio_events.count("order_warning")==2,"all warnings stop after customers leave")
 	g.state.engagement.voice=true;field.speech_cooldown=0;g.state.orders=[{"id":103,"recipe":"classic","patience":50.0,"max_patience":50.0,"portrait":0,"voice":"elder_f","behavior":"regular"}]
 	field.observe(0.1)
-	check(voices.size()>0 and voices[-1][1]=="elder_f","customer voice selected by profile")
+	check(voices.is_empty(),"legacy voice preference cannot trigger speech")
 	g.state.plates[0]={"base":true,"items":["milk_choc","strawberry"],"kind":"waffle","packed":false}
 	field.queue_redraw();await process_frame;await process_frame
 	var c:=field.plate_rect(0).get_center()
@@ -110,3 +110,4 @@ func run()->void:
 	for suffix in ["",".bak",".tmp"]:DirAccess.remove_absolute(ProjectSettings.globalize_path(counter_path+suffix))
 	print("PHASE7 RESULT: ",passed," passed, ",failed," failed")
 	quit(0 if failed==0 else 1)
+

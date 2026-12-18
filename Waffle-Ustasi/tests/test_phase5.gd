@@ -47,7 +47,7 @@ func run() -> void:
 	var event_ids:=g.eligible_recipes().filter(func(r):return r.has("event")).map(func(r):return r.id)
 	check("event_warm_caramel" in event_ids and not "event_snow_waffle" in event_ids and not "event_berry_heart" in event_ids,"event respects season and locked materials")
 	var vip:Dictionary=g.catalog.customers.filter(func(p):return p.id=="vip")[0]
-	check(g.catalog.customers.size()==28 and vip.tip_bonus==6,"28 profiles and distinct VIP tip behavior")
+	check(g.catalog.customers.size()==30 and vip.tip_bonus==6,"30 profiles and distinct VIP tip behavior")
 	check(g.customer_tip({"patience":50.0,"max_patience":50.0,"tip_bonus":6})>g.customer_tip({"patience":50.0,"max_patience":50.0,"tip_bonus":1}),"VIP earns greater tip at same wait")
 	check(g.customer_tip({"patience":10.0,"max_patience":50.0,"tip_bonus":6})<g.customer_tip({"patience":50.0,"max_patience":50.0,"tip_bonus":6}),"tip decreases as patience drops")
 	g.state.orders=[]
@@ -104,3 +104,4 @@ func run() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(store.path+suffix))
 	print("PHASE5 RESULT: ",passed," passed, ",failed," failed")
 	quit(0 if failed==0 else 1)
+
