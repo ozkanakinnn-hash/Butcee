@@ -32,13 +32,14 @@ static func stream_point(lip:Vector2,target:Vector2,f:float,clock:float)->Vector
 
 ## Sample coarse touch events into a continuous bounded normalized path.
 ## Convex-unit-disc interpolation keeps every sample on the waffle.
-static func append_sauce(path:Array,point:Vector2)->void:
+static func append_sauce(path:Array,point:Vector2,display_scale:float=1.0)->void:
 	if point.length_squared()>1.00001 or path.size()>=MAX_SAUCE_POINTS:return
 	if path.is_empty():path.append([point.x,point.y]);return
 	var previous:=Vector2(float(path[-1][0]),float(path[-1][1]))
 	var distance:=previous.distance_to(point)
-	if distance<0.045:return
-	var count:=mini(MAX_SAUCE_POINTS-path.size(),maxi(1,ceili(distance/SAUCE_STEP)))
+	var scale_:=maxf(0.1,display_scale)
+	if distance<0.045/scale_:return
+	var count:=mini(MAX_SAUCE_POINTS-path.size(),maxi(1,ceili(distance*scale_/SAUCE_STEP)))
 	for j in range(1,count+1):
 		var pt:=previous.lerp(point,float(j)/count)
 		path.append([pt.x,pt.y])
@@ -47,3 +48,4 @@ static func fold_pose(p:float)->Dictionary:
 	# The upper half hinges toward the player: edge-on at 90 degrees.
 	var a:=PI*smoothstep(0.04,0.96,clampf(p,0,1))
 	return {"angle":a,"height":absf(cos(a)),"front":a>=PI/2,"lift":sin(a)}
+

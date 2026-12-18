@@ -2061,7 +2061,7 @@ func record_sauce(p:Vector2)->void:
 		var pt:=FoodLook.sauce_coords(Vector2.ZERO,delta*FoodLook.FOOD_DIAMETER/plate_diameter(i))
 		if pt.length_squared()>1.0:continue
 		if sauce_plate!=i:sauce_plate=i;sauce_trace=[]
-		Feel.append_sauce(sauce_trace,pt)
+		Feel.append_sauce(sauce_trace,pt,plate_diameter(i)/FoodLook.FOOD_DIAMETER)
 		return
 
 func cancel_active(id: int) -> void:
