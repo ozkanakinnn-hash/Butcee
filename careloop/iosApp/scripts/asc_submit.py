@@ -113,6 +113,18 @@ if missing:
     print("EKSİK ZORUNLU ALANLAR:"); [print(" -", m) for m in missing]
     sys.exit(1)
 
+# İlk abonelik grubu sürümle birlikte incelemeye gider: hazır abonelikler gönderime eklenir
+for g in (call("GET", f"/apps/{aid}/subscriptionGroups?limit=50", ok_fail=True) or {}).get("data", []):
+    for sb in call("GET", f"/subscriptionGroups/{g['id']}/subscriptions?limit=50")["data"]:
+        st = sb["attributes"].get("state")
+        print("Abonelik:", sb["attributes"]["productId"], st)
+        if st == "READY_TO_SUBMIT":
+            rr = call("POST", "/subscriptionSubmissions", {"data": {"type": "subscriptionSubmissions",
+                 "relationships": {"subscription": {"data": {"type": "subscriptions", "id": sb["id"]}}}}}, ok_fail=True)
+            print("  incelemeye eklendi" if rr is not None else "  eklenemedi (yukarıdaki uyarı)")
+        elif st == "MISSING_METADATA":
+            sys.exit("Abonelik bilgileri eksik: " + sb["attributes"]["productId"])
+
 subs = call("GET", f"/reviewSubmissions?filter[app]={aid}&filter[state]=READY_FOR_REVIEW,WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES")["data"]
 if any(s["attributes"]["state"] in ("WAITING_FOR_REVIEW", "IN_REVIEW") for s in subs):
     print("Zaten incelemede."); sys.exit(0)
