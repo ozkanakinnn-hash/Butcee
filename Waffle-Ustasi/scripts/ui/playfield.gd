@@ -450,17 +450,17 @@ func draw_security_scene(layout:Dictionary)->void:
 				if layout.has(int(v.id)) and v.get("profile","")=="nonpayer" and v.get("served",false):guest_in_motion=true;break
 		if not guest_in_motion:
 			if p.kind in ["thief","help"]:
-				var actor_center:=Vector2(1680,250)
-				var actor_rect:=Rect2(1524,108,312,282)
+				var actor_center:=Vector2(1615,250)
+				var actor_rect:=Rect2(1460,108,310,282)
 				hit("thief_actor" if p.kind=="thief" else "help_actor",0,actor_rect)
 				if p.kind=="help":
 					var bob:=sin(clock*2.8)*3.0
 					draw_texture_rect(HELP_VISITOR,Rect2(actor_center-Vector2(145,145)+Vector2(0,bob),Vector2(290,294)),false,Color(1,1,1,float(p.alpha)))
 				else:CharacterArt.draw_security(self,actor_kind,int(p.pose),actor_center,Vector2(300,300),Color(1,1,1,float(p.alpha)))
-				var bubble:=Rect2(1490,30,370,76)
+				var bubble:=Rect2(1410,30,365,76)
 				style(bubble,Color("fff3db"),Color("ae372d") if p.kind=="thief" else Color("94613b"),15,3)
 				var words:=t("HIRSIZ! • %d dokunuş kaldı","THIEF! • %d taps left") % (3-int(game.state.incident.get("taps",0))) if p.kind=="thief" else t("Bir waffle ikram eder misin?","Could I have a waffle?")
-				txt(words,bubble.grow(-8),24,Color("592b20"))
+				txt(words,bubble.grow(-8),21,Color("592b20"))
 			else:
 				CharacterArt.draw_security(self,actor_kind,int(p.pose),Vector2(1700,p.center.y),Vector2(178,210),Color(1,1,1,float(p.alpha)))
 
@@ -879,11 +879,12 @@ func draw_security() -> void:
 	var risk_r:=Rect2(1270,548,235,95)
 	if kind=="thief" or kind=="payment" or nonpayer or kind=="help":
 		style(risk_r,Color("59372a"),Color("e8ae70"),12,2)
-		portrait_sprite(27 if kind=="thief" else 25 if kind=="help" else 26,Rect2(1275,552,72,72))
-		var line:=t("Dokun: ","Tap: ")+str(3-int(incident.get("taps",0))) if kind=="thief" else t("Bir waffle olur mu?","May I have a waffle?") if kind=="help" else t("Ödeme riski","Payment risk")
+		if kind=="help":draw_texture_rect(HELP_VISITOR,Rect2(1275,552,72,72),false)
+		else:portrait_sprite(27 if kind=="thief" else 26,Rect2(1275,552,72,72))
+		var line:=t("Dokun: ","Tap: ")+str(3-int(incident.get("taps",0))) if kind=="thief" else t("İkram et","Offer food") if kind=="help" else t("Ödeme riski","Payment risk")
 		txt(line,Rect2(1346,553,151,44),21,GOLD)
 		if kind=="help":
-			Art.food(self,0,Rect2(1370,556,80,80))
+			Art.food(self,0,Rect2(1380,589,56,48))
 			hit("incident","help",risk_r)
 		elif not kind.is_empty():
 			progress(Rect2(1351,611,140,19),float(incident.get("time",0))/maxf(1.0,float(incident.get("max_time",1))),Color("e35d51"))
@@ -1352,7 +1353,15 @@ func draw_stock_tray(item:Dictionary,r:Rect2,stock:int,capacity:int)->void:
 	var grade:=stock_grade(stock,capacity)
 	if grade==0:return
 	var well:=FoodLook.tray_well(r).grow(-3)
-	if item.group in ["fruit","extra"]:
+	if id=="sprinkles":
+		var shades:Array[Color]=[Color("ffdb58"),Color("ff527d"),Color("54c8f4"),Color("99de56"),Color("fff1df"),Color("a66be8")]
+		for k in range(grade*42):
+			var uv:=Vector2(fposmod(float(k)*0.6180339,1.0),fposmod(float(k)*0.41421356,1.0))
+			var c:=well.position+Vector2(6,6)+(well.size-Vector2(12,12))*uv
+			var direction:=Vector2.from_angle(float(k)*2.399)*3.8
+			draw_line(c-direction,c+direction,Color("684e3e"),3.4,true)
+			draw_line(c-direction-Vector2(0,1),c+direction-Vector2(0,1),shades[k%shades.size()],2.5,true)
+	elif item.group in ["fruit","extra"]:
 		var centers:=stock_piece_centers(well,stock,capacity)
 		var diameter:=minf(well.size.x/4.8,well.size.y/3.1)
 		for c in centers:
@@ -1362,7 +1371,11 @@ func draw_stock_tray(item:Dictionary,r:Rect2,stock:int,capacity:int)->void:
 	else:
 		var extent:=well.size*sqrt(float(grade)/5.0)
 		var target:=Rect2(well.get_center()-extent/2.0,extent)
-		if not Premium.icon(self,id,target):
+		if id=="caramel":
+			var region:Rect2=Premium.INGREDIENTS_REGIONS[8]
+			var src:=Rect2(region.position+region.size*Vector2(0.16,0.12),region.size*Vector2(0.68,0.61))
+			Premium.draw(self,Premium.INGREDIENTS,src,target,Color.WHITE,true)
+		elif not Premium.icon(self,id,target):
 			draw_full_spread(well.get_center(),minf(extent.x/2,extent.y/1.39),1.0,Color.html(item.color),id)
 
 func draw_projected_piece(id:String,c:Vector2,d:float,angle:float,aspect:float,tint:Color=Color.WHITE)->void:
