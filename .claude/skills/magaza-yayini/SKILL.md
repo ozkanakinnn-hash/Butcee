@@ -20,6 +20,28 @@ Bu klasör kendi kendine yeter. Yeni depoda: `bash .claude/skills/magaza-yayini/
 - Açıklamada yalnız o platformda olan özellikleri yaz (Apple 2.3.1). Başka markanın adını anahtar kelimeye koyma.
 - Kullanıcı yönlendirirken: tek seferde 3–5 kısa adım, düğme adlarını ekranda göründüğü dilde (çoğunlukla İngilizce) **kalın** yaz, kopyalanacak metni ayrı kod bloğunda ver. Ekran görüntüsü atarsa önce ne gördüğünü söyle, sonra tek sonraki adımı ver.
 
+## ⛔ YÜKLEMEDEN ÖNCE ZORUNLU ÇÖKME KAPISI (her sürümde, istisnasız)
+Ders (Aralık 2026, Ezan & Vakit): 9–12. sürümlerde tanıtım (ilk açılış) ekranı `painterResource(R.mipmap.ic_launcher)` yüzünden
+Android 8+ cihazlarda açılır açılmaz çöktü; yeni yükleyenlerin ~%42'si (≈57 kişi) uygulamayı hiç açamadı. Testler ekranları tek tek
+açtığı, uygulamayı **baştan başlatan** test olmadığı ve sürüm doğrudan üretime gittiği için yakalanmadı. Kullanıcı: "Bir daha böyle hata istemiyorum."
+Aşağıdakilerden biri başarısızsa **yükleme yapma**, önce düzelt:
+1. **Gerçek açılış testi** — `AppLaunchTest` (şablon: `AppLaunchTest.kt.sablon`): `Robolectric.buildActivity(MainActivity).setup()` +
+   ana döngüyü ~15 sn ilerlet; iki durum: **yeni kurulum** (onboarding tamamlanmamış, boş veri) ve **eski kullanıcı** (ayarlar dolu).
+   Yeni bir ilk-açılış yolu/izin ekranı/tanıtım adımı eklendiyse teste o durumu da ekle. Yeni uygulamada bu test ilk gün yazılır.
+2. **Tam test paketi** yeşil (sayısını söyle).
+3. **Bilinen çökme kalıpları taraması** (hepsi 0 sonuç vermeli):
+   - `grep -rn "painterResource(.*R\.mipmap" app/src/main` → uyarlanabilir simge çizilemez, çöker. Logo için PNG ön katman kullan.
+   - `painterResource` ile kullanılan her `R.drawable.X`, `<vector>` ya da PNG/WEBP olmalı (`<shape>`, `<selector>`, `<layer-list>` çöker):
+     `for f in app/src/main/res/drawable*/*.xml; do head -c 400 $f | grep -q "<vector" || echo $(basename $f .xml); done` → listede çıkanlar painterResource'ta geçmemeli.
+   - Swift: sözlük literalinde aynı anahtar iki kez → çalışma anında çökme.
+4. **Önceki sürümün Play çökme kayıtları**: `python3 tools/play_vitals.py sa.json <paket>` (Reporting API açık: ezan-vakit-10190).
+   Açık bir çökme varsa bu sürümde düzeltildiğini (ve teste girdiğini) doğrula; yığın izini kullanıcıya özetle.
+5. **Yayın derlemesi** imzalı + R8 açık derlenir; `-PprodAds=true`; `google-services.json` gerçekten yerinde (yoksa Firebase/Remote Config sessizce çalışmaz;
+   Drive'da `google-services.json` adıyla 3 dosya var — `project_id` ile doğru olanı seç).
+6. **Kademeli yayın:** önce **kapalı test / dahili test** kanalına yükle → Play'in **Ön lansman raporu** (otomatik cihaz testleri) çökme göstermiyorsa
+   üretime terfi ettir. Kullanıcı acil diyorsa bile üretime en az %20 kademeli (`userFraction`) çık, 24 saat sonra vitals temizse %100.
+7. **Yayından 24 saat sonra** `play_vitals.py sa.json <paket> <yeni_kod>` → TEMİZ değilse hemen kullanıcıya bildir.
+
 ## A) Google Play — yeni sürüm (güncelleme olarak inmesi için)
 1. `gradle.properties`: `APP_VERSION_CODE` +1 (öncekinden **büyük** olmalı; reddedilen yüklemeden sonra da artır), `APP_VERSION_NAME`.
    Wear aynı ilanda: wear kodu `1_000_000 + APP_VERSION_CODE`.
@@ -88,6 +110,7 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Play: Robolectric ile ekran render testleri (`StoreShotsTest` kalıbı) + tanıtım videosu (`android-compose-app` → "Play tanıtım videosu").
 
 ## Teslim kontrol listesi
+- [ ] ⛔ Çökme kapısı 1–6 tamam (açılış testi yeni kurulum + eski kullanıcı, tarama 0, önceki sürüm vitals incelendi)
 - [ ] Testler geçti, sayısını söyle
 - [ ] Sürüm kodu arttı, paket adı ve imza aynı (tabloyla)
 - [ ] Değişiklikler commit + çalışılan dala push

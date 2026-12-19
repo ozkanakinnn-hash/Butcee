@@ -18,6 +18,11 @@ Kullanıcı hangi uygulamayı yaparsa yapsın **Türkçe + İngilizce** dil dest
 - Dile özel içerik kuralları olabilir (ör. İngilizcede yalnızca Kur'an Radyo) — sor ve uygula.
 - Veri içeriği (meal, menü, sözler) ayrıca çevrilmelidir; çevrilmediyse kullanıcıya açıkça söyle.
 
+## 0b. HER UYGULAMADA ZORUNLU: gerçek açılış testi (kullanıcı kuralı, Aralık 2026)
+İlk gün `AppLaunchTest` yaz (şablon: `.claude/skills/magaza-yayini/AppLaunchTest.kt.sablon`): MainActivity'yi Robolectric ile
+**yeni kurulum** (tanıtım ekranı) ve **eski kullanıcı** durumunda baştan başlatır. `painterResource(R.mipmap.ic_launcher)` YASAK
+(uyarlanabilir simge → IllegalArgumentException, Ezan & Vakit 9–12. sürümlerde ilk açılışta çöktü). Yayın öncesi kapı: `magaza-yayini` → "ÇÖKME KAPISI".
+
 ## 1. Kod dökümünden proje çıkarma
 Dökümler genelde `### Dosya: \`yol\`` başlığı + kod bloğu biçimindedir.
 - Önce `grep -n '^### Dosya'` ile dosya sayısını, `grep '^```'` ile açılış/kapanış dengesini doğrula.
