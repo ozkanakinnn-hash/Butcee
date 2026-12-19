@@ -1,1 +1,1 @@
-submit — kullanıcı isteğiyle incelemeye gönderim 2026-12-08T00:17:32Z
+cancel — kullanıcı isteğiyle reddedilen gönderimin iptali (uygulama silinecek) 2026-12-19T09:23:55Z
