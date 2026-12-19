@@ -56,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -124,11 +125,21 @@ fun OnboardingScreen(
       Spacer(modifier = Modifier.height(24.dp))
 
       // Header App Logo & Title
-      androidx.compose.foundation.Image(
-        painter = androidx.compose.ui.res.painterResource(com.example.R.mipmap.ic_launcher),
-        contentDescription = null,
-        modifier = Modifier.size(72.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-      )
+      // Not: R.mipmap.ic_launcher uyarlanabilir (XML) simgedir; painterResource onu çizemez ve çöker.
+      // Bu yüzden simgenin PNG ön katmanı, simge zemini ile aynı degrade üzerinde çizilir.
+      Box(
+        modifier = Modifier
+          .size(72.dp)
+          .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+          .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF24426C), Color(0xFF0A1C46)))),
+        contentAlignment = Alignment.Center
+      ) {
+        androidx.compose.foundation.Image(
+          painter = androidx.compose.ui.res.painterResource(com.example.R.drawable.ic_launcher_foreground),
+          contentDescription = null,
+          modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.5f; scaleY = 1.5f }
+        )
+      }
       Spacer(modifier = Modifier.height(8.dp))
       Text(
         text = t("Ezan & Vakit'e Hoş Geldiniz"),
