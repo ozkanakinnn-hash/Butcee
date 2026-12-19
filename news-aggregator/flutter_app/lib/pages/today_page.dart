@@ -23,7 +23,14 @@ import 'story_page.dart';
 /// yönettiği merkez. Bölümler (sıra ve görünürlük) kullanıcı tarafından düzenlenir (Ayarlar → Ana sayfa düzeni);
 /// varsayılan sıra uzaktan ayardan (`app_config/main.home_sections`) gelebilir.
 class TodayPage extends StatefulWidget {
-  const TodayPage({super.key, required this.settings, required this.repository, this.onOpenMarkets, this.onSeeAll, this.now});
+  const TodayPage({
+    super.key,
+    required this.settings,
+    required this.repository,
+    this.onOpenMarkets,
+    this.onSeeAll,
+    this.now,
+  });
 
   final AppSettings settings;
   final NewsRepository repository;
@@ -59,14 +66,42 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
     // Yalnız yapay zekânın hazırladığı ve lisanslı görseli seçilmiş olaylar (görselsiz olay bu bölüme girmez)
     final withVisual = picks.where((p) => p.article.visual != null);
     final forYou = [...withVisual.where(mine), ...withVisual.where((p) => !mine(p))].take(8).toList();
-    final stories = picks.map((p) => p.article).where((a) => a.storyItems.where((i) => !i.weak).length >= 2).take(3).toList();
+    final stories = picks
+        .map((p) => p.article)
+        .where((a) => a.storyItems.where((i) => !i.weak).length >= 2)
+        .take(3)
+        .toList();
     List<ArticlesRecord> local = const [];
     if (settings.city.isNotEmpty) {
       try {
         local = await repo.fetchCityArticles(settings.city, limit: 4);
       } catch (_) {}
     }
-    return _TodayData(forYou: forYou, stories: stories, local: local);
+    // Günün bülteni (sabah/öğle/akşam/gece): sunucunun yapay zekâyla hazırladığı son bülten (14 saatten eski değilse);
+    // maddeler doğrulanmış olayın AI başlığı + özetinin ilk bölümü + lisanslı görseliyle. Yoksa yukarıdaki seçki.
+    var bulletin = const <ArticlesRecord>[];
+    var lead = '';
+    try {
+      final b = await repo.fetchBriefing();
+      final created = (b?['created_ms'] as num?)?.toInt() ?? 0;
+      final now = (widget.now ?? DateTime.now()).millisecondsSinceEpoch;
+      if (b != null && now - created < const Duration(hours: 14).inMilliseconds) {
+        final ids = [
+          for (final i in (b['items'] as List? ?? const []))
+            if (i is Map) '${i['id'] ?? ''}',
+        ];
+        final arts = await repo.fetchArticlesByIds(ids);
+        bulletin = arts.where((a) => a.verified && a.hasVerifiedContent).toList();
+        lead = '${b['ai_summary'] ?? ''}'.trim();
+      }
+    } catch (_) {}
+    return _TodayData(
+      forYou: forYou,
+      stories: stories,
+      local: local,
+      bulletin: bulletin.length >= 3 ? bulletin : const [],
+      bulletinLead: bulletin.length >= 3 ? lead : '',
+    );
   }
 
   Future<void> _refresh() async {
@@ -100,7 +135,11 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
                 padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 24),
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
-                  GreetingHero(now: widget.now, showWeather: widget.settings.weatherEnabled, onWeatherTap: widget.onOpenMarkets),
+                  GreetingHero(
+                    now: widget.now,
+                    showWeather: widget.settings.weatherEnabled,
+                    onWeatherTap: widget.onOpenMarkets,
+                  ),
                   for (final id in sections) ?_section(context, id, data, loading: !snap.hasData),
                   Padding(
                     padding: const EdgeInsets.only(top: 16),
@@ -128,6 +167,26 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
     final now = widget.now ?? DateTime.now();
     switch (id) {
       case 'interests':
+        final bulletin = data?.bulletin ?? const <ArticlesRecord>[];
+        if (bulletin.isNotEmpty) {
+          return Column(
+            key: const ValueKey('today-bulletin'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              BulletinHeader(now: widget.now, onSeeAll: widget.onSeeAll),
+              if (data!.bulletinLead.isNotEmpty) BulletinLead(text: data.bulletinLead),
+              // İlk kartta görsel solda, sonra sağda… (sırayla)
+              for (final (i, a) in bulletin.indexed)
+                ForYouCard(
+                  article: a,
+                  repository: widget.repository,
+                  now: now,
+                  imageRight: i.isOdd,
+                  summary: bulletinSnippet(a.brief?.text ?? ''),
+                ),
+            ],
+          );
+        }
         final list = data?.forYou ?? const [];
         if (list.isEmpty) {
           if (loading) return const _CardSkeleton(height: 116);
@@ -141,7 +200,13 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
             BulletinHeader(now: widget.now, onSeeAll: widget.onSeeAll),
             // Sırayla yer değiştirir: ilk kartta görsel sağda, sonra solda…
             for (final (i, p) in list.indexed)
-              ForYouCard(article: p.article, repository: widget.repository, onem: p.onem, now: now, imageRight: i.isEven),
+              ForYouCard(
+                article: p.article,
+                repository: widget.repository,
+                onem: p.onem,
+                now: now,
+                imageRight: i.isOdd,
+              ),
           ],
         );
       case 'stories':
@@ -151,7 +216,9 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
           key: const ValueKey('today-stories'),
           title: s.storyFiles,
           subtitle: s.storyFilesDesc,
-          child: Column(children: [for (final a in list) _StoryRow(article: a, repository: widget.repository)]),
+          child: Column(
+            children: [for (final a in list) _StoryRow(article: a, repository: widget.repository)],
+          ),
         );
       case 'local':
         final city = settings.city;
@@ -183,7 +250,9 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text(s.noLocalNews, style: Theme.of(context).textTheme.bodySmall),
                 )
-              : Column(children: [for (final a in list) _MiniRow(article: a, now: now)]),
+              : Column(
+                  children: [for (final a in list) _MiniRow(article: a, now: now)],
+                ),
         );
       case 'continue':
         final history = LibraryStore.instance.history.take(3).toList();
@@ -191,7 +260,9 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
         return _Card(
           key: const ValueKey('today-continue'),
           title: s.continueReading,
-          child: Column(children: [for (final e in history) _MiniRow(article: e.toRecord(), now: now)]),
+          child: Column(
+            children: [for (final e in history) _MiniRow(article: e.toRecord(), now: now)],
+          ),
         );
       case 'saved':
         final saved = LibraryStore.instance.saved;
@@ -203,7 +274,9 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LibraryPage())),
             child: Text(s.seeAll),
           ),
-          child: Column(children: [for (final e in saved.take(3)) _MiniRow(article: e.toRecord(), now: now)]),
+          child: Column(
+            children: [for (final e in saved.take(3)) _MiniRow(article: e.toRecord(), now: now)],
+          ),
         );
       case 'shortcuts':
         return Padding(
@@ -244,7 +317,17 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
 }
 
 class _TodayData {
-  const _TodayData({required this.forYou, required this.stories, required this.local});
+  const _TodayData({
+    required this.forYou,
+    required this.stories,
+    required this.local,
+    this.bulletin = const [],
+    this.bulletinLead = '',
+  });
+
+  /// Saat diliminin bülteni (sunucunun yapay zekâ bülteni; doğrulanmış maddeler, sunucu sırası).
+  final List<ArticlesRecord> bulletin;
+  final String bulletinLead;
 
   /// Doğrulanmış olaylar: ilgi alanlarına uyanlar önce (yapay zekâ editörünün sırası korunur).
   final List<VerifiedPick> forYou;
@@ -402,7 +485,10 @@ class _StoryRow extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   '${s.conflictTitle} · ${s.compare} ›',
-                  style: theme.textTheme.bodySmall?.copyWith(color: const Color(0xFFC2410C), fontWeight: FontWeight.w600),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: const Color(0xFFC2410C),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
           ],
@@ -410,4 +496,13 @@ class _StoryRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Bülten kartı için özetin ilk bir-iki cümlesi (en çok ~180 karakter).
+String bulletinSnippet(String text) {
+  final t = text.trim();
+  if (t.length <= 180) return t;
+  final cut = t.substring(0, 180);
+  final dot = cut.lastIndexOf(RegExp(r'[.!?]\s'));
+  return dot >= 60 ? cut.substring(0, dot + 1) : '${cut.substring(0, cut.lastIndexOf(' '))}…';
 }

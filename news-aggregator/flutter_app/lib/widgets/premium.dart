@@ -1020,6 +1020,36 @@ class _BulletinHeaderState extends State<BulletinHeader> {
 }
 
 /// "Senin İçin" kartı: solda görsel, sağda kategori · zaman, başlık, kaynak · kaynak sayısı · önem; kaydet ikonu.
+/// Bültenin yapay zekâ özeti (başlığın altında, kartların üstünde).
+class BulletinLead extends StatelessWidget {
+  const BulletinLead({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = HaberPalette.of(context);
+    return Padding(
+      key: const ValueKey('bulletin-lead'),
+      padding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        decoration: BoxDecoration(
+          color: p.accent.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: p.accent.withValues(alpha: 0.25)),
+        ),
+        child: Text(
+          text,
+          maxLines: 6,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: p.text, fontSize: 15, height: 1.4),
+        ),
+      ),
+    );
+  }
+}
+
 class ForYouCard extends StatelessWidget {
   const ForYouCard({
     super.key,
@@ -1028,9 +1058,13 @@ class ForYouCard extends StatelessWidget {
     this.onem = 0,
     this.now,
     this.imageRight = false,
+    this.summary = '',
   });
 
   final ArticlesRecord article;
+
+  /// Bülten kartı: başlığın altında yapay zekâ özetinden kısa bölüm (boşsa gösterilmez).
+  final String summary;
 
   /// Kartlar sırayla yer değiştirir: görsel sağda / solda (Bugün → Senin İçin).
   final bool imageRight;
@@ -1069,8 +1103,8 @@ class ForYouCard extends StatelessWidget {
               children: [
                 SizedBox(
                   key: ValueKey('for-you-thumb-${a.id}'),
-                  width: 128,
-                  height: 96,
+                  width: summary.isEmpty ? 128 : 124,
+                  height: summary.isEmpty ? 96 : 150,
                   child: StoryThumb(article: a),
                 ),
                 const SizedBox(width: 12),
@@ -1109,6 +1143,15 @@ class ForYouCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: p.text, fontSize: 16.5, fontWeight: FontWeight.w700, height: 1.25),
                       ),
+                      if (summary.isNotEmpty) ...[
+                        const SizedBox(height: 5),
+                        Text(
+                          summary,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: p.text2, fontSize: 14, height: 1.32),
+                        ),
+                      ],
                       const SizedBox(height: 4),
                       Text(
                         _meta(s, a, onem: onem),
