@@ -90,3 +90,61 @@ Play Console → Politika → Uygulama içeriği → **Veri güvenliği**
 
 ## Haber uygulaması beyanı
 Play Console → Politika → Uygulama içeriği → **Haber uygulamaları** → "Evet, haber uygulaması". İstenenler: yayıncı/iletişim bilgisi (künye sayfası: https://haber-68a3c.web.app/kunye), içerik kaynaklarının açıkça gösterilmesi (her haberde kaynak listesi ve bağlantı var).
+
+---
+# English listing (en-US)
+
+## App name (≤ 30)
+`Haber Akışı – Breaking News`
+
+## Short description (≤ 80)
+`Verified Turkish news, local earthquake alerts, FX alerts and daily bulletins`
+
+## Full description (≤ 4000)
+```
+Haber Akışı helps you follow news from Türkiye quickly and reliably. When an event is confirmed by several independent sources, our AI editor summarizes it in its own words, and every story shows how many sources verified it.
+
+BULLETIN OF THE DAY
+• Four bulletins a day: morning, midday, evening and night
+• Laid out like a newspaper page: the bulletin summary, then every story in full
+• Each story with its complete summary, key points and a link to the source
+
+VERIFIED EVENTS
+• Events confirmed by several independent sources, labelled "verified in N sources"
+• AI editor summary, "Why it matters" and key points
+• The list of publishers that reported it; the full story opens on the publisher's own page
+
+BREAKING NEWS AND ALL NEWS
+• Latest headlines from Türkiye's leading sources in one feed
+• Agenda, economy, world, sports, technology, health and more
+• Search across verified events
+
+EARTHQUAKE ALERTS
+• Magnitude 4.5+ earthquakes in Türkiye instantly (source: AFAD)
+• Earthquakes near me: magnitude 3.5+ within 100 km of your province
+• Last 24 hours earthquake list with a magnitude filter
+
+CURRENCY AND GOLD
+• US dollar and euro (central bank indicative rates), gram and ounce gold with a 14-day chart
+• Price alerts: get notified when your threshold is crossed
+
+MORE
+• Home screen widgets: news, earthquakes and markets
+• Live scores and goal alerts for the teams you follow
+• Save stories and read offline; favorites and reading history
+• Listen to stories read aloud
+• Local weather (optional)
+• Light and dark theme, large text support
+
+FEWER, MORE IMPORTANT NOTIFICATIONS
+• Choose your frequency: Important only, Balanced or Everything
+• Quiet hours at night, except emergencies such as earthquakes
+
+PRIVACY FIRST
+• No sign-up; no name, e-mail or phone number required
+• Anonymous usage statistics can be turned off in Settings
+
+Haber Akışı is free and ad-supported. Headlines and summaries are compiled from several sources by our AI editor; publishers' text and photos are not used, and images are licensed (Wikimedia Commons, Pixabay). Full stories belong to their publishers and open on the source's own page. The app interface is in Turkish. Takedown requests and contact: haberakisinfo@gmail.com
+
+Market information is for information only and is not investment advice.
+```

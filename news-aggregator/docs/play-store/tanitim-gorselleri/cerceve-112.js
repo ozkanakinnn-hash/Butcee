@@ -7,6 +7,7 @@ const path = require('path');
 
 const raw = process.argv[2];
 const out = process.argv[3];
+const lang = process.argv[4] || 'tr'; // tr | en (başlıklar; uygulama arayüzü Türkçe)
 const uri = (f) => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');
 const iconPath = path.join(__dirname, '../../brand/play-ikon-512.png');
 const iconFile = fs.existsSync(iconPath) ? iconPath : null;
@@ -20,6 +21,15 @@ const slides = [
   ['05-piyasalar', 'piyasa', 'Döviz ve altın <b>alarmı</b>', 'Belirlediğin eşik geçilince bildirim'],
   ['06-kitaplik', 'kitaplik', 'Kaydet, <b>internetsiz oku</b>', 'Kaydedilenler, favoriler ve okuma geçmişi'],
 ];
+
+const EN = {
+  '01-gunun-bulteni': ['Bulletin of <b>the day</b>', 'Morning, midday, evening and night, with an AI summary'],
+  '02-dogrulanmis-olay': ['<b>Verified</b> events', 'Confirmed by several independent sources, AI editor summary'],
+  '03-son-dakika': ['Breaking news, <b>fast</b>', 'Important developments instantly, in one feed'],
+  '04-deprem': ['<b>Earthquake</b> alerts', 'Quakes near you instantly · Source: AFAD'],
+  '05-piyasalar': ['Currency and gold <b>alerts</b>', 'Get notified when your threshold is crossed'],
+  '06-kitaplik': ['Save and <b>read offline</b>', 'Saved stories, favorites and reading history'],
+};
 
 const css = `
 *{box-sizing:border-box;margin:0}
@@ -46,7 +56,8 @@ body{width:540px;height:960px;overflow:hidden;font-family:Roboto,"Noto Sans","He
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 540, height: 960 }, deviceScaleFactor: 2 });
-  for (const [name, shot, title, sub] of slides) {
+  for (const [name, shot, trTitle, trSub] of slides) {
+    const [title, sub] = lang === 'en' && EN[name] ? EN[name] : [trTitle, trSub];
     const file = path.join(raw, shot + '.png');
     if (!fs.existsSync(file)) { console.log('⚠ ham ekran yok:', shot); continue; }
     await page.setContent(`<html><head><meta charset="utf-8"><style>${css}</style></head><body><div class="slide">
@@ -76,8 +87,8 @@ body{width:540px;height:960px;overflow:hidden;font-family:Roboto,"Noto Sans","He
     .ph img{display:block;width:100%;border-radius:24px}
   </style></head><body><div class="w">
     <div class="t"><div class="b">${iconFile ? `<img src="${uri(iconFile)}">` : ''}Haber Akışı</div>
-      <h1>Doğrulanmış <b>gündem</b>,<br>anında deprem uyarısı</h1>
-      <p>Günün bülteni · Son dakika · Döviz ve altın alarmı</p></div>
+      ${lang === 'en' ? '<h1>A <b>verified</b> agenda,<br>instant earthquake alerts</h1><p>Daily bulletins · Breaking news · Currency and gold alerts</p>'
+        : '<h1>Doğrulanmış <b>gündem</b>,<br>anında deprem uyarısı</h1><p>Günün bülteni · Son dakika · Döviz ve altın alarmı</p>'}</div>
     ${fs.existsSync(b1) ? `<div class="ph"><img src="${uri(b1)}"></div>` : ''}
   </div></body></html>`);
   await fp.screenshot({ path: path.join(out, 'one-cikan-gorsel.png') });
