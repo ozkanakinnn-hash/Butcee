@@ -255,6 +255,17 @@ exports.haftalikX = onSchedule(
   }
 );
 
+// Güvenlik ağı: 30 dakikada bir sunucu sağlığı (haber çekimi, bülten, yapay zekâ editörü, deprem, piyasa, X);
+// sorun varsa sahibe Telegram alarmı, düzelince bildirim. Kapatmak: app_meta/social.saglik_alarm=false.
+exports.saglikTick = onSchedule(
+  { schedule: 'every 30 minutes', timeZone: 'Europe/Istanbul', timeoutSeconds: 60, memory: '256MiB', retryCount: 0, secrets: [TELEGRAM_BOT_TOKEN] },
+  async () => {
+    const token = TELEGRAM_BOT_TOKEN.value();
+    const r = await require('./src/saglik').runHealth(getFirestore(), { token: usable(token) ? token.trim() : '' });
+    if (r.status !== 'iyi') logger.info('Sağlık', r);
+  }
+);
+
 // Deprem uyarısı: 2 dakikada bir AFAD (yedek EMSC); M≥4.5 'deprem' konusuna, M≥5 son dakika abonelerine de.
 exports.earthquakeTick = onSchedule(
   { schedule: 'every 2 minutes', timeZone: 'Europe/Istanbul', timeoutSeconds: 90, memory: '512MiB', retryCount: 0, secrets: [BUFFER_API_KEY] },

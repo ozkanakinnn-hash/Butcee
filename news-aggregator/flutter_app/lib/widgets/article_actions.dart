@@ -5,6 +5,7 @@ import '../config.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../ads/ads_service.dart';
+import '../backend/remote_config.dart';
 import '../backend/schema/articles_record.dart';
 import '../l10n/app_strings.dart';
 import '../backend/news_repository.dart';
@@ -61,7 +62,7 @@ Future<void> toggleFavoriteWithFeedback(BuildContext context, ArticlesRecord a) 
 /// Paylaşım metni (saf; test edilir). Doğrulanmış olay: yapay zekâ başlığı + özetin ilk cümlesi + Haber Akışı
 /// sayfası (uygulama yüklüyse uygulamada, değilse web'de açılır). Diğerleri: başlık + yayıncı bağlantısı + indirme.
 String shareTextFor(ArticlesRecord a, S s) {
-  if (a.verified && a.hasVerifiedContent) {
+  if (a.verified && a.hasVerifiedContent && RemoteConfigService.instance.value.shareLinks) {
     final text = a.brief!.text.trim();
     final m = RegExp(r'^(.{40,220}?[.!?])(\s|$)').firstMatch(text);
     final first = m?.group(1) ?? '';

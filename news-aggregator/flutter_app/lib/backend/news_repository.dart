@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../config.dart';
+import 'remote_config.dart';
 import 'schema/articles_record.dart';
 import 'schema/categories_record.dart';
 import 'schema/extra_records.dart';
@@ -28,7 +29,7 @@ class NewsRepository {
   /// "Tüm haberler" akışı (Android): doğrulanmış olaylar + diğer güncel haberler (yayıncı başlığı, kaynak, saat).
   /// null → [AppConfig.fullFeed] (Android'de açık, iOS'ta kapalı: Apple 4.2.2 gereği yalnız doğrulanmış olaylar).
   final bool? fullFeed;
-  bool get _full => fullFeed ?? AppConfig.fullFeed;
+  bool get _full => fullFeed ?? (AppConfig.fullFeed && RemoteConfigService.instance.value.fullFeed);
 
   FirebaseFirestore get _db => firestore ?? FirebaseFirestore.instance;
 

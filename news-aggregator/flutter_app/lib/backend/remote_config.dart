@@ -21,6 +21,9 @@ import 'package:flutter/foundation.dart';
 ///   home_sections: [...],       // "Bugün" panosunun varsayılan bölüm sırası (briefing, picks, interests,
 ///                               //   stories, local, continue, saved, shortcuts) — kullanıcı kendi sırasını seçebilir
 ///   home_hidden_sections: [...],// herkes için gizlenecek bölümler (ör. sorunlu bir bölümü geçici kapatmak)
+///   full_feed: true,            // Android "Tüm haberler" akışı (false → yalnız doğrulanmış olaylar)
+///   bulletin_paper: true,       // Bugün'de gazete düzeninde bülten (false → eski kartlı seçki)
+///   share_links: true,          // paylaşımda Haber Akışı sayfası bağlantısı (false → yayıncı bağlantısı)
 /// }
 /// ```
 @immutable
@@ -39,6 +42,9 @@ class RemoteConfig {
     this.homeSections = const [],
     this.hiddenSections = const {},
     this.verifiedFeed = true,
+    this.fullFeed = true,
+    this.bulletinPaper = true,
+    this.shareLinks = true,
   });
 
   factory RemoteConfig.fromMap(Map<String, dynamic>? d) {
@@ -57,14 +63,28 @@ class RemoteConfig {
       minBuild: number('min_build', 0),
       updateUrl: text('update_url'),
       liveStaleMinutes: number('live_stale_minutes', 20).clamp(5, 240),
-      homeSections: [for (final e in (d['home_sections'] as List?) ?? const []) if (e is String) e],
-      hiddenSections: {for (final e in (d['home_hidden_sections'] as List?) ?? const []) if (e is String) e},
+      homeSections: [
+        for (final e in (d['home_sections'] as List?) ?? const [])
+          if (e is String) e,
+      ],
+      hiddenSections: {
+        for (final e in (d['home_hidden_sections'] as List?) ?? const [])
+          if (e is String) e,
+      },
       verifiedFeed: flag('verified_feed', true),
+      fullFeed: flag('full_feed', true),
+      bulletinPaper: flag('bulletin_paper', true),
+      shareLinks: flag('share_links', true),
     );
   }
 
   /// 1.2: akışta yalnız doğrulanmış olaylar (sunucu: editor-ozet.js `verified`). Uzaktan kapatılabilir (app_config/main.verified_feed).
   final bool verifiedFeed;
+
+  /// Uzaktan kapatma düğmeleri (1.1.2 güvenlik ağı): yeni özellik sorun çıkarırsa güncelleme beklemeden kapatılır.
+  final bool fullFeed;
+  final bool bulletinPaper;
+  final bool shareLinks;
 
   final bool showLiveScores;
   final bool showMarket;

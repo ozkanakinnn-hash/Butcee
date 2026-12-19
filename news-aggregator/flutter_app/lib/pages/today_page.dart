@@ -172,7 +172,7 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
     switch (id) {
       case 'interests':
         final bulletin = data?.bulletin ?? const <ArticlesRecord>[];
-        if (bulletin.isNotEmpty) {
+        if (bulletin.isNotEmpty && RemoteConfigService.instance.value.bulletinPaper) {
           // Günün bülteni tek bir gazete sayfası gibi: künye, AI özeti, tüm haberler alt alta (özetin tamamı + kaynak)
           return BulletinPaper(
             key: const ValueKey('today-bulletin'),
