@@ -336,7 +336,11 @@ class ArticleFeed extends StatefulWidget {
     this.header,
     this.layout = FeedLayout.standard,
     this.onGoAgenda,
+    this.briefCards = false,
   });
+
+  /// Son Dakika sekmesi: görsel hep solda, sağda başlık + yapay zekâ özetinden kısa bölüm.
+  final bool briefCards;
 
   /// Haber dizilimi (Ayarlar → Haber dizilimi).
   final FeedLayout layout;
@@ -530,7 +534,12 @@ class _ArticleFeedState extends State<ArticleFeed> with AutomaticKeepAliveClient
           // Doğrulanmış olay: görselli, yapay zekâ başlıklı kart (görsel sırayla solda / sağda). Tüm haberler akışında
           // (Android) diğer güncel haberler: yayıncı başlığı + kaynak + saat (fotoğrafsız), dokununca kaynağında açılır.
           final Widget card = a.verified && a.hasVerifiedContent
-              ? ForYouCard(article: a, repository: widget.repository, imageRight: i.isOdd)
+              ? ForYouCard(
+                  article: a,
+                  repository: widget.repository,
+                  imageRight: !widget.briefCards && i.isOdd,
+                  summary: widget.briefCards ? bulletinSnippet(a.brief?.text ?? '') : '',
+                )
               : HeadlineCard(article: a);
           // Her N haberden sonra akış içi doğal reklam (yüklenemezse yer kaplamaz).
           if ((i + 1) % AdsConfig.nativeEvery != 0) return card;

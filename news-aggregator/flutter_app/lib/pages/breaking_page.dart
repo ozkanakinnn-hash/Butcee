@@ -39,6 +39,7 @@ class BreakingPage extends StatelessWidget {
             repository: repository,
             layout: settings.feedLayout,
             category: breaking,
+            briefCards: true,
           );
         },
       ),
