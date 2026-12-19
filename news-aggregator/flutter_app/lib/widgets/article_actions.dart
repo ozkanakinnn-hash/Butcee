@@ -9,6 +9,7 @@ import '../backend/schema/articles_record.dart';
 import '../l10n/app_strings.dart';
 import '../backend/news_repository.dart';
 import '../pages/article_detail_page.dart';
+import '../services/analytics.dart';
 import '../services/library_store.dart';
 
 /// Haberi açar: okuma geçmişine ekler, uygulama içi haber detayını gösterir (özet, kaynaklar, benzer haberler;
@@ -20,6 +21,7 @@ Future<void> openArticle(
   NewsRepository? repository = const NewsRepository(),
 }) async {
   LibraryStore.instance.markRead(a).ignore();
+  Analytics.instance.articleOpen(verified: a.verified, category: a.categoryId?.id ?? '');
   await Navigator.of(context).push(ArticleDetailPage.route(a, repository: repository));
   AdsService.instance.onArticleClosed();
 }
@@ -74,6 +76,7 @@ String shareTextFor(ArticlesRecord a, S s) {
 }
 
 Future<void> shareArticle(BuildContext context, ArticlesRecord a) async {
+  Analytics.instance.share(verified: a.verified);
   final box = context.findRenderObject() as RenderBox?;
   await SharePlus.instance.share(
     ShareParams(

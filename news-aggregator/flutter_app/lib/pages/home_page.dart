@@ -527,8 +527,11 @@ class _ArticleFeedState extends State<ArticleFeed> with AutomaticKeepAliveClient
           final i = index - 1;
           if (i == items.length) return _footer(s);
           final a = items[i];
-          // 1.1.1: tüm akışlar Bugün'deki kart tasarımıyla; görsel sırayla sağda / solda
-          final card = ForYouCard(article: a, repository: widget.repository, imageRight: i.isEven);
+          // Doğrulanmış olay: görselli, yapay zekâ başlıklı kart (görsel sırayla solda / sağda). Tüm haberler akışında
+          // (Android) diğer güncel haberler: yayıncı başlığı + kaynak + saat (fotoğrafsız), dokununca kaynağında açılır.
+          final Widget card = a.verified && a.hasVerifiedContent
+              ? ForYouCard(article: a, repository: widget.repository, imageRight: i.isOdd)
+              : HeadlineCard(article: a);
           // Her N haberden sonra akış içi doğal reklam (yüklenemezse yer kaplamaz).
           if ((i + 1) % AdsConfig.nativeEvery != 0) return card;
           return Column(

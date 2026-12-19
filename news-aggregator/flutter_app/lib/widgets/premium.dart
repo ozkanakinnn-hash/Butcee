@@ -15,6 +15,7 @@ import '../services/weather_service.dart';
 import '../theme.dart';
 import '../utils/storage.dart';
 import '../utils/time_ago.dart';
+import '../pages/article_detail_page.dart';
 import 'article_actions.dart';
 import 'category_icons.dart';
 
@@ -1020,6 +1021,92 @@ class _BulletinHeaderState extends State<BulletinHeader> {
 }
 
 /// "Senin İçin" kartı: solda görsel, sağda kategori · zaman, başlık, kaynak · kaynak sayısı · önem; kaydet ikonu.
+/// Tüm haberler (Android): henüz doğrulanmamış güncel haber — yayıncı başlığı, kaynak ve saat. Yayıncı fotoğrafı ve
+/// özeti kullanılmaz; dokununca haber kaynağın sayfasında (uygulama içinde) açılır.
+class HeadlineCard extends StatelessWidget {
+  const HeadlineCard({super.key, required this.article, this.now});
+
+  final ArticlesRecord article;
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final p = HaberPalette.of(context);
+    final a = article;
+    final t = now ?? DateTime.now();
+    final cat = CategoriesRecord.known[a.labelCategoryIdAt(t)];
+    final breaking = a.isFreshBreakingAt(t);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+      child: Material(
+        color: p.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: p.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('headline-${a.id}'),
+          onTap: () => openPublisherPage(context, a.originalUrl, sourceName: a.sourceName, title: a.title, article: a),
+          onLongPress: () => showArticleOptions(context, a),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: (breaking ? AppTheme.breaking : p.accent).withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    breaking ? Icons.bolt_rounded : iconForCategory(cat?.iconName),
+                    size: 21,
+                    color: breaking ? AppTheme.breaking : p.accentLight,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        [
+                          if (breaking) s.breakingShort,
+                          a.sourceName,
+                          timeAgo(a.breakingAt ?? a.publishedAt, s, now: t),
+                        ].where((e) => e.isNotEmpty).join('  •  '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: breaking ? AppTheme.breaking : p.text2,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        a.title,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: p.text, fontSize: 15.5, fontWeight: FontWeight.w600, height: 1.3),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.open_in_new_rounded, size: 16, color: p.text2),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Bültenin yapay zekâ özeti (başlığın altında, kartların üstünde).
 class BulletinLead extends StatelessWidget {
   const BulletinLead({super.key, required this.text});

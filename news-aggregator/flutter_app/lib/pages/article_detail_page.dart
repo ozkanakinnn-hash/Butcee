@@ -8,6 +8,7 @@ import '../backend/schema/articles_record.dart';
 import '../backend/schema/categories_record.dart';
 import '../backend/schema/extra_records.dart';
 import '../l10n/app_strings.dart';
+import '../services/analytics.dart';
 import '../services/library_store.dart';
 import '../services/speech.dart';
 import '../theme.dart';
@@ -629,6 +630,7 @@ Future<void> openPublisherPage(
   String title = '',
   ArticlesRecord? article,
 }) async {
+  Analytics.instance.sourceOpen();
   final uri = Uri.tryParse(url);
   if (uri == null || !uri.hasScheme) return;
   if (article != null) LibraryStore.instance.markRead(article);

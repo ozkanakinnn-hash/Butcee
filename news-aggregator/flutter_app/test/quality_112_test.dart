@@ -72,4 +72,21 @@ void main() {
     final r = await NewsRepository(firestore: db).searchArticles('altın');
     expect(r.map((a) => a.id), ['v1']);
   });
+
+  test('Tüm haberler (Android): doğrulanmış olay + diğer güncel haberler; aynı olayın lider dışı haberi gizli', () async {
+    final db = FakeFirebaseFirestore();
+    Future<void> put(String id, int min, Map<String, dynamic> extra) => db.doc('articles/$id').set({
+      'title': 'Haber $id',
+      'source_name': 'AA',
+      'published_at': Timestamp.fromDate(DateTime(2026, 12, 19, 12, min)),
+      ...extra,
+    });
+    await put('lider', 50, {'verified': true, 'ai_title': 'Olay', 'brief': {'text': 'Özet metni yeterince uzun bir cümle.'}});
+    await put('kardes', 49, {'ai_title': 'Olay', 'brief': {'text': 'Özet'}});
+    await put('yeni', 48, {});
+    final full = await NewsRepository(firestore: db, fullFeed: true).fetchArticles();
+    expect(full.items.map((a) => a.id), ['lider', 'yeni']);
+    final ios = await NewsRepository(firestore: db, fullFeed: false).fetchArticles();
+    expect(ios.items.where((a) => a.id == 'yeni'), isEmpty, reason: 'iOS yalnız doğrulanmış');
+  });
 }

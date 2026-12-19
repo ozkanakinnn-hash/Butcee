@@ -23,6 +23,7 @@ class AppSettings extends ChangeNotifier {
   static const _interestsKey = 'interests';
   static const _newsNotifKey = 'notify_news';
   static const _matchNotifKey = 'notify_matches';
+
   /// Yerel (Kotlin) "Daha az bildirim" düğmesi de bu anahtarı yazar: FlutterSharedPreferences → flutter.notif_level
   static const notifLevelKey = 'notif_level';
   static const _bulletinKey = 'notify_bulletins';
@@ -31,6 +32,7 @@ class AppSettings extends ChangeNotifier {
   static const _topicsKey = 'subscribed_topics';
   static const _layoutKey = 'feed_layout';
   static const _observanceKey = 'notify_observances';
+  static const _analyticsKey = 'analytics_enabled';
   static const _quakeKey = 'notify_earthquakes';
   // Android tarafı (LiveScoreNotifier.kt) aynı anahtarı "flutter.liveScorePanel" olarak okur — adı değiştirme.
   static const _liveScoreKey = 'liveScorePanel';
@@ -202,11 +204,7 @@ class AppSettings extends ChangeNotifier {
 
   /// Bildirim konuları: ilgi alanları → `news_<id>`, seviye → `lvl_*` (+ `calm`), bülten, takımlar → `team_<id>`.
   Set<String> get desiredTopics => {
-    if (newsNotifications) ...{
-      for (final id in interests) 'news_$id',
-      ...notifLevel.topics,
-      if (bulletins) 'bulletin',
-    },
+    if (newsNotifications) ...{for (final id in interests) 'news_$id', ...notifLevel.topics, if (bulletins) 'bulletin'},
     if (matchNotifications && followsFootball)
       for (final t in followedTeams) 'team_$t',
     // Türkiye milli maçları: futbol ilgisi seçili ve canlı skor paneli açık olanlara (sunucu: football.js NATIONAL_TOPIC)
@@ -221,7 +219,10 @@ class AppSettings extends ChangeNotifier {
   // ── Haber dizilimi ───────────────────────────────────────────────────────
   /// Sade: iki dizilim (standart / kompakt). Eski "büyük kart" seçimi standarda döner.
   FeedLayout get feedLayout {
-    final l = FeedLayout.values.firstWhere((l) => l.name == _prefs.getString(_layoutKey), orElse: () => FeedLayout.standard);
+    final l = FeedLayout.values.firstWhere(
+      (l) => l.name == _prefs.getString(_layoutKey),
+      orElse: () => FeedLayout.standard,
+    );
     return l == FeedLayout.large ? FeedLayout.standard : l;
   }
 
@@ -245,6 +246,13 @@ class AppSettings extends ChangeNotifier {
   // ── Bayram ve anma günleri ───────────────────────────────────────────────
   /// Resmi bayramlarda kutlama, anma günlerinde anma bildirimi. Haber uygulamasında beklenmediği için varsayılan
   /// KAPALI (açmış kullanıcının seçimi korunur).
+  /// Anonim kullanım istatistikleri (Firebase Analytics); varsayılan açık, Ayarlar'dan kapatılabilir.
+  bool get analyticsEnabled => _prefs.getBool(_analyticsKey) ?? true;
+  Future<void> setAnalyticsEnabled(bool v) async {
+    await _prefs.setBool(_analyticsKey, v);
+    notifyListeners();
+  }
+
   bool get observanceNotifications => _prefs.getBool(_observanceKey) ?? false;
   Future<void> setObservanceNotifications(bool v) async {
     await _prefs.setBool(_observanceKey, v);
@@ -279,14 +287,21 @@ List<String> resolveHomeSections({
 }) {
   const known = AppSettings.homeSectionIds;
   final base = [
-    for (final id in remoteOrder) if (known.contains(id)) id,
-    for (final id in known) if (!remoteOrder.contains(id)) id,
+    for (final id in remoteOrder)
+      if (known.contains(id)) id,
+    for (final id in known)
+      if (!remoteOrder.contains(id)) id,
   ];
   final order = userOrder == null
       ? base
       : [
-          for (final id in userOrder) if (known.contains(id)) id,
-          for (final id in base) if (!userOrder.contains(id)) id,
+          for (final id in userOrder)
+            if (known.contains(id)) id,
+          for (final id in base)
+            if (!userOrder.contains(id)) id,
         ];
-  return [for (final id in order) if (!userHidden.contains(id) && !remoteHidden.contains(id)) id];
+  return [
+    for (final id in order)
+      if (!userHidden.contains(id) && !remoteHidden.contains(id)) id,
+  ];
 }

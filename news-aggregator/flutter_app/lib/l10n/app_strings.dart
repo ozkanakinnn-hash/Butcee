@@ -224,7 +224,10 @@ class S {
   String get quakesEmpty => _t('Son 6 saatte 3,0 ve üzeri deprem yok.', 'No 3.0+ earthquakes in the last 6 hours.');
   String get moreCategories => _t('Diğer kategoriler', 'More categories');
   String get rateTitle => _t('Haber Akışı\'nı beğendin mi?', 'Enjoying Haber Akışı?');
-  String get sharedNotFound => _t('Bu haber artık bulunmuyor ya da henüz yayında değil.', 'This story is no longer available or not published yet.');
+  String get sharedNotFound => _t(
+    'Bu haber artık bulunmuyor ya da henüz yayında değil.',
+    'This story is no longer available or not published yet.',
+  );
   String sharedVia(String link) => _t('Haber Akışı ile paylaşıldı: $link', 'Shared via Haber Akışı: $link');
 
   String get notifDiagnostics => _t('Bildirim tanılama', 'Notification diagnostics');
@@ -282,7 +285,8 @@ class S {
   String get newsTab => _t('Gündem', 'News');
   String get quakesTab => _t('Deprem', 'Quakes');
   String get scoresTab => _t('Skorlar', 'Scores');
-  String quakesSummary(int n, int h) => _t('Son $h saatte $n deprem (M3 ve üzeri)', '$n earthquakes in the last $h hours (M3+)');
+  String quakesSummary(int n, int h) =>
+      _t('Son $h saatte $n deprem (M3 ve üzeri)', '$n earthquakes in the last $h hours (M3+)');
   String get strongestQuake => _t('En büyüğü', 'Strongest');
   String get allMagnitudes => _t('Tümü', 'All');
   String get quakeDepth => _t('Derinlik', 'Depth');
@@ -299,9 +303,11 @@ class S {
   String get yesterdayMatches => _t('Dün', 'Yesterday');
   String get myTeamsMatches => _t('Takımlarım', 'My teams');
   String get noMatchesDay => _t('Bu gün için maç yok.', 'No matches on this day.');
-  String get chooseTeamsCta => _t('Takımını seç: canlı skor paneli ve gol uyarıları', 'Pick your team: live score panel and goal alerts');
+  String get chooseTeamsCta =>
+      _t('Takımını seç: canlı skor paneli ve gol uyarıları', 'Pick your team: live score panel and goal alerts');
   String get lastDays => _t('Son 14 gün', 'Last 14 days');
-  String get noHistoryYet => _t('Grafik için veri birikiyor (saatte bir nokta).', 'Collecting data for the chart (one point per hour).');
+  String get noHistoryYet =>
+      _t('Grafik için veri birikiyor (saatte bir nokta).', 'Collecting data for the chart (one point per hour).');
   String get dayHigh => _t('En yüksek', 'High');
   String get dayLow => _t('En düşük', 'Low');
   String marketUpdated(String t) => _t('Güncelleme: $t', 'Updated: $t');
@@ -438,8 +444,12 @@ class S {
     'No confirmed events on this topic right now. They appear here once several independent sources confirm them.',
   );
   String get goToAgenda => _t('Gündeme git', 'Go to agenda');
-  String get todayIntro => _t('Günün doğrulanmış olayları, saatine göre bülten ve sana özel gündem.', "Today's verified events, a bulletin for the time of day and your own agenda.");
+  String get todayIntro => _t(
+    'Günün doğrulanmış olayları, saatine göre bülten ve sana özel gündem.',
+    "Today's verified events, a bulletin for the time of day and your own agenda.",
+  );
   String get forYouTitle => _t('Senin İçin', 'For You');
+
   /// Günün bülteni başlığı, saat dilimine göre (sabah · ogle · aksam · gece).
   String bulletinTitle(String slot) => switch (slot) {
     'sabah' => _t('Sabah Bülteni', 'Morning Bulletin'),
@@ -456,7 +466,10 @@ class S {
   );
   String verifiedPct(int p) => _t('%$p doğrulandı', '$p% verified');
   String verifyDetail(int groups, int agencies) => agencies > 0
-      ? _t('$groups bağımsız yayıncı, $agencies ajans/kamu kaynağı teyit etti', 'Confirmed by $groups independent outlets, $agencies agency/public')
+      ? _t(
+          '$groups bağımsız yayıncı, $agencies ajans/kamu kaynağı teyit etti',
+          'Confirmed by $groups independent outlets, $agencies agency/public',
+        )
       : _t('$groups bağımsız yayıncı teyit etti', 'Confirmed by $groups independent outlets');
   String get representativeImage => _t('Temsili görsel', 'Representative image');
   String get representativeShort => _t('Temsili', 'Illustrative');
@@ -464,7 +477,10 @@ class S {
   String get archivePhoto => _t('Arşiv fotoğrafı', 'Archive photo');
   String photoCredit(String c) => _t('Fotoğraf: $c', 'Photo: $c');
   String get sourcesSection => _t('Kaynaklar', 'Sources');
-  String get sourcesSectionDesc => _t('Haberin tamamı yayıncının sayfasında, uygulama içinde açılır.', 'The full story opens in the app on the publisher\'s page.');
+  String get sourcesSectionDesc => _t(
+    'Haberin tamamı yayıncının sayfasında, uygulama içinde açılır.',
+    'The full story opens in the app on the publisher\'s page.',
+  );
   String sourcesCount(int n) => _t('$n kaynak', '$n sources');
   String get listen => _t('Dinle', 'Listen');
   String get stopListening => _t('Durdur', 'Stop');
@@ -472,18 +488,28 @@ class S {
   String get morningBriefingIntro => _t('Haber Akışı sabah gündemi', 'Haber Akışı morning briefing');
   String get eveningBriefingIntro => _t('Haber Akışı akşam gündemi', 'Haber Akışı evening briefing');
   String briefCompiled(int n) => n >= 2
-      ? _t('$n yayıncının haberlerinden derlendi · yapay zekâ ile hazırlandı', 'Compiled from $n publishers · prepared with AI')
+      ? _t(
+          '$n yayıncının haberlerinden derlendi · yapay zekâ ile hazırlandı',
+          'Compiled from $n publishers · prepared with AI',
+        )
       : _t('Yapay zekâ ile hazırlandı', 'Prepared with AI');
   String get keyPoints => _t('Öne çıkanlar', 'Key points');
   String get whyItMatters => _t('Neden önemli?', 'Why it matters');
   String get publisherExcerpt => _t('Yayıncının kısa açıklaması', 'Publisher\'s description');
   String get readFullStory => _t('Daha fazlası için kaynağa bakın', 'See the source for more');
-  String readFullStoryAt(String source) =>
-      source.isEmpty ? _t('Yayıncının sitesinde', 'On the publisher\'s site') : _t('$source sitesinde, uygulama içinde', 'On $source, inside the app');
+  String readFullStoryAt(String source) => source.isEmpty
+      ? _t('Yayıncının sitesinde', 'On the publisher\'s site')
+      : _t('$source sitesinde, uygulama içinde', 'On $source, inside the app');
   String get bulletinLeadTitle => _t('BÜLTENİN ÖZETİ', 'BULLETIN SUMMARY');
   String bulletinCount(int n) => _t('$n haber', '$n stories');
-  String moreAtSource(String source) =>
-      source.isEmpty ? _t('Daha fazlası için kaynağa bakın', 'See the source for more') : _t('Daha fazlası: $source', 'More at $source');
+  String moreAtSource(String source) => source.isEmpty
+      ? _t('Daha fazlası için kaynağa bakın', 'See the source for more')
+      : _t('Daha fazlası: $source', 'More at $source');
+  String get analyticsSetting => _t('Kullanım istatistikleri', 'Usage statistics');
+  String get analyticsSettingDesc => _t(
+    'Anonim ölçüm: hangi ekranların kullanıldığı (kişisel bilgi yok)',
+    'Anonymous: which screens are used (no personal data)',
+  );
   String get editorByline => _t('Haber Akışı editörü', 'Haber Akışı editor');
   String verifiedInSources(int n) => _t('$n kaynakta doğrulandı', 'Verified in $n sources');
   String imageCredit(String source) => _t('Görsel: $source', 'Image: $source');
@@ -535,7 +561,8 @@ class S {
   String get edit => _t('Düzenle', 'Edit');
   String deleteSelected(int n) => _t('Seçilenleri sil ($n)', 'Delete selected ($n)');
   String get selectAll => _t('Tümünü seç', 'Select all');
-  String get offlineCopy => _t('Yalnızca bu cihazda saklanır, internetsiz de açılır.', 'Stored on this device only, opens offline.');
+  String get offlineCopy =>
+      _t('Yalnızca bu cihazda saklanır, internetsiz de açılır.', 'Stored on this device only, opens offline.');
 
   // Arama süzgeçleri
   String get categoryFilter => _t('Kategori', 'Category');
@@ -570,9 +597,18 @@ class S {
   String unitName(String k) => isEnglish
       ? k
       : const {
-          'kisi': 'kişi', 'olu': 'ölü', 'yarali': 'yaralı', 'supheli': 'şüpheli', 'gozalti': 'gözaltı',
-          'arac': 'araç', 'yuzde': 'yüzde', 'buyuklugunde': 'büyüklük', 'gun': 'gün', 'yil': 'yıl',
-        }[k] ?? k;
+              'kisi': 'kişi',
+              'olu': 'ölü',
+              'yarali': 'yaralı',
+              'supheli': 'şüpheli',
+              'gozalti': 'gözaltı',
+              'arac': 'araç',
+              'yuzde': 'yüzde',
+              'buyuklugunde': 'büyüklük',
+              'gun': 'gün',
+              'yil': 'yıl',
+            }[k] ??
+            k;
 
   // Bugün panosu
   String get todayTab => _t('Bugün', 'Today');
@@ -582,7 +618,8 @@ class S {
   String get goodNight => _t('İyi geceler', 'Good night');
   String get inYourInterests => _t('Takip ettiğin alanlarda', 'In your interests');
   String get storyFiles => _t('Olay dosyaları', 'Story files');
-  String get storyFilesDesc => _t('Aynı olayı veren yayıncıları karşılaştır.', 'Compare how publishers report the same event.');
+  String get storyFilesDesc =>
+      _t('Aynı olayı veren yayıncıları karşılaştır.', 'Compare how publishers report the same event.');
   String get compare => _t('karşılaştır', 'compare');
   String get localNews => _t('Yerel haberler', 'Local news');
   String fromCity(String c) => _t("${ablative(c)} haberler", 'News from $c');
@@ -596,8 +633,10 @@ class S {
     final hard = 'çfhkpsşt'.contains(lower.isEmpty ? '' : lower[lower.length - 1]);
     return "$name'${hard ? 't' : 'd'}${back ? 'an' : 'en'}";
   }
+
   String get chooseCityTitle => _t('İlini seç', 'Choose your province');
-  String get chooseCityDesc => _t('İlindeki haberler panoda görünsün.', 'See news from your province on the dashboard.');
+  String get chooseCityDesc =>
+      _t('İlindeki haberler panoda görünsün.', 'See news from your province on the dashboard.');
   String get noLocalNews => _t('Bu ilde son günlerde haber yok.', 'No recent news from this province.');
   String get change => _t('Değiştir', 'Change');
   String get continueReading => _t('Kaldığın yer', 'Continue reading');
@@ -618,7 +657,8 @@ class S {
     _ => id,
   };
   String get searchCity => _t('İl ara', 'Search province');
-  String get cityPrivacy => _t('Seçtiğiniz il yalnızca bu cihazda saklanır.', 'Your province is stored on this device only.');
+  String get cityPrivacy =>
+      _t('Seçtiğiniz il yalnızca bu cihazda saklanır.', 'Your province is stored on this device only.');
   String get fromYourLocation => _t('Konumunuza göre', 'From your location');
   String get clearCity => _t('İl seçimini kaldır', 'Clear province');
 }

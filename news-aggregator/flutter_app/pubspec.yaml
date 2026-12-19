@@ -57,6 +57,7 @@ dependencies:
   home_widget: ^0.10.0
   package_info_plus: ^10.2.2
   flutter_tts: ^4.2.5
+  firebase_analytics: ^13.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

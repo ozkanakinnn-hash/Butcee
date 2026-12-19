@@ -20,10 +20,15 @@ class ArticlePage {
 
 /// Firestore sorguları tek yerde. (FlutterFlow'daki "Backend Query" ayarlarının kod karşılığı.)
 class NewsRepository {
-  const NewsRepository({this.firestore});
+  const NewsRepository({this.firestore, this.fullFeed});
 
   /// Testlerde sahte Firestore verilebilir; boşsa uygulamanın Firestore'u kullanılır.
   final FirebaseFirestore? firestore;
+
+  /// "Tüm haberler" akışı (Android): doğrulanmış olaylar + diğer güncel haberler (yayıncı başlığı, kaynak, saat).
+  /// null → [AppConfig.fullFeed] (Android'de açık, iOS'ta kapalı: Apple 4.2.2 gereği yalnız doğrulanmış olaylar).
+  final bool? fullFeed;
+  bool get _full => fullFeed ?? AppConfig.fullFeed;
 
   FirebaseFirestore get _db => firestore ?? FirebaseFirestore.instance;
 
@@ -72,7 +77,47 @@ class NewsRepository {
     // görsel). Yayıncı başlığı/fotoğrafıyla eski akış yoktur; doğrulanmış olay yoksa sekme boş durum gösterir.
     // Gündem = tüm doğrulanmış olaylar; diğer sekmeler kendi kategorisi.
     final cat = category == null || category.id == 'gundem' ? null : category;
+    if (_full) return _fetchLatest(category: cat, startAfter: startAfter, pageSize: pageSize, fromCache: fromCache);
     return _fetchVerified(category: cat, startAfter: startAfter, pageSize: pageSize, fromCache: fromCache);
+  }
+
+  /// Tüm haberler (Android): en yeni önce. Son Dakika sekmesi `breaking_at`, kategori sekmeleri `category_id`
+  /// (dizin: category_id + published_at). Aynı olayın doğrulanmış kaydı dışındaki haberleri (AI başlığı yazılmış ama
+  /// lider olmayan) gösterilmez: olay tek kartta toplanır. Gündem'de yalnız konu sekmesine ait haberler (Investing vb.)
+  /// görünmez; elenenler yüzünden sayfa kısa kalmasın diye en çok 3 tur doldurulur.
+  Future<ArticlePage> _fetchLatest({
+    CategoriesRecord? category,
+    DocumentSnapshot<Map<String, dynamic>>? startAfter,
+    int pageSize = AppConfig.pageSize,
+    bool fromCache = false,
+  }) async {
+    Query<Map<String, dynamic>> base = _db.collection('articles');
+    final breakingTab = category != null && category.isBreaking;
+    if (breakingTab) {
+      base = base.orderBy('breaking_at', descending: true);
+    } else {
+      if (category != null) base = base.where('category_id', isEqualTo: category.reference);
+      base = base.orderBy('published_at', descending: true);
+    }
+    bool keep(ArticlesRecord a) {
+      if (a.aiTitle.isNotEmpty && !a.verified) return false; // olayın lideri ayrı kartta
+      if (breakingTab) return a.isBreaking;
+      if (category == null) return a.showInAllFeed;
+      return true;
+    }
+
+    final items = <ArticlesRecord>[];
+    var cursor = startAfter;
+    var hasMore = true;
+    for (var round = 0; round < 3 && hasMore && items.length < pageSize; round++) {
+      var q = base.limit(pageSize);
+      if (cursor != null) q = q.startAfterDocument(cursor);
+      final snap = await q.get(fromCache ? const GetOptions(source: Source.cache) : null);
+      items.addAll(snap.docs.map(ArticlesRecord.fromSnapshot).where(keep));
+      if (snap.docs.isNotEmpty) cursor = snap.docs.last;
+      hasMore = snap.docs.length == pageSize;
+    }
+    return ArticlePage(items, cursor, hasMore);
   }
 
   /// Doğrulanmış olaylar: `verified == true` (olayın lider haberi; aynı olay tek kart), en yeni doğrulanan önce.
@@ -103,7 +148,9 @@ class NewsRepository {
       final doc = await _db.doc('app_config/gundem').get();
       final raw = (doc.data()?['items'] as List?) ?? const [];
       for (final (i, e) in raw.indexed) {
-        if (e is Map && e['id'] is String) order.putIfAbsent(e['id'] as String, () => (rank: i, onem: (e['onem'] as num?)?.toInt() ?? 0));
+        if (e is Map && e['id'] is String) {
+          order.putIfAbsent(e['id'] as String, () => (rank: i, onem: (e['onem'] as num?)?.toInt() ?? 0));
+        }
       }
     } catch (_) {} // editör listesi okunamazsa doğrulama puanı sırası
     return rankVerifiedPicks(stories, order);
@@ -133,7 +180,10 @@ class NewsRepository {
         out[d.id] = ArticlesRecord.fromSnapshot(d);
       }
     }
-    return [for (final id in list) if (out[id] != null) out[id]!];
+    return [
+      for (final id in list)
+        if (out[id] != null) out[id]!,
+    ];
   }
 
   /// Yerel haberler: bir ilde geçen son haberler (dizin: cities array-contains + published_at desc).
@@ -146,7 +196,11 @@ class NewsRepository {
         .limit(AppConfig.maxArticlesQuery)
         .get();
     // Yalnız doğrulanmış olaylar (yayıncı başlığı listelenmez)
-    return snap.docs.map(ArticlesRecord.fromSnapshot).where((a) => a.verified && a.hasVerifiedContent).take(limit).toList();
+    return snap.docs
+        .map(ArticlesRecord.fromSnapshot)
+        .where((a) => a.verified && a.hasVerifiedContent)
+        .take(limit)
+        .toList();
   }
 
   /// Bir kategorinin son haberleri ("Takip ettiğin alanlar" bölümü).
@@ -217,11 +271,15 @@ class NewsRepository {
         .orderBy('verified_at', descending: true)
         .limit(AppConfig.maxArticlesQuery)
         .get();
-    return snap.docs.map(ArticlesRecord.fromSnapshot).where((a) {
-      if (!a.hasVerifiedContent) return false;
-      final hay = foldForSearch('${a.title} ${a.aiTitle} ${a.sourceName}');
-      return plan.words.every(hay.contains);
-    }).take(limit).toList();
+    return snap.docs
+        .map(ArticlesRecord.fromSnapshot)
+        .where((a) {
+          if (!a.hasVerifiedContent) return false;
+          final hay = foldForSearch('${a.title} ${a.aiTitle} ${a.sourceName}');
+          return plan.words.every(hay.contains);
+        })
+        .take(limit)
+        .toList();
   }
 
   /// Kullanıcının konularına giden son bildirimler (en yeni önce; belge kimliği ters zaman damgası).
@@ -277,7 +335,6 @@ class NewsRepository {
   Stream<MarketSnapshot?> watchMarket() =>
       _db.doc('market/latest').snapshots().map((d) => d.exists ? MarketSnapshot.fromMap(d.data()!) : null);
 }
-
 
 /// Yapay zekâ editörünün seçtiği doğrulanmış olay (Bugün manşeti / Senin İçin).
 class VerifiedPick {
