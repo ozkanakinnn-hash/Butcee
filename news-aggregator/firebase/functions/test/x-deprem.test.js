@@ -51,3 +51,16 @@ test('fotoğraflı X kartı: görsel gömülür, başlık ve atıf yazılır, ge
   const png = k.renderCard({ title: 'Deneme başlığı', photo: px, credit: 'Foto' });
   assert.equal(png.slice(1, 4).toString(), 'PNG');
 });
+
+test('X: ana gönderide yayıncı adı yok; kaynak altındaki yanıtta', () => {
+  const { xText, sourceReply } = require('../src/make');
+  const s = { id: 'abc', title: 'Başlık burada', source: 'Anadolu Ajansı', srcs: ['Anadolu Ajansı', 'NTV', 'TRT Haber'], cat: 'gundem' };
+  const t = xText(s);
+  assert.ok(!/Anadolu Ajansı|Kaynak:/.test(t));
+  assert.match(t, /3 kaynakta doğrulandı/);
+  const r = sourceReply(s, { verified: true });
+  assert.match(r, /^Daha fazlası için kaynağa bakın: Anadolu Ajansı/);
+  assert.match(r, /NTV, TRT Haber/);
+  assert.match(r, /haber-68a3c\.web\.app\/h\/abc$/);
+  assert.ok(!/web\.app/.test(sourceReply(s, { verified: false })), 'doğrulanmamışta sayfa bağlantısı yok');
+});

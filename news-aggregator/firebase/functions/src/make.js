@@ -59,7 +59,8 @@ const PREFIX = { son_dakika: 'SON DAKİKA | ', gundem: '', bulten: '' };
 /** X için hazır metin: bağlantı dahil en fazla 280 karakter. */
 function xText(story, tur = 'gundem') {
   const n = story.srcs.length;
-  const source = [story.source ? `Kaynak: ${story.source}` : '', n >= 2 ? `${n} kaynakta` : ''].filter(Boolean).join(' · ');
+  // Ana gönderide yayıncı adı yok (olay birden çok kaynaktan); kaynak, gönderinin altındaki yanıtta (sourceReply)
+  const source = n >= 2 ? `${n} kaynakta doğrulandı` : '';
   // Yayıncı bağlantısı X'e konmaz (ayrı "Haberin devamı" yanıtı da yok); sonda habere özel etiketler
   const acil = tur === 'son_dakika' && gercekSonDakika(story);
   const tags = require('./flood').newsTags({ ...story, br: acil }).join(' ');
@@ -73,6 +74,19 @@ function xText(story, tur = 'gundem') {
   const left = room - title.length - 2;
   const body = oz && left >= 60 ? `${title}\n\n${fit(oz, left)}` : title;
   return `${prefix}${body}${tail}`;
+}
+
+/**
+ * Gönderinin altındaki yanıt: "Daha fazlası için kaynağa bakın: <yayıncı>" + haberi veren diğer yayıncılar; olay
+ * doğrulanmışsa Haber Akışı sayfası (özet, tüm kaynaklar; uygulama yüklüyse uygulamada açılır). ≤ 280.
+ */
+function sourceReply(story = {}, { verified = false } = {}) {
+  const others = list(story.srcs).filter((x) => x && x !== story.source).slice(0, 6);
+  const lines = [];
+  if (story.source) lines.push(`Daha fazlası için kaynağa bakın: ${story.source}`);
+  if (others.length) lines.push(`Haberi veren diğer yayıncılar: ${others.join(', ')}`);
+  if (verified && story.id) lines.push(`Ayrıntılar ve tüm kaynaklar: ${require('./haber-sayfa').SITE}/h/${story.id}`);
+  return lines.join('\n\n').slice(0, 280);
 }
 
 /**
@@ -468,8 +482,12 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     }
     const payload = xPayload(shown, now, { tur, ozet, baslik: story.title, gorsel_kart: gorselKart });
     // Aşama 7: çok önemli ve çok kaynaklı son dakikada 3 öğelik haber dizisi (yalnız Buffer yolunda)
+    // Kaynak yanıtı: ana gönderinin altında "Daha fazlası için kaynağa bakın" (kapatmak: x_kaynak_yanit=false)
+    const reply = config.x_kaynak_yanit === false ? '' : sourceReply(story, { verified: Boolean(ai.title) });
     if (config.x_dizi !== false && tur === 'son_dakika' && ozet && story.srcs.length >= 5 && require('./puan').onemPuani(story, { now }).puan >= 90) {
-      payload.dizi = [payload.metin, `Ayrıntılar: ${fit(ozet, 260)}`, fit(`Haberi veren yayıncılar: ${story.srcs.slice(0, 8).join(', ')} (${story.srcs.length} kaynak).`, 270)];
+      payload.dizi = [payload.metin, `Ayrıntılar: ${fit(ozet, 260)}`, ...(reply ? [reply] : [])];
+    } else if (reply) {
+      payload.dizi = [payload.metin, reply];
     }
     const logEntry = { at: Timestamp.fromMillis(now), tur, story_id: story.id,
       title: story.title, url: story.url, source: story.source || '', sources: story.srcs.length, cat: story.cat || '' };
@@ -503,6 +521,6 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
 }
 
 module.exports = {
-  kartGerekli, aiFields, gercekSonDakika,
+  kartGerekli, aiFields, gercekSonDakika, sourceReply,
   validXTitle, gapMinutes, pickStories, bulletinDue, xText, bulletinXText, xPayload, bulletinPayload, runMake, makeSamples, webhookSend, webhookUrl, DEFAULTS,
 };
