@@ -16,6 +16,27 @@ const NAVY = '#0B1F3A';
 const NAVY2 = '#16345F';
 const RED = '#D62828';
 
+// Uygulama logosu (assets/logo.png, 128 px): kartlarda "HABER AKIŞI" yazısının başında
+let logoUri = null;
+function logoDataUri() {
+  if (logoUri === null) {
+    try { logoUri = `data:image/png;base64,${require('node:fs').readFileSync(path.join(__dirname, '..', 'assets', 'logo.png')).toString('base64')}`; } catch { logoUri = ''; }
+  }
+  return logoUri;
+}
+/** Logo (yuvarlatılmış kare) + "HABER AKIŞI"; logo yoksa eski kırmızı nokta. (x, y): logonun sol üst köşesi. */
+function brandMark(x, y, size, fontSize, dotColor = RED) {
+  const uri = logoDataUri();
+  const tx = x + size + Math.round(size * 0.35);
+  const ty = y + Math.round(size / 2 + fontSize * 0.36);
+  const mark = uri
+    ? `<clipPath id="lg${x}${y}"><rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${Math.round(size * 0.22)}"/></clipPath>
+  <image href="${uri}" xlink:href="${uri}" x="${x}" y="${y}" width="${size}" height="${size}" clip-path="url(#lg${x}${y})"/>`
+    : `<circle cx="${x + size / 2}" cy="${y + size / 2}" r="${Math.round(size / 4)}" fill="${dotColor}"/>`;
+  return `${mark}
+  <text x="${tx}" y="${ty}" font-family="DejaVu Sans" font-weight="bold" font-size="${fontSize}" fill="#FFFFFF">HABER AKIŞI</text>`;
+}
+
 const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Başlığı satırlara böler (yaklaşık karakter genişliği), en fazla `maxLines`, taşarsa "…". (saf fonksiyon) */
@@ -62,8 +83,7 @@ function variantSvg({ title, kategori = '', kaynakSayisi = 0, tarih = '', varian
   <text x="120" y="84" font-family="DejaVu Sans" font-weight="bold" font-size="44" fill="#FFFFFF">SON DAKİKA</text>
   <text x="${W - 80}" y="84" text-anchor="end" font-family="DejaVu Sans" font-weight="bold" font-size="28" fill="#FFE5E5">${esc(kat)}</text>`
     : `<rect x="0" y="0" width="${W}" height="10" fill="${GOLD}"/>
-  <circle cx="92" cy="86" r="11" fill="${RED}"/>
-  <text x="114" y="98" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#FFFFFF">HABER AKIŞI</text>
+  ${brandMark(78, 62, 48, 34)}
   <rect x="${W - 380}" y="60" rx="22" width="300" height="48" fill="none" stroke="${GOLD}" stroke-width="3"/>
   <text x="${W - 230}" y="93" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="24" fill="${GOLD}">ÖNEMLİ GELİŞME</text>
   <text x="80" y="170" font-family="DejaVu Sans" font-weight="bold" font-size="26" fill="#9FB8DD">${esc(kat)}</text>`;
@@ -77,7 +97,7 @@ function variantSvg({ title, kategori = '', kaynakSayisi = 0, tarih = '', varian
   const heroSvg = hero
     ? `<text x="${W - 220}" y="${H - 160}" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="${heroSize}" fill="${red ? '#FFFFFF' : GOLD}">${esc(hero)}</text>`
     : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${NAVY}"/><stop offset="1" stop-color="${NAVY2}"/></linearGradient></defs>
   <rect width="${W}" height="${H}" fill="url(#g)"/>
   ${art}
@@ -99,12 +119,11 @@ function cardSvg({ title, kategori = '', kaynak = '', kaynakSayisi = 0, breaking
   const footer = [kaynak ? `Kaynak: ${kaynak}` : '', kaynakSayisi >= 2 ? `${kaynakSayisi} kaynakta` : ''].filter(Boolean).join('  ·  ');
   const badge = breaking ? 'SON DAKİKA' : String(kategori || 'GÜNDEM').toLocaleUpperCase('tr-TR');
   const badgeW = 40 + badge.length * 17;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${NAVY}"/><stop offset="1" stop-color="${NAVY2}"/></linearGradient></defs>
   <rect width="${W}" height="${H}" fill="url(#g)"/>
   <rect x="0" y="0" width="${W}" height="10" fill="${breaking ? RED : '#7FA6E3'}"/>
-  <circle cx="92" cy="86" r="11" fill="${RED}"/>
-  <text x="114" y="98" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#FFFFFF">HABER AKIŞI</text>
+  ${brandMark(78, 62, 48, 34)}
   <rect x="${W - 80 - badgeW}" y="62" rx="20" width="${badgeW}" height="44" fill="${breaking ? RED : 'rgba(255,255,255,0.14)'}"/>
   <text x="${W - 80 - badgeW / 2}" y="92" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="24" fill="#FFFFFF">${esc(badge)}</text>
   ${lines.map((l, i) => `<text x="80" y="${startY + i * lineH}" font-family="DejaVu Sans" font-weight="bold" font-size="${fontSize}" fill="#FFFFFF">${esc(l)}</text>`).join('\n  ')}
@@ -136,8 +155,7 @@ function photoCardSvg({ title, kaynakSayisi = 0, breaking = false, tarih = '', p
   <rect width="${W}" height="${H}" fill="${NAVY}"/>
   <image href="${photo}" xlink:href="${photo}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>
   <rect width="${W}" height="${H}" fill="url(#sh)"/>
-  <circle cx="72" cy="66" r="10" fill="${RED}"/>
-  <text x="92" y="77" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#FFFFFF">HABER AKIŞI</text>
+  ${brandMark(56, 42, 46, 30)}
   ${breaking ? `<rect x="${W - 60 - 220}" y="40" rx="20" width="220" height="44" fill="${RED}"/><text x="${W - 60 - 110}" y="70" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="24" fill="#FFFFFF">SON DAKİKA</text>` : ''}
   ${lines.map((l, i) => `<text x="60" y="${firstY + i * lineH}" font-family="DejaVu Sans" font-weight="bold" font-size="${fontSize}" fill="#FFFFFF">${esc(l)}</text>`).join('\n  ')}
   <text x="60" y="${H - 52}" font-family="DejaVu Sans" font-size="25" fill="#C9D6EA">${esc(meta)}</text>
@@ -252,12 +270,11 @@ function coverSvg({ tarih = '', items = [] }) {
   ${iconAt(it.icon, 110, y + (rowH - 14) / 2 - 22, 44, c)}
   <text x="184" y="${y + (rowH - 14) / 2 + 12}" font-family="DejaVu Sans" font-weight="bold" font-size="32" fill="#FFFFFF">${esc(line)}</text>`;
   }).join('\n  ');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${NAVY}"/><stop offset="1" stop-color="${NAVY2}"/></linearGradient></defs>
   <rect width="${W}" height="${H}" fill="url(#g)"/>
   <rect x="0" y="0" width="${W}" height="10" fill="${GOLD}"/>
-  <circle cx="92" cy="86" r="11" fill="${RED}"/>
-  <text x="114" y="98" font-family="DejaVu Sans" font-weight="bold" font-size="34" fill="#FFFFFF">HABER AKIŞI</text>
+  ${brandMark(78, 62, 48, 34)}
   <text x="${W - 80}" y="98" text-anchor="end" font-family="DejaVu Sans" font-size="28" fill="#C9D6EA">${esc(tarih)}</text>
   <text x="80" y="164" font-family="DejaVu Sans" font-weight="bold" font-size="40" fill="${GOLD}">GÜNÜN ÖNE ÇIKANLARI</text>
   ${rows}
@@ -305,7 +322,7 @@ function sceneSvg({ icon = 'gundem', seed = '', acil = false }) {
   const wave = icon === 'deprem' || icon === 'saglik'
     ? `<polyline points="${Array.from({ length: 25 }, (_, i) => `${i * 50},${H / 2 + Math.round((rnd() - 0.5) * (i > 8 && i < 16 ? 260 : 60))}`).join(' ')}" fill="none" stroke="${accent}" stroke-width="5" opacity="0.35"/>`
     : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${bg1}"/><stop offset="1" stop-color="${bg2}"/></linearGradient>
     <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${fg}" stop-opacity="0.35"/><stop offset="1" stop-color="${fg}" stop-opacity="0"/></radialGradient>
