@@ -120,8 +120,10 @@ sub = next((s for s in subs if s["attributes"]["state"] in ("READY_FOR_REVIEW", 
 if sub is None:
     sub = call("POST", "/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
         "relationships": {"app": {"data": {"type": "apps", "id": aid}}}}})["data"]
-items = call("GET", f"/reviewSubmissions/{sub['id']}/items")["data"]
-if not items:
+items = call("GET", f"/reviewSubmissions/{sub['id']}/items?include=appStoreVersion")["data"]
+print("Taslaktaki öğeler:", len(items))
+has_ver = any(((i.get("relationships") or {}).get("appStoreVersion") or {}).get("data") for i in items)
+if not has_ver:
     r = call("POST", "/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems",
         "relationships": {"reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}},
                           "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}}, ok_fail=True)
