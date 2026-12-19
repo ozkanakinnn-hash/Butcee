@@ -101,7 +101,7 @@ def main():
         points["TUR"] = find_point(sid, "TUR", p["try"])["id"]
         n = 0
         for t, pp in points.items():
-            if t in excluded or t in priced:
+            if t in priced:  # Apple satışa kapalı ülkede de fiyat ister
                 continue
             r = call("POST", "/subscriptionPrices", {"data": {"type": "subscriptionPrices",
                      "attributes": {"preserveCurrentPrice": False},
