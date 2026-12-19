@@ -176,7 +176,7 @@ class NewsRepository {
     final out = <String, ArticlesRecord>{};
     for (var i = 0; i < list.length; i += 10) {
       final part = list.sublist(i, (i + 10).clamp(0, list.length));
-      final snap = await _db.collection('articles').where(FieldPath.documentId, whereIn: part).get();
+      final snap = await _db.collection('articles').where(FieldPath.documentId, whereIn: part).limit(part.length).get();
       for (final d in snap.docs) {
         out[d.id] = ArticlesRecord.fromSnapshot(d);
       }

@@ -95,7 +95,7 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - İlk kez yayınlanmamış uygulamada `whatsNew` PATCH 409 verir — normal, atla. Olmayan dil (ör. en-US) için yükleme yapma.
 - İnceleme videosu: simülatör kaydı çoğu zaman başta uzun boş ana ekran + "Test starting…" içerir; ffmpeg ile kareleri örnekleyip (`-ss t -frames:v 1`, `hstack` ile özet) baştan kırp; hata gösteren bölümü kes (`-ss/-to` parçaları + concat). Videoyu `[skip ci]` ile commit etme — inceleme yanıtı iş akışı (ek yükleme) tetiklenmez. Ek durumu COMPLETE olduğunu logdan doğrula.
 - `ios/scripts/**` altına dosya eklemek iOS release iş akışını tetikler (gereksiz derleme) — yardımcı dosyaları başka yere koy.
-- Firestore kuralında `request.query.limit <= N` varsa istemci sorgusu daha büyük `.limit()` kullanırsa PERMISSION_DENIED → "arama kullanılamıyor". Limitleri tek sabitte topla + birim testi; inceleme videosunu yayın öncesi izle.
+- Firestore kuralında `request.query.limit <= N` varsa istemci sorgusu daha büyük `.limit()` kullanırsa PERMISSION_DENIED → "arama kullanılamıyor". `.limit()` HİÇ verilmeyen sorgu da (ör. `whereIn` ile kimlikten okuma) reddedilir → her liste sorgusuna `.limit(n)` koy (Aralık 2026: Bugün bülteni bu yüzden gazete yerine eski kartlara düştü). Limitleri tek sabitte topla + birim testi; inceleme videosunu yayın öncesi izle.
 - Gönderim: metadata (metin+görsel+not+build) iş akışı ayrı, gönderim (`SUBMIT_VERSION`) ayrı; sonunda durum WAITING_FOR_REVIEW olmalı.
 
 ## Teslim kontrol listesi

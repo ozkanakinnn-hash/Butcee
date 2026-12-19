@@ -10,7 +10,7 @@ const { getFirestore } = require('firebase-admin/firestore');
 const { initAdmin } = require('./init-admin');
 
 const ALLOWED = {
-  x_olaganustu: 'boolean', make_daily_cap: 'number', make_gap_min: 'number', make_gap_peak_min: 'number', ai_gap_min: 'number', breaking_instant_sources: 'number', breaking_gap_min: 'number', gundem_min_sources: 'number',
+  full_feed: 'boolean', bulletin_paper: 'boolean', share_links: 'boolean', x_olaganustu: 'boolean', make_daily_cap: 'number', make_gap_min: 'number', make_gap_peak_min: 'number', ai_gap_min: 'number', breaking_instant_sources: 'number', breaking_gap_min: 'number', gundem_min_sources: 'number',
   send_akis: 'boolean', akis_dry_run: 'boolean', akis_bulten_birlikte: 'boolean',
   send_breaking: 'boolean', send_gundem: 'boolean', send_bulletin: 'boolean', test_ping: 'boolean',
   rapor_enabled: 'boolean', rapor_simdi: 'boolean', rapor_saat: 'number', patron_rapor_test: 'boolean', uyari_enabled: 'boolean',
@@ -99,6 +99,17 @@ if (require.main === module) {
         }
         console.log('Groq atlama listesi temizlendi');
       }
+    }
+    // Uygulama uzaktan anahtarları app_config/main belgesine yazılır (uygulama güncellemesi gerekmez)
+    const app = {};
+    for (const k of ['full_feed', 'bulletin_paper', 'share_links']) {
+      if (k in changes) { app[k] = changes[k]; delete changes[k]; }
+    }
+    if (Object.keys(app).length) {
+      const aref = getFirestore().doc('app_config/main');
+      const before = (await aref.get()).data() || {};
+      await aref.set(app, { merge: true });
+      for (const [k, v] of Object.entries(app)) console.log(`app_config/main.${k}: ${JSON.stringify(before[k])} → ${JSON.stringify(v)}`);
     }
     if (!Object.keys(changes).length) return;
     const ref = getFirestore().doc('app_meta/social');

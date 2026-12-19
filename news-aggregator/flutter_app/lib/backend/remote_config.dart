@@ -21,7 +21,7 @@ import 'package:flutter/foundation.dart';
 ///   home_sections: [...],       // "Bugün" panosunun varsayılan bölüm sırası (briefing, picks, interests,
 ///                               //   stories, local, continue, saved, shortcuts) — kullanıcı kendi sırasını seçebilir
 ///   home_hidden_sections: [...],// herkes için gizlenecek bölümler (ör. sorunlu bir bölümü geçici kapatmak)
-///   full_feed: true,            // Android "Tüm haberler" akışı (false → yalnız doğrulanmış olaylar)
+///   full_feed: false,           // Android "Tüm haberler" akışı (yayıncı başlıkları); varsayılan kapalı: yalnız doğrulanmış olaylar
 ///   bulletin_paper: true,       // Bugün'de gazete düzeninde bülten (false → eski kartlı seçki)
 ///   share_links: true,          // paylaşımda Haber Akışı sayfası bağlantısı (false → yayıncı bağlantısı)
 /// }
@@ -42,7 +42,7 @@ class RemoteConfig {
     this.homeSections = const [],
     this.hiddenSections = const {},
     this.verifiedFeed = true,
-    this.fullFeed = true,
+    this.fullFeed = false,
     this.bulletinPaper = true,
     this.shareLinks = true,
   });
@@ -72,7 +72,7 @@ class RemoteConfig {
           if (e is String) e,
       },
       verifiedFeed: flag('verified_feed', true),
-      fullFeed: flag('full_feed', true),
+      fullFeed: flag('full_feed', false),
       bulletinPaper: flag('bulletin_paper', true),
       shareLinks: flag('share_links', true),
     );

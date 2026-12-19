@@ -52,15 +52,18 @@ const usable = (k) => Boolean(k && k.trim() && k.trim() !== '-');
 
 exports.fetchRssFeeds = onSchedule(
   {
-    schedule: 'every 20 minutes',
+    // Aralık 2026: 5 dakikada bir (son dakika ve olağanüstü olaylar X'e ve uygulamaya hızlı düşsün). Ağır/acil olmayan
+    // işler (bakım, piyasa, fiyat alarmı) eskisi gibi 20 dakikada bir çalışır (yavasTur).
+    schedule: 'every 5 minutes',
     timeZone: 'Europe/Istanbul',
     timeoutSeconds: 540, // dizi + yapay zekâ yedek modelleri turu 300 sn'yi aşmasın (haber çekimi kesilmesin)
     memory: '512MiB',
-    retryCount: 0, // bir sonraki çalışma zaten 20 dk sonra
+    retryCount: 0, // bir sonraki çalışma zaten 5 dk sonra
     secrets: [TELEGRAM_BOT_TOKEN, GEMINI_API_KEY, GROQ_API_KEY, PIXABAY_API_KEY, BUFFER_API_KEY],
   },
   async () => {
     const db = getFirestore();
+    const yavasTur = new Date().getUTCMinutes() % 20 < 5; // 20 dakikada bir: :00, :20, :40 turları
     // Aşama 5: X gönderimi önce Buffer API (anahtar varsa), hata olursa Make
     { const k = BUFFER_API_KEY.value(); require('./src/x-gonder').setKey(usable(k) ? k : ''); }
     try { await require('./src/x-gonder').kesif(db); } catch (err) { logger.warn('Buffer keşif hatası', { error: err.message }); }
@@ -96,17 +99,17 @@ exports.fetchRssFeeds = onSchedule(
       logger.warn('Son Dakika sekmesi hatası', { error: err.message });
     }
     // Ek işler: hata verirlerse haber çekimi başarısız sayılmasın.
-    try {
+    if (yavasTur) try {
       logger.info('Bakım', await runMaintenance(db));
     } catch (err) {
       logger.warn('Bakım hatası', { error: err.message });
     }
-    try {
+    if (yavasTur) try {
       logger.info('Piyasa', await updateMarket(db));
     } catch (err) {
       logger.warn('Piyasa hatası', { error: err.message });
     }
-    try {
+    if (yavasTur) try {
       const fa = await require('./src/fiyat-alarm').runAlarms(db, getMessaging());
       if (fa.sent || fa.removed) logger.info('Fiyat alarmı', fa);
     } catch (err) {
