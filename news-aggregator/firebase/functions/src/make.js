@@ -65,7 +65,20 @@ function xText(story, tur = 'gundem') {
   const tail = `${source ? `\n\n${source}` : ''}${tags ? `\n\n${tags}` : ''}`;
   const prefix = PREFIX[tur] || '';
   const room = X_LIMIT - tail.length - prefix.length;
-  return `${prefix}${fit(story.title, room)}${tail}`;
+  const title = fit(story.title, room);
+  // Doğrulanmış olayda tek cümle yapay zekâ özeti (sığarsa); okur başka yere gitmeden ne olduğunu anlar
+  const oz = String(story.ozet1 || '').trim();
+  const left = room - title.length - 2;
+  const body = oz && left >= 60 ? `${title}\n\n${fit(oz, left)}` : title;
+  return `${prefix}${body}${tail}`;
+}
+
+/** Doğrulanmış haberin yapay zekâ başlığı ve özetinin ilk cümlesi (yoksa boş). */
+function aiFields(a = {}) {
+  if (a.verified !== true || !String(a.ai_title || '').trim()) return { title: '', ozet1: '' };
+  const text = String((a.brief && a.brief.text) || '').trim();
+  const m = /^(.{40,220}?[.!?])(\s|$)/.exec(text);
+  return { title: String(a.ai_title).trim(), ozet1: m ? m[1] : '' };
 }
 
 /** Geniş kitleyi doğrudan ilgilendiren konular (katlanmış metin): cebe, maaşa, okula, sağlığa, seçime dokunanlar. */
@@ -402,13 +415,23 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     finalState = { ...finalState, count: Math.max(0, finalState.count - 1) };
     return false;
   });
+  // Deprem son 3 saatte deprem turundan X'e gittiyse aynı depremin yayıncı haberi tekrar paylaşılmaz
+  let xDepremAt = 0;
+  try { xDepremAt = ((await db.doc('notify_state/x_deprem').get()).data() || {}).last_at || 0; } catch { /* yok */ }
   for (const { tur, story } of picks) {
+    if (now - xDepremAt < 3 * 3_600_000 && /\bdeprem|zelzele|sarsinti/.test(require('./quiet-hours').fold(story.title))) {
+      reasons[tur] = 'deprem zaten paylaşıldı';
+      finalState = { ...finalState, count: Math.max(0, finalState.count - 1) };
+      continue;
+    }
     // Haber hâlâ kayıtlı mı? (telif kaldırma talebiyle silinmiş olabilir)
-    if (!(await db.doc(`articles/${story.id}`).get()).exists) {
+    const artSnap = await db.doc(`articles/${story.id}`).get();
+    if (!artSnap.exists) {
       reasons[tur] = 'haber kaldırılmış';
       finalState = { ...finalState, count: Math.max(0, finalState.count - 1) };
       continue;
     }
+    const ai = aiFields(artSnap.data() || {});
     let ozet = '';
     try {
       ozet = await summarizeStory(story);
@@ -418,7 +441,8 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     finalState = { ...finalState, sent_titles: [...list(finalState.sent_titles), story.title].slice(-15) };
     // Faz 2: editörün özgün başlığı (geçerliyse) — yayıncı başlığı yerine
     const xb = (xDecisions[story.id] || {}).x_baslik;
-    const shown = validXTitle(xb, story.title) ? { ...story, title: xb } : story;
+    // Öncelik: doğrulanmış olayın yapay zekâ başlığı + tek cümle özet; yoksa editör başlığı; yoksa yayıncı başlığı
+    const shown = ai.title ? { ...story, title: ai.title, ozet1: ai.ozet1 } : validXTitle(xb, story.title) ? { ...story, title: xb } : story;
     // Faz 3: telifsiz görsel kart (kendi tasarımımız) → Make'e `gorsel_kart`; hata olursa kartsız gider
     let gorselKart = '';
     // Kart yalnız önemli haberde (deprem/savaş/afet gibi kritik ya da geniş kitleyi ilgilendiren); diğerleri yalın metin
@@ -463,6 +487,6 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
 }
 
 module.exports = {
-  kartGerekli,
+  kartGerekli, aiFields,
   validXTitle, gapMinutes, pickStories, bulletinDue, xText, bulletinXText, xPayload, bulletinPayload, runMake, makeSamples, webhookSend, webhookUrl, DEFAULTS,
 };

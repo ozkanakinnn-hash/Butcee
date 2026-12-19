@@ -233,12 +233,43 @@ async function runBriefingTick() {
   if (r.status !== 'güncel') logger.info('Bülten güvencesi', r);
 }
 
+// Büyüme: hafta içi 09:30 ve 18:30 piyasa gönderisi (X; Buffer → Make yedeği)
+exports.piyasaX = onSchedule(
+  { schedule: '30 9,18 * * 1-5', timeZone: 'Europe/Istanbul', timeoutSeconds: 120, memory: '256MiB', retryCount: 1, secrets: [BUFFER_API_KEY] },
+  async () => {
+    const k = BUFFER_API_KEY.value();
+    require('./src/x-gonder').setKey(usable(k) ? k : '');
+    const db = getFirestore();
+    try { await updateMarket(db); } catch { /* son bilinen değerle devam */ }
+    const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+    logger.info('Piyasa X', await require('./src/x-piyasa').postMarket(db, hour >= 12 ? 'kapanis' : 'acilis'));
+  }
+);
+
+// Büyüme: Pazar 20:00 "Haftanın 5 olayı" dizisi (Telegram onayı; 15 dk içinde karar yoksa otomatik)
+exports.haftalikX = onSchedule(
+  { schedule: '0 20 * * 0', timeZone: 'Europe/Istanbul', timeoutSeconds: 120, memory: '256MiB', retryCount: 1, secrets: [TELEGRAM_BOT_TOKEN] },
+  async () => {
+    const token = TELEGRAM_BOT_TOKEN.value();
+    logger.info('Haftalık X', await require('./src/x-haftalik').runWeekly(getFirestore(), { token: usable(token) ? token.trim() : '' }));
+  }
+);
+
 // Deprem uyarısı: 2 dakikada bir AFAD (yedek EMSC); M≥4.5 'deprem' konusuna, M≥5 son dakika abonelerine de.
 exports.earthquakeTick = onSchedule(
-  { schedule: 'every 2 minutes', timeZone: 'Europe/Istanbul', timeoutSeconds: 60, memory: '256MiB', retryCount: 0 },
+  { schedule: 'every 2 minutes', timeZone: 'Europe/Istanbul', timeoutSeconds: 90, memory: '512MiB', retryCount: 0, secrets: [BUFFER_API_KEY] },
   async () => {
     const { runEarthquake } = require('./src/earthquake');
     const r = await runEarthquake(getFirestore(), getMessaging());
+    // Büyüme: büyük deprem haber turunu beklemeden X'e (Buffer → Make yedeği); hata deprem bildirimini etkilemez
+    if (r.alertQuakes && r.alertQuakes.length) {
+      try {
+        const k = BUFFER_API_KEY.value();
+        require('./src/x-gonder').setKey(usable(k) ? k : '');
+        r.x = await require('./src/x-deprem').postQuakes(getFirestore(), r.alertQuakes);
+      } catch (err) { r.x = { status: `hata: ${err.message}` }; }
+    }
+    delete r.alertQuakes;
     if (r.status !== 'tamam' || (r.alerts && r.alerts.length)) logger.info('Deprem', r);
   }
 );

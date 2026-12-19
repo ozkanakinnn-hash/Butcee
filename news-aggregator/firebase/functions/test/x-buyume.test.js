@@ -1,0 +1,47 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const p = require('../src/x-piyasa');
+const h = require('../src/x-haftalik');
+
+const NOW = Date.parse('2026-12-21T06:30:00Z'); // Pazartesi 09:30 TSİ
+const market = { items: [{ id: 'usdtry', value: 35.42, change_pct: 0.21 }, { id: 'eurtry', value: 37.1, change_pct: -0.1 }, { id: 'gram_gold', value: 2951, change_pct: 0.8 }] };
+
+function fakeDb(docs) {
+  const logs = [];
+  return { docs, logs, doc: (k) => ({ get: async () => ({ data: () => docs[k] }), set: async (v) => { docs[k] = { ...(docs[k] || {}), ...v }; } }), collection: () => ({ add: async (v) => logs.push(v) }) };
+}
+
+test('piyasa X: metin, etiketler, emoji/bağlantı yok', () => {
+  const t = p.marketXText(market, 'acilis', NOW);
+  assert.match(t, /^Güne başlarken piyasalar \| 21 Aralık Pazartesi/);
+  assert.match(t, /Dolar: 35,42 TL \(▲ %0,21\)/);
+  assert.match(t, /#dolar #altın #piyasalar$/);
+  assert.ok(t.length <= 280 && !/https?:/.test(t) && !/\p{Extended_Pictographic}/u.test(t));
+  assert.match(p.marketXText(market, 'kapanis', NOW), /^Günün kapanışında/);
+  assert.equal(p.marketXText({ items: [] }), '');
+});
+
+test('piyasa X: aynı oturum günde bir kez, kapatılabilir', async () => {
+  const db = fakeDb({ 'app_meta/social': { enabled: true, x_enabled: true }, 'market/latest': market });
+  let n = 0; const send = async () => { n += 1; return { via: 'buffer' }; };
+  assert.equal((await p.postMarket(db, 'acilis', { now: NOW, send })).status, 'gönderildi');
+  assert.equal((await p.postMarket(db, 'acilis', { now: NOW, send })).status, 'zaten gönderildi');
+  assert.equal((await p.postMarket(db, 'kapanis', { now: NOW, send })).status, 'gönderildi');
+  assert.equal(n, 2);
+  db.docs['app_meta/social'].x_piyasa = false;
+  assert.equal((await p.postMarket(db, 'acilis', { now: NOW + 86_400_000, send })).status, 'kapalı');
+});
+
+test('haftalık dizi: kategori başına en çok 2, sıra kaynak sayısına göre, soru ve etiket sonda', () => {
+  const mk = (i, c, k) => ({ id: `${i}`, verified: true, verified_at: NOW - i * 3_600_000, ai_title: `Olay başlığı ${i}`, brief: { n: k, text: `Bu olayın ilk cümlesi yeterince uzun bir açıklamadır ${i}. İkinci.` }, category_id: c });
+  const eski = { ...mk(9, 'spor', 99), verified_at: NOW - 9 * 86_400_000 };
+  const items = h.pickWeek([mk(1, 'ekonomi', 9), mk(2, 'ekonomi', 8), mk(3, 'ekonomi', 7), mk(4, 'spor', 6), mk(5, 'dunya', 5), eski], NOW);
+  assert.deepEqual(items.map((a) => a.id), ['1', '2', '4', '5']);
+  const t = h.weekTweets(items, NOW);
+  assert.equal(t.length, 6);
+  assert.match(t[0], /^1\/6 Haftanın 4 olayı/);
+  assert.match(t[5], /\?[\s\S]*#haftanınözeti #gündem$/);
+  assert.ok(t.every((x) => x.length <= 280 && !/https?:/.test(x)));
+  assert.deepEqual(h.weekTweets(items.slice(0, 2), NOW), []);
+});

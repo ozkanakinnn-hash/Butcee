@@ -170,7 +170,7 @@ async function runEarthquake(db, messaging, { fetchImpl = fetch, now = Date.now(
     checked_at: Timestamp.fromMillis(now),
     ...(error ? { last_error: error.slice(0, 300) } : { last_error: '' }),
   });
-  return { status: 'tamam', provider, count: local.length, alerts: alerts.map((q) => `${q.mag} ${q.place}`), sent };
+  return { status: 'tamam', provider, count: local.length, alerts: alerts.map((q) => `${q.mag} ${q.place}`), sent, alertQuakes: alerts };
 }
 
 module.exports = { parseAfad, parseEmsc, parseTime, pickAlerts, buildQuakeMessage, fetchQuakes, runEarthquake, ALERT_MIN, BROAD_MIN, TOPIC };

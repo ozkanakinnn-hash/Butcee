@@ -18,7 +18,7 @@ const DAY = 86_400_000;
 const MIN_POSTS = 3; // öğrenme için bir grupta en az gönderi
 const TG_LIMIT = 3900;
 
-const TUR_AD = { son_dakika: 'Son dakika', gundem: 'Gündem', akis: 'Akış', analiz: 'Gündem Analizi', bulten: 'Bülten', diger: 'Diğer' };
+const TUR_AD = { son_dakika: 'Son dakika', gundem: 'Gündem', akis: 'Akış', analiz: 'Gündem Analizi', bulten: 'Bülten', deprem: 'Deprem', piyasa: 'Piyasa', dizi: 'Dizi', haftalik: 'Haftanın olayları', diger: 'Diğer' };
 const DILIM_AD = { sabah: 'Sabah 06–11', ogle: 'Öğle 11–15', aksam: 'Akşam 15–20', gece: 'Gece 20–06' };
 
 const fmt = (n) => new Intl.NumberFormat('tr-TR').format(Math.round(n || 0));

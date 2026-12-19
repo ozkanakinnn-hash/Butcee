@@ -38,10 +38,11 @@ test('bağlam bloğu: takvim ve doğrulanmış unvanlar istemde', async () => {
 
 test('panel: takvim ekle/sil, unvan ekle/sil', async () => {
   const db = fakeDb({});
-  assert.match(await b.takvimEkle(db, '2026-12-11 14:00 PPK faiz kararı'), /Eklendi/);
+  const gun = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10); // takvim gerçek saate göre süzer
+  assert.match(await b.takvimEkle(db, `${gun} 14:00 PPK faiz kararı`), /Eklendi/);
   assert.match(await b.takvimEkle(db, 'yanlış'), /Biçim/);
   assert.equal(db.docs['app_meta/takvim'].olaylar.length, 1);
-  assert.match(await b.takvimText(db, NOW), /2026-12-11 14:00 PPK faiz kararı/);
+  assert.match(await b.takvimText(db, Date.now()), new RegExp(`${gun} 14:00 PPK faiz kararı`));
   assert.match(await b.takvimSil(db, '1'), /Silindi/);
   assert.equal(db.docs['app_meta/takvim'].olaylar.length, 0);
   assert.match(await b.unvanKomut(db, 'Ad Soyad = Örnek Bakanı'), /Kaydedildi/);

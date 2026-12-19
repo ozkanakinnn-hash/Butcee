@@ -1,0 +1,35 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const x = require('../src/x-deprem');
+const { aiFields, xText } = require('../src/make');
+
+test('deprem X metni: il eki, etiketler, ≤280, emoji/bağlantı yok', () => {
+  const t = x.quakeXText({ mag: 4.83, place: 'Battalgazi (Malatya)', depth: 7.2, time_ms: Date.parse('2026-12-19T12:00:00Z'), source: 'AFAD' });
+  assert.match(t, /^SON DAKİKA \| Malatya'da 4,8 büyüklüğünde deprem/);
+  assert.match(t, /#deprem #Malatya #sondakika$/);
+  assert.ok(t.length <= 280 && !/https?:/.test(t) && !/\p{Extended_Pictographic}/u.test(t));
+  assert.match(x.quakeXText({ mag: 5, place: 'Kahramanmaraş', time_ms: 0, source: 'AFAD' }), /Kahramanmaraş'ta/);
+  assert.match(x.quakeXText({ mag: 5, place: 'Ege Denizi', time_ms: 0, source: 'EMSC' }), /Ege Denizi'nde/);
+});
+
+test('deprem X: eşik, kapatma ve tek gönderim', async () => {
+  const docs = { 'app_meta/social': { enabled: true, x_enabled: true } };
+  const db = { doc: (p) => ({ get: async () => ({ data: () => docs[p] }), set: async (v) => { docs[p] = { ...(docs[p] || {}), ...v }; } }), collection: () => ({ add: async () => {} }) };
+  const sent = [];
+  const send = async (_db, _c, payload) => { sent.push(payload); return { via: 'buffer' }; };
+  const r = await x.postQuakes(db, [{ id: 'a', mag: 4.9, place: 'Merkez (Van)', time_ms: 0 }, { id: 'b', mag: 3.9, place: 'Van', time_ms: 0 }], { send, cardFn: async () => 'kart' });
+  assert.equal(r.sent, 1);
+  assert.equal(sent[0].gorsel_kart, 'kart');
+  assert.ok(docs['notify_state/x_deprem'].last_at);
+  docs['app_meta/social'].x_deprem = false;
+  assert.equal((await x.postQuakes(db, [{ id: 'c', mag: 6, place: 'Van', time_ms: 0 }], { send })).status, 'kapalı');
+});
+
+test('X tek haber: doğrulanmış olayda AI başlık ve tek cümle özet', () => {
+  assert.deepEqual(aiFields({ verified: false, ai_title: 'A' }), { title: '', ozet1: '' });
+  const f = aiFields({ verified: true, ai_title: 'Yeni başlık', brief: { text: 'Bu birinci cümledir ve yeterince uzundur. İkinci cümle.' } });
+  assert.equal(f.ozet1, 'Bu birinci cümledir ve yeterince uzundur.');
+  const t = xText({ title: f.title, ozet1: f.ozet1, source: 'AA', srcs: [1, 2], cat: 'gundem' });
+  assert.match(t, /^Yeni başlık\n\nBu birinci cümledir/);
+});
