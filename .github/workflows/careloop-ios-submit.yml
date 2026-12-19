@@ -18,6 +18,7 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       BUNDLE_ID: com.ozkanakin.careloop
+      RESUBMIT_WITH_SUBS: "1"
     steps:
       - uses: actions/checkout@v5
       - name: Anahtar

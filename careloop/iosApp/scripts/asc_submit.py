@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """App Store incelemesine gönderim: zorunlu alanları denetler, sürümü incelemeye gönderir.
 Ortam: ASC_KEY_ID, ASC_ISSUER_ID, KEY_PATH, BUNDLE_ID, VERSION. Zaten gönderilmişse bir şey yapmaz."""
-import os, sys
+import os, time, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from asc_store_setup import call
 
@@ -11,6 +11,21 @@ aid = app["id"]
 ver = call("GET", f"/apps/{aid}/appStoreVersions?filter[versionString]={vs}&filter[platform]=IOS")["data"][0]
 vid, state = ver["id"], ver["attributes"]["appStoreState"]
 print("Sürüm", vs, "durum:", state)
+if state == "WAITING_FOR_REVIEW" and os.environ.get("RESUBMIT_WITH_SUBS") == "1":
+    # Abonelikleri içeren taslak varken sürüm tek başına gönderildiyse: geri çek, birlikte gönder
+    rss = call("GET", f"/reviewSubmissions?filter[app]={aid}&limit=10")["data"]
+    draft = [r for r in rss if r["attributes"]["state"] == "READY_FOR_REVIEW"]
+    waiting = [r for r in rss if r["attributes"]["state"] == "WAITING_FOR_REVIEW"]
+    if draft and waiting:
+        for w in waiting:
+            call("PATCH", f"/reviewSubmissions/{w['id']}", {"data": {"type": "reviewSubmissions", "id": w["id"], "attributes": {"canceled": True}}})
+            print("Tek başına gönderim geri çekildi:", w["id"][:8])
+        for _ in range(40):
+            time.sleep(15)
+            state = call("GET", f"/appStoreVersions/{vid}")["data"]["attributes"]["appStoreState"]
+            print("  sürüm durumu:", state)
+            if state in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED"):
+                break
 if state not in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"):
     print("Sürüm gönderilebilir durumda değil ya da zaten gönderilmiş; çıkılıyor."); sys.exit(0)
 
@@ -123,6 +138,7 @@ if sub is None:
 items = call("GET", f"/reviewSubmissions/{sub['id']}/items?include=appStoreVersion")["data"]
 print("Taslaktaki öğeler:", len(items))
 has_ver = any(((i.get("relationships") or {}).get("appStoreVersion") or {}).get("data") for i in items)
+subs_in_draft = len(items) >= 2 and not has_ver  # web'den eklenen grup + abonelikler
 if not has_ver:
     r = call("POST", "/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems",
         "relationships": {"reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}},
@@ -135,7 +151,7 @@ for g in (call("GET", f"/apps/{aid}/subscriptionGroups?limit=50", ok_fail=True) 
     for sb in call("GET", f"/subscriptionGroups/{g['id']}/subscriptions?limit=50")["data"]:
         st = sb["attributes"].get("state")
         print("Abonelik:", sb["attributes"]["productId"], st)
-        if st in ("READY_TO_SUBMIT", "MISSING_METADATA"):
+        if st in ("READY_TO_SUBMIT", "MISSING_METADATA") and not subs_in_draft:
             rr = call("POST", "/subscriptionSubmissions", {"data": {"type": "subscriptionSubmissions",
                  "relationships": {"subscription": {"data": {"type": "subscriptions", "id": sb["id"]}}}}}, ok_fail=True)
             print("  incelemeye eklendi" if rr is not None else "  eklenemedi (yukarıdaki uyarı)")
