@@ -43,6 +43,13 @@ if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '
   exit 0
 fi
 [[ -x "$(command -v xvfb-run)" ]]
+# Early-day regression: same renderer, real touch handlers, meal and payment.
+# This is a desktop regression, not physical Android verification.
+LIBGL_ALWAYS_SOFTWARE=1 timeout 300 xvfb-run -a -s "-screen 0 1280x720x24 -nolisten tcp" \
+  "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
+  --fixed-fps 20 --script tools/test_first_service_runtime.gd 2>&1 | tee "$out/first-service.log"
+if grep -Eq '^SCRIPT ERROR:|^ERROR:|^CHECK false' "$out/first-service.log"; then exit 3; fi
+grep -F 'RESULT failures=0' "$out/first-service.log"
 # Approved-theme visual regression: real game renderer, not concept art.
 if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '[waffle-premium-qa]'; then
   for suite in tests/test_*.gd; do

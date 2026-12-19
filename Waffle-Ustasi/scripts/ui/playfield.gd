@@ -327,6 +327,7 @@ func observe(delta:float) -> void:
 	for key in machine_flashes.keys():
 		machine_flashes[key]=maxf(0.0,float(machine_flashes[key])-delta)
 		if machine_flashes[key]<=0.0:machine_flashes.erase(key)
+	var cash_cue_pending:=false
 	for event in game.automation_events:
 		var serial:int=event.serial
 		if serial<=automation_cursor:continue
@@ -367,14 +368,17 @@ func observe(delta:float) -> void:
 				for d in departures:
 					if int(d.id)==paid_id:from.x=float(d.cx);break
 				begin_motion("payment",{"amount":int(event.amount)},from,gold_target,0.68)
-				sound_requested.emit("cash")
+				cash_cue_pending=true
 			"cash":
 				auto_cash=int(event.amount)
 				machine_flashes["cash"]=0.9
-				sound_requested.emit("cash")
+				cash_cue_pending=true
 			"special":machine_flashes[str(event.station)]=0.65
 			"pack":machine_flashes["pack"]=0.65
-		auto_flash=0.65
+		# Payment and automatic till collection describe the same transaction.
+	# Never restart a native audio stream twice in one render frame.
+	if cash_cue_pending:sound_requested.emit("cash")
+	auto_flash=0.65
 	last_batter=game.state.batter
 
 

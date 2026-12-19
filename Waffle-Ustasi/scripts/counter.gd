@@ -1094,7 +1094,13 @@ func _process(delta: float) -> void:
 		sim_accumulator=0.0
 		if is_instance_valid(sound_bank):sound_bank.set_cooking(false)
 		return
+	var pending_before:int=game.state.meal_payments.size()
 	advance_simulation(delta)
+	# Settlement is a durable transaction, not a five-second autosave.
+	# A process death immediately after payment must not roll it back.
+	if game.state.meal_payments.size()<pending_before:
+		commit_save()
+		save_clock=0.0
 	for i in range(game.state.irons.size()):
 		var phase:String=game.state.irons[i].phase
 		if i>=iron_phases.size():iron_phases.append("")

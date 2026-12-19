@@ -339,7 +339,12 @@ func play_event(key: String) -> void:
 	elif key in KITCHEN_KEYS:
 		var channel:=kitchen_channel()
 		channel.stream=stream;channel.pitch_scale=pitch;channel.play()
-	else:player.stream=stream;player.play()
+	else:
+		# Duplicate settlement cues can arrive while the same clip is active.
+		# Do not detach/restart the underlying native playback unnecessarily.
+		if player.playing and player.stream==stream:return
+		if player.stream!=stream:player.stream=stream
+		player.play()
 
 static func make_soft_foley(key:String)->AudioStreamWAV:
 	# Warm, low-passed resonances rather than white noise. Smooth boundaries

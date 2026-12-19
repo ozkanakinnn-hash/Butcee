@@ -142,6 +142,7 @@ func run()->void:
 	var cash:int=g.state.gold
 	field.observe(3.0)
 	check(cash>cash_before and field.departures.is_empty() and g.state.gold==cash and audio.count("bite")==1,"served motion expires with one payment and one bite")
+	check(audio.count("cash")==1,"payment and automatic collection play only one cash cue")
 	g.state.orders.clear();field.observe(0.1)
 	check(field.departures.size()==1 and not field.departures[0].served,"unserved departure")
 	field.observe(2.0)

@@ -41,6 +41,24 @@ func run() -> void:
 	c.foreground=true;c.paused=true
 	check(c.advance_simulation(1.0)==0 and c.game.state.time==before,"paused gameplay frozen")
 	c.free()
+	# Payment settlement must survive process death before the regular autosave.
+	var settlement:=Counter.new()
+	settlement.game=Model.new(55)
+	settlement.store=Store.new("user://payment-checkpoint-regression.json")
+	settlement.game.start_day()
+	var sg:=settlement.game
+	sg.mix();sg.pour(0);sg.begin_cook(0);sg.tick(sg.cook_time());sg.tick(0.05);sg.tick(Model.ARRIVAL_SECONDS)
+	sg.plate_base(0,0)
+	var sale:Dictionary=sg.state.orders[0]
+	for topping in sg.recipe(sale.recipe).items:sg.add_topping(topping,0)
+	check(sg.serve(int(sale.id),0),"first service succeeds in payment regression")
+	check(settlement.commit_save(),"pending payment committed")
+	var unpaid_gold:int=sg.state.gold
+	var frames:=ceili(Model.PAYMENT_DELAY/0.05)+1
+	for i in range(frames):settlement._process(0.05)
+	var checkpoint:=settlement.store.load_state()
+	check(settlement.save_clock<1.0 and sg.state.gold>unpaid_gold and not checkpoint.is_empty() and checkpoint.meal_payments.is_empty() and int(checkpoint.gold)==sg.state.gold,"payment persisted immediately before five-second autosave")
+	settlement.free()
 	var m:=Counter.safe_margins(Vector2(1920,1080),Vector2(2400,1080),Rect2(120,40,2220,1000))
 	check(m==Vector4(132,64,84,24+40),"notch and system gesture insets scaled on every side")
 	check(Counter.safe_margins(Vector2(1920,1080),Vector2.ZERO,Rect2())==Vector4(36,24,36,24),"missing device safe area defaults safely")
