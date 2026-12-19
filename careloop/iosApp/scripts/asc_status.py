@@ -10,3 +10,11 @@ for v in call("GET", f"/apps/{app['id']}/appStoreVersions?filter[platform]=IOS&l
 for g in call("GET", f"/apps/{app['id']}/subscriptionGroups?limit=10")["data"]:
     for s in call("GET", f"/subscriptionGroups/{g['id']}/subscriptions?limit=10")["data"]:
         print("DURUM abonelik", s["attributes"]["productId"], s["attributes"]["state"])
+for rs in call("GET", f"/reviewSubmissions?filter[app]={app['id']}&limit=5")["data"]:
+    a = rs["attributes"]
+    items = call("GET", f"/reviewSubmissions/{rs['id']}/items?limit=20")["data"]
+    kinds = []
+    for i in items:
+        rel = i.get("relationships") or {}
+        kinds.append(",".join(k for k, v in rel.items() if k != "reviewSubmission" and isinstance(v, dict) and v.get("data")) or "?")
+    print("DURUM gönderim", rs["id"][:8], a.get("state"), a.get("submittedDate"), kinds, [i["attributes"].get("state") for i in items])
