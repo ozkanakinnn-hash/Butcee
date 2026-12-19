@@ -92,6 +92,19 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/news_widget_info" />
         </receiver>
+        <!-- Deprem ve piyasa widget'ları (1.1.2) -->
+        <receiver android:name=".QuakeWidgetProvider" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/quake_widget_info" />
+        </receiver>
+        <receiver android:name=".MarketWidgetProvider" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/market_widget_info" />
+        </receiver>
         <!-- Bildirimdeki "Daha az bildirim" düğmesi -->
         <receiver
             android:name=".LessNotificationsReceiver"

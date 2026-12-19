@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="news_widget_description">Gündemin en çok kaynakta yer alan başlıkları</string>
+    <string name="quake_widget_description">Son deprem ve son 24 saatteki deprem sayısı</string>
+    <string name="market_widget_description">Dolar, euro ve gram altın</string>
+    <style name="MarketWidgetRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">14sp</item>
+    </style>
     <style name="NewsWidgetLine">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

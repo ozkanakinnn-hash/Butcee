@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piyasa widget'ı: dolar, euro, gram altın ve günlük değişim -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Piyasalar"
+            android:textColor="#9FB4D6"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/mw_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#9FB4D6"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <TextView android:id="@+id/mw_usd" style="@style/MarketWidgetRow" android:text="Uygulamayı açınca güncellenir" />
+    <TextView android:id="@+id/mw_eur" style="@style/MarketWidgetRow" />
+    <TextView android:id="@+id/mw_gold" style="@style/MarketWidgetRow" />
+</LinearLayout>
