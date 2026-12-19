@@ -135,7 +135,9 @@ class MarketPanel extends StatelessWidget {
               onTap: () {
                 Navigator.of(context).pop();
                 Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => ScoresPage(settings: settings, repository: repository)),
+                  MaterialPageRoute<void>(
+                    builder: (_) => ScoresPage(settings: settings, repository: repository),
+                  ),
                 );
               },
             ),
@@ -157,11 +159,14 @@ class MarketPanel extends StatelessWidget {
               onTap: () {
                 Navigator.of(context).pop();
                 Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => InterestsPage(settings: settings, repository: repository)),
+                  MaterialPageRoute<void>(
+                    builder: (_) => InterestsPage(settings: settings, repository: repository),
+                  ),
                 );
               },
             ),
             ListTile(
+              key: const ValueKey('menu-settings'),
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.settings_outlined),
               title: Text(s.settings),

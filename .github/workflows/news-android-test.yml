@@ -1,0 +1,139 @@
+name: Haber Akışı - Android ekran ve cihaz testi
+
+# Sürüm kapısı 2-3 (docs/SURUM_KONTROL.md):
+#  1) emulator: uygulamayı Android emülatöründe gerçek Firebase verisiyle açar, tüm ana ekranları gezer
+#     (integration_test/android_smoke_test.dart), her ekranın görüntüsünü alır; Flutter hatası ya da açılmayan
+#     ekran olursa BAŞARISIZ olur. Ekran görüntüleri ve kayıtlar "android-ekranlar" çıktısında.
+#  2) testlab: release APK'yı Firebase Test Lab'da 5 gerçek Android cihazda otomatik gezinmeyle (robo) dener;
+#     çökme/donma olursa BAŞARISIZ olur. Sonuçlar Firebase Console → Test Lab'da.
+# Gizli değişkenler: NEWS_GOOGLE_SERVICES_JSON, FIREBASE_SERVICE_ACCOUNT (Test Lab için).
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/news-android-test.yml"
+      - "news-aggregator/flutter_app/integration_test/android_smoke_test.dart"
+      - "news-aggregator/flutter_app/test_driver/**"
+
+concurrency:
+  group: news-android-test
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  ADMOB_TEST: >-
+    --dart-define=ADMOB_BANNER_ID=ca-app-pub-3940256099942544/6300978111
+    --dart-define=ADMOB_NATIVE_ID=ca-app-pub-3940256099942544/2247696110
+    --dart-define=ADMOB_INTERSTITIAL_ID=ca-app-pub-3940256099942544/1033173712
+
+jobs:
+  emulator:
+    name: Emülatörde ekran akışı
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: news-aggregator/flutter_app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Firebase yapılandırması
+        env:
+          NEWS_GOOGLE_SERVICES_JSON: ${{ secrets.NEWS_GOOGLE_SERVICES_JSON }}
+        run: node tool/write_google_services.js android/app/google-services.json akinai.app1
+      - run: flutter pub get
+      - name: KVM etkinleştir
+        working-directory: .
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Ekran akışı testi (emülatör)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          working-directory: news-aggregator/flutter_app
+          script: |
+            mkdir -p build/screens
+            adb logcat -c || true
+            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/android_smoke_test.dart ${{ env.ADMOB_TEST }} 2>&1 | tee build/screens/test-kaydi.txt; exit ${PIPESTATUS[0]}
+      - name: Çökme kaydı
+        if: always()
+        run: |
+          adb logcat -d -b crash > build/screens/crash.txt 2>/dev/null || true
+          grep -E "\[SMOKE\]" build/screens/test-kaydi.txt || true
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: android-ekranlar
+          path: news-aggregator/flutter_app/build/screens/
+
+  testlab:
+    name: Firebase Test Lab (gerçek cihazlar)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: news-aggregator/flutter_app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Firebase yapılandırması
+        env:
+          NEWS_GOOGLE_SERVICES_JSON: ${{ secrets.NEWS_GOOGLE_SERVICES_JSON }}
+        run: node tool/write_google_services.js android/app/google-services.json akinai.app1
+      - run: flutter pub get
+      - name: Release APK (test reklamları)
+        run: flutter build apk --release ${{ env.ADMOB_TEST }}
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Cihaz seçimi (5 gerçek cihaz, Android 9+)
+        id: dev
+        run: |
+          gcloud firebase test android models list --filter="form=PHYSICAL" --format=json > models.json
+          node -e '
+            const m = JSON.parse(require("fs").readFileSync("models.json","utf8"));
+            const picks = [];
+            const seen = new Set();
+            const sorted = m.filter(x => (x.supportedVersionIds||[]).some(v => +v >= 28))
+              .sort((a,b) => Math.max(...b.supportedVersionIds.map(Number)) - Math.max(...a.supportedVersionIds.map(Number)));
+            for (const x of sorted) {
+              const brand = (x.brand||x.manufacturer||"").toLowerCase();
+              if (seen.has(brand) && picks.length < 3) continue; // önce farklı markalar
+              const v = x.supportedVersionIds.map(Number).filter(n => n >= 28).sort((a,b)=>b-a)[0];
+              picks.push(`--device model=${x.id},version=${v},locale=tr,orientation=portrait`);
+              seen.add(brand);
+              if (picks.length === 5) break;
+            }
+            console.log("Seçilen:", picks.join(" "));
+            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, `args=${picks.join(" ")}\n`);
+          '
+      - name: Otomatik gezinme (robo)
+        run: >
+          gcloud firebase test android run --type robo
+          --app build/app/outputs/flutter-apk/app-release.apk
+          ${{ steps.dev.outputs.args }}
+          --timeout 180s
+          --project haber-68a3c
