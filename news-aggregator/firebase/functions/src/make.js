@@ -116,7 +116,9 @@ function aiFields(a = {}) {
   const text = String((a.brief && a.brief.text) || '').trim();
   const m = /^(.{40,220}?[.!?])(\s|$)/.exec(text);
   const v = a.visual || {};
-  const credit = v.url ? [v.credit ? `Foto: ${v.credit}` : '', v.kind === 'pixabay' ? 'Pixabay' : v.license || ''].filter(Boolean).join(' · ') : '';
+  const lisans = v.kind === 'pixabay' ? 'Pixabay' : v.license || '';
+  // Atıf zaten "kullanıcı / Pixabay" ise lisans adı ikinci kez yazılmaz
+  const credit = v.url ? [v.credit ? `Foto: ${v.credit}` : '', lisans && !String(v.credit || '').includes(lisans) ? lisans : ''].filter(Boolean).join(' · ') : '';
   return { title: String(a.ai_title).trim(), ozet1: m ? m[1] : '', photoUrl: String(v.url || ''), credit };
 }
 
