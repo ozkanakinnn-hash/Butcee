@@ -11,8 +11,24 @@ from asc_metadata import call, find_app  # noqa: E402
 OPEN = {"READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW", "UNRESOLVED_ISSUES"}
 
 
+def target_app():
+    """docs/appstore/asc-yukle.txt içinde "app=<ad parçası>" varsa o uygulama, yoksa BUNDLE_ID."""
+    line = (Path(__file__).parent.parent / "docs/appstore/asc-yukle.txt").read_text(encoding="utf-8")
+    want = next((w[4:] for w in line.split() if w.startswith("app=")), None)
+    if not want:
+        return find_app(os.environ.get("BUNDLE_ID", "akin.ai2"))
+    apps = call("GET", "/apps", params={"limit": 200, "fields[apps]": "name,bundleId"})["data"]
+    hits = [a for a in apps if want.lower() in a["attributes"]["name"].lower().replace(" ", "")]
+    for a in apps:
+        print("hesaptaki uygulama:", a["attributes"]["name"], a["attributes"]["bundleId"])
+    if len(hits) != 1:
+        sys.exit(f"'{want}' için tek uygulama bulunamadı ({len(hits)} eşleşme); hiçbir şey yapılmadı.")
+    print("hedef:", hits[0]["attributes"]["name"], hits[0]["attributes"]["bundleId"])
+    return hits[0]["id"]
+
+
 def main():
-    app = find_app(os.environ.get("BUNDLE_ID", "akin.ai2"))
+    app = target_app()
     subs = call("GET", "/reviewSubmissions", params={"filter[app]": app, "limit": 50})["data"]
     for s in subs:
         st = s["attributes"].get("state")
