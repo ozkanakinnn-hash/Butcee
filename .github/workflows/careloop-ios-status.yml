@@ -3,6 +3,8 @@ name: CareLoop iOS durum
 # Salt okunur: sürüm ve abonelik durumunu yazdırır.
 on:
   workflow_dispatch:
+  push:
+    paths: ["careloop/iosApp/STATUS_REQUEST"]
 
 permissions:
   contents: read
