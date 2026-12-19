@@ -113,18 +113,6 @@ if missing:
     print("EKSİK ZORUNLU ALANLAR:"); [print(" -", m) for m in missing]
     sys.exit(1)
 
-# İlk abonelik grubu sürümle birlikte incelemeye gider: hazır abonelikler gönderime eklenir
-for g in (call("GET", f"/apps/{aid}/subscriptionGroups?limit=50", ok_fail=True) or {}).get("data", []):
-    for sb in call("GET", f"/subscriptionGroups/{g['id']}/subscriptions?limit=50")["data"]:
-        st = sb["attributes"].get("state")
-        print("Abonelik:", sb["attributes"]["productId"], st)
-        if st in ("READY_TO_SUBMIT", "MISSING_METADATA"):
-            rr = call("POST", "/subscriptionSubmissions", {"data": {"type": "subscriptionSubmissions",
-                 "relationships": {"subscription": {"data": {"type": "subscriptions", "id": sb["id"]}}}}}, ok_fail=True)
-            print("  incelemeye eklendi" if rr is not None else "  eklenemedi (yukarıdaki uyarı)")
-            if rr is None and st == "MISSING_METADATA":
-                sys.exit("Abonelik bilgileri eksik: " + sb["attributes"]["productId"])
-
 subs = call("GET", f"/reviewSubmissions?filter[app]={aid}&filter[state]=READY_FOR_REVIEW,WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES")["data"]
 if any(s["attributes"]["state"] in ("WAITING_FOR_REVIEW", "IN_REVIEW") for s in subs):
     print("Zaten incelemede."); sys.exit(0)
@@ -139,6 +127,20 @@ if not items:
                           "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}}, ok_fail=True)
     if r is None:
         sys.exit("Sürüm gönderime eklenemedi; yukarıdaki Apple hata iletisi eksik alanları listeler.")
+# İlk abonelik grubu sürümle birlikte incelemeye gider: sürüm taslağa eklendikten sonra abonelikler eklenir
+sub_fail = False
+for g in (call("GET", f"/apps/{aid}/subscriptionGroups?limit=50", ok_fail=True) or {}).get("data", []):
+    for sb in call("GET", f"/subscriptionGroups/{g['id']}/subscriptions?limit=50")["data"]:
+        st = sb["attributes"].get("state")
+        print("Abonelik:", sb["attributes"]["productId"], st)
+        if st in ("READY_TO_SUBMIT", "MISSING_METADATA"):
+            rr = call("POST", "/subscriptionSubmissions", {"data": {"type": "subscriptionSubmissions",
+                 "relationships": {"subscription": {"data": {"type": "subscriptions", "id": sb["id"]}}}}}, ok_fail=True)
+            print("  incelemeye eklendi" if rr is not None else "  eklenemedi (yukarıdaki uyarı)")
+            sub_fail = sub_fail or rr is None
+if sub_fail:
+    sys.exit("Abonelikler sürüme eklenemedi; sürüm GÖNDERİLMEDİ (taslakta bekliyor).")
+
 r = call("PATCH", f"/reviewSubmissions/{sub['id']}", {"data": {"type": "reviewSubmissions", "id": sub["id"],
     "attributes": {"submitted": True}}}, ok_fail=True)
 if r is None:
