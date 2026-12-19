@@ -176,12 +176,12 @@ void main() {
     expect(find.text('Merkez Bankası faizi sabit tuttu'), findsNothing);
     expect(find.textContaining('Doğrulanmamış yayıncı başlığı'), findsNothing);
     expect(find.text('Görselsiz doğrulanmış olay'), findsNothing, reason: 'görselsiz olay Senin İçin\'e girmez');
-    // Kartlar sırayla yer değiştirir: ilk kartta görsel sağda, ikincide solda
+    // Kartlar sırayla yer değiştirir: ilk kartta görsel solda, ikincide sağda
     final cards = find.byWidgetPredicate((w) => w is SizedBox && '${w.key}'.contains('for-you-thumb-'));
     expect(cards, findsNWidgets(2));
     final first = tester.getRect(cards.at(0));
     final second = tester.getRect(cards.at(1));
-    expect(first.left, greaterThan(second.left));
+    expect(first.left, lessThan(second.left));
     expect(find.byKey(const ValueKey('today-stories')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-local')), findsOneWidget);
     expect(find.text("İZMİR'DEN HABERLER"), findsOneWidget);
