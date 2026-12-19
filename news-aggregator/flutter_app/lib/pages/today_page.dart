@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../utils/time_ago.dart';
 import '../widgets/article_actions.dart';
 import '../widgets/home_highlights.dart';
+import '../widgets/bulletin_paper.dart';
 import '../widgets/premium.dart';
 import '../widgets/responsive.dart';
 import 'city_picker_page.dart';
@@ -81,6 +82,7 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
     // maddeler doğrulanmış olayın AI başlığı + özetinin ilk bölümü + lisanslı görseliyle. Yoksa yukarıdaki seçki.
     var bulletin = const <ArticlesRecord>[];
     var lead = '';
+    var slot = '';
     try {
       final b = await repo.fetchBriefing();
       final created = (b?['created_ms'] as num?)?.toInt() ?? 0;
@@ -93,6 +95,7 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
         final arts = await repo.fetchArticlesByIds(ids);
         bulletin = arts.where((a) => a.verified && a.hasVerifiedContent).toList();
         lead = '${b['ai_summary'] ?? ''}'.trim();
+        slot = bulletinSlotName('${b['slot'] ?? ''}');
       }
     } catch (_) {}
     return _TodayData(
@@ -101,6 +104,7 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
       local: local,
       bulletin: bulletin.length >= 3 ? bulletin : const [],
       bulletinLead: bulletin.length >= 3 ? lead : '',
+      bulletinSlot: slot,
     );
   }
 
@@ -169,22 +173,14 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
       case 'interests':
         final bulletin = data?.bulletin ?? const <ArticlesRecord>[];
         if (bulletin.isNotEmpty) {
-          return Column(
+          // Günün bülteni tek bir gazete sayfası gibi: künye, AI özeti, tüm haberler alt alta (özetin tamamı + kaynak)
+          return BulletinPaper(
             key: const ValueKey('today-bulletin'),
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              BulletinHeader(now: widget.now, onSeeAll: widget.onSeeAll),
-              if (data!.bulletinLead.isNotEmpty) BulletinLead(text: data.bulletinLead),
-              // İlk kartta görsel solda, sonra sağda… (sırayla)
-              for (final (i, a) in bulletin.indexed)
-                ForYouCard(
-                  article: a,
-                  repository: widget.repository,
-                  now: now,
-                  imageRight: i.isOdd,
-                  summary: bulletinSnippet(a.brief?.text ?? ''),
-                ),
-            ],
+            articles: bulletin,
+            repository: widget.repository,
+            lead: data!.bulletinLead,
+            slot: data.bulletinSlot,
+            now: widget.now,
           );
         }
         final list = data?.forYou ?? const [];
@@ -323,7 +319,11 @@ class _TodayData {
     required this.local,
     this.bulletin = const [],
     this.bulletinLead = '',
+    this.bulletinSlot = '',
   });
+
+  /// Bültenin dilimi (sabah/ogle/aksam/gece); başlık buna göre.
+  final String bulletinSlot;
 
   /// Saat diliminin bülteni (sunucunun yapay zekâ bülteni; doğrulanmış maddeler, sunucu sırası).
   final List<ArticlesRecord> bulletin;
@@ -506,3 +506,12 @@ String bulletinSnippet(String text) {
   final dot = cut.lastIndexOf(RegExp(r'[.!?]\s'));
   return dot >= 60 ? cut.substring(0, dot + 1) : '${cut.substring(0, cut.lastIndexOf(' '))}…';
 }
+
+/// Sunucu dilim anahtarı → başlık dilimi (am → sabah, noon → ogle, pm → aksam, night → gece).
+String bulletinSlotName(String key) => switch (key) {
+  'am' => 'sabah',
+  'noon' => 'ogle',
+  'pm' => 'aksam',
+  'night' => 'gece',
+  _ => '',
+};

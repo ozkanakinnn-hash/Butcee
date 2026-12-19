@@ -480,6 +480,10 @@ class S {
   String get readFullStory => _t('Daha fazlası için kaynağa bakın', 'See the source for more');
   String readFullStoryAt(String source) =>
       source.isEmpty ? _t('Yayıncının sitesinde', 'On the publisher\'s site') : _t('$source sitesinde, uygulama içinde', 'On $source, inside the app');
+  String get bulletinLeadTitle => _t('BÜLTENİN ÖZETİ', 'BULLETIN SUMMARY');
+  String bulletinCount(int n) => _t('$n haber', '$n stories');
+  String moreAtSource(String source) =>
+      source.isEmpty ? _t('Daha fazlası için kaynağa bakın', 'See the source for more') : _t('Daha fazlası: $source', 'More at $source');
   String get editorByline => _t('Haber Akışı editörü', 'Haber Akışı editor');
   String verifiedInSources(int n) => _t('$n kaynakta doğrulandı', 'Verified in $n sources');
   String imageCredit(String source) => _t('Görsel: $source', 'Image: $source');
