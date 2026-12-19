@@ -49,7 +49,7 @@ test('paylaşılan hikâye başka kimlikle tekrar gelse de gitmez; aralık ve g�
 
   const cap = pickStories({
     stories: [story('y', 'Meclis bütçe görüşmelerine başladı', 6)],
-    state: { day: '2026-11-06', count: 12 }, config, now: NOW,
+    state: { day: '2026-11-06', count: 99 }, config, now: NOW,
   });
   assert.equal(cap.reasons.gundem, 'günlük sınır');
 });
@@ -80,8 +80,14 @@ test('SON DAKİKA yalnız gerçekten acil haberde; etiketler habere özel', () =
   assert.match(epdk.split('\n').pop(), /#doğalgaz #EPDK/);
 });
 
-test('X kartı yalnız önemli haberde: kritik olay ya da geniş kitle', () => {
+test('X kartı varsayılan her haberde; x_kart_hepsi=false → yalnız önemli haberde', () => {
   const { kartGerekli } = require('../src/make');
+  assert.equal(kartGerekli(story('g', 'Belediye yeni park açtı', 2), '', { now: NOW }), true, 'varsayılan: her habere kart');
+});
+
+test('x_kart_hepsi=false: kart yalnız önemli haberde (kritik olay ya da geniş kitle)', () => {
+  const m = require('../src/make');
+  const kartGerekli = (s, o, opts) => m.kartGerekli(s, o, { ...opts, config: { x_kart_hepsi: false, ...(opts.config || {}) } });
   assert.equal(kartGerekli(story('k', '6,1 büyüklüğünde deprem', 2), '', { now: NOW }), true);
   assert.equal(kartGerekli(story('s', 'İsrail ile İran arasında savaş ilan edildi', 2), '', { now: NOW }), true);
   assert.equal(kartGerekli(story('g', 'Belediye yeni park açtı', 2), '', { now: NOW }), false);
@@ -234,8 +240,25 @@ test('son dakika birden çok yayıncıdan gelirse aralık beklenmeden anında se
   const multi = pickStories({ stories: [story('s3', 'Ankara’da patlama sesi duyuldu', 3, { br: true })], state: st, config, now: NOW });
   assert.equal(multi.picks[0].tur, 'son_dakika');
   assert.equal(multi.picks[0].instant, true);
-  const capped = pickStories({ stories: [story('s4', 'Ankara’da patlama sesi duyuldu', 4, { br: true })], state: { ...st, count: 99 }, config, now: NOW });
-  assert.equal(capped.picks.length, 0, 'günlük hak/kredi sınırı yine geçerli');
+  const capped = pickStories({ stories: [story('s4', 'Meclis Başkanı yeni kararı açıkladı', 4, { br: true })], state: { ...st, count: 99 }, config, now: NOW });
+  assert.equal(capped.picks.length, 0, 'olağan haberde günlük hak sınırı yine geçerli');
+});
+
+test('olağanüstü olay (patlama, saldırı, savaş, büyük deprem) aralık, günlük sınır ve geceyi beklemeden anında gider', () => {
+  const { isOlaganustu } = require('../src/make');
+  assert.equal(isOlaganustu('Hürmüz\'de iki tankerde patlama'), true);
+  assert.equal(isOlaganustu('Kabil\'de İHA saldırısı: 5 ölü'), true);
+  assert.equal(isOlaganustu('Yolcu uçağı düştü'), true);
+  assert.equal(isOlaganustu('Borsada fiyat patlaması yok'), false);
+  assert.equal(isOlaganustu('Belediye yeni park açtı'), false);
+  const st = { day: '2026-11-06', count: 99, last_breaking_at: NOW - 60_000, last_at: NOW - 60_000 };
+  const r = pickStories({ stories: [story('c1', 'Hürmüz\'de iki tankerde patlama', 2, { br: true })], state: st, config, now: NOW });
+  assert.equal(r.picks.length, 1);
+  assert.equal(r.picks[0].critical, true);
+  const tek = pickStories({ stories: [story('c2', 'Hürmüz\'de iki tankerde patlama', 1, { br: true })], state: st, config, now: NOW });
+  assert.equal(tek.picks.length, 0, 'tek kaynak olağanüstü sayılmaz, doğrulama bekler');
+  const kapali = pickStories({ stories: [story('c3', 'Hürmüz\'de iki tankerde patlama', 3, { br: true })], state: st, config: { ...config, x_olaganustu: false }, now: NOW });
+  assert.equal(kapali.picks.length, 0, 'x_olaganustu=false ile kapatılabilir');
 });
 
 test('X yedek planı: geniş kesimi ilgilendiren ekonomi haberi 2 kaynakla gündem adayı olur; metin emojisiz', () => {

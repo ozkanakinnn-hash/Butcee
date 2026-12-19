@@ -24,7 +24,17 @@
 
 const { Timestamp } = require('firebase-admin/firestore');
 const { isClickbait, storyTokens, sameStory } = require('./importance');
-const { isQuietHour, isCritical } = require('./quiet-hours');
+const { isQuietHour, isCritical, fold } = require('./quiet-hours');
+
+// X'te anında paylaşılacak olağanüstü olaylar: can güvenliği listesi (isCritical) + büyük patlama, silahlı/İHA saldırısı,
+// uçak düşmesi, rehine, suikast, boğaz kapanması. Yalnız X içindir; bildirim ve gece kuralları isCritical'da kalır.
+const OLAGANUSTU = [
+  /\w+(de|da|te|ta) patlama\b|patlama meydana geldi|patlamada (\d+|olu|yarali|hayatini)|siddetli patlama|\bpatlama sesi/,
+  /silahli saldiri|\b(s?iha|drone|insansiz hava araci) saldiri|roketli saldiri|\bsuikast|\brehine|\bkatliam/,
+  /(ucak|helikopter|yolcu ucagi) (dustu|dusurdu|dusuruldu|kaza kirdi)|ucak kazasi|helikopter kazasi/,
+  /(hurmuz|bogaz)\w* (kapat|kapan)|ateskes (bozuldu|ihlal)|kara harekati|askeri operasyon basladi/,
+];
+const isOlaganustu = (...texts) => isCritical(...texts) || OLAGANUSTU.some((re) => re.test(fold(texts.filter(Boolean).join(' '))));
 
 const MAX_AGE_MS = 3 * 3_600_000;
 const BREAKING_MAX_AGE_MS = 90 * 60_000;
@@ -38,7 +48,7 @@ const APP_URL = 'https://haber-68a3c.web.app';
 const DEFAULTS = {
   enabled: false, dry_run: true, x_enabled: false, x_webhook: '',
   send_breaking: true, send_gundem: true, send_bulletin: true,
-  gundem_min_sources: 5, make_daily_cap: 12, make_gap_min: 45, make_gap_peak_min: 30, breaking_gap_min: 45,
+  gundem_min_sources: 5, make_daily_cap: 24, make_gap_min: 30, make_gap_peak_min: 20, breaking_gap_min: 30,
   skip_categories: ['magazin'], allowed_sources: [],
 };
 
@@ -94,8 +104,7 @@ function sourceReply(story = {}, { verified = false } = {}) {
  * sonraki 60 dk içinde en az `sonDakikaKaynak` (vars. 6) yayıncının verdiği haber. Diğerleri öneksiz gider.
  */
 function gercekSonDakika(story = {}, { now = Date.now(), sonDakikaKaynak = 6 } = {}) {
-  const qh = require('./quiet-hours');
-  if (qh.isCritical(story.title || '')) return true;
+  if (isOlaganustu(story.title || '')) return true;
   const n = list(story.srcs).length;
   const first = story.first_ms || story.last_ms || 0;
   return n >= sonDakikaKaynak && first > 0 && now - first <= 60 * 60_000;
@@ -124,10 +133,11 @@ const GENIS_KITLE = [
 
 /**
  * X gönderisine görsel kart eklensin mi? Yalnız önemli haberde: kritik olay (büyük deprem, savaş, afet, terör…) ya da
- * geniş kitleyi doğrudan ilgilendiren konu (GENIS_KITLE). Diğer haberler yalın metin. Ayar: x_kart_hepsi=true → her habere.
+ * geniş kitleyi doğrudan ilgilendiren konu (GENIS_KITLE). Varsayılan: her habere kart; x_kart_hepsi=false → yalnız önemli habere.
  */
 function kartGerekli(story, ozet = '', { config = {} } = {}) {
-  if (config.x_kart_hepsi === true) return true;
+  // Aralık 2026: varsayılan HER habere kart (fotoğraflı ya da yazılı). Yalnız önemli habere: x_kart_hepsi=false
+  if (config.x_kart_hepsi !== false) return true;
   const qh = require('./quiet-hours');
   if (qh.isCritical(story.title, ozet)) return true;
   const t = qh.fold(story.title || '');
@@ -273,6 +283,21 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
     else next.last_at = now;
   };
 
+  // 0) Olağanüstü olay (deprem ≥4,5, savaş, saldırı, büyük patlama, afet…): ANINDA ve öncelikli. Aralık, günlük sınır
+  //    ve gece sessizliği beklenmez; en az 2 yayıncı (tek kaynaklı iddia guard'da elenir). Tur başına en fazla 2.
+  const criticalPool = base
+    .filter((s) => isOlaganustu(s.title) && s.srcs.length >= 2 && now - s.last_ms <= BREAKING_MAX_AGE_MS
+      && now - (s.first_ms || s.last_ms) <= 3 * 3_600_000 && !alreadyPosted(s, next))
+    .sort((a, b) => (b.first_ms || b.last_ms) - (a.first_ms || a.last_ms) || b.srcs.length - a.srcs.length);
+  if (config.send_breaking !== false && config.x_olaganustu !== false) {
+    for (const s of criticalPool.slice(0, 2)) {
+      if (alreadyPosted(s, next)) continue;
+      take('son_dakika', s);
+      picks[picks.length - 1].instant = true;
+      picks[picks.length - 1].critical = true;
+    }
+  }
+
   // 1) Son dakika. Aynı son dakikayı en az `breaking_instant_sources` (vars. 3) farklı yayıncı verdiyse ANINDA gider:
   //    aralık beklenmez (yapay zekâ da zamanlama yüzünden bekletmez). Günlük hak/kredi sınırı yine geçerlidir.
   const instantMin = Math.max(2, Number(config.breaking_instant_sources) || 3);
@@ -407,7 +432,9 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
   const today = dayKey(now);
   if (budget && state.allow_day !== today) state = { ...state, allow_day: today, allow: budget.dailyPosts, sent_titles: [] };
   const baseCap = Number(config.make_daily_cap) || DEFAULTS.make_daily_cap;
-  const effCap = budget ? Math.min(baseCap, Number.isFinite(state.allow) ? state.allow : baseCap) : baseCap;
+  // Make kredisi yalnız Make yolu kullanılırsa harcanır; Buffer gönderici iken günlük hak Make bütçesiyle kısılmaz.
+  const makeSender = !require('./x-gonder').bufferReady() || config.gonderici === 'make';
+  const effCap = budget && makeSender ? Math.min(baseCap, Number.isFinite(state.allow) ? state.allow : baseCap) : baseCap;
   const aiCfg = (await db.doc('app_meta/ai').get()).data() || {};
   require('./trust').setOverrides(aiCfg.guven);
   const aiOn = aiCfg.enabled !== false && aiCfg.notify_ai !== false && (Boolean(process.env.GEMINI_API_KEY) || Boolean(judgeX));
@@ -431,7 +458,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     if (error) aiNote = `AI yanıt vermedi (${error.slice(0, 60)}), kurallarla devam`;
     picks = picks.filter(({ tur, story }) => {
       const d = decisions[story.id];
-      if (!d || d.ok) return true;
+      if (!d || d.ok || isOlaganustu(story.title)) return true; // olağanüstü olay yapay zekâ yüzünden bekletilmez
       reasons[tur] = `AI reddetti: ${d.neden}`;
       finalState = { ...finalState, count: Math.max(0, finalState.count - 1),
         ...(tur === 'son_dakika' ? { last_breaking_at: state.last_breaking_at || 0 } : { last_at: state.last_at || 0 }) };
@@ -521,6 +548,6 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
 }
 
 module.exports = {
-  kartGerekli, aiFields, gercekSonDakika, sourceReply,
+  isOlaganustu, kartGerekli, aiFields, gercekSonDakika, sourceReply,
   validXTitle, gapMinutes, pickStories, bulletinDue, xText, bulletinXText, xPayload, bulletinPayload, runMake, makeSamples, webhookSend, webhookUrl, DEFAULTS,
 };

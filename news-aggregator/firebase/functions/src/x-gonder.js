@@ -15,6 +15,7 @@ const DEFAULT_CHANNEL = '6afdb499ece6dfde5f0bbec6'; // Buffer'daki X kanalı (Ma
 
 let bufferKey = '';
 function setKey(k) { bufferKey = String(k || '').trim(); }
+const bufferReady = () => Boolean(bufferKey);
 
 const CREATE = `mutation CreatePost($input: CreatePostInput!) {
   createPost(input: $input) {
@@ -130,4 +131,4 @@ async function kesif(db, { key = bufferKey, fetchImpl = fetch } = {}) {
   return { status: 'tamam' };
 }
 
-module.exports = { setKey, linkToReply, bufferPost, sendX, kesif, DEFAULT_CHANNEL, CREATE };
+module.exports = { setKey, bufferReady, linkToReply, bufferPost, sendX, kesif, DEFAULT_CHANNEL, CREATE };
