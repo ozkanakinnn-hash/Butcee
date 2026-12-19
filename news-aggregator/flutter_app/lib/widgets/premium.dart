@@ -805,20 +805,18 @@ class _WeatherPillState extends State<WeatherPill> {
   }
 }
 
-/// Olay görseli (lisanslı) ya da kategoriye uygun nötr yer tutucu. Temsili görsel "Temsili" etiketiyle işaretlenir
-/// (olayın kendi fotoğrafı gibi sunulmaz).
+/// Olay görseli (lisanslı) ya da kategoriye uygun nötr yer tutucu. Kartta etiket yok; temsili olduğu ve fotoğraf
+/// hakkı haber detayında fotoğrafın altındaki künye satırında yazar.
 class StoryThumb extends StatelessWidget {
-  const StoryThumb({super.key, required this.article, this.radius = 14, this.showRepLabel = true, this.iconSize = 34});
+  const StoryThumb({super.key, required this.article, this.radius = 14, this.iconSize = 34});
 
   final ArticlesRecord article;
   final double radius;
-  final bool showRepLabel;
   final double iconSize;
 
   @override
   Widget build(BuildContext context) {
     final p = HaberPalette.of(context);
-    final s = S.of(context);
     final v = article.visual;
     final cat = CategoriesRecord.known[article.categoryId?.id];
     final placeholder = DecoratedBox(
@@ -845,29 +843,8 @@ class StoryThumb extends StatelessWidget {
               fadeInDuration: const Duration(milliseconds: 120),
               placeholder: (_, _) => placeholder,
               errorWidget: (_, _, _) => placeholder,
-              // "Temsili" etiketi yalnız fotoğraf gerçekten göründüğünde (yüklenemezse boş kutuda etiket olmaz)
-              imageBuilder: (context, provider) => Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image(image: provider, fit: BoxFit.cover),
-                  if (v.representative && showRepLabel)
-                    Positioned(
-                      left: 6,
-                      bottom: 6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.6),
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: Text(
-                          s.representativeShort,
-                          style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+              // 1.1.2: küçük resimde etiket yok (profesyonel düzen); "Temsili görsel" ve fotoğraf hakkı haber
+              // detayında, fotoğrafın altındaki künye satırında yazar.
             ),
         ],
       ),
@@ -875,9 +852,12 @@ class StoryThumb extends StatelessWidget {
   }
 }
 
+// 1.1.2: kartta yayıncı adı yok (olay birden çok kaynaktan derlendi); kaynak haber detayında "Daha fazlası için"
 String _meta(S s, ArticlesRecord a, {int onem = 0}) => [
-  if (a.sourceName.isNotEmpty) a.sourceName,
-  if ((a.brief?.sourceCount ?? 0) >= 2) s.inSources(a.brief!.sourceCount),
+  if ((a.brief?.sourceCount ?? 0) >= 2)
+    s.verifiedInSources(a.brief!.sourceCount)
+  else if (!a.verified && a.sourceName.isNotEmpty)
+    a.sourceName,
   if (onem > 0) '${s.importance} $onem',
 ].join('  •  ');
 

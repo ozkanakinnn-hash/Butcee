@@ -27,7 +27,7 @@ test('deprem X: eşik, kapatma ve tek gönderim', async () => {
 });
 
 test('X tek haber: doğrulanmış olayda AI başlık ve tek cümle özet', () => {
-  assert.deepEqual(aiFields({ verified: false, ai_title: 'A' }), { title: '', ozet1: '' });
+  assert.deepEqual(aiFields({ verified: false, ai_title: 'A' }), { title: '', ozet1: '', photoUrl: '', credit: '' });
   const f = aiFields({ verified: true, ai_title: 'Yeni başlık', brief: { text: 'Bu birinci cümledir ve yeterince uzundur. İkinci cümle.' } });
   assert.equal(f.ozet1, 'Bu birinci cümledir ve yeterince uzundur.');
   const t = xText({ title: f.title, ozet1: f.ozet1, source: 'AA', srcs: [1, 2], cat: 'gundem' });
@@ -39,4 +39,15 @@ test('AI başlık cümle düzeni: özel adlar ve kısaltmalar korunur', () => {
   assert.equal(sentenceCaseTr('Çevre Koruma Bütçesi 5 Yılda 9 Katına Çıktı', ["Türkiye'de çevre koruma harcamaları 5 yılda 9 katına çıktı"]), 'Çevre koruma bütçesi 5 yılda 9 katına çıktı');
   assert.equal(sentenceCaseTr("MHP'nin Kongresi 7 Şubat'ta Yapılacak Dedi", []), "MHP'nin kongresi 7 Şubat'ta yapılacak dedi");
   assert.equal(sentenceCaseTr('Merkez Bankası faizi sabit tuttu', []), 'Merkez Bankası faizi sabit tuttu', 'zaten cümle düzeni');
+});
+
+test('fotoğraflı X kartı: görsel gömülür, başlık ve atıf yazılır, gerçek PNG üretilir', () => {
+  const k = require('../src/kart');
+  const px = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const svg = k.photoCardSvg({ title: 'Çevre koruma bütçesi 5 yılda 9 katına çıktı', kaynakSayisi: 3, photo: px, credit: 'Foto: X · Pixabay', breaking: true });
+  assert.match(svg, /<image href="data:image\/png/);
+  assert.match(svg, /SON DAKİKA/);
+  assert.match(svg, /Foto: X · Pixabay/);
+  const png = k.renderCard({ title: 'Deneme başlığı', photo: px, credit: 'Foto' });
+  assert.equal(png.slice(1, 4).toString(), 'PNG');
 });

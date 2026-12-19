@@ -61,7 +61,7 @@ void main() {
     expect(find.textContaining('yüzde 40'), findsNothing);
     expect(find.byKey(const ValueKey('detail-excerpt')), findsNothing);
     expect(find.textContaining('henüz birden çok bağımsız kaynakla doğrulanmış'), findsOneWidget);
-    expect(find.text('Haberin tamamını oku'), findsOneWidget);
+    expect(find.text('Daha fazlası için kaynağa bakın'), findsOneWidget);
     expect(find.text('AA sitesinde, uygulama içinde'), findsOneWidget);
     expect(find.text('Bu haberi şimdilik tek yayıncı verdi.'), findsOneWidget);
 

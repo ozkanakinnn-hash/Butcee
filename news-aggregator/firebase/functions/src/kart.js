@@ -114,6 +114,54 @@ function cardSvg({ title, kategori = '', kaynak = '', kaynakSayisi = 0, breaking
 </svg>`;
 }
 
+/**
+ * 1.1.2 — Fotoğraflı kart: olayın lisanslı görseli tam zemin, altta koyu geçiş üstünde başlık; üstte marka ve
+ * (son dakikaysa) kırmızı rozet; sağ altta fotoğraf hakkı (CC BY gereği atıf). Görsel data URI olarak gömülür.
+ */
+function photoCardSvg({ title, kaynakSayisi = 0, breaking = false, tarih = '', photo, credit = '' }) {
+  const lines = wrap(title, 32, 3);
+  const fontSize = lines.length >= 3 ? 50 : 56;
+  const lineH = Math.round(fontSize * 1.2);
+  const lastY = H - 118;
+  const firstY = lastY - (lines.length - 1) * lineH;
+  const meta = [kaynakSayisi >= 2 ? `${kaynakSayisi} kaynakta doğrulandı` : '', tarih].filter(Boolean).join('  ·  ');
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  <defs>
+    <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000" stop-opacity="0.45"/><stop offset="0.28" stop-color="#000" stop-opacity="0"/>
+      <stop offset="0.45" stop-color="${NAVY}" stop-opacity="0.15"/><stop offset="0.72" stop-color="${NAVY}" stop-opacity="0.82"/>
+      <stop offset="1" stop-color="${NAVY}" stop-opacity="0.97"/>
+    </linearGradient>
+  </defs>
+  <rect width="${W}" height="${H}" fill="${NAVY}"/>
+  <image href="${photo}" xlink:href="${photo}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>
+  <rect width="${W}" height="${H}" fill="url(#sh)"/>
+  <circle cx="72" cy="66" r="10" fill="${RED}"/>
+  <text x="92" y="77" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#FFFFFF">HABER AKIŞI</text>
+  ${breaking ? `<rect x="${W - 60 - 220}" y="40" rx="20" width="220" height="44" fill="${RED}"/><text x="${W - 60 - 110}" y="70" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="24" fill="#FFFFFF">SON DAKİKA</text>` : ''}
+  ${lines.map((l, i) => `<text x="60" y="${firstY + i * lineH}" font-family="DejaVu Sans" font-weight="bold" font-size="${fontSize}" fill="#FFFFFF">${esc(l)}</text>`).join('\n  ')}
+  <text x="60" y="${H - 52}" font-family="DejaVu Sans" font-size="25" fill="#C9D6EA">${esc(meta)}</text>
+  ${credit ? `<text x="${W - 40}" y="${H - 22}" text-anchor="end" font-family="DejaVu Sans" font-size="17" fill="#C9D6EA" fill-opacity="0.85">${esc(String(credit).slice(0, 70))}</text>` : ''}
+</svg>`;
+}
+
+/** Görseli indirir ve data URI yapar (JPEG/PNG, ≤ 6 MB); olmazsa ''. */
+async function photoDataUri(url, fetchImpl = fetch) {
+  try {
+    if (!/^https:\/\//.test(String(url || ''))) return '';
+    const r = await fetchImpl(url, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return '';
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length < 2000 || buf.length > 6_000_000) return '';
+    // Tür, sunucunun başlığına değil dosyanın imzasına göre (yanlış etiketli dosya çizilmez)
+    const type = buf[0] === 0xff && buf[1] === 0xd8 ? 'image/jpeg' : buf.slice(0, 4).toString('hex') === '89504e47' ? 'image/png' : '';
+    if (!type) return '';
+    return `data:${type};base64,${buf.toString('base64')}`;
+  } catch {
+    return '';
+  }
+}
+
 function fontFiles() {
   const dir = path.join(path.dirname(require.resolve('dejavu-fonts-ttf/package.json')), 'ttf');
   return [path.join(dir, 'DejaVuSans.ttf'), path.join(dir, 'DejaVuSans-Bold.ttf')];
@@ -122,7 +170,8 @@ function fontFiles() {
 /** PNG üretir (Buffer). */
 function renderCard(opts) {
   const { Resvg } = require('@resvg/resvg-js');
-  const r = new Resvg(cardSvg(opts), { font: { fontFiles: fontFiles(), loadSystemFonts: false, defaultFontFamily: 'DejaVu Sans' }, fitTo: { mode: 'width', value: W } });
+  const svg = opts.photo ? photoCardSvg(opts) : cardSvg(opts);
+  const r = new Resvg(svg, { font: { fontFiles: fontFiles(), loadSystemFonts: false, defaultFontFamily: 'DejaVu Sans' }, fitTo: { mode: 'width', value: W } });
   return r.render().asPng();
 }
 
@@ -290,10 +339,12 @@ const dayKey = (ms) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 10);
 /**
  * Kartı üretir, Storage'a yükler, herkese açık indirme bağlantısını döndürür. Hata → '' (gönderi kartsız gider).
  */
-async function cardUrl({ id, title, kategori, kaynak, kaynakSayisi, breaking, now = Date.now(), bucket }) {
+async function cardUrl({ id, title, kategori, kaynak, kaynakSayisi, breaking, now = Date.now(), bucket, photoUrl = '', credit = '', fetchImpl = fetch }) {
   try {
+    // Olayın lisanslı görseli varsa fotoğraflı kart; indirilemezse yazılı kart
+    const photo = photoUrl ? await photoDataUri(photoUrl, fetchImpl) : '';
     const png = renderCard({
-      title, kategori, kaynak, kaynakSayisi, breaking,
+      title, kategori, kaynak, kaynakSayisi, breaking, photo, credit,
       tarih: new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(now)),
     });
     return await uploadPng(png, { id, now, bucket });
@@ -323,5 +374,5 @@ async function cleanupCards(now = Date.now(), bucket) {
   }
 }
 
-module.exports = { ICONS, topicIcon, heroNumber, coverSvg, renderCover, iconAt, sceneSvg, renderScene, SCENE_THEME,
+module.exports = { photoCardSvg, photoDataUri, ICONS, topicIcon, heroNumber, coverSvg, renderCover, iconAt, sceneSvg, renderScene, SCENE_THEME,
   wrap, cardSvg, variantSvg, renderCard, cardUrl, uploadPng, cleanupCards, categoryLabel };

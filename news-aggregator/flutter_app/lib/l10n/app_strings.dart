@@ -477,9 +477,11 @@ class S {
   String get keyPoints => _t('Öne çıkanlar', 'Key points');
   String get whyItMatters => _t('Neden önemli?', 'Why it matters');
   String get publisherExcerpt => _t('Yayıncının kısa açıklaması', 'Publisher\'s description');
-  String get readFullStory => _t('Haberin tamamını oku', 'Read the full story');
+  String get readFullStory => _t('Daha fazlası için kaynağa bakın', 'See the source for more');
   String readFullStoryAt(String source) =>
       source.isEmpty ? _t('Yayıncının sitesinde', 'On the publisher\'s site') : _t('$source sitesinde, uygulama içinde', 'On $source, inside the app');
+  String get editorByline => _t('Haber Akışı editörü', 'Haber Akışı editor');
+  String verifiedInSources(int n) => _t('$n kaynakta doğrulandı', 'Verified in $n sources');
   String imageCredit(String source) => _t('Görsel: $source', 'Image: $source');
   String publishedOn(String date) => _t('Yayın: $date', 'Published: $date');
 

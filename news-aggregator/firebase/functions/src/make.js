@@ -89,10 +89,12 @@ function gercekSonDakika(story = {}, { now = Date.now(), sonDakikaKaynak = 6 } =
 
 /** Doğrulanmış haberin yapay zekâ başlığı ve özetinin ilk cümlesi (yoksa boş). */
 function aiFields(a = {}) {
-  if (a.verified !== true || !String(a.ai_title || '').trim()) return { title: '', ozet1: '' };
+  if (a.verified !== true || !String(a.ai_title || '').trim()) return { title: '', ozet1: '', photoUrl: '', credit: '' };
   const text = String((a.brief && a.brief.text) || '').trim();
   const m = /^(.{40,220}?[.!?])(\s|$)/.exec(text);
-  return { title: String(a.ai_title).trim(), ozet1: m ? m[1] : '' };
+  const v = a.visual || {};
+  const credit = v.url ? [v.credit ? `Foto: ${v.credit}` : '', v.kind === 'pixabay' ? 'Pixabay' : v.license || ''].filter(Boolean).join(' · ') : '';
+  return { title: String(a.ai_title).trim(), ozet1: m ? m[1] : '', photoUrl: String(v.url || ''), credit };
 }
 
 /** Geniş kitleyi doğrudan ilgilendiren konular (katlanmış metin): cebe, maaşa, okula, sağlığa, seçime dokunanlar. */
@@ -462,7 +464,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     // Kart yalnız önemli haberde (deprem/savaş/afet gibi kritik ya da geniş kitleyi ilgilendiren); diğerleri yalın metin
     if (!config.dry_run && config.x_kart !== false && kartGerekli(story, ozet, { config })) {
       const k = require('./kart');
-      gorselKart = await (cardFn || k.cardUrl)({ id: story.id, title: shown.title, kategori: k.categoryLabel(story.cat), kaynak: story.source, kaynakSayisi: story.srcs.length, breaking: tur === 'son_dakika' && gercekSonDakika(story, { now }), now });
+      gorselKart = await (cardFn || k.cardUrl)({ id: story.id, title: shown.title, kategori: k.categoryLabel(story.cat), kaynak: story.source, kaynakSayisi: story.srcs.length, breaking: tur === 'son_dakika' && gercekSonDakika(story, { now }), photoUrl: ai.photoUrl, credit: ai.credit, now });
     }
     const payload = xPayload(shown, now, { tur, ozet, baslik: story.title, gorsel_kart: gorselKart });
     // Aşama 7: çok önemli ve çok kaynaklı son dakikada 3 öğelik haber dizisi (yalnız Buffer yolunda)

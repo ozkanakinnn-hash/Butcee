@@ -307,6 +307,29 @@ class _SourceLine extends StatelessWidget {
     final when = date == null
         ? ''
         : '${two(date.day)}.${two(date.month)}.${date.year} ${two(date.hour)}:${two(date.minute)} · ${timeAgo(date, s, now: now)}';
+    // 1.1.2: doğrulanmış olayın metni Haber Akışı editörünündür; yayıncı adı altta "Daha fazlası için" bölümünde.
+    final own = article.verified && article.hasVerifiedContent;
+    if (own) {
+      return Row(
+        children: [
+          CircleAvatar(
+            radius: 16,
+            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+            backgroundImage: const AssetImage('assets/brand/logo.png'),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.editorByline, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                if (when.isNotEmpty) Text(when, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
     return Row(
       children: [
         CircleAvatar(
