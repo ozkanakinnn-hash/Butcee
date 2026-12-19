@@ -549,7 +549,7 @@ function toWire(m) {
     n_tag: an.tag || '',
   });
   return {
-    ...(m.topic ? { topic: m.topic } : { condition: m.condition }),
+    ...(m.token ? { token: m.token } : m.topic ? { topic: m.topic } : { condition: m.condition }),
     data,
     android: { priority: (m.android && m.android.priority) || 'normal', collapseKey: m.android && m.android.collapseKey, ttl: m.ttlMs || 6 * 3_600_000 },
     apns: {

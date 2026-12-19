@@ -515,6 +515,21 @@ class S {
       _t('$city merkezine 100 km içindeki 3,5 ve üzeri depremler', 'Magnitude 3.5+ within 100 km of $city');
   String get localQuakeAlertsNoCity =>
       _t('İlini seç: yakınındaki küçük depremler de bildirilsin', 'Choose your province to get nearby smaller quakes');
+  String get priceAlarmAdd => _t('Fiyat alarmı kur', 'Set price alert');
+  String get priceAlarmRemove => _t('Alarmı sil', 'Remove alert');
+  String priceAlarmTitle(String name) => _t('$name alarmı', '$name alert');
+  String get priceAlarmUp => _t('Üstüne çıkınca', 'Goes above');
+  String get priceAlarmDown => _t('Altına inince', 'Goes below');
+  String get priceAlarmValue => _t('Eşik değer', 'Threshold');
+  String get priceAlarmSave => _t('Alarmı kur', 'Set alert');
+  String get priceAlarmSaved => _t('Alarm kuruldu; fiyat eşiği geçince bildirim gelecek.', 'Alert set; you will be notified.');
+  String get priceAlarmFull => _t('En çok 6 alarm kurabilirsiniz.', 'You can set up to 6 alerts.');
+  String get priceAlarmFailed =>
+      _t('Alarm kurulamadı. Bildirim izni ve internet bağlantısını kontrol edin.', 'Could not set the alert. Check notifications and connection.');
+  String get priceAlarmTcmbNote => _t(
+    'Dolar ve euro TCMB gösterge kurudur; günde bir kez (yaklaşık 15:30) güncellenir.',
+    'USD and EUR use the central bank indicative rate, updated once a day (~15:30).',
+  );
   String get editorByline => _t('Haber Akışı editörü', 'Haber Akışı editor');
   String verifiedInSources(int n) => _t('$n kaynakta doğrulandı', 'Verified in $n sources');
   String imageCredit(String source) => _t('Görsel: $source', 'Image: $source');

@@ -107,6 +107,12 @@ exports.fetchRssFeeds = onSchedule(
       logger.warn('Piyasa hatası', { error: err.message });
     }
     try {
+      const fa = await require('./src/fiyat-alarm').runAlarms(db, getMessaging());
+      if (fa.sent || fa.removed) logger.info('Fiyat alarmı', fa);
+    } catch (err) {
+      logger.warn('Fiyat alarmı hatası', { error: err.message });
+    }
+    try {
       const token = TELEGRAM_BOT_TOKEN.value();
       const r = await runSocial(db, { token: usable(token) ? token.trim() : '' });
       if (r.status !== 'kapalı' && r.status !== 'bekle') logger.info('Sosyal paylaşım', r);

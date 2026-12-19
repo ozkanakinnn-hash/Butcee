@@ -22,6 +22,7 @@ import 'pages/quakes_page.dart';
 import 'pages/interests_page.dart';
 import 'pages/match_detail_page.dart';
 import 'services/analytics.dart';
+import 'services/price_alarms.dart';
 import 'services/library_store.dart';
 import 'services/news_widget.dart';
 import 'services/notification_service.dart';
@@ -82,6 +83,7 @@ Future<void> main() async {
     );
     _setupCrashReporting();
     Analytics.instance.start(enabled: settings.analyticsEnabled);
+    PriceAlarmStore.instance.load().ignore();
     // App Check: Android'de Play Integrity, iOS'ta App Attest (yedek: DeviceCheck). Konsolda "zorunlu" yapılana
     // kadar yalnızca ölçülür; zorunlu kılma YALNIZCA mağaza dağıtımı başladığında açılmalı.
     FirebaseAppCheck.instance

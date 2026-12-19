@@ -82,6 +82,18 @@ service cloud.firestore {
 
     // notify_state, football_meta, app_meta: yalnızca bot (Admin SDK) kullanır; uygulamaya kapalı.
 
+    // Fiyat alarmı (uygulama yazar, sunucu okur): kimlik 32 hex kurulum kimliği; liste okunamaz
+    match /price_alarms/{id} {
+      allow get, delete: if id.matches('^[a-f0-9]{32}$');
+      allow list: if false;
+      allow create, update: if id.matches('^[a-f0-9]{32}$')
+                    && request.resource.data.keys().hasOnly(['token', 'alarms', 'updated'])
+                    && request.resource.data.token is string
+                    && request.resource.data.token.size() < 400
+                    && request.resource.data.alarms is list
+                    && request.resource.data.alarms.size() <= 6;
+    }
+
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
