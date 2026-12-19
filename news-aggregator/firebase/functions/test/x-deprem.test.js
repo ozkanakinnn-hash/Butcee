@@ -33,3 +33,10 @@ test('X tek haber: doğrulanmış olayda AI başlık ve tek cümle özet', () =>
   const t = xText({ title: f.title, ozet1: f.ozet1, source: 'AA', srcs: [1, 2], cat: 'gundem' });
   assert.match(t, /^Yeni başlık\n\nBu birinci cümledir/);
 });
+
+test('AI başlık cümle düzeni: özel adlar ve kısaltmalar korunur', () => {
+  const { sentenceCaseTr } = require('../src/text');
+  assert.equal(sentenceCaseTr('Çevre Koruma Bütçesi 5 Yılda 9 Katına Çıktı', ["Türkiye'de çevre koruma harcamaları 5 yılda 9 katına çıktı"]), 'Çevre koruma bütçesi 5 yılda 9 katına çıktı');
+  assert.equal(sentenceCaseTr("MHP'nin Kongresi 7 Şubat'ta Yapılacak Dedi", []), "MHP'nin kongresi 7 Şubat'ta yapılacak dedi");
+  assert.equal(sentenceCaseTr('Merkez Bankası faizi sabit tuttu', []), 'Merkez Bankası faizi sabit tuttu', 'zaten cümle düzeni');
+});

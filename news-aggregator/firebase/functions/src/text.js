@@ -230,7 +230,40 @@ function searchKeywords(...texts) {
   return [...out];
 }
 
+/**
+ * Yapay zekâ başlığı "Her Kelimesi Büyük" yazıldıysa Türkçe cümle düzenine çevirir (saf). İlk kelime, kısaltmalar
+ * (TBMM, ASELSAN), kesme işaretli özel adlar (Ankara'da) ve yayıncı başlıklarında büyük harfle geçen kelimeler korunur.
+ */
+const AYLAR = new Set(['ocak', 'şubat', 'mart', 'nisan', 'mayıs', 'haziran', 'temmuz', 'ağustos', 'eylül', 'ekim', 'kasım', 'aralık',
+  'pazartesi', 'salı', 'çarşamba', 'perşembe', 'cuma', 'cumartesi', 'pazar', 'türkiye', 'istanbul', 'ankara', 'izmir']);
+function sentenceCaseTr(title, refs = []) {
+  const t = String(title || '').trim();
+  const words = t.split(/\s+/);
+  const alpha = words.filter((w) => /^\p{L}{3,}/u.test(w));
+  const capped = alpha.filter((w) => /^\p{Lu}/u.test(w));
+  if (alpha.length < 3 || capped.length / alpha.length < 0.6) return t;
+  const keep = new Set();
+  for (const r of refs) {
+    String(r || '').split(/\s+/).slice(1).forEach((w) => {
+      const base = w.replace(/[’'].*$/, '').replace(/[^\p{L}\p{N}]/gu, '');
+      if (/^\p{Lu}/u.test(base)) keep.add(base.toLocaleLowerCase('tr-TR'));
+    });
+  }
+  return words.map((w, i) => {
+    if (i === 0) return w;
+    const base = w.replace(/[’'].*$/, '').replace(/[^\p{L}\p{N}]/gu, '');
+    if (!base || !/^\p{Lu}/u.test(base)) return w;
+    const low = base.toLocaleLowerCase('tr-TR');
+    const known = keep.has(low) || [...keep].some((k) => k.length >= 4 && (low.startsWith(k) || k.startsWith(low)) && Math.abs(low.length - k.length) <= 4);
+    if (/^[\p{Lu}\d]{2,}$/u.test(base) || /[’']/.test(w) || known || AYLAR.has(low)) return w;
+    // Önceki kelime iki nokta/soru ile bittiyse (alt başlık) büyük harf kalır
+    if (i > 0 && /[:?]$/.test(words[i - 1])) return w;
+    return w.toLocaleLowerCase('tr-TR');
+  }).join(' ');
+}
+
 module.exports = {
+  sentenceCaseTr,
   foldForSearch,
   searchKeywords,
   SEARCH_PREFIX_MAX,

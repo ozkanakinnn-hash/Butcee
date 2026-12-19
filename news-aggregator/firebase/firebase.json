@@ -36,7 +36,7 @@
     "trailingSlash": false,
     "ignore": [
       "firebase.json",
-      "**/.*"
+      "**/node_modules/**"
     ],
     "headers": [
       {
@@ -51,6 +51,24 @@
             "value": "public, max-age=3600"
           }
         ]
+      },
+      {
+        "source": "/.well-known/assetlinks.json",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/h/**",
+        "function": {
+          "functionId": "haberSayfasi",
+          "region": "europe-west1"
+        }
       }
     ]
   }

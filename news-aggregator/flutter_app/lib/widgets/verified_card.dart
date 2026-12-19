@@ -192,7 +192,7 @@ class VerifiedStoryCard extends StatelessWidget {
                           s.upper(categoryName),
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: a.isBreaking
+                            color: a.isFreshBreaking
                                 ? const Color(0xFFD62828)
                                 : theme.colorScheme.primary,
                             fontWeight: FontWeight.w800,

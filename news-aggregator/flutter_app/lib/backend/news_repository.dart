@@ -207,15 +207,18 @@ class NewsRepository {
   Future<List<ArticlesRecord>> searchArticles(String query, {int limit = 40}) async {
     final plan = searchPlan(query);
     if (plan == null) return const [];
+    // 1.1.2: doğrudan doğrulanmış olaylarda aranır (verified + search_keywords + verified_at bileşik dizini).
+    // Eskiden önce tüm haberlerden en yeni 50 eşleşme alınıp sonra süzülüyordu; sık kelimelerde ("altın",
+    // "deprem") 50'nin hiçbiri doğrulanmış çıkmadığı için arama boş dönüyordu.
     final snap = await _db
         .collection('articles')
+        .where('verified', isEqualTo: true)
         .where('search_keywords', arrayContains: plan.key)
-        .orderBy('published_at', descending: true)
+        .orderBy('verified_at', descending: true)
         .limit(AppConfig.maxArticlesQuery)
         .get();
-    // Yalnız doğrulanmış olaylar (lider kayıt): yayıncı başlıklarıyla toplayıcı arama sonucu gösterilmez.
     return snap.docs.map(ArticlesRecord.fromSnapshot).where((a) {
-      if (!a.verified || !a.hasVerifiedContent) return false;
+      if (!a.hasVerifiedContent) return false;
       final hay = foldForSearch('${a.title} ${a.aiTitle} ${a.sourceName}');
       return plan.words.every(hay.contains);
     }).take(limit).toList();

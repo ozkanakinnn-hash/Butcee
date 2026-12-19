@@ -45,3 +45,15 @@ test('haftalık dizi: kategori başına en çok 2, sıra kaynak sayısına göre
   assert.ok(t.every((x) => x.length <= 280 && !/https?:/.test(x)));
   assert.deepEqual(h.weekTweets(items.slice(0, 2), NOW), []);
 });
+
+test('paylaşım sayfası: yalnız doğrulanmış olay, kaçışlı HTML, OG etiketleri', () => {
+  const { renderPage } = require('../src/haber-sayfa');
+  assert.equal(renderPage('a', { verified: false, ai_title: 'X', brief: { text: 'y' } }), null);
+  const h = renderPage('a1', { verified: true, ai_title: 'Başlık <b>', brief: { text: 'Özet metni.', points: ['Nokta'], why: 'Neden', n: 4, srcs: ['AA', 'TRT'] }, visual: { url: 'https://img/x.jpg', credit: 'Foto', license: 'CC BY', rep: true } });
+  assert.match(h, /<h1>Başlık &lt;b&gt;<\/h1>/);
+  assert.match(h, /og:image" content="https:\/\/img\/x\.jpg"/);
+  assert.match(h, /4 bağımsız kaynakta doğrulandı/);
+  assert.match(h, /Temsili görsel/);
+  assert.match(h, /href="\/indir"/);
+  assert.ok(!/<script/i.test(h));
+});

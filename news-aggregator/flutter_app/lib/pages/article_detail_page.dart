@@ -80,7 +80,8 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
       try {
         final full = widget.pick != null
             ? await repo.fetchArticle(widget.pick!.id) ?? await repo.fetchArticleByUrl(_a.originalUrl)
-            : (_a.id.isNotEmpty ? await repo.fetchArticle(_a.id) : null) ?? await repo.fetchArticleByUrl(_a.originalUrl);
+            : (_a.id.isNotEmpty ? await repo.fetchArticle(_a.id) : null) ??
+                  await repo.fetchArticleByUrl(_a.originalUrl);
         if (full != null && mounted) setState(() => _a = full);
       } catch (_) {}
     }
@@ -90,7 +91,8 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
     } catch (_) {} // arama dizini yoksa / çevrimdışıysa bölüm görünmez
   }
 
-  Future<void> _openFull() => openPublisherPage(context, _a.originalUrl, sourceName: _a.sourceName, title: _a.title, article: _a);
+  Future<void> _openFull() =>
+      openPublisherPage(context, _a.originalUrl, sourceName: _a.sourceName, title: _a.title, article: _a);
 
   void _cycleTextSize() {
     final i = _scales.indexOf(_textScale);
@@ -104,23 +106,24 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
     final scheme = theme.colorScheme;
     final muted = scheme.onSurfaceVariant;
     final a = _a;
-    final category = CategoriesRecord.known[a.categoryId?.id];
     final now = widget.now ?? DateTime.now();
+    final category = CategoriesRecord.known[a.labelCategoryIdAt(now)];
 
     final kicker = <String>{
-      if (a.isBreaking) s.breakingLabel,
+      if (a.isFreshBreakingAt(now)) s.breakingLabel,
       if (category != null) category.localizedName(s.isEnglish).toLocaleUpperCase(s),
     }.toList(); // "SON DAKİKA · SON DAKİKA" tekrarı olmasın
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(a.sourceName.isEmpty ? s.appName : a.sourceName, maxLines: 1, overflow: TextOverflow.ellipsis),
+        // 1.1.2: kaynak adı gövdede yazıyor; üst çubuk düğmelere yer bıraksın (küçük ekranda "An…" olmasın)
+        title: null,
         actions: [
           ListenButton(
             id: 'article-${a.id}',
             compact: true,
             text: articleSpeechText(
-              title: a.title,
+              title: a.displayTitle,
               brief: a.brief?.text ?? '',
               points: a.brief?.points ?? const [],
               why: a.brief?.why ?? '',
@@ -146,18 +149,7 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
               );
             },
           ),
-          ListenableBuilder(
-            listenable: LibraryStore.instance,
-            builder: (context, _) {
-              final fav = LibraryStore.instance.isFavorite(a);
-              return IconButton(
-                key: const ValueKey('detail-favorite'),
-                icon: Icon(fav ? Icons.star_rounded : Icons.star_border_rounded),
-                tooltip: fav ? s.removeFavorite : s.addFavorite,
-                onPressed: () => toggleFavoriteWithFeedback(context, a),
-              );
-            },
-          ),
+          // Favori ⋮ menüsünde (üst çubukta yer kalsın)
           Builder(
             builder: (context) => IconButton(
               icon: const Icon(Icons.ios_share_rounded),
@@ -201,7 +193,7 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                                 Text(
                                   kicker.join('  ·  '),
                                   style: theme.textTheme.labelMedium?.copyWith(
-                                    color: a.isBreaking ? const Color(0xFFD62828) : scheme.primary,
+                                    color: a.isFreshBreakingAt(now) ? const Color(0xFFD62828) : scheme.primary,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.8,
                                   ),
@@ -283,7 +275,10 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                         ),
                     ],
                     const SizedBox(height: 24),
-                    Text(a.verify != null ? s.contentNoticeVerified : s.contentNotice, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+                    Text(
+                      a.verify != null ? s.contentNoticeVerified : s.contentNotice,
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                    ),
                   ],
                 ),
               ),
@@ -488,12 +483,20 @@ class BriefCard extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               s.upper(s.editorBrief),
-              style: theme.textTheme.labelMedium?.copyWith(color: scheme.primary, fontWeight: FontWeight.w800, letterSpacing: 1.0),
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: scheme.primary,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.0,
+              ),
             ),
           ],
         ),
         const SizedBox(height: 10),
-        Text(brief.text, key: const ValueKey('detail-summary'), style: theme.textTheme.bodyLarge?.copyWith(height: 1.55, fontSize: 17)),
+        Text(
+          brief.text,
+          key: const ValueKey('detail-summary'),
+          style: theme.textTheme.bodyLarge?.copyWith(height: 1.55, fontSize: 17),
+        ),
         if (brief.points.isNotEmpty) ...[
           const SizedBox(height: 16),
           Text(s.keyPoints, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
@@ -506,7 +509,11 @@ class BriefCard extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(top: 8, right: 10),
-                    child: Container(width: 6, height: 6, decoration: BoxDecoration(color: scheme.primary, shape: BoxShape.circle)),
+                    child: Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(color: scheme.primary, shape: BoxShape.circle),
+                    ),
                   ),
                   Expanded(child: Text(p, style: theme.textTheme.bodyMedium?.copyWith(height: 1.45))),
                 ],
@@ -525,7 +532,10 @@ class BriefCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(s.whyItMatters, style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: scheme.primary)),
+                Text(
+                  s.whyItMatters,
+                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: scheme.primary),
+                ),
                 const SizedBox(height: 4),
                 Text(brief.why, style: theme.textTheme.bodyMedium?.copyWith(height: 1.45)),
               ],
@@ -534,7 +544,10 @@ class BriefCard extends StatelessWidget {
         ],
         const SizedBox(height: 12),
         Text(
-          [s.briefCompiled(brief.sourceCount), if (brief.sources.isNotEmpty) brief.sources.take(5).join(', ')].join('\n'),
+          [
+            s.briefCompiled(brief.sourceCount),
+            if (brief.sources.isNotEmpty) brief.sources.take(5).join(', '),
+          ].join('\n'),
           style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.4),
         ),
       ],
@@ -570,7 +583,10 @@ class _ReadFullButton extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(s.readFullStory, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                Text(s.readFullStoryAt(source), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                Text(
+                  s.readFullStoryAt(source),
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
               ],
             ),
           ),
@@ -583,7 +599,13 @@ class _ReadFullButton extends StatelessWidget {
 
 /// Yayıncının sayfasını uygulama içinde açar: iPhone/iPad'de Apple'ın Safari görünümü (SFSafariViewController),
 /// Android'de uygulama içi tarayıcı ekranı. Safari görünümü açılamazsa uygulama içi ekrana düşer.
-Future<void> openPublisherPage(BuildContext context, String url, {String sourceName = '', String title = '', ArticlesRecord? article}) async {
+Future<void> openPublisherPage(
+  BuildContext context,
+  String url, {
+  String sourceName = '',
+  String title = '',
+  ArticlesRecord? article,
+}) async {
   final uri = Uri.tryParse(url);
   if (uri == null || !uri.hasScheme) return;
   if (article != null) LibraryStore.instance.markRead(article);
@@ -593,7 +615,8 @@ Future<void> openPublisherPage(BuildContext context, String url, {String sourceN
     } catch (_) {}
   }
   if (!context.mounted) return;
-  await Navigator.of(context).push(ArticleWebViewPage.route(url: url, sourceName: sourceName, articleTitle: title, article: article));
+  await Navigator.of(context)
+      .push(ArticleWebViewPage.route(url: url, sourceName: sourceName, articleTitle: title, article: article));
 }
 
 /// "Kaynaklar": olayı veren her yayıncının kendi başlığı ve saati; dokununca haberin tamamı yayıncının sayfasında,
@@ -621,7 +644,9 @@ class SourcesList extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final items = article.storyItems.where((i) => !i.weak).toList();
-    String hm(DateTime? t) => t == null ? '' : '${t.toLocal().hour.toString().padLeft(2, '0')}:${t.toLocal().minute.toString().padLeft(2, '0')}';
+    String hm(DateTime? t) => t == null
+        ? ''
+        : '${t.toLocal().hour.toString().padLeft(2, '0')}:${t.toLocal().minute.toString().padLeft(2, '0')}';
     return Container(
       key: const ValueKey('detail-sources'),
       padding: const EdgeInsets.fromLTRB(16, 14, 8, 6),
@@ -635,13 +660,20 @@ class SourcesList extends StatelessWidget {
         children: [
           Text(
             '${s.upper(s.sourcesSection)} · ${items.length}',
-            style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w800, letterSpacing: 1),
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.primary,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1,
+            ),
           ),
           const SizedBox(height: 2),
           Text(s.sourcesSectionDesc, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
           if (article.storyConflict.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Padding(padding: const EdgeInsets.only(right: 8), child: ConflictNote(conflict: article.storyConflict)),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ConflictNote(conflict: article.storyConflict),
+            ),
           ],
           const SizedBox(height: 4),
           for (final it in items)
@@ -659,14 +691,20 @@ class SourcesList extends StatelessWidget {
                         children: [
                           Text(
                             [it.source, hm(it.at)].where((e) => e.isNotEmpty).join(' · '),
-                            style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: theme.colorScheme.primary),
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: theme.colorScheme.primary,
+                            ),
                           ),
                           const SizedBox(height: 2),
                           Text(it.title, style: theme.textTheme.bodyMedium?.copyWith(height: 1.35)),
                         ],
                       ),
                     ),
-                    Padding(padding: const EdgeInsets.only(left: 6, top: 2), child: Icon(Icons.open_in_new_rounded, size: 18, color: muted)),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 6, top: 2),
+                      child: Icon(Icons.open_in_new_rounded, size: 18, color: muted),
+                    ),
                   ],
                 ),
               ),

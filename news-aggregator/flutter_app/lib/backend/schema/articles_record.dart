@@ -79,6 +79,22 @@ class ArticlesRecord {
   final DateTime? breakingAt;
   bool get isBreaking => breakingAt != null;
 
+  /// Arayüzde "Son Dakika" etiketi yalnız taze haberde (3 saat). Eski son dakika haberi kendi kategorisiyle
+  /// (son-dakika kategorisindeyse "Gündem" ile) görünür; saatlerce "Son Dakika" denmez.
+  static const freshBreaking = Duration(hours: 3);
+  bool isFreshBreakingAt(DateTime now) {
+    final at = breakingAt ?? (categoryId?.id == 'son-dakika' ? publishedAt : null);
+    return at != null && now.difference(at) < freshBreaking;
+  }
+
+  bool get isFreshBreaking => isFreshBreakingAt(DateTime.now());
+
+  /// Etikette gösterilecek kategori kimliği: eskimiş son dakika → gündem.
+  String? labelCategoryIdAt(DateTime now) {
+    final id = categoryId?.id;
+    return id == 'son-dakika' && !isFreshBreakingAt(now) ? 'gundem' : id;
+  }
+
   /// Yalnızca kendi konu sekmesinde gösterilir (ör. Investing → yalnızca Ekonomi); son dakikaysa her yerde.
   final bool topicOnly;
 

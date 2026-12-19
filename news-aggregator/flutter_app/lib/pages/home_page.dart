@@ -70,7 +70,9 @@ class HomePage extends StatelessWidget {
                             (
                               key: ValueKey('tab-${c.id}'),
                               label: c.localizedName(s.isEnglish),
-                              icon: c.isBreaking ? Icons.bolt_rounded : (c.id == 'gundem' ? null : iconForCategory(c.iconName)),
+                              icon: c.isBreaking
+                                  ? Icons.bolt_rounded
+                                  : (c.id == 'gundem' ? null : iconForCategory(c.iconName)),
                             ),
                         ],
                       ),
@@ -84,7 +86,8 @@ class HomePage extends StatelessWidget {
                                 repository: repository,
                                 onOpenMarkets: () => Scaffold.of(context).openEndDrawer(),
                                 // "Tümü": doğrulanmış olayların tam akışı (Gündem sekmesi)
-                                onSeeAll: () => DefaultTabController.of(context).animateTo(gundemIndex >= 0 ? gundemIndex + 1 : 1),
+                                onSeeAll: () =>
+                                    DefaultTabController.of(context).animateTo(gundemIndex >= 0 ? gundemIndex + 1 : 1),
                               ),
                             ),
                             for (final c in tabs)
@@ -99,7 +102,9 @@ class HomePage extends StatelessWidget {
                                       : () => DefaultTabController.of(context).animateTo(gundemIndex + 1),
                                   header: c.id == AppSettings.footballCategoryId
                                       ? _FootballHeader(settings: settings, repository: repository)
-                                      : (c.id == 'gundem' ? _AllHeader(settings: settings, repository: repository) : null),
+                                      : (c.id == 'gundem'
+                                            ? _AllHeader(settings: settings, repository: repository)
+                                            : null),
                                 ),
                               ),
                           ],
@@ -135,11 +140,21 @@ class _TopBar extends StatelessWidget {
           Expanded(
             child: Semantics(
               header: true,
-              child: Text(
-                s.appName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontFamily: AppTheme.serif, fontSize: 27, fontWeight: FontWeight.w700, color: p.text, letterSpacing: -0.4),
+              // Büyük yazı/küçük ekranda "Haber Ak…" diye kesilmesin: sığmazsa küçülür
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  s.appName,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontFamily: AppTheme.serif,
+                    fontSize: 27,
+                    fontWeight: FontWeight.w700,
+                    color: p.text,
+                    letterSpacing: -0.4,
+                  ),
+                ),
               ),
             ),
           ),
@@ -255,8 +270,9 @@ class _FootballHeader extends StatelessWidget {
         if (teams.isNotEmpty)
           ValueListenableBuilder<RemoteConfig>(
             valueListenable: RemoteConfigService.instance,
-            builder: (context, config, _) =>
-                config.showLiveScores ? _MatchesStream(settings: settings, repository: repository) : const SizedBox.shrink(),
+            builder: (context, config, _) => config.showLiveScores
+                ? _MatchesStream(settings: settings, repository: repository)
+                : const SizedBox.shrink(),
           ),
       ],
     );
@@ -313,7 +329,14 @@ class _MatchesStreamState extends State<_MatchesStream> {
 
 /// Tek bir sekmenin haber listesi: sonsuz kaydırma (20'şer) + aşağı çekip yenileme.
 class ArticleFeed extends StatefulWidget {
-  const ArticleFeed({super.key, required this.repository, this.category, this.header, this.layout = FeedLayout.standard, this.onGoAgenda});
+  const ArticleFeed({
+    super.key,
+    required this.repository,
+    this.category,
+    this.header,
+    this.layout = FeedLayout.standard,
+    this.onGoAgenda,
+  });
 
   /// Haber dizilimi (Ayarlar → Haber dizilimi).
   final FeedLayout layout;
@@ -461,7 +484,11 @@ class _ArticleFeedState extends State<ArticleFeed> with AutomaticKeepAliveClient
               )
             else if (widget.onGoAgenda != null)
               Center(
-                child: TextButton(key: const ValueKey('go-agenda'), onPressed: widget.onGoAgenda, child: Text(s.goToAgenda)),
+                child: TextButton(
+                  key: const ValueKey('go-agenda'),
+                  onPressed: widget.onGoAgenda,
+                  child: Text(s.goToAgenda),
+                ),
               ),
           ],
         ),

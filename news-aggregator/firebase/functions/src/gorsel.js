@@ -49,6 +49,9 @@ function pickImage(page, { avoid = new Set(), allowAnyTitle = false } = {}) {
   const m = ii.extmetadata || {};
   const license = stripHtml(m.LicenseShortName && m.LicenseShortName.value);
   if (!ALLOWED.test(license) || BAD_LICENSE.test(license) || BAD_LICENSE.test(stripHtml(m.UsageTerms && m.UsageTerms.value))) return null;
+  // Eski (1995 öncesi) fotoğraflar güncel habere eski bir sahne taşır (ör. siyah-beyaz kongre kalabalığı)
+  const year = Number((/(1[89]\d\d|20\d\d)/.exec(stripHtml(m.DateTimeOriginal && m.DateTimeOriginal.value)) || [])[1]) || 0;
+  if (year && year < 1995) return null;
   const artist = stripHtml(m.Artist && m.Artist.value).slice(0, 60) || 'Wikimedia Commons';
   return {
     url: ii.thumburl || ii.url,
@@ -60,7 +63,7 @@ function pickImage(page, { avoid = new Set(), allowAnyTitle = false } = {}) {
   };
 }
 
-const IMAGEINFO = { prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '1280', iiextmetadatafilter: 'LicenseShortName|Artist|UsageTerms' };
+const IMAGEINFO = { prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '1280', iiextmetadatafilter: 'LicenseShortName|Artist|UsageTerms|DateTimeOriginal' };
 
 /** 1) tr.wikipedia varlık sayfasının görseli (Commons'ta, özgür lisanslı olmalı). */
 async function entityImage(fetchImpl, entity, opts = {}) {
@@ -137,6 +140,9 @@ const PIXABAY_BAD_TAGS = new RegExp('\\b(' + [
   'president', 'minister', 'chancellor', 'leader', 'rally', 'protest', 'demonstration', 'demonstrators',
   'soldier', 'soldiers', 'army', 'police', 'celebrity', 'actor', 'actress', 'singer', 'player', 'players', 'athlete', 'team',
   'logo', 'brand', 'advertising', 'bundestag', 'cdu', 'spd', 'trump', 'biden', 'putin',
+  // Yazı/harf içeren ya da eski görünümlü görseller: habere alakasız kelime taşır (ör. "PORTAN" harf taşları)
+  'letter', 'letters', 'scrabble', 'alphabet', 'word', 'words', 'text', 'typography', 'font', 'tiles', 'sign', 'signs',
+  'vintage', 'retro', 'old', 'antique', 'black and white', 'monochrome', 'sepia',
 ].join('|') + ')\\b', 'i');
 // Başka ülkeye/şehre ait ya da harita/bayrak: Türkiye'deki olayı yanlış yere taşır (ör. Berlin başbakanlığı, Osaka gecesi).
 const PIXABAY_FOREIGN = new RegExp('\\b(' + [
@@ -153,7 +159,7 @@ const QUERY_STOP = new Set(['and', 'the', 'with', 'for', 'from', 'news', 'city',
 /** Yayındaki temsili görsel yeni kurallara göre yanıltıcı mı? (eski Pixabay seçimi ya da yabancı yere ait arama sonucu) */
 function staleVisual(v) {
   if (!v) return false;
-  if (v.kind === 'pixabay') return (v.pf || 0) < 4;
+  if (v.kind === 'pixabay') return (v.pf || 0) < 5; // 5: yazı/harf/eski görünümlü görseller elenir (Aralık 2026)
   if (v.kind === 'wikimedia' && v.rep !== false) return PIXABAY_FOREIGN.test(String(v.file || v.source_url || '').replace(/[_-]/g, ' '));
   return false;
 }
@@ -188,7 +194,7 @@ async function pixabayImage(fetchImpl, keywords, { storyId, avoid = new Set(), n
   const stored = await (upload || require('./kart').uploadPng)(buf, { id: `px-${storyId}-${pick.id}`, now, contentType: 'image/jpeg', ext: 'jpg', dir: 'visuals' });
   return {
     url: stored, kind: 'pixabay', credit: `${String(pick.user || 'Pixabay').slice(0, 40)} / Pixabay`, license: 'Pixabay Lisansı',
-    source_url: pick.pageURL || '', file: `pixabay:${pick.id}`, pf: 4, stored: true,
+    source_url: pick.pageURL || '', file: `pixabay:${pick.id}`, pf: 5, stored: true,
   };
 }
 

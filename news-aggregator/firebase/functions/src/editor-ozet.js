@@ -76,6 +76,8 @@ function buildPrompt(story) {
     '   İYİ: "Politika faizinde değişiklik olmadı; oran yüzde 40\'ta kaldı. Karar, Merkez Bankası\'nın toplantısında alındı."',
     '6) Emoji, ünlem, bağlantı, etiket yok. "İddia" ise iddia olduğunu belirt.',
     '7) baslik: olayın KENDİ cümlenle yazılmış başlığı, en fazla 80 karakter; yayıncı başlığının aynısı olmasın.',
+    '   Dilbilgisi kusursuz, doğal Türkçe bir haber başlığı olsun (eksik ek, yanlış kelime, anlamsız kısaltma yok). Cümle düzeni:',
+    '   yalnız ilk kelime ve özel adlar büyük harfle ("Merkez Bankası faizi sabit tuttu"), Her Kelime Büyük DEĞİL.',
     '8) gorsel_varlik: olaydaki ana yer, kurum ya da kamu kişisinin TÜRKÇE VİKİPEDİ madde adı (ör. "Türkiye Cumhuriyet Merkez Bankası",',
     '   "Sındırgı", "Beşiktaş JK"). Emin değilsen ya da olay genel bir konuysa boş bırak.',
     '9) gorsel_anahtar: olayı TEMSİL eden genel bir fotoğraf için 2-4 İNGİLİZCE arama kelimesi (ör. "gold bars", "snowy street",',
@@ -153,7 +155,7 @@ function validate(ai, story) {
   let neden = clean(ai.neden, 180);
   const wn = bad(neden, 'neden');
   if (wn) { dropped.push(`neden: ${wn}`); neden = ''; }
-  let baslik = clean(ai.baslik, 100).replace(/[.。]+$/, '');
+  let baslik = require('./text').sentenceCaseTr(clean(ai.baslik, 100).replace(/[.。]+$/, ''), sources);
   const wb = baslik.length < 15 ? 'kısa' : bad(baslik, 'baslik');
   if (wb) { if (ai.baslik) dropped.push(`başlık: ${wb}`); baslik = ''; }
   const hints = {
@@ -243,7 +245,10 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     const ids = [...new Set([story.id, ...items.map((i) => i.id)])];
     const brief = { ...v.brief, n: story.srcs.length, srcs: story.srcs.slice(0, 8), at: Timestamp.fromMillis(now), model: r.model || '', ai: true };
     const vis = visual ? { url: visual.url, kind: visual.kind, credit: visual.credit || '', license: visual.license || '', source_url: visual.source_url || '', rep: visual.step !== 'varlik' } : null;
-    const common = { brief, verify, ...(v.title ? { ai_title: v.title } : {}), ...(vis ? { visual: vis } : {}) };
+    const { FieldValue } = require('firebase-admin/firestore');
+    const aiKw = v.title ? require('./text').searchKeywords(v.title) : [];
+    const common = { brief, verify, ...(v.title ? { ai_title: v.title } : {}), ...(vis ? { visual: vis } : {}),
+      ...(aiKw.length ? { search_keywords: FieldValue.arrayUnion(...aiKw), kw_ai: true } : {}) };
     const vat = prev.vat || now;
     const published = verify.score >= min;
     await Promise.allSettled(ids.map((id) => db.doc(`articles/${id}`).update(id === story.id

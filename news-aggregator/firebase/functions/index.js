@@ -304,6 +304,10 @@ exports.footballTick = onSchedule(
 );
 
 // Aşama 3: Telegram yönetim paneli (yalnızca sahibin özel sohbeti; gizli başlıkla doğrulanır). Kurulum: sosyal_ayar panel_kur=true
+// 1.1.2: paylaşılan haber sayfası (hosting /h/** → bu fonksiyon). Uygulama yüklüyse App Links ile uygulamada açılır.
+exports.haberSayfasi = onRequest({ timeoutSeconds: 20, memory: '256MiB', maxInstances: 3, invoker: 'public' }, (req, res) =>
+  require('./src/haber-sayfa').handle(getFirestore(), req, res));
+
 exports.telegramWebhook = onRequest(
   { timeoutSeconds: 60, memory: '512MiB', secrets: [TELEGRAM_BOT_TOKEN, BUFFER_API_KEY], invoker: 'public', maxInstances: 2 },
   async (req, res) => {

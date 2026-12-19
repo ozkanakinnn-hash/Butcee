@@ -158,6 +158,26 @@ async function retireSources(db, cfg = RETIRED_SOURCES) {
   return { done: true, removed };
 }
 
+/**
+ * 1.1.2: doğrulanmış olayların yapay zekâ başlığını cümle düzenine çevirir ve başlık kelimelerini arama dizinine ekler
+ * (kw_ai işareti; her turda en çok 60 belge, işaretli olanlar atlanır).
+ */
+async function backfillVerifiedSearch(db, { limit = 60 } = {}) {
+  const { FieldValue } = require('firebase-admin/firestore');
+  const { searchKeywords, sentenceCaseTr } = require('./text');
+  const snap = await db.collection('articles').where('verified', '==', true).orderBy('verified_at', 'desc').limit(300).get();
+  let n = 0;
+  for (const d of snap.docs) {
+    if (n >= limit) break;
+    const a = d.data();
+    if (a.kw_ai === true || !a.ai_title) continue;
+    const title = sentenceCaseTr(a.ai_title, [a.title]);
+    await d.ref.update({ ai_title: title, search_keywords: FieldValue.arrayUnion(...searchKeywords(title)), kw_ai: true });
+    n += 1;
+  }
+  return n;
+}
+
 async function runMaintenance(db) {
   const retired = await retireSources(db);
   const newSources = await addNewSources(db);
@@ -165,7 +185,9 @@ async function runMaintenance(db) {
   const breaking = await moveBreakingSourceArticles(db);
   const search = await backfillSearchKeywords(db);
   const deletedNotifications = await cleanupNotificationLog(db);
-  return { retired, newSources, topicRescan, breaking, search, deletedNotifications };
+  let verifiedSearch = 0;
+  try { verifiedSearch = await backfillVerifiedSearch(db); } catch { /* dizin henüz hazır değilse sonraki tur */ }
+  return { retired, newSources, topicRescan, breaking, search, deletedNotifications, verifiedSearch };
 }
 
-module.exports = { backfillSearchKeywords, moveBreakingSourceArticles, rescanTopicSources, addNewSources, retireSources, runMaintenance, SEARCH_INDEX_VERSION };
+module.exports = { backfillSearchKeywords, backfillVerifiedSearch, moveBreakingSourceArticles, rescanTopicSources, addNewSources, retireSources, runMaintenance, SEARCH_INDEX_VERSION };

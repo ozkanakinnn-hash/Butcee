@@ -93,7 +93,13 @@ class PremiumIconButton extends StatelessWidget {
 
 /// Bildirim zili: kullanıcının konularına giden son bildirim, en son "görülme" anından yeniyse nokta yanar.
 class NotificationBell extends StatefulWidget {
-  const NotificationBell({super.key, required this.settings, required this.repository, required this.tooltip, required this.onTap});
+  const NotificationBell({
+    super.key,
+    required this.settings,
+    required this.repository,
+    required this.tooltip,
+    required this.onTap,
+  });
 
   final AppSettings settings;
   final NewsRepository repository;
@@ -214,10 +220,17 @@ class _CategoryChipBarState extends State<CategoryChipBar> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (it.icon != null) ...[Icon(it.icon, size: 18, color: on ? Colors.white : p.text), const SizedBox(width: 6)],
+                    if (it.icon != null) ...[
+                      Icon(it.icon, size: 18, color: on ? Colors.white : p.text),
+                      const SizedBox(width: 6),
+                    ],
                     Text(
                       it.label,
-                      style: TextStyle(fontSize: 15, fontWeight: on ? FontWeight.w700 : FontWeight.w600, color: on ? Colors.white : p.text),
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: on ? FontWeight.w700 : FontWeight.w600,
+                        color: on ? Colors.white : p.text,
+                      ),
                     ),
                   ],
                 ),
@@ -304,119 +317,132 @@ class _GreetingHeroState extends State<GreetingHero> {
     // Sahne üstünde metin her temada beyaz (sol taraf koyu geçişle örtülür).
     const ink = Colors.white;
     final ink2 = Colors.white.withValues(alpha: 0.82);
-    return Container(
-      key: const ValueKey('greeting-hero'),
-      margin: dark ? EdgeInsets.zero : const EdgeInsets.fromLTRB(12, 4, 12, 0),
-      height: 214,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: base, borderRadius: BorderRadius.circular(dark ? 0 : 22)),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Günün saatine göre Galata/Boğaz fotoğrafı, sağa yaslı; sol taraf koyu geçişle yazıya yer açar
-          // Kutunun kendi genişliğinin %72'si (iPad'de okunur genişlikteki kutuya göre; ekran genişliğine göre değil)
-          Positioned.fill(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: FractionallySizedBox(
-                widthFactor: 0.72,
-                heightFactor: 1,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 700),
-                  // Fotoğrafın kendisi de soldan yumuşakça belirir (sert kenar yok)
-                  child: ShaderMask(
-                    key: ValueKey('hero-scene-$scene'),
-                    blendMode: BlendMode.dstIn,
-                    shaderCallback: (r) => const LinearGradient(
-                      colors: [Color(0x00000000), Color(0x33000000), Color(0xAA000000), Color(0xFF000000)],
-                      stops: [0.0, 0.22, 0.48, 0.72],
-                    ).createShader(r),
-                    child: Image.asset(
-                      'assets/images/hero/$scene.jpg',
-                      fit: BoxFit.cover,
-                      alignment: const Alignment(0.6, 0),
-                      filterQuality: FilterQuality.medium,
-                      errorBuilder: (_, _, _) => CustomPaint(
-                        painter: NewsSkyPainter(scene: scene, accent: p.accentLight),
+    // Küçük ekranda karşılama alanı kısalır (ilk haber ekranda görünsün); yazı büyütmesi burada en çok 1,15
+    final small = MediaQuery.sizeOf(context).height < 720;
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: Container(
+        key: const ValueKey('greeting-hero'),
+        margin: dark ? EdgeInsets.zero : const EdgeInsets.fromLTRB(12, 4, 12, 0),
+        height: small ? 182 : 214,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(color: base, borderRadius: BorderRadius.circular(dark ? 0 : 22)),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Günün saatine göre Galata/Boğaz fotoğrafı, sağa yaslı; sol taraf koyu geçişle yazıya yer açar
+            // Kutunun kendi genişliğinin %72'si (iPad'de okunur genişlikteki kutuya göre; ekran genişliğine göre değil)
+            Positioned.fill(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FractionallySizedBox(
+                  widthFactor: 0.72,
+                  heightFactor: 1,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 700),
+                    // Fotoğrafın kendisi de soldan yumuşakça belirir (sert kenar yok)
+                    child: ShaderMask(
+                      key: ValueKey('hero-scene-$scene'),
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (r) => const LinearGradient(
+                        colors: [Color(0x00000000), Color(0x33000000), Color(0xAA000000), Color(0xFF000000)],
+                        stops: [0.0, 0.22, 0.48, 0.72],
+                      ).createShader(r),
+                      child: Image.asset(
+                        'assets/images/hero/$scene.jpg',
+                        fit: BoxFit.cover,
+                        alignment: const Alignment(0.6, 0),
+                        filterQuality: FilterQuality.medium,
+                        errorBuilder: (_, _, _) => CustomPaint(
+                          painter: NewsSkyPainter(scene: scene, accent: p.accentLight),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-          CustomPaint(painter: _HeroScrim(base: base)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: Icon(Icons.calendar_today_outlined, size: 18, color: ink2),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 9),
-                        child: Text(
-                          s.longDate(t),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: ink2, fontSize: 15, fontWeight: FontWeight.w500),
+            CustomPaint(painter: _HeroScrim(base: base)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Icon(Icons.calendar_today_outlined, size: 18, color: ink2),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 9),
+                          // Tarih kesilmesin ("Cumar…"): sığmazsa küçülür
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              s.longDate(t),
+                              maxLines: 1,
+                              style: TextStyle(color: ink2, fontSize: 15, fontWeight: FontWeight.w500),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (widget.showWeather) WeatherPill(onTap: widget.onWeatherTap),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: ShaderMask(
+                      blendMode: BlendMode.srcIn,
+                      shaderCallback: (r) =>
+                          const LinearGradient(colors: [Color(0xFFBFE6FF), Color(0xFF80CFFF)]).createShader(r),
+                      child: Text(
+                        greetingFor(t, s),
+                        key: const ValueKey('greeting-text'),
+                        style: const TextStyle(
+                          fontFamily: AppTheme.serif,
+                          fontSize: 46,
+                          fontWeight: FontWeight.w700,
+                          height: 1.1,
+                          letterSpacing: -0.6,
                         ),
                       ),
                     ),
-                    if (widget.showWeather) WeatherPill(onTap: widget.onWeatherTap),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: ShaderMask(
-                    blendMode: BlendMode.srcIn,
-                    shaderCallback: (r) => const LinearGradient(colors: [Color(0xFFBFE6FF), Color(0xFF80CFFF)]).createShader(r),
-                    child: Text(
-                      greetingFor(t, s),
-                      key: const ValueKey('greeting-text'),
-                      style: const TextStyle(
-                        fontFamily: AppTheme.serif,
-                        fontSize: 46,
-                        fontWeight: FontWeight.w700,
-                        height: 1.1,
-                        letterSpacing: -0.6,
+                  ),
+                  // İnce fırça çizgisi (referanstaki alt vurgu)
+                  CustomPaint(
+                    size: const Size(150, 10),
+                    painter: _SwooshPainter(color: p.accentLight),
+                  ),
+                  // Küçük ekranda tanıtım cümlesi yer kaplamasın (karşılama + tarih yeterli)
+                  if (!small) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: math.min(290, MediaQuery.sizeOf(context).width * 0.72),
+                      child: Text(
+                        s.todayIntro,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: ink,
+                          fontSize: 15.5,
+                          height: 1.35,
+                          shadows: [Shadow(color: Color(0xAA000000), blurRadius: 10)],
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                // İnce fırça çizgisi (referanstaki alt vurgu)
-                CustomPaint(
-                  size: const Size(150, 10),
-                  painter: _SwooshPainter(color: p.accentLight),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: math.min(290, MediaQuery.sizeOf(context).width * 0.72),
-                  child: Text(
-                    s.todayIntro,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: ink,
-                      fontSize: 15.5,
-                      height: 1.35,
-                      shadows: [Shadow(color: Color(0xAA000000), blurRadius: 10)],
-                    ),
-                  ),
-                ),
-              ],
+                  ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -556,7 +582,10 @@ class NewsSkyPainter extends CustomPainter {
     canvas.save();
     canvas.translate(w * 0.88, h * 0.46);
     canvas.rotate(-0.10);
-    final page = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: gw, height: gh), const Radius.circular(4));
+    final page = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset.zero, width: gw, height: gh),
+      const Radius.circular(4),
+    );
     canvas.drawRRect(
       page.shift(const Offset(6, 8)),
       Paint()
@@ -579,7 +608,13 @@ class NewsSkyPainter extends CustomPainter {
     final tp = TextPainter(
       text: TextSpan(
         text: 'GÜNDEM',
-        style: TextStyle(fontFamily: AppTheme.serif, fontSize: gh * 0.11, fontWeight: FontWeight.w700, color: ink, letterSpacing: 1.5),
+        style: TextStyle(
+          fontFamily: AppTheme.serif,
+          fontSize: gh * 0.11,
+          fontWeight: FontWeight.w700,
+          color: ink,
+          letterSpacing: 1.5,
+        ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
@@ -595,14 +630,21 @@ class NewsSkyPainter extends CustomPainter {
     final bar = Paint()..color = ink;
     canvas.drawRRect(RRect.fromLTRBR(left, y, right, y + gh * 0.045, const Radius.circular(2)), bar);
     y += gh * 0.065;
-    canvas.drawRRect(RRect.fromLTRBR(left, y, left + (right - left) * 0.7, y + gh * 0.045, const Radius.circular(2)), bar);
+    canvas.drawRRect(
+      RRect.fromLTRBR(left, y, left + (right - left) * 0.7, y + gh * 0.045, const Radius.circular(2)),
+      bar,
+    );
     y += gh * 0.08;
     // Fotoğraf alanı (soyut: dağ/ufuk + güneş) ve yanında sütun satırları
     final photo = Rect.fromLTRB(left, y, left + (right - left) * 0.56, y + gh * 0.30);
     canvas.drawRect(
       photo,
       Paint()
-        ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [sky[1], sky[2]]).createShader(photo),
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [sky[1], sky[2]],
+        ).createShader(photo),
     );
     canvas.drawPath(
       Path()
@@ -659,7 +701,13 @@ class NewsSkyPainter extends CustomPainter {
     final pill = TextPainter(
       text: const TextSpan(
         text: 'SON DAKİKA',
-        style: TextStyle(fontFamily: 'Roboto', color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 0.6),
+        style: TextStyle(
+          fontFamily: 'Roboto',
+          color: Colors.white,
+          fontSize: 9.5,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.6,
+        ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
@@ -808,7 +856,10 @@ class StoryThumb extends StatelessWidget {
                       bottom: 6,
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                        decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(5)),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
                         child: Text(
                           s.representativeShort,
                           style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w600),
@@ -862,7 +913,12 @@ class PremiumSectionHeader extends StatelessWidget {
                 if (kicker != null)
                   Text(
                     s.upper(kicker!),
-                    style: TextStyle(color: p.accentLight, fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 1.0),
+                    style: TextStyle(
+                      color: p.accentLight,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.0,
+                    ),
                   ),
                 Text(
                   title,
@@ -985,7 +1041,14 @@ class _BulletinHeaderState extends State<BulletinHeader> {
 
 /// "Senin İçin" kartı: solda görsel, sağda kategori · zaman, başlık, kaynak · kaynak sayısı · önem; kaydet ikonu.
 class ForYouCard extends StatelessWidget {
-  const ForYouCard({super.key, required this.article, required this.repository, this.onem = 0, this.now, this.imageRight = false});
+  const ForYouCard({
+    super.key,
+    required this.article,
+    required this.repository,
+    this.onem = 0,
+    this.now,
+    this.imageRight = false,
+  });
 
   final ArticlesRecord article;
 
@@ -1000,8 +1063,9 @@ class ForYouCard extends StatelessWidget {
     final s = S.of(context);
     final p = HaberPalette.of(context);
     final a = article;
-    final cat = CategoriesRecord.known[a.categoryId?.id];
-    final breaking = a.isBreaking;
+    final now = DateTime.now();
+    final cat = CategoriesRecord.known[a.labelCategoryIdAt(now)];
+    final breaking = a.isFreshBreakingAt(now);
     final catColor = p.accentLight;
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
@@ -1037,7 +1101,11 @@ class ForYouCard extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Icon(breaking ? Icons.bolt_rounded : iconForCategory(cat?.iconName), size: 16, color: catColor),
+                          Icon(
+                            breaking ? Icons.bolt_rounded : iconForCategory(cat?.iconName),
+                            size: 16,
+                            color: catColor,
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             breaking ? s.breakingShort : (cat?.localizedName(s.isEnglish) ?? ''),
@@ -1100,7 +1168,11 @@ class _SaveButton extends StatelessWidget {
             padding: EdgeInsets.zero,
             tooltip: saved ? s.unsave : s.save,
             onPressed: () => toggleSavedWithFeedback(context, article),
-            icon: Icon(saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: saved ? p.accentLight : p.text, size: 24),
+            icon: Icon(
+              saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+              color: saved ? p.accentLight : p.text,
+              size: 24,
+            ),
           ),
         );
       },
@@ -1131,23 +1203,27 @@ class PremiumBottomNav extends StatelessWidget {
           border: Border.all(color: p.border),
           boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 4))],
         ),
-        child: Row(
-          children: [
-            for (var i = 0; i < items.length; i++)
-              Expanded(
-                child: Semantics(
-                  selected: i == index,
-                  button: true,
-                  label: items[i].label,
-                  child: InkWell(
-                    key: items[i].key,
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: () => onTap(i),
-                    child: _NavItem(item: items[i], on: i == index),
+        // Alt menü yazıları büyük yazı ayarında birbirine yapışmasın: en çok 1,15 büyür, her etiket kendi alanında küçülür
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.15,
+          child: Row(
+            children: [
+              for (var i = 0; i < items.length; i++)
+                Expanded(
+                  child: Semantics(
+                    selected: i == index,
+                    button: true,
+                    label: items[i].label,
+                    child: InkWell(
+                      key: items[i].key,
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => onTap(i),
+                      child: _NavItem(item: items[i], on: i == index),
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1178,12 +1254,15 @@ class _NavItem extends StatelessWidget {
           child: Icon(on ? item.selected : item.icon, color: color, size: 24),
         ),
         const SizedBox(height: 3),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            item.label,
-            maxLines: 1,
-            style: TextStyle(color: color, fontSize: 12.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              item.label,
+              maxLines: 1,
+              style: TextStyle(color: color, fontSize: 12.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500),
+            ),
           ),
         ),
         const SizedBox(height: 2),

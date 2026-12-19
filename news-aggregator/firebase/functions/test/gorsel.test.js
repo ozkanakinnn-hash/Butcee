@@ -92,11 +92,11 @@ test('Pixabay: anahtar varsa gerçek stok fotoğraf indirilip depoya kopyalanır
   assert.equal(v.kind, 'pixabay');
   assert.equal(v.url, 'https://storage.test/px.jpg', 'Pixabay\'a doğrudan bağlantı yok, kendi depomuz');
   assert.equal(v.credit, 'Bora / Pixabay', 'kişi, siyasetçi/parti ve sporcu içeren fotoğraflar atlanır');
-  assert.equal(v.pf, 4);
+  assert.equal(v.pf, 5);
   assert.ok(g.staleVisual({ kind: 'wikimedia', rep: true, file: 'File:United_States_Code_2012_Official_Edition.jpg' }));
   assert.ok(!g.staleVisual({ kind: 'wikimedia', rep: false, file: 'File:Meta_Platforms_Headquarters_Menlo_Park_California.jpg' }), 'olayın kendi kurumu kalır');
   assert.ok(!g.staleVisual({ kind: 'wikimedia', rep: true, file: 'File:Modern_Istanbul_skyline.jpg' }));
-  assert.ok(!g.staleVisual({ kind: 'pixabay', pf: 4 }));
+  assert.ok(!g.staleVisual({ kind: 'pixabay', pf: 5 }));
   assert.ok(g.pixabayRelevant('teacher, teaching, plant', 'teacher classroom'));
   assert.ok(!g.pixabayRelevant('city, night, neon', 'business leader obituary'));
   assert.ok(!g.pixabayRelevant('anything', 'news city'), 'yalnız genel kelimeler: eşleşme sayılmaz');
@@ -138,4 +138,10 @@ test('Wikimedia görseli kalıcı depoya kopyalanır (lisans/atıf korunur); esk
   const moved = await g.persistVisual(fetchImpl, { url: 'https://firebasestorage.googleapis.com/v0/b/x/o/cards%2F2026-12-14%2Fpx.jpg', kind: 'pixabay' }, { storyId: 's2', upload });
   assert.match(moved.url, /visuals/);
   assert.equal(await g.persistVisual(fetchImpl, { url: 'https://depo/visuals/a.jpg', stored: true }, { upload }), null);
+});
+
+test('Pixabay 1.1.2: harf/yazı ve eski görünümlü görseller elenir; eski filtre seçimleri yenilenir', () => {
+  const g = require('../src/gorsel');
+  assert.equal(g.staleVisual({ kind: 'pixabay', pf: 4 }), true);
+  assert.equal(g.staleVisual({ kind: 'pixabay', pf: 5 }), false);
 });

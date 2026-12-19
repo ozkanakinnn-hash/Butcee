@@ -164,18 +164,83 @@ class NewsApp extends StatelessWidget {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        home: !firebaseReady
-            ? const _SetupRequiredPage()
-            : settings.hasChosenInterests
-            ? RootShell(settings: settings)
-            // İlk açılış: ilgi alanı seçimi; "Devam et" kaydedince ana ekran açılır.
-            : InterestsPage(
-                settings: settings,
-                onboarding: true,
-                // Kurulumda bildirim izni de sorulur (Android 13+ sistem penceresi)
-                requestNotifications: firebaseReady ? () => NotificationService.instance.requestPermission() : null,
-              ),
+        home: _home(),
+        // 1.1.2: paylaşılan haber bağlantısı (https://haber-68a3c.web.app/h/<id>) uygulamada açılır (Android App Links).
+        onGenerateRoute: (route) => _sharedArticleRoute(route.name),
+        onGenerateInitialRoutes: (name) => [
+          MaterialPageRoute<void>(builder: (_) => _home()),
+          ?_sharedArticleRoute(name),
+        ],
       ),
+    );
+  }
+}
+
+extension on NewsApp {
+  Widget _home() => !firebaseReady
+      ? const _SetupRequiredPage()
+      : settings.hasChosenInterests
+      ? RootShell(settings: settings)
+      // İlk açılış: ilgi alanı seçimi; "Devam et" kaydedince ana ekran açılır.
+      : InterestsPage(
+          settings: settings,
+          onboarding: true,
+          // Kurulumda bildirim izni de sorulur (Android 13+ sistem penceresi)
+          requestNotifications: () => NotificationService.instance.requestPermission(),
+        );
+
+  /// `/h/<id>` → haber detayı (kurulum bitmemişse ya da Firebase yoksa açılmaz).
+  Route<void>? _sharedArticleRoute(String? name) {
+    final id = sharedArticleId(name);
+    if (id == null || !firebaseReady || !settings.hasChosenInterests) return null;
+    return MaterialPageRoute<void>(builder: (_) => SharedArticlePage(id: id));
+  }
+}
+
+/// Paylaşım bağlantısındaki haber kimliği (`/h/abc` ya da tam adres); değilse null.
+String? sharedArticleId(String? route) {
+  if (route == null) return null;
+  final uri = Uri.tryParse(route);
+  final segs = uri?.pathSegments ?? const [];
+  if (segs.length != 2 || segs.first != 'h') return null;
+  final id = segs[1];
+  return RegExp(r'^[A-Za-z0-9_-]{1,80}$').hasMatch(id) ? id : null;
+}
+
+/// Bağlantıdan açılan haber: belge okunur, sonra normal haber detayı gösterilir.
+class SharedArticlePage extends StatefulWidget {
+  const SharedArticlePage({super.key, required this.id, this.repository = const NewsRepository()});
+
+  final String id;
+  final NewsRepository repository;
+
+  @override
+  State<SharedArticlePage> createState() => _SharedArticlePageState();
+}
+
+class _SharedArticlePageState extends State<SharedArticlePage> {
+  late final Future<ArticlesRecord?> _future = widget.repository.fetchArticle(widget.id).catchError((_) => null);
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return FutureBuilder<ArticlesRecord?>(
+      future: _future,
+      builder: (context, snap) {
+        final a = snap.data;
+        if (a != null) return ArticleDetailPage(article: a, repository: widget.repository);
+        return Scaffold(
+          appBar: AppBar(),
+          body: Center(
+            child: snap.connectionState == ConnectionState.done
+                ? Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(s.sharedNotFound, textAlign: TextAlign.center),
+                  )
+                : const CircularProgressIndicator(),
+          ),
+        );
+      },
     );
   }
 }

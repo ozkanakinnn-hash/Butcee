@@ -224,6 +224,7 @@ class S {
   String get quakesEmpty => _t('Son 6 saatte 3,0 ve üzeri deprem yok.', 'No 3.0+ earthquakes in the last 6 hours.');
   String get moreCategories => _t('Diğer kategoriler', 'More categories');
   String get rateTitle => _t('Haber Akışı\'nı beğendin mi?', 'Enjoying Haber Akışı?');
+  String get sharedNotFound => _t('Bu haber artık bulunmuyor ya da henüz yayında değil.', 'This story is no longer available or not published yet.');
   String sharedVia(String link) => _t('Haber Akışı ile paylaşıldı: $link', 'Shared via Haber Akışı: $link');
 
   String get notifDiagnostics => _t('Bildirim tanılama', 'Notification diagnostics');
@@ -437,7 +438,7 @@ class S {
     'No confirmed events on this topic right now. They appear here once several independent sources confirm them.',
   );
   String get goToAgenda => _t('Gündeme git', 'Go to agenda');
-  String get todayIntro => _t('Günün öne çıkan haberleri, editör seçimi ve sana özel gündem.', "Today's top stories, editor's pick and your own agenda.");
+  String get todayIntro => _t('Günün doğrulanmış olayları, saatine göre bülten ve sana özel gündem.', "Today's verified events, a bulletin for the time of day and your own agenda.");
   String get forYouTitle => _t('Senin İçin', 'For You');
   /// Günün bülteni başlığı, saat dilimine göre (sabah · ogle · aksam · gece).
   String bulletinTitle(String slot) => switch (slot) {
@@ -540,8 +541,8 @@ class S {
   String get clearFilters => _t('Süzgeçleri temizle', 'Clear filters');
   String noResultsTitle(String q) => _t('"$q" için sonuç yok', 'No results for "$q"');
   String get noResultsHint => _t(
-    'Daha kısa ya da farklı bir kelime deneyin. Arama son 30 günün haber başlıklarında ve kaynak adlarında yapılır.',
-    'Try a shorter or different word. Search covers headlines and source names from the last 30 days.',
+    'Daha kısa ya da farklı bir kelime deneyin. Arama, doğrulanmış olayların başlıklarında ve kaynak adlarında yapılır.',
+    'Try a shorter or different word. Search covers verified event headlines and source names.',
   );
   String get noResultsFiltered => _t('Seçtiğiniz süzgeçlere uyan haber yok.', 'No stories match your filters.');
   String get searchErrorTitle => _t('Arama şu an yapılamadı', 'Search is unavailable right now');
