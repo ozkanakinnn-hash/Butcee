@@ -50,6 +50,12 @@ LIBGL_ALWAYS_SOFTWARE=1 timeout 300 xvfb-run -a -s "-screen 0 1280x720x24 -nolis
   --fixed-fps 20 --script tools/test_first_service_runtime.gd 2>&1 | tee "$out/first-service.log"
 if grep -Eq '^SCRIPT ERROR:|^ERROR:|^CHECK false' "$out/first-service.log"; then exit 3; fi
 grep -F 'RESULT failures=0' "$out/first-service.log"
+# Repeated day-close, score export and menu navigation with the GL renderer.
+LIBGL_ALWAYS_SOFTWARE=1 timeout 240 xvfb-run -a -s "-screen 0 1280x720x24 -nolisten tcp" \
+  "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
+  --fixed-fps 20 --script tools/test_menu_stability_runtime.gd 2>&1 | tee "$out/menu-stability.log"
+if grep -Eq '^SCRIPT ERROR:|^ERROR:|^CHECK false' "$out/menu-stability.log"; then exit 3; fi
+grep -Eq '^RESULT checks=[0-9]+ failures=0$' "$out/menu-stability.log"
 # Approved-theme visual regression: real game renderer, not concept art.
 if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '[waffle-premium-qa]'; then
   for suite in tests/test_*.gd; do
@@ -300,3 +306,4 @@ fi
 ls -lh "$out"
 cp "$work/test.log" "$out/test.log"
 printf 'Source commit: %s\nActual Godot desktop viewport; prepared later-day QA fixtures and scripted kitchen/service/progression touch sequences. Not an Android/iOS device screenshot or physical device recording.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"
+

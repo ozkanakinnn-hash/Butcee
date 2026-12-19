@@ -2,6 +2,7 @@ extends Control
 const TouchScroll=preload("res://scripts/ui/touch_scroll.gd")
 const Model = preload("res://scripts/core/game_state.gd")
 const Store = preload("res://scripts/core/save_store.gd")
+const Trace=preload("res://scripts/core/stability_trace.gd")
 const Ads = preload("res://scripts/platform/ads_adapter.gd")
 const Playfield = preload("res://scripts/ui/playfield.gd")
 const Engagement = preload("res://scripts/core/engagement.gd")
@@ -22,6 +23,7 @@ var signature_edit:LineEdit
 const ART_BACKGROUND = preload("res://assets/art/shop-background.png")
 var game := Model.new()
 var store := Store.new()
+var diagnostic_trace:RefCounted
 var ads := Ads.new()
 var paused := false
 var selected_plate := 0
@@ -68,6 +70,9 @@ var reward_save_pending:=false
 var ad_ui_clock:=0.0
 var ui_theme_cache:Dictionary={}
 var upgrade_icon_cache:Dictionary={}
+var ui_generation:=0
+var building_ui:=false
+var deferred_build_pending:=false
 
 
 func trn(turkish: String, english: String) -> String:
@@ -79,6 +84,8 @@ func _ready() -> void:
 		# uses its app window; safe insets protect the home indicator/camera.
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	resized.connect(_apply_safe_area)
+	diagnostic_trace=Trace.new(store.path)
+	trace_stage("launch")
 	var loaded := store.load_state()
 	if not loaded.is_empty():
 		game.state = loaded
@@ -86,6 +93,7 @@ func _ready() -> void:
 		corrupt_save = true
 	elif OS.has_feature("mobile"):
 		game.state.language=Brand.default_language(OS.get_locale())
+	trace_stage("save_loaded")
 	ads.finished.connect(_ad_finished)
 	ads.changed.connect(_ad_changed)
 	sound_bank=SoundBank.new()
@@ -117,6 +125,7 @@ func _notification(what: int) -> void:
 	ads.set_foreground(foreground)
 	if not is_node_ready():return
 	if not foreground and was_foreground:
+		trace_stage("background")
 		if game.active():paused=true
 		sim_accumulator=0.0
 		if is_instance_valid(playfield):
@@ -127,9 +136,14 @@ func _notification(what: int) -> void:
 		commit_save()
 	_sync_audio_suspend()
 	if foreground and not was_foreground:
+		trace_stage("foreground")
 		if OS.has_feature("android"):DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		_apply_safe_area()
 		_update_ad_offer()
+
+func trace_stage(stage:String)->void:
+	if is_instance_valid(diagnostic_trace):
+		diagnostic_trace.record(stage,int(game.state.day),str(game.state.phase))
 
 func _sync_audio_suspend()->void:
 	if is_instance_valid(sound_bank):
@@ -200,7 +214,10 @@ func button(parent: Node, title: String, call: Callable, enabled: bool = true, c
 	b.add_theme_stylebox_override("disabled",theme_style(Color("50382e"),Color("665247")))
 	b.add_theme_color_override("font_color",Color("fff6e4"))
 	b.disabled = not enabled
-	b.pressed.connect(call)
+	var generation:=ui_generation
+	b.pressed.connect(func():
+		if generation!=ui_generation or not is_instance_valid(b) or b.is_queued_for_deletion() or b.disabled:return
+		call.call())
 	parent.add_child(b)
 	return b
 
@@ -242,18 +259,40 @@ func toggle_pause() -> void:
 	commit_save()
 	build()
 
+# Retire obsolete screens without removing them in input/layout callbacks.
+func request_build()->void:
+	if deferred_build_pending or not is_inside_tree():return
+	deferred_build_pending=true
+	_flush_build.call_deferred()
+
+func _flush_build()->void:
+	if not deferred_build_pending:return
+	deferred_build_pending=false
+	if is_inside_tree() and not is_queued_for_deletion():build()
+
 func build() -> void:
+	if building_ui:
+		request_build()
+		return
+	building_ui=true
+	deferred_build_pending=false
+	ui_generation+=1
+	trace_stage("screen_begin:"+shop_tab+(":rewards" if summary_rewards else ""))
 	if DisplayServer.get_name()!="headless":DisplayServer.window_set_title(Brand.title(str(game.state.language)))
 	if is_instance_valid(sound_bank):
 		sound_bank.stop_theme_preview()
 		sound_bank.set_service_music(game.active() and not paused)
 	if preference_save_delay>=0:commit_save()
-	if is_instance_valid(playfield):playfield.cancel_all()
+	if is_instance_valid(playfield):
+		playfield.input_enabled=false
+		playfield.cancel_all()
 	if is_instance_valid(root):
-		remove_child(root)
+		root.hide()
+		root.process_mode=Node.PROCESS_MODE_DISABLED
 		root.queue_free()
-	ad_button = null
-	playfield = null
+	ad_button=null
+	playfield=null
+	hud=null;time_hud=null;gold_hud=null;token_hud=null;event_hud=null;message=null
 	if not has_node("KitchenBackdrop"):
 		var dark:=ColorRect.new()
 		dark.name="KitchenBackdrop"
@@ -315,6 +354,7 @@ func build() -> void:
 	message.visible = not game.active() and (corrupt_save or (not status.is_empty() and status!=trn("Tamamlandı","Done") and shop_tab!="home"))
 	if corrupt_save:
 		button(root,trn("Yeni kayıt başlat (onayla)","Start new save (confirm)"),_confirm_reset)
+		building_ui=false
 		return
 	if game.state.phase == "shop":
 		build_shop()
@@ -323,6 +363,8 @@ func build() -> void:
 	else:
 		build_counter()
 	last_shape = shape_key()
+	building_ui=false
+	trace_stage("screen_ready:"+shop_tab+(":rewards" if summary_rewards else ""))
 
 func classic_hud_pill(parent:Node,value:String,width:float,color:Color)->Label:
 	var panel_:=PanelContainer.new()
@@ -441,10 +483,10 @@ func _apply_safe_area() -> void:
 		var rect:=Rect2(Vector2(DisplayServer.window_get_position()),Vector2(DisplayServer.window_get_size()))
 		if rect.size.x<=0 or rect.size.y<=0:rect=Rect2(Vector2.ZERO,Vector2(DisplayServer.screen_get_size()))
 		margin+=device_insets(size,rect,Rect2(DisplayServer.get_display_safe_area()))
-	root.offset_left=margin.x
-	root.offset_top=margin.y
-	root.offset_right=-margin.z
-	root.offset_bottom=-margin.w
+	if not is_equal_approx(root.offset_left,margin.x):root.offset_left=margin.x
+	if not is_equal_approx(root.offset_top,margin.y):root.offset_top=margin.y
+	if not is_equal_approx(root.offset_right,-margin.z):root.offset_right=-margin.z
+	if not is_equal_approx(root.offset_bottom,-margin.w):root.offset_bottom=-margin.w
 
 func _confirm_reset() -> void:
 	var confirm := ConfirmationDialog.new()
@@ -500,8 +542,9 @@ func build_shop() -> void:
 		var room:=BackRoom.new()
 		root.add_child(room)
 		room.configure(game)
+		var generation:=ui_generation
 		room.opened.connect(func(dest:String):
-			if ads.busy():return
+			if generation!=ui_generation or ads.busy() or not is_instance_valid(room) or room.is_queued_for_deletion():return
 			if dest=="start":start_from_room()
 			else:shop_tab=dest;build())
 		return
@@ -853,6 +896,11 @@ func build_settings(parent: Node) -> void:
 			game.state.engagement.quality=key
 			sound_bank.apply_preferences(game.state.engagement)
 			tx(true),not ads.busy())
+	button(body,trn("Tanılama kaydını kopyala","Copy diagnostic log"),func():
+		if is_instance_valid(diagnostic_trace):
+			DisplayServer.clipboard_set(diagnostic_trace.report())
+			status=trn("Tanılama kaydı kopyalandı.","Diagnostic log copied.")
+			if is_instance_valid(message):message.text=status;message.show())
 	label(body,trn("Reklam sadece isteğe bağlıdır. Kozmetik gerçek para satışı bu sürümde kapalı.","Ads are optional. Real-money cosmetic sales are disabled in this version."),24)
 
 func upgrade_icon(item: Dictionary) -> AtlasTexture:
@@ -919,7 +967,7 @@ func _ad_changed() -> void:
 	if not is_instance_valid(root):
 		return
 	if game.state.phase in ["shop","summary"]:
-		build()
+		request_build()
 
 func _request_ad() -> void:
 	if corrupt_save or reward_save_pending or not foreground or game.state.phase not in ["shop","summary"] or game.ad_remaining(Time.get_date_string_from_system())<=0:
@@ -960,9 +1008,14 @@ func build_counter() -> void:
 		var pause_row:=row(root)
 		button(pause_row,trn("Ana Menü","Main Menu"),func():
 			if is_instance_valid(root):
-				for child in root.get_children():child.queue_free()
+				for child in root.get_children():
+					if child is CanvasItem:child.hide()
+					child.process_mode=Node.PROCESS_MODE_DISABLED
+					child.queue_free()
 				var room:=BackRoom.new();root.add_child(room);room.configure(game,true)
+				var generation:=ui_generation
 				room.opened.connect(func(dest:String):
+					if generation!=ui_generation or not is_instance_valid(room) or room.is_queued_for_deletion():return
 					if dest=="start":toggle_pause()
 					else:build()))
 		build_settings(root)
@@ -971,11 +1024,14 @@ func build_counter() -> void:
 	playfield = Playfield.new()
 	root.add_child(playfield)
 	playfield.configure(game)
-	playfield.resized.connect(func():
-		if is_instance_valid(gold_hud):playfield.gold_target=playfield.logical_position(gold_hud.get_global_rect().get_center()-playfield.global_position))
+	var field:=playfield
+	field.resized.connect(func():
+		if is_instance_valid(field) and field==playfield and not field.is_queued_for_deletion() and is_instance_valid(gold_hud):
+			field.gold_target=field.logical_position(gold_hud.get_global_rect().get_center()-field.global_position))
 	playfield.selected_order=selected_order
 	playfield.selected_plate=clampi(selected_plate,0,game.state.plates.size()-1)
-	playfield.action_finished.connect(_field_action)
+	field.action_finished.connect(func(ok:bool,feedback:String):
+		if field==playfield and is_instance_valid(field) and field.input_enabled:_field_action(ok,feedback))
 	if is_instance_valid(sound_bank):
 		playfield.sound_requested.connect(sound_bank.play_event)
 
@@ -1096,6 +1152,19 @@ func _process(delta: float) -> void:
 		return
 	var pending_before:int=game.state.meal_payments.size()
 	advance_simulation(delta)
+	if not game.active():
+		trace_stage("day_closing")
+		if is_instance_valid(playfield):
+			playfield.input_enabled=false
+			playfield.cancel_all()
+		if is_instance_valid(sound_bank):sound_bank.set_cooking(false)
+		if is_instance_valid(campaign) and mode_id!="relax":
+			challenge_new_record=Expansion.record_challenge(campaign.state.expansion,mode_id,game.day_report())
+		commit_save()
+		trace_stage("closing_saved")
+		save_clock=0.0
+		request_build()
+		return
 	# Settlement is a durable transaction, not a five-second autosave.
 	# A process death immediately after payment must not roll it back.
 	if game.state.meal_payments.size()<pending_before:
@@ -1122,12 +1191,6 @@ func _process(delta: float) -> void:
 		sound_bank.update_countdown(float(game.state.closing if game.state.phase=="closing" else game.state.time),delta)
 	refresh_clock += delta
 	save_clock += delta
-	if not game.active():
-		if is_instance_valid(campaign) and mode_id!="relax":
-			challenge_new_record=Expansion.record_challenge(campaign.state.expansion,mode_id,game.day_report())
-		commit_save()
-		build()
-		return
 	if refresh_clock >= 0.15:
 		refresh_clock = 0.0
 		update_hud()
@@ -1240,19 +1303,27 @@ func share_current_plate()->void:
 func export_poster(kind:String,data:Dictionary,title_:String)->void:
 	if exporting_share or DisplayServer.get_name()=="headless":return
 	exporting_share=true
-	var vp:=SubViewport.new();vp.size=Vector2i(1080,1080);vp.render_target_update_mode=SubViewport.UPDATE_ONCE
+	trace_stage("poster_begin:"+kind)
+	var vp:=SubViewport.new()
+	vp.size=Vector2i(1080,1080)
+	vp.disable_3d=true
+	vp.render_target_update_mode=SubViewport.UPDATE_DISABLED
 	add_child(vp)
 	var poster:=SharePoster.new();vp.add_child(poster);poster.setup(game,kind,data,title_)
+	vp.render_target_update_mode=SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
-	var im:=vp.get_texture().get_image()
+	if not is_instance_valid(vp) or not is_inside_tree():exporting_share=false;return
+	var texture:=vp.get_texture()
+	var im:=texture.get_image() if is_instance_valid(texture) else null
 	var path:=ShareExport.save_png(im,kind)
 	vp.queue_free();exporting_share=false
+	trace_stage("poster_complete:"+kind if not path.is_empty() else "poster_failed:"+kind)
 	if path.is_empty():return
 	var d:=AcceptDialog.new();d.title=trn("Görsel hazır","Image ready")
 	d.dialog_text=trn("PNG cihazda kaydedildi.","PNG saved on device.")+"\n"+path
 	add_child(d)
-	if OS.has_feature("android"):ShareExport.try_android_share(path)
-	else:d.add_button(trn("Dosyayı aç","Open file"),true,"open")
+	# Do not invoke unverified Android JNI reflection from a render callback.
+	if not OS.has_feature("android"):d.add_button(trn("Dosyayı aç","Open file"),true,"open")
 	d.custom_action.connect(func(action):
 		if action=="open":OS.shell_open(ProjectSettings.globalize_path(path)))
 	d.confirmed.connect(d.queue_free);d.canceled.connect(d.queue_free);d.popup_centered(Vector2i(640,190))
@@ -1267,3 +1338,4 @@ func localized_upgrade_effect(item:Dictionary)->String:
 	var numbers:Dictionary={"fast_cook":"10 s → 7 s","second_iron":"1 → 2","second_plate":"1 → 2","batter_capacity":"2 → 4","fast_batter":"2 s → 1 s","cook_pro":"7 s → 5 s","fruit_fast":"3 → 2","fruit_pro":"3 s → 1.5 s","large_bins":"5 → 10","alarm_discount":"Otomatik alarm","municipal_discount":"10 G → 6 G"}
 	var detail:=upgrade_focus(item.id)
 	return detail+" • "+numbers[item.id] if numbers.has(item.id) else detail
+

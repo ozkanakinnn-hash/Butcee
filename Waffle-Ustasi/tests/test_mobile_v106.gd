@@ -36,7 +36,17 @@ func run()->void:
 	check(scroll.scroll_vertical>=300 and taps[0]==0,"native swipe over purchase button scrolls without buying")
 	scroll.scroll_vertical=0;await process_frame
 	down.position=Vector2(100,50);down.pressed=true;scroll._input(down);down.pressed=false;scroll._input(down)
+	check(taps[0]==0,"touch press waits for input callback to return")
+	await process_frame
 	check(taps[0]==1,"native tap buys once")
+	down.pressed=true;scroll._input(down);down.pressed=false;scroll._input(down)
+	scroll.hide();await process_frame
+	check(taps[0]==1,"retired scroll cannot invoke deferred purchase")
+	scroll.show()
+	down.pressed=true;scroll._input(down);down.pressed=false;scroll._input(down)
+	scroll._notification(Node.NOTIFICATION_APPLICATION_PAUSED);await process_frame
+	check(taps[0]==1,"background cancels queued tap")
 	scroll.queue_free();await process_frame
 	print("MOBILE V106 RESULT: ",passes," passed, ",failures," failed")
 	quit(0 if failures==0 else 1)
+
