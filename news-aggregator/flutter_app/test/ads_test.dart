@@ -57,6 +57,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // Kartlar özetli (daha uzun): 6. haberin altındaki reklam alanına kadar kaydır
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -1500));
+    await tester.pumpAndSettle();
     expect(find.byType(NativeAdSlot, skipOffstage: false), findsWidgets);
     // Onay/başlatma yokken reklam alanı boş (SizedBox.shrink) — "Reklam" etiketi görünmez.
     expect(find.text('Reklam'), findsNothing);

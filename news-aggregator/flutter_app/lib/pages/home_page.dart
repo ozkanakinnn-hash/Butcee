@@ -336,10 +336,11 @@ class ArticleFeed extends StatefulWidget {
     this.header,
     this.layout = FeedLayout.standard,
     this.onGoAgenda,
-    this.briefCards = false,
+    this.briefCards = true,
   });
 
-  /// Son Dakika sekmesi: görsel hep solda, sağda başlık + yapay zekâ özetinden kısa bölüm.
+  /// Tüm akışlar (Gündem, kategoriler, Son Dakika): görsel hep solda, sağda başlık + yapay zekâ özetinden kısa bölüm.
+  /// false → eski düzen (görsel sırayla sağda/solda, özetsiz).
   final bool briefCards;
 
   /// Haber dizilimi (Ayarlar → Haber dizilimi).
