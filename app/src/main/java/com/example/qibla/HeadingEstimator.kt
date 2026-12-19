@@ -26,9 +26,11 @@ object HeadingMath {
     // Ekranın üst kenarına karşılık gelen cihaz ekseni (dünyadaki bileşenleri)
     val upE: Float; val upN: Float; val upU: Float
     when (screenRotation) {
-      1 -> { upE = -r[0]; upN = -r[3]; upU = -r[6] }   // −X
+      // ROTATION_90: cihaz saat yönünün tersine yatırılmış → ekranın üstü cihazın +X kenarı
+      // (SensorManager.remapCoordinateSystem(AXIS_Y, AXIS_MINUS_X) ile aynı sonuç)
+      1 -> { upE = r[0]; upN = r[3]; upU = r[6] }      // +X
       2 -> { upE = -r[1]; upN = -r[4]; upU = -r[7] }   // −Y
-      3 -> { upE = r[0]; upN = r[3]; upU = r[6] }      // +X
+      3 -> { upE = -r[0]; upN = -r[3]; upU = -r[6] }   // −X
       else -> { upE = r[1]; upN = r[4]; upU = r[7] }   // +Y
     }
     val flatWeight = abs(r[8])                 // ekran yukarı/aşağı bakıyorsa 1
