@@ -82,6 +82,11 @@ void main() {
     expect(s.desiredTopics, {dq}, reason: 'futbol seçili değilse milli maç paneli de yok');
     await s.setEarthquakeAlerts(false);
     expect(s.desiredTopics, isEmpty, reason: 'deprem uyarısı kapatılabilir');
+    await s.setCity('balikesir');
+    expect(s.desiredTopics, {'deprem_il_balikesir'}, reason: 'il seçilince bölgedeki depremler (varsayılan açık)');
+    await s.setLocalQuakeAlerts(false);
+    expect(s.desiredTopics, isEmpty);
+    await s.setCity('');
     await s.setInterests(['futbol']);
     await s.setLiveScorePanel(false);
     expect(s.desiredTopics.contains(tr), isFalse, reason: 'panel kapalıysa yok');

@@ -17,6 +17,9 @@
 const { Timestamp } = require('firebase-admin/firestore');
 
 const ALERT_MIN = 4.5;
+// Bölgeye göre uyarı: il merkezine LOCAL_RADIUS_KM içindeki M ≥ LOCAL_MIN depremler 'deprem_il_<il>' konusuna
+const LOCAL_MIN = 3.5;
+const LOCAL_RADIUS_KM = 100;
 const BROAD_MIN = 5.0;
 const LIST_MIN = 3.0;
 // Uygulamadaki Deprem sekmesi: son 24 saat (uyarılar yine yalnız son 20 dakikadaki olaylara gider)
@@ -130,6 +133,40 @@ function buildQuakeMessage(q) {
   };
 }
 
+/**
+ * Bölgeye göre deprem bildirimi (saf): depreme 100 km içindeki her il için bir mesaj. Ulusal uyarıyı (deprem /
+ * son dakika konusu) zaten alacak olanlara ikinci kez gitmesin diye koşulda dışlanır.
+ */
+function buildLocalQuakeMessages(q) {
+  const { nearProvinces } = require('./il-merkez');
+  const { NAME } = require('./cities');
+  const mag = q.mag.toFixed(1).replace('.', ',');
+  const depth = Number.isFinite(q.depth) ? ` · ${Math.round(q.depth)} km derinlik` : '';
+  return nearProvinces(q.lat, q.lon, LOCAL_RADIUS_KM).map(({ id, km }) => {
+    const topic = `'deprem_il_${id}' in topics`;
+    const excl = q.mag >= BROAD_MIN ? ` && !('${TOPIC}' in topics) && !('news_son-dakika' in topics)` : q.mag >= ALERT_MIN ? ` && !('${TOPIC}' in topics)` : '';
+    return {
+      condition: `${topic}${excl}`,
+      notification: {
+        title: `🟠 Bölgende deprem · ${mag} büyüklüğünde`,
+        body: `${q.place || 'Türkiye'}${depth} · ${NAME[id] || id} merkezine ${km} km · ${timeTr(q.time_ms)}\nKaynak: ${q.source}`,
+      },
+      data: { type: 'earthquake', quake_id: q.id, magnitude: q.mag.toFixed(1), local: id },
+      android: { priority: 'high', collapseKey: `quake_${q.id}`, notification: { channelId: 'breaking_news', tag: `quake_${q.id}` } },
+    };
+  });
+}
+
+/** Bölgesel uyarı adayları (saf): M ≥ LOCAL_MIN, son 20 dk, daha önce gönderilmemiş. */
+function pickLocalAlerts(quakes, sent = [], now = Date.now()) {
+  const done = new Set(sent);
+  return quakes
+    .filter((q) => inBox(q) && q.mag >= LOCAL_MIN && now - q.time_ms <= MAX_AGE_MS && now - q.time_ms >= -5 * 60_000)
+    .filter((q) => !done.has(q.id))
+    .sort((a, b) => a.time_ms - b.time_ms)
+    .slice(0, 5);
+}
+
 /** Gönderilecek depremleri seçer (saf fonksiyon). */
 function pickAlerts(quakes, sent = [], now = Date.now()) {
   const done = new Set(sent);
@@ -153,6 +190,16 @@ async function runEarthquake(db, messaging, { fetchImpl = fetch, now = Date.now(
     const res = await messaging.sendEach(alerts.map((q) => toWire(buildQuakeMessage(q))));
     sent = res.successCount;
   }
+  // Bölgeye göre (il merkezine 100 km, M ≥ 3,5): kullanıcı Ayarlar'da ilini seçip açtıysa
+  const localAlerts = pickLocalAlerts(local, state.sent_local || [], now);
+  let sentLocal = 0;
+  const localMsgs = localAlerts.flatMap((q) => buildLocalQuakeMessages(q));
+  if (localMsgs.length) {
+    try {
+      const res = await messaging.sendEach(localMsgs.slice(0, 40).map((m) => toWire(m)));
+      sentLocal = res.successCount;
+    } catch { /* bölgesel bildirim ulusal uyarıyı etkilemez */ }
+  }
   const newest = local[0] ? local[0].id : '';
   if (alerts.length || newest !== state.newest) {
     await db.doc('quakes/latest').set({
@@ -165,12 +212,13 @@ async function runEarthquake(db, messaging, { fetchImpl = fetch, now = Date.now(
   }
   await stateRef.set({
     sent: [...(state.sent || []), ...alerts.map((q) => q.id)].slice(-KEEP_SENT),
+    sent_local: [...(state.sent_local || []), ...localAlerts.map((q) => q.id)].slice(-KEEP_SENT),
     newest,
     provider,
     checked_at: Timestamp.fromMillis(now),
     ...(error ? { last_error: error.slice(0, 300) } : { last_error: '' }),
   });
-  return { status: 'tamam', provider, count: local.length, alerts: alerts.map((q) => `${q.mag} ${q.place}`), sent, alertQuakes: alerts };
+  return { status: 'tamam', provider, count: local.length, alerts: alerts.map((q) => `${q.mag} ${q.place}`), sent, sentLocal, alertQuakes: alerts };
 }
 
-module.exports = { parseAfad, parseEmsc, parseTime, pickAlerts, buildQuakeMessage, fetchQuakes, runEarthquake, ALERT_MIN, BROAD_MIN, TOPIC };
+module.exports = { parseAfad, parseEmsc, parseTime, pickAlerts, buildQuakeMessage, pickLocalAlerts, buildLocalQuakeMessages, LOCAL_MIN, fetchQuakes, runEarthquake, ALERT_MIN, BROAD_MIN, TOPIC };

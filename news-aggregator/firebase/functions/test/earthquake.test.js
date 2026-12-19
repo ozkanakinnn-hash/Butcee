@@ -64,5 +64,8 @@ test('tur: AFAD hata verirse EMSC kullanılır; liste yazılır; aynı deprem ik
   assert.equal(store['quakes/latest'].items.length, 1);
   const r2 = await eq.runEarthquake(db, messaging, { fetchImpl, now: NOW + 120_000 });
   assert.equal(r2.sent, 0);
-  assert.equal(sentMsgs.length, 1);
+  assert.equal(sentMsgs.filter((m) => !m.data.local).length, 1, 'ulusal uyarı bir kez');
+  const localCount = sentMsgs.filter((m) => m.data.local).length;
+  assert.equal(r.sentLocal, localCount, 'bölgesel uyarılar ayrı sayılır');
+  assert.equal(r2.sentLocal, 0, 'bölgesel uyarı da bir kez');
 });

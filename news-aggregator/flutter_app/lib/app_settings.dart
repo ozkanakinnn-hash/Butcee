@@ -33,6 +33,7 @@ class AppSettings extends ChangeNotifier {
   static const _layoutKey = 'feed_layout';
   static const _observanceKey = 'notify_observances';
   static const _analyticsKey = 'analytics_enabled';
+  static const _localQuakeKey = 'notify_local_quakes';
   static const _quakeKey = 'notify_earthquakes';
   // Android tarafı (LiveScoreNotifier.kt) aynı anahtarı "flutter.liveScorePanel" olarak okur — adı değiştirme.
   static const _liveScoreKey = 'liveScorePanel';
@@ -118,6 +119,14 @@ class AppSettings extends ChangeNotifier {
   bool get earthquakeAlerts => _prefs.getBool(_quakeKey) ?? true;
   Future<void> setEarthquakeAlerts(bool v) async {
     await _prefs.setBool(_quakeKey, v);
+    notifyListeners();
+  }
+
+  /// Bölgemdeki depremler: seçili ilin merkezine 100 km içindeki 3,5 ve üzeri depremler (sunucu: `deprem_il_<il>` konusu).
+  /// Varsayılan açık; il seçilmemişse etkisiz.
+  bool get localQuakeAlerts => _prefs.getBool(_localQuakeKey) ?? true;
+  Future<void> setLocalQuakeAlerts(bool v) async {
+    await _prefs.setBool(_localQuakeKey, v);
     notifyListeners();
   }
 
@@ -210,6 +219,7 @@ class AppSettings extends ChangeNotifier {
     // Türkiye milli maçları: futbol ilgisi seçili ve canlı skor paneli açık olanlara (sunucu: football.js NATIONAL_TOPIC)
     if (followsFootball && liveScorePanel) 'national_tr',
     if (earthquakeAlerts) 'deprem',
+    if (localQuakeAlerts && city.isNotEmpty) 'deprem_il_$city',
   };
 
   /// En son abone olunan konular (fark hesaplamak için; NotificationService kullanır).

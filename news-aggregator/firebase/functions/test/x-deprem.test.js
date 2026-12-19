@@ -64,3 +64,17 @@ test('X: ana gönderide yayıncı adı yok; kaynak altındaki yanıtta', () => {
   assert.match(r, /haber-68a3c\.web\.app\/h\/abc$/);
   assert.ok(!/web\.app/.test(sourceReply(s, { verified: false })), 'doğrulanmamışta sayfa bağlantısı yok');
 });
+
+test('bölgeye göre deprem: 100 km içindeki illere, ulusal uyarıyı alanlara tekrar yok', () => {
+  const e = require('../src/earthquake');
+  const q = { id: 'afad-1', mag: 3.9, lat: 39.1, lon: 28.17, depth: 7, time_ms: Date.parse('2026-12-19T12:00:00Z'), place: 'Sındırgı (Balıkesir)', source: 'AFAD' };
+  const m = e.buildLocalQuakeMessages(q);
+  assert.deepEqual(m.map((x) => x.data.local), ['balikesir', 'manisa']);
+  assert.equal(m[0].condition, "'deprem_il_balikesir' in topics");
+  assert.match(m[0].notification.body, /Balıkesir merkezine 66 km/);
+  const big = e.buildLocalQuakeMessages({ ...q, mag: 4.8 });
+  assert.match(big[0].condition, /!\('deprem' in topics\)/);
+  const now = q.time_ms + 60_000;
+  assert.equal(e.pickLocalAlerts([q, { ...q, id: 'afad-2', mag: 3.1 }], [], now).length, 1, '3,5 altı yok');
+  assert.equal(e.pickLocalAlerts([q], ['afad-1'], now).length, 0, 'bir kez');
+});

@@ -307,6 +307,26 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
                 },
               ),
               SwitchListTile(
+                key: const ValueKey('setting-local-quakes'),
+                secondary: const Icon(Icons.share_location_outlined),
+                title: Text(s.localQuakeAlerts),
+                subtitle: Text(
+                  settings.city.isEmpty ? s.localQuakeAlertsNoCity : s.localQuakeAlertsDesc(cityName(settings.city)),
+                ),
+                value: settings.localQuakeAlerts && settings.city.isNotEmpty,
+                onChanged: (v) async {
+                  var on = v;
+                  if (settings.city.isEmpty) {
+                    // İl seçilmemişse önce il seçtirilir; seçilince uyarı açılır
+                    await Navigator.of(context).push(CityPickerPage.route(settings));
+                    if (settings.city.isEmpty) return;
+                    on = true;
+                  }
+                  await settings.setLocalQuakeAlerts(on);
+                  if (on && notifGranted != true) await _requestNotifications();
+                },
+              ),
+              SwitchListTile(
                 secondary: const Icon(Icons.flag_outlined),
                 title: Text(s.observanceNotifications),
                 subtitle: Text(s.observanceNotificationsDesc),

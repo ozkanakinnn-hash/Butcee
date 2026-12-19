@@ -510,6 +510,11 @@ class S {
     'Anonim ölçüm: hangi ekranların kullanıldığı (kişisel bilgi yok)',
     'Anonymous: which screens are used (no personal data)',
   );
+  String get localQuakeAlerts => _t('Bölgemdeki depremler', 'Earthquakes near me');
+  String localQuakeAlertsDesc(String city) =>
+      _t('$city merkezine 100 km içindeki 3,5 ve üzeri depremler', 'Magnitude 3.5+ within 100 km of $city');
+  String get localQuakeAlertsNoCity =>
+      _t('İlini seç: yakınındaki küçük depremler de bildirilsin', 'Choose your province to get nearby smaller quakes');
   String get editorByline => _t('Haber Akışı editörü', 'Haber Akışı editor');
   String verifiedInSources(int n) => _t('$n kaynakta doğrulandı', 'Verified in $n sources');
   String imageCredit(String source) => _t('Görsel: $source', 'Image: $source');
