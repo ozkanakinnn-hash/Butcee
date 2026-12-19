@@ -129,9 +129,12 @@ const MAJOR_DAILY_CAP = 6;
 const CALM_DAILY_CAP = 4;
 const MAJOR_MAX_AGE_MS = 2 * 60 * 60 * 1000;
 const MAJOR_SKIP_CATEGORIES = new Set(['spor', 'magazin']); // son dakika kaynağı değilse
+// Günde 4 bülten (uygulamadaki Bugün → günün bülteni). Bildirim yalnız sabah ve akşam (notify: false → yalnız belge).
 const BULLETIN_SLOTS = [
   { minute: 8 * 60 + 30, title: '☀️ 5 dakikada gündem', key: 'am', name: 'Sabah gündemi' },
+  { minute: 12 * 60 + 30, title: '🕛 Öğle gündemi', key: 'noon', name: 'Öğle gündemi', notify: false },
   { minute: 19 * 60, title: '🌙 Akşam gündemi', key: 'pm', name: 'Akşam gündemi' },
+  { minute: 22 * 60 + 30, title: '🌌 Gece gündemi', key: 'night', name: 'Gece gündemi', notify: false },
 ];
 const BULLETIN_WINDOW_MIN = 120; // slot saatinden sonra en geç 2 saat içinde
 const BULLETIN_ITEMS = 4; // bildirimde görünen satır
@@ -204,7 +207,7 @@ function buildDigestMessage(entries, now = new Date(), level = 'lvl_all') {
 }
 
 const inBulletinMargin = (minute) =>
-  BULLETIN_SLOTS.some((b) => Math.abs(minute - b.minute) < DIGEST_BULLETIN_MARGIN_MIN);
+  BULLETIN_SLOTS.some((b) => b.notify !== false && Math.abs(minute - b.minute) < DIGEST_BULLETIN_MARGIN_MIN);
 const digestNight = (minute) => minute >= DIGEST_NIGHT_START_MIN || minute < DIGEST_NIGHT_END_MIN;
 
 /**
@@ -310,9 +313,10 @@ function buildMajorMessage(story, now, score = null) {
  */
 function bulletinSlot(now) {
   const clock = istanbulClock(now);
-  const slot = clock.minute >= BULLETIN_SLOTS[1].minute ? BULLETIN_SLOTS[1]
-    : clock.minute >= BULLETIN_SLOTS[0].minute ? BULLETIN_SLOTS[0] : BULLETIN_SLOTS[1];
-  const slotDay = clock.minute < BULLETIN_SLOTS[0].minute ? istanbulClock(now - 12 * 3_600_000).day : clock.day;
+  // Saatten önceki en son dilim; ilk dilimden (08:30) önce dünün son dilimi (gece)
+  const past = BULLETIN_SLOTS.filter((b) => clock.minute >= b.minute);
+  const slot = past.length ? past[past.length - 1] : BULLETIN_SLOTS[BULLETIN_SLOTS.length - 1];
+  const slotDay = past.length ? clock.day : istanbulClock(now - 12 * 3_600_000).day;
   const inWindow = slotDay === clock.day && clock.minute >= slot.minute && clock.minute < slot.minute + BULLETIN_WINDOW_MIN;
   return { slot, slotDay, key: `${slotDay}#${slot.key}`, id: `${slotDay}-${slot.key}`, inWindow };
 }
@@ -513,8 +517,8 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
     if (picks.length >= 2) {
       briefing = buildBriefing(slot, slotDay, picks, now, fresh);
       bul.briefing_key = key;
-      // Bildirim yalnızca bülten saatinde (kaçırılan gündem sessizce belge olarak hazırlanır)
-      if (inWindow && bul.last !== key) {
+      // Bildirim yalnızca bülten saatinde ve bildirimli dilimde (öğle/gece yalnız belge)
+      if (inWindow && bul.last !== key && slot.notify !== false) {
         messages.push(buildBulletinMessage(slot, picks.slice(0, BULLETIN_ITEMS), now, briefing.id));
         bul.last = key;
         bul.last_ms = now;

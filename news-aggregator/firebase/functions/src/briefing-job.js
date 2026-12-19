@@ -62,8 +62,8 @@ async function ensureBriefing(db, { messaging, now = Date.now(), fromArticles = 
     aiSummary = await writeExtras(db, briefing, [], { notified: inWindow, summarize });
     picks = p;
     logger.info('Bülten yedek işle oluşturuldu', { id, source, items: p.length });
-    if (!inWindow) return { status: 'oluşturuldu', id, source };
-  } else if (!inWindow) {
+    if (!inWindow || slot.notify === false) return { status: 'oluşturuldu', id, source };
+  } else if (!inWindow || slot.notify === false) {
     return { status: 'güncel', id };
   } else {
     // Belge var; bildirim gitti mi? (gittiyse iş yok)

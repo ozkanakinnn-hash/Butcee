@@ -216,14 +216,14 @@ exports.cleanupOldArticles = onSchedule(
   }
 );
 
-// Bülten güvencesi: 08:30–10:59 ve 19:00–21:59 arası 10 dakikada bir. Gündem belgesi o dilim için yazılmadıysa
+// Bülten güvencesi: sabah (08:30–10:59), öğle (12:30–13:59), akşam (19:00–21:59), gece (22:30–23:59) 10 dakikada bir. Gündem belgesi o dilim için yazılmadıysa
 // (haber çekimi gecikti/hata verdi) üretir; bildirim gitmediyse gönderir. Uygulama böylece dünkü bülteni göstermez.
 exports.briefingTick = onSchedule(
   { schedule: '30,40,50 8 * * *', timeZone: 'Europe/Istanbul', timeoutSeconds: 180, memory: '512MiB', retryCount: 1, secrets: [GEMINI_API_KEY, GROQ_API_KEY] },
   async () => runBriefingTick(),
 );
 exports.briefingTickLate = onSchedule(
-  { schedule: '*/10 9,10,19,20,21 * * *', timeZone: 'Europe/Istanbul', timeoutSeconds: 180, memory: '512MiB', retryCount: 1, secrets: [GEMINI_API_KEY, GROQ_API_KEY] },
+  { schedule: '*/10 9,10,12,13,19,20,21,22,23 * * *', timeZone: 'Europe/Istanbul', timeoutSeconds: 180, memory: '512MiB', retryCount: 1, secrets: [GEMINI_API_KEY, GROQ_API_KEY] },
   async () => runBriefingTick(),
 );
 async function runBriefingTick() {
