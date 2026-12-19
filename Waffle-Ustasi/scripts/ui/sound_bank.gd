@@ -1,14 +1,16 @@
 extends Node
 ## Offline original music, recorded CC0 foley and Turkish character dialogue.
 ## Small mono PCM streams are generated once, then reused.
-const RATE := 16000
+const RATE := 24000
 const MIX_BUS:="WaffleMix"
 var effects: Dictionary={}
 var sync_effects:Dictionary={}
 var kitchen_players:Array[AudioStreamPlayer]=[]
 var next_kitchen_player:=0
 var ready_player:AudioStreamPlayer
-const KITCHEN_KEYS=["mix","pour","slice","topping","spread","pack","clean","special","lid_open","lid_close","plate_land","serve_land"]
+var security_player:AudioStreamPlayer
+var alarm_play_count:=0
+const KITCHEN_KEYS=["mix","pour","slice","topping","spread","pack","clean","special","lid_open","lid_close","plate_land","serve_land","drink","sundae"]
 const MAX_KITCHEN_PLAYERS:=3
 var voice_cache:Dictionary={}
 var persona_index:Dictionary={}
@@ -63,13 +65,14 @@ func _ready() -> void:
 	bite_player=AudioStreamPlayer.new();add_child(bite_player)
 	warning_player=AudioStreamPlayer.new();add_child(warning_player)
 	ready_player=AudioStreamPlayer.new();add_child(ready_player)
+	security_player=AudioStreamPlayer.new();add_child(security_player)
 	for i in range(MAX_KITCHEN_PLAYERS):
 		var channel:=AudioStreamPlayer.new()
 		add_child(channel)
 		kitchen_players.append(channel)
 	# Independent channels can overlap. Route only this game's audio through
 	# one shared peak limiter instead of raising the Master output/clipping.
-	for channel in [player,music_player,music_fade_player,preview_player,voice_player,cooking_player,bite_player,warning_player,ready_player]+kitchen_players:
+	for channel in [player,music_player,music_fade_player,preview_player,voice_player,cooking_player,bite_player,warning_player,ready_player,security_player]+kitchen_players:
 		channel.bus=MIX_BUS if ensure_mix_bus()>=0 else "Master"
 	cooking_player.finished.connect(func():
 		if cooking and sound_enabled and not sfx_muted and not music_suspended:cooking_player.play())
@@ -96,21 +99,12 @@ static func ensure_mix_bus()->int:
 
 func prepare() -> void:
 	if not effects.is_empty():return
-	for key in ["tap","mix","pour","cook","ready","topping","cash","error","gift","slice","bite","alarm","support","order_warning"]:
-		var path: String="res://assets/audio/foley/"+key+".ogg"
-		effects[key]=load(path) if ResourceLoader.exists(path) else make_effect(key)
-	for key in ["mix","pour","slice","bite","cook"]:
-		var path: String="res://assets/audio/foley/sync/"+key+".ogg"
-		sync_effects[key]=load(path) if ResourceLoader.exists(path) else effects[key]
-	for key in ["mix","pour"]:
-		effects[key]=make_batter(key)
+	# No raw foley or high-frequency noise loops: each kitchen action is a
+	# deliberately short, band-limited original sound with a smooth envelope.
+	for key in ["tap","mix","pour","cook","ready","topping","cash","error","gift","slice","bite","alarm","support","order_warning","spread","pack","clean","special","lid_open","lid_close","plate_land","serve_land","drink","sundae"]:
+		effects[key]=make_soft_foley(key)
 		sync_effects[key]=effects[key]
-	for key in ["spread","pack","clean","special","lid_open","lid_close","plate_land","serve_land","topping"]:
-		sync_effects[key]=make_contact(key)
-		effects[key]=sync_effects[key]
-	var cooking_loop:AudioStream=sync_effects["cook"].duplicate()
-	if cooking_loop is AudioStreamOggVorbis:cooking_loop.loop=true
-	cooking_player.stream=cooking_loop
+	cooking_player.stream=effects["cook"]
 	for mode in ["menu","service","rush"]:
 		var path:="res://assets/audio/music/%s.ogg" % mode
 		var track:AudioStream=make_music(mode!="menu",mode=="rush")
@@ -197,12 +191,13 @@ func apply_preferences(e: Dictionary) -> void:
 	voice_enabled=false
 	if not is_instance_valid(voice_player):return
 	player.volume_db=linear_to_db(maxf(0.0001,float(e.sfx_volume)/100.0)*0.65)
-	cooking_player.volume_db=player.volume_db-9.0
+	cooking_player.volume_db=player.volume_db-20.0
 	bite_player.volume_db=player.volume_db-3.0
 	warning_player.volume_db=player.volume_db-5.0
 	ready_player.volume_db=player.volume_db-5.0
-	for channel in kitchen_players:channel.volume_db=player.volume_db-6.0
-	music_base_db=linear_to_db(maxf(0.0001,float(e.music_volume)/100.0)*0.34)
+	security_player.volume_db=player.volume_db-1.5
+	for channel in kitchen_players:channel.volume_db=player.volume_db-8.0
+	music_base_db=linear_to_db(maxf(0.0001,float(e.music_volume)/100.0)*0.24)
 	music_player.volume_db=music_base_db
 	preview_player.volume_db=music_base_db
 	voice_player.volume_db=linear_to_db(maxf(0.0001,float(e.voice_volume)/100.0)*0.8)
@@ -272,7 +267,7 @@ func play_localized_voice(persona:String,event:String,urgent:bool,locale:String)
 
 func _process(delta:float) -> void:
 	if is_instance_valid(music_player) and is_instance_valid(voice_player) and not music_suspended:
-		var duck:=6.0 if voice_player.playing else 3.0 if warning_player.playing else 0.0
+		var duck:=6.0 if voice_player.playing or security_player.playing else 3.0 if warning_player.playing else 0.0
 		mix_duck=lerpf(mix_duck,duck,1.0-exp(-9.0*maxf(0.0,delta)))
 		crossfade=minf(1.0,crossfade+maxf(delta,0.0)/CROSSFADE_SECONDS)
 		var base:=music_base_db-mix_duck
@@ -294,7 +289,7 @@ func suspend(suspend_audio: bool) -> void:
 	elif DisplayServer.get_name()!="headless" and music_enabled and not music_muted and not music_player.playing and not preview_player.playing and music_player.stream!=null:music_player.play()
 
 func stop_effects()->void:
-	for channel in [player,cooking_player,bite_player,warning_player,ready_player]:
+	for channel in [player,cooking_player,bite_player,warning_player,ready_player,security_player]:
 		if is_instance_valid(channel):channel.stop()
 	for channel in kitchen_players:channel.stop()
 
@@ -304,7 +299,7 @@ func shutdown()->void:
 	music_suspended=true
 	cooking=false
 	voice_remaining=0.0
-	for channel in [player,music_player,music_fade_player,preview_player,voice_player,cooking_player,bite_player,warning_player,ready_player]+kitchen_players:
+	for channel in [player,music_player,music_fade_player,preview_player,voice_player,cooking_player,bite_player,warning_player,ready_player,security_player]+kitchen_players:
 		if is_instance_valid(channel):
 			channel.stop()
 			channel.stream=null
@@ -334,13 +329,73 @@ func play_event(key: String) -> void:
 		var turn:=int(last_foley.get(key,0))+1
 		last_foley[key]=turn
 		pitch=[0.97,1.025,1.0,1.045,0.985][turn%5]
-	if key=="order_warning":warning_player.stream=stream;warning_player.play()
+	if key=="alarm":
+		if not security_player.playing:
+			alarm_play_count+=1
+			security_player.stream=stream;security_player.play()
+	elif key=="order_warning":warning_player.stream=stream;warning_player.play()
 	elif key=="ready":ready_player.stream=stream;ready_player.play()
 	elif key=="bite":bite_player.stream=stream;bite_player.play()
 	elif key in KITCHEN_KEYS:
 		var channel:=kitchen_channel()
 		channel.stream=stream;channel.pitch_scale=pitch;channel.play()
 	else:player.stream=stream;player.play()
+
+static func make_soft_foley(key:String)->AudioStreamWAV:
+	# Warm, low-passed resonances rather than white noise. Smooth boundaries
+	# prevent click artifacts; the only continuous kitchen bed is very quiet.
+	var duration:float={"mix":0.68,"pour":0.66,"cook":1.0,"slice":0.18,"spread":0.52,"pack":0.32,"drink":0.72,"sundae":0.66,"alarm":0.96,"support":0.52,"gift":0.48,"cash":0.36,"ready":0.44,"bite":0.17,"special":0.55}.get(key,0.22)
+	var rng:=RandomNumberGenerator.new();rng.seed=19730+key.hash()
+	var samples:=PackedFloat32Array();samples.resize(roundi(duration*RATE))
+	var low:=0.0
+	var body:=0.0
+	for i in range(samples.size()):
+		var t:=float(i)/RATE
+		var u:=t/duration
+		low=lerpf(low,rng.randf_range(-1.0,1.0),0.07)
+		body=lerpf(body,low,0.12)
+		var env:=smoothstep(0.0,0.023,t)*smoothstep(0.0,0.075,duration-t)
+		var v:=0.0
+		match key:
+			"mix":
+				var motion:=pow(0.5+0.5*cos(TAU*5.0*t),2.0)
+				v=(body*0.39+sin(TAU*96*t)*0.045+sin(TAU*183*t)*0.025)*motion
+			"pour":
+				var swell:=sin(PI*u)
+				v=(body*0.42+sin(TAU*(78*t+24*t*t))*0.045)*swell
+			"cook":
+				v=0.012*sin(TAU*120*t)+0.005*sin(TAU*240*t)
+				env=1.0
+			"slice":
+				v=(low*0.11+sin(TAU*188*t)*0.12+sin(TAU*345*t)*0.035)*exp(-13*t)
+			"spread","clean":
+				v=(body*0.30+sin(TAU*112*t)*0.035)*(0.55+0.45*sin(TAU*3*t))
+			"pack":
+				v=(body*0.20+sin(TAU*145*t)*0.14)*exp(-9*t)+sin(TAU*255*t)*0.04*exp(-16*t)
+			"drink","sundae","special":
+				var speed:=lerpf(86.0,167.0,sin(PI*u))
+				v=(sin(TAU*speed*t)*0.08+sin(TAU*speed*t*2)*0.026+body*0.13)*sin(PI*u)
+			"alarm":
+				var local:=fmod(t,0.32)
+				var f:=523.25 if t<0.32 or t>=0.64 else 659.25
+				var bell:=smoothstep(0.0,0.025,local)*exp(-6.0*local)*smoothstep(0.0,0.06,0.32-local)
+				v=bell*(0.50*sin(TAU*f*local)+0.10*sin(TAU*2*f*local)+0.035*sin(TAU*3*f*local))
+			"cash","ready","gift","support":
+				var step:=floori(t/(duration/3.0))
+				var local:=fmod(t,duration/3.0)
+				var f:float=[392.0,493.88,587.33][mini(2,step)]
+				if key=="cash":f*=1.25
+				v=(sin(TAU*f*local)*0.23+sin(TAU*2*f*local)*0.045)*smoothstep(0.0,0.014,local)*exp(-12*local)*smoothstep(0.0,0.025,duration/3.0-local)
+			"error","order_warning":
+				v=(sin(TAU*261.6*t)*0.13+sin(TAU*329.6*t)*0.04)*exp(-6*t)
+			"lid_open","lid_close","plate_land","serve_land":
+				v=(sin(TAU*182*t)*0.15+sin(TAU*320*t)*0.06+body*0.07)*exp(-14*t)
+			"bite":
+				v=body*0.12*exp(-13*t)
+			_:
+				v=(sin(TAU*225*t)*0.10+body*0.10)*exp(-15*t)
+		samples[i]=clampf(v*env,-0.75,0.75)
+	return pcm(samples,key=="cook")
 
 static func make_contact(key:String)->AudioStreamWAV:
 	# Original, deterministic foley-like contact synthesis. The cut recordings
@@ -431,13 +486,13 @@ static func make_music(service:bool=false,rush:bool=false) -> AudioStreamWAV:
 		var envelope:=minf(local/0.018,1.0)*exp(-3.7*local)*minf((beat-local)/0.038,1.0)
 		var f:float=frequencies[n]
 		var low:float=lows[n]
-		var pluck:=sin(TAU*f*local)+0.30*sin(TAU*f*2.0*local)*exp(-8.0*local)
+		var pluck:=sin(TAU*f*local)+0.14*sin(TAU*f*2.0*local)*exp(-8.0*local)
 		if service:pluck+=0.16*sin(TAU*f*1.5*local)*exp(-5.0*local)
-		if rush:pluck+=0.30*sin(TAU*f*2.0*local)*exp(-12.0*local)
+		if rush:pluck+=0.14*sin(TAU*f*2.0*local)*exp(-12.0*local)
 		var chord:=sin(TAU*low*2.0*local)+0.36*sin(TAU*low*3.0*local)
 		var bass:=sin(TAU*low*local)
 		var kick:=0.12*exp(-22.0*local)*sin(TAU*88.0*local)*minf(local/0.008,1.0) if n%2==0 else 0.0
-		var tick:=0.056*exp(-35.0*local)*sin(TAU*950.0*local)*sin(TAU*1360.0*local)
+		var tick:=0.018*exp(-22.0*local)*sin(TAU*440.0*local)*sin(TAU*660.0*local)
 		samples[i]=envelope*((0.20 if service else 0.28)*pluck+0.11*bass+0.045*chord)+kick+tick
 	return pcm(samples,true)
 

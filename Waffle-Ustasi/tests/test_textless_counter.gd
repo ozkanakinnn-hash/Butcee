@@ -55,7 +55,7 @@ func run()->void:
 	f.game=g
 	g.state.language="en"
 	await redraw(f)
-	check(f.labels.is_empty(),"upgraded counter and English remain label-free apart from controls")
+	check(f.labels.all(func(label):return label in ["Kitchen","Alarm","Security"]),"upgraded counter has only requested control labels")
 	for item in g.catalog.ingredients:
 		var id:String=item.id
 		if item.group=="fruit":check(id in Field.RAW_FRUIT_IDS,"fruit has real slice art: "+id)

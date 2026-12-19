@@ -1,7 +1,7 @@
 extends RefCounted
 ## Frame-rate independent, bounded visual tracks. Never mutates GameState.
 const LID_SECONDS:=0.32
-const DURATIONS:Dictionary={"mix":0.62,"pour":0.66,"slice":0.52,"topping":0.50,"spread":0.62,"pack":0.58,"clean":0.36,"special":0.42}
+const DURATIONS:Dictionary={"mix":0.62,"pour":0.66,"slice":0.52,"topping":0.50,"spread":0.92,"pack":0.82,"clean":0.36,"special":0.85}
 const MAX_TRACKS:=24
 # Sound contacts share the same normalized positions as the drawn movement.
 const CUES:Dictionary={"mix":[0.06,"mix"],"pour":[0.27,"pour"],"slice":[0.36,"slice"],
@@ -76,7 +76,7 @@ func advance(delta:float,irons:Array)->void:
 		var cue:Array=CUES.get(a.kind,[])
 		if not cue.is_empty() and not a.payload.get("silent",false):
 			var at:=float(cue[0])*float(a.duration)
-			if old_age<at and float(a.age)>=at:cues.append(str(cue[1]))
+			if old_age<at and float(a.age)>=at:cues.append(str(a.payload.get("station",cue[1])) if a.kind=="special" else str(cue[1]))
 		if float(a.age)>=float(a.duration):tracks.erase(key)
 	for i in range(irons.size()):
 		var phase:String=irons[i].phase

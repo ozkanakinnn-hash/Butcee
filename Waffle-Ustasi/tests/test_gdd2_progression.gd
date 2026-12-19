@@ -124,7 +124,7 @@ func run()->void:
 	scene.paused=false;scene.selected_order=100;scene.selected_plate=1;scene.build()
 	await process_frame;await process_frame
 	var field:Control=scene.playfield;field.set_process(false)
-	check(field.zones.filter(func(z):return z.kind=="ingredient").size()==8 and field.zones.filter(func(z):return z.kind=="station").size()==2,"eight visual bins and two unlocked side stations; pack in drawer")
+	check(field.zones.filter(func(z):return z.kind=="ingredient").size()==8 and field.zones.filter(func(z):return z.kind=="station").size()==3 and field.endgame_layout(),"eight visual bins and three installed cabinet stations, including pack")
 	var zone:Dictionary=field.zones.filter(func(z):return z.kind=="station" and z.id=="drink")[0]
 	field.press(zone.rect.get_center(),7);field.release(zone.rect.get_center(),7)
 	check(scene.game.state.plates[1].items==["vanilla_shake"] and field.equipment_motion.active("special:1"),"actual station tap prepares selected side with motion")

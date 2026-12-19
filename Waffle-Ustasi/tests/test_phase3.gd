@@ -151,7 +151,7 @@ func run() -> void:
 	check(seen.size()==50,"all 50 materials reachable through day menu choices")
 	check(field.zones.filter(func(z):return z.kind=="page").is_empty(),"no live ingredient paging")
 	var station_zones:=field.zones.filter(func(z):return z.kind=="station")
-	check(station_zones.size()==2,"drink and sundae visible; packaging off counter")
+	check(station_zones.size()==(3 if field.endgame_layout() else 2) and station_zones.any(func(z):return z.id=="drink") and station_zones.any(func(z):return z.id=="sundae") and station_zones.any(func(z):return z.id=="pack")==field.endgame_layout(),"drinks and ice available; packaging in installed cabinet only")
 	field.perform_tap({"kind":"chef","id":0});field.chef_slide=1.0
 	field.queue_redraw();await process_frame;await process_frame
 	check(field.zones.any(func(z):return z.kind=="station" and z.id=="pack"),"packaging reachable from side drawer")

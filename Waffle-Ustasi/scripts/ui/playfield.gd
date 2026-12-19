@@ -9,7 +9,10 @@ const L10N=preload("res://scripts/core/locale.gd")
 const Model = preload("res://scripts/core/game_state.gd")
 const Decor = preload("res://scripts/ui/decor_layer.gd")
 const Engagement = preload("res://scripts/core/engagement.gd")
+const ENDGAME_CABINET=preload("res://assets/art/preview100-cabinet.webp")
+const ENDGAME_CUTTER=preload("res://assets/art/preview100-cutter.webp")
 const HELP_VISITOR=preload("res://assets/art/help-visitor-v106.webp")
+const StockArt=preload("res://scripts/ui/stock_art.gd")
 const Premium=preload("res://scripts/ui/premium_art.gd")
 const REFERENCE=preload("res://assets/art/reference-counter.webp")
 const CHOCOLATE_SPREAD=preload("res://assets/art/premium-waffle-chocolate.webp")
@@ -187,10 +190,12 @@ func draw_persona_reaction(v:Dictionary,center:Vector2,pose:int,alpha:float=1.0)
 	txt(mark,Rect2(c-Vector2(19,18),Vector2(38,36)),25,color)
 
 func customer_x(i:int,count:int) -> float:
-	return (CUSTOMER_LANE_CENTER-100.0 if game!=null and game.state.incident.get("kind","") in ["help","thief"] else CUSTOMER_LANE_CENTER)+(float(i)-(float(count)-1.0)/2.0)*customer_spacing(count)
+	var lane_center:=825.0 if endgame_layout() else CUSTOMER_LANE_CENTER
+	return (lane_center-100.0 if game!=null and game.state.incident.get("kind","") in ["help","thief"] else lane_center)+(float(i)-(float(count)-1.0)/2.0)*customer_spacing(count)
 
 func customer_spacing(count:int)->float:
-	return minf(425.0,(CUSTOMER_LANE_WIDTH-240.0 if game!=null and game.state.incident.get("kind","") in ["help","thief"] else CUSTOMER_LANE_WIDTH)/maxf(1.0,float(count)))
+	var lane_width:=1120.0 if endgame_layout() else CUSTOMER_LANE_WIDTH
+	return minf(425.0,(lane_width-240.0 if game!=null and game.state.incident.get("kind","") in ["help","thief"] else lane_width)/maxf(1.0,float(count)))
 
 # Active orders always have first claim on the four display lanes. Recent
 # departures can eat/fade in unused lanes; they never draw over a live order.
@@ -450,24 +455,25 @@ func draw_security_scene(layout:Dictionary)->void:
 				if layout.has(int(v.id)) and v.get("profile","")=="nonpayer" and v.get("served",false):guest_in_motion=true;break
 		if not guest_in_motion:
 			if p.kind in ["thief","help"]:
-				var actor_center:=Vector2(1615,250)
-				var actor_rect:=Rect2(1460,108,310,282)
+				var actor_center:=Vector2(1320,250) if endgame_layout() else Vector2(1615,250)
+				var actor_rect:=Rect2(actor_center-Vector2(155,142),Vector2(310,282))
 				hit("thief_actor" if p.kind=="thief" else "help_actor",0,actor_rect)
 				if p.kind=="help":
 					var bob:=sin(clock*2.8)*3.0
 					draw_texture_rect(HELP_VISITOR,Rect2(actor_center-Vector2(145,145)+Vector2(0,bob),Vector2(290,294)),false,Color(1,1,1,float(p.alpha)))
 				else:CharacterArt.draw_security(self,actor_kind,int(p.pose),actor_center,Vector2(300,300),Color(1,1,1,float(p.alpha)))
-				var bubble:=Rect2(1410,30,365,76)
+				var bubble:=Rect2(1115,30,350,76) if endgame_layout() else Rect2(1410,30,365,76)
 				style(bubble,Color("fff3db"),Color("ae372d") if p.kind=="thief" else Color("94613b"),15,3)
 				var words:=t("HIRSIZ! • %d dokunuş kaldı","THIEF! • %d taps left") % (3-int(game.state.incident.get("taps",0))) if p.kind=="thief" else t("Bir waffle ikram eder misin?","Could I have a waffle?")
 				txt(words,bubble.grow(-8),21,Color("592b20"))
 			else:
-				CharacterArt.draw_security(self,actor_kind,int(p.pose),Vector2(1700,p.center.y),Vector2(178,210),Color(1,1,1,float(p.alpha)))
+				CharacterArt.draw_security(self,actor_kind,int(p.pose),Vector2(1320 if endgame_layout() else 1700,p.center.y),Vector2(178,210),Color(1,1,1,float(p.alpha)))
 
 	var response:=character_motion.resolution_pose()
 	if response.is_empty():return
 	var kind:String="nonpayer" if response.kind in ["payment","nonpayer"] else response.kind
 	var center:=Vector2(1740.0 if response.action=="municipal" else clampf(float(response.center.x),1695,1740),float(response.center.y))
+	if endgame_layout():center.x=1320+35*float(response.progress)
 	var dismissed_guest_in_lane:=false
 	if kind=="nonpayer" and response.action=="municipal":
 		for v in departures:
@@ -477,14 +483,14 @@ func draw_security_scene(layout:Dictionary)->void:
 			draw_texture_rect(HELP_VISITOR,Rect2(center-Vector2(100,110),Vector2(200,220)),false,Color(1,1,1,float(response.alpha)))
 		else:CharacterArt.draw_security(self,kind,2,center,Vector2(160,200),Color(1,1,1,float(response.alpha)))
 	if response.action=="municipal":
-		CharacterArt.draw_security(self,"municipal",1 if float(response.progress)<0.55 else 2,Vector2(1636,262),Vector2(96,180),Color(1,1,1,float(response.officer_alpha)))
+		CharacterArt.draw_security(self,"municipal",1 if float(response.progress)<0.55 else 2,Vector2(1220 if endgame_layout() else 1636,262),Vector2(96,180),Color(1,1,1,float(response.officer_alpha)))
 	if response.action=="shoo":
 		var u:float=response.progress
-		draw_arc(Vector2(1703,181),22+u*32,0,TAU,22,Color(1,0.73,0.35,(1-u)*0.7),3,true)
+		draw_arc(Vector2(1320 if endgame_layout() else 1703,181),22+u*32,0,TAU,22,Color(1,0.73,0.35,(1-u)*0.7),3,true)
 	if response.action=="alarm":
 		var u:float=response.progress
-		draw_arc(Vector2(1703,181),25+u*53,0,TAU,30,Color(1,0.22,0.12,(1-u)*0.85),5,true)
-		draw_arc(Vector2(1703,181),14+u*45,0,TAU,26,Color(1,0.66,0.23,(1-u)*0.75),3,true)
+		draw_arc(Vector2(1320 if endgame_layout() else 1703,181),25+u*53,0,TAU,30,Color(1,0.22,0.12,(1-u)*0.85),5,true)
+		draw_arc(Vector2(1320 if endgame_layout() else 1703,181),14+u*45,0,TAU,26,Color(1,0.66,0.23,(1-u)*0.75),3,true)
 
 func configure(g: RefCounted) -> void:
 	cancel_all()
@@ -712,7 +718,7 @@ func classic_button(value:String,rect:Rect2,color:Color,fs:int=24)->void:
 	var inset:=rect.grow(-7)
 	style(inset,color,Color(color.lightened(0.36),0.72),12,2)
 	style(Rect2(inset.position+Vector2(6,3),Vector2(inset.size.x-12,inset.size.y*0.24)),Color(1,1,1,0.12),Color.TRANSPARENT,6,0)
-	txt(value,inset,fs,Color("fffff1"))
+	if not value.is_empty():txt(value,inset,fs,Color("fffff1"))
 
 ## Compact picture-first order cards, with integrated patience, price and selection.
 func order_card_rect(cx:float,spacing:float)->Rect2:
@@ -854,7 +860,13 @@ func machine_base(r:Rect2,working:bool=false)->void:
 	style(Rect2(r.position+Vector2(5,4),Vector2(maxf(1.0,r.size.x-10),5)),Color("a2b6ad"),Color.TRANSPARENT,2,0)
 	machine_light(r.end-Vector2(13,r.size.y/2.0),working)
 
+func endgame_layout()->bool:
+	return game!=null and game.owned("second_iron") and game.owned("second_plate") and game.owned("shake_station") and game.owned("ice_station") and game.owned("pack_station")
+
 func draw_security() -> void:
+	if endgame_layout():
+		draw_endgame_security()
+		return
 	var incident:Dictionary=game.state.incident
 	var kind:String=incident.get("kind","")
 	var nonpayer:bool=game.pending_nonpayer()>=0
@@ -907,6 +919,38 @@ func draw_security() -> void:
 	hit("incident","alarm",alarm_r)
 	hit("incident","municipal",phone_r)
 
+func draw_endgame_security() -> void:
+	var incident:Dictionary=game.state.incident
+	var kind:String=incident.get("kind","")
+	var cash_r:=Rect2(1185,400,250,199)
+	reference_piece(Rect2(1270,372,247,210),cash_r,[Vector2(1354,376),Vector2(1455,376),Vector2(1473,386),Vector2(1472,425),Vector2(1510,448),Vector2(1510,550),Vector2(1477,577),Vector2(1282,568),Vector2(1276,549),Vector2(1277,479),Vector2(1320,430),Vector2(1347,421)])
+	if game.state.cash_due>0:badge("+"+str(game.state.cash_due)+" G",Rect2(1200,565,217,39),Color("4d8244"),23)
+	elif machine_flashes.has("cash"):badge("+"+str(auto_cash)+" G",Rect2(1200,565,217,39),Color("4d8244"),23)
+	hit("cash",0,cash_r)
+	var cabinet:=Rect2(1475,165,310,510)
+	# Fixed cabinet. Security events never hide or toggle installed equipment.
+	draw_texture_rect(ENDGAME_CABINET,cabinet,false)
+	hit("dry_dispenser",0,Rect2(1490,250,129,107))
+	hit("pump",0,Rect2(1620,250,151,107))
+	hit("station","drink",Rect2(1490,360,136,157))
+	hit("station","sundae",Rect2(1627,360,146,157))
+	hit("station","pack",Rect2(1500,523,266,140))
+	if game.state.cash_due>0:hit("cash_coins",0,Rect2(1200,530,217,70))
+	var response:=character_motion.resolution_pose()
+	if not response.is_empty() and response.action in ["alarm","municipal","shoo","help"]:
+		var message:String={"alarm":t("Alarm • hırsız kaçtı","Alarm • thief fled"),"municipal":t("Zabıta müdahale etti","Officer resolved incident"),"shoo":t("Hırsız uzaklaştı","Thief fled"),"help":t("İkram edildi","Gift offered")}[response.action]
+		badge(message,Rect2(1180,615,265,54),Color("477744"),20)
+	var alarm_r:=Rect2(1455,710,158,150)
+	var phone_r:=Rect2(1628,710,158,150)
+	classic_button("",alarm_r,Color("c52224") if game.owned("alarm_discount") else Color("7d6455"),30)
+	if kind=="thief" and game.owned("alarm_discount") or response.get("action","")=="alarm":
+		draw_arc(alarm_r.get_center(),65,0,TAU,32,Color(1,0.79,0.23,0.82),4,true)
+	classic_button("",phone_r,Color("1475b9"),29)
+	Premium.hud(self,3,Rect2(alarm_r.position+Vector2(40,8),Vector2(78,58)))
+	txt(t("Alarm","Alarm"),Rect2(alarm_r.position+Vector2(0,77),Vector2(158,54)),30)
+	Premium.hud(self,4,Rect2(phone_r.position+Vector2(40,8),Vector2(78,58)))
+	txt(t("Zabıta","Security"),Rect2(phone_r.position+Vector2(0,77),Vector2(158,54)),30)
+	hit("incident","alarm",alarm_r);hit("incident","municipal",phone_r)
 func premium_security_button(r:Rect2,icon:int,title_:String,color:Color,active:bool)->void:
 	style(Rect2(r.position+Vector2(0,5),r.size),Color("613529"),Color("432119"),25,3)
 	style(r,color.darkened(.25),Color("f7db9d") if icon==3 else Color("c8f2ff"),23,5)
@@ -976,6 +1020,9 @@ func reference_piece(source:Rect2,target:Rect2,outline:Array=[])->void:
 	draw_polygon(points,PackedColorArray([Color.WHITE]),uvs,REFERENCE)
 
 func draw_counter() -> void:
+	if endgame_layout():
+		draw_endgame_counter()
+		return
 	# Full physical wooden surface, no nested menu or ingredient pages.
 	draw_bowl()
 	draw_irons()
@@ -993,6 +1040,30 @@ func draw_counter() -> void:
 		draw_string(get_theme_default_font(),Vector2(10,335),t("Mutfak","Kitchen"),HORIZONTAL_ALIGNMENT_LEFT,-1,18,CREAM)
 		draw_line(Vector2(32,351),Vector2(51,361),CREAM,4,true)
 		draw_line(Vector2(51,361),Vector2(32,371),CREAM,4,true)
+		hit("chef",0,tab)
+
+func draw_endgame_counter() -> void:
+	# Three organized work bays, with no extra appliances stacked on the worktop.
+	style(Rect2(10,391,610,250),Color("946033"),Color("e4af54"),24,5)
+	style(Rect2(19,403,592,228),Color("bd7934"),Color("7b421e"),18,2)
+	style(Rect2(629,385,540,244),Color("965c2c"),Color("edac55"),19,4)
+	draw_bowl()
+	draw_irons()
+	draw_ingredients()
+	draw_plates()
+	# Fruit cutting is the only machine in the left-front prep area.
+	if game.owned("auto_fruit"):
+		style(Rect2(30,665,236,192),Color("9c5e2c"),Color("ecc17a"),20,4)
+		draw_texture_rect(ENDGAME_CUTTER,Rect2(52,650,186,207),false)
+		hit("cut_board",0,Rect2(30,650,236,210))
+		if not game.board_id().is_empty():
+			draw_cut_fruit(game.board_id(),Vector2(139,743),85,int(game.state.fruit_work.get(game.board_id(),0)))
+	else:draw_cutting_board()
+	if not chef_open:
+		var tab:=Rect2(0,234,86,148)
+		style(tab,Color("a92a32"),Color("f7d69d"),13,3)
+		Premium.hud(self,0,Rect2(7,239,72,76))
+		txt(t("Mutfak","Kitchen"),Rect2(0,314,86,37),20)
 		hit("chef",0,tab)
 
 func draw_plate_stack()->void:
@@ -1298,6 +1369,7 @@ func draw_special_stations() -> void:
 		hit("station",item[0],r)
 
 func ingredient_rect(index: int) -> Rect2:
+	if endgame_layout():return Rect2(636.0+float(index%4)*132.0,391.0+floorf(float(index)/4.0)*116.0,130,112)
 	return Rect2(650.0+float(index%4)*155.0,390.0+floorf(float(index)/4.0)*118.0,150,114)
 
 # Stock is the model's actual count, not a timer, label, or decorative bar.
@@ -1307,7 +1379,7 @@ static func stock_fill_rect(interior:Rect2,stock:int,capacity:int)->Rect2:
 	return Rect2(interior.position,Vector2(interior.size.x*fraction,interior.size.y))
 
 static func stock_grade(stock:int,capacity:int)->int:
-	return clampi(ceili(5.0*stock/maxi(1,capacity)),0,5)
+	return StockArt.grade(stock,capacity)
 
 static func stock_piece_centers(interior:Rect2,stock:int,capacity:int)->Array[Vector2]:
 	var candidates:Array[Vector2]=[]
@@ -1349,34 +1421,40 @@ func stock_food(id:String,target:Rect2,fraction:float=1.0)->void:
 
 func draw_stock_tray(item:Dictionary,r:Rect2,stock:int,capacity:int)->void:
 	var id:String=item.id
-	Premium.tray(self,"",r,0,capacity)
-	var grade:=stock_grade(stock,capacity)
-	if grade==0:return
-	var well:=FoodLook.tray_well(r).grow(-3)
-	if id=="sprinkles":
-		var shades:Array[Color]=[Color("ffdb58"),Color("ff527d"),Color("54c8f4"),Color("99de56"),Color("fff1df"),Color("a66be8")]
-		for k in range(grade*42):
-			var uv:=Vector2(fposmod(float(k)*0.6180339,1.0),fposmod(float(k)*0.41421356,1.0))
-			var c:=well.position+Vector2(6,6)+(well.size-Vector2(12,12))*uv
-			var direction:=Vector2.from_angle(float(k)*2.399)*3.8
-			draw_line(c-direction,c+direction,Color("684e3e"),3.4,true)
-			draw_line(c-direction-Vector2(0,1),c+direction-Vector2(0,1),shades[k%shades.size()],2.5,true)
-	elif item.group in ["fruit","extra"]:
-		var centers:=stock_piece_centers(well,stock,capacity)
-		var diameter:=minf(well.size.x/4.8,well.size.y/3.1)
-		for c in centers:
-			var angle:=sin(c.x*0.41+c.y*0.23)*0.55
-			draw_contact_shadow(c+Vector2(0,diameter*0.12),Vector2(diameter*0.38,3),0.22)
-			draw_projected_piece(id,c,diameter,angle,0.82)
+	var level:=stock_grade(stock,capacity)
+	# Render the actual full-to-empty art as a single matching physical tray.
+	if StockArt.draw(self,id,r,level):return
+	# Later unlocks share the same pan and five real levels. Their own distinct
+	# ingredient art is layered front-to-back, rather than swapped for icons.
+	StockArt.draw(self,"",r,0)
+	var well:=Rect2(r.position+r.size*Vector2(0.075,0.12),r.size*Vector2(0.85,0.69))
+	if item.group in ["fruit","extra"]:
+		var diameter:=minf(well.size.x/5.2,well.size.y/3.4)
+		var centers:=organic_stock_centers(well,level,id)
+		for k in range(centers.size()):
+			var c:Vector2=centers[k]
+			var angle:=sin(k*4.13+id.hash()%31)*0.9
+			draw_contact_shadow(c+Vector2(0,diameter*0.12),Vector2(diameter*0.40,3),0.32)
+			draw_projected_piece(id,c,diameter,angle,0.85)
 	else:
-		var extent:=well.size*sqrt(float(grade)/5.0)
-		var target:=Rect2(well.get_center()-extent/2.0,extent)
-		if id=="caramel":
-			var region:Rect2=Premium.INGREDIENTS_REGIONS[8]
-			var src:=Rect2(region.position+region.size*Vector2(0.16,0.12),region.size*Vector2(0.68,0.61))
-			Premium.draw(self,Premium.INGREDIENTS,src,target,Color.WHITE,true)
-		elif not Premium.icon(self,id,target):
-			draw_full_spread(well.get_center(),minf(extent.x/2,extent.y/1.39),1.0,Color.html(item.color),id)
+		var extent:=Vector2(well.size.x*lerpf(0.52,1.0,float(level)/5.0),well.size.y*lerpf(0.22,0.93,float(level)/5.0))
+		var center:=Vector2(well.get_center().x,well.end.y-extent.y*0.5-2)
+		draw_full_spread(center,minf(extent.x/2.05,extent.y/1.39),1.0,Color.html(item.color),id)
+
+static func organic_stock_centers(well:Rect2,level:int,id:String)->Array[Vector2]:
+	var random:=RandomNumberGenerator.new()
+	random.seed=absi(id.hash())
+	var points:Array[Vector2]=[]
+	var n:=clampi(level,0,5)*6
+	# Seeded, overlapping food pieces keep their positions as the stock
+	# declines. The front of the pan remains occupied until the last portion.
+	for k in range(n):
+		var band:=floori(float(k)/6.0)
+		var x:float=(float(k%6)+0.5)/6.0+random.randf_range(-0.035,0.035)
+		var y:float=0.87-float(band)*0.17+random.randf_range(-0.065,0.065)
+		points.append(well.position+well.size*Vector2(clampf(x,0.10,0.90),clampf(y,0.10,0.90)))
+	points.sort_custom(func(a,b):return a.y<b.y)
+	return points
 
 func draw_projected_piece(id:String,c:Vector2,d:float,angle:float,aspect:float,tint:Color=Color.WHITE)->void:
 	draw_set_transform_matrix(field_transform()*Transform2D(angle,Vector2(1,aspect),0,c))
@@ -1402,7 +1480,7 @@ func draw_ingredients() -> void:
 		var r:=ingredient_rect(i)
 		var item:Dictionary=items[i]
 		if item.is_empty():
-			Premium.tray(self,"",r,0,1)
+			StockArt.draw(self,"",r,0)
 			continue
 		var id:String=item.id
 		var stock:int=int(game.state.stock.get(id,0))
@@ -1413,14 +1491,16 @@ func plate_diameter(i:int)->float:
 	return FoodLook.FOOD_DIAMETER*(1.95 if i==0 else 1.22)
 
 func plate_rect(i:int) -> Rect2:
+	if endgame_layout():return Rect2(538,631,580,252) if i==0 else Rect2(1120,716,290,146)
 	return Rect2(621,631,580,252) if i==0 else Rect2(1240,587,290,146)
 
 func draw_plate_food(plate:Dictionary,center:Vector2,diameter:float,tint:Color=Color.WHITE,plate_index:int=-1) -> void:
 	if not plate.get("base",false):return
 	if plate_index>=0 and equipment_motion.active("special:"+str(plate_index)):
 		var u:=equipment_motion.progress("special:"+str(plate_index))
-		diameter*=lerpf(0.35,1.0,Motion.tween_curve(u))+0.08*sin(u*PI)
-		center-=Vector2(0,sin(u*PI)*15.0)
+		var from:Vector2=equipment_motion.payload("special:"+str(plate_index)).get("from",center)
+		center=Motion.arc(from,center,u,32.0)
+		diameter*=lerpf(0.38,1.0,Motion.tween_curve(u))
 	var target:=Rect2(center-Vector2.ONE*diameter/2.0,Vector2.ONE*diameter)
 	if plate.get("packed",false):
 		var channel:="pack:"+str(plate_index)
@@ -1498,7 +1578,7 @@ func draw_plates() -> void:
 			var live_waffle:bool=plate.base and not plate.get("packed",false) and plate.get("kind","waffle")=="waffle" and not gesture_dragging("plate",i,18.0) and not (flight_motion.has_plate(i,"base") and plate.items.is_empty()) and not flight_motion.has_plate(i,"return_plate")
 			if not live_waffle:Premium.tool(self,7,Rect2(c-Vector2(216,126),Vector2(432,252)),Color.WHITE,true)
 		# The paid transfer upgrade adds a physical roller support beneath each plate.
-		if game.owned("tray_auto"):
+		if game.owned("tray_auto") and not endgame_layout():
 			var rail:=Rect2(c-Vector2(132,61),Vector2(264,135))
 			machine_base(rail,machine_flashes.has("tray:"+str(i)))
 			for n in range(6):
@@ -1547,7 +1627,7 @@ func draw_toppings(items:Array,center:Vector2,rad:float,marker_scale:float=1.0,a
 			# Additional spreads remain visible as broad contrasting ribbons.
 			draw_drizzle(surface,rad,marker_scale,color,coverage,j,1.5)
 		var path:Array=paths.get(id,[])
-		if path.size()>=2:draw_sauce_path(path,center,rad*FoodLook.SAUCE_FRACTION/FoodLook.SURFACE_FRACTION,marker_scale,color)
+		if path.size()>=2 and j>0:draw_sauce_path(path,center,rad*FoodLook.SAUCE_FRACTION/FoodLook.SURFACE_FRACTION,marker_scale,color)
 	for j in range(sauces.size()):
 		var id:=sauces[j]
 		var color:=Color(Color.html(game.ingredient(id).color),alpha)
@@ -1555,8 +1635,8 @@ func draw_toppings(items:Array,center:Vector2,rad:float,marker_scale:float=1.0,a
 		var path:Array=paths.get(id,[])
 		if j==0 and spreads.is_empty():draw_full_spread(surface,rad,Motion.tween_curve((u-0.10)/0.82),color,id)
 		elif id=="caramel":draw_full_spread(surface,rad,Motion.tween_curve((u-0.10)/0.82),Color(color,alpha*0.68),id)
-		if path.size()>=2:draw_sauce_path(path,center,rad*FoodLook.SAUCE_FRACTION/FoodLook.SURFACE_FRACTION,marker_scale,color)
-		elif j>0 or not spreads.is_empty():draw_drizzle(surface,rad,marker_scale,color,Motion.tween_curve((u-0.10)/0.82),j,2.0 if id=="caramel" else 1.0)
+		if path.size()>=2 and (j>0 or not spreads.is_empty()) and id!="caramel":draw_sauce_path(path,center,rad*FoodLook.SAUCE_FRACTION/FoodLook.SURFACE_FRACTION,marker_scale,color)
+		elif (j>0 or not spreads.is_empty()) and id!="caramel":draw_drizzle(surface,rad,marker_scale,color,Motion.tween_curve((u-0.10)/0.82),j,2.0 if id=="caramel" else 1.0)
 	# Draw small extras underneath fruit so entire distinct slices stay legible.
 	for j in range(extras.size()):
 		var id:=extras[j]
@@ -1663,9 +1743,10 @@ func draw_feedback_effects() -> void:
 		if i<0 or i>=game.state.plates.size() or not game.state.plates[i].base or not id in game.state.plates[i].items:continue
 		var p:=equipment_motion.progress(key)
 		var c:=plate_rect(i).get_center()
-		if item.group in ["spread","sauce"] and p<0.92 and not game.state.plates[i].get("sauce_paths",{}).has(id):
-			var x:=lerpf(-35,35,Motion.tween_curve((p-0.1)/0.82))
-			var onto:=c+Vector2(x,sin(p*16)*13)
+		if item.group in ["spread","sauce"] and p<0.92:
+			var radius:=plate_diameter(i)*FoodLook.SURFACE_FRACTION
+			var x:=lerpf(-0.72,0.72,Motion.tween_curve((p-0.1)/0.82))*radius
+			var onto:=c+Vector2(x,sin(p*16)*radius*0.28)
 			if data.get("pump",false):
 				var from:Vector2=data.get("from",onto+Vector2(0,-90))
 				var nozzle:=Motion.arc(from,onto+Vector2(0,-48),clampf(p/0.35,0,1),25)
@@ -1790,7 +1871,9 @@ func draw_drag() -> void:
 		var ingredient_id:=str(origin.id)
 		if plate.base and not plate.get("packed",false) and not ingredient_id in plate.items and not resource_busy("plate:"+str(sauce_plate)):
 			var sauce_color:=Color.html(game.ingredient(ingredient_id).color)
-			draw_sauce_path(sauce_trace,plate_rect(sauce_plate).get_center(),plate_diameter(sauce_plate)*FoodLook.SAUCE_FRACTION,plate_diameter(sauce_plate)/160.0,sauce_color)
+			var d:=plate_diameter(sauce_plate)
+			var progress_:=clampf(float(sauce_trace.size())/20.0,0.045,0.92)
+			draw_full_spread(plate_rect(sauce_plate).get_center()-Vector2(0,d*FoodLook.SURFACE_FRACTION*0.15),d*FoodLook.SURFACE_FRACTION,progress_,sauce_color,ingredient_id)
 			var last: Array=sauce_trace[-1]
 			var contact:=FoodLook.sauce_contact(plate_rect(sauce_plate).get_center(),Vector2(float(last[0]),float(last[1])))*(1.0)
 			contact=plate_rect(sauce_plate).get_center()+(contact-plate_rect(sauce_plate).get_center())*plate_diameter(sauce_plate)/FoodLook.FOOD_DIAMETER
@@ -2257,8 +2340,11 @@ func perform_drag(source: Dictionary, target: Dictionary) -> void:
 		selected_plate=int(source.id)
 		pack_selected(target.rect.get_center())
 	elif src=="plate" and dst=="help_actor":
+		var donated:Dictionary=game.state.plates[int(source.id)].duplicate(true)
 		var ok:bool=game.donate_plate(int(source.id))
-		if ok:equipment_motion.cancel_plate(int(source.id))
+		if ok:
+			equipment_motion.cancel_plate(int(source.id))
+			begin_motion("serve",donated,last_pos,target.rect.get_center(),0.42)
 		report(ok,t("İkram edildi","Waffle donated"),"","gift")
 	elif src=="plate" and dst=="order":
 		selected_plate=int(source.id)
@@ -2278,6 +2364,15 @@ func perform_drag(source: Dictionary, target: Dictionary) -> void:
 
 func perform_tap(z: Dictionary) -> void:
 	match str(z.kind):
+		"dry_dispenser":
+			var ok:=false
+			for id in ["sprinkles","hazelnut"]:
+				if game.prep(id):ok=true
+			report(ok,t("Kuru malzeme ikmali","Dry stock refill"))
+		"pump":
+			chef_open=true
+			if not is_processing():chef_slide=1.0
+			queue_redraw()
 		"bowl":
 			var ok: bool=game.mix()
 			if ok:equipment_motion.start("mix","mix")
@@ -2350,7 +2445,7 @@ func perform_tap(z: Dictionary) -> void:
 					if not is_processing():chef_slide=0.0
 					cancel_plate_flight(selected_plate)
 					equipment_motion.start("pack:"+str(selected_plate),"pack",{"plate":selected_plate})
-				else:equipment_motion.start("special:"+str(selected_plate),"special",{"plate":selected_plate})
+				else:equipment_motion.start("special:"+str(selected_plate),"special",{"plate":selected_plate,"station":str(z.id),"from":z.rect.get_center() if z.has("rect") else plate_rect(selected_plate).get_center()})
 			report(ok,(t("Seçili ürün hazır","Selected product ready") if not auto_recipe.is_empty() else t("İstasyon hazır","Station ready")) if ok else t("Boş tabla, stok ve uygun ürün gerekli","Empty plate, stock and suitable product required"),"","pack" if z.id=="pack" else "special",ok)
 		"thief_actor":
 			if game.incident_action("shoo"):
@@ -2393,7 +2488,7 @@ func resolve_incident(action:String)->void:
 			for n in range(departures.size()-1,-1,-1):
 				if departures[n].get("profile","")=="nonpayer":departures.remove_at(n)
 		speak("support",true)
-	report(ok,t("Olay çözüldü","Incident resolved") if ok else t("Uygun olay veya yeterli altın yok","No matching incident or insufficient gold"),"", "alarm" if action=="alarm" else "support" if action=="municipal" else "gift")
+	report(ok,t("Olay çözüldü","Incident resolved") if ok else t("Uygun olay veya yeterli altın yok","No matching incident or insufficient gold"),"", "alarm" if action=="alarm" else "support" if action=="municipal" else "gift",ok and action=="alarm")
 
 func add_ingredient(id: String,source:Vector2=Vector2.INF,path:Array=[]) -> bool:
 	var reason:String=game.topping_block_reason(id,selected_plate)

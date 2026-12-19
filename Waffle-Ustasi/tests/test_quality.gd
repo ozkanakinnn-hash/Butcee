@@ -48,7 +48,7 @@ func run() -> void:
 	check(music.get_length()>18.0 and music.loop_mode==AudioStreamWAV.LOOP_FORWARD,"32-beat original music")
 	var bank:=Sound.new();root.add_child(bank)
 	bank.prepare()
-	check(bank.effects.mix is AudioStreamWAV and bank.effects.bite is AudioStreamOggVorbis,"original batter foley and recorded bite used by sound bank")
+	check(bank.effects.mix is AudioStreamWAV and bank.effects.bite is AudioStreamWAV and bank.effects.bite.data!=bank.effects.slice.data,"distinct soft batter and bite sounds used by sound bank")
 	bank.apply_preferences(s.engagement)
 	check(Engine.max_fps==30 and not bank.voice_enabled,"low quality and voice toggle applied")
 	bank.set_cooking(true);bank.suspend(true)

@@ -111,7 +111,7 @@ func run()->void:
 	f.perform_tap({"kind":"chef","id":0});await redraw(f)
 	f.pack_selected(zone(f,"station","pack"))
 	check(g.state.plates[0].packed and f.packing_station_active(0),"station-bound packing owns foreground rendering")
-	f.observe(0.7);await redraw(f)
+	f.observe(0.95);await redraw(f)
 	check(not f.packing_station_active(0) and g.state.plates[0].packed,"finished box returns to plate without duplicate")
 	f.free()
 	print("KITCHEN STAGE 1 RESULT: ",passed," passed, ",failed," failed")

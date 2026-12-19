@@ -102,12 +102,12 @@ func run()->void:
 	var bank:=Bank.new();root.add_child(bank);bank.prepare()
 	for kind in ["mix","pour","slice","bite"]:
 		var clip:AudioStream=bank.sync_effects.get(kind)
-		check((clip is AudioStreamWAV and clip.get_length()>0.6) if kind in ["mix","pour"] else (clip is AudioStreamOggVorbis and clip.get_length()>0.12 and clip.get_length()<bank.effects[kind].get_length()),"distinct batter foley or recorded edit "+kind)
-	check(bank.cooking_player.stream is AudioStreamOggVorbis and bank.cooking_player.stream.loop,"crossfaded cooking loop enabled")
+		check(clip is AudioStreamWAV and clip.get_length()>0.12 and clip.get_length()<0.9 and clip.mix_rate==Bank.RATE,"bounded original soft foley "+kind)
+	check(bank.cooking_player.stream is AudioStreamWAV and bank.cooking_player.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD,"quiet seamless cooking WAV loop enabled")
 	for kind in ["lid_open","lid_close","spread","pack","clean","special","plate_land","serve_land","topping"]:
 		var clip:AudioStream=bank.sync_effects.get(kind)
-		check(clip is AudioStreamWAV and clip.get_length()>0.1 and clip.get_length()<0.5,"short original contact "+kind)
-	check(bank.kitchen_players.size()==Bank.MAX_KITCHEN_PLAYERS and bank.ready_player!=bank.warning_player and bank.bite_player!=bank.warning_player,"bounded and separate audio channels")
+		check(clip is AudioStreamWAV and clip.get_length()>0.1 and clip.get_length()<0.85,"short original contact "+kind)
+	check(bank.kitchen_players.size()==Bank.MAX_KITCHEN_PLAYERS and bank.ready_player!=bank.warning_player and bank.bite_player!=bank.warning_player and bank.security_player!=bank.player and bank.security_player!=bank.warning_player and bank.effects.alarm.get_length()>0.9,"bounded channels and separate alarm")
 	game=Model.new(71);game.start_day()
 	game.state.engagement.sfx_volume=0
 	bank.apply_preferences(game.state.engagement)
