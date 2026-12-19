@@ -63,11 +63,21 @@ test('ayar: gündem eşiği ve türler uzaktan değiştirilebilir; tıklama tuza
 });
 
 test('X metni 280 karakteri aşmaz, son dakika öneki taşır', () => {
-  const t = xText(story('a', 'A'.repeat(400), 6), 'son_dakika');
+  const t = xText(story('a', `İstanbul'da 5,2 büyüklüğünde deprem ${'A'.repeat(400)}`, 6), 'son_dakika');
   assert.ok(t.startsWith('SON DAKİKA | '));
   assert.ok(t.length <= 280);
   assert.ok(!/https?:/.test(t), 'yayıncı bağlantısı yok');
   assert.match(t.split('\n').pop(), /^#sondakika( #\S+)*$/, 'sonda habere özel etiketler');
+});
+
+test('SON DAKİKA yalnız gerçekten acil haberde; etiketler habere özel', () => {
+  const sakin = xText(story('p', 'Türkiye plastik poşet ücretlendirmesiyle 50 milyar lira tasarruf sağladı', 4), 'son_dakika');
+  assert.ok(!sakin.startsWith('SON DAKİKA'), 'öneksiz');
+  assert.ok(!/#sondakika/.test(sakin));
+  const hizli = { ...story('h', 'Merkez Bankası politika faizini yüzde 40 olarak açıkladı', 7), first_ms: Date.now() - 20 * 60_000 };
+  assert.ok(xText(hizli, 'son_dakika').startsWith('SON DAKİKA | '), '60 dk içinde 6+ kaynak');
+  const epdk = xText(story('e', 'EPDK, konutlarda doğal gaz serbest tüketici limitini değiştirmedi', 3), 'gundem');
+  assert.match(epdk.split('\n').pop(), /#doğalgaz #EPDK/);
 });
 
 test('X kartı yalnız önemli haberde: kritik olay ya da geniş kitle', () => {

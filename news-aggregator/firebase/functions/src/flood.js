@@ -183,9 +183,43 @@ function tagsFor(topic, aiTags = []) {
  */
 function newsTags(story = {}) {
   const topic = { title: String(story.title || ''), sum: String(story.sum || ''), cat: story.cat, br: Boolean(story.br) };
-  const tags = tagsFor(topic, story.etiketler || []);
-  if (tags.length < 2 && !tags.some((x) => fold(x) === fold('#gündem'))) tags.push('#gündem');
-  return tags.slice(0, MAX_TAGS);
+  // Konu etiketleri önce (#doğalgaz, #EPDK…), sonra kategori; #gündem yalnız boş kalırsa
+  const konu = topicTags(topic.title);
+  const out = [];
+  const add = (t) => { const n = normalizeTag(t); if (n && !out.some((x) => fold(x) === fold(n))) out.push(n); };
+  if (topic.br) add('#sondakika');
+  for (const t of [...(story.etiketler || []).filter((x) => { const n = normalizeTag(x); return n && tagRelevant(n, topic); }), ...konu]) add(t);
+  if (CATEGORY_TAG[topic.cat] && topic.cat !== 'gundem') add(CATEGORY_TAG[topic.cat]);
+  if (out.length < 2) add('#gündem');
+  return out.slice(0, MAX_TAGS);
+}
+
+// Başlıkta geçen bilinen konular → etiket (katlanmış metinde aranır)
+const KONU_ETIKET = [
+  [/dogal ?gaz/, '#doğalgaz'], [/\bdeprem|sarsinti/, '#deprem'], [/yangin/, '#yangın'], [/\bsel\b|su baskini/, '#sel'],
+  [/faiz/, '#faiz'], [/enflasyon/, '#enflasyon'], [/asgari ucret/, '#asgariücret'], [/emekli/, '#emekli'], [/memur/, '#memur'],
+  [/\bdolar|doviz/, '#dolar'], [/\baltin\b|altin fiyat/, '#altın'], [/akaryakit|benzin|motorin/, '#akaryakıt'], [/elektrik/, '#elektrik'],
+  [/\bsecim/, '#seçim'], [/trafik kazasi|kazada/, '#kaza'], [/kar yagisi|kar tatili|\bfirtina|meteoroloji/, '#havadurumu'],
+  [/super lig/, '#SüperLig'], [/milli takim/, '#MilliTakım'], [/transfer/, '#transfer'], [/yapay zeka/, '#yapayzeka'],
+  [/\bokul|ogrenci|\bmeb\b/, '#eğitim'], [/saglik bakan|hastane|\bacil servis/, '#sağlık'], [/\bvergi|\botv\b|\bkdv\b/, '#vergi'],
+];
+const STOP = new Set(['Son', 'Dakika', 'SON', 'DAKİKA', 'Bakan', 'Bakanı', 'Genel', 'Başkanı', 'Başkan', 'Türk', 'Yeni', 'Bugün', 'Yarın', 'Ocak', 'Şubat',
+  'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık', 'Cumhurbaşkanı', 'Kongre', 'Kongremiz']);
+
+/** Saf: başlıktan habere özel etiketler — bilinen konular + özel adlar (ASELSAN, EPDK, Bağcılar). En çok 3. */
+function topicTags(title = '') {
+  const t = fold(title);
+  const out = [];
+  for (const [re, tag] of KONU_ETIKET) if (re.test(t) && !out.includes(tag)) out.push(tag);
+  const words = String(title).replace(/^SON DAKİKA \|\s*/, '').split(/\s+/);
+  words.forEach((w, i) => {
+    const base = w.replace(/[’']\S*$/, '').replace(/[^\p{L}\p{N}]/gu, '');
+    if (base.length < 3 || STOP.has(base)) return;
+    const acronym = /^[A-ZÇĞİÖŞÜ]{2,}[0-9]*$/.test(base);
+    const proper = /^[A-ZÇĞİÖŞÜ][a-zçğıöşü]+$/.test(base) && (i > 0 || /[’']/.test(w));
+    if ((acronym || proper) && out.filter((x) => !KONU_ETIKET.some(([, k]) => k === x)).length < 2) out.push(`#${base}`);
+  });
+  return out.slice(0, 3);
 }
 
 /** Metni kelime sınırında `max` X-karakterine kısaltır (sonuna "…"). */
@@ -404,6 +438,6 @@ async function runFlood(db, { now = Date.now(), token = '', fetchImpl = fetch, g
 }
 
 module.exports = {
-  xLength, newsTags, tagsFor, pickTopics, buildPrompt, cleanText, normalizeTag, tagRelevant, fitTweet, copied, inviting, finalizeThread,
+  xLength, newsTags, topicTags, tagsFor, pickTopics, buildPrompt, cleanText, normalizeTag, tagRelevant, fitTweet, copied, inviting, finalizeThread,
   makeImage, deliver, runFlood, SCHEMA, X_LIMIT, MIN_TWEETS, MAX_TWEETS,
 };

@@ -61,9 +61,11 @@ function xText(story, tur = 'gundem') {
   const n = story.srcs.length;
   const source = [story.source ? `Kaynak: ${story.source}` : '', n >= 2 ? `${n} kaynakta` : ''].filter(Boolean).join(' · ');
   // Yayıncı bağlantısı X'e konmaz (ayrı "Haberin devamı" yanıtı da yok); sonda habere özel etiketler
-  const tags = require('./flood').newsTags({ ...story, br: story.br || tur === 'son_dakika' }).join(' ');
+  const acil = tur === 'son_dakika' && gercekSonDakika(story);
+  const tags = require('./flood').newsTags({ ...story, br: acil }).join(' ');
   const tail = `${source ? `\n\n${source}` : ''}${tags ? `\n\n${tags}` : ''}`;
-  const prefix = PREFIX[tur] || '';
+  // "SON DAKİKA" yalnız gerçekten acil haberde (değeri düşmesin); diğerleri öneksiz
+  const prefix = tur === 'son_dakika' ? (acil ? PREFIX.son_dakika : '') : PREFIX[tur] || '';
   const room = X_LIMIT - tail.length - prefix.length;
   const title = fit(story.title, room);
   // Doğrulanmış olayda tek cümle yapay zekâ özeti (sığarsa); okur başka yere gitmeden ne olduğunu anlar
@@ -71,6 +73,18 @@ function xText(story, tur = 'gundem') {
   const left = room - title.length - 2;
   const body = oz && left >= 60 ? `${title}\n\n${fit(oz, left)}` : title;
   return `${prefix}${body}${tail}`;
+}
+
+/**
+ * Gerçek son dakika mı? Kritik olay (deprem ≥4,5, savaş, afet, terör, büyük yangın/patlama…) ya da ilk haberden
+ * sonraki 60 dk içinde en az `sonDakikaKaynak` (vars. 6) yayıncının verdiği haber. Diğerleri öneksiz gider.
+ */
+function gercekSonDakika(story = {}, { now = Date.now(), sonDakikaKaynak = 6 } = {}) {
+  const qh = require('./quiet-hours');
+  if (qh.isCritical(story.title || '')) return true;
+  const n = list(story.srcs).length;
+  const first = story.first_ms || story.last_ms || 0;
+  return n >= sonDakikaKaynak && first > 0 && now - first <= 60 * 60_000;
 }
 
 /** Doğrulanmış haberin yapay zekâ başlığı ve özetinin ilk cümlesi (yoksa boş). */
@@ -448,7 +462,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     // Kart yalnız önemli haberde (deprem/savaş/afet gibi kritik ya da geniş kitleyi ilgilendiren); diğerleri yalın metin
     if (!config.dry_run && config.x_kart !== false && kartGerekli(story, ozet, { config })) {
       const k = require('./kart');
-      gorselKart = await (cardFn || k.cardUrl)({ id: story.id, title: shown.title, kategori: k.categoryLabel(story.cat), kaynak: story.source, kaynakSayisi: story.srcs.length, breaking: tur === 'son_dakika', now });
+      gorselKart = await (cardFn || k.cardUrl)({ id: story.id, title: shown.title, kategori: k.categoryLabel(story.cat), kaynak: story.source, kaynakSayisi: story.srcs.length, breaking: tur === 'son_dakika' && gercekSonDakika(story, { now }), now });
     }
     const payload = xPayload(shown, now, { tur, ozet, baslik: story.title, gorsel_kart: gorselKart });
     // Aşama 7: çok önemli ve çok kaynaklı son dakikada 3 öğelik haber dizisi (yalnız Buffer yolunda)
@@ -487,6 +501,6 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
 }
 
 module.exports = {
-  kartGerekli, aiFields,
+  kartGerekli, aiFields, gercekSonDakika,
   validXTitle, gapMinutes, pickStories, bulletinDue, xText, bulletinXText, xPayload, bulletinPayload, runMake, makeSamples, webhookSend, webhookUrl, DEFAULTS,
 };
