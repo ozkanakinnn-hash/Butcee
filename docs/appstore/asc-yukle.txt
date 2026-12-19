@@ -1,1 +1,1 @@
-cancel app=ezan&vakit app=haberakışı — silmeyi engelleyen kalan inceleme öğelerinin kontrolü 2026-12-19T09:37:01Z
+delete app=ezan&vakit app=haberakışı — kullanıcı isteğiyle yayınlanmamış iki uygulamanın API ile silinmesi denemesi 2026-12-19T09:40:41Z
