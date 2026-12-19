@@ -55,6 +55,7 @@ jobs:
             header) python3 tools/asc_creative.py ;;
             submit) python3 tools/asc_submit.py ;;   # yalnız kullanıcı "incelemeye gönder" dediğinde
             cancel) python3 tools/asc_cancel.py ;;
-            delete) python3 tools/asc_delete.py ;;   # yalnız kullanıcı "uygulamayı sil" dediğinde; app= ile hedeflenir   # yalnız kullanıcı "gönderimi iptal et / uygulamayı sil" dediğinde
+            delete) python3 tools/asc_delete.py ;;
+            expire) python3 tools/asc_expire.py ;;   # yalnız kullanıcı "build'leri expire et" dediğinde; app= ile hedeflenir   # yalnız kullanıcı "uygulamayı sil" dediğinde; app= ile hedeflenir   # yalnız kullanıcı "gönderimi iptal et / uygulamayı sil" dediğinde
             *) python3 tools/asc_metadata.py ;;
           esac

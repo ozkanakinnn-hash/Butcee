@@ -1,1 +1,1 @@
-delete app=ezan&vakit app=haberakışı — kullanıcı isteğiyle yayınlanmamış iki uygulamanın API ile silinmesi denemesi 2026-12-19T09:40:41Z
+expire app=ezan&vakit app=haberakışı — kullanıcı isteğiyle TestFlight build'lerinin expire edilmesi 2026-12-19T09:48:51Z
