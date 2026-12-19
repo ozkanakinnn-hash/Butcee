@@ -1,1 +1,1 @@
-cancel — kullanıcı isteğiyle reddedilen gönderimin iptali (uygulama silinecek) 2026-12-19T09:23:55Z
+cancel — durum kontrolü ve kalan açık gönderimlerin iptali 2026-12-19T09:29:08Z
