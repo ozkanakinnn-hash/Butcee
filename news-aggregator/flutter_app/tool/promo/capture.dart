@@ -402,7 +402,8 @@ class _OfflineRepo extends NewsRepository {
 Widget _app(Widget home, {bool dark = false}) => MaterialApp(
   debugShowCheckedModeBanner: false,
   // PROMO_DARK=1: tüm ekranlar koyu (1.1.1 varsayılanı)
-  theme: dark || Platform.environment['PROMO_DARK'] == '1' ? AppTheme.dark() : AppTheme.light(),
+  // PROMO_DARK=0 her şeyi açık yapar (kalite denetimi); 1 her şeyi koyu
+  theme: Platform.environment['PROMO_DARK'] == '0' ? AppTheme.light() : dark || Platform.environment['PROMO_DARK'] == '1' ? AppTheme.dark() : AppTheme.light(),
   locale: const Locale('tr'),
   supportedLocales: AppSettings.supportedLocales,
   localizationsDelegates: const [
@@ -410,6 +411,12 @@ Widget _app(Widget home, {bool dark = false}) => MaterialApp(
     GlobalWidgetsLocalizations.delegate,
     GlobalCupertinoLocalizations.delegate,
   ],
+  // PROMO_TEXT=1.3 gibi: sistem yazı boyutu (erişilebilirlik denetimi)
+  builder: (context, child) {
+    final f = double.tryParse(Platform.environment['PROMO_TEXT'] ?? '');
+    if (f == null) return child!;
+    return MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(f)), child: child!);
+  },
   home: home,
 );
 
