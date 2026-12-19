@@ -118,12 +118,12 @@ for g in (call("GET", f"/apps/{aid}/subscriptionGroups?limit=50", ok_fail=True) 
     for sb in call("GET", f"/subscriptionGroups/{g['id']}/subscriptions?limit=50")["data"]:
         st = sb["attributes"].get("state")
         print("Abonelik:", sb["attributes"]["productId"], st)
-        if st == "READY_TO_SUBMIT":
+        if st in ("READY_TO_SUBMIT", "MISSING_METADATA"):
             rr = call("POST", "/subscriptionSubmissions", {"data": {"type": "subscriptionSubmissions",
                  "relationships": {"subscription": {"data": {"type": "subscriptions", "id": sb["id"]}}}}}, ok_fail=True)
             print("  incelemeye eklendi" if rr is not None else "  eklenemedi (yukarıdaki uyarı)")
-        elif st == "MISSING_METADATA":
-            sys.exit("Abonelik bilgileri eksik: " + sb["attributes"]["productId"])
+            if rr is None and st == "MISSING_METADATA":
+                sys.exit("Abonelik bilgileri eksik: " + sb["attributes"]["productId"])
 
 subs = call("GET", f"/reviewSubmissions?filter[app]={aid}&filter[state]=READY_FOR_REVIEW,WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES")["data"]
 if any(s["attributes"]["state"] in ("WAITING_FOR_REVIEW", "IN_REVIEW") for s in subs):
