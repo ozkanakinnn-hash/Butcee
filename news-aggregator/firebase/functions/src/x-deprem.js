@@ -63,7 +63,8 @@ async function postQuakes(db, quakes = [], { fetchImpl = fetch, now = Date.now()
       let photoUrl = '';
       let credit = '';
       if (!cardFn) {
-        const v = await require('./gorsel').findVisual({ id: `deprem-${q.id}`, cat: 'gundem' }, { keywords: 'seismograph earthquake', fetchImpl, now });
+        // Yalnız Pixabay (etiket uyumlu); kategori seçkisi kullanılmaz (alakasız fotoğraf riski)
+        const v = await require('./gorsel').pixabayImage(fetchImpl, 'seismograph earthquake', { storyId: `deprem-${q.id}`, now });
         if (v && v.url) {
           photoUrl = v.url;
           credit = require('./make').aiFields({ verified: true, ai_title: baslik, visual: v }).credit;

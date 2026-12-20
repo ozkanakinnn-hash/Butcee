@@ -244,7 +244,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     const items = require('./importance').storyItems(story).filter((i) => !i.w);
     const ids = [...new Set([story.id, ...items.map((i) => i.id)])];
     const brief = { ...v.brief, n: story.srcs.length, srcs: story.srcs.slice(0, 8), at: Timestamp.fromMillis(now), model: r.model || '', ai: true };
-    const vis = visual ? { url: visual.url, kind: visual.kind, credit: visual.credit || '', license: visual.license || '', source_url: visual.source_url || '', rep: visual.step !== 'varlik' } : null;
+    const vis = visual ? { url: visual.url, kind: visual.kind, credit: visual.credit || '', license: visual.license || '', source_url: visual.source_url || '', rep: visual.step !== 'varlik', ...(visual.step ? { step: visual.step } : {}) } : null;
     const { FieldValue } = require('firebase-admin/firestore');
     const aiKw = v.title ? require('./text').searchKeywords(v.title) : [];
     const common = { brief, verify, ...(v.title ? { ai_title: v.title } : {}), ...(vis ? { visual: vis } : {}),
@@ -314,7 +314,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     retried += 1;
     done[id] = { ...d, vtries: (d.vtries || 0) + 1 };
     if (!visual) continue;
-    const vis = { url: visual.url, kind: visual.kind, credit: visual.credit || '', license: visual.license || '', source_url: visual.source_url || '', rep: visual.step !== 'varlik' };
+    const vis = { url: visual.url, kind: visual.kind, credit: visual.credit || '', license: visual.license || '', source_url: visual.source_url || '', rep: visual.step !== 'varlik', ...(visual.step ? { step: visual.step } : {}) };
     const items = byId.has(id) ? require('./importance').storyItems(story).filter((i) => !i.w) : [];
     await Promise.allSettled([...new Set([id, ...items.map((i) => i.id)])].map((aid) => db.doc(`articles/${aid}`).update({ visual: vis })));
     if (visual.file) recentFiles.push(visual.file);

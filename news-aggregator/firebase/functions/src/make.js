@@ -556,6 +556,10 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       continue;
     }
     const ai = aiFields(artSnap.data() || {});
+    // X kartında yalnız habere özgü fotoğraf: Pixabay ya da olayın kendi Wikimedia görseli (varlık, rep=false).
+    // Temsili Wikimedia (kategori seçkisi/genel arama: ör. her Gündem haberine Meclis, her Dünya haberine BM) kullanılmaz.
+    { const v = (artSnap.data() || {}).visual || {};
+      if (v.kind === 'wikimedia' && v.rep !== false) Object.assign(ai, { photoUrl: '', credit: '' }); }
     let ozet = '';
     try {
       ozet = await summarizeStory(story);
@@ -572,12 +576,13 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     // Kart yalnız önemli haberde (deprem/savaş/afet gibi kritik ya da geniş kitleyi ilgilendiren); diğerleri yalın metin
     if (!config.dry_run && config.x_kart !== false && kartGerekli(story, ozet, { config })) {
       const k = require('./kart');
-      // Doğrulanmamış haberde de gerçek fotoğraf: editörün İngilizce arama kelimesi (yoksa kategori) ile Pixabay →
-      // Wikimedia → kategori seçkisi (findVisual). Bulunamazsa logolu yazılı kart. Kapatmak: x_kart_foto_ara=false
-      if (!ai.photoUrl && config.x_kart_foto_ara !== false) {
+      // Doğrulanmamış haberde fotoğraf YALNIZ editörün habere özgü İngilizce arama kelimesiyle Pixabay'den (etiket
+      // uyumu denetlenir). Kategori seçkisi / genel Wikimedia araması KULLANILMAZ: alakasız fotoğraf çıkıyordu (silahlı
+      // saldırı haberine Meclis fotoğrafı). Kelime yoksa ya da uygun fotoğraf yoksa kartsız. Kapatmak: x_kart_foto_ara=false
+      const kw = (xDecisions[story.id] || {}).gorsel || '';
+      if (!ai.photoUrl && kw && config.x_kart_foto_ara !== false) {
         try {
-          const kw = (xDecisions[story.id] || {}).gorsel || require('./editor-ozet').CATEGORY_KEYWORDS[story.cat] || 'news city';
-          const v = await (visualFn || require('./gorsel').findVisual)(story, { keywords: kw, fetchImpl, now });
+          const v = await (visualFn || ((st, o) => require('./gorsel').pixabayImage(o.fetchImpl, o.keywords, { storyId: st.id, now: o.now })))(story, { keywords: kw, fetchImpl, now });
           if (v && v.url) Object.assign(ai, aiFields({ verified: true, ai_title: shown.title, visual: v }), { title: ai.title, ozet1: ai.ozet1 });
         } catch { /* yazılı kart */ }
       }
