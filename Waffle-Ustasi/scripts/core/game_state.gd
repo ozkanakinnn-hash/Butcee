@@ -171,13 +171,19 @@ func eligible_recipes(counter_only:bool=false) -> Array:
 			result.append(item)
 	return result
 
+## Day milestones still pace ingredient unlocks; equipment is available whenever
+## the player can afford it and owns its actual prerequisite upgrades.
+func upgrade_day_locked(item:Dictionary)->bool:
+	return item.get("station","")=="material" and int(state.day)<int(item.get("day",1))
+
+func missing_upgrade_requirements(item:Dictionary)->Array:
+	return item.get("requires",[]).filter(func(required):return not owned(str(required)))
+
 func can_buy(id: String, currency: String) -> bool:
 	var item := upgrade(id)
-	if item.is_empty() or state.phase != "shop" or owned(id) or state.day < item.day:
+	if item.is_empty() or state.phase != "shop" or owned(id) or upgrade_day_locked(item):
 		return false
-	for required in item.requires:
-		if not owned(required):
-			return false
+	if not missing_upgrade_requirements(item).is_empty():return false
 	return currency in ["gold","tokens"] and state[currency] >= item[currency]
 
 func buy(id: String, currency: String) -> bool:
@@ -525,16 +531,20 @@ func take_plate(index:int)->bool:
 	return true
 
 func can_melt(id:String)->bool:
-	return active() and state.melt.id=="" and state.stock.has(id) and int(state.stock[id])<stock_cap() and ingredient(id).get("group","") in ["spread","sauce"]
+	return can_kitchen_refill(id) and ingredient(id).get("group","") in ["spread","sauce"]
 
 ## Kitchen restock: any non-fruit bin is filled to capacity at once (no waiting).
 ## Fruit keeps its cut-on-the-board mechanic.
 func can_kitchen_refill(id:String)->bool:
-	return active() and state.stock.has(id) and int(state.stock[id])<stock_cap() and ingredient(id).get("group","")!="fruit"
+	var item:=ingredient(id)
+	return active() and unlocked(item) and state.stock.has(id) and int(state.stock[id])<stock_cap() and item.get("group","")!="fruit"
 
 func kitchen_refill(id:String,station:String="chef")->bool:
 	if not can_kitchen_refill(id):return false
 	state.stock[id]=stock_cap()
+	# Old in-progress saves can contain a melting timer. A direct request must
+	# finish it now, without leaving a queued refill behind.
+	if state.melt.id==id:state.melt={"id":"","time":0.0}
 	automation_notice("refill",{"id":id,"station":station})
 	return true
 
@@ -542,15 +552,13 @@ func begin_melt(id:String)->bool:
 	if not can_melt(id):return false
 	return kitchen_refill(id,"melt")
 
-func finish_melt(delta:float)->void:
-	if state.melt.id=="":return
-	state.melt.time=maxf(0.0,float(state.melt.time)-delta)
-	if state.melt.time>0:return
+func finish_melt(_delta:float)->void:
+	# Backward compatibility: complete any old pending sauce request on the
+	# first update, filling the entire bin rather than waiting for its timer.
 	var id:String=state.melt.id
+	if id.is_empty():return
 	state.melt={"id":"","time":0.0}
-	if state.stock.has(id) and int(state.stock[id])<stock_cap():
-		state.stock[id]+=1
-		automation_notice("refill",{"id":id,"station":"melt"})
+	kitchen_refill(id,"melt")
 
 func discard_iron(index: int) -> bool:
 	if not active() or index < 0 or index >= state.irons.size() or state.irons[index].phase == "empty":

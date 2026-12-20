@@ -344,9 +344,8 @@ func observe(delta:float) -> void:
 				var id:String=event.id
 				chef_refill_id=id;chef_mood=0.9
 				machine_flashes["stock:"+id]=0.65
-				if event.station in ["melt","chef"]:
-					for n in range(counter_slots().size()):
-						if counter_slots()[n].get("id","")==id:begin_motion("return_ingredient",{"id":id},Vector2(70,330),ingredient_rect(n).get_center(),0.55);break
+				# Instant stock requests are already complete. The bin flash is
+				# feedback only; no flight or "preparing" animation delays them.
 				if event.station=="fruit":
 					machine_flashes["fruit"]=0.65
 					if not equipment_motion.active("slice"):equipment_motion.start("slice","slice",{"id":id,"from":Vector2(139,743)})
@@ -1105,10 +1104,11 @@ func draw_chef_drawer()->void:
 	hit("chef",0,close)
 	txt(t("Malzeme iste • anında dolar","Request stock • fills instantly"),Rect2(x+16,244,429,52),26)
 	var index:=0
-	for item in visible_ingredients():
+	# Match the actual visible counter slots, including dry toppings such as
+	# sprinkles. No fruit preparation is routed through the chef drawer.
+	for item in counter_slots():
+		if item.is_empty() or item.get("group","")=="fruit" or index>=8:continue
 		var id:String=item.id
-		if item.group=="fruit" or index>=8:continue
-		var pending:=false
 		var available:bool=game.can_kitchen_refill(id)
 		var pos:=Vector2(x+18+(index%2)*218,306+floori(index/2.0)*111)
 		var r:=Rect2(pos,Vector2(211,103))
@@ -1116,7 +1116,7 @@ func draw_chef_drawer()->void:
 		ingredient_sprite(id,Rect2(pos+Vector2(7,3),Vector2(56,56)))
 		txt(str(game.state.stock.get(id,0))+"/"+str(game.stock_cap()),Rect2(pos+Vector2(69,3),Vector2(126,50)),24)
 		var request:=Rect2(pos+Vector2(7,56),Vector2(197,41))
-		classic_button(t("Hazırlanıyor","Preparing") if pending else t("Doldur","Refill") if available else t("Dolu","Full"),request,Color("45894b") if available else Color("725e4b"),22)
+		classic_button(t("Doldur","Refill") if available else t("Dolu","Full"),request,Color("45894b") if available else Color("725e4b"),22)
 		hit("chef_request",id,r)
 		index+=1
 	# Legacy waste/pack gameplay remains accessible off the main reference counter.
@@ -2304,7 +2304,9 @@ func perform_drag(source: Dictionary, target: Dictionary) -> void:
 	if src=="plate_stack" and dst=="plate":
 		selected_plate=int(target.id);report(game.take_plate(selected_plate),t("Tabak hazır","Plate ready"))
 	elif src=="prep" and dst=="melter":
-		report(game.begin_melt(str(source.id)),t("Sos hazırlanıyor","Sauce melting"))
+		var refilled:bool=game.begin_melt(str(source.id))
+		report(refilled,t("Kap dolduruldu","Bin refilled") if refilled else t("Kap zaten dolu","Bin already full"),str(source.id))
+		queue_redraw()
 	elif src=="bowl" and dst=="iron":
 		var i:=int(target.id)
 		var ok: bool=game.pour(i)
@@ -2448,11 +2450,13 @@ func perform_tap(z: Dictionary) -> void:
 			var id:=str(z.id)
 			var ok:bool=game.kitchen_refill(id)
 			report(ok,t("Kap dolduruldu","Bin refilled") if ok else t("Kap zaten dolu","Bin already full"),id)
+			queue_redraw()
 		"melter":
 			var ok:=false
 			for id in game.active_menu():
 				if game.begin_melt(id):ok=true;break
-			report(ok,t("Sos hazırlanıyor","Sauce melting"))
+			report(ok,t("Kap dolduruldu","Bin refilled") if ok else t("Kap zaten dolu","Bin already full"))
+			queue_redraw()
 		"order":
 			selected_order=int(z.id)
 		"cash","cash_coins":

@@ -666,7 +666,7 @@ func build_shop() -> void:
 		tween.tween_property(notice,"modulate:a",0.0,0.35)
 		install_notice=""
 	var filters:=row(root)
-	for entry in [["available",trn("Yakındaki","Upcoming")],["machines",trn("Makineler","Machines")],["materials",trn("Malzemeler","Materials")],["all",trn("Tümü","All")]]:
+	for entry in [["available",trn("Hazır","Ready")],["machines",trn("Makineler","Machines")],["materials",trn("Malzemeler","Materials")],["all",trn("Tümü","All")]]:
 		button(filters,entry[1],func():shop_filter=entry[0];build(),true,Color("41754b") if shop_filter==entry[0] else Color("75432e"))
 	var scroll := touch_scroll(root)
 	var grid := GridContainer.new()
@@ -678,7 +678,7 @@ func build_shop() -> void:
 	var upgrades: Array=game.catalog.upgrades.duplicate()
 	upgrades.sort_custom(func(a,b):return int(a.day)<int(b.day))
 	for item in upgrades:
-		if shop_filter=="available" and (game.owned(item.id) or int(item.day)>game.state.day+3):
+		if shop_filter=="available" and (game.owned(item.id) or game.upgrade_day_locked(item) or not game.missing_upgrade_requirements(item).is_empty()):
 			continue
 		if shop_filter=="machines" and item.get("station","")=="material":
 			continue
@@ -704,14 +704,19 @@ func build_shop() -> void:
 			else:
 				pass
 		var prerequisites: Array = []
-		for req in item.requires:
+		for req in game.missing_upgrade_requirements(item):
 			var r := game.upgrade(req)
-			if not game.owned(req):
-				prerequisites.append(trn(r.name,r.en))
+			prerequisites.append(trn(r.name,r.en))
 		if game.owned(item.id):
 			label(card,trn("Açıldı","Unlocked"),24)
 		else:
-			label(card,"%s %s%s" % [trn("Gün","Day"),int(item.day),(" • "+", ".join(prerequisites)) if not prerequisites.is_empty() else ""],23)
+			if game.upgrade_day_locked(item):
+				label(card,trn("Gün ","Day ")+str(int(item.day)),23)
+			if not prerequisites.is_empty():
+				var requirement:=label(card,trn("Önce satın al: ","Buy first: ")+", ".join(prerequisites),23)
+				requirement.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			elif not game.upgrade_day_locked(item):
+				label(card,trn("Satın alınabilir","Available to buy") if game.can_buy(item.id,"gold") or game.can_buy(item.id,"tokens") else trn("Altın / token yetersiz","Not enough gold / tokens"),23)
 			var buttons := row(card)
 			button(buttons,"%s %s" % [int(item.gold),trn("altın","gold")],func(): buy_upgrade(item,"gold"),game.can_buy(item.id,"gold"),Color("8d642a"))
 			button(buttons,"%s token" % int(item.tokens),func(): buy_upgrade(item,"tokens"),game.can_buy(item.id,"tokens"),Color("64538e"))
@@ -1123,6 +1128,14 @@ func build_settings(parent: Node) -> void:
 
 func upgrade_icon(item: Dictionary) -> AtlasTexture:
 	if upgrade_icon_cache.has(item.id):return upgrade_icon_cache[item.id]
+	# Tier one is a sharper HAND KNIFE, not the automatic slicer shown at
+	# tier two. Reuse the exact same knife art used during manual cutting.
+	if item.id=="fruit_fast":
+		var knife:=AtlasTexture.new()
+		knife.atlas=Playfield.MotionArt.TOOLS
+		knife.region=Playfield.MotionArt.TOOL_REGIONS[3]
+		upgrade_icon_cache[item.id]=knife
+		return knife
 	var source: Texture2D=Playfield.SPRITES
 	var columns:=4
 	var cell:=6

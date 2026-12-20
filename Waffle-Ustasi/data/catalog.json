@@ -1846,9 +1846,7 @@
       "name": "Otomatik meyve",
       "en": "Auto fruit",
       "day": 30,
-      "requires": [
-        "kiwi"
-      ],
+      "requires": [],
       "gold": 25000,
       "tokens": 250,
       "effect": "3 saniyede 1 porsiyon / 1 serving per 3 s",
