@@ -31,8 +31,8 @@ async function main() {
   fs.mkdirSync(outDir, { recursive: true });
   const opts = { title, ozet, photo, credit, logo: k.logoDataUri(), saat, ticker: ozet || title };
   const yollar = [
-    ['google', () => ses.googleTTS(metin, { token: process.env.TTS_TOKEN })],
-    ['piper', () => ses.piperTTS(metin, { model: process.env.PIPER_MODEL, bin: process.env.PIPER_BIN || 'piper' })],
+    ['google-kadin-A', () => ses.googleTTS(metin, { token: process.env.TTS_TOKEN, voice: 'tr-TR-Wavenet-A' })],
+    ['google-kadin-D', () => ses.googleTTS(metin, { token: process.env.TTS_TOKEN, voice: 'tr-TR-Wavenet-D' })],
   ];
   for (const [ad, fn] of yollar) {
     try {

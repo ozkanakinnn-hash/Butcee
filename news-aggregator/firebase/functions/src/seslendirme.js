@@ -37,7 +37,8 @@ function wavSeconds(buf) {
 }
 
 /** Google Cloud TTS (LINEAR16 = WAV). token: OAuth erişim jetonu (Cloud Functions'ta varsayılan hesap). */
-async function googleTTS(text, { token, voice = 'tr-TR-Wavenet-E', rate = 1.08, fetchImpl = fetch } = {}) {
+// Varsayılan kadın sesi (sahibin tercihi, Aralık 2026). Türkçe WaveNet: A, C, D kadın; B, E erkek.
+async function googleTTS(text, { token, voice = 'tr-TR-Wavenet-A', rate = 1.08, fetchImpl = fetch } = {}) {
   if (!token) {
     const { getApp } = require('firebase-admin/app');
     token = (await getApp().options.credential.getAccessToken()).access_token;
