@@ -63,7 +63,10 @@ test('ayar: gündem eşiği ve türler uzaktan değiştirilebilir; tıklama tuza
 });
 
 test('X metni 280 karakteri aşmaz, son dakika öneki taşır', () => {
-  const t = xText(story('a', `İstanbul'da 5,2 büyüklüğünde deprem ${'A'.repeat(400)}`, 6), 'son_dakika');
+  // Tazelik: SON DAKİKA öneki ilk haberden sonraki 60 dk içinde
+  const t = xText(story('a', `İstanbul'da 5,2 büyüklüğünde deprem ${'A'.repeat(400)}`, 6, { first_ms: Date.now() - 10 * 60_000 }), 'son_dakika');
+  const eski = xText(story('a2', "İstanbul'da 5,2 büyüklüğünde deprem", 6, { first_ms: Date.now() - 3 * 3_600_000 }), 'son_dakika');
+  assert.ok(!eski.startsWith('SON DAKİKA'), '3 saatlik olayda önek yok');
   assert.ok(t.startsWith('SON DAKİKA | '));
   assert.ok(t.length <= 280);
   assert.ok(!/https?:/.test(t), 'yayıncı bağlantısı yok');
@@ -288,4 +291,39 @@ test('runMake: editörün özgün başlığı X metninde kullanılır; çelişki
   if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
   assert.equal(bodies.length, 1, 'çelişkili haber AI onayı olmadan gitmedi');
   assert.match(r.reasons.gundem, /çelişkili/);
+});
+
+test('hızlı şerit: AA/TRT + bir yayıncı 60 dk içinde anında; hizmet haberi 2 kaynakla öne alınır; 2 saatten eski gitmez', () => {
+  const st = { day: '2026-11-06', count: 1, last_breaking_at: NOW - 5 * 60_000, last_at: NOW - 5 * 60_000 };
+  const hizli = { ...story('h1', 'Bakanlık yeni kararı duyurdu', 2, { br: true, first_ms: NOW - 15 * 60_000 }), srcs: ['Anadolu Ajansı', 'NTV'] };
+  const r = pickStories({ stories: [hizli], state: st, config, now: NOW });
+  assert.equal(r.picks[0].tur, 'son_dakika');
+  assert.equal(r.picks[0].fast, true);
+  const yavas = { ...hizli, id: 'h2', srcs: ['Dünya', 'NTV'] };
+  assert.equal(pickStories({ stories: [yavas], state: st, config, now: NOW }).picks.length, 0, 'hızlı kaynak yoksa aralık bekler');
+  const { isHizmet } = require('../src/make');
+  assert.equal(isHizmet('ALES sonuçları açıklandı'), true);
+  assert.equal(isHizmet('Emekli maaş zammı belli oldu'), true);
+  assert.equal(isHizmet('Meclis bütçe görüşmelerine başladı'), false);
+  const g = pickStories({ stories: [story('s1', 'KPSS sonuçları açıklandı', 2, { first_ms: NOW - 30 * 60_000 }), story('s2', 'Meclis bütçe görüşmelerine başladı', 6, { first_ms: NOW - 30 * 60_000 })], config, now: NOW });
+  assert.equal(g.picks[0].story.id, 's1', 'hizmet haberi önce');
+  const eski = pickStories({ stories: [story('o', 'Meclis bütçe görüşmelerine başladı', 8, { first_ms: NOW - 3 * 3_600_000 })], config, now: NOW });
+  assert.equal(eski.picks.length, 0, '2 saatten eski olay gitmez');
+});
+
+test('takip: yeni gelişme GELİŞME alıntısı, hızlı şeritle giden olay 5 yayıncıda TEYİT; sınırlar', () => {
+  const { planFollowUps } = require('../src/make');
+  const s0 = { id: 'k', title: 'Fabrikada patlama', srcs: ['Anadolu Ajansı', 'NTV'], dev: [], last_ms: NOW, cat: 'gundem',
+    more: [{ id: 'm1', s: 'NTV', t: 'Fabrikadaki patlamada 3 kişi hayatını kaybetti', ms: NOW - 60_000 }] };
+  const xq = { k: { b: 'b1', tk: 'fabrika patlama', dev: [], at: NOW - 3_600_000, fast: true } };
+  const g = planFollowUps({ stories: [{ ...s0, dev: ['olum'] }], xq, now: NOW });
+  assert.equal(g[0].kind, 'gelisme');
+  assert.match(g[0].text, /^GELİŞME \| Fabrikadaki patlamada 3 kişi hayatını kaybetti/);
+  assert.ok(g[0].text.length <= 280);
+  const t = planFollowUps({ stories: [{ ...s0, srcs: ['A', 'B', 'C', 'D', 'E', 'F'] }], xq, now: NOW });
+  assert.equal(t[0].kind, 'teyit');
+  assert.match(t[0].text, /^TEYİT \| Bu haber artık 6 yayıncıda doğrulandı/);
+  assert.equal(planFollowUps({ stories: [{ ...s0, dev: ['olum'] }], xq: { k: { ...xq.k, last: NOW - 10 * 60_000 } }, now: NOW }).length, 0, '30 dk aralık');
+  assert.equal(planFollowUps({ stories: [{ ...s0, dev: ['olum'] }], xq: { k: { ...xq.k, at: NOW - 13 * 3_600_000 } }, now: NOW }).length, 0, '12 saat sonra izlenmez');
+  assert.equal(planFollowUps({ stories: [{ ...s0, dev: ['olum'] }], xq, now: NOW, config: { x_gelisme: false } }).length, 0, 'kapatılabilir');
 });

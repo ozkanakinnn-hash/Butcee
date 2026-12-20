@@ -74,8 +74,19 @@ async function bufferPost(payload, { key = bufferKey, channelId = DEFAULT_CHANNE
   // Aşama 7: haber dizisi (thread) — ilk öğe ana metindir; Make yedeğinde yalnız ana metin gider
   if (Array.isArray(payload.dizi) && payload.dizi.length > 1) {
     input.metadata = { twitter: { thread: payload.dizi.map((t, i) => ({ text: String(t).slice(0, 280), assets: i === 0 ? assets : [] })) } };
+  } else if (payload.alinti_id) {
+    // GELİŞME / TEYİT: ilk gönderiyi alıntılar (Buffer: metadata.twitter.retweet + metin = alıntı)
+    input.metadata = { twitter: { retweet: { id: String(payload.alinti_id) } } };
   }
-  const d = await gql(fetchImpl, key, CREATE, { input });
+  let d;
+  try {
+    d = await gql(fetchImpl, key, CREATE, { input });
+  } catch (err) {
+    if (!payload.alinti_id) throw err;
+    // Alıntı kabul edilmezse aynı metin alıntısız gider (gelişme kaybolmasın)
+    delete input.metadata;
+    d = await gql(fetchImpl, key, CREATE, { input });
+  }
   const r = d.createPost || {};
   if (!r.post || /error/i.test(r.__typename || '')) throw new Error(`Buffer: ${r.message || r.__typename || 'yanıt yok'}`);
   return { id: r.post.id };
@@ -101,6 +112,21 @@ async function sendX(db, config, payload, { fetchImpl = fetch, now = Date.now(),
   await mk.webhookSend(mk.webhookUrl(config), payload, fetchImpl);
   await require('./make-budget').addOps(db, config, now).catch(() => {});
   return { via: 'make', ...(bufferError ? { bufferError } : {}) };
+}
+
+/**
+ * Buffer gönderisinin X gönderi numarası (externalLink: https://x.com/<hesap>/status/<id>). Paylaşımdan hemen
+ * sonra boş olabilir; bulunamazsa ''.
+ */
+async function tweetIdOf(bufferId, { key = bufferKey, fetchImpl = fetch } = {}) {
+  if (!key || !/^[a-f\d]{24}$/.test(String(bufferId || ''))) return '';
+  try {
+    const d = await gql(fetchImpl, key, `{ post(input: { id: "${bufferId}" }) { externalLink } }`);
+    const m = /\/status\/(\d+)/.exec(String((d.post || {}).externalLink || ''));
+    return m ? m[1] : '';
+  } catch {
+    return '';
+  }
 }
 
 async function status(db, text) {
@@ -131,4 +157,4 @@ async function kesif(db, { key = bufferKey, fetchImpl = fetch } = {}) {
   return { status: 'tamam' };
 }
 
-module.exports = { setKey, bufferReady, linkToReply, bufferPost, sendX, kesif, DEFAULT_CHANNEL, CREATE };
+module.exports = { setKey, bufferReady, tweetIdOf, linkToReply, bufferPost, sendX, kesif, DEFAULT_CHANNEL, CREATE };

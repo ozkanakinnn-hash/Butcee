@@ -104,9 +104,10 @@ function sourceReply(story = {}, { verified = false } = {}) {
  * sonraki 60 dk içinde en az `sonDakikaKaynak` (vars. 6) yayıncının verdiği haber. Diğerleri öneksiz gider.
  */
 function gercekSonDakika(story = {}, { now = Date.now(), sonDakikaKaynak = 6 } = {}) {
-  if (isOlaganustu(story.title || '')) return true;
   const n = list(story.srcs).length;
   const first = story.first_ms || story.last_ms || 0;
+  // Tazelik: SON DAKİKA öneki yalnız ilk haberden sonraki 60 dk içinde (olağanüstü olayda da)
+  if (isOlaganustu(story.title || '')) return first > 0 && now - first <= 60 * 60_000;
   return n >= sonDakikaKaynak && first > 0 && now - first <= 60 * 60_000;
 }
 
@@ -229,6 +230,24 @@ function gapMinutes(config, now, kind = 'gundem') {
   return Number(off) || 45;
 }
 
+/**
+ * Hizmet haberi (okurun doğrudan işine yarayan): sınav sonucu/sorgulama, başvuru, zam, maaş, tatil, hava uyarısı…
+ * X'te en çok gösterimi bu tür alıyor (ALES sonuçları: 542). Gündemde 2 kaynak yeter ve öne alınır.
+ */
+const HIZMET = [
+  /sonuc\w* (aciklandi|aciklanacak|ne zaman)|sonuc sorgula|nasil sorgulanir|sorgulama ekrani|tercih (sonuc|kilavuz)/,
+  /basvuru\w* (basladi|basliyor|nasil|ne zaman|sona eriyor|uzatildi)|son basvuru|kayit (tarih|basladi)/,
+  /\b(yks|lgs|kpss|ales|dgs|yds|e-yds|msu|osym|meb)\b.*(sonuc|takvim|tarih|basvuru)|sinav (takvimi|tarihi|sonuc)/,
+  /(okullar|egitime) (tatil|ara)|kar tatili|resmi tatil|idari izin|ara tatil|yariyil tatili/,
+  /(emekli|memur|asgari ucret|maas)\w* (zam|artis|odeme|promosyon|ikramiye)|zamli maas|maas (farki|odeme)/,
+  /(akaryakit|benzin|motorin|lpg|dogalgaz|elektrik|kopru|otoyol)\w* (zam|indirim|tarife)/,
+  /(meteoroloji|meteorolojik|afad|valilik)\w* (uyari|uyardi)|turuncu kod|kirmizi kod|sari kod|firtina uyarisi|kuvvetli (yagis|kar)/,
+];
+const isHizmet = (title) => HIZMET.some((re) => re.test(fold(String(title || ''))));
+
+// Hızlı şerit: bu kaynaklardan biri + en az bir başka yayıncı aynı son dakikayı verdiyse 60 dk içinde anında gider
+const HIZLI_KAYNAK = ['Anadolu Ajansı', 'TRT Haber', 'BBC Türkçe'];
+
 /** Geniş kesimi ilgilendiren ekonomi başlığı (X yedek planı: 2 kaynak yeter). */
 const WIDE_ECONOMY = /emekli|memur|asgari [uü]cret|zam\b|zamm|akaryak[iı]t|benzin|motorin|do[gğ]algaz|elektri[gğ]e|faiz|vergi|kira |enflasyon|maa[sş]|bayram ikramiyesi|[oö]tv|harç/i;
 const isWideEconomy = (title) => WIDE_ECONOMY.test(String(title || ''));
@@ -304,10 +323,14 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
   //    aralık beklenmez (yapay zekâ da zamanlama yüzünden bekletmez). Günlük hak/kredi sınırı yine geçerlidir.
   const instantMin = Math.max(2, Number(config.breaking_instant_sources) || 3);
   const breakingPool = base
-    .filter((s) => s.br && now - s.last_ms <= BREAKING_MAX_AGE_MS && now - (s.first_ms || s.last_ms) <= 6 * 3_600_000 && !alreadyPosted(s, next))
+    // Tazelik: ilk haberi 2 saatten eski olay "son dakika" olarak X'e gitmez
+    .filter((s) => s.br && now - s.last_ms <= BREAKING_MAX_AGE_MS && now - (s.first_ms || s.last_ms) <= 2 * 3_600_000 && !alreadyPosted(s, next))
     .filter((s) => !quiet || isCritical(s.title));
+  const hizli = list(config.hizli_kaynaklar).length ? list(config.hizli_kaynaklar) : HIZLI_KAYNAK;
+  const hizliSerit = (s) => config.x_hizli_serit !== false && s.srcs.length >= 2 && s.srcs.some((x) => hizli.includes(x))
+    && now - (s.first_ms || s.last_ms) <= 60 * 60_000;
   const instant = breakingPool
-    .filter((s) => s.srcs.length >= instantMin)
+    .filter((s) => s.srcs.length >= instantMin || hizliSerit(s))
     .sort((a, b) => b.srcs.length - a.srcs.length || velocity(b, now) - velocity(a, now)
       || storyTrust(b).sum - storyTrust(a).sum || b.last_ms - a.last_ms);
   if (config.send_breaking === false) reasons.son_dakika = 'kapalı';
@@ -315,6 +338,7 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
   else if (instant.length) {
     take('son_dakika', instant[0]);
     picks[picks.length - 1].instant = true;
+    picks[picks.length - 1].fast = instant[0].srcs.length < instantMin; // doğrulama tamamlanınca TEYİT alıntısı
   } else if (now - next.last_breaking_at < gapMinutes(config, now, 'breaking') * 60_000) reasons.son_dakika = 'aralık';
   else {
     const c = [...breakingPool].sort((a, b) => b.last_ms - a.last_ms || b.srcs.length - a.srcs.length);
@@ -329,16 +353,56 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
   else if (now - next.last_at < gapMinutes(config, now, 'gundem') * 60_000) reasons.gundem = 'aralık';
   else {
     const c = base
-      .filter((s) => (s.srcs.length >= minSources || (s.srcs.length >= 2 && isWideEconomy(s.title)))
-        && now - s.last_ms <= MAX_AGE_MS && now - (s.first_ms || s.last_ms) <= 12 * 3_600_000 && !alreadyPosted(s, next))
+      .filter((s) => (s.srcs.length >= minSources || (s.srcs.length >= 2 && (isWideEconomy(s.title) || isHizmet(s.title))))
+        // Tazelik: ilk haberi 2 saatten eski olay X'e gitmez (gelişmeler ayrıca GELİŞME alıntısıyla gider)
+        && now - s.last_ms <= MAX_AGE_MS && now - (s.first_ms || s.last_ms) <= 2 * 3_600_000 && !alreadyPosted(s, next))
       .filter((s) => !skip.has(norm(s.cat)) || s.br)
       .filter((s) => !quiet || (s.br && isCritical(s.title)))
-      .sort((a, b) => b.srcs.length - a.srcs.length || velocity(b, now) - velocity(a, now) || b.last_ms - a.last_ms);
+      // Hizmet haberi öne alınır; sonra kaynak sayısı, hız, tazelik
+      .sort((a, b) => Number(isHizmet(b.title)) - Number(isHizmet(a.title)) || b.srcs.length - a.srcs.length
+        || velocity(b, now) - velocity(a, now) || b.last_ms - a.last_ms);
     if (c.length) take('gundem', c[0]);
     else reasons.gundem = 'aday yok';
   }
 
   return { picks, nextState: next, reasons };
+}
+
+const XQ_KEEP_MS = 12 * 3_600_000; // gönderilen olaylar 12 saat izlenir (gelişme/teyit alıntısı için)
+
+/**
+ * Takip alıntıları (saf fonksiyon): X'e giden olayda sonradan
+ *  - yeni gelişme (ölüm, gözaltı, istifa… anahtarı) → "GELİŞME | <en yeni ilgili başlık>"
+ *  - hızlı şeritle (az kaynakla) giden olay 5+ yayıncıya ulaştı → "TEYİT | … N yayıncıda doğrulandı"
+ * Olay başına en fazla 3 takip, iki takip arası en az 30 dk. @returns {Array<{kind, id, story, text, keys}>}
+ */
+function planFollowUps({ stories = [], xq = {}, now = Date.now(), config = {} }) {
+  if (config.x_gelisme === false) return [];
+  const { developmentKeys } = require('./scoring');
+  const out = [];
+  for (const [id, e] of Object.entries(xq)) {
+    if (!e || now - (e.at || 0) > XQ_KEEP_MS || (e.f || 0) >= 3 || now - (e.last || 0) < 30 * 60_000) continue;
+    const tk = String(e.tk || '').split(' ').filter(Boolean);
+    const st = stories.find((s) => s.id === id) || (tk.length ? stories.find((s) => sameStory(storyTokens(s.title || ''), tk)) : null);
+    if (!st) continue;
+    const seen = new Set(list(e.dev));
+    const fresh = list(st.dev).filter((k) => !seen.has(k));
+    const n = list(st.srcs).length;
+    const tags = require('./flood').newsTags({ ...st, br: false }).join(' ');
+    if (fresh.length) {
+      // En yeni ve yeni gelişmeyi içeren başlık (tıklama tuzağı değil); yoksa en yeni başlık
+      const items = [{ t: st.title, ms: st.last_ms || 0 }, ...list(st.more).map((m) => ({ t: m.t, ms: m.ms || 0 }))]
+        .filter((x) => x.t && !isClickbait(x.t)).sort((a, b) => b.ms - a.ms);
+      const best = items.find((x) => developmentKeys(x.t).some((k) => fresh.includes(k))) || items[0];
+      if (!best) continue;
+      const tail = `${n >= 2 ? `\n\n${n} kaynakta` : ''}${tags ? `\n\n${tags}` : ''}`;
+      out.push({ kind: 'gelisme', id, story: st, keys: fresh, text: `GELİŞME | ${fit(best.t, X_LIMIT - 11 - tail.length)}${tail}` });
+    } else if (e.fast && !e.teyit && n >= 5) {
+      const names = list(st.srcs).slice(0, 5).join(', ');
+      out.push({ kind: 'teyit', id, story: st, keys: [], text: fit(`TEYİT | Bu haber artık ${n} yayıncıda doğrulandı: ${names}${n > 5 ? ' ve diğerleri' : ''}.`, X_LIMIT) });
+    }
+  }
+  return out.slice(0, 2); // tur başına en fazla 2 takip
 }
 
 /** Bülten Make'e gönderilmeli mi? (saf fonksiyon) */
@@ -401,7 +465,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       const r = await require('./x-gonder').sendX(db, config, payload, { fetchImpl, now });
       await db.collection('social_log').add({ ...logEntry, make: true, dry_run: false, via: r.via, ...(r.bufferError ? { buffer_error: r.bufferError } : {}) });
       sent.push(r.bufferError ? `${payload.tur} (Make yedeği)` : payload.tur);
-      return true;
+      return r;
     } catch (err) {
       await db.collection('social_log').add({ ...logEntry, make: true, dry_run: false, errors: [err.message] });
       errors.push(`${payload.tur}: ${err.message}`);
@@ -444,6 +508,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     stories: (newsSnap.data() || {}).stories || [], state, config: { ...config, make_daily_cap: effCap, ai_on: aiOn }, now,
   });
   let finalState = nextState;
+  const xq = { ...(state.xq || {}) }; // X'e giden olaylar (takip alıntıları için)
   // Yapay zekâ editörü (app_meta/ai.notify_ai ile ortak anahtar): kuralların seçtiği adayı X'e göndermeye değer mi?
   // Reddedilen aday "paylaşıldı" listesinde kalır (tekrar sorulmaz), sayaç ve aralık geri alınır.
   let picks = rulePicks;
@@ -532,8 +597,32 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       }
       continue;
     }
-    await deliver(payload, logEntry);
+    const r = await deliver(payload, logEntry);
+    // Takip için kaydet: Buffer gönderi kimliği (X numarası sonradan okunur), gelişme anahtarları, hızlı şerit mi
+    if (r && r.via === 'buffer' && r.id) {
+      const pick = picks.find((p) => p.story.id === story.id) || {};
+      xq[story.id] = { b: r.id, tk: tokenKey(story.title), dev: list(story.dev), at: now, ...(pick.fast ? { fast: true } : {}) };
+    }
   }
+
+  // Takip alıntıları: GELİŞME (yeni gelişme) ve TEYİT (hızlı şeritle giden olay 5+ yayıncıda)
+  const today2 = dayKey(now);
+  let fuCount = finalState.fu_day === today2 ? finalState.fu_count || 0 : 0;
+  if (!config.dry_run && fuCount < (Number(config.x_gelisme_gunluk) || 10)) {
+    const plans = planFollowUps({ stories: (newsSnap.data() || {}).stories || [], xq, now, config });
+    for (const f of plans) {
+      const e = xq[f.id];
+      if (!e.tw) e.tw = await require('./x-gonder').tweetIdOf(e.b, { fetchImpl });
+      const payload = { tur: f.kind, zaman: zaman(now), baslik: f.story.title, metin: f.text, haber_id: f.story.id, ...(e.tw ? { alinti_id: e.tw } : {}) };
+      const r = await deliver(payload, { at: Timestamp.fromMillis(now), tur: f.kind, story_id: f.story.id, title: f.story.title, url: f.story.url || '', source: f.story.source || '', sources: list(f.story.srcs).length });
+      if (r) {
+        fuCount += 1;
+        xq[f.id] = { ...e, f: (e.f || 0) + 1, last: now, dev: [...new Set([...list(e.dev), ...f.keys])], ...(f.kind === 'teyit' ? { teyit: true } : {}) };
+      }
+    }
+  }
+  for (const [k, e] of Object.entries(xq)) if (!e || now - (e.at || 0) > XQ_KEEP_MS) delete xq[k];
+  finalState = { ...finalState, xq, fu_day: today2, fu_count: fuCount };
 
   await db.doc('notify_state/make').set(finalState);
   const status = errors.length ? 'hata' : sent.length ? (config.dry_run ? 'deneme' : 'gönderildi') : 'bekle';
@@ -550,6 +639,6 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
 }
 
 module.exports = {
-  isOlaganustu, kartGerekli, aiFields, gercekSonDakika, sourceReply,
+  planFollowUps, isHizmet, isOlaganustu, kartGerekli, aiFields, gercekSonDakika, sourceReply,
   validXTitle, gapMinutes, pickStories, bulletinDue, xText, bulletinXText, xPayload, bulletinPayload, runMake, makeSamples, webhookSend, webhookUrl, DEFAULTS,
 };
