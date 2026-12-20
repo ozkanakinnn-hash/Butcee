@@ -48,5 +48,7 @@ func run()->void:
 	check(found.contains("Fatal signal 11") and found.contains("libGLES_mali.so") and not found.contains("ab\n"),"tombstone strings extracted")
 	check(ExitInfo.REASONS[5]=="CRASH_NATIVE" and ExitInfo.REASONS[6]=="ANR" and ExitInfo.REASONS[3]=="LOW_MEMORY","exit reason names")
 	check(ExitInfo.collect("user://exit-probe-test")=="(not Android)","desktop never touches JNI")
+	var tomb:=ExitInfo.summarize_tombstone(Marshalls.base64_to_raw("KKAfMJIhoAEWUh0SB1NJR1NFR1YiC1NFR1ZfQUNDRVJSQAFIgIKAOHo/Cj1wb3NzaWJsZSBidWZmZXIgb3ZlcmZsb3cgYWNjZXNzaW5nIGFmdGVyIHNlY29uZGFyeSBhbGxvY2F0aW9uggEYCKAfEhMIoB8SDldvcmtlclRocmVhZCA3ggGPAQiSIRKJAQiSIRIKQXVkaW9UcmFjaxoJCgJwYxC0pOgDIkEIvNZoIgAoDDIpL2RhdGEvYXBwL3gvbGliL2FybTY0L2xpYmdvZG90X2FuZHJvaWQuc29CDDM3OWNjNTJlNzNkMyIqCJkBIgZtZW1jcHkoDDINL2FwZXgvbGliYy5zb0IMMzc5Y2M1MmU3M2QzigEmCICA/DcQgICAOCABKAE6Flthbm9uOnNjdWRvOnNlY29uZGFyeV2KARYIgKCAOBCAwIA4IAE6CFthbm9uOnhdkgExCgRtYWluEikKEjEyLTIxIDAwOjU4OjQ0LjYxMBiSISoFZ29kb3QyCWhlbGxvIGxvZw=="))
+	check("CRASHING THREAD 4242 'AudioTrack'" in tomb and "fault_addr 0x7000100" in tomb and "#00 pc 0x1a2b3c libgodot_android.so" in tomb and "scudo:secondary" in tomb and "godot: hello log" in tomb,"tombstone summary")
 	print("STABILITY TRACE RESULT: ",passed," passed, ",failed," failed")
 	quit(0 if failed==0 else 1)
