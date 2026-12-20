@@ -360,6 +360,8 @@ async function cardUrl({ id, title, kategori, kaynak, kaynakSayisi, breaking, no
   try {
     // Olayın lisanslı görseli varsa fotoğraflı kart; indirilemezse yazılı kart
     const photo = photoUrl ? await photoDataUri(photoUrl, fetchImpl) : '';
+    // Fotoğraf istenip indirilemediyse yazılı karta düşülmez (kartsız gider)
+    if (photoUrl && !photo) return '';
     const png = renderCard({
       title, kategori, kaynak, kaynakSayisi, breaking, photo, credit,
       tarih: new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(now)),

@@ -59,7 +59,19 @@ async function postQuakes(db, quakes = [], { fetchImpl = fetch, now = Date.now()
     let gorsel = '';
     try {
       const k = require('./kart');
-      gorsel = await (cardFn || k.cardUrl)({ id: `deprem-${q.id}`, title: baslik, kategori: 'Deprem', kaynak: q.source || 'AFAD', kaynakSayisi: 0, breaking: true, now });
+      // Kart yalnız fotoğraflı: sismograf/deprem temalı telifsiz fotoğraf (Pixabay → Wikimedia); bulunamazsa kartsız
+      let photoUrl = '';
+      let credit = '';
+      if (!cardFn) {
+        const v = await require('./gorsel').findVisual({ id: `deprem-${q.id}`, cat: 'gundem' }, { keywords: 'seismograph earthquake', fetchImpl, now });
+        if (v && v.url) {
+          photoUrl = v.url;
+          credit = require('./make').aiFields({ verified: true, ai_title: baslik, visual: v }).credit;
+        }
+      }
+      if (photoUrl || cardFn || config.x_yazili_kart === true) {
+        gorsel = await (cardFn || k.cardUrl)({ id: `deprem-${q.id}`, title: baslik, kategori: 'Deprem', kaynak: '', kaynakSayisi: 0, breaking: true, photoUrl, credit, now });
+      }
     } catch { /* kartsız gider */ }
     const payload = { tur: 'son_dakika', baslik, metin, gorsel_kart: gorsel, kategori: 'deprem', haber_id: `deprem-${q.id}`, link: '', kaynak: q.source || 'AFAD' };
     try {

@@ -582,12 +582,17 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
         } catch { /* yazılı kart */ }
       }
       // Kartta yayıncı adı yok (kaynak alttaki yanıtta); "Son Dakika" rozeti yalnız gerçek son dakikada (kategori adı değil)
-      gorselKart = await (cardFn || k.cardUrl)({ id: story.id, title: shown.title, kategori: story.cat === 'son-dakika' ? 'Gündem' : k.categoryLabel(story.cat), kaynak: '', kaynakSayisi: story.srcs.length, breaking: tur === 'son_dakika' && gercekSonDakika(story, { now }), photoUrl: ai.photoUrl, credit: ai.credit, now });
+      // Kart YALNIZ fotoğraflı (Aralık 2026, sahibin kararı): fotoğraf bulunamazsa kartsız (yazılı lacivert kart yok).
+      // Yazılı kartı geri açmak: x_yazili_kart=true
+      if (ai.photoUrl || config.x_yazili_kart === true) {
+        gorselKart = await (cardFn || k.cardUrl)({ id: story.id, title: shown.title, kategori: story.cat === 'son-dakika' ? 'Gündem' : k.categoryLabel(story.cat), kaynak: '', kaynakSayisi: story.srcs.length, breaking: tur === 'son_dakika' && gercekSonDakika(story, { now }), photoUrl: ai.photoUrl, credit: ai.credit, now });
+      }
     }
     const payload = xPayload(shown, now, { tur, ozet, baslik: story.title, gorsel_kart: gorselKart });
     // Aşama 7: çok önemli ve çok kaynaklı son dakikada 3 öğelik haber dizisi (yalnız Buffer yolunda)
-    // Kaynak yanıtı: ana gönderinin altında "Daha fazlası için kaynağa bakın" (kapatmak: x_kaynak_yanit=false)
-    const reply = config.x_kaynak_yanit === false ? '' : sourceReply(story, { verified: Boolean(ai.title) });
+    // Kaynak yanıtı varsayılan KAPALI (Aralık 2026, sahibin kararı: altına ayrı "kaynağa bakın" gönderisi istenmiyor).
+    // Açmak: x_kaynak_yanit=true
+    const reply = config.x_kaynak_yanit === true ? sourceReply(story, { verified: Boolean(ai.title) }) : '';
     if (config.x_dizi !== false && tur === 'son_dakika' && ozet && story.srcs.length >= 5 && require('./puan').onemPuani(story, { now }).puan >= 90) {
       payload.dizi = [payload.metin, `Ayrıntılar: ${fit(ozet, 260)}`, ...(reply ? [reply] : [])];
     } else if (reply) {
