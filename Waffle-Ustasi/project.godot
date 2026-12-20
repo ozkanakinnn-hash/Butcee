@@ -8,6 +8,7 @@ run/main_scene="res://scenes/studio_intro.tscn"
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0.114, 0.071, 0.063, 1)
 config/features=PackedStringArray("4.5", "GL Compatibility")
+config/quit_on_go_back=false
 
 [display]
 window/size/viewport_width=1920

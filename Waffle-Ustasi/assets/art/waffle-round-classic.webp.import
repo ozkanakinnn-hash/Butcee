@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b44fsfglx0cer"
-path="res://.godot/imported/waffle-round-classic.webp-a461cf9019b0feef1acd99b4b7daa6fe.ctex"
+path.bptc="res://.godot/imported/waffle-round-classic.webp-a461cf9019b0feef1acd99b4b7daa6fe.bptc.ctex"
+path.astc="res://.godot/imported/waffle-round-classic.webp-a461cf9019b0feef1acd99b4b7daa6fe.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/waffle-round-classic.webp"
-dest_files=["res://.godot/imported/waffle-round-classic.webp-a461cf9019b0feef1acd99b4b7daa6fe.ctex"]
+dest_files=["res://.godot/imported/waffle-round-classic.webp-a461cf9019b0feef1acd99b4b7daa6fe.bptc.ctex", "res://.godot/imported/waffle-round-classic.webp-a461cf9019b0feef1acd99b4b7daa6fe.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

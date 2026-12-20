@@ -13,7 +13,7 @@ func check(ok:bool,label:String)->void:
 	if ok:passed+=1;print("PASS: ",label)
 	else:failed+=1;printerr("FAIL: ",label)
 func regions(texture:Texture2D,rects:Array,label:String)->void:
-	check(texture.get_image().detect_alpha()!=Image.ALPHA_NONE,label+" alpha")
+	check(_alpha_of(texture)!=Image.ALPHA_NONE,label+" alpha")
 	for i in range(rects.size()):
 		check(Rect2(Vector2.ZERO,texture.get_size()).encloses(rects[i]),label+" crop "+str(i))
 func center(kind:String,id:Variant)->Vector2:
@@ -154,3 +154,9 @@ func run()->void:
 	field.free()
 	print("PHASE8 MOTION RESULT: ",passed," passed, ",failed," failed")
 	quit(1 if failed>0 else 0)
+
+# VRAM-compressed (ASTC/BPTC) imports must be decompressed before alpha inspection.
+func _alpha_of(texture:Texture2D)->int:
+	var img:=texture.get_image()
+	if img.is_compressed():img.decompress()
+	return img.detect_alpha()

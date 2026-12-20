@@ -38,8 +38,8 @@ func verify_lanes(f:Control,layout:Dictionary,label:String)->void:
 func run()->void:
 	check(Art.BACKGROUND.resource_path.ends_with("shop-background.png"),"original bright awning")
 	check(Art.ROUND_FOOD.get_size()==Vector2(1152,384),"three classic round waffle states")
-	check(Art.ROUND_FOOD.get_image().detect_alpha()!=Image.ALPHA_NONE,"round food transparency")
-	check(Field.CLASSIC_SIGN.get_image().detect_alpha()!=Image.ALPHA_NONE,"classic shop sign transparency")
+	check(_alpha_of(Art.ROUND_FOOD)!=Image.ALPHA_NONE,"round food transparency")
+	check(_alpha_of(Field.CLASSIC_SIGN)!=Image.ALPHA_NONE,"classic shop sign transparency")
 	# Actual viewport ratios of compact mobiles, Android 20:9/22:9, iPad,
 	# Android tablets and low-resolution landscape. All controls remain reachable.
 	var g:=Model.new(515)
@@ -104,3 +104,9 @@ func run()->void:
 	quit(1 if failed else 0)
 
 
+
+# VRAM-compressed (ASTC/BPTC) imports must be decompressed before alpha inspection.
+func _alpha_of(texture:Texture2D)->int:
+	var img:=texture.get_image()
+	if img.is_compressed():img.decompress()
+	return img.detect_alpha()

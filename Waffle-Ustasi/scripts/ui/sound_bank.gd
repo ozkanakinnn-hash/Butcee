@@ -89,6 +89,18 @@ func _ready() -> void:
 	if DisplayServer.get_name()=="headless":return
 	prepare()
 
+## The same deterministic sounds, generated once by tools/bake_synth_audio.gd.
+## Loading them avoids seconds of per-sample GDScript work on the phone's main
+## thread at launch (Android "not responding"). Falls back to live synthesis.
+const BAKED_DIR:="res://assets/audio/synth/"
+const FOLEY_KEYS:=["tap","mix","pour","cook","ready","topping","cash","error","gift","slice","bite","alarm","support","order_warning","spread","pack","clean","special","lid_open","lid_close","plate_land","serve_land","drink","sundae"]
+static func baked(name:String,fallback:Callable)->AudioStreamWAV:
+	var path:=BAKED_DIR+name+".res"
+	if ResourceLoader.exists(path):
+		var stream:Resource=load(path)
+		if stream is AudioStreamWAV and not (stream as AudioStreamWAV).data.is_empty():return stream
+	return fallback.call()
+
 static func ensure_mix_bus()->int:
 	var index:=AudioServer.get_bus_index(MIX_BUS)
 	if index>=0:return index
@@ -106,8 +118,8 @@ func prepare() -> void:
 	if not effects.is_empty():return
 	# No raw foley or high-frequency noise loops: each kitchen action is a
 	# deliberately short, band-limited original sound with a smooth envelope.
-	for key in ["tap","mix","pour","cook","ready","topping","cash","error","gift","slice","bite","alarm","support","order_warning","spread","pack","clean","special","lid_open","lid_close","plate_land","serve_land","drink","sundae"]:
-		effects[key]=make_soft_foley(key)
+	for key in FOLEY_KEYS:
+		effects[key]=baked("foley_"+key,make_soft_foley.bind(key))
 		sync_effects[key]=effects[key]
 	cooking_player.stream=effects["cook"]
 	cash_player.stream=effects["cash"]
@@ -117,7 +129,7 @@ func prepare() -> void:
 	security_player.stream=effects["alarm"]
 	for mode in ["menu","service","rush"]:
 		var path:="res://assets/audio/music/%s.ogg" % mode
-		var track:AudioStream=make_music(mode!="menu",mode=="rush")
+		var track:AudioStream=baked("music_"+mode,make_music.bind(mode!="menu",mode=="rush"))
 		if track is AudioStreamOggVorbis:track.loop=true
 		theme_tracks[mode]=track
 		music_channels[mode].stream=track

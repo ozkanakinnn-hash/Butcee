@@ -48,7 +48,7 @@ func run() -> void:
 	field.configure(game)
 	await redraw()
 	check(field.zones.size()>=11,"scene produces live hit regions")
-	check(Field.SPRITES.get_width()>1000 and Field.SPRITES.get_image().detect_alpha()!=Image.ALPHA_NONE,"transparent sprite atlas available")
+	check(Field.SPRITES.get_width()>1000 and _alpha_of(Field.SPRITES)!=Image.ALPHA_NONE,"transparent sprite atlas available")
 	check(Field.BACKGROUND.get_width()>1500,"original scene background available")
 	check(center("ingredient","kiwi").x<0,"locked ingredient cannot receive input")
 	var bowl:=center("bowl",0)
@@ -146,3 +146,9 @@ func run() -> void:
 	print("PLAYFIELD RESULT: ",passed," passed, ",failed," failed")
 	quit(0 if failed==0 else 1)
 
+
+# VRAM-compressed (ASTC/BPTC) imports must be decompressed before alpha inspection.
+func _alpha_of(texture:Texture2D)->int:
+	var img:=texture.get_image()
+	if img.is_compressed():img.decompress()
+	return img.detect_alpha()

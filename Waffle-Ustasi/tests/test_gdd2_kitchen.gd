@@ -19,7 +19,7 @@ func run()->void:
 	g.start_day()
 	check(Field.RAW_FRUIT_IDS==g.catalog.ingredients.filter(func(item):return item.group=="fruit").map(func(item):return item.id),"all 20 catalog fruits have original atlas slots")
 	for tex in [Field.RAW_FRUIT,Field.SLICED_FRUIT]:
-		check(tex.get_size()==Vector2(1000,800) and tex.get_image().detect_alpha()!=Image.ALPHA_NONE,"transparent 5x4 fruit atlas")
+		check(tex.get_size()==Vector2(1000,800) and _alpha_of(tex)!=Image.ALPHA_NONE,"transparent 5x4 fruit atlas")
 	g.state.stock.strawberry=0;g.state.stock.banana=0
 	check(not g.begin_fruit("milk_choc"),"non-fruit cannot enter board")
 	check(g.begin_fruit("strawberry"),"whole fruit enters board")
@@ -90,3 +90,9 @@ func run()->void:
 	print("GDD2 KITCHEN RESULT: ",passed," passed, ",failed," failed")
 	quit(1 if failed>0 else 0)
 
+
+# VRAM-compressed (ASTC/BPTC) imports must be decompressed before alpha inspection.
+func _alpha_of(texture:Texture2D)->int:
+	var img:=texture.get_image()
+	if img.is_compressed():img.decompress()
+	return img.detect_alpha()

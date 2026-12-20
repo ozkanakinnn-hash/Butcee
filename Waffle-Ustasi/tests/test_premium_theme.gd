@@ -12,7 +12,7 @@ func run()->void:
 	check(Premium.BACKDROP.get_width()>1500,"full-resolution painted background")
 	for spec in [[Premium.TOOLS,Premium.TOOLS_REGIONS,12],[Premium.INGREDIENTS,Premium.INGREDIENTS_REGIONS,12],[Premium.CUSTOMERS,Premium.CUSTOMERS_REGIONS,6],[Premium.HUD,Premium.HUD_REGIONS,8],[Premium.EXPRESSIONS,Premium.EXPRESSIONS_REGIONS,12],[Premium.ICONS,Premium.ICONS_REGIONS,8]]:
 		var texture:Texture2D=spec[0]
-		check(texture.get_image().detect_alpha()!=Image.ALPHA_NONE,"independently rendered transparent atlas")
+		check(_alpha_of(texture)!=Image.ALPHA_NONE,"independently rendered transparent atlas")
 		check(spec[1].size()==spec[2],"atlas contains every intended object")
 		for r in spec[1]:
 			check(Rect2(Vector2.ZERO,texture.get_size()).encloses(r),"sprite region inside texture")
@@ -30,3 +30,9 @@ func run()->void:
 	f.queue_free();await process_frame
 	print("PREMIUM THEME RESULT: ",passed," passed, ",failed," failed")
 	quit(1 if failed else 0)
+
+# VRAM-compressed (ASTC/BPTC) imports must be decompressed before alpha inspection.
+func _alpha_of(texture:Texture2D)->int:
+	var img:=texture.get_image()
+	if img.is_compressed():img.decompress()
+	return img.detect_alpha()

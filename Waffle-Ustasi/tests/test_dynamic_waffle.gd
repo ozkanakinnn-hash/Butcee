@@ -9,7 +9,7 @@ func check(ok:bool,label:String)->void:
 	if ok:passed+=1;print("PASS: ",label)
 	else:failed+=1;printerr("FAIL: ",label)
 func run()->void:
-	check(Field.CHOCOLATE_SPREAD.get_image().detect_alpha()!=Image.ALPHA_NONE and Field.CREAM_SPREAD.get_image().detect_alpha()!=Image.ALPHA_NONE,"independent transparent spread sprites")
+	check(_alpha_of(Field.CHOCOLATE_SPREAD)!=Image.ALPHA_NONE and _alpha_of(Field.CREAM_SPREAD)!=Image.ALPHA_NONE,"independent transparent spread sprites")
 	check(Food.SURFACE_FRACTION>Food.SAUCE_FRACTION,"full spread extends beyond swipe capture region")
 	check(Food.fruit_slot_count(0)==0,"plain waffle has no fruit slots")
 	for types in range(1,21):
@@ -39,3 +39,9 @@ func run()->void:
 	f.queue_free();await process_frame
 	print("DYNAMIC WAFFLE RESULT: ",passed," passed, ",failed," failed")
 	quit(1 if failed else 0)
+
+# VRAM-compressed (ASTC/BPTC) imports must be decompressed before alpha inspection.
+func _alpha_of(texture:Texture2D)->int:
+	var img:=texture.get_image()
+	if img.is_compressed():img.decompress()
+	return img.detect_alpha()

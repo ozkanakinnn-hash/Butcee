@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://drdj3lwaiq8i3"
-path="res://.godot/imported/waffle-sprites.png-0f969469ed5195d9715faa04f900b424.ctex"
+path.bptc="res://.godot/imported/waffle-sprites.png-0f969469ed5195d9715faa04f900b424.bptc.ctex"
+path.astc="res://.godot/imported/waffle-sprites.png-0f969469ed5195d9715faa04f900b424.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/art/waffle-sprites.png"
-dest_files=["res://.godot/imported/waffle-sprites.png-0f969469ed5195d9715faa04f900b424.ctex"]
+dest_files=["res://.godot/imported/waffle-sprites.png-0f969469ed5195d9715faa04f900b424.bptc.ctex", "res://.godot/imported/waffle-sprites.png-0f969469ed5195d9715faa04f900b424.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

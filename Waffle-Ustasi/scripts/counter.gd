@@ -119,6 +119,11 @@ func _notification(what: int) -> void:
 				commit_save()
 				if is_instance_valid(sound_bank):sound_bank.shutdown()
 			return
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			# Android back button / edge swipe: never quit silently (quit_on_go_back is off).
+			# Deferred: the engine propagates this notification, so children cannot be added now.
+			if is_node_ready():handle_back.call_deferred()
+			return
 		_:return
 	var was_foreground:=foreground
 	foreground=app_resumed and app_focused
@@ -487,6 +492,44 @@ func _apply_safe_area() -> void:
 	if not is_equal_approx(root.offset_top,margin.y):root.offset_top=margin.y
 	if not is_equal_approx(root.offset_right,-margin.z):root.offset_right=-margin.z
 	if not is_equal_approx(root.offset_bottom,-margin.w):root.offset_bottom=-margin.w
+
+## Android back: close a dialog, pause and save an active day, step back a
+## menu level, and only then ask before quitting. Never a silent exit.
+func handle_back()->void:
+	trace_stage("back")
+	for child in get_children():
+		if child is AcceptDialog and child.visible:
+			child.hide()
+			child.queue_free()
+			return
+	if ads.busy():return
+	if game.active() and not paused:
+		toggle_pause()
+		return
+	if game.state.phase=="summary" and summary_rewards:
+		summary_rewards=false
+		build()
+		return
+	if game.state.phase=="shop" and shop_tab!="home" and not is_instance_valid(campaign):
+		shop_tab="home"
+		build()
+		return
+	_confirm_quit()
+
+func _confirm_quit()->void:
+	commit_save()
+	var confirm:=ConfirmationDialog.new()
+	confirm.name="QuitConfirm"
+	confirm.dialog_text=trn("Oyundan çıkılsın mı? İlerlemen kaydedildi.","Quit the game? Your progress is saved.")
+	confirm.ok_button_text=trn("Çık","Quit")
+	confirm.cancel_button_text=trn("Oyuna dön","Keep playing")
+	add_child(confirm)
+	confirm.confirmed.connect(func():
+		commit_save()
+		if is_instance_valid(sound_bank):sound_bank.shutdown()
+		get_tree().quit())
+	confirm.canceled.connect(confirm.queue_free)
+	confirm.popup_centered()
 
 func _confirm_reset() -> void:
 	var confirm := ConfirmationDialog.new()
