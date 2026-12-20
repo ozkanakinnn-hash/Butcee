@@ -57,7 +57,7 @@ var travel := 0.0
 var max_displacement:=0.0
 # A single held knife gesture can complete several actual cuts. No finish
 # action is repeated on release after a successful crossing.
-const CUT_WORK_RECT:=Rect2(45,683,248,130)
+const CUT_WORK_RECT:=Rect2(35,662,300,170)
 const CUT_CENTER:=Vector2(139,743)
 var cut_gesture:=false
 var cut_axis:=Vector2.RIGHT
@@ -1033,10 +1033,11 @@ func draw_counter() -> void:
 	draw_ingredients()
 	draw_plates()
 	draw_special_stations()
+	# The reference's red checked cloth is the discreet chef drawer handle. It lies
+	# under the cutting board so fruit and slices on the board are never hidden.
+	reference_piece(Rect2(0,650,124,214),Rect2(0,681,123,219),[Vector2(0,650),Vector2(40,656),Vector2(82,668),Vector2(111,683),Vector2(122,695),Vector2(113,710),Vector2(88,744),Vector2(54,787),Vector2(15,847),Vector2(0,864)])
 	draw_cutting_board()
 	draw_plate_stack()
-	# The reference's red checked cloth is the discreet chef drawer handle.
-	reference_piece(Rect2(0,650,124,214),Rect2(0,681,123,219),[Vector2(0,650),Vector2(40,656),Vector2(82,668),Vector2(111,683),Vector2(122,695),Vector2(113,710),Vector2(88,744),Vector2(54,787),Vector2(15,847),Vector2(0,864)])
 	if not chef_open:
 		var tab:=Rect2(0,234,86,148)
 		style(tab,Color("a92a32"),Color("f7d69d"),13,3)
@@ -2176,7 +2177,9 @@ func held_action(previous:Vector2,p:Vector2)->void:
 		var side:=cut_side_at(p,cut_axis)
 		var closest:=Geometry2D.get_closest_point_to_segment(CUT_CENTER,previous,p) if previous.distance_squared_to(p)>0.01 else p
 		if side!=0:
-			if cut_side!=0 and side!=cut_side and closest.distance_to(CUT_CENTER)<=48.0:
+			# A stroke that starts on the fruit (side 0) cuts when it leaves the fruit;
+			# later cuts need a crossing to the opposite side, so jitter cannot cut.
+			if side!=cut_side and closest.distance_to(CUT_CENTER)<=56.0:
 				var fruit:String=game.board_id()
 				if game.cut_fruit():
 					held_cuts+=1

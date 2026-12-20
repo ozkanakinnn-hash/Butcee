@@ -128,7 +128,6 @@ func prepare() -> void:
 	ready_player.stream=effects["ready"]
 	security_player.stream=effects["alarm"]
 	for mode in ["menu","service","rush"]:
-		var path:="res://assets/audio/music/%s.ogg" % mode
 		var track:AudioStream=baked("music_"+mode,make_music.bind(mode!="menu",mode=="rush"))
 		if track is AudioStreamOggVorbis:track.loop=true
 		theme_tracks[mode]=track

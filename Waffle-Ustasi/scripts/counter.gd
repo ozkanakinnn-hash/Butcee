@@ -119,6 +119,10 @@ func _notification(what: int) -> void:
 				commit_save()
 				if is_instance_valid(sound_bank):sound_bank.shutdown()
 			return
+		NOTIFICATION_OS_MEMORY_WARNING:
+			# Android onLowMemory: leave a trace so a later system kill is diagnosable.
+			if is_node_ready():trace_stage("memory_warning")
+			return
 		NOTIFICATION_WM_GO_BACK_REQUEST:
 			# Android back button / edge swipe: never quit silently (quit_on_go_back is off).
 			# Deferred: the engine propagates this notification, so children cannot be added now.
@@ -146,6 +150,17 @@ func _notification(what: int) -> void:
 		_apply_safe_area()
 		_update_ad_offer()
 
+var checkpoint_clock:=0.0
+## Mid-service journal entries (every 15 s, plus incidents) so a crash during a day
+## shows how far the day got and how much memory was in use.
+func service_checkpoint(delta:float)->void:
+	if not game.active():checkpoint_clock=0.0;return
+	checkpoint_clock+=delta
+	var incident:String=str(game.state.incident.get("kind",""))
+	if checkpoint_clock<15.0 and incident==last_traced_incident:return
+	checkpoint_clock=0.0;last_traced_incident=incident
+	trace_stage("service t=%d orders=%d incident=%s mem=%dMB tex=%dMB" % [int(game.state.time),game.state.orders.size(),incident if not incident.is_empty() else "-",int(Performance.get_monitor(Performance.MEMORY_STATIC)/1048576.0),int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576.0)])
+var last_traced_incident:=""
 func trace_stage(stage:String)->void:
 	if is_instance_valid(diagnostic_trace):
 		diagnostic_trace.record(stage,int(game.state.day),str(game.state.phase))
@@ -1195,6 +1210,7 @@ func _process(delta: float) -> void:
 		return
 	var pending_before:int=game.state.meal_payments.size()
 	advance_simulation(delta)
+	service_checkpoint(delta)
 	if not game.active():
 		trace_stage("day_closing")
 		if is_instance_valid(playfield):
