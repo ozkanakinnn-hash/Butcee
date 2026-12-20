@@ -99,8 +99,28 @@ static func baked(name:String,fallback:Callable)->AudioStreamWAV:
 	var path:=BAKED_DIR+name+".res"
 	if ResourceLoader.exists(path):
 		var stream:Resource=load(path)
-		if stream is AudioStreamWAV and not (stream as AudioStreamWAV).data.is_empty():return stream
-	return fallback.call()
+		if stream is AudioStreamWAV and not (stream as AudioStreamWAV).data.is_empty():return safe_loop(stream)
+	return safe_loop(fallback.call())
+
+## Godot's WAV mixer reads the sample AT loop_end (inclusive) and keeps no padding
+## after the data. A loop_end equal to the frame count therefore reads one frame
+## past the buffer; on Android a large buffer ends at a guard page and the audio
+## thread dies with SIGSEGV when the music reaches its loop point. Make sure the
+## frame at loop_end exists by appending a copy of the loop-start frame
+## (seamless, since playback jumps there next anyway).
+static func safe_loop(stream:AudioStreamWAV)->AudioStreamWAV:
+	if stream==null or stream.loop_mode==AudioStreamWAV.LOOP_DISABLED:return stream
+	if stream.format!=AudioStreamWAV.FORMAT_16_BITS and stream.format!=AudioStreamWAV.FORMAT_8_BITS:return stream
+	var frame_bytes:=(2 if stream.format==AudioStreamWAV.FORMAT_16_BITS else 1)*(2 if stream.stereo else 1)
+	var data:=stream.data
+	var frames:=data.size()/frame_bytes
+	if frames<=0:return stream
+	if stream.loop_end>frames:stream.loop_end=frames
+	if stream.loop_end<=frames-1:return stream
+	var start:=clampi(stream.loop_begin,0,frames-1)*frame_bytes
+	data.append_array(data.slice(start,start+frame_bytes))
+	stream.data=data
+	return stream
 
 static func ensure_mix_bus()->int:
 	var index:=AudioServer.get_bus_index(MIX_BUS)
@@ -477,7 +497,7 @@ static func pcm(samples: PackedFloat32Array, looped: bool=false) -> AudioStreamW
 	if looped:
 		stream.loop_mode=AudioStreamWAV.LOOP_FORWARD
 		stream.loop_begin=0;stream.loop_end=samples.size()
-	return stream
+	return safe_loop(stream)
 
 static func make_effect(key: String) -> AudioStreamWAV:
 	var seconds:=0.18
