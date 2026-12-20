@@ -28,7 +28,8 @@ const KAPAT = {
   resmigazete: 'okunamıyor (biçim/zaman aşımı)',
 };
 
-const EKLE = require('./seed-data.json').sources.filter((s) => s.added_by === 'kaynak-duzelt-2026-11-29');
+// 29 Kasım düzeltmesi + 20 Aralık hızlı ekonomi/son dakika akışları (check-feeds ile denendi; aynı adres varsa eklenmez)
+const EKLE = require('./seed-data.json').sources.filter((s) => ['kaynak-duzelt-2026-11-29', 'kaynak-ekle-2026-12-20'].includes(s.added_by));
 
 async function main() {
   const uygula = process.argv.includes('--uygula');
@@ -46,7 +47,9 @@ async function main() {
     if (uygula) await ref.update({ is_active: false, kapatma_nedeni: neden, kapatma_at: FieldValue.serverTimestamp() });
   }
 
+  const mevcut = new Set((await db.collection('sources').get()).docs.map((d) => String(d.get('rss_url') || '').replace(/\/$/, '')));
   for (const s of EKLE) {
+    if (mevcut.has(s.rss_url.replace(/\/$/, ''))) { console.log(`  - ${s.id}: aynı adres zaten var, atlandı`); continue; }
     const ref = db.collection('sources').doc(s.id);
     if ((await ref.get()).exists) { console.log(`  - ${s.id}: zaten var, dokunulmadı`); continue; }
     const cat = await db.collection('categories').doc(s.category).get();

@@ -955,6 +955,78 @@
       "domain": "yesilgazete.org",
       "probation": true,
       "added_by": "kaynak-duzelt-2026-11-29"
+    },
+    {
+      "id": "haberturk-ekonomi-2",
+      "source_name": "Habertürk",
+      "rss_url": "https://www.haberturk.com/rss/ekonomi.xml",
+      "category": "ekonomi",
+      "domain": "haberturk.com",
+      "added_by": "kaynak-ekle-2026-12-20"
+    },
+    {
+      "id": "sabah-ekonomi",
+      "source_name": "Sabah",
+      "rss_url": "https://www.sabah.com.tr/rss/ekonomi.xml",
+      "category": "ekonomi",
+      "domain": "sabah.com.tr",
+      "added_by": "kaynak-ekle-2026-12-20"
+    },
+    {
+      "id": "sabah-sondakika",
+      "source_name": "Sabah",
+      "rss_url": "https://www.sabah.com.tr/rss/sondakika.xml",
+      "category": "son-dakika",
+      "domain": "sabah.com.tr",
+      "added_by": "kaynak-ekle-2026-12-20"
+    },
+    {
+      "id": "sozcu-ekonomi",
+      "source_name": "Sözcü",
+      "rss_url": "https://www.sozcu.com.tr/feeds-rss-category-ekonomi",
+      "category": "ekonomi",
+      "domain": "sozcu.com.tr",
+      "added_by": "kaynak-ekle-2026-12-20"
+    },
+    {
+      "id": "sozcu-sondakika",
+      "source_name": "Sözcü",
+      "rss_url": "https://www.sozcu.com.tr/feeds-son-dakika",
+      "category": "son-dakika",
+      "domain": "sozcu.com.tr",
+      "added_by": "kaynak-ekle-2026-12-20"
+    },
+    {
+      "id": "cnnturk-ekonomi-2",
+      "source_name": "CNN Türk",
+      "rss_url": "https://www.cnnturk.com/feed/rss/ekonomi/news",
+      "category": "ekonomi",
+      "domain": "cnnturk.com",
+      "added_by": "kaynak-ekle-2026-12-20"
+    },
+    {
+      "id": "bloomberght-tum",
+      "source_name": "Bloomberg HT",
+      "rss_url": "https://www.bloomberght.com/rss/tum-haberler.xml",
+      "category": "ekonomi",
+      "domain": "bloomberght.com",
+      "added_by": "kaynak-ekle-2026-12-20"
+    },
+    {
+      "id": "yenisafak-gundem",
+      "source_name": "Yeni Şafak",
+      "rss_url": "https://www.yenisafak.com/rss?category=gundem",
+      "category": "son-dakika",
+      "domain": "yenisafak.com",
+      "added_by": "kaynak-ekle-2026-12-20"
+    },
+    {
+      "id": "dunya-tum",
+      "source_name": "Dünya",
+      "rss_url": "https://www.dunya.com/rss?dunya",
+      "category": "ekonomi",
+      "domain": "dunya.com",
+      "added_by": "kaynak-ekle-2026-12-20"
     }
   ],
   "retired": {
