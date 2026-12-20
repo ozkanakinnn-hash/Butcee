@@ -1,0 +1,63 @@
+name: Haber Akışı - Son dakika VTR denemesi
+
+# Seslendirmeli son dakika videosu denemesi: Google Cloud TTS ve Piper (açık kaynak) ile. Sonuç "vtr-deneme" dalına yazılır.
+on:
+  workflow_dispatch:
+    inputs:
+      haber_id:
+        description: "articles belge kimliği"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  vtr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: news-aggregator/firebase/functions
+    env:
+      GOOGLE_APPLICATION_CREDENTIALS: ${{ github.workspace }}/sa.json
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: news-aggregator/firebase/functions/package-lock.json
+      - run: npm ci --omit=dev
+      - name: ffmpeg ve Piper
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q piper-tts
+          mkdir -p /tmp/piper && cd /tmp/piper
+          for f in tr_TR-fahrettin-medium.onnx tr_TR-fahrettin-medium.onnx.json MODEL_CARD; do
+            curl -sfL -o "$f" "https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/fahrettin/medium/$f" || echo "indirilemedi: $f"
+          done
+          echo "── Ses modeli kartı (lisans) ──"; cat MODEL_CARD 2>/dev/null | head -30
+      - name: Google erişim jetonu (yalnız TTS denemesi)
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$SA" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          node -e "const f=process.env.GOOGLE_APPLICATION_CREDENTIALS; const {readServiceAccount}=require('./scripts/init-admin'); require('fs').writeFileSync(f, JSON.stringify(readServiceAccount(f)));"
+          TOKEN=$(node -e "const {GoogleAuth}=require('google-auth-library');new GoogleAuth({scopes:['https://www.googleapis.com/auth/cloud-platform']}).getAccessToken().then(t=>console.log(t)).catch(e=>console.log(''))")
+          echo "::add-mask::$TOKEN"
+          echo "TTS_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+      - name: VTR üret
+        env:
+          HABER_ID: ${{ inputs.haber_id }}
+          PIPER_MODEL: /tmp/piper/tr_TR-fahrettin-medium.onnx
+        run: node scripts/vtr-deneme.js
+      - name: Anahtarı sil
+        if: always()
+        run: rm -f "$GOOGLE_APPLICATION_CREDENTIALS"
+      - name: Sonucu vtr-deneme dalına yaz
+        run: |
+          cd vtr-cikti && ls -la
+          git init -q . && git checkout -q -b vtr-deneme
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add -A && git commit -qm "VTR denemesi ${{ inputs.haber_id }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" vtr-deneme

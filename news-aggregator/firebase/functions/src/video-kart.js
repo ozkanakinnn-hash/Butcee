@@ -78,17 +78,70 @@ function frameSvg({ title, ozet = '', photo = '', credit = '', logo = '', breaki
 }
 
 /**
+ * Son dakika VTR karesi (saf): üstte kırmızı "SON DAKİKA" bandı (yanıp sönen nokta), fotoğraf yakınlaşması, alt üçte
+ * birde başlık şeridi, en altta kayan yazı (ticker) ve saat. Kapanış: logo. dur = toplam süre (sesle uyumlu).
+ */
+function vtrFrameSvg({ title, ozet = '', photo = '', credit = '', logo = '', saat = '', ticker = '' }, t, dur = DUR) {
+  const son = dur - 2.5;
+  const lines = wrap(title, 34, 2);
+  const fs = lines.length > 1 ? 46 : 52;
+  const zoom = 1 + 0.14 * clamp(t / son);
+  const pw = W * zoom;
+  const ph = H * zoom;
+  const band = ease(t / 0.4);
+  const ta = ease((t - 0.5) / 0.6);
+  const oa = ease((t - 2.2) / 0.7);
+  const end = ease((t - son) / 0.5);
+  const blink = Math.floor(t * 2) % 2 === 0 ? 1 : 0.25;
+  const stripY = H - 196;
+  const tick = String(ticker || ozet || title);
+  const tickW = tick.length * 15 + 200;
+  const tx = W - ((t * 140) % (tickW + W));
+  const ozetLines = wrap(ozet, 64, 2);
+  const logoImg = (x, y, sz) => (logo ? `<clipPath id="v${sz}"><rect x="${x}" y="${y}" width="${sz}" height="${sz}" rx="${Math.round(sz * 0.22)}"/></clipPath><image href="${logo}" xlink:href="${logo}" x="${x}" y="${y}" width="${sz}" height="${sz}" clip-path="url(#v${sz})"/>` : '');
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  <defs><linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0.45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.75"/></linearGradient>
+  <clipPath id="tk"><rect x="170" y="${H - 52}" width="${W - 170}" height="52"/></clipPath></defs>
+  <rect width="${W}" height="${H}" fill="${NAVY}"/>
+  ${photo ? `<image href="${photo}" xlink:href="${photo}" x="${(W - pw) / 2}" y="${(H - ph) / 2}" width="${pw}" height="${ph}" preserveAspectRatio="xMidYMid slice"/>` : ''}
+  <rect width="${W}" height="${H}" fill="url(#sh)"/>
+  <g transform="translate(${Math.round((band - 1) * 420)} 0)">
+    <rect x="0" y="34" width="400" height="62" fill="${RED}"/>
+    <circle cx="36" cy="65" r="11" fill="#FFFFFF" opacity="${blink}"/>
+    <text x="60" y="78" font-family="DejaVu Sans" font-weight="bold" font-size="36" fill="#FFFFFF">SON DAKİKA</text></g>
+  <g opacity="${band}">${logoImg(W - 230, 40, 44)}<text x="${W - 176}" y="72" font-family="DejaVu Sans" font-weight="bold" font-size="24" fill="#FFFFFF">HABER AKIŞI</text></g>
+  <g opacity="${ta}" transform="translate(${Math.round((1 - ta) * -60)} 0)">
+    <rect x="0" y="${stripY}" width="${W}" height="${lines.length > 1 ? 128 : 84}" fill="#FFFFFF" fill-opacity="0.96"/>
+    <rect x="0" y="${stripY}" width="14" height="${lines.length > 1 ? 128 : 84}" fill="${RED}"/>
+    ${lines.map((l, i) => `<text x="40" y="${stripY + 58 + i * (fs + 8)}" font-family="DejaVu Sans" font-weight="bold" font-size="${fs}" fill="${NAVY}">${esc(l)}</text>`).join('')}</g>
+  <g opacity="${oa}">${ozetLines.map((l, i) => `<text x="40" y="${stripY - 52 + i * 32 - (ozetLines.length - 1) * 32}" font-family="DejaVu Sans" font-weight="bold" font-size="25" fill="#FFFFFF" stroke="${NAVY}" stroke-width="0.6">${esc(l)}</text>`).join('')}</g>
+  <rect x="0" y="${H - 52}" width="${W}" height="52" fill="${NAVY}"/>
+  <rect x="0" y="${H - 52}" width="160" height="52" fill="${RED}"/>
+  <text x="80" y="${H - 18}" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="26" fill="#FFFFFF">${esc(saat)}</text>
+  <g clip-path="url(#tk)"><text x="${tx}" y="${H - 17}" font-family="DejaVu Sans" font-size="24" fill="#FFFFFF">${esc(tick)}   •   Haber Akışı · doğrulanmış haberler</text></g>
+  ${credit ? `<text x="${W - 16}" y="${H - 60}" text-anchor="end" font-family="DejaVu Sans" font-size="15" fill="#FFFFFF" fill-opacity="0.8">${esc(String(credit).slice(0, 70))}</text>` : ''}
+  <g opacity="${end}"><rect width="${W}" height="${H}" fill="${NAVY}"/>${logoImg(W / 2 - 60, 190, 120)}
+    <text x="${W / 2}" y="390" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="54" fill="#FFFFFF">Haber Akışı</text>
+    <text x="${W / 2}" y="445" text-anchor="middle" font-family="DejaVu Sans" font-size="28" fill="#9FB8DD">Son dakika · doğrulanmış haberler</text></g>
+</svg>`;
+}
+
+/**
  * MP4 üretir (Buffer). ffmpegPath: sunucuda ffmpeg-static, yerelde "ffmpeg".
  * opts.photo/logo data URI olmalı (kart.photoDataUri / logoDataUri).
  */
-async function renderVideo(opts, { ffmpegPath, fps = FPS, dur = DUR } = {}) {
+async function renderVideo(opts, { ffmpegPath, fps = FPS, dur = DUR, frameFn = frameSvg, wav = null } = {}) {
   const { Resvg } = require('@resvg/resvg-js');
   const k = require('./kart');
   const bin = ffmpegPath || (() => { try { return require('ffmpeg-static'); } catch { return 'ffmpeg'; } })();
   // MP4 (faststart) boruya yazılamaz → geçici dosya (Cloud Functions'ta /tmp belleğe yazılır)
   const tmp = require('node:path').join(require('node:os').tmpdir(), `vk-${process.pid}-${Date.now()}.mp4`);
-  const args = ['-y', '-f', 'image2pipe', '-c:v', 'png', '-framerate', String(fps), '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
-    '-preset', 'veryfast', '-crf', '23', '-movflags', '+faststart', tmp];
+  // Ses (WAV) varsa ikinci giriş: AAC, video süresi kadar (ses kısa kalırsa sessizlik)
+  let wavPath = '';
+  if (wav) { wavPath = tmp.replace(/\.mp4$/, '.wav'); require('node:fs').writeFileSync(wavPath, wav); }
+  const args = ['-y', '-f', 'image2pipe', '-c:v', 'png', '-framerate', String(fps), '-i', '-',
+    ...(wavPath ? ['-i', wavPath, '-c:a', 'aac', '-b:a', '128k', '-af', 'apad', '-shortest'] : []),
+    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'veryfast', '-crf', '23', '-movflags', '+faststart', tmp];
   const ff = spawn(bin, args, { stdio: ['pipe', 'pipe', 'pipe'] });
   const out = [];
   let err = '';
@@ -100,6 +153,7 @@ async function renderVideo(opts, { ffmpegPath, fps = FPS, dur = DUR } = {}) {
     ff.on('close', (code) => {
       const fsm = require('node:fs');
       if (code !== 0) { try { fsm.unlinkSync(tmp); } catch { /* yok */ } reject(new Error(`ffmpeg ${code}: ${err.slice(-300)}`)); return; }
+      if (wavPath) { try { fsm.unlinkSync(wavPath); } catch { /* yok */ } }
       try { const buf = fsm.readFileSync(tmp); fsm.unlinkSync(tmp); resolve(buf); } catch (e) { reject(e); }
     });
   });
@@ -108,7 +162,7 @@ async function renderVideo(opts, { ffmpegPath, fps = FPS, dur = DUR } = {}) {
   ff.on('close', () => { closed = true; });
   const write = (buf) => new Promise((res) => (closed || ff.stdin.write(buf) ? res() : ff.stdin.once('drain', res)));
   for (let i = 0; i < fps * dur && !closed; i += 1) {
-    const svg = frameSvg(opts, i / fps);
+    const svg = frameFn(opts, i / fps, dur);
     const png = new Resvg(svg, { font: { fontFiles: fonts, loadSystemFonts: false, defaultFontFamily: 'DejaVu Sans' }, fitTo: { mode: 'width', value: W } }).render().asPng();
     await write(png);
   }
@@ -116,4 +170,4 @@ async function renderVideo(opts, { ffmpegPath, fps = FPS, dur = DUR } = {}) {
   return done;
 }
 
-module.exports = { frameSvg, renderVideo, W, H, DUR };
+module.exports = { frameSvg, vtrFrameSvg, renderVideo, W, H, DUR };
