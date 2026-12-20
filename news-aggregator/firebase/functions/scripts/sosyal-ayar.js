@@ -10,7 +10,7 @@ const { getFirestore } = require('firebase-admin/firestore');
 const { initAdmin } = require('./init-admin');
 
 const ALLOWED = {
-  x_yazili_kart: 'boolean', x_kart_foto_ara: 'boolean', flood_enabled: 'boolean', x_yorum_listesi: 'boolean', x_yorum_saat: 'number', x_otomatik_azalt: 'boolean', x_hizli_serit: 'boolean', x_gelisme: 'boolean', x_gelisme_gunluk: 'number', full_feed: 'boolean', bulletin_paper: 'boolean', share_links: 'boolean', x_olaganustu: 'boolean', make_daily_cap: 'number', make_gap_min: 'number', make_gap_peak_min: 'number', ai_gap_min: 'number', breaking_instant_sources: 'number', breaking_gap_min: 'number', gundem_min_sources: 'number',
+  x_resmi_gazete: 'boolean', x_piyasa_alarm: 'boolean', x_gundem_soz: 'boolean', x_yazili_kart: 'boolean', x_kart_foto_ara: 'boolean', flood_enabled: 'boolean', x_yorum_listesi: 'boolean', x_yorum_saat: 'number', x_otomatik_azalt: 'boolean', x_hizli_serit: 'boolean', x_gelisme: 'boolean', x_gelisme_gunluk: 'number', full_feed: 'boolean', bulletin_paper: 'boolean', share_links: 'boolean', x_olaganustu: 'boolean', make_daily_cap: 'number', make_gap_min: 'number', make_gap_peak_min: 'number', ai_gap_min: 'number', breaking_instant_sources: 'number', breaking_gap_min: 'number', gundem_min_sources: 'number',
   send_akis: 'boolean', akis_dry_run: 'boolean', akis_bulten_birlikte: 'boolean',
   send_breaking: 'boolean', send_gundem: 'boolean', send_bulletin: 'boolean', test_ping: 'boolean',
   rapor_enabled: 'boolean', rapor_simdi: 'boolean', rapor_saat: 'number', patron_rapor_test: 'boolean', uyari_enabled: 'boolean',

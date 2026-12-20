@@ -48,7 +48,7 @@ const APP_URL = 'https://haber-68a3c.web.app';
 const DEFAULTS = {
   enabled: false, dry_run: true, x_enabled: false, x_webhook: '',
   send_breaking: true, send_gundem: true, send_bulletin: true,
-  gundem_min_sources: 5, make_daily_cap: 24, make_gap_min: 30, make_gap_peak_min: 20, breaking_gap_min: 30,
+  gundem_min_sources: 5, make_daily_cap: 40, make_gap_min: 30, make_gap_peak_min: 20, breaking_gap_min: 30,
   skip_categories: ['magazin'], allowed_sources: [],
 };
 
@@ -245,6 +245,15 @@ const HIZMET = [
 ];
 const isHizmet = (title) => HIZMET.some((re) => re.test(fold(String(title || ''))));
 
+/**
+ * Gündem sözcükleri (herkesin anında paylaştığı, cebe dokunan konular): altın, döviz, nakit/kart sınırı, asgari ücret,
+ * emekli/memur zammı, akaryakıt/elektrik/doğalgaz zammı, faiz kararı, vergi/harç, SGK/BDDK düzenlemesi.
+ * 2 yayıncı yeter, aralık beklenmez (günlük sınır geçerli). Tahmin/yorum başlıkları hariç ("ne olur", "uzman", "beklenti").
+ */
+const GUNDEM_SOZ = /\baltin\b|\bdolar\b|\beuro\b|doviz|\bnakit\b|kredi karti|asgari ucret|emekli\w* (maas|zam|ikramiye)|memur\w* (maas|zam)|\b(akaryakit|benzin|motorin|lpg|elektrik|dogalgaz)\w* (zam|indirim|tarife)|faiz karari|politika faizi|\b(vergi|harc|otv|kdv)\b.*(artis|duzenleme|zam|oran)|\bbddk\b|\bsgk\b|resmi gazete/;
+const TAHMIN = /ne olur|ne olacak|ne kadar olacak|tahmin|uzman\w* |yorum|beklenti|analist|\?$/;
+const isGundemSoz = (title) => { const t = fold(String(title || '')); return GUNDEM_SOZ.test(t) && !TAHMIN.test(t); };
+
 // Hızlı şerit: bu kaynaklardan biri + en az bir başka yayıncı aynı son dakikayı verdiyse 60 dk içinde anında gider
 const HIZLI_KAYNAK = ['Anadolu Ajansı', 'TRT Haber', 'BBC Türkçe'];
 
@@ -344,6 +353,19 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
     const c = [...breakingPool].sort((a, b) => b.last_ms - a.last_ms || b.srcs.length - a.srcs.length);
     if (c.length) take('son_dakika', c[0]);
     else reasons.son_dakika = 'aday yok';
+  }
+
+  // 1b) Gündem sözcüğü: 2+ yayıncı, ilk haberden sonraki 90 dk içinde → aralık beklemeden (günlük sınır geçerli)
+  if (config.x_gundem_soz !== false && count < config.make_daily_cap) {
+    const hot = base
+      .filter((s) => isGundemSoz(s.title) && s.srcs.length >= 2 && now - (s.first_ms || s.last_ms) <= 90 * 60_000
+        && now - s.last_ms <= BREAKING_MAX_AGE_MS && !alreadyPosted(s, next))
+      .sort((a, b) => b.srcs.length - a.srcs.length || (b.first_ms || 0) - (a.first_ms || 0));
+    if (hot.length && !picks.some((p) => p.story.id === hot[0].id)) {
+      take(hot[0].br ? 'son_dakika' : 'gundem', hot[0]);
+      picks[picks.length - 1].instant = true;
+      picks[picks.length - 1].gundemSoz = true;
+    }
   }
 
   // 2) Gündem: çok kaynaklı haber
@@ -667,6 +689,6 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
 }
 
 module.exports = {
-  planFollowUps, isHizmet, isOlaganustu, kartGerekli, aiFields, gercekSonDakika, sourceReply,
+  isGundemSoz, planFollowUps, isHizmet, isOlaganustu, kartGerekli, aiFields, gercekSonDakika, sourceReply,
   validXTitle, gapMinutes, pickStories, bulletinDue, xText, bulletinXText, xPayload, bulletinPayload, runMake, makeSamples, webhookSend, webhookUrl, DEFAULTS,
 };

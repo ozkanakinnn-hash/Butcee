@@ -329,3 +329,14 @@ test('takip: yeni gelişme GELİŞME alıntısı, hızlı şeritle giden olay 5 
   const ayni = { ...s0, title: 'Fabrikada patlama: 3 kişi hayatını kaybetti', dev: ['olum'], more: [] };
   assert.equal(planFollowUps({ stories: [ayni], xq: { k: { ...xq.k, title: 'Fabrikada patlama: 3 kişi hayatını kaybetti' } }, now: NOW }).length, 0, 'aynı başlık GELİŞME olmaz');
 });
+
+test('gündem sözcüğü: altın/nakit gibi konu 2 yayıncıyla aralık beklemeden gider; tahmin başlığı gitmez', () => {
+  const { isGundemSoz } = require('../src/make');
+  assert.equal(isGundemSoz('5 gramın üzerindeki altın alımında nakit dönemi sona eriyor'), true);
+  assert.equal(isGundemSoz('Altın fiyatları 2027\'de ne olur?'), false);
+  assert.equal(isGundemSoz('Belediye yeni park açtı'), false);
+  const st = { day: '2026-11-06', count: 3, last_breaking_at: NOW - 60_000, last_at: NOW - 60_000 };
+  const r = pickStories({ stories: [story('a1', '5 gramın üzerindeki altın alımında nakit dönemi sona eriyor', 2, { first_ms: NOW - 20 * 60_000 })], state: st, config, now: NOW });
+  assert.equal(r.picks.length, 1);
+  assert.equal(r.picks[0].gundemSoz, true);
+});

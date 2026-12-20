@@ -53,4 +53,81 @@ async function postMarket(db, oturum, { fetchImpl = fetch, now = Date.now(), sen
   return { status: 'gönderildi', via: r.via };
 }
 
-module.exports = { marketXText, postMarket };
+// ── Anlık piyasa alarmı (Aralık 2026): sert hareket ya da 14 günlük rekor → hemen X'e (habere gerek yok, kendi verimiz)
+const ESIK = { gram_gold: 1.5, gold_oz: 1.5, usdtry: 1.0, eurtry: 1.0 }; // günlük % değişim
+const AD = { gram_gold: 'Gram altın', gold_oz: 'Ons altın', usdtry: 'Dolar', eurtry: 'Euro' };
+const BIRIM = { gram_gold: (v) => `${fmt(v, 2)} TL`, gold_oz: (v) => `${fmt(v, 0)} $`, usdtry: (v) => `${fmt(v, 4)} TL`, eurtry: (v) => `${fmt(v, 4)} TL` };
+const ETIKET = { gram_gold: '#altın #gramaltın', gold_oz: '#altın #onsaltın', usdtry: '#dolar #döviz', eurtry: '#euro #döviz' };
+const FOTO = { gram_gold: 'gold bars', gold_oz: 'gold bars', usdtry: 'dollar banknotes', eurtry: 'euro banknotes' };
+const BEKLEME_MS = 3 * 3_600_000;
+
+/**
+ * Saf fonksiyon: market/latest öğeleri + 14 günlük geçmiş + durum → gönderilecek alarmlar.
+ * Tür: 'sert' (günlük değişim eşiği aştı) | 'rekor' (14 günün en yükseği/düşüğü, en az 1 gün geçmiş varsa).
+ * Aynı ürün + yön için 3 saat bekleme. @returns {Array<{id, tur, yon, text}>}
+ */
+function marketAlerts(items = [], series = {}, state = {}, now = Date.now(), config = {}) {
+  const out = [];
+  for (const it of items) {
+    if (!ESIK[it.id] || !Number.isFinite(it.value)) continue;
+    const chg = Number(it.change_pct);
+    const yon = chg >= 0 ? 'yukari' : 'asagi';
+    const key = `${it.id}-${yon}`;
+    if (now - ((state.son || {})[key] || 0) < BEKLEME_MS) continue;
+    const esik = Number((config.piyasa_esik || {})[it.id]) || ESIK[it.id];
+    const gecmis = (series[it.id] || []).filter((p) => p && Number.isFinite(p.v) && now - p.t <= 14 * 86_400_000);
+    const yeterli = gecmis.length >= 24;
+    const enYuksek = yeterli && it.value > Math.max(...gecmis.map((p) => p.v));
+    const enDusuk = yeterli && it.value < Math.min(...gecmis.map((p) => p.v));
+    let tur = '';
+    if (Number.isFinite(chg) && Math.abs(chg) >= esik) tur = 'sert';
+    else if (enYuksek || enDusuk) tur = 'rekor';
+    if (!tur) continue;
+    const yonRekor = enYuksek ? 'yukari' : enDusuk ? 'asagi' : yon;
+    const fiil = tur === 'rekor'
+      ? (yonRekor === 'yukari' ? 'son 14 günün zirvesinde' : 'son 14 günün en düşüğünde')
+      : (yon === 'yukari' ? 'sert yükseldi' : 'sert düştü');
+    const degisim = Number.isFinite(chg) ? ` · Günlük: %${fmt(Math.abs(chg), 2)} ${chg >= 0 ? 'artış' : 'düşüş'}` : '';
+    const head = `SON DAKİKA | ${AD[it.id]} ${fiil}: ${BIRIM[it.id](it.value)}`;
+    const kaynak = it.id.startsWith('gold') || it.id === 'gram_gold' ? 'Truncgil' : 'TCMB gösterge kuru';
+    out.push({ id: it.id, tur, yon: tur === 'rekor' ? yonRekor : yon, key: `${it.id}-${tur === 'rekor' ? yonRekor : yon}`,
+      text: `${head}${degisim}\n\nVeri: ${kaynak}\n\n#sondakika ${ETIKET[it.id]}`.slice(0, 280), foto: FOTO[it.id], baslik: head.replace('SON DAKİKA | ', '') });
+  }
+  return out.slice(0, 2);
+}
+
+/** Her turda (5 dk): alarm varsa X'e gönderir. Gece 00–07 sessiz. Kapatmak: x_piyasa_alarm=false. Günlük sınırdan muaf. */
+async function runMarketAlarm(db, { fetchImpl = fetch, now = Date.now(), send } = {}) {
+  const config = (await db.doc('app_meta/social').get()).data() || {};
+  if (config.x_piyasa_alarm === false) return { status: 'kapalı' };
+  if (config.enabled !== true || config.x_enabled !== true) return { status: 'X kapalı' };
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(new Date(now)));
+  if (hour < 7) return { status: 'gece' };
+  const stRef = db.doc('notify_state/x_piyasa_alarm');
+  const st = (await stRef.get()).data() || {};
+  const [market, hist] = await Promise.all([db.doc('market/latest').get(), db.doc('market/history').get()]);
+  const alerts = marketAlerts((market.data() || {}).items || [], (hist.data() || {}).series || {}, st, now, config);
+  if (!alerts.length) return { status: 'yok' };
+  const son = { ...(st.son || {}) };
+  let sent = 0;
+  for (const a of alerts) {
+    son[a.key] = now; // hata olsa da 3 saat tekrar denenmez (aynı alarm üst üste gitmesin)
+    if (config.dry_run) { await db.collection('social_log').add({ at: Timestamp.fromMillis(now), tur: 'piyasa_alarm', dry_run: true, x: a.text }); continue; }
+    let kart = '';
+    try {
+      const v = await require('./gorsel').pixabayImage(fetchImpl, a.foto, { storyId: `piyasa-${a.id}`, now });
+      if (v && v.url) kart = await require('./kart').cardUrl({ id: `piyasa-${a.id}-${now}`, title: a.baslik, kategori: 'Ekonomi', kaynakSayisi: 0, breaking: true, photoUrl: v.url, credit: `Foto: ${v.credit}`, now, fetchImpl });
+    } catch { /* kartsız */ }
+    try {
+      const r = await (send || require('./x-gonder').sendX)(db, config, { tur: 'piyasa_alarm', baslik: a.baslik, metin: a.text, gorsel_kart: kart, kategori: 'ekonomi', haber_id: `piyasa-${a.key}`, link: '' }, { fetchImpl, now });
+      await db.collection('social_log').add({ at: Timestamp.fromMillis(now), tur: 'piyasa_alarm', title: a.baslik, x: a.text, via: r.via || '' });
+      sent += 1;
+    } catch (err) {
+      await db.collection('social_log').add({ at: Timestamp.fromMillis(now), tur: 'piyasa_alarm', title: a.baslik, errors: [err.message] });
+    }
+  }
+  await stRef.set({ son, at: now }, { merge: true });
+  return { status: sent ? 'gönderildi' : 'hata', sent };
+}
+
+module.exports = { marketXText, postMarket, marketAlerts, runMarketAlarm };

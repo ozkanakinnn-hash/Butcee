@@ -80,3 +80,17 @@ test('ölçüm: metinden tür; iki hafta üst üste zayıf isteğe bağlı tür 
   assert.ok(!/— B/.test(t));
   assert.equal(yorumText([posts[1]], perf), '');
 });
+
+test('piyasa alarmı: sert hareket ya da 14 günlük rekor; 3 saat bekleme', () => {
+  const { marketAlerts } = require('../src/x-piyasa');
+  const NOW = Date.parse('2026-12-20T20:00:00Z');
+  const items = [{ id: 'gram_gold', value: 6029.72, change_pct: -1.6 }, { id: 'usdtry', value: 51.32, change_pct: 0.04 }];
+  const a = marketAlerts(items, {}, {}, NOW);
+  assert.equal(a.length, 1);
+  assert.match(a[0].text, /^SON DAKİKA \| Gram altın sert düştü: 6\.029,72 TL · Günlük: %1,60 düşüş/);
+  assert.equal(marketAlerts(items, {}, { son: { [a[0].key]: NOW - 60 * 60_000 } }, NOW).length, 0, '3 saat bekleme');
+  const series = { usdtry: Array.from({ length: 30 }, (_, i) => ({ t: NOW - i * 3_600_000, v: 51 })) };
+  const r = marketAlerts([{ id: 'usdtry', value: 51.5, change_pct: 0.3 }], series, {}, NOW);
+  assert.equal(r[0].tur, 'rekor');
+  assert.match(r[0].text, /Dolar son 14 günün zirvesinde/);
+});

@@ -53,7 +53,7 @@ const usable = (k) => Boolean(k && k.trim() && k.trim() !== '-');
 exports.fetchRssFeeds = onSchedule(
   {
     // Aralık 2026: 5 dakikada bir (son dakika ve olağanüstü olaylar X'e ve uygulamaya hızlı düşsün). Ağır/acil olmayan
-    // işler (bakım, piyasa, fiyat alarmı) eskisi gibi 20 dakikada bir çalışır (yavasTur).
+    // işler (bakım) eskisi gibi 20 dakikada bir çalışır (yavasTur). Piyasa ve fiyat alarmı her turda.
     schedule: 'every 5 minutes',
     timeZone: 'Europe/Istanbul',
     timeoutSeconds: 540, // dizi + yapay zekâ yedek modelleri turu 300 sn'yi aşmasın (haber çekimi kesilmesin)
@@ -104,12 +104,26 @@ exports.fetchRssFeeds = onSchedule(
     } catch (err) {
       logger.warn('Bakım hatası', { error: err.message });
     }
-    if (yavasTur) try {
+    try {
+      // Piyasa her turda (5 dk): anlık piyasa alarmı (sert hareket/rekor → X) için güncel veri
       logger.info('Piyasa', await updateMarket(db));
     } catch (err) {
       logger.warn('Piyasa hatası', { error: err.message });
     }
-    if (yavasTur) try {
+    try {
+      const pa = await require('./src/x-piyasa').runMarketAlarm(db);
+      if (!['yok', 'gece', 'kapalı'].includes(pa.status)) logger.info('Piyasa alarmı (X)', pa);
+    } catch (err) {
+      logger.warn('Piyasa alarmı hatası', { error: err.message });
+    }
+    try {
+      // Resmi Gazete: 07:30 TSİ sonrası günün fihristi; haber niteliğindeki kararlar X'e (günde en çok 3)
+      const rgz = await require('./src/resmi-gazete').runResmiGazete(db);
+      if (!['bekle', 'kapalı', 'X kapalı'].includes(rgz.status)) logger.info('Resmi Gazete', rgz);
+    } catch (err) {
+      logger.warn('Resmi Gazete hatası', { error: err.message });
+    }
+    try {
       const fa = await require('./src/fiyat-alarm').runAlarms(db, getMessaging());
       if (fa.sent || fa.removed) logger.info('Fiyat alarmı', fa);
     } catch (err) {
