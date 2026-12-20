@@ -26,6 +26,12 @@ const decode = (s) => String(s || '')
   .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&rsquo;|&lsquo;/g, "'")
   .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/&[a-z]+;/g, ' ');
 const clean = (s) => decode(String(s || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').replace(/^[\s–—-]+/, '').trim();
+/** Resmi Gazete sayfaları Windows-1254 (Türkçe) kodludur; UTF-8 ise olduğu gibi. */
+function decodeHtml(buf, contentType = '') {
+  const head = buf.subarray(0, 2000).toString('latin1');
+  const enc = /utf-8/i.test(contentType) || /charset=["']?utf-8/i.test(head) ? 'utf-8' : 'windows-1254';
+  try { return new TextDecoder(enc).decode(buf); } catch { return buf.toString('utf8'); }
+}
 const isHeading = (t) => t.length >= 5 && t.length <= 80 && !/[a-zçğıöşü]/.test(t) && /[A-ZÇĞİÖŞÜ]{4,}/.test(t);
 
 /**
@@ -45,7 +51,7 @@ function parseFihrist(html, url = '') {
     const href = m[1];
     const baslik = clean(m[2]);
     if (!/\d{8}-\d+[a-z]?\.(htm|pdf)$/i.test(href) || baslik.length < 12) continue;
-    if (/İLAN/.test(bolum)) continue;
+    if (/İL[AÂ]N/.test(bolum)) continue; // "İLÂN BÖLÜMÜ"
     const abs = /^https?:/.test(href) ? href : url ? new URL(href, url).toString() : href;
     if (!out.some((x) => x.url === abs)) out.push({ bolum, baslik: baslik.slice(0, 300), url: abs });
   }
@@ -130,7 +136,7 @@ async function runResmiGazete(db, { now = Date.now(), fetchImpl = fetch, generat
     try {
       const res = await fetchImpl(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(20_000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      items = parseFihrist(await res.text(), url);
+      items = parseFihrist(decodeHtml(Buffer.from(await res.arrayBuffer()), res.headers && res.headers.get ? res.headers.get('content-type') : ''), url);
     } catch (err) {
       await ref.set({ deneme_gun: t.key, deneme: (st.deneme_gun === t.key ? st.deneme || 0 : 0) + 1, hata: err.message.slice(0, 160) }, { merge: true });
       return { status: `hata: ${err.message}` };
@@ -176,4 +182,4 @@ async function runResmiGazete(db, { now = Date.now(), fetchImpl = fetch, generat
   }
 }
 
-module.exports = { fihristUrl, parseFihrist, kuralSec, buildPrompt, parseSecim, rgXText, runResmiGazete };
+module.exports = { decodeHtml, fihristUrl, parseFihrist, kuralSec, buildPrompt, parseSecim, rgXText, runResmiGazete };

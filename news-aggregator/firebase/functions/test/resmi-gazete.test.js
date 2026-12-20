@@ -31,3 +31,13 @@ test('Resmi Gazete: fihrist ayrıştırılır, ilan bölümü atlanır; kural se
   assert.ok(t.length <= 280);
   assert.equal(rg.parseSecim('bozuk', items), null);
 });
+
+test('Resmi Gazete: gerçek fihrist (18.12.2026, Windows-1254) çözülür; ilan bölümü yok, önemli tebliğler seçilir', () => {
+  const buf = require('node:fs').readFileSync(require('node:path').join(__dirname, 'fixtures', 'resmi-gazete-20261218.htm'));
+  const items = rg.parseFihrist(rg.decodeHtml(buf), 'https://www.resmigazete.gov.tr/eskiler/2026/12/20261218.htm');
+  assert.ok(items.length >= 10);
+  assert.ok(items.every((x) => !/İL[AÂ]N/.test(x.bolum)));
+  assert.ok(items.some((x) => /Kredi Kartı İşlemlerinde Uygulanacak Azami Faiz/.test(x.baslik)), 'Türkçe karakterler doğru');
+  const sec = rg.kuralSec(items).map((k) => items[k.i].baslik);
+  assert.ok(sec.some((t) => /Kredi Kartı|Gelir Vergisi/.test(t)));
+});
