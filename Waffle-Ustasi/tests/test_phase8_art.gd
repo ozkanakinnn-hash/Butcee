@@ -17,7 +17,6 @@ func check_regions(texture:Texture2D,regions:Array,label:String)->void:
 func run()->void:
 	check(Art.BACKGROUND.get_size()==Vector2(1672,941),"approved original 16:9 backdrop")
 	check(Art.WORKSTATION.get_size()==Vector2(1536,1024),"six physical props loaded")
-	check(Art.INGREDIENT_TRAYS.get_size()==Vector2(1774,887),"eight ingredient trays loaded")
 	check(Art.WAFFLE_STATES.get_size()==Vector2(1254,1254),"waffle state atlas loaded")
 	check_regions(Art.WORKSTATION,Art.PROP_REGIONS,"prop")
 	check_regions(Art.WAFFLE_STATES,Art.FOOD_REGIONS,"food")

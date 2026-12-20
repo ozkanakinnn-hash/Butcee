@@ -9,14 +9,12 @@ const FRAME:=Vector2(320,320)
 const COLUMNS:=3
 const SECURITY_COLUMNS:=4
 const SECURITY_KINDS=["help","nonpayer","thief","municipal"]
-const ADULT=preload("res://assets/art/characters-adult-v083.webp")
-const YOUNG=preload("res://assets/art/characters-young-v083.webp")
 const SECURITY=preload("res://assets/art/characters-security-v083.webp")
 
+## Adult/young rig sheets were retired: every rig is drawn from Premium portraits,
+## so draw_customer() falls back to the portrait sprite if ever reached.
 static func texture(path:String)->Texture2D:
 	match path:
-		ADULT_PATH:return ADULT
-		YOUNG_PATH:return YOUNG
 		SECURITY_PATH:return SECURITY
 	return null
 

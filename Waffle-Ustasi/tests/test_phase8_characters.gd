@@ -33,8 +33,6 @@ func redraw()->void:
 func order(id:int,portrait:int,voice:String,kind:String="")->Dictionary:
 	return {"id":id,"recipe":"classic","patience":50.0,"max_patience":50.0,"portrait":portrait,"voice":voice,"kind":kind,"behavior":"loyal"}
 func run()->void:
-	atlas(Art.ADULT,3,6,"adult")
-	atlas(Art.YOUNG,3,6,"young")
 	atlas(Art.SECURITY,4,3,"security")
 	var mapped:Dictionary={}
 	for idx in range(Motion.PROFILES.size()):

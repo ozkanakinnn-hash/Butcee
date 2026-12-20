@@ -59,9 +59,9 @@ func run()->void:
 	var well:=Food.tray_well(Rect2(0,0,144,80))
 	check(Rect2(0,0,144,80).encloses(well) and well.end.y<80-10,"recessed tray with visible steel front")
 	for id in Food.TRAY_IDS:
-		var full:=Food.tray_surface_region(Art.INGREDIENT_TRAYS.get_size(),id,1)
-		var half:=Food.tray_surface_region(Art.INGREDIENT_TRAYS.get_size(),id,0.5)
-		check(Rect2(Vector2.ZERO,Art.INGREDIENT_TRAYS.get_size()).encloses(full) and full.encloses(half) and is_equal_approx(half.size.x*2,full.size.x),"illustrated fill crops without squeezing "+id)
+		var full:=Food.tray_surface_region(Vector2(1774,887),id,1)
+		var half:=Food.tray_surface_region(Vector2(1774,887),id,0.5)
+		check(Rect2(Vector2.ZERO,Vector2(1774,887)).encloses(full) and full.encloses(half) and is_equal_approx(half.size.x*2,full.size.x),"illustrated fill crops without squeezing "+id)
 	var shadow:=Food.soft_shadow()
 	check(shadow.width==96 and shadow.gradient.colors[0].a==1 and shadow.gradient.colors[-1].a==0,"soft radial shadow reusable texture")
 	var g:=Model.new(29)

@@ -97,11 +97,11 @@ jobs:
       - name: Upload verified APK and validation record
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
-          name: waffle-ustasi-v111-mobile-offline-debug
+          name: waffle-ustasi-v112-mobile-offline-debug
           path: |
-            Waffle-Ustasi/build/Waffle-Ustasi-v1.0.11-test.apk
-            Waffle-Ustasi/build/Waffle-Ustasi-v1.0.11-test.sha256
-            Waffle-Ustasi/build/Waffle-Ustasi-v1.0.11-test-validation.txt
+            Waffle-Ustasi/build/Waffle-Ustasi-v1.0.12-test.apk
+            Waffle-Ustasi/build/Waffle-Ustasi-v1.0.12-test.sha256
+            Waffle-Ustasi/build/Waffle-Ustasi-v1.0.12-test-validation.txt
           if-no-files-found: error
           retention-days: 7
 

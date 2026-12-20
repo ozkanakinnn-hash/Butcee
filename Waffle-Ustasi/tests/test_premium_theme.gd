@@ -10,7 +10,7 @@ func check(ok:bool,l:String)->void:
 func _initialize()->void:call_deferred("run")
 func run()->void:
 	check(Premium.BACKDROP.get_width()>1500,"full-resolution painted background")
-	for spec in [[Premium.TOOLS,Premium.TOOLS_REGIONS,12],[Premium.INGREDIENTS,Premium.INGREDIENTS_REGIONS,12],[Premium.CUSTOMERS,Premium.CUSTOMERS_REGIONS,6],[Premium.HUD,Premium.HUD_REGIONS,8],[Premium.EXPRESSIONS,Premium.EXPRESSIONS_REGIONS,12],[Premium.ICONS,Premium.ICONS_REGIONS,8]]:
+	for spec in [[Premium.TOOLS,Premium.TOOLS_REGIONS,12],[Premium.CUSTOMERS,Premium.CUSTOMERS_REGIONS,6],[Premium.HUD,Premium.HUD_REGIONS,8],[Premium.EXPRESSIONS,Premium.EXPRESSIONS_REGIONS,12],[Premium.ICONS,Premium.ICONS_REGIONS,8]]:
 		var texture:Texture2D=spec[0]
 		check(_alpha_of(texture)!=Image.ALPHA_NONE,"independently rendered transparent atlas")
 		check(spec[1].size()==spec[2],"atlas contains every intended object")

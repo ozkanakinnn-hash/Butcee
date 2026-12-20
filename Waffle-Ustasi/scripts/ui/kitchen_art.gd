@@ -1,11 +1,10 @@
 extends RefCounted
 ## Original GDD v2.0 art direction. Keep source art separated from touch zones and GameState.
 const Premium=preload("res://scripts/ui/premium_art.gd")
-const BACKGROUND = preload("res://assets/art/shop-background.png")
 const CLASSIC_SPRITES = preload("res://assets/art/waffle-sprites.png")
 const ROUND_FOOD = preload("res://assets/art/waffle-round-classic.webp")
+const BACKGROUND = preload("res://assets/art/shop-background.png")
 const WORKSTATION = preload("res://assets/art/workstation-v08.webp")
-const INGREDIENT_TRAYS = preload("res://assets/art/ingredients-v08.webp")
 const WAFFLE_STATES = preload("res://assets/art/waffle-states-v08.webp")
 const BASE_IDS = ["milk_choc","strawberry","banana","caramel","sprinkles","kiwi","blueberry","white_choc"]
 # Tight source bounds for each original prop. Full alpha and small contact shadows are retained.

@@ -1400,30 +1400,6 @@ static func stock_piece_centers(interior:Rect2,stock:int,capacity:int)->Array[Ve
 	result.sort_custom(func(a,b):return a.y<b.y)
 	return result
 
-# Re-use the food itself from the original illustrated atlas. Only crop
-# the central contents, not the surrounding container or any UI pixels.
-func stock_food(id:String,target:Rect2,fraction:float=1.0)->void:
-	var illustrated:=FoodLook.tray_surface_region(Art.INGREDIENT_TRAYS.get_size(),id,fraction)
-	if illustrated.has_area():
-		Art.fit_region(self,Art.INGREDIENT_TRAYS,illustrated,target,Color.WHITE,true)
-		return
-	var item:Dictionary=game.ingredient(id)
-	var texture:Texture2D=SPRITES
-	var columns:=4
-	if item.atlas=="a":texture=TOPPINGS_A;columns=5
-	elif item.atlas=="b":texture=TOPPINGS_B;columns=5
-	var index:int=item.cell
-	var cell:=texture.get_size()/float(columns)
-	var row:=floori(float(index)/columns)
-	var src:=Rect2(Vector2(index%columns,row)*cell,cell)
-	if texture==TOPPINGS_B:
-		var edges:Array=[0.0,239.0,466.0,696.0,944.0,1254.0]
-		var sy:float=texture.get_height()/1254.0
-		src.position.y=edges[row]*sy
-		src.size.y=(edges[row+1]-edges[row])*sy
-	var crop:=Rect2(src.position+src.size*Vector2(0.25,0.32),src.size*Vector2(0.50,0.32))
-	draw_texture_rect_region(texture,target,crop)
-
 func draw_stock_tray(item:Dictionary,r:Rect2,stock:int,capacity:int)->void:
 	var id:String=item.id
 	var level:=stock_grade(stock,capacity)
