@@ -1,12 +1,11 @@
 name: Haber Akışı - Son dakika VTR denemesi
 
 # Seslendirmeli son dakika videosu denemesi: Google Cloud TTS ve Piper (açık kaynak) ile. Sonuç "vtr-deneme" dalına yazılır.
+# Tetik: scripts/vtr-istek.json değişince (dalda çalışır; haber kimliği dosyadan okunur)
 on:
-  workflow_dispatch:
-    inputs:
-      haber_id:
-        description: "articles belge kimliği"
-        required: true
+  push:
+    paths:
+      - "news-aggregator/firebase/functions/scripts/vtr-istek.json"
 
 permissions:
   contents: write
@@ -48,9 +47,8 @@ jobs:
           echo "TTS_TOKEN=$TOKEN" >> "$GITHUB_ENV"
       - name: VTR üret
         env:
-          HABER_ID: ${{ inputs.haber_id }}
           PIPER_MODEL: /tmp/piper/tr_TR-fahrettin-medium.onnx
-        run: node scripts/vtr-deneme.js
+        run: HABER_ID=$(node -p "require('./scripts/vtr-istek.json').haber_id") node scripts/vtr-deneme.js
       - name: Anahtarı sil
         if: always()
         run: rm -f "$GOOGLE_APPLICATION_CREDENTIALS"
@@ -59,5 +57,5 @@ jobs:
           cd vtr-cikti && ls -la
           git init -q . && git checkout -q -b vtr-deneme
           git config user.name "github-actions" && git config user.email "actions@github.com"
-          git add -A && git commit -qm "VTR denemesi ${{ inputs.haber_id }}"
+          git add -A && git commit -qm "VTR denemesi"
           git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" vtr-deneme
