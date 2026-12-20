@@ -1123,12 +1123,12 @@ func draw_tutorial()->void:
 	txt(t("Bir Waffle Yap","Make a Waffle"),Rect2(690,106,420,75),35,Color("5b2b22"))
 	draw_arc(target,88+sin(clock*4)*6,0,TAU,64,Color(1,1,1,0.85),5,true)
 
-func draw_whole_fruit(id:String,c:Vector2,diameter:float)->void:
+func draw_whole_fruit(id:String,c:Vector2,diameter:float,tint:Color=Color.WHITE)->void:
 	var i:=RAW_FRUIT_IDS.find(id)
 	if i>=0:
 		var cell:=RAW_FRUIT.get_size()/Vector2(5,4)
 		var region:=Rect2(Vector2(i%5,floori(i/5.0))*cell,cell)
-		Art.fit_region(self,RAW_FRUIT,region,Rect2(c-Vector2.ONE*diameter/2.0,Vector2.ONE*diameter),Color.WHITE,true)
+		Art.fit_region(self,RAW_FRUIT,region,Rect2(c-Vector2.ONE*diameter/2.0,Vector2.ONE*diameter),tint,true)
 	else:draw_piece(id,c,diameter)
 
 # One visibly separated portion per completed knife crossing.
@@ -1156,6 +1156,12 @@ func draw_cutting_board() -> void:
 		hit("cut_board",0,r)
 		return
 	var id:String=game.board_id()
+	if id.is_empty():
+		# Faint preview of the fruit a tap on the board will fetch.
+		var hint:=suggested_fruit()
+		if not hint.is_empty():
+			var pulse:=0.5 if game.state.engagement.quality=="low" else 0.42+0.16*sin(clock*3.2)
+			draw_whole_fruit(hint,Vector2(139,743),78,Color(1,1,1,pulse))
 	if id.is_empty():reference_piece(Rect2(78,682,442,173),Rect2(87,681,515,209),[Vector2(79,817),Vector2(85,794),Vector2(124,727),Vector2(131,696),Vector2(145,691),Vector2(159,691),Vector2(170,686),Vector2(185,684),Vector2(202,685),Vector2(217,691),Vector2(452,690),Vector2(473,700),Vector2(484,725),Vector2(487,750),Vector2(505,786),Vector2(510,805),Vector2(503,826),Vector2(487,842),Vector2(466,847),Vector2(102,847),Vector2(85,839)])
 	else:MotionArt.tool(self,2,Rect2(35,670,286,151),Color.WHITE,true)
 	var cuts:int=int(game.state.fruit_work.get(id,0))
@@ -1441,6 +1447,18 @@ func draw_projected_piece(id:String,c:Vector2,d:float,angle:float,aspect:float,t
 	draw_set_transform_matrix(field_transform()*Transform2D(angle,Vector2(1,aspect),0,c))
 	draw_piece(id,Vector2.ZERO,d,tint)
 	draw_set_transform_matrix(field_transform())
+
+## Lowest-stocked unlocked fruit on the counter that can go on the board now.
+func suggested_fruit()->String:
+	if game==null or game.owned("auto_fruit") or not game.board_id().is_empty():return ""
+	var best:="";var best_stock:=1<<30
+	for item in counter_slots():
+		if item.is_empty() or str(item.get("group",""))!="fruit" or not game.unlocked(item):continue
+		var id:String=item.id
+		if not game.can_begin_fruit(id):continue
+		var stock:=int(game.state.stock.get(id,0))
+		if stock<best_stock:best=id;best_stock=stock
+	return best
 
 func counter_slots()->Array:
 	var slots:Array=[{},{},{},{},{},{},{},{}]
@@ -2385,7 +2403,14 @@ func perform_tap(z: Dictionary) -> void:
 			elif int(game.state.stock.get(id,0))<=0 and game.ingredient(id).get("group","")=="extra":prepare(id)
 			else:add_ingredient(id)
 		"prep": prepare(str(z.id))
-		"cut_board","knife":cut_board()
+		"cut_board","knife":
+			# An empty board fetches the fruit that is running lowest, so cutting
+			# never depends on discovering the bin-to-board drag.
+			if game.board_id().is_empty():
+				var fruit:=suggested_fruit()
+				if fruit.is_empty():report(false,t("Meyve kapları dolu","Fruit bins are full"))
+				else:prepare(fruit)
+			else:cut_board()
 		"board_clear":
 			var ok:bool=game.clear_fruit()
 			if ok:equipment_motion.tracks.erase("slice")

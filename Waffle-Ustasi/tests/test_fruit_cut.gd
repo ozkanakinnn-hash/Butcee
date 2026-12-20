@@ -36,5 +36,18 @@ func run()->void:
 	for i in 12:f.move(Vector2(139+(10 if i%2==0 else -10),743),7)
 	f.release(Vector2(139,743),7)
 	check(int(g.state.fruit_work.strawberry)<=1,"jitter on fruit cannot multi-cut")
+	# Tapping the empty board fetches the lowest fruit even while bins still hold fruit.
+	g.state.fruit_board={"id":""};g.state.fruit_work.strawberry=0
+	g.state.stock.strawberry=3;g.state.stock.banana=1
+	f.queue_redraw();await process_frame
+	check(f.suggested_fruit()=="banana","lowest partially-filled fruit is suggested")
+	var board:=Vector2(139,743)
+	f.press(board,7);f.release(board,7)
+	check(g.board_id()=="banana","tap on empty board puts the lowest fruit on it")
+	f.press(board,7);f.release(board,7)
+	check(int(g.state.fruit_work.banana)==1,"next tap on the board cuts")
+	g.clear_fruit()
+	g.state.stock.strawberry=g.stock_cap();g.state.stock.banana=g.stock_cap()
+	check(f.suggested_fruit()=="","no suggestion when every fruit bin is full")
 	print("FRUIT CUT RESULT: ",ok_count," passed, ",failed," failed")
 	quit(1 if failed>0 else 0)

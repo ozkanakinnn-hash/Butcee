@@ -1,14 +1,46 @@
 extends SceneTree
 const Trace=preload("res://scripts/core/stability_trace.gd")
+const Scene=preload("res://scenes/counter.tscn")
+const Store=preload("res://scripts/core/save_store.gd")
+var passed:=0
+var failed:=0
 func _initialize()->void:call_deferred("run")
+func check(ok:bool,label:String)->void:
+	if ok:passed+=1;print("PASS: ",label)
+	else:failed+=1;printerr("FAIL: ",label)
 func run()->void:
 	var path:="user://trace-test-"+str(Time.get_ticks_usec())
 	var first:=Trace.new(path)
-	for i in range(45):first.record("stage"+str(i),1,"summary")
+	for i in range(Trace.LIMIT+13):first.record("stage"+str(i),1,"summary")
 	var second:=Trace.new(path)
 	second.record("after_restart",2,"shop")
-	var ok:=first.entries.size()==Trace.LIMIT and second.previous.contains("stage44") and not second.previous.contains("stage0 |") and second.report().contains("after_restart")
+	check(first.entries.size()==Trace.LIMIT,"journal is bounded")
+	check(second.previous.contains("stage"+str(Trace.LIMIT+12)) and not second.previous.contains("stage0 |"),"previous session keeps the newest entries")
+	check(second.previous_crashed(),"session ending mid-play is reported as unexpected")
+	var report:=second.report()
+	check(report.contains("after_restart") and report.contains("DEVICE") and report.contains("PREVIOUS ENGINE LOG") and report.contains("ENDED UNEXPECTEDLY"),"crash report has device, journal and engine log sections")
+	second.record("background",2,"day")
+	var third:=Trace.new(path)
+	check(not third.previous_crashed(),"background or quit is a clean end, not a crash")
+	check(Trace.stage_of("12ms | service t=3 | day=2 | day")=="service t=3","stage parser")
 	for suffix in [".stability.txt",".stability.txt.tmp"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path+suffix))
-	print("STABILITY TRACE RESULT: ",1 if ok else 0," passed, ",0 if ok else 1," failed")
-	quit(0 if ok else 1)
+	# The real game shows the copy dialog once after an unexpected end.
+	var store_path:="user://trace-scene-test.json"
+	var journal:=FileAccess.open(store_path+".stability.txt",FileAccess.WRITE)
+	journal.store_string("10ms | launch | day=2 | shop\n900ms | service t=110 orders=1 incident=help mem=50MB tex=80MB | day=2 | day")
+	journal.close()
+	var scene:=Scene.instantiate()
+	scene.store=Store.new(store_path)
+	root.add_child(scene)
+	await process_frame;await process_frame
+	var dialog:=scene.get_node_or_null("CrashReport")
+	check(dialog!=null and dialog.visible,"crash report dialog appears after unexpected end")
+	if dialog!=null:dialog.custom_action.emit("copy")
+	check(DisplayServer.get_name()=="headless" or DisplayServer.clipboard_get().contains("ENDED UNEXPECTEDLY"),"copy puts the report on the clipboard")
+	scene.queue_free();await process_frame
+	for suffix in ["",".bak",".tmp",".bak.tmp",".stability.txt",".stability.txt.tmp"]:
+		var fp:=ProjectSettings.globalize_path(store_path+suffix)
+		if FileAccess.file_exists(fp):DirAccess.remove_absolute(fp)
+	print("STABILITY TRACE RESULT: ",passed," passed, ",failed," failed")
+	quit(0 if failed==0 else 1)

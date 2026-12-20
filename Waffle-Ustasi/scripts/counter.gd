@@ -94,6 +94,7 @@ func _ready() -> void:
 	elif OS.has_feature("mobile"):
 		game.state.language=Brand.default_language(OS.get_locale())
 	trace_stage("save_loaded")
+	if diagnostic_trace.previous_crashed():show_crash_report.call_deferred()
 	ads.finished.connect(_ad_finished)
 	ads.changed.connect(_ad_changed)
 	sound_bank=SoundBank.new()
@@ -151,13 +152,13 @@ func _notification(what: int) -> void:
 		_update_ad_offer()
 
 var checkpoint_clock:=0.0
-## Mid-service journal entries (every 15 s, plus incidents) so a crash during a day
+## Mid-service journal entries (every 5 s, plus incidents) so a crash during a day
 ## shows how far the day got and how much memory was in use.
 func service_checkpoint(delta:float)->void:
 	if not game.active():checkpoint_clock=0.0;return
 	checkpoint_clock+=delta
 	var incident:String=str(game.state.incident.get("kind",""))
-	if checkpoint_clock<15.0 and incident==last_traced_incident:return
+	if checkpoint_clock<5.0 and incident==last_traced_incident:return
 	checkpoint_clock=0.0;last_traced_incident=incident
 	trace_stage("service t=%d orders=%d incident=%s mem=%dMB tex=%dMB" % [int(game.state.time),game.state.orders.size(),incident if not incident.is_empty() else "-",int(Performance.get_monitor(Performance.MEMORY_STATIC)/1048576.0),int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576.0)])
 var last_traced_incident:=""
@@ -510,6 +511,21 @@ func _apply_safe_area() -> void:
 
 ## Android back: close a dialog, pause and save an active day, step back a
 ## menu level, and only then ask before quitting. Never a silent exit.
+## Shown once after a session that ended unexpectedly (crash, freeze or system kill).
+func show_crash_report()->void:
+	var d:=AcceptDialog.new()
+	d.name="CrashReport"
+	d.title=trn("Oyun beklenmedik şekilde kapandı","The game closed unexpectedly")
+	d.dialog_text=trn("Son oturum beklenmedik şekilde kapandı. İlerlemen kaydedildi.\nRaporu kopyalayıp geliştiriciye gönderirsen nedeni bulunabilir.","The last session closed unexpectedly. Your progress is saved.\nCopy the report and send it to the developer to find the cause.")
+	d.ok_button_text=trn("Kapat","Close")
+	d.add_button(trn("Raporu kopyala","Copy report"),true,"copy")
+	d.custom_action.connect(func(action):
+		if action=="copy":
+			DisplayServer.clipboard_set(diagnostic_trace.report())
+			d.dialog_text=trn("Rapor kopyalandı. Sohbete yapıştırıp gönderebilirsin.","Report copied. Paste it into the chat to send it."))
+	d.confirmed.connect(d.queue_free);d.canceled.connect(d.queue_free)
+	add_child(d)
+	d.popup_centered(Vector2i(760,260))
 func handle_back()->void:
 	trace_stage("back")
 	for child in get_children():
@@ -541,6 +557,7 @@ func _confirm_quit()->void:
 	add_child(confirm)
 	confirm.confirmed.connect(func():
 		commit_save()
+		trace_stage("quit")
 		if is_instance_valid(sound_bank):sound_bank.shutdown()
 		get_tree().quit())
 	confirm.canceled.connect(confirm.queue_free)
@@ -1089,6 +1106,7 @@ func build_counter() -> void:
 	playfield.selected_order=selected_order
 	playfield.selected_plate=clampi(selected_plate,0,game.state.plates.size()-1)
 	field.action_finished.connect(func(ok:bool,feedback:String):
+		trace_stage(("act ok: " if ok else "act fail: ")+feedback)
 		if field==playfield and is_instance_valid(field) and field.input_enabled:_field_action(ok,feedback))
 	if is_instance_valid(sound_bank):
 		playfield.sound_requested.connect(sound_bank.play_event)
