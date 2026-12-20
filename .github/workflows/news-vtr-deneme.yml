@@ -52,7 +52,6 @@ jobs:
           echo "::add-mask::$TOKEN"
           echo "TTS_TOKEN=$TOKEN" >> "$GITHUB_ENV"
       - name: VTR üret
-        env:
         run: HABER_ID=$(node -p "require('./scripts/vtr-istek.json').haber_id") node scripts/vtr-deneme.js
       - name: Anahtarı sil
         if: always()
