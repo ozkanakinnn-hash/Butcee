@@ -1206,7 +1206,6 @@ func draw_cutting_board() -> void:
 		draw_cut_fruit(str(data.id),Motion.arc(data.get("from",center),center,clampf(p/0.3,0.0,1.0),19),42,2)
 	var cut:=sin(clampf((p-0.12)/0.60,0.0,1.0)*PI) if slicing else 0.0
 	var knife_held:bool=float(knife_gesture().get("travel",0))>8
-	if game.owned("fruit_fast"):draw_sharp_slicer()
 	if not knife_held and not id.is_empty():rotated_tool(3,Vector2(235,716)+Vector2(-61,22)*cut,Vector2(130,73) if game.owned("fruit_fast") else Vector2(112,64),-0.36+0.44*cut)
 	if slicing and game.state.engagement.quality!="low":
 		rotated_tool(11,Vector2(273,720)+Vector2(-61,22)*cut,Vector2(57,48),-0.32)
@@ -1219,17 +1218,6 @@ func draw_cutting_board() -> void:
 		draw_line(center_clear-Vector2(8,8),center_clear+Vector2(8,8),CREAM,3,true)
 		draw_line(center_clear+Vector2(8,-8),center_clear+Vector2(-8,8),CREAM,3,true)
 		hit("board_clear",0,clear_rect)
-
-## "Keskin meyve kesici" upgrade: the same slicer machine as its shop icon
-## stands on the right end of the cutting board (over the plain board knife).
-func draw_sharp_slicer()->void:
-	var spot:=Rect2(428,628,200,215)
-	var base:=Vector2(spot.get_center().x+4,spot.end.y-6)
-	draw_set_transform_matrix(field_transform()*Transform2D(0.0,Vector2(1.0,0.28),0.0,base))
-	draw_circle(Vector2.ZERO,78.0,Color(0.16,0.07,0.02,0.32))
-	draw_set_transform_matrix(field_transform())
-	var bob:=sin(clock*2.2)*1.5 if game.state.engagement.quality!="low" else 0.0
-	atlas_sprite(TOPPINGS_B,5,21,Rect2(spot.position+Vector2(0,bob),spot.size))
 
 func rotated_tool(i:int,c:Vector2,dimensions:Vector2,angle:float,tint:Color=Color.WHITE)->void:
 	# Rotation is in logical counter coordinates, always restore the field transform.
