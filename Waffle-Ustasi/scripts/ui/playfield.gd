@@ -566,6 +566,13 @@ func _geometry_changed() -> void:
 	zones.clear()
 	queue_redraw()
 
+## Left edge of the whole screen in logical field coordinates (negative when
+## safe-area insets or aspect fitting move the field to the right).
+func screen_left_field()->float:
+	if not is_inside_tree():return 0.0
+	var screen_x:=-get_global_transform_with_canvas().origin.x
+	return (screen_x-offset.x)/maxf(0.001,field_scale.x)
+
 func field_transform()->Transform2D:
 	return Transform2D(Vector2(field_scale.x,0),Vector2(0,field_scale.y),offset)
 
@@ -574,15 +581,21 @@ func _draw() -> void:
 	var geometry:=responsive_transform(size)
 	field_scale=geometry.scale
 	offset=geometry.offset
-	var sill:=offset.y+370.0*field_scale.y
-	var worktop:=offset.y+390.0*field_scale.y
-	var base:=offset.y+837.0*field_scale.y
-	# Fill every pixel even if the device's aspect ratio adds decorative space.
-	draw_set_transform(Vector2.ZERO)
-	Art.full_window(self,size,sill)
+	# The scenery bands are drawn in whole-screen space, not in this control's
+	# rect: safe-area insets (camera cutout, HUD) move the control, and the
+	# backdrop must still cover the entire screen as one continuous picture.
+	var screen_origin:=-get_global_transform_with_canvas().origin
+	var screen:=get_viewport_rect().size
+	if screen.x<=0 or screen.y<=0:screen_origin=Vector2.ZERO;screen=size
+	var lift:=-screen_origin.y
+	var sill:=lift+offset.y+370.0*field_scale.y
+	var worktop:=lift+offset.y+390.0*field_scale.y
+	var base:=lift+offset.y+837.0*field_scale.y
+	draw_set_transform(screen_origin)
+	Art.full_window(self,screen,sill)
 	var seconds:=Atmosphere.elapsed(game.state)
 	atmosphere_profile=Atmosphere.profile(int(game.state.day),seconds)
-	Atmosphere.draw_exterior(self,size,sill,int(game.state.day),seconds,str(game.state.engagement.quality),false)
+	Atmosphere.draw_exterior(self,screen,sill,int(game.state.day),seconds,str(game.state.engagement.quality),false,screen_origin)
 	draw_set_transform_matrix(field_transform())
 	zones.clear()
 	var layout:=customer_layout()
@@ -592,8 +605,8 @@ func _draw() -> void:
 		if d.get("served",false) and d.age<2.2 and d.has("satisfaction"):
 			badge("%"+str(d.satisfaction),Rect2(float(d.cx)-48,118,96,34),Color("4d8244") if int(d.satisfaction)==100 else Color("b36e2b"),22)
 	draw_security_scene(layout)
-	draw_set_transform(Vector2.ZERO)
-	Art.full_foreground(self,size,sill,worktop,base)
+	draw_set_transform(screen_origin)
+	Art.full_foreground(self,screen,sill,worktop,base)
 	draw_set_transform_matrix(field_transform())
 	Decor.draw(self,game.state.engagement,W,H,game.state.language=="en")
 	Atmosphere.draw_counter_light(self,atmosphere_profile,str(game.state.engagement.quality))
@@ -1035,7 +1048,8 @@ func draw_counter() -> void:
 	draw_special_stations()
 	# The reference's red checked cloth is the discreet chef drawer handle. It lies
 	# under the cutting board so fruit and slices on the board are never hidden.
-	reference_piece(Rect2(0,650,124,214),Rect2(0,681,123,219),[Vector2(0,650),Vector2(40,656),Vector2(82,668),Vector2(111,683),Vector2(122,695),Vector2(113,710),Vector2(88,744),Vector2(54,787),Vector2(15,847),Vector2(0,864)])
+	# Anchored to the physical screen edge, so a camera-cutout inset never shows its cut side.
+	reference_piece(Rect2(0,650,124,214),Rect2(minf(0.0,screen_left_field()),681,123,219),[Vector2(0,650),Vector2(40,656),Vector2(82,668),Vector2(111,683),Vector2(122,695),Vector2(113,710),Vector2(88,744),Vector2(54,787),Vector2(15,847),Vector2(0,864)])
 	draw_cutting_board()
 	draw_plate_stack()
 	if not chef_open:

@@ -92,6 +92,7 @@ func _ready() -> void:
 ## The same deterministic sounds, generated once by tools/bake_synth_audio.gd.
 ## Loading them avoids seconds of per-sample GDScript work on the phone's main
 ## thread at launch (Android "not responding"). Falls back to live synthesis.
+const STABLE_FPS:=30
 const BAKED_DIR:="res://assets/audio/synth/"
 const FOLEY_KEYS:=["tap","mix","pour","cook","ready","topping","cash","error","gift","slice","bite","alarm","support","order_warning","spread","pack","clean","special","lid_open","lid_close","plate_land","serve_land","drink","sundae"]
 static func baked(name:String,fallback:Callable)->AudioStreamWAV:
@@ -232,7 +233,8 @@ func apply_preferences(e: Dictionary) -> void:
 		voice_remaining=0.0
 		voice_priority=0
 	if not sound_enabled:cooking_player.stop()
-	Engine.max_fps={"low":30,"medium":45,"high":60}.get(e.quality,60)
+	# One fixed, steady frame rate for every device (no FPS menu): lighter GPU load.
+	Engine.max_fps=STABLE_FPS
 
 func set_cooking(active: bool) -> void:
 	cooking=active

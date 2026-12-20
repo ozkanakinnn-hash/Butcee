@@ -3,6 +3,7 @@ const TouchScroll=preload("res://scripts/ui/touch_scroll.gd")
 const Model = preload("res://scripts/core/game_state.gd")
 const Store = preload("res://scripts/core/save_store.gd")
 const Trace=preload("res://scripts/core/stability_trace.gd")
+const ExitInfo=preload("res://scripts/platform/android_exit_info.gd")
 const Ads = preload("res://scripts/platform/ads_adapter.gd")
 const Playfield = preload("res://scripts/ui/playfield.gd")
 const Engagement = preload("res://scripts/core/engagement.gd")
@@ -94,6 +95,8 @@ func _ready() -> void:
 	elif OS.has_feature("mobile"):
 		game.state.language=Brand.default_language(OS.get_locale())
 	trace_stage("save_loaded")
+	# Frame rate is fixed (see SoundBank.STABLE_FPS); keep full visual effects.
+	game.state.engagement.quality="high"
 	if diagnostic_trace.previous_crashed():show_crash_report.call_deferred()
 	ads.finished.connect(_ad_finished)
 	ads.changed.connect(_ad_changed)
@@ -449,6 +452,8 @@ func build_classic_hud()->void:
 	for side in ["left","right"]:inset.add_theme_constant_override("margin_"+side,12)
 	inset.add_theme_constant_override("margin_top",2)
 	inset.add_theme_constant_override("margin_bottom",0)
+	# The playfield paints its scenery across the whole screen; keep the HUD above it.
+	inset.z_index=1
 	root.add_child(inset)
 	var bar:=row(inset)
 	bar.add_theme_constant_override("separation",16)
@@ -509,8 +514,13 @@ func _apply_safe_area() -> void:
 	if not is_equal_approx(root.offset_right,-margin.z):root.offset_right=-margin.z
 	if not is_equal_approx(root.offset_bottom,-margin.w):root.offset_bottom=-margin.w
 
-## Android back: close a dialog, pause and save an active day, step back a
-## menu level, and only then ask before quitting. Never a silent exit.
+## Basic report goes to the clipboard first; Android's own exit record is then
+## appended (if the guarded JNI probe fails, the basic report is already copied).
+func copy_diagnostics()->void:
+	var report:String=diagnostic_trace.report()+"\nSETTINGS sound=%s music=%s quality=%s" % [str(game.state.engagement.get("sound","")),str(game.state.engagement.get("music","")),str(game.state.engagement.get("quality",""))]
+	DisplayServer.clipboard_set(report)
+	trace_stage("exit_probe")
+	DisplayServer.clipboard_set(report+"\nANDROID EXIT REASONS\n"+ExitInfo.collect(store.path))
 ## Shown once after a session that ended unexpectedly (crash, freeze or system kill).
 func show_crash_report()->void:
 	var d:=AcceptDialog.new()
@@ -521,11 +531,13 @@ func show_crash_report()->void:
 	d.add_button(trn("Raporu kopyala","Copy report"),true,"copy")
 	d.custom_action.connect(func(action):
 		if action=="copy":
-			DisplayServer.clipboard_set(diagnostic_trace.report())
+			copy_diagnostics()
 			d.dialog_text=trn("Rapor kopyalandı. Sohbete yapıştırıp gönderebilirsin.","Report copied. Paste it into the chat to send it."))
 	d.confirmed.connect(d.queue_free);d.canceled.connect(d.queue_free)
 	add_child(d)
 	d.popup_centered(Vector2i(760,260))
+## Android back: close a dialog, pause and save an active day, step back a
+## menu level, and only then ask before quitting. Never a silent exit.
 func handle_back()->void:
 	trace_stage("back")
 	for child in get_children():
@@ -933,6 +945,144 @@ func build_decor(parent: Node) -> void:
 			button(line,str(item.gold)+" G",func():tx(Engagement.purchase(game.state,item.id,"gold")),Engagement.can_buy(game.state,item.id,"gold") and not ads.busy(),Color("8d642a"))
 			button(line,str(item.tokens)+" token",func():tx(Engagement.purchase(game.state,item.id,"tokens")),Engagement.can_buy(game.state,item.id,"tokens") and not ads.busy(),Color("64538e"))
 
+## Large-button pause menu styled as a waffle-shop menu board.
+const MENU_INK:=Color("3b2114")
+func waffle_style(fill:Color,radius:int=24,edge:Color=Color("4a2a18"))->StyleBoxFlat:
+	var st:=StyleBoxFlat.new()
+	st.bg_color=fill
+	st.set_corner_radius_all(radius)
+	st.border_color=edge
+	st.set_border_width_all(4)
+	st.border_width_bottom=10
+	st.shadow_color=Color(0,0,0,0.28);st.shadow_size=6;st.shadow_offset=Vector2(0,5)
+	st.content_margin_left=18;st.content_margin_right=18;st.content_margin_top=8;st.content_margin_bottom=12
+	return st
+
+func big_button(parent:Node,title:String,call:Callable,color:Color=Color("935334"),enabled:bool=true)->Button:
+	var b:=button(parent,title,call,enabled,color)
+	b.custom_minimum_size=Vector2(0,124)
+	b.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	b.add_theme_font_size_override("font_size",44)
+	var light:=color.get_luminance()>0.55
+	var ink:=MENU_INK if light else Color("fff6e4")
+	for state in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:b.add_theme_color_override(state,ink)
+	b.add_theme_constant_override("outline_size",0 if light else 6)
+	b.add_theme_color_override("font_outline_color",Color(0,0,0,0.35))
+	b.add_theme_stylebox_override("normal",waffle_style(color))
+	b.add_theme_stylebox_override("hover",waffle_style(color.lightened(0.08)))
+	b.add_theme_stylebox_override("focus",waffle_style(color.lightened(0.08)))
+	var down:=waffle_style(color.darkened(0.12));down.border_width_bottom=4;down.content_margin_top=14;down.shadow_size=2
+	b.add_theme_stylebox_override("pressed",down)
+	b.add_theme_stylebox_override("disabled",waffle_style(Color("7a6a5e"),24,Color("4d4038")))
+	return b
+
+func waffle_grabber()->ImageTexture:
+	var img:=Image.create(56,56,false,Image.FORMAT_RGBA8)
+	for y in 56:
+		for x in 56:
+			var d:=Vector2(x-27.5,y-27.5).length()
+			if d<=26.0:img.set_pixel(x,y,MENU_INK if d>21.0 else Color("f0b54d"))
+	return ImageTexture.create_from_image(img)
+
+func open_main_menu_from_pause()->void:
+	if not is_instance_valid(root):return
+	for child in root.get_children():
+		if child is CanvasItem:child.hide()
+		child.process_mode=Node.PROCESS_MODE_DISABLED
+		child.queue_free()
+	var room:=BackRoom.new();root.add_child(room);room.configure(game,true)
+	var generation:=ui_generation
+	room.opened.connect(func(dest:String):
+		if generation!=ui_generation or not is_instance_valid(room) or room.is_queued_for_deletion():return
+		if dest=="start":toggle_pause()
+		else:build())
+
+func build_pause_menu(parent:Node)->void:
+	var board:=PanelContainer.new()
+	board.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	board.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	var wood:=waffle_style(Color("5a3220"),34,Color("e2a646"))
+	wood.set_border_width_all(8);wood.border_width_bottom=14
+	wood.content_margin_left=34;wood.content_margin_right=34;wood.content_margin_top=18;wood.content_margin_bottom=24
+	wood.shadow_size=18;wood.shadow_color=Color(0,0,0,0.45)
+	board.add_theme_stylebox_override("panel",wood)
+	# Faint waffle-grid pattern on the board.
+	board.draw.connect(func():
+		var r:=Rect2(Vector2(14,14),board.size-Vector2(28,32))
+		var c:=Color(1,0.85,0.55,0.06)
+		var step:=46.0
+		var x:=r.position.x+step
+		while x<r.end.x:board.draw_line(Vector2(x,r.position.y),Vector2(x,r.end.y),c,6.0);x+=step
+		var y:=r.position.y+step
+		while y<r.end.y:board.draw_line(Vector2(r.position.x,y),Vector2(r.end.x,y),c,6.0);y+=step)
+	parent.add_child(board)
+	var body:=VBoxContainer.new()
+	body.add_theme_constant_override("separation",18)
+	board.add_child(body)
+	var ribbon:=PanelContainer.new()
+	ribbon.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+	var cream:=waffle_style(Color("f6e2b8"),40,Color("b9762f"))
+	cream.content_margin_left=56;cream.content_margin_right=56;cream.content_margin_top=4;cream.content_margin_bottom=8
+	ribbon.add_theme_stylebox_override("panel",cream)
+	body.add_child(ribbon)
+	var title:=label(ribbon,"❚❚  "+trn("Duraklatıldı","Paused")+"  •  "+trn("Oyun kaydedildi","Game saved"),40)
+	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color",MENU_INK)
+	title.autowrap_mode=TextServer.AUTOWRAP_OFF
+	title.add_theme_constant_override("outline_size",0)
+	var grid:=GridContainer.new()
+	grid.columns=2
+	grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	grid.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation",24)
+	grid.add_theme_constant_override("v_separation",20)
+	body.add_child(grid)
+	big_button(grid,"▶  "+trn("Mutfağa dön","Back to kitchen"),toggle_pause,Color("f0b54d"),not ads.busy())
+	big_button(grid,"⌂  "+trn("Ana Menü","Main Menu"),open_main_menu_from_pause,Color("c2463f"),not ads.busy())
+	for entry in [["sound",trn("Ses efektleri","Sound effects")],["music",trn("Müzik","Music")]]:
+		var key:String=entry[0]
+		var on:bool=game.state.engagement[key]
+		big_button(grid,("♪  " if key=="music" else "◉  ")+entry[1]+": "+(trn("Açık","On") if on else trn("Kapalı","Off")),func():
+			game.state.engagement[key]=not game.state.engagement[key]
+			sound_bank.apply_preferences(game.state.engagement)
+			tx(true),Color("6fae7d") if on else Color("8b7a6c"),not ads.busy())
+	var lang_index:=maxi(0,L10N.LANGS.find(game.state.language))
+	big_button(grid,"◎  "+trn("Dil","Language")+": "+L10N.NAMES[lang_index],func():
+		game.state.language=L10N.LANGS[(lang_index+1)%L10N.LANGS.size()];commit_save();build(),Color("f6e2b8"),not ads.busy())
+	big_button(grid,"✎  "+trn("Tanılama kaydını kopyala","Copy diagnostic log"),func():
+		if is_instance_valid(diagnostic_trace):
+			copy_diagnostics()
+			status=trn("Tanılama kaydı kopyalandı.","Diagnostic log copied.")
+			if is_instance_valid(message):message.text=status;message.show(),Color("6a4b8a"))
+	var volumes:=row(body)
+	volumes.add_theme_constant_override("separation",40)
+	var grabber:=waffle_grabber()
+	for entry in [["sfx_volume",trn("Efekt sesi","Effect volume")],["music_volume",trn("Müzik sesi","Music volume")]]:
+		var key:String=entry[0]
+		var box:=HBoxContainer.new();box.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		box.add_theme_constant_override("separation",18)
+		volumes.add_child(box)
+		var name_label:=label(box,entry[1],30)
+		name_label.add_theme_color_override("font_color",Color("f6e2b8"))
+		name_label.autowrap_mode=TextServer.AUTOWRAP_OFF
+		name_label.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+		var slider:=HSlider.new()
+		slider.min_value=0;slider.max_value=100;slider.step=5;slider.value=game.state.engagement[key]
+		slider.custom_minimum_size.y=64
+		slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		slider.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+		var track:=StyleBoxFlat.new();track.bg_color=Color("2e190f");track.set_corner_radius_all(10);track.content_margin_top=7;track.content_margin_bottom=7
+		var fill:=StyleBoxFlat.new();fill.bg_color=Color("f0b54d");fill.set_corner_radius_all(10);fill.content_margin_top=7;fill.content_margin_bottom=7
+		slider.add_theme_stylebox_override("slider",track)
+		slider.add_theme_stylebox_override("grabber_area",fill)
+		slider.add_theme_stylebox_override("grabber_area_highlight",fill)
+		for icon in ["grabber","grabber_highlight"]:slider.add_theme_icon_override(icon,grabber)
+		box.add_child(slider)
+		slider.value_changed.connect(func(value:float):
+			game.state.engagement[key]=int(value)
+			sound_bank.apply_preferences(game.state.engagement)
+			preference_save_delay=0.4)
+
 func build_settings(parent: Node) -> void:
 	var body:=scroll_body(parent)
 	label(body,trn("Dil","Language"),26)
@@ -964,16 +1114,9 @@ func build_settings(parent: Node) -> void:
 		if sound_bank.preview_player.playing:sound_bank.stop_theme_preview()
 		else:sound_bank.start_theme_preview(game.state.language),not paused and not ads.busy() and game.state.engagement.music and game.state.engagement.music_volume>0)
 	preview.tooltip_text=trn("Başlat / durdur","Play / stop")
-	label(body,trn("Grafik kalitesi / FPS","Graphics quality / FPS"),28)
-	for entry in [["low","30 FPS"],["medium","45 FPS"],["high","60 FPS"]]:
-		var key:String=entry[0]
-		button(body,entry[1]+(" ✓" if game.state.engagement.quality==key else ""),func():
-			game.state.engagement.quality=key
-			sound_bank.apply_preferences(game.state.engagement)
-			tx(true),not ads.busy())
 	button(body,trn("Tanılama kaydını kopyala","Copy diagnostic log"),func():
 		if is_instance_valid(diagnostic_trace):
-			DisplayServer.clipboard_set(diagnostic_trace.report())
+			copy_diagnostics()
 			status=trn("Tanılama kaydı kopyalandı.","Diagnostic log copied.")
 			if is_instance_valid(message):message.text=status;message.show())
 	label(body,trn("Reklam sadece isteğe bağlıdır. Kozmetik gerçek para satışı bu sürümde kapalı.","Ads are optional. Real-money cosmetic sales are disabled in this version."),24)
@@ -1079,22 +1222,7 @@ func build_counter() -> void:
 			button(modebar,trn("Waffle görseli","Waffle photo"),share_current_plate)
 		button(modebar,trn("Atölyeye dön","Return to studio"),finish_mode,true,Color("41754b"))
 	if paused:
-		label(root,trn("Duraklatıldı • Oyun kaydedildi","Paused • Game saved"),38)
-		var pause_row:=row(root)
-		button(pause_row,trn("Ana Menü","Main Menu"),func():
-			if is_instance_valid(root):
-				for child in root.get_children():
-					if child is CanvasItem:child.hide()
-					child.process_mode=Node.PROCESS_MODE_DISABLED
-					child.queue_free()
-				var room:=BackRoom.new();root.add_child(room);room.configure(game,true)
-				var generation:=ui_generation
-				room.opened.connect(func(dest:String):
-					if generation!=ui_generation or not is_instance_valid(room) or room.is_queued_for_deletion():return
-					if dest=="start":toggle_pause()
-					else:build()))
-		build_settings(root)
-		button(root,trn("Mutfağa dön","Return to kitchen"),toggle_pause)
+		build_pause_menu(root)
 		return
 	playfield = Playfield.new()
 	root.add_child(playfield)
@@ -1106,7 +1234,7 @@ func build_counter() -> void:
 	playfield.selected_order=selected_order
 	playfield.selected_plate=clampi(selected_plate,0,game.state.plates.size()-1)
 	field.action_finished.connect(func(ok:bool,feedback:String):
-		trace_stage(("act ok: " if ok else "act fail: ")+feedback)
+		trace_stage(("act ok: " if ok else "act fail: ")+feedback+(" ["+str(field.bounce_target)+"]" if not str(field.bounce_target).is_empty() else ""))
 		if field==playfield and is_instance_valid(field) and field.input_enabled:_field_action(ok,feedback))
 	if is_instance_valid(sound_bank):
 		playfield.sound_requested.connect(sound_bank.play_event)

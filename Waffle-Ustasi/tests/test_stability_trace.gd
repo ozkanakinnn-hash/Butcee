@@ -2,6 +2,7 @@ extends SceneTree
 const Trace=preload("res://scripts/core/stability_trace.gd")
 const Scene=preload("res://scenes/counter.tscn")
 const Store=preload("res://scripts/core/save_store.gd")
+const ExitInfo=preload("res://scripts/platform/android_exit_info.gd")
 var passed:=0
 var failed:=0
 func _initialize()->void:call_deferred("run")
@@ -42,5 +43,10 @@ func run()->void:
 	for suffix in ["",".bak",".tmp",".bak.tmp",".stability.txt",".stability.txt.tmp"]:
 		var fp:=ProjectSettings.globalize_path(store_path+suffix)
 		if FileAccess.file_exists(fp):DirAccess.remove_absolute(fp)
+	var blob:=PackedByteArray([0,1,2])+"Fatal signal 11".to_ascii_buffer()+PackedByteArray([0,9])+"libGLES_mali.so".to_ascii_buffer()+PackedByteArray([7])+"ab".to_ascii_buffer()
+	var found:=ExitInfo.printable_strings(blob)
+	check(found.contains("Fatal signal 11") and found.contains("libGLES_mali.so") and not found.contains("ab\n"),"tombstone strings extracted")
+	check(ExitInfo.REASONS[5]=="CRASH_NATIVE" and ExitInfo.REASONS[6]=="ANR" and ExitInfo.REASONS[3]=="LOW_MEMORY","exit reason names")
+	check(ExitInfo.collect("user://exit-probe-test")=="(not Android)","desktop never touches JNI")
 	print("STABILITY TRACE RESULT: ",passed," passed, ",failed," failed")
 	quit(0 if failed==0 else 1)

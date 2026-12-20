@@ -37,9 +37,9 @@ static func budget(quality:String)->Dictionary:
 		"medium":return {"birds":3,"rain":32,"water":7,"lamps":2}
 		_:return {"birds":5,"rain":50,"water":11,"lamps":3}
 
-static func source_transform(extent:Vector2,sill:float)->Transform2D:
+static func source_transform(extent:Vector2,sill:float,origin:Vector2=Vector2.ZERO)->Transform2D:
 	var sy:=maxf(0.001,sill/WINDOW_SLICE_H)
-	return Transform2D(Vector2(maxf(0.001,extent.x/SOURCE.x),0),Vector2(0,sy),Vector2(0,-WINDOW_SLICE_Y*sy))
+	return Transform2D(Vector2(maxf(0.001,extent.x/SOURCE.x),0),Vector2(0,sy),origin+Vector2(0,-WINDOW_SLICE_Y*sy))
 
 static func ferry_pose(seconds:float,day:int)->Dictionary:
 	var u:=fposmod((seconds+float(day%5)*3.4)/26.0,1.0)
@@ -99,11 +99,11 @@ static func draw_bird(canvas:CanvasItem,p:Dictionary,evening:float)->void:
 	canvas.draw_polyline(PackedVector2Array([left,c+Vector2(-5,-2-wing*2),c,c+Vector2(5,-2-wing*2),right]),shade,3.3,true)
 	canvas.draw_polyline(PackedVector2Array([left,c+Vector2(-5,-3-wing*2),c-Vector2(0,1),c+Vector2(5,-3-wing*2),right]),col,2.0,true)
 
-static func draw_exterior(canvas:CanvasItem,extent:Vector2,sill:float,day:int,seconds:float,quality:String,has_water:bool=true)->void:
+static func draw_exterior(canvas:CanvasItem,extent:Vector2,sill:float,day:int,seconds:float,quality:String,has_water:bool=true,origin:Vector2=Vector2.ZERO)->void:
 	if sill<=0 or extent.x<=0:return
 	var p:=profile(day,seconds)
 	var b:=budget(quality)
-	canvas.draw_set_transform_matrix(source_transform(extent,sill))
+	canvas.draw_set_transform_matrix(source_transform(extent,sill,origin))
 	# Only the outdoor window pane receives sky colour. The approved awning,
 	# frame, lamp fixtures and indoor counter are never replaced.
 	var morning:float=p.morning
