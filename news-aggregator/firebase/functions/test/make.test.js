@@ -218,7 +218,7 @@ test('runMake: yapay zekâ reddederse X\'e gitmez, sayaç geri alınır; onaylar
   assert.equal(no.d['notify_state/make'].count, 0, 'sayaç geri alındı');
   assert.ok(no.d['notify_state/make'].posted.includes('g'), 'tekrar sorulmaz');
   const yes = mk(true);
-  await runMake(yes, { now: NOW, fetchImpl, summarize: async () => '', judgeX: yes.judgeX });
+  await runMake(yes, { now: NOW, fetchImpl, summarize: async () => '', judgeX: yes.judgeX, visualFn: async () => null }); // fotoğraf araması ayrı (sayaç yalnız X gönderisini sayar)
   assert.equal(sent, 1);
   assert.equal(yes.d['notify_state/make_budget'].used, 3, 'kredi sayacı');
   assert.match(yes.d['app_meta/social'].make_status, /kredi: 0\/1000/);

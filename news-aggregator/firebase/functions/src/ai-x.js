@@ -68,7 +68,9 @@ function buildXPrompt(picks, sentToday, budget, { now = Date.now(), trends = [],
     'yayıncı başlığını kopyalama (art arda 5+ kelime alma), yalnızca verilen bilgiyi kullan, iddiaysa "iddia edildi" de.',
     'neden: kısa gerekçe; "olcut" alanına kararı belirleyen haber değeri ölçütünü yaz (ör. etki, can güvenliği, güç, takip;',
     'reddediyorsan "düşük değer", "teyit bekle", "temkin" ya da "tekrar").',
-    'Yalnızca JSON döndür: {"kararlar":[{"id":"...","ok":true,"olcut":"etki","neden":"kısa gerekçe","x_baslik":"..."}]}',
+    'ok=true verdiğin her aday için "gorsel": kart fotoğrafı için Pixabay\'de aranacak 2-4 İNGİLİZCE kelime; konuyu anlatan',
+    'kişisiz nesne ya da mekân (kişi, siyasetçi, marka, bayrak, kan YOK). Ör. "tunnel traffic", "earthquake rubble", "classroom".',
+    'Yalnızca JSON döndür: {"kararlar":[{"id":"...","ok":true,"olcut":"etki","neden":"kısa gerekçe","x_baslik":"...","gorsel":"..."}]}',
   ].join('\n');
 }
 
@@ -80,7 +82,7 @@ const X_SCHEMA = {
       type: 'ARRAY',
       items: {
         type: 'OBJECT',
-        properties: { id: { type: 'STRING' }, ok: { type: 'BOOLEAN' }, olcut: { type: 'STRING' }, neden: { type: 'STRING' }, x_baslik: { type: 'STRING' } },
+        properties: { id: { type: 'STRING' }, ok: { type: 'BOOLEAN' }, olcut: { type: 'STRING' }, neden: { type: 'STRING' }, x_baslik: { type: 'STRING' }, gorsel: { type: 'STRING' } },
         required: ['id', 'ok', 'neden'],
       },
     },
@@ -93,7 +95,8 @@ function parseXDecisions(text) {
   const o = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
   const out = {};
   for (const k of Array.isArray(o.kararlar) ? o.kararlar : []) {
-    if (k && k.id) out[String(k.id)] = { ok: k.ok === true, neden: [k.olcut, k.neden].filter(Boolean).map(String).join(': ').slice(0, 120), ...(k.ok === true && k.x_baslik ? { x_baslik: String(k.x_baslik).slice(0, 140) } : {}) };
+    if (k && k.id) out[String(k.id)] = { ok: k.ok === true, neden: [k.olcut, k.neden].filter(Boolean).map(String).join(': ').slice(0, 120), ...(k.ok === true && k.x_baslik ? { x_baslik: String(k.x_baslik).slice(0, 140) } : {}),
+      ...(k.ok === true && k.gorsel ? { gorsel: String(k.gorsel).replace(/[^\p{L}\p{N} -]/gu, ' ').trim().slice(0, 60) } : {}) };
   }
   return out;
 }

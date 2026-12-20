@@ -197,7 +197,7 @@ function newsTags(story = {}) {
 const KONU_ETIKET = [
   [/dogal ?gaz/, '#doğalgaz'], [/\bdeprem|sarsinti/, '#deprem'], [/yangin/, '#yangın'], [/\bsel\b|su baskini/, '#sel'],
   [/faiz/, '#faiz'], [/enflasyon/, '#enflasyon'], [/asgari ucret/, '#asgariücret'], [/emekli/, '#emekli'], [/memur/, '#memur'],
-  [/\bdolar|doviz/, '#dolar'], [/\baltin\b|altin fiyat/, '#altın'], [/akaryakit|benzin|motorin/, '#akaryakıt'], [/elektrik/, '#elektrik'],
+  [/\bdolar (kuru|rekor|yukseldi|dustu|ne kadar)|dolar\/tl|\bdoviz/, '#dolar'], [/\baltin\b|altin fiyat/, '#altın'], [/akaryakit|benzin|motorin/, '#akaryakıt'], [/elektrik/, '#elektrik'],
   [/\bsecim/, '#seçim'], [/trafik kazasi|kazada/, '#kaza'], [/kar yagisi|kar tatili|\bfirtina|meteoroloji/, '#havadurumu'],
   [/super lig/, '#SüperLig'], [/milli takim/, '#MilliTakım'], [/transfer/, '#transfer'], [/yapay zeka/, '#yapayzeka'],
   [/\bokul|ogrenci|\bmeb\b/, '#eğitim'], [/saglik bakan|hastane|\bacil servis/, '#sağlık'], [/\bvergi|\botv\b|\bkdv\b/, '#vergi'],
@@ -216,6 +216,14 @@ function topicTags(title = '') {
     if (base.length < 3 || STOP.has(base)) return;
     const acronym = /^[A-ZÇĞİÖŞÜ]{2,}[0-9]*$/.test(base);
     const proper = /^[A-ZÇĞİÖŞÜ][a-zçğıöşü]+$/.test(base) && (i > 0 || /[’']/.test(w));
+    // Tamlama özel adı ("Avrasya Tüneli'nden", "Ankara Valiliği"): iyelik ekli kelime öncekiyle birleşir → #AvrasyaTüneli
+    const prev = i > 0 ? words[i - 1].replace(/[^\p{L}\p{N}]/gu, '') : '';
+    if (proper && /[ıiuü]$/.test(base) && /^[A-ZÇĞİÖŞÜ][a-zçğıöşü]+$/.test(prev)) {
+      const k = out.indexOf(`#${prev}`);
+      if (k >= 0) out.splice(k, 1);
+      out.push(`#${prev}${base}`);
+      return;
+    }
     if ((acronym || proper) && out.filter((x) => !KONU_ETIKET.some(([, k]) => k === x)).length < 2) out.push(`#${base}`);
   });
   return out.slice(0, 3);

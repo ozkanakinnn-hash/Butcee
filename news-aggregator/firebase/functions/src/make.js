@@ -434,7 +434,7 @@ function makeSamples(now = Date.now()) {
  * Bir tur: ayarları ve hikâyeleri okur, uygun kayıtları Make webhook'una gönderir.
  * @returns {Promise<{status: string, sent?: string[], ...}>}
  */
-async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, judgeX, cardFn, token = '' } = {}) {
+async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, judgeX, cardFn, visualFn, token = '' } = {}) {
   const cfgRef = db.doc('app_meta/social');
   const config = { ...DEFAULTS, ...((await cfgRef.get()).data() || {}) };
   const url = webhookUrl(config);
@@ -572,6 +572,15 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     // Kart yalnız önemli haberde (deprem/savaş/afet gibi kritik ya da geniş kitleyi ilgilendiren); diğerleri yalın metin
     if (!config.dry_run && config.x_kart !== false && kartGerekli(story, ozet, { config })) {
       const k = require('./kart');
+      // Doğrulanmamış haberde de gerçek fotoğraf: editörün İngilizce arama kelimesi (yoksa kategori) ile Pixabay →
+      // Wikimedia → kategori seçkisi (findVisual). Bulunamazsa logolu yazılı kart. Kapatmak: x_kart_foto_ara=false
+      if (!ai.photoUrl && config.x_kart_foto_ara !== false) {
+        try {
+          const kw = (xDecisions[story.id] || {}).gorsel || require('./editor-ozet').CATEGORY_KEYWORDS[story.cat] || 'news city';
+          const v = await (visualFn || require('./gorsel').findVisual)(story, { keywords: kw, fetchImpl, now });
+          if (v && v.url) Object.assign(ai, aiFields({ verified: true, ai_title: shown.title, visual: v }), { title: ai.title, ozet1: ai.ozet1 });
+        } catch { /* yazılı kart */ }
+      }
       // Kartta yayıncı adı yok (kaynak alttaki yanıtta); "Son Dakika" rozeti yalnız gerçek son dakikada (kategori adı değil)
       gorselKart = await (cardFn || k.cardUrl)({ id: story.id, title: shown.title, kategori: story.cat === 'son-dakika' ? 'Gündem' : k.categoryLabel(story.cat), kaynak: '', kaynakSayisi: story.srcs.length, breaking: tur === 'son_dakika' && gercekSonDakika(story, { now }), photoUrl: ai.photoUrl, credit: ai.credit, now });
     }
