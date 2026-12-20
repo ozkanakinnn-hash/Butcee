@@ -572,7 +572,8 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     // Kart yalnız önemli haberde (deprem/savaş/afet gibi kritik ya da geniş kitleyi ilgilendiren); diğerleri yalın metin
     if (!config.dry_run && config.x_kart !== false && kartGerekli(story, ozet, { config })) {
       const k = require('./kart');
-      gorselKart = await (cardFn || k.cardUrl)({ id: story.id, title: shown.title, kategori: k.categoryLabel(story.cat), kaynak: story.source, kaynakSayisi: story.srcs.length, breaking: tur === 'son_dakika' && gercekSonDakika(story, { now }), photoUrl: ai.photoUrl, credit: ai.credit, now });
+      // Kartta yayıncı adı yok (kaynak alttaki yanıtta); "Son Dakika" rozeti yalnız gerçek son dakikada (kategori adı değil)
+      gorselKart = await (cardFn || k.cardUrl)({ id: story.id, title: shown.title, kategori: story.cat === 'son-dakika' ? 'Gündem' : k.categoryLabel(story.cat), kaynak: '', kaynakSayisi: story.srcs.length, breaking: tur === 'son_dakika' && gercekSonDakika(story, { now }), photoUrl: ai.photoUrl, credit: ai.credit, now });
     }
     const payload = xPayload(shown, now, { tur, ozet, baslik: story.title, gorsel_kart: gorselKart });
     // Aşama 7: çok önemli ve çok kaynaklı son dakikada 3 öğelik haber dizisi (yalnız Buffer yolunda)
