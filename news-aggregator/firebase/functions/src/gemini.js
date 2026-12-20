@@ -154,9 +154,14 @@ function extractText(json) {
  * Sağlayıcı sırası: `app_meta/ai.primary` = "groq" (varsayılan) | "gemini". Groq anahtarı (GROQ_API_KEY) yoksa yalnız Gemini.
  * Birincisi yanıt veremezse (kota, yoğunluk, model yok) ikincisi denenir; hata metinleri birleştirilir.
  */
-function providerOrder(config = {}, hasGroq = false) {
+// Görev bazında birincil sağlayıcı (yük paylaşımı): 5 dk'lık turda Groq'un dakikalık sınırı doluyordu (HTTP 429).
+// X editörü kararları Gemini'den (ayrı ücretsiz kota), olmazsa Groq. Ayar: app_meta/ai.role_primary = { x: 'groq', … }
+const ROLE_PRIMARY = { x: 'gemini' };
+function providerOrder(config = {}, hasGroq = false, role = '') {
   if (!hasGroq || config.groq === false) return ['gemini'];
-  return config.primary === 'gemini' ? ['gemini', 'groq'] : ['groq', 'gemini'];
+  const rp = { ...ROLE_PRIMARY, ...(config.role_primary || {}) }[role];
+  const primary = rp || config.primary;
+  return primary === 'gemini' ? ['gemini', 'groq'] : ['groq', 'gemini'];
 }
 
 async function generate(prompt, opts = {}) {
@@ -164,7 +169,7 @@ async function generate(prompt, opts = {}) {
   if (config.enabled === false) return generateGemini(prompt, opts);
   const hasGroq = opts.groq !== false && Boolean(String(opts.groqKey ?? process.env.GROQ_API_KEY ?? '').trim());
   const errors = [];
-  for (const p of providerOrder(config, hasGroq)) {
+  for (const p of providerOrder(config, hasGroq, opts.role || '')) {
     const r = p === 'groq'
       ? await require('./groq').generateGroq(prompt, {
         config, apiKey: opts.groqKey, fetchImpl: opts.fetchImpl, json: opts.json, maxOutputTokens: opts.maxOutputTokens,

@@ -315,7 +315,7 @@ test('takip: yeni gelişme GELİŞME alıntısı, hızlı şeritle giden olay 5 
   const { planFollowUps } = require('../src/make');
   const s0 = { id: 'k', title: 'Fabrikada patlama', srcs: ['Anadolu Ajansı', 'NTV'], dev: [], last_ms: NOW, cat: 'gundem',
     more: [{ id: 'm1', s: 'NTV', t: 'Fabrikadaki patlamada 3 kişi hayatını kaybetti', ms: NOW - 60_000 }] };
-  const xq = { k: { b: 'b1', tk: 'fabrika patlama', dev: [], at: NOW - 3_600_000, fast: true } };
+  const xq = { k: { b: 'b1', tk: 'fabrika patlama', title: 'Fabrikada patlama', dev: [], at: NOW - 3_600_000, fast: true } };
   const g = planFollowUps({ stories: [{ ...s0, dev: ['olum'] }], xq, now: NOW });
   assert.equal(g[0].kind, 'gelisme');
   assert.match(g[0].text, /^GELİŞME \| Fabrikadaki patlamada 3 kişi hayatını kaybetti/);
@@ -326,4 +326,6 @@ test('takip: yeni gelişme GELİŞME alıntısı, hızlı şeritle giden olay 5 
   assert.equal(planFollowUps({ stories: [{ ...s0, dev: ['olum'] }], xq: { k: { ...xq.k, last: NOW - 10 * 60_000 } }, now: NOW }).length, 0, '30 dk aralık');
   assert.equal(planFollowUps({ stories: [{ ...s0, dev: ['olum'] }], xq: { k: { ...xq.k, at: NOW - 13 * 3_600_000 } }, now: NOW }).length, 0, '12 saat sonra izlenmez');
   assert.equal(planFollowUps({ stories: [{ ...s0, dev: ['olum'] }], xq, now: NOW, config: { x_gelisme: false } }).length, 0, 'kapatılabilir');
+  const ayni = { ...s0, title: 'Fabrikada patlama: 3 kişi hayatını kaybetti', dev: ['olum'], more: [] };
+  assert.equal(planFollowUps({ stories: [ayni], xq: { k: { ...xq.k, title: 'Fabrikada patlama: 3 kişi hayatını kaybetti' } }, now: NOW }).length, 0, 'aynı başlık GELİŞME olmaz');
 });

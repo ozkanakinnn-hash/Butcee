@@ -393,7 +393,15 @@ function planFollowUps({ stories = [], xq = {}, now = Date.now(), config = {} })
       // En yeni ve yeni gelişmeyi içeren başlık (tıklama tuzağı değil); yoksa en yeni başlık
       const items = [{ t: st.title, ms: st.last_ms || 0 }, ...list(st.more).map((m) => ({ t: m.t, ms: m.ms || 0 }))]
         .filter((x) => x.t && !isClickbait(x.t)).sort((a, b) => b.ms - a.ms);
-      const best = items.find((x) => developmentKeys(x.t).some((k) => fresh.includes(k))) || items[0];
+      // GELİŞME başlığı ilk gönderiden FARKLI olmalı (aynı başlığı tekrar paylaşmak gelişme değildir)
+      const first = storyTokens(e.title || '');
+      const differs = (t) => {
+        if (!first.length) return true;
+        const a = new Set(storyTokens(t));
+        const ortak = first.filter((x) => a.has(x)).length;
+        return ortak / Math.max(a.size, first.length) < 0.8; // %80+ aynı kelime → aynı başlık sayılır
+      };
+      const best = items.find((x) => differs(x.t) && developmentKeys(x.t).some((k) => fresh.includes(k)));
       if (!best) continue;
       const tail = `${n >= 2 ? `\n\n${n} kaynakta` : ''}${tags ? `\n\n${tags}` : ''}`;
       out.push({ kind: 'gelisme', id, story: st, keys: fresh, text: `GELİŞME | ${fit(best.t, X_LIMIT - 11 - tail.length)}${tail}` });
@@ -621,7 +629,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     // Takip için kaydet: Buffer gönderi kimliği (X numarası sonradan okunur), gelişme anahtarları, hızlı şerit mi
     if (r && r.via === 'buffer' && r.id) {
       const pick = picks.find((p) => p.story.id === story.id) || {};
-      xq[story.id] = { b: r.id, tk: tokenKey(story.title), dev: list(story.dev), at: now, ...(pick.fast ? { fast: true } : {}) };
+      xq[story.id] = { b: r.id, tk: tokenKey(story.title), title: String(story.title || '').slice(0, 160), dev: list(story.dev), at: now, ...(pick.fast ? { fast: true } : {}) };
     }
   }
 
