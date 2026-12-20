@@ -215,7 +215,10 @@ function topicTags(title = '') {
     const base = w.replace(/[’']\S*$/, '').replace(/[^\p{L}\p{N}]/gu, '');
     if (base.length < 3 || STOP.has(base)) return;
     const acronym = /^[A-ZÇĞİÖŞÜ]{2,}[0-9]*$/.test(base);
-    const proper = /^[A-ZÇĞİÖŞÜ][a-zçğıöşü]+$/.test(base) && (i > 0 || /[’']/.test(w));
+    // Cümle başı (ilk kelime ya da ":" sonrası) büyük harf özel ad sayılmaz; çoğul/çekim ekli kelime (Mazlumların) etiket olmaz
+    const sentenceStart = i === 0 || /[:.!?]$/.test(words[i - 1] || '');
+    const inflected = /(lar|ler)(ın|in|a|e|ı|i|da|de|dan|den)?$/.test(base);
+    const proper = /^[A-ZÇĞİÖŞÜ][a-zçğıöşü]+$/.test(base) && !inflected && (!sentenceStart || /[’']/.test(w));
     // Tamlama özel adı ("Avrasya Tüneli'nden", "Ankara Valiliği"): iyelik ekli kelime öncekiyle birleşir → #AvrasyaTüneli
     const prev = i > 0 ? words[i - 1].replace(/[^\p{L}\p{N}]/gu, '') : '';
     if (proper && /[ıiuü]$/.test(base) && /^[A-ZÇĞİÖŞÜ][a-zçğıöşü]+$/.test(prev)) {
