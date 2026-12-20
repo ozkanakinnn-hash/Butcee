@@ -20,7 +20,7 @@ async function main() {
   const title = String(d.ai_title || d.title).trim();
   const sentences = String((d.brief || {}).text || '').match(/[^.!?]+[.!?]/g) || [];
   // Özet: başlığı tekrar etmeyen ilk cümle
-  const ozet = (sentences.find((x) => { const a = new Set(title.toLowerCase().split(/\s+/)); const w = x.toLowerCase().split(/\s+/); return w.filter((y) => a.has(y)).length / w.length < 0.6; }) || sentences[1] || '').trim();
+  const ozet = (sentences.find((x) => { const a = new Set(title.toLowerCase().split(/\s+/)); const w = x.toLowerCase().split(/\s+/); return w.filter((y) => a.has(y)).length / w.length < 0.45; }) || sentences[1] || '').trim();
   const vis = d.visual || {};
   const photo = vis.url ? await k.photoDataUri(vis.url) : '';
   const credit = vis.credit ? `Foto: ${vis.credit}` : '';
