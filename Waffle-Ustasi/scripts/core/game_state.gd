@@ -527,11 +527,20 @@ func take_plate(index:int)->bool:
 func can_melt(id:String)->bool:
 	return active() and state.melt.id=="" and state.stock.has(id) and int(state.stock[id])<stock_cap() and ingredient(id).get("group","") in ["spread","sauce"]
 
+## Kitchen restock: any non-fruit bin is filled to capacity at once (no waiting).
+## Fruit keeps its cut-on-the-board mechanic.
+func can_kitchen_refill(id:String)->bool:
+	return active() and state.stock.has(id) and int(state.stock[id])<stock_cap() and ingredient(id).get("group","")!="fruit"
+
+func kitchen_refill(id:String,station:String="chef")->bool:
+	if not can_kitchen_refill(id):return false
+	state.stock[id]=stock_cap()
+	automation_notice("refill",{"id":id,"station":station})
+	return true
+
 func begin_melt(id:String)->bool:
 	if not can_melt(id):return false
-	state.melt={"id":id,"time":1.6}
-	automation_notice("melt",{"id":id})
-	return true
+	return kitchen_refill(id,"melt")
 
 func finish_melt(delta:float)->void:
 	if state.melt.id=="":return
@@ -558,8 +567,8 @@ func board_id() -> String:
 func assistant_refill(id:String)->bool:
 	if not active() or not state.stock.has(id) or int(state.stock[id])!=0:return false
 	var group:String=ingredient(id).group
-	if group in ["spread","sauce"]:return begin_melt(id)
-	if group=="fruit" and not board_id().is_empty():return false
+	if group!="fruit":return kitchen_refill(id)
+	if not board_id().is_empty():return false
 	state.stock[id]=1
 	automation_notice("refill",{"id":id,"station":"chef"})
 	return true
@@ -602,7 +611,7 @@ func prep(id: String) -> bool:
 	if not active() or not state.stock.has(id) or state.stock[id] >= stock_cap():
 		return false
 	var item := ingredient(id)
-	if item.group in ["spread","sauce"] and not owned("spread_pump" if item.group=="spread" else "sauce_pump"):return begin_melt(id)
+	if item.group!="fruit":return kitchen_refill(id)
 	if id==board_id():return transfer_fruit(id) if fruit_ready() else cut_fruit()
 	if item.group == "fruit" and not owned("auto_fruit"):
 		state.fruit_work[id] += 1

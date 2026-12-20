@@ -1103,20 +1103,20 @@ func draw_chef_drawer()->void:
 	var close:=Rect2(x+386,89,64,62)
 	classic_button("×",close,Color("ac2630"),35)
 	hit("chef",0,close)
-	txt(t("Çikolata ve sos iste","Request chocolate and sauce"),Rect2(x+16,244,429,52),26)
+	txt(t("Malzeme iste • anında dolar","Request stock • fills instantly"),Rect2(x+16,244,429,52),26)
 	var index:=0
 	for item in visible_ingredients():
 		var id:String=item.id
-		if item.group not in ["spread","sauce"]:continue
-		var pending:bool=game.state.melt.id==id
-		var available:bool=game.can_melt(id)
+		if item.group=="fruit" or index>=8:continue
+		var pending:=false
+		var available:bool=game.can_kitchen_refill(id)
 		var pos:=Vector2(x+18+(index%2)*218,306+floori(index/2.0)*111)
 		var r:=Rect2(pos,Vector2(211,103))
 		style(r,Color("855037"),Color("d8a675"),12,2)
 		ingredient_sprite(id,Rect2(pos+Vector2(7,3),Vector2(56,56)))
 		txt(str(game.state.stock.get(id,0))+"/"+str(game.stock_cap()),Rect2(pos+Vector2(69,3),Vector2(126,50)),24)
 		var request:=Rect2(pos+Vector2(7,56),Vector2(197,41))
-		classic_button(t("Hazırlanıyor","Preparing") if pending else t("İste","Request") if available else t("Dolu","Full"),request,Color("45894b") if available else Color("725e4b"),22)
+		classic_button(t("Hazırlanıyor","Preparing") if pending else t("Doldur","Refill") if available else t("Dolu","Full"),request,Color("45894b") if available else Color("725e4b"),22)
 		hit("chef_request",id,r)
 		index+=1
 	# Legacy waste/pack gameplay remains accessible off the main reference counter.
@@ -2414,7 +2414,8 @@ func perform_tap(z: Dictionary) -> void:
 		"ingredient":
 			var id:=str(z.id)
 			if int(game.state.stock.get(id,0))<=0 and game.ingredient(id).get("group","")=="fruit":prepare(id)
-			elif int(game.state.stock.get(id,0))<=0 and game.ingredient(id).get("group","")=="extra":prepare(id)
+			# Empty non-fruit bin: refill instantly; if a waffle is waiting, the same tap tops it.
+			elif int(game.state.stock.get(id,0))<=0 and game.topping_block_reason(id,selected_plate)!="stock":prepare(id)
 			else:add_ingredient(id)
 		"prep": prepare(str(z.id))
 		"cut_board","knife":
@@ -2445,8 +2446,8 @@ func perform_tap(z: Dictionary) -> void:
 			queue_redraw()
 		"chef_request":
 			var id:=str(z.id)
-			var ok:bool=game.begin_melt(id)
-			report(ok,t("Usta çikolatayı hazırlıyor","Chef preparing chocolate") if ok else t("Kap dolu veya usta hazırlıyor","Bin full or chef busy"))
+			var ok:bool=game.kitchen_refill(id)
+			report(ok,t("Kap dolduruldu","Bin refilled") if ok else t("Kap zaten dolu","Bin already full"),id)
 		"melter":
 			var ok:=false
 			for id in game.active_menu():
@@ -2514,6 +2515,9 @@ func resolve_incident(action:String)->void:
 
 func add_ingredient(id: String,source:Vector2=Vector2.INF,path:Array=[]) -> bool:
 	var reason:String=game.topping_block_reason(id,selected_plate)
+	# An empty non-fruit bin refills instantly on tap, then the topping goes on.
+	if reason=="stock" and game.kitchen_refill(id,"tap"):
+		reason=game.topping_block_reason(id,selected_plate)
 	var ok: bool=game.add_topping(id,selected_plate,path)
 	if ok:
 		var group:String=game.ingredient(id).group
@@ -2532,11 +2536,7 @@ func add_ingredient(id: String,source:Vector2=Vector2.INF,path:Array=[]) -> bool
 			"duplicate":msg=t("Bu malzeme zaten eklendi","Already added")
 			"packed":msg=t("Paketlenmiş waffle değiştirilemez","Boxed waffle cannot be changed")
 			"stock":
-				if game.ingredient(id).get("group","") in ["spread","sauce"]:
-					chef_open=true
-					if not is_processing():chef_slide=1.0
-					msg=t("Çikolata bitti • ustadan iste","Chocolate empty • ask chef")
-				else:msg=t("Malzeme bitti","Ingredient empty")
+				msg=t("Malzeme bitti • kaba dokun","Ingredient empty • tap the bin")
 			"kind":msg=t("Bu ürün ile uyumsuz","Incompatible product")
 			_:msg=t("Malzeme eklenemedi","Cannot add topping")
 	report(ok,msg,id,"topping",ok)
@@ -2569,7 +2569,7 @@ func prepare(id: String,source:Vector2=Vector2.INF) -> void:
 		elif game.board_id()==id:cut_board()
 		else:report(false,t("Önce tahtadaki meyveyi bitir","Finish fruit already on board"))
 		return
-	var ok:bool=game.begin_melt(id) if game.ingredient(id).get("group","") in ["spread","sauce"] else game.prep(id)
+	var ok:bool=game.kitchen_refill(id,"tap")
 	report(ok,t("Kap yenilendi","Bin refilled") if ok else t("Kap dolu","Bin full"),id)
 
 func start_pour(i:int,source:Vector2)->void:

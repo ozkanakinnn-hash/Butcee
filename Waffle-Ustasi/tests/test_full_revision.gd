@@ -22,13 +22,12 @@ func redraw(f:Control)->void:
 func run()->void:
 	var g:=Model.new(512)
 	g.start_day();g.state.stock.milk_choc=0;g.state.stock.strawberry=0
-	check(g.begin_melt("milk_choc") and not g.begin_melt("milk_choc"),"one chocolate block per melt")
-	g.tick(0.8);check(g.state.stock.milk_choc==0,"no stock before melting")
+	check(g.begin_melt("milk_choc") and not g.begin_melt("milk_choc"),"chocolate request fills once")
+	check(g.state.stock.milk_choc==g.stock_cap() and g.state.melt.id=="","chocolate fills to capacity instantly")
 	var store:=Store.new("user://waffle-full-revision-test.json")
-	check(store.save(g.state),"persist mid-melt")
+	check(store.save(g.state),"persist after refill")
 	g.state=store.load_state()
-	g.tick(0.8);check(g.state.stock.milk_choc==1 and g.state.melt.id=="","melt restored and each portion settles once")
-	g.tick(0.2);check(g.state.stock.milk_choc==1,"no duplicate melt")
+	g.tick(1.0);check(g.state.stock.milk_choc==g.stock_cap(),"no duplicate refill after reload")
 	check(g.assistant_refill("strawberry") and not g.assistant_refill("strawberry") and g.state.stock.strawberry==1,"chef refill empty bin once")
 	check(g.take_plate(0) and not g.take_plate(0),"single plate from stack")
 	g.mix();g.pour(0);g.begin_cook(0);g.tick(g.cook_time())
@@ -40,7 +39,7 @@ func run()->void:
 	tap(f,"ingredient","milk_choc")
 	check(not g.state.plates[0].folded,"legacy hidden finish flag cleared on real topping tap")
 	drag(f,zone(f,"ingredient","milk_choc"),zone(f,"plate",0))
-	check(g.state.stock.milk_choc==0 and g.state.plates[0].items==["milk_choc"],"tap and drag cannot double spend")
+	check(g.state.stock.milk_choc==g.stock_cap()-1 and g.state.plates[0].items==["milk_choc"],"tap and drag cannot double spend")
 	tap(f,"ingredient","strawberry")
 	check(g.delivery_offer(900,0).status=="valid","whole waffle can serve without folding")
 	var before:int=g.state.gold

@@ -30,16 +30,15 @@ func run()->void:
 	check(g.state.stock.milk_choc==stock-1 and not f.chef_open,"duplicate does not spend stock or open chef")
 	g.discard_plate(0);g.state.plates[0].base=true;g.state.stock.milk_choc=0
 	tap(f,"ingredient","milk_choc");await redraw(f)
-	check(f.chef_open and zone(f,"chef_request","milk_choc").x>=0 and zone(f,"ingredient","milk_choc").x<0,"actual empty tray opens modal chef drawer")
-	tap(f,"chef_request","milk_choc")
-	check(g.state.melt.id=="milk_choc" and g.state.stock.milk_choc==0,"request starts real preparation without phantom stock")
-	tap(f,"chef_request","milk_choc")
-	g.tick(1.6);f.observe(1.6);await redraw(f)
-	check(g.state.stock.milk_choc==1 and g.state.melt.id=="","one chocolate portion after timer")
+	check(not f.chef_open and g.state.stock.milk_choc==g.stock_cap()-1 and g.state.plates[0].items==["milk_choc"],"empty tray refills instantly on tap and tops the waffle")
+	g.state.stock.sprinkles=0
+	tap(f,"chef",0);await redraw(f)
+	check(f.chef_open and zone(f,"chef_request","sprinkles").x>=0 and zone(f,"chef_request","milk_choc").x>=0,"kitchen drawer lists sprinkles and chocolate")
+	check(zone(f,"chef_request","strawberry").x<0,"fruit stays a cutting job, not a kitchen request")
+	tap(f,"chef_request","sprinkles")
+	check(g.state.stock.sprinkles==g.stock_cap() and g.state.melt.id=="","sprinkles fill to capacity with no wait")
 	tap(f,"chef",0);await redraw(f)
 	check(not f.chef_open and zone(f,"ingredient","milk_choc").x>=0,"side drawer closes and counter input restored")
-	tap(f,"ingredient","milk_choc")
-	check(g.state.stock.milk_choc==0 and g.state.plates[0].items==["milk_choc"],"requested chocolate applies correctly")
 	tap(f,"ingredient","strawberry")
 	check(g.state.plates[0].items==["milk_choc","strawberry"],"independent topping and no unrequested fruit")
 	f.free();await process_frame

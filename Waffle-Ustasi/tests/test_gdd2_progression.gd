@@ -67,7 +67,7 @@ func run()->void:
 	full.state.stock.strawberry=0
 	full.state.auto_refill_time=2.99;full.state.auto_fruit_time=1.49
 	full.tick(0.1)
-	check(full.state.stock.milk_choc==1 and full.state.stock.strawberry==1,"active storage and fruit auto refill")
+	check(full.state.stock.milk_choc==full.stock_cap() and full.state.stock.strawberry==1,"active storage and fruit auto refill")
 	check(full.state.stock.dark_choc==0,"visible stock prioritized over off-menu stock")
 	check(full.automation_events.any(func(e):return e.kind=="refill" and e.id=="milk_choc"),"actual pump refill notice")
 	full.state.irons[0]={"phase":"burnt","elapsed":50.0}

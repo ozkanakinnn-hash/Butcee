@@ -74,7 +74,7 @@ func run() -> void:
 		g.state.stock[id]=0
 	g.tick(3.1)
 	for id in ["milk_choc","caramel","sprinkles","vanilla_shake","vanilla_ice"]:
-		check(g.state.stock[id]==1,"automatic refill "+id)
+		check(g.state.stock[id]==g.stock_cap(),"automatic refill "+id)
 	var old_gold:int=g.state.gold
 	g.state.goal_paid=false
 	g.state.served=g.goal_target()-1
