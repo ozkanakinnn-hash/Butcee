@@ -242,7 +242,18 @@ const HIZMET = [
   /(emekli|memur|asgari ucret|maas)\w* (zam|artis|odeme|promosyon|ikramiye)|zamli maas|maas (farki|odeme)/,
   /(akaryakit|benzin|motorin|lpg|dogalgaz|elektrik|kopru|otoyol)\w* (zam|indirim|tarife)/,
   /(meteoroloji|meteorolojik|afad|valilik)\w* (uyari|uyardi)|turuncu kod|kirmizi kod|sari kod|firtina uyarisi|kuvvetli (yagis|kar)/,
+  // Kamu personel alımı (yüksek görüntülenme): memur/işçi/sözleşmeli/öğretmen/polis/uzman erbaş alımı, kadro, atama
+  /(memur|personel|isci|sozlesmeli|ogretmen|polis|bekci|uzman erbas|subay|astsubay|hemsire|saglik personeli|zabita|itfaiye)\w* (alim|alin|atama)|kadro (ilan|alim)|kpss ile \w* alim|alim ilani|personel alacak|istihdam edilecek/,
+  // Maaş/zam ayrıntıları: enflasyon sonrası memur/emekli maaşları, maaş tablosu, zamlı maaş, en düşük emekli aylığı
+  /enflasyon (farki|verisi|rakam|orani)|maas (tablosu|hesaplama|ne kadar)|zamli (maas|aylik)|(memur|emekli|ogretmen|polis|hemsire|imam)\w* maas|en dusuk emekli aylig|\bssk\b|bag-kur|bagkur|toplu sozlesme/,
 ];
+
+/**
+ * İlgi konuları (X'te görüntülenme ve takipçi getiren): yeni teknolojik cihazlar, yapay zekâ, uzay ve bilim keşifleri.
+ * Gündemde 2 yayıncı yeter ve hizmet haberinden sonra öne alınır.
+ */
+const ILGI = /yapay zeka|\b(iphone|ipad|galaxy|pixel|apple|samsung|xiaomi|huawei|nvidia|openai|chatgpt|gemini|tesla|togg)\b|yeni (telefon|model|cihaz|islemci)|tanitildi|piyasaya (cikti|cikiyor)|\buzay\b|\bnasa\b|\besa\b|teleskob?|gezegen|bilim insan|kesfedildi|kesfetti|arastirmacilar|robot|kuantum/;
+const isIlgi = (title) => ILGI.test(fold(String(title || '')));
 const isHizmet = (title) => HIZMET.some((re) => re.test(fold(String(title || ''))));
 
 /**
@@ -250,7 +261,7 @@ const isHizmet = (title) => HIZMET.some((re) => re.test(fold(String(title || '')
  * emekli/memur zammı, akaryakıt/elektrik/doğalgaz zammı, faiz kararı, vergi/harç, SGK/BDDK düzenlemesi.
  * 2 yayıncı yeter, aralık beklenmez (günlük sınır geçerli). Tahmin/yorum başlıkları hariç ("ne olur", "uzman", "beklenti").
  */
-const GUNDEM_SOZ = /\baltin\b|\bdolar\b|\beuro\b|doviz|\bnakit\b|kredi karti|asgari ucret|emekli\w* (maas|zam|ikramiye)|memur\w* (maas|zam)|\b(akaryakit|benzin|motorin|lpg|elektrik|dogalgaz)\w* (zam|indirim|tarife)|faiz karari|politika faizi|\b(vergi|harc|otv|kdv)\b.*(artis|duzenleme|zam|oran)|\bbddk\b|\bsgk\b|resmi gazete/;
+const GUNDEM_SOZ = /(memur|personel|isci|ogretmen|polis)\w* alim|enflasyon (verisi|rakam|orani)|zamli (maas|aylik)|\baltin\b|\bdolar\b|\beuro\b|doviz|\bnakit\b|kredi karti|asgari ucret|emekli\w* (maas|zam|ikramiye)|memur\w* (maas|zam)|\b(akaryakit|benzin|motorin|lpg|elektrik|dogalgaz)\w* (zam|indirim|tarife)|faiz karari|politika faizi|\b(vergi|harc|otv|kdv)\b.*(artis|duzenleme|zam|oran)|\bbddk\b|\bsgk\b|resmi gazete/;
 const TAHMIN = /ne olur|ne olacak|ne kadar olacak|tahmin|uzman\w* |yorum|beklenti|analist|\?$/;
 const isGundemSoz = (title) => { const t = fold(String(title || '')); return GUNDEM_SOZ.test(t) && !TAHMIN.test(t); };
 
@@ -375,13 +386,13 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
   else if (now - next.last_at < gapMinutes(config, now, 'gundem') * 60_000) reasons.gundem = 'aralık';
   else {
     const c = base
-      .filter((s) => (s.srcs.length >= minSources || (s.srcs.length >= 2 && (isWideEconomy(s.title) || isHizmet(s.title))))
+      .filter((s) => (s.srcs.length >= minSources || (s.srcs.length >= 2 && (isWideEconomy(s.title) || isHizmet(s.title) || isIlgi(s.title))))
         // Tazelik: ilk haberi 2 saatten eski olay X'e gitmez (gelişmeler ayrıca GELİŞME alıntısıyla gider)
         && now - s.last_ms <= MAX_AGE_MS && now - (s.first_ms || s.last_ms) <= 2 * 3_600_000 && !alreadyPosted(s, next))
       .filter((s) => !skip.has(norm(s.cat)) || s.br)
       .filter((s) => !quiet || (s.br && isCritical(s.title)))
       // Hizmet haberi öne alınır; sonra kaynak sayısı, hız, tazelik
-      .sort((a, b) => Number(isHizmet(b.title)) - Number(isHizmet(a.title)) || b.srcs.length - a.srcs.length
+      .sort((a, b) => Number(isHizmet(b.title)) - Number(isHizmet(a.title)) || Number(isIlgi(b.title)) - Number(isIlgi(a.title)) || b.srcs.length - a.srcs.length
         || velocity(b, now) - velocity(a, now) || b.last_ms - a.last_ms);
     if (c.length) take('gundem', c[0]);
     else reasons.gundem = 'aday yok';
@@ -689,6 +700,6 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
 }
 
 module.exports = {
-  isGundemSoz, planFollowUps, isHizmet, isOlaganustu, kartGerekli, aiFields, gercekSonDakika, sourceReply,
+  isIlgi, isGundemSoz, planFollowUps, isHizmet, isOlaganustu, kartGerekli, aiFields, gercekSonDakika, sourceReply,
   validXTitle, gapMinutes, pickStories, bulletinDue, xText, bulletinXText, xPayload, bulletinPayload, runMake, makeSamples, webhookSend, webhookUrl, DEFAULTS,
 };

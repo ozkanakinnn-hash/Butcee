@@ -340,3 +340,13 @@ test('gündem sözcüğü: altın/nakit gibi konu 2 yayıncıyla aralık bekleme
   assert.equal(r.picks.length, 1);
   assert.equal(r.picks[0].gundemSoz, true);
 });
+
+test('öncelikli konular: kamu personel alımı, zamlı maaşlar, teknoloji/bilim', () => {
+  const { isHizmet, isIlgi, isGundemSoz } = require('../src/make');
+  assert.equal(isHizmet('Adalet Bakanlığı 2 bin sözleşmeli personel alımı yapacak'), true);
+  assert.equal(isHizmet('Enflasyon farkıyla memur maaşları belli oldu: İşte zamlı maaş tablosu'), true);
+  assert.equal(isGundemSoz('Emniyet 5 bin polis alımı yapacak'), true);
+  assert.equal(isIlgi('Apple yeni iPhone modelini tanıttı'), true);
+  assert.equal(isIlgi('NASA teleskobu yeni gezegen keşfetti'), true);
+  assert.equal(isIlgi('Belediye yeni park açtı'), false);
+});
