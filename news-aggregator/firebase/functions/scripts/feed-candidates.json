@@ -139,6 +139,88 @@
   ],
   "candidates": [
     {
+      "category": "ekonomi",
+      "source_name": "Habertürk",
+      "rss_url": "https://www.haberturk.com/rss/ekonomi.xml"
+    },
+    {
+      "category": "son-dakika",
+      "source_name": "Habertürk",
+      "rss_url": "https://www.haberturk.com/rss/manset.xml"
+    },
+    {
+      "category": "ekonomi",
+      "source_name": "Sabah",
+      "rss_url": "https://www.sabah.com.tr/rss/ekonomi.xml"
+    },
+    {
+      "category": "son-dakika",
+      "source_name": "Sabah",
+      "rss_url": "https://www.sabah.com.tr/rss/sondakika.xml"
+    },
+    {
+      "category": "ekonomi",
+      "source_name": "Milliyet",
+      "rss_url": "https://www.milliyet.com.tr/rss/rssnew/ekonomirss.xml"
+    },
+    {
+      "category": "son-dakika",
+      "source_name": "Milliyet",
+      "rss_url": "https://www.milliyet.com.tr/rss/rssnew/sondakikarss.xml"
+    },
+    {
+      "category": "ekonomi",
+      "source_name": "Sözcü",
+      "rss_url": "https://www.sozcu.com.tr/feeds-rss-category-ekonomi"
+    },
+    {
+      "category": "son-dakika",
+      "source_name": "Sözcü",
+      "rss_url": "https://www.sozcu.com.tr/feeds-son-dakika"
+    },
+    {
+      "category": "ekonomi",
+      "source_name": "CNN Türk",
+      "rss_url": "https://www.cnnturk.com/feed/rss/ekonomi/news"
+    },
+    {
+      "category": "ekonomi",
+      "source_name": "Bloomberg HT",
+      "rss_url": "https://www.bloomberght.com/rss"
+    },
+    {
+      "category": "son-dakika",
+      "source_name": "T24",
+      "rss_url": "https://t24.com.tr/rss"
+    },
+    {
+      "category": "ekonomi",
+      "source_name": "Para Analiz",
+      "rss_url": "https://www.paraanaliz.com/feed/"
+    },
+    {
+      "category": "son-dakika",
+      "source_name": "Haber7",
+      "rss_url": "https://sondakika.haber7.com/sondakika.rss"
+    },
+    {
+      "category": "ekonomi",
+      "source_name": "Haber7",
+      "rss_url": "https://ekonomi.haber7.com/ekonomi.rss"
+    },
+    {
+      "category": "son-dakika",
+      "source_name": "Yeni Şafak",
+      "rss_url": "https://www.yenisafak.com/rss?xml=gundem"
+    },
+    {
+      "category": "ekonomi",
+      "source_name": "Dünya",
+      "rss_url": "https://www.dunya.com/rss?dunya"
+    }
+  ],
+  "_onceki_adaylar_29_kasim": [
+    {
       "category": "cevre-iklim",
       "source_name": "Anadolu Ajansı",
       "rss_url": "https://www.aa.com.tr/tr/rss/default?cat=cevre-ve-iklim"
@@ -338,5 +420,6 @@
       "source_name": "Resmî Gazete",
       "rss_url": "https://www.resmigazete.gov.tr/rss.xml"
     }
-  ]
+  ],
+  "_not_20_aralik": "Altın/nakit gibi herkesin paylaştığı haberler kaynaklarımızda yoktu: hızlı ekonomi ve genel son dakika akışları deneniyor."
 }
