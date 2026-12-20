@@ -55,7 +55,7 @@ test('2) adaylar: en az 2 yayıncı, hava tahmini / tek kaynak yok; diğer yayı
 
 test('3) istem: tek konu, kanca, yeni bilgi, kapanışta yorum çağrısı, yazısız görsel tarifi, adres yasağı', () => {
   const p = f.buildPrompt(f.pickTopics(STORIES, { now: NOW }), { now: NOW });
-  for (const re of [/TEK konuyu seç/, /KANCA/, /YENİ bir bilgi/, /yoruma ve beğeniye davet/, /YAZI, harf, rakam/, /Bağlantı\/adres YAZMA/, /VERİDİR/, /etkileşim malzemesi yapma/]) assert.match(p, re);
+  for (const re of [/TEK konuyu seç/, /KANCA/, /YENİ bir bilgi/, /yoruma ve beğeniye davet/, /Pixabay.*kişisiz|kişisiz/, /Bağlantı\/adres YAZMA/, /VERİDİR/, /etkileşim malzemesi yapma/]) assert.match(p, re);
   assert.match(p, /Dev zincirin müşteri verileri ele geçirildi/, 'diğer yayıncıların başlıkları veride');
 });
 
@@ -100,20 +100,17 @@ test('7) seçilen konu adaylarda değilse dizi yok', () => {
   assert.equal(r.tweets.length, 0);
 });
 
-test('8) görsel: Gemini görseli varsa o; yoksa yazısız konu çizimi', async () => {
+test('8) kapak: gerçek fotoğraf (olay/Pixabay) + başlık; bulunamazsa logolu yazılı kart (yapay zekâ çizimi yok)', async () => {
   const topic = f.pickTopics(STORIES, { now: NOW }).find((t) => t.id === 'siber');
-  const fake = Buffer.alloc(9000, 1);
-  const a = await f.makeImage(topic, 'x', { imageFn: async () => ({ data: fake }) });
-  assert.equal(a.kaynak, 'gemini');
-  const b = await f.makeImage(topic, 'x', { imageFn: async () => ({ data: null, error: 'HTTP 429' }) });
-  assert.equal(b.kaynak, 'cizim');
-  assert.match(b.hata, /429/);
-  assert.equal(b.png.subarray(1, 4).toString(), 'PNG');
   const k = require('../src/kart');
-  const svg = k.sceneSvg({ icon: 'siber', seed: 'siber' });
-  assert.ok(!/<text/.test(svg), 'çizimde yazı yok');
-  assert.notEqual(svg, k.sceneSvg({ icon: 'siber', seed: 'baska' }), 'farklı konu → farklı görsel');
-  assert.equal(svg, k.sceneSvg({ icon: 'siber', seed: 'siber' }), 'aynı konu → aynı görsel');
+  const photoPng = k.renderCard({ title: 'foto', kategori: 'Gündem' });
+  const fetchImpl = async () => ({ ok: true, headers: { get: () => 'image/png' }, arrayBuffer: async () => photoPng.buffer.slice(photoPng.byteOffset, photoPng.byteOffset + photoPng.length) });
+  const a = await f.makeImage(topic, 'server room', { photoFn: async () => ({ url: 'https://img.test/a.png', credit: 'Foto: x / Pixabay', kaynak: 'pixabay' }), fetchImpl });
+  assert.equal(a.kaynak, 'pixabay');
+  assert.equal(a.png.subarray(1, 4).toString(), 'PNG');
+  const b = await f.makeImage(topic, 'server room', { photoFn: async () => null });
+  assert.equal(b.kaynak, 'kart');
+  assert.equal(b.png.subarray(1, 4).toString(), 'PNG');
 });
 
 function fakeDb(docs) {
@@ -138,12 +135,12 @@ function fakeTelegram() {
   };
   return { calls, fetchImpl };
 }
-const img = async () => ({ data: Buffer.alloc(9000, 2) });
+const img = async () => null; // fotoğraf bulunamadı → yazılı kapak kartı
 
 test('9) teslim: Telegram\'a YALNIZ dizi — 1. gönderi görselle, sonra sırayla; özet/kontrol mesajı yok', async () => {
   const db = fakeDb({ 'app_meta/social': { owner_chat_id: '42', flood_simdi: true }, 'notify_state/news': { stories: STORIES } });
   const tg = fakeTelegram();
-  const r = await f.runFlood(db, { now: NOW, token: 'T', fetchImpl: tg.fetchImpl, generate: async () => ({ text: JSON.stringify(AI), model: 'test' }), imageFn: img, upload: async () => 'https://img.test/dizi.png' });
+  const r = await f.runFlood(db, { now: NOW, token: 'T', fetchImpl: tg.fetchImpl, generate: async () => ({ text: JSON.stringify(AI), model: 'test' }), photoFn: img, upload: async () => 'https://img.test/dizi.png' });
   assert.equal(r.status, 'gönderildi');
   // Dizi mesajları + sonda tek onay mesajı (✅ X'te paylaş / ❌ Paylaşma); özet/kontrol mesajı yok
   assert.equal(tg.calls.length, r.tweets.length + 1, 'mesaj sayısı = gönderi sayısı + onay düğmesi');
@@ -165,7 +162,7 @@ test('9) teslim: Telegram\'a YALNIZ dizi — 1. gönderi görselle, sonra sıray
   assert.ok(tg.calls.every((c) => String(c.body.chat_id) === '42'));
   const st = db.docs['notify_state/flood'];
   assert.equal(st.status, 'gönderildi');
-  assert.equal(st.gorsel, 'gemini');
+  assert.equal(st.gorsel, 'kart');
   assert.equal(st.checks.kapanis_davet, true);
   assert.equal(db.docs['app_meta/social'].flood_simdi, false);
 });
@@ -175,14 +172,14 @@ test('10) /flood isteğinde yapay zekâ yanıt vermezse sahte dizi yok; 20 dk ar
   const db = fakeDb({ 'app_meta/social': { owner_chat_id: '42', flood_simdi: true, flood_enabled: false }, 'notify_state/news': { stories: STORIES } });
   const tg = fakeTelegram();
   const fail = async () => ({ text: '', error: 'gemini-flash-latest: HTTP 429 | gemini-flash-lite-latest: HTTP 503' });
-  const r = await f.runFlood(db, { now: NOW, token: 'T', fetchImpl: tg.fetchImpl, generate: fail, imageFn: img });
+  const r = await f.runFlood(db, { now: NOW, token: 'T', fetchImpl: tg.fetchImpl, generate: fail, photoFn: img });
   assert.equal(r.status, 'üretilemedi');
   assert.equal(r.retry, true);
   assert.equal(tg.calls.length, 0, 'ilk başarısızlıkta mesaj yok');
   assert.equal(db.docs['notify_state/flood'].manual_pending, true);
-  assert.equal((await f.runFlood(db, { now: NOW + 5 * 60_000, token: 'T', fetchImpl: tg.fetchImpl, generate: fail, imageFn: img })).status, 'bekle', '20 dk dolmadan tekrar yok');
+  assert.equal((await f.runFlood(db, { now: NOW + 5 * 60_000, token: 'T', fetchImpl: tg.fetchImpl, generate: fail, photoFn: img })).status, 'bekle', '20 dk dolmadan tekrar yok');
   // 2. deneme başarılı → dizi gider, bekleyen istek kapanır
-  const ok = await f.runFlood(db, { now: NOW + 21 * 60_000, token: 'T', fetchImpl: tg.fetchImpl, generate: async () => ({ text: JSON.stringify(AI) }), imageFn: img });
+  const ok = await f.runFlood(db, { now: NOW + 21 * 60_000, token: 'T', fetchImpl: tg.fetchImpl, generate: async () => ({ text: JSON.stringify(AI) }), photoFn: img });
   assert.equal(ok.status, 'gönderildi');
   assert.equal(db.docs['notify_state/flood'].manual_pending, false);
   // Hep başarısız: 4. denemede nedeni bildirilir
@@ -190,10 +187,10 @@ test('10) /flood isteğinde yapay zekâ yanıt vermezse sahte dizi yok; 20 dk ar
   const db2 = fakeDb({ 'app_meta/social': { owner_chat_id: '42', flood_simdi: true, flood_enabled: false }, 'notify_state/news': { stories: STORIES } });
   const tg2 = fakeTelegram();
   let t = NOW;
-  for (let k = 1; k <= 4; k++) { await f.runFlood(db2, { now: t, token: 'T', fetchImpl: tg2.fetchImpl, generate: fail, imageFn: img }); t += 21 * 60_000; }
+  for (let k = 1; k <= 4; k++) { await f.runFlood(db2, { now: t, token: 'T', fetchImpl: tg2.fetchImpl, generate: fail, photoFn: img }); t += 21 * 60_000; }
   assert.equal(tg2.calls.length, 1);
   assert.match(tg2.calls[0].body.text, /üretilemedi: .*429.*503/);
-  assert.equal((await f.runFlood(db2, { now: t, token: 'T', fetchImpl: tg2.fetchImpl, generate: fail, imageFn: img })).status, 'bekle', '4 denemeden sonra durur');
+  assert.equal((await f.runFlood(db2, { now: t, token: 'T', fetchImpl: tg2.fetchImpl, generate: fail, photoFn: img })).status, 'bekle', '4 denemeden sonra durur');
 });
 
 test('10b) gönderi okura yazılır: patrona/editöre hitap ya da "taslak" geçen gönderi atılır', () => {
@@ -205,22 +202,24 @@ test('10b) gönderi okura yazılır: patrona/editöre hitap ya da "taslak" geçe
 
 test('11) zamanlama: günde bir kez; önizleme Telegram\'a gitmez; başarısızlıkta aynı gün yeniden dener', async () => {
   const gen = async () => ({ text: JSON.stringify(AI) });
-  const db = fakeDb({ 'app_meta/social': { owner_chat_id: '42' }, 'notify_state/news': { stories: STORIES } });
-  assert.equal((await f.runFlood(db, { now: Date.parse('2026-12-04T14:00:00Z'), token: 'T', fetchImpl: fakeTelegram().fetchImpl, generate: gen, imageFn: img })).status, 'bekle');
-  assert.equal((await f.runFlood(db, { now: NOW, token: 'T', fetchImpl: fakeTelegram().fetchImpl, generate: gen, imageFn: img })).status, 'gönderildi');
-  assert.equal((await f.runFlood(db, { now: NOW + 20 * 60_000, token: 'T', fetchImpl: fakeTelegram().fetchImpl, generate: gen, imageFn: img })).status, 'bekle');
+  // Günlük dizi Aralık 2026'dan beri varsayılan kapalı; flood_enabled=true ile açılır
+  const db = fakeDb({ 'app_meta/social': { owner_chat_id: '42', flood_enabled: true }, 'notify_state/news': { stories: STORIES } });
+  assert.equal((await f.runFlood(fakeDb({ 'app_meta/social': { owner_chat_id: '42' }, 'notify_state/news': { stories: STORIES } }), { now: NOW, token: 'T', fetchImpl: fakeTelegram().fetchImpl, generate: gen, photoFn: img })).status, 'bekle', 'varsayılan kapalı');
+  assert.equal((await f.runFlood(db, { now: Date.parse('2026-12-04T14:00:00Z'), token: 'T', fetchImpl: fakeTelegram().fetchImpl, generate: gen, photoFn: img })).status, 'bekle');
+  assert.equal((await f.runFlood(db, { now: NOW, token: 'T', fetchImpl: fakeTelegram().fetchImpl, generate: gen, photoFn: img })).status, 'gönderildi');
+  assert.equal((await f.runFlood(db, { now: NOW + 20 * 60_000, token: 'T', fetchImpl: fakeTelegram().fetchImpl, generate: gen, photoFn: img })).status, 'bekle');
   db.docs['app_meta/social'].flood_onizle = true;
   const tg = fakeTelegram();
-  assert.equal((await f.runFlood(db, { now: NOW + 40 * 60_000, token: 'T', fetchImpl: tg.fetchImpl, generate: gen, imageFn: img })).status, 'önizleme');
+  assert.equal((await f.runFlood(db, { now: NOW + 40 * 60_000, token: 'T', fetchImpl: tg.fetchImpl, generate: gen, photoFn: img })).status, 'önizleme');
   assert.equal(tg.calls.length, 0);
   assert.ok(db.docs['notify_state/flood'].preview.length >= 4);
 
-  const db2 = fakeDb({ 'app_meta/social': { owner_chat_id: '42' }, 'notify_state/news': { stories: STORIES } });
+  const db2 = fakeDb({ 'app_meta/social': { owner_chat_id: '42', flood_enabled: true }, 'notify_state/news': { stories: STORIES } });
   const fail = async () => ({ text: '', error: 'gemini-flash-latest: HTTP 503 | gemini-2.5-flash: HTTP 429' });
   const tg2 = fakeTelegram();
   let t = NOW;
-  assert.equal((await f.runFlood(db2, { now: t, token: 'T', fetchImpl: tg2.fetchImpl, generate: fail, imageFn: img })).retry, true);
-  for (let k = 2; k <= 4; k++) { t += 21 * 60_000; await f.runFlood(db2, { now: t, token: 'T', fetchImpl: tg2.fetchImpl, generate: fail, imageFn: img }); }
+  assert.equal((await f.runFlood(db2, { now: t, token: 'T', fetchImpl: tg2.fetchImpl, generate: fail, photoFn: img })).retry, true);
+  for (let k = 2; k <= 4; k++) { t += 21 * 60_000; await f.runFlood(db2, { now: t, token: 'T', fetchImpl: tg2.fetchImpl, generate: fail, photoFn: img }); }
   assert.equal(tg2.calls.length, 1, 'yalnız 4. denemede bildirim');
   assert.match(tg2.calls[0].body.text, /HTTP 503 \| .*HTTP 429/);
 });

@@ -196,6 +196,15 @@ exports.fetchRssFeeds = onSchedule(
       logger.warn('Haftalık performans hatası', { error: err.message });
     }
     try {
+      // Günlük yorum listesi (21:00 TSİ sonrası, sahibe): son 48 saatte yorum alan X gönderileri
+      const token = TELEGRAM_BOT_TOKEN.value();
+      const key = BUFFER_API_KEY.value();
+      const y = await require('./src/x-yorum').runYorum(db, { token: usable(token) ? token.trim() : '', bufferKey: usable(key) ? key.trim() : '' });
+      if (!['bekle', 'kapalı'].includes(y.status)) logger.info('Yorum listesi', y);
+    } catch (err) {
+      logger.warn('Yorum listesi hatası', { error: err.message });
+    }
+    try {
       // Telegram yönetim paneli kurulumu (panel_kur=true iken bir kez) + 30 günden eski komut kayıtları
       const panel = require('./src/panel');
       const token = TELEGRAM_BOT_TOKEN.value();

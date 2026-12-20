@@ -57,9 +57,16 @@ async function runWeekly(db, { token = '', fetchImpl = fetch, now = Date.now(), 
   const items = pickWeek(snap.docs.map((d) => ({ id: d.id, ...d.data() })), now);
   const tweets = weekTweets(items, now);
   if (!tweets.length) return { status: 'yetersiz olay', count: items.length };
+  // Kapak: olayın lisanslı fotoğrafı (Pixabay/Wikimedia) üstüne "Haftanın N olayı" + atıf; olmazsa ham fotoğraf
+  const withPhoto = items.find((a) => a.visual && a.visual.url);
+  let imageUrl = '';
+  if (withPhoto) {
+    const ai = require('./make').aiFields(withPhoto);
+    imageUrl = (await require('./kart').cardUrl({ id: `haftalik-${now}`, title: `Haftanın ${items.length} olayı`, kategori: 'Gündem', kaynakSayisi: 0,
+      photoUrl: ai.photoUrl || withPhoto.visual.url, credit: ai.credit, now, fetchImpl }).catch(() => '')) || withPhoto.visual.url;
+  }
   const r = await (approve || require('./dizi-onay').requestThreadApproval)(db, {
-    tweets, title: `Haftanın ${items.length} olayı`, token, chatId: config.owner_chat_id, fetchImpl, now,
-    imageUrl: (items.find((a) => a.visual && a.visual.url) || {}).visual?.url || '',
+    tweets, title: `Haftanın ${items.length} olayı`, token, chatId: config.owner_chat_id, fetchImpl, now, imageUrl,
   });
   return { status: r.status, count: tweets.length };
 }

@@ -57,3 +57,26 @@ test('paylaşım sayfası: yalnız doğrulanmış olay, kaçışlı HTML, OG eti
   assert.match(h, /href="\/indir"/);
   assert.ok(!/<script/i.test(h));
 });
+
+test('ölçüm: metinden tür; iki hafta üst üste zayıf isteğe bağlı tür kapatılır; yorum listesi', () => {
+  const perf = require('../src/performans');
+  assert.equal(perf.textTur('GELİŞME | Patlamada 3 ölü'), 'gelisme');
+  assert.equal(perf.textTur('1/6 Google araştırmacısı istifa etti'), 'dizi');
+  assert.equal(perf.textTur('1/7 Haftanın 5 olayı | 14 – 20 Aralık'), 'haftalik');
+  assert.equal(perf.textTur('Akşam Akışı | 18 Aralık'), 'akis');
+  assert.equal(perf.textTur('Güne başlarken piyasalar | 19 Aralık'), 'piyasa');
+  const sum = { n: 10, total: { gosterim: 1000 }, byTur: { dizi: { n: 4, ort: 8 }, son_dakika: { n: 6, ort: 10 }, akis: { n: 3, ort: 90 } } };
+  const w1 = perf.zayifTurler(sum, {});
+  assert.deepEqual(w1.zayif, { dizi: 1 });
+  assert.equal(w1.kapat.length, 0, 'ilk hafta yalnız işaret');
+  const w2 = perf.zayifTurler(sum, w1.zayif);
+  assert.deepEqual(w2.kapat, [{ tur: 'dizi', ayar: 'flood_enabled' }]);
+  assert.ok(!w2.kapat.some((k) => k.tur === 'son_dakika'), 'son dakika asla kapatılmaz');
+  const { yorumText } = require('../src/x-yorum');
+  const posts = [{ text: 'A\nx', externalLink: 'https://x.com/a/status/1', metrics: [{ type: 'comments', value: 2 }, { type: 'impressions', value: 50 }] },
+    { text: 'B', metrics: [{ type: 'comments', value: 0 }] }];
+  const t = yorumText(posts, perf);
+  assert.match(t, /2 yorum · 50 gösterim — A/);
+  assert.ok(!/— B/.test(t));
+  assert.equal(yorumText([posts[1]], perf), '');
+});

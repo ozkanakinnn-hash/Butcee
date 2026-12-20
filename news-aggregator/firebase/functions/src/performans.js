@@ -18,7 +18,7 @@ const DAY = 86_400_000;
 const MIN_POSTS = 3; // öğrenme için bir grupta en az gönderi
 const TG_LIMIT = 3900;
 
-const TUR_AD = { son_dakika: 'Son dakika', gundem: 'Gündem', akis: 'Akış', analiz: 'Gündem Analizi', bulten: 'Bülten', deprem: 'Deprem', piyasa: 'Piyasa', dizi: 'Dizi', haftalik: 'Haftanın olayları', diger: 'Diğer' };
+const TUR_AD = { gelisme: 'Gelişme', teyit: 'Teyit', son_dakika: 'Son dakika', gundem: 'Gündem', akis: 'Akış', analiz: 'Gündem Analizi', bulten: 'Bülten', deprem: 'Deprem', piyasa: 'Piyasa', dizi: 'Dizi', haftalik: 'Haftanın olayları', diger: 'Diğer' };
 const DILIM_AD = { sabah: 'Sabah 06–11', ogle: 'Öğle 11–15', aksam: 'Akşam 15–20', gece: 'Gece 20–06' };
 
 const fmt = (n) => new Intl.NumberFormat('tr-TR').format(Math.round(n || 0));
@@ -118,6 +118,9 @@ const metric = (p, type) => {
 function classify(post, logs) {
   const t = Date.parse(post.sentAt);
   const text = String(post.text || '');
+  // Metninden kesin anlaşılan türler (kayıt eşleşmesinden önce)
+  const byText = textTur(text);
+  if (byText) return { tur: byText, kategori: '', baslik: '' };
   const near = logs.filter((l) => Math.abs(l.at - t) <= 3 * 60_000);
   // Buffer bağlantıları kısaltabilir: önce bağlantı, yoksa zamanca en yakın kayıt
   const hit = near.find((l) => l.url && text.includes(l.url))
@@ -125,6 +128,39 @@ function classify(post, logs) {
   if (hit) return { tur: hit.tur || 'diger', kategori: hit.cat || '', baslik: hit.title || '' };
   if (/SON DAKİKA/.test(text)) return { tur: 'son_dakika', kategori: '', baslik: '' };
   return { tur: 'gundem', kategori: '', baslik: '' };
+}
+
+/** Gönderi metninden tür (yoksa ''): GELİŞME/TEYİT, dizi, haftalık, akış, analiz, deprem, piyasa. */
+function textTur(text) {
+  const t = String(text || '');
+  if (/^GELİŞME \|/.test(t)) return 'gelisme';
+  if (/^TEYİT \|/.test(t)) return 'teyit';
+  if (/^1\/\d+ Haftanın/.test(t)) return 'haftalik';
+  if (/^\d+\/\d+ /.test(t)) return 'dizi';
+  if (/^(Sabah|Öğle|Akşam|Gece) Akışı \|/.test(t)) return 'akis';
+  if (/^Gündem Analizi \|/.test(t)) return 'analiz';
+  if (/büyüklüğünde deprem/.test(t) && /#deprem/.test(t)) return 'deprem';
+  if (/piyasalar \|/i.test(t.split('\n')[0])) return 'piyasa';
+  return '';
+}
+
+/**
+ * Zayıf tür (isteğe bağlı içerikler): haftada ≥3 gönderisi olup ortalama gösterimi genel ortalamanın yarısının altında
+ * kalan tür. İki hafta üst üste zayıf kalan tür otomatik kapatılır (son dakika, gündem, gelişme, deprem asla kapatılmaz).
+ * Saf fonksiyon. @returns {{zayif: object (tür → ardışık hafta), kapat: Array<{tur, ayar}>}}
+ */
+const AZALTILABILIR = { dizi: 'flood_enabled', haftalik: 'x_haftalik', akis: 'send_akis', analiz: 'send_analiz', piyasa: 'x_piyasa' };
+function zayifTurler(sum, prev = {}) {
+  const genel = sum.n ? sum.total.gosterim / sum.n : 0;
+  const zayif = {};
+  const kapat = [];
+  for (const [tur, ayar] of Object.entries(AZALTILABILIR)) {
+    const g = sum.byTur[tur];
+    if (!g || g.n < MIN_POSTS || !genel || g.ort >= genel / 2) continue;
+    zayif[tur] = (prev[tur] || 0) + 1;
+    if (zayif[tur] >= 2) kapat.push({ tur, ayar });
+  }
+  return { zayif, kapat };
 }
 
 /** Saf fonksiyon: gönderi listesi → haftalık özet. */
@@ -300,11 +336,24 @@ async function runPerformans(db, { now = Date.now(), token = '', bufferKey = '',
     await cfgRef.set({ performans_status: `telegram hatası: ${err.message}`, ...(test ? { performans_test: false } : {}) }, { merge: true });
     return { status: `hata: ${err.message}` };
   }
+  // Ölçüme göre otomatik azaltma: iki hafta üst üste zayıf kalan isteğe bağlı tür kapatılır, sahibe bildirilir
+  let zayif = state.zayif || {};
+  if (!test && config.x_otomatik_azalt !== false) {
+    const z = zayifTurler(sum, zayif);
+    zayif = z.zayif;
+    if (z.kapat.length) {
+      await cfgRef.set(Object.fromEntries(z.kapat.map((k) => [k.ayar, false])), { merge: true });
+      const names = z.kapat.map((k) => `${TUR_AD[k.tur] || k.tur} (${k.ayar}=false)`).join(', ');
+      try {
+        await telegramSend(fetchImpl, token, config.owner_chat_id, `⚙️ Otomatik azaltma: iki haftadır ortalamanın yarısının altında kalan tür kapatıldı: ${names}. Yeniden açmak için ayarı true yapın.`, { html: false });
+      } catch { /* rapor zaten gitti */ }
+    }
+  }
   if (!test && config.ogrenme !== false) {
     const o = learning(sum, week.key);
     if (o) await db.doc('app_meta/ai').set({ ogrenme: { ...o, at: Timestamp.fromMillis(now) } }, { merge: true });
   }
-  const r = await done(`gönderildi (${sum.n} gönderi, ${fmt(sum.total.gosterim)} gösterim)${test ? ' [deneme]' : ''}`, { gosterim_hafta: gosterimHafta });
+  const r = await done(`gönderildi (${sum.n} gönderi, ${fmt(sum.total.gosterim)} gösterim)${test ? ' [deneme]' : ''}`, { gosterim_hafta: gosterimHafta, zayif });
   return { ...r, text };
 }
 
@@ -358,6 +407,6 @@ async function loadLearningHint(db, now = Date.now()) {
 }
 
 module.exports = {
-  lastWeek, dilim, performansDue, fetchPosts, classify, summarize, learning, learningHint, performansText,
+  textTur, zayifTurler, metric, lastWeek, dilim, performansDue, fetchPosts, classify, summarize, learning, learningHint, performansText,
   runPerformans, loadLearningHint, POSTS_QUERY, stratejiText, gelirText,
 };
