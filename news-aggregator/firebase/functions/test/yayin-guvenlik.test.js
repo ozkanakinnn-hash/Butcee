@@ -204,3 +204,14 @@ test('X metni: site bağlantısı "Ayrıntılar: …/h/<id>", X ağırlığıyla
   assert.ok(agirlik <= 280, `ağırlıklı uzunluk ${agirlik}`);
   assert.ok(!/Ayrıntılar/.test(xText({ ...story, siteUrl: '' }, 'gundem')));
 });
+
+test('Gündem Analizi: iç alan adı ya da içeriksiz madde X metnine girmez', () => {
+  const { analizHatali, composeAnaliz } = require('../src/analiz');
+  assert.equal(analizHatali('7 yayıncı, 7 hız_3saat; Cumhurbaşkanı Erdoğan açıklama yaptı.'), true);
+  assert.equal(analizHatali('Cumhurbaşkanı Erdoğan açıklama yaptı.'), true);
+  assert.equal(analizHatali('Erdoğan, yeni anayasa için Meclis takvimini açıkladı'), false);
+  const items = [{ id: 'a', yayinci: 7 }, { id: 'b', yayinci: 5 }];
+  const r = composeAnaliz('21 Aralık', [{ id: 'a', metin: '7 yayıncı, 7 hız_3saat; Erdoğan açıklama yaptı' }, { id: 'b', metin: 'Hrant Dink soruşturmasında yeni bilirkişi raporu istendi' }], items, '');
+  assert.equal(r.count, 1);
+  assert.ok(!/hız_|_/.test(r.metin));
+});
