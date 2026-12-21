@@ -68,13 +68,11 @@ const PREFIX = { son_dakika: 'SON DAKİKA | ', gundem: '', bulten: '' };
 
 /** X için hazır metin: bağlantı dahil en fazla 280 karakter. */
 function xText(story, tur = 'gundem') {
-  const n = story.srcs.length;
-  // Ana gönderide yayıncı adı yok (olay birden çok kaynaktan); kaynak, gönderinin altındaki yanıtta (sourceReply)
-  const source = n >= 2 ? `${n} kaynakta doğrulandı` : '';
   // Yayıncı bağlantısı X'e konmaz (ayrı "Haberin devamı" yanıtı da yok); sonda habere özel etiketler
   const acil = tur === 'son_dakika' && gercekSonDakika(story);
   const tags = require('./flood').newsTags({ ...story, br: acil }).join(' ');
-  const tail = `${source ? `\n\n${source}` : ''}${tags ? `\n\n${tags}` : ''}`;
+  // Yayıncı adı ve "N kaynakta doğrulandı" satırı yazılmaz (kullanıcı isteği); yalnız başlık, özet, etiketler
+  const tail = tags ? `\n\n${tags}` : '';
   // "SON DAKİKA" yalnız gerçekten acil haberde (değeri düşmesin); diğerleri öneksiz
   const prefix = tur === 'son_dakika' ? (acil ? PREFIX.son_dakika : '') : PREFIX[tur] || '';
   const room = X_LIMIT - tail.length - prefix.length;
@@ -447,9 +445,9 @@ function planFollowUps({ stories = [], xq = {}, now = Date.now(), config = {} })
       };
       const best = items.find((x) => differs(x.t) && developmentKeys(x.t).some((k) => fresh.includes(k)));
       if (!best) continue;
-      const tail = `${n >= 2 ? `\n\n${n} kaynakta` : ''}${tags ? `\n\n${tags}` : ''}`;
+      const tail = tags ? `\n\n${tags}` : '';
       out.push({ kind: 'gelisme', id, story: st, keys: fresh, text: `GELİŞME | ${fit(best.t, X_LIMIT - 11 - tail.length)}${tail}` });
-    } else if (e.fast && !e.teyit && n >= 5) {
+    } else if (config.x_teyit === true && e.fast && !e.teyit && n >= 5) { // TEYİT varsayılan kapalı
       const names = list(st.srcs).slice(0, 5).join(', ');
       out.push({ kind: 'teyit', id, story: st, keys: [], text: fit(`TEYİT | Bu haber artık ${n} yayıncıda doğrulandı: ${names}${n > 5 ? ' ve diğerleri' : ''}.`, X_LIMIT) });
     }

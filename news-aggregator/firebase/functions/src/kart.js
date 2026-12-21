@@ -143,7 +143,7 @@ function photoCardSvg({ title, kaynakSayisi = 0, breaking = false, tarih = '', p
   const lineH = Math.round(fontSize * 1.2);
   const lastY = H - 118;
   const firstY = lastY - (lines.length - 1) * lineH;
-  const meta = [kaynakSayisi >= 2 ? `${kaynakSayisi} kaynakta doğrulandı` : '', tarih].filter(Boolean).join('  ·  ');
+  const meta = [tarih].filter(Boolean).join('  ·  ');
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs>
     <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1">

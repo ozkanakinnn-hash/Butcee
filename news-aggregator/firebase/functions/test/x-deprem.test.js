@@ -57,7 +57,7 @@ test('X: ana gönderide yayıncı adı yok; kaynak altındaki yanıtta', () => {
   const s = { id: 'abc', title: 'Başlık burada', source: 'Anadolu Ajansı', srcs: ['Anadolu Ajansı', 'NTV', 'TRT Haber'], cat: 'gundem' };
   const t = xText(s);
   assert.ok(!/Anadolu Ajansı|Kaynak:/.test(t));
-  assert.match(t, /3 kaynakta doğrulandı/);
+  assert.ok(!/kaynakta doğrulandı/.test(t), 'kaynak sayısı satırı yok');
   const r = sourceReply(s, { verified: true });
   assert.match(r, /^Daha fazlası için kaynağa bakın: Anadolu Ajansı/);
   assert.match(r, /NTV, TRT Haber/);

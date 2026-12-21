@@ -320,7 +320,9 @@ test('takip: yeni gelişme GELİŞME alıntısı, hızlı şeritle giden olay 5 
   assert.equal(g[0].kind, 'gelisme');
   assert.match(g[0].text, /^GELİŞME \| Fabrikadaki patlamada 3 kişi hayatını kaybetti/);
   assert.ok(g[0].text.length <= 280);
-  const t = planFollowUps({ stories: [{ ...s0, srcs: ['A', 'B', 'C', 'D', 'E', 'F'] }], xq, now: NOW });
+  assert.ok(!/kaynakta/.test(g[0].text), 'GELİŞME\'de kaynak sayısı yazmaz');
+  assert.equal(planFollowUps({ stories: [{ ...s0, srcs: ['A', 'B', 'C', 'D', 'E', 'F'] }], xq, now: NOW }).length, 0, 'TEYİT varsayılan kapalı');
+  const t = planFollowUps({ stories: [{ ...s0, srcs: ['A', 'B', 'C', 'D', 'E', 'F'] }], xq, now: NOW, config: { x_teyit: true } });
   assert.equal(t[0].kind, 'teyit');
   assert.match(t[0].text, /^TEYİT \| Bu haber artık 6 yayıncıda doğrulandı/);
   assert.equal(planFollowUps({ stories: [{ ...s0, dev: ['olum'] }], xq: { k: { ...xq.k, last: NOW - 10 * 60_000 } }, now: NOW }).length, 0, '30 dk aralık');

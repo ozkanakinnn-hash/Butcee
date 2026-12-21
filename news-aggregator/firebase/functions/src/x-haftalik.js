@@ -41,7 +41,7 @@ function weekTweets(items = [], now = Date.now()) {
   const head = `1/${total} Haftanın ${items.length} olayı | ${fmtDay(now - 6 * 86_400_000)} – ${fmtDay(now)}\n\nBu hafta en çok kaynağın doğruladığı gelişmeler, kısa ve sade. Dizinin devamında.`;
   const body = items.map((a, i) => {
     const pre = `${i + 2}/${total} `;
-    const src = a.k >= 2 ? `\n\n${a.k} bağımsız kaynakta doğrulandı.` : '';
+    const src = '';
     return `${pre}${fit(a.title, 120)}\n\n${fit(a.ozet1, 280 - pre.length - Math.min(a.title.length, 120) - src.length - 4)}${src}`;
   });
   const tags = ['#haftanınözeti', '#gündem'];
