@@ -82,7 +82,14 @@ function xText(story, tur = 'gundem') {
   // Doğrulanmış olayda tek cümle yapay zekâ özeti (sığarsa); okur başka yere gitmeden ne olduğunu anlar
   const oz = String(story.ozet1 || '').trim();
   const left = room - title.length - 2;
-  const body = oz && left >= 60 ? `${title}\n\n${fit(oz, left)}` : title;
+  // Özet: cümle sınırında kısaltılır (yarım cümle bırakılmaz); sığmazsa ilk cümle
+  const ozFit = (t, r) => {
+    if (t.length <= r) return t;
+    const cut = t.slice(0, r);
+    const dot = cut.lastIndexOf('. ');
+    return dot >= 40 ? cut.slice(0, dot + 1) : fit(t, r);
+  };
+  const body = oz && left >= 50 ? `${title}\n\n${ozFit(oz, left)}` : title;
   return `${prefix}${body}${tail}`;
 }
 
@@ -314,7 +321,7 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
   const base = stories
     .filter((s) => s.url && s.title && Array.isArray(s.srcs) && s.srcs.length)
     .filter((s) => !isClickbait(s.title))
-    .filter((s) => !xTuzak(s.title) || isOlaganustu(s.title))
+    .filter((s) => !xTuzak(s.title) || (isOlaganustu(s.title) && !/!/.test(s.title) && s.srcs.length >= 3))
     .filter((s) => !require('./guard').blockReason(s, now)) // eski tarih, talimat benzeri içerik, tek kaynaklı iddia
     .filter((s) => !allowed.length || allowed.includes(norm(s.source)));
 
@@ -625,7 +632,21 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     // Faz 2: editörün özgün başlığı (geçerliyse) — yayıncı başlığı yerine
     const xb = (xDecisions[story.id] || {}).x_baslik;
     // Öncelik: doğrulanmış olayın yapay zekâ başlığı + tek cümle özet; yoksa editör başlığı; yoksa yayıncı başlığı
-    const shown = ai.title ? { ...story, title: ai.title, ozet1: ai.ozet1 } : validXTitle(xb, story.title) ? { ...story, title: xb } : story;
+    // Gönderide başlığın yanında HER ZAMAN kısa özet (sahibin isteği: "başlık var içerik yok" olmasın).
+    // Öncelik: doğrulanmış olayın editör özeti → bu turdaki yapay zekâ özeti (başlığı tekrarlamıyorsa).
+    const tekrar = (a, b) => { const x = new Set(storyTokens(a)); const y = storyTokens(b); return y.length && y.filter((w) => x.has(w)).length / y.length >= 0.7; };
+    const aiOzet = String(ozet || '').trim();
+    const ozetMetni = ai.ozet1 && !tekrar(ai.title || story.title, ai.ozet1) ? ai.ozet1 : aiOzet && !tekrar(ai.title || xb || story.title, aiOzet) ? aiOzet : '';
+    if (!ozetMetni && config.x_ozet_zorunlu !== false && !isOlaganustu(story.title)) {
+      // Özet yoksa (yapay zekâ kotası vb.) bu tur gönderilmez; hikâye yeniden aday olur (sonraki turda özetlenir)
+      reasons[tur] = 'özet yok, sonraki tur';
+      finalState = { ...finalState, count: Math.max(0, finalState.count - 1),
+        posted: list(finalState.posted).filter((x) => x !== story.id), posted_t: list(finalState.posted_t).filter((x) => x !== tokenKey(story.title)),
+        ...(tur === 'son_dakika' ? { last_breaking_at: state.last_breaking_at || 0 } : { last_at: state.last_at || 0 }) };
+      continue;
+    }
+    const base0 = ai.title ? { ...story, title: ai.title } : validXTitle(xb, story.title) ? { ...story, title: xb } : story;
+    const shown = { ...base0, ozet1: ozetMetni };
     // Faz 3: telifsiz görsel kart (kendi tasarımımız) → Make'e `gorsel_kart`; hata olursa kartsız gider
     let gorselKart = '';
     // Kart yalnız önemli haberde (deprem/savaş/afet gibi kritik ya da geniş kitleyi ilgilendiren); diğerleri yalın metin

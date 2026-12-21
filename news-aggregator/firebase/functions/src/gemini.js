@@ -363,12 +363,16 @@ function briefingPrompt(stories) {
 
 /** Tek haber istemi (saf fonksiyon). */
 function storyPrompt(story) {
+  const diger = (story.more || []).map((m) => m && m.t).filter(Boolean).slice(0, 5);
   return [
-    'Aşağıdaki haberi tek, tarafsız ve kısa bir Türkçe cümleyle özetle (en fazla 200 karakter).',
-    'Yalnızca verilen bilgileri kullan; yorum, tahmin, emoji veya başlık ekleme.',
+    'Aşağıdaki haberin ÖZÜNÜ 1-2 kısa, tarafsız Türkçe cümleyle anlat (toplam en fazla 170 karakter).',
+    'Başlığı TEKRARLAMA; başlıkta olmayan bilgiyi ver: kim, ne dedi/ne oldu, rakam, tarih, yer, neden. Örn. başlık',
+    '"Kredi kuruluşları 2027 öngörülerini açıkladı" ise özet hangi kuruluşun ne öngördüğünü söylemeli.',
+    'Yalnızca verilen bilgileri kullan; bilgi yoksa uydurma, kısa tut. Yorum, tahmin, emoji, ünlem, başlık ekleme.',
     '',
     `Başlık: ${story.title}`,
     story.sum ? `Özet: ${story.sum}` : '',
+    diger.length ? `Diğer yayıncıların başlıkları: ${diger.join(' | ')}` : '',
     story.srcs && story.srcs.length ? `Haberi veren yayıncılar: ${story.srcs.slice(0, 8).join(', ')}` : '',
   ].filter(Boolean).join('\n');
 }

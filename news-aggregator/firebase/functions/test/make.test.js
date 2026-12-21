@@ -146,7 +146,7 @@ test('tur: bülten + son dakika + gündem Make webhook’una gider; durum ve kay
 
   // İkinci tur: aynı şeyler tekrar gitmez
   posted.length = 0;
-  await runMake(db, { now: NOW + 60 * 60_000, fetchImpl, summarize: async () => '' });
+  await runMake(db, { now: NOW + 60 * 60_000, fetchImpl, summarize: async () => 'Kararın ayrıntıları resmi açıklamayla duyuruldu.' });
   assert.equal(posted.length, 0);
 });
 
@@ -156,13 +156,13 @@ test('tur: deneme modunda gönderilmez, webhook hatası kaydedilir; deneme örne
   };
   const dry = fakeDb({ ...base, 'app_meta/social': { ...config, dry_run: true } });
   let calls = 0;
-  const r = await runMake(dry, { now: NOW, fetchImpl: async () => { calls += 1; return new Response(''); }, summarize: async () => '' });
+  const r = await runMake(dry, { now: NOW, fetchImpl: async () => { calls += 1; return new Response(''); }, summarize: async () => 'Kararın ayrıntıları resmi açıklamayla duyuruldu.' });
   assert.equal(r.status, 'deneme');
   assert.equal(calls, 0);
   assert.equal(dry.log[0].dry_run, true);
 
   const failing = fakeDb({ ...base, 'app_meta/social': config });
-  const r2 = await runMake(failing, { now: NOW, fetchImpl: async () => new Response('x', { status: 410 }), summarize: async () => '' });
+  const r2 = await runMake(failing, { now: NOW, fetchImpl: async () => new Response('x', { status: 410 }), summarize: async () => 'Kararın ayrıntıları resmi açıklamayla duyuruldu.' });
   assert.equal(r2.status, 'hata');
   assert.match(failing.docs['app_meta/social'].make_status, /webhook HTTP 410/);
 
@@ -186,10 +186,10 @@ test('akışlar açıkken bülten Make\'e ayrıca gitmez (akis_bulten_birlikte i
   };
   let sent = 0;
   const fetchImpl = async () => { sent += 1; return { ok: true }; };
-  await runMake(mk(), { now: NOW, fetchImpl, summarize: async () => '' });
+  await runMake(mk(), { now: NOW, fetchImpl, summarize: async () => 'Kararın ayrıntıları resmi açıklamayla duyuruldu.' });
   assert.equal(sent, 0);
   docs['app_meta/social'].akis_bulten_birlikte = true;
-  await runMake(mk(), { now: NOW, fetchImpl, summarize: async () => '' });
+  await runMake(mk(), { now: NOW, fetchImpl, summarize: async () => 'Kararın ayrıntıları resmi açıklamayla duyuruldu.' });
   assert.equal(sent, 1);
 });
 
@@ -212,13 +212,13 @@ test('runMake: yapay zekâ reddederse X\'e gitmez, sayaç geri alınır; onaylar
   let sent = 0;
   const fetchImpl = async () => { sent += 1; return { ok: true }; };
   const no = mk(false);
-  const r1 = await runMake(no, { now: NOW, fetchImpl, summarize: async () => '', judgeX: no.judgeX });
+  const r1 = await runMake(no, { now: NOW, fetchImpl, summarize: async () => 'Kararın ayrıntıları resmi açıklamayla duyuruldu.', judgeX: no.judgeX });
   assert.equal(sent, 0);
   assert.match(r1.reasons.gundem, /AI reddetti: belirsiz başlık/);
   assert.equal(no.d['notify_state/make'].count, 0, 'sayaç geri alındı');
   assert.ok(no.d['notify_state/make'].posted.includes('g'), 'tekrar sorulmaz');
   const yes = mk(true);
-  await runMake(yes, { now: NOW, fetchImpl, summarize: async () => '', judgeX: yes.judgeX, visualFn: async () => null }); // fotoğraf araması ayrı (sayaç yalnız X gönderisini sayar)
+  await runMake(yes, { now: NOW, fetchImpl, summarize: async () => 'Kararın ayrıntıları resmi açıklamayla duyuruldu.', judgeX: yes.judgeX, visualFn: async () => null }); // fotoğraf araması ayrı (sayaç yalnız X gönderisini sayar)
   assert.equal(sent, 1);
   assert.equal(yes.d['notify_state/make_budget'].used, 3, 'kredi sayacı');
   assert.match(yes.d['app_meta/social'].make_status, /kredi: 0\/1000/);
@@ -281,13 +281,13 @@ test('runMake: editörün özgün başlığı X metninde kullanılır; çelişki
   const fetchImpl = async (u, o) => { bodies.push(JSON.parse(o.body)); return { ok: true }; };
   const st = story('g', 'Merkez Bankası politika faizini yüzde 35 seviyesinde sabit tuttu', 6);
   const a = mk(st, async () => ({ text: JSON.stringify({ kararlar: [{ id: 'g', ok: true, neden: 'ekonomi', x_baslik: 'TCMB faiz oranını değiştirmedi, politika faizi yüzde 35 oldu.' }] }) }));
-  await runMake(a, { now: NOW, fetchImpl, summarize: async () => '', judgeX: a.judge });
+  await runMake(a, { now: NOW, fetchImpl, summarize: async () => 'Kararın ayrıntıları resmi açıklamayla duyuruldu.', judgeX: a.judge });
   assert.match(bodies[0].metin, /^TCMB faiz oranını değiştirmedi/);
   assert.equal(bodies[0].baslik, st.title, 'tabloda yayıncı başlığı kalır');
   const prevKey = process.env.GEMINI_API_KEY;
   delete process.env.GEMINI_API_KEY;
   const c = mk({ ...story('h', 'Selde 3 kişi hayatını kaybetti', 6), nums: { kisi: ['3', '5'] } });
-  const r = await runMake(c, { now: NOW, fetchImpl, summarize: async () => '' });
+  const r = await runMake(c, { now: NOW, fetchImpl, summarize: async () => 'Kararın ayrıntıları resmi açıklamayla duyuruldu.' });
   if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
   assert.equal(bodies.length, 1, 'çelişkili haber AI onayı olmadan gitmedi');
   assert.match(r.reasons.gundem, /çelişkili/);
@@ -357,4 +357,13 @@ test('X tık tuzağı: ünlem, "İşte…", "sır perdesi", "son durum" başlık
   assert.equal(r("İşte Reis'in Kocaelispor 11'i"), 0);
   assert.equal(r('Anne ve 2 kızı yan yana defnedildi, sır perdesi aralandı'), 0);
   assert.equal(r('Meclis bütçe görüşmelerine başladı'), 1);
+});
+
+test('X metni: başlık + kısa özet (cümle sınırında), 280 karakteri aşmaz', () => {
+  const s = { ...story('k', 'Uluslararası kredi derecelendirme kuruluşları Türkiye ekonomisi için 2027 öngörülerini açıkladı', 3),
+    ozet1: "Fitch 2027 büyüme beklentisini yüzde 3,8'e yükseltti, Moody's ise enflasyonun yüzde 22'ye gerileyeceğini öngördü. Kuruluşlar kredi notunu değiştirmedi." };
+  const t = xText(s, 'gundem');
+  assert.match(t, /Fitch 2027 büyüme beklentisini/);
+  assert.ok(t.length <= 280, `uzunluk ${t.length}`);
+  assert.ok(!/…\n/.test(t) || /\.\n/.test(t), 'yarım cümle bırakılmaz');
 });
