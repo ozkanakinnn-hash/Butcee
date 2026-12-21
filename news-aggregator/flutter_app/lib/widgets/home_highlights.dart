@@ -138,7 +138,7 @@ class BriefingCard extends StatelessWidget {
     final fg = dark ? Colors.white : scheme.onPrimary;
     return Material(
       key: const ValueKey('highlight-briefing'),
-      color: dark ? const Color(0xFF16345F) : scheme.primary,
+      color: dark ? const Color(0xFF23262E) : scheme.primary,
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

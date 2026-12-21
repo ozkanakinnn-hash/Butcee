@@ -194,7 +194,7 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                                 Text(
                                   kicker.join('  ·  '),
                                   style: theme.textTheme.labelMedium?.copyWith(
-                                    color: a.isFreshBreakingAt(now) ? const Color(0xFFD62828) : scheme.primary,
+                                    color: a.isFreshBreakingAt(now) ? AppTheme.breaking : scheme.primary,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.8,
                                   ),

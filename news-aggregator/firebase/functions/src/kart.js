@@ -12,9 +12,12 @@ const crypto = require('node:crypto');
 
 const W = 1200;
 const H = 675;
-const NAVY = '#0B1F3A';
-const NAVY2 = '#16345F';
-const RED = '#D62828';
+// Marka paleti (Aralık 2026): koyu antrasit + beyaz + kırmızı. Ad (NAVY) eski kodla uyum için kaldı.
+const NAVY = '#16181D';
+const NAVY2 = '#23262E';
+const RED = '#E10600';
+const GRI = '#A9AEB8';
+const CIZGI = '#3A3E48';
 
 // Uygulama logosu (assets/logo.png, 128 px): kartlarda "HABER AKIŞI" yazısının başında
 let logoUri = null;
@@ -137,30 +140,88 @@ function cardSvg({ title, kategori = '', kaynak = '', kaynakSayisi = 0, breaking
  * 1.1.2 — Fotoğraflı kart: olayın lisanslı görseli tam zemin, altta koyu geçiş üstünde başlık; üstte marka ve
  * (son dakikaysa) kırmızı rozet; sağ altta fotoğraf hakkı (CC BY gereği atıf). Görsel data URI olarak gömülür.
  */
-function photoCardSvg({ title, kaynakSayisi = 0, breaking = false, tarih = '', photo, credit = '' }) {
-  const lines = wrap(title, 32, 3);
-  const fontSize = lines.length >= 3 ? 50 : 56;
-  const lineH = Math.round(fontSize * 1.2);
-  const lastY = H - 118;
+/** Kart rozeti: kırmızı (son dakika / gelişme) ya da beyaz zemin üstünde antrasit yazı. */
+function rozetSvg(x, y, metin, kirmizi) {
+  const w = Math.round(String(metin).length * 15 + 36);
+  return `<rect x="${x}" y="${y}" width="${w}" height="42" rx="4" fill="${kirmizi ? RED : '#FFFFFF'}"/><text x="${x + w / 2}" y="${y + 29}" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="22" letter-spacing="1.5" fill="${kirmizi ? '#FFFFFF' : NAVY}">${esc(metin)}</text>`;
+}
+const buyuk = (t) => String(t || '').toLocaleUpperCase('tr-TR');
+
+/** Fotoğraflı kart (yeni marka): üstte kırmızı çizgi + logo, altta rozet, başlık, kırmızı çizgi + tarih. */
+function photoCardSvg({ title, kategori = '', breaking = false, tarih = '', photo, credit = '' }) {
+  const lines = wrap(title, 34, 3);
+  const fontSize = lines.length >= 3 ? 48 : 54;
+  const lineH = Math.round(fontSize * 1.22);
+  const lastY = H - 110;
   const firstY = lastY - (lines.length - 1) * lineH;
-  const meta = [tarih].filter(Boolean).join('  ·  ');
+  const rozet = breaking ? 'SON DAKİKA' : buyuk(kategori && kategori !== 'Son Dakika' ? kategori : 'Gündem');
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs>
     <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#000" stop-opacity="0.45"/><stop offset="0.28" stop-color="#000" stop-opacity="0"/>
-      <stop offset="0.45" stop-color="${NAVY}" stop-opacity="0.15"/><stop offset="0.72" stop-color="${NAVY}" stop-opacity="0.82"/>
-      <stop offset="1" stop-color="${NAVY}" stop-opacity="0.97"/>
+      <stop offset="0" stop-color="#000" stop-opacity="0.4"/><stop offset="0.3" stop-color="#000" stop-opacity="0"/>
+      <stop offset="0.55" stop-color="${NAVY}" stop-opacity="0.45"/><stop offset="0.78" stop-color="${NAVY}" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="${NAVY}" stop-opacity="0.98"/>
     </linearGradient>
   </defs>
   <rect width="${W}" height="${H}" fill="${NAVY}"/>
   <image href="${photo}" xlink:href="${photo}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>
   <rect width="${W}" height="${H}" fill="url(#sh)"/>
-  ${brandMark(56, 42, 46, 30)}
-  ${breaking ? `<rect x="${W - 60 - 220}" y="40" rx="20" width="220" height="44" fill="${RED}"/><text x="${W - 60 - 110}" y="70" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="24" fill="#FFFFFF">SON DAKİKA</text>` : ''}
-  ${lines.map((l, i) => `<text x="60" y="${firstY + i * lineH}" font-family="DejaVu Sans" font-weight="bold" font-size="${fontSize}" fill="#FFFFFF">${esc(l)}</text>`).join('\n  ')}
-  <text x="60" y="${H - 52}" font-family="DejaVu Sans" font-size="25" fill="#C9D6EA">${esc(meta)}</text>
-  ${credit ? `<text x="${W - 40}" y="${H - 22}" text-anchor="end" font-family="DejaVu Sans" font-size="17" fill="#C9D6EA" fill-opacity="0.85">${esc(String(credit).slice(0, 70))}</text>` : ''}
+  <rect x="0" y="0" width="${W}" height="6" fill="${RED}"/>
+  ${brandMark(56, 40, 46, 26)}
+  ${rozetSvg(56, firstY - fontSize - 58, rozet, breaking)}
+  ${lines.map((l, i) => `<text x="56" y="${firstY + i * lineH}" font-family="DejaVu Sans" font-weight="bold" font-size="${fontSize}" fill="#FFFFFF">${esc(l)}</text>`).join('\n  ')}
+  <rect x="56" y="${H - 78}" width="64" height="4" fill="${RED}"/>
+  <text x="136" y="${H - 70}" font-family="DejaVu Sans" font-size="23" fill="${GRI}">${esc(tarih)}</text>
+  ${credit ? `<text x="${W - 40}" y="${H - 22}" text-anchor="end" font-family="DejaVu Sans" font-size="17" fill="${GRI}" fill-opacity="0.85">${esc(String(credit).slice(0, 70))}</text>` : ''}
 </svg>`;
+}
+
+/**
+ * Fotoğrafsız veri kartı (Resmî Gazete, piyasa): antrasit zemin, rozet, başlık ve altta alan/değer sütunları ya da
+ * satırlar. Fotoğraf kuralının tek istisnası (sahibin onayı, Aralık 2026). Saf fonksiyon.
+ * @param {{rozet: string, baslik?: string, sag?: string, alanlar?: Array<{ad, deger}>, satirlar?: Array<{ad, deger, degisim?, yukari?}>, alt?: string}} o
+ */
+function veriKartiSvg({ rozet, baslik = '', sag = '', alanlar = [], satirlar = [], alt = '' }) {
+  const parts = [`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`,
+    `<rect width="${W}" height="${H}" fill="${NAVY}"/><rect width="${W}" height="6" fill="${RED}"/>`, brandMark(56, 40, 46, 26),
+    sag ? `<text x="${W - 56}" y="76" text-anchor="end" font-family="DejaVu Sans" font-size="24" fill="${GRI}">${esc(sag)}</text>` : ''];
+  if (satirlar.length) {
+    parts.push(rozetSvg(56, 150, rozet, true));
+    if (baslik) parts.push(`<text x="${56 + String(rozet).length * 15 + 60}" y="180" font-family="DejaVu Sans" font-size="26" fill="${GRI}">${esc(baslik)}</text>`);
+    satirlar.slice(0, 4).forEach((r, i) => {
+      const y = 290 + i * 100;
+      parts.push(`<text x="56" y="${y}" font-family="DejaVu Sans" font-size="34" fill="${GRI}">${esc(r.ad)}</text>`,
+        `<text x="760" y="${y}" text-anchor="end" font-family="DejaVu Sans" font-weight="bold" font-size="40" fill="#FFFFFF">${esc(r.deger)}</text>`,
+        r.degisim ? `<text x="${W - 56}" y="${y}" text-anchor="end" font-family="DejaVu Sans" font-weight="bold" font-size="32" fill="${r.yukari ? '#2EBD6B' : RED}">${r.yukari ? '▲' : '▼'} ${esc(r.degisim)}</text>` : '',
+        i < Math.min(satirlar.length, 4) - 1 ? `<line x1="56" y1="${y + 30}" x2="${W - 56}" y2="${y + 30}" stroke="${CIZGI}"/>` : '');
+    });
+  } else {
+    parts.push(rozetSvg(56, 170, rozet, true));
+    const lines = wrap(baslik, 34, 3);
+    lines.forEach((l, i) => parts.push(`<text x="56" y="${290 + i * 66}" font-family="DejaVu Sans" font-weight="bold" font-size="54" fill="#FFFFFF">${esc(l)}</text>`));
+    if (alanlar.length) {
+      parts.push(`<line x1="56" y1="460" x2="${W - 56}" y2="460" stroke="${CIZGI}" stroke-width="2"/>`);
+      alanlar.slice(0, 3).forEach((a, i) => {
+        const x = 56 + i * 380;
+        parts.push(`<text x="${x}" y="510" font-family="DejaVu Sans" font-size="24" fill="${GRI}">${esc(a.ad)}</text>`,
+          `<text x="${x}" y="548" font-family="DejaVu Sans" font-weight="bold" font-size="28" fill="#FFFFFF">${esc(String(a.deger).slice(0, 24))}</text>`);
+      });
+    }
+  }
+  if (alt) parts.push(`<text x="56" y="${H - 30}" font-family="DejaVu Sans" font-size="20" fill="${GRI}">${esc(alt)}</text>`);
+  parts.push('</svg>');
+  return parts.filter(Boolean).join('\n');
+}
+
+/** Veri kartını çizip yükler; hata olursa ''. */
+async function veriKartUrl(opts, { id, now = Date.now(), bucket } = {}) {
+  try {
+    const { Resvg } = require('@resvg/resvg-js');
+    const png = new Resvg(veriKartiSvg(opts), { font: { fontFiles: fontFiles(), loadSystemFonts: false, defaultFontFamily: 'DejaVu Sans' }, fitTo: { mode: 'width', value: W } }).render().asPng();
+    return await uploadPng(png, { id, now, bucket });
+  } catch {
+    return '';
+  }
 }
 
 /** Görseli indirir ve data URI yapar (JPEG/PNG, ≤ 6 MB); olmazsa ''. */
@@ -393,5 +454,5 @@ async function cleanupCards(now = Date.now(), bucket) {
   }
 }
 
-module.exports = { fontFiles, logoDataUri, photoCardSvg, photoDataUri, ICONS, topicIcon, heroNumber, coverSvg, renderCover, iconAt, sceneSvg, renderScene, SCENE_THEME,
+module.exports = { veriKartiSvg, veriKartUrl, fontFiles, logoDataUri, photoCardSvg, photoDataUri, ICONS, topicIcon, heroNumber, coverSvg, renderCover, iconAt, sceneSvg, renderScene, SCENE_THEME,
   wrap, cardSvg, variantSvg, renderCard, cardUrl, uploadPng, cleanupCards, categoryLabel };

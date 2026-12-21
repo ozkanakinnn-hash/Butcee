@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
+
 import '../backend/news_repository.dart';
 import '../l10n/app_strings.dart';
 import '../utils/time_ago.dart';
@@ -24,7 +26,7 @@ class QuakesPage extends StatefulWidget {
 
 /// Büyüklüğe göre renk: 3–3.9 sarı, 4–4.9 turuncu, 5+ kırmızı.
 Color quakeColor(double mag) => mag >= 5
-    ? const Color(0xFFD62828)
+    ? AppTheme.breaking
     : mag >= 4
     ? const Color(0xFFEA580C)
     : const Color(0xFFCA8A04);

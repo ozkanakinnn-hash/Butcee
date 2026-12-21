@@ -49,7 +49,19 @@ async function postMarket(db, oturum, { fetchImpl = fetch, now = Date.now(), sen
     await db.collection('social_log').add({ ...logEntry, dry_run: true, x: metin });
     return { status: 'dry_run', metin };
   }
-  const payload = { tur: 'piyasa', baslik: logEntry.baslik, metin, gorsel_kart: '', kategori: 'ekonomi', haber_id: logEntry.story_id, link: '' };
+  // Fotoğrafsız piyasa veri kartı (yeni marka): 4 satır, değişim okları, veri kaynağı
+  let kart = '';
+  if (!send) {
+    const AD2 = { gram_gold: 'Gram altın', gold_oz: 'Ons altın', usdtry: 'Dolar', eurtry: 'Euro' };
+    const satirlar = (market.items || []).filter((i) => AD2[i.id] && Number.isFinite(i.value) && !i.eski).map((i) => ({
+      ad: AD2[i.id], deger: i.id === 'gold_oz' ? `${fmt(i.value, 0)} $` : `${fmt(i.value, i.id === 'gram_gold' ? 2 : 2)} TL`,
+      degisim: Number.isFinite(i.change_pct) ? `%${fmt(Math.abs(i.change_pct), 2)}` : '', yukari: Number(i.change_pct) >= 0,
+    }));
+    const saat = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(now));
+    kart = await require('./kart').veriKartUrl({ rozet: 'PİYASA', baslik: `${oturum === 'kapanis' ? 'Günün kapanışı' : 'Güne başlarken'} · ${saat}`, satirlar,
+      alt: 'Döviz: TCMB gösterge kuru · Altın: Truncgil · Yatırım tavsiyesi değildir' }, { id: `piyasa-${key}`, now });
+  }
+  const payload = { tur: 'piyasa', baslik: logEntry.baslik, metin, gorsel_kart: kart, kategori: 'ekonomi', haber_id: logEntry.story_id, link: '' };
   const r = await (send || require('./x-gonder').sendX)(db, config, payload, { fetchImpl, now });
   await stRef.set({ last: key, at: now }, { merge: true });
   await db.collection('social_log').add({ ...logEntry, dry_run: false, x: metin, via: r.via || '' });
@@ -93,7 +105,8 @@ function marketAlerts(items = [], series = {}, state = {}, now = Date.now(), con
     const degisim = Number.isFinite(chg) ? ` · Günlük: %${fmt(Math.abs(chg), 2)} ${chg >= 0 ? 'artış' : 'düşüş'}` : '';
     const head = `PİYASA | ${AD[it.id]} ${fiil}: ${BIRIM[it.id](it.value)}`;
     const kaynak = it.id.startsWith('gold') || it.id === 'gram_gold' ? 'Truncgil' : 'TCMB gösterge kuru';
-    out.push({ id: it.id, tur, yon: tur === 'rekor' ? yonRekor : yon, key: `${it.id}-${tur === 'rekor' ? yonRekor : yon}`,
+    out.push({ degisimMetin: Number.isFinite(chg) ? `%${fmt(Math.abs(chg), 2)} ${chg >= 0 ? 'artış' : 'düşüş'}` : '-', kaynakAd: kaynak,
+      id: it.id, tur, yon: tur === 'rekor' ? yonRekor : yon, key: `${it.id}-${tur === 'rekor' ? yonRekor : yon}`,
       text: `${head}${degisim}\n\nVeri: ${kaynak}\n\n${ETIKET[it.id]}`.slice(0, 280), foto: FOTO[it.id], baslik: head.replace('PİYASA | ', '') });
   }
   return out.slice(0, 2);
@@ -119,11 +132,11 @@ async function runMarketAlarm(db, { fetchImpl = fetch, now = Date.now(), send } 
   for (const a of alerts) {
     son[a.key] = now; // hata olsa da 3 saat tekrar denenmez (aynı alarm üst üste gitmesin)
     if (config.dry_run) { await db.collection('social_log').add({ at: Timestamp.fromMillis(now), tur: 'piyasa_alarm', dry_run: true, x: a.text }); continue; }
-    let kart = '';
-    try {
-      const v = await require('./gorsel').pixabayImage(fetchImpl, a.foto, { storyId: `piyasa-${a.id}`, now });
-      if (v && v.url) kart = await require('./kart').cardUrl({ id: `piyasa-${a.id}-${now}`, title: a.baslik, kategori: 'Ekonomi', kaynakSayisi: 0, breaking: true, photoUrl: v.url, credit: `Foto: ${v.credit}`, now, fetchImpl });
-    } catch { /* kartsız */ }
+    // Fotoğrafsız piyasa veri kartı (yeni marka)
+    const saat = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }).format(new Date(now));
+    const kart = send ? '' : await require('./kart').veriKartUrl({ rozet: 'PİYASA', baslik: a.baslik, sag: dayTr(now),
+      alanlar: [{ ad: 'Günlük değişim', deger: a.degisimMetin }, { ad: 'Saat', deger: saat }, { ad: 'Veri', deger: a.kaynakAd }],
+      alt: 'Yatırım tavsiyesi değildir' }, { id: `piyasa-${a.id}-${now}`, now });
     try {
       const r = await (send || require('./x-gonder').sendX)(db, config, { tur: 'piyasa_alarm', baslik: a.baslik, metin: a.text, gorsel_kart: kart, kategori: 'ekonomi', haber_id: `piyasa-${a.key}`, link: '' }, { fetchImpl, now });
       await db.collection('social_log').add({ at: Timestamp.fromMillis(now), tur: 'piyasa_alarm', title: a.baslik, x: a.text, via: r.via || '' });

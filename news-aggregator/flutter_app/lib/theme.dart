@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// 1.1.1 premium tasarım paleti (merkezî): bileşenler renkleri buradan okur — `HaberPalette.of(context)`.
-/// Koyu: referans tasarımın lacivert gece paleti. Açık: aynı yapının kâğıt/lacivert karşılığı (açık tema bozulmaz).
+/// Marka paleti (Aralık 2026, "Hızlı. Doğru. Sade."): koyu antrasit + beyaz + kırmızı. Bileşenler renkleri buradan
+/// okur — `HaberPalette.of(context)`. Koyu: antrasit zemin; açık: beyaz/nötr gri zemin, kırmızı vurgu.
 @immutable
 class HaberPalette extends ThemeExtension<HaberPalette> {
   const HaberPalette({
@@ -16,30 +16,30 @@ class HaberPalette extends ThemeExtension<HaberPalette> {
     required this.glow,
   });
 
-  /// Referans: ana zemin #070B12, kart #101925, ikincil yüzey #142033, vurgu #2196F3, açık mavi #80CFFF,
-  /// metin #F5F7FA / #AAB5C5, kenarlık #263A52.
+  /// Koyu: zemin #111317, kart #1B1E24, ikincil yüzey #23262E, vurgu kırmızı #E10600 (okunur açık ton #FF5A52),
+  /// metin #FFFFFF / #A9AEB8, kenarlık #343842.
   static const dark = HaberPalette(
-    background: Color(0xFF070B12),
-    card: Color(0xFF101925),
-    surface2: Color(0xFF142033),
-    accent: Color(0xFF2196F3),
-    accentLight: Color(0xFF80CFFF),
-    text: Color(0xFFF5F7FA),
-    text2: Color(0xFFAAB5C5),
-    border: Color(0xFF263A52),
-    glow: Color(0x662196F3),
+    background: Color(0xFF111317),
+    card: Color(0xFF1B1E24),
+    surface2: Color(0xFF23262E),
+    accent: Color(0xFFE10600),
+    accentLight: Color(0xFFFF5A52),
+    text: Color(0xFFFFFFFF),
+    text2: Color(0xFFA9AEB8),
+    border: Color(0xFF343842),
+    glow: Color(0x66E10600),
   );
 
   static const light = HaberPalette(
-    background: Color(0xFFF6F8FB),
+    background: Color(0xFFF7F7F8),
     card: Colors.white,
-    surface2: Color(0xFFEAF1F9),
-    accent: Color(0xFF1677D2),
-    accentLight: Color(0xFF0B5CAD),
-    text: Color(0xFF0E1726),
-    text2: Color(0xFF5B6B80),
-    border: Color(0xFFD9E3EE),
-    glow: Color(0x331677D2),
+    surface2: Color(0xFFEEEFF2),
+    accent: Color(0xFFE10600),
+    accentLight: Color(0xFFC40500),
+    text: Color(0xFF16181D),
+    text2: Color(0xFF5F6570),
+    border: Color(0xFFE1E3E8),
+    glow: Color(0x33E10600),
   );
 
   final Color background;
@@ -57,7 +57,7 @@ class HaberPalette extends ThemeExtension<HaberPalette> {
 
   /// Seçili kapsül / birincil düğme geçişi.
   LinearGradient get accentGradient => LinearGradient(
-    colors: [accent, Color.lerp(accent, const Color(0xFF0D47A1), 0.45)!],
+    colors: [accent, Color.lerp(accent, const Color(0xFF7A0300), 0.45)!],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -94,25 +94,26 @@ class HaberPalette extends ThemeExtension<HaberPalette> {
   }
 }
 
-/// Uygulama teması: sade, yüksek kontrastlı; koyu modda lacivert gece paleti ([HaberPalette.dark]).
+/// Uygulama teması: sade, yüksek kontrastlı; koyu modda antrasit palet ([HaberPalette.dark]).
 class AppTheme {
   AppTheme._();
 
-  /// Marka paleti (logo ile aynı): lacivert = güven/ciddiyet, kırmızı YALNIZCA son dakika ve canlı için.
-  static const navy = Color(0xFF0B1F3A);
+  /// Marka paleti (logo ile aynı): koyu antrasit = zemin/ciddiyet, kırmızı = marka vurgusu ve son dakika.
+  /// Ad geriye uyumluluk için `navy` kaldı; değeri antrasittir.
+  static const navy = Color(0xFF16181D);
 
-  /// Vurgu rengi (seçili sekme, düğmeler, bağlantılar): açık modda lacivert, koyu modda okunur açık lacivert.
-  static const accent = Color(0xFF16345F);
-  static const accentDark = Color(0xFF7FA6E3);
+  /// Vurgu rengi (seçili sekme, düğmeler, bağlantılar): açık modda koyu kırmızı (beyazda okunur), koyu modda açık kırmızı.
+  static const accent = Color(0xFFC40500);
+  static const accentDark = Color(0xFFFF5A52);
 
   /// Son dakika, canlı maç ve "yeni" göstergeleri.
-  static const breaking = Color(0xFFD62828);
+  static const breaking = Color(0xFFE10600);
 
   /// Başlık yazı tipi (haber başlıkları, sayfa başlıkları): gazete güvenilirliği. Gövde ve arayüz Roboto.
   static const serif = 'Newsreader';
 
-  /// Açık modda kâğıt tonu zemin; kartlar beyaz (karma tasarım: A "Gazete" + B "Modern pano").
-  static const paper = Color(0xFFFAF8F3);
+  /// Açık modda nötr açık gri zemin; kartlar beyaz.
+  static const paper = Color(0xFFF7F7F8);
 
   /// Kart yüzeyi (pano kartları).
   static Color card(BuildContext context) => HaberPalette.of(context).card;
@@ -120,10 +121,10 @@ class AppTheme {
   static ThemeData light() => _build(
     brightness: Brightness.light,
     background: paper,
-    surfaceHigh: const Color(0xFFF0EDE6),
-    onSurface: const Color(0xFF14171C),
-    muted: const Color(0xFF6B7280),
-    divider: const Color(0xFFE5E1D8),
+    surfaceHigh: const Color(0xFFEEEFF2),
+    onSurface: const Color(0xFF16181D),
+    muted: const Color(0xFF5F6570),
+    divider: const Color(0xFFE1E3E8),
     accentColor: accent,
   );
 
@@ -149,7 +150,7 @@ class AppTheme {
     final dark = brightness == Brightness.dark;
     final scheme = ColorScheme.fromSeed(seedColor: navy, brightness: brightness).copyWith(
       primary: accentColor,
-      onPrimary: dark ? navy : Colors.white,
+      onPrimary: Colors.white,
       error: breaking,
       surface: background,
       onSurface: onSurface,

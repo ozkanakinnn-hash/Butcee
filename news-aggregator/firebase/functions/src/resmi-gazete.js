@@ -150,7 +150,7 @@ async function runResmiGazete(db, { now = Date.now(), fetchImpl = fetch, generat
         secim = parseSecim(r && r.text, items);
       } catch { secim = null; }
     }
-    const secilen = (secim || kuralSec(items)).map((s) => ({ ...s, url: items[s.i].url, kaynak: items[s.i].baslik }));
+    const secilen = (secim || kuralSec(items)).map((s) => ({ ...s, url: items[s.i].url, kaynak: items[s.i].baslik, bolum: items[s.i].bolum || '' }));
     await ref.set({ gun: t.key, kuyruk: secilen, gonderilen: 0, kalem: items.length, yz: Boolean(secim), deneme: 0 }, { merge: true });
     return { status: 'okundu', kalem: items.length, secilen: secilen.length };
   }
@@ -166,11 +166,11 @@ async function runResmiGazete(db, { now = Date.now(), fetchImpl = fetch, generat
     await ref.set(rest, { merge: true });
     return { status: 'dry_run', metin };
   }
-  let kart = '';
-  try {
-    const v = await require('./gorsel').pixabayImage(fetchImpl, s.gorsel || 'official document stamp', { storyId: `rg-${t.key}-${s.i}`, now });
-    if (v && v.url) kart = await require('./kart').cardUrl({ id: `rg-${t.key}-${s.i}`, title: s.baslik, kategori: 'Resmi Gazete', kaynakSayisi: 0, photoUrl: v.url, credit: `Foto: ${v.credit}`, now, fetchImpl });
-  } catch { /* kartsız */ }
+  // Fotoğrafsız Resmî Gazete veri kartı (yeni marka): yalnız fihristte bulunan bilgiler (bölüm, yayım tarihi)
+  const bolumAd = String(s.bolum || '').toLocaleLowerCase('tr-TR').replace(/(^|\s)\p{L}/gu, (c) => c.toLocaleUpperCase('tr-TR'));
+  const kart = send ? '' : await require('./kart').veriKartUrl({ rozet: 'RESMÎ GAZETE', baslik: s.baslik, sag: `${t.d}.${t.m}.${t.y}`,
+    alanlar: [{ ad: 'Yayım tarihi', deger: `${t.d}.${t.m}.${t.y}` }, ...(bolumAd ? [{ ad: 'Bölüm', deger: bolumAd }] : [])],
+    alt: 'Kaynak: Resmî Gazete' }, { id: `rg-${t.key}-${s.i}`, now });
   await ref.set(rest, { merge: true }); // hata olsa da aynı karar tekrar denenmez
   try {
     const r = await (send || require('./x-gonder').sendX)(db, config, { tur: 'resmi_gazete', baslik: s.baslik, metin, gorsel_kart: kart, kategori: 'gundem', haber_id: `rg-${t.key}-${s.i}`, link: '' }, { fetchImpl, now });

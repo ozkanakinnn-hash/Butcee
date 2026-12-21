@@ -314,7 +314,7 @@ class _GreetingHeroState extends State<GreetingHero> {
     final t = _now;
     final scene = heroSceneFor(t);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final base = dark ? p.background : const Color(0xFF0B1A2E);
+    final base = dark ? p.background : const Color(0xFF16181D);
     // Sahne üstünde metin her temada beyaz (sol taraf koyu geçişle örtülür).
     const ink = Colors.white;
     final ink2 = Colors.white.withValues(alpha: 0.82);
@@ -402,7 +402,7 @@ class _GreetingHeroState extends State<GreetingHero> {
                     child: ShaderMask(
                       blendMode: BlendMode.srcIn,
                       shaderCallback: (r) =>
-                          const LinearGradient(colors: [Color(0xFFBFE6FF), Color(0xFF80CFFF)]).createShader(r),
+                          const LinearGradient(colors: [Color(0xFFFFFFFF), Color(0xFFE6E7EA)]).createShader(r),
                       child: Text(
                         greetingFor(t, s),
                         key: const ValueKey('greeting-text'),
@@ -719,7 +719,7 @@ class NewsSkyPainter extends CustomPainter {
       card.top + 9 + pill.height + 5,
       const Radius.circular(6),
     );
-    canvas.drawRRect(pr, Paint()..color = const Color(0xFFE53935));
+    canvas.drawRRect(pr, Paint()..color = const Color(0xFFE10600));
     pill.paint(canvas, Offset(pr.left + 6, pr.top + 2.5));
     final line = Paint()
       ..color = Colors.white.withValues(alpha: 0.85)
@@ -732,7 +732,7 @@ class NewsSkyPainter extends CustomPainter {
       line..color = Colors.white.withValues(alpha: 0.45),
     );
     // Canlı yayın noktası
-    canvas.drawCircle(Offset(card.right - 14, pr.center.dy), 4, Paint()..color = const Color(0xFFE53935));
+    canvas.drawCircle(Offset(card.right - 14, pr.center.dy), 4, Paint()..color = const Color(0xFFE10600));
     canvas.drawCircle(Offset(card.right - 14, pr.center.dy), 7, Paint()..color = const Color(0x55E53935));
   }
 

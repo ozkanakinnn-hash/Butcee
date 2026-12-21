@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
+
 import 'article_card.dart';
 
 import '../backend/schema/articles_record.dart';
@@ -18,7 +20,7 @@ class VerifyBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final c = score >= 85 ? const Color(0xFF15803D) : const Color(0xFF1D4ED8);
+    final c = score >= 85 ? const Color(0xFF15803D) : const Color(0xFF4B5160);
     return Container(
       key: const ValueKey('verify-badge'),
       padding: EdgeInsets.symmetric(horizontal: dense ? 6 : 8, vertical: dense ? 2 : 3),
@@ -166,7 +168,7 @@ class VerifiedStoryCard extends StatelessWidget {
                           s.upper(categoryName),
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: a.isFreshBreaking ? const Color(0xFFD62828) : theme.colorScheme.primary,
+                            color: a.isFreshBreaking ? AppTheme.breaking : theme.colorScheme.primary,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1,
                           ),

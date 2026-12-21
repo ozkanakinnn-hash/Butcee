@@ -22,7 +22,7 @@ class BreakingPage extends StatelessWidget {
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.bolt_rounded, color: Color(0xFFE53935)),
+            const Icon(Icons.bolt_rounded, color: Color(0xFFE10600)),
             const SizedBox(width: 6),
             Text(s.breakingShort),
           ],

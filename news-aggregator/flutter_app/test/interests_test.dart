@@ -99,7 +99,7 @@ void main() {
     expect(find.text('Devam et (2)'), findsNothing);
   });
 
-  testWidgets('koyu tema lacivert gece zemini kullanır (#070B12)', (tester) async {
+  testWidgets('koyu tema antrasit zemin kullanır (#111317)', (tester) async {
     SharedPreferences.setMockInitialValues({'theme_mode': 'dark'});
     final settings = await AppSettings.load();
     expect(settings.themeMode, ThemeMode.dark);
@@ -112,6 +112,6 @@ void main() {
     await tester.pumpAndSettle();
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
     final ctx = tester.element(find.byType(Scaffold));
-    expect(scaffold.backgroundColor ?? Theme.of(ctx).scaffoldBackgroundColor, const Color(0xFF070B12));
+    expect(scaffold.backgroundColor ?? Theme.of(ctx).scaffoldBackgroundColor, const Color(0xFF111317));
   });
 }
