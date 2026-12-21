@@ -15,6 +15,7 @@ const GOOD = {
   ozet: 'Çorum\'da öğle saatlerinde 4,8 büyüklüğünde bir sarsıntı yaşandı. AFAD verilerine göre deprem yerin 7 kilometre altında oluştu ve yayıncılar can kaybı olmadığını aktardı.',
   noktalar: ['AFAD büyüklüğü 4,8 olarak açıkladı', 'Derinlik 7 kilometre', 'Can kaybı bildirilmedi'],
   neden: 'Bölgede yaşayanların artçı sarsıntılara karşı dikkatli olması gerekiyor.',
+  baslik: 'Çorum sarsıldı: can kaybı bildirilmedi',
 };
 
 test('doğrulama: iyi özet geçer; özetin kopyası olan madde ve uydurma rakam atılır', () => {

@@ -250,7 +250,8 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     const common = { brief, verify, ...(v.title ? { ai_title: v.title } : {}), ...(vis ? { visual: vis } : {}),
       ...(aiKw.length ? { search_keywords: FieldValue.arrayUnion(...aiKw), kw_ai: true } : {}) };
     const vat = prev.vat || now;
-    const published = verify.score >= min;
+    // Akışa yalnız kendi başlığımız + özetimizle girer (yapay zekâ başlığı yoksa yayıncı başlığı gösterilmesin)
+    const published = verify.score >= min && Boolean(v.title);
     await Promise.allSettled(ids.map((id) => db.doc(`articles/${id}`).update(id === story.id
       ? { ...common, verified: published, verified_at: Timestamp.fromMillis(vat) }
       : common)));
@@ -345,7 +346,8 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     const story = byId.get(id);
     if (!story) continue;
     const verify = verifyOf(story, now);
-    const published = verify.score >= min;
+    // Puan tazelemesi: başlıksız (yalnız yayıncı başlıklı) olay akışa alınmaz
+    const published = verify.score >= min && Boolean(d.title);
     if (verify.score === d.score && published === Boolean(d.pub)) continue;
     await db.doc(`articles/${id}`).update({ verify, verified: published }).catch(() => {});
     done[id] = { ...d, score: verify.score, pub: published };
