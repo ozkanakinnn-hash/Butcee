@@ -215,3 +215,21 @@ test('Gündem Analizi: iç alan adı ya da içeriksiz madde X metnine girmez', (
   assert.equal(r.count, 1);
   assert.ok(!/hız_|_/.test(r.metin));
 });
+
+test('atlanan deprem haberi son dakika aralığını kilitlemez (aralık saati geri alınır)', async () => {
+  const { runMake } = require('../src/make');
+  const now = Date.parse('2026-12-21T13:30:00Z');
+  const docs = {
+    'app_meta/social': { enabled: true, x_enabled: true, dry_run: false, x_webhook: 'https://hook.eu1.make.com/x', make_daily_cap: 30 },
+    'app_meta/ai': { enabled: false },
+    'notify_state/make': { day: '2026-12-21', count: 3, last_breaking_at: now - 60 * 60_000, last_at: now - 60 * 60_000 },
+    'notify_state/x_deprem': { last_at: now - 40 * 60_000 },
+    'notify_state/news': { stories: [{ id: 'd1', title: "Muradiye'de 5,4 büyüklüğündeki depremin ardından hasar tespiti sürüyor", url: 'https://a/1', srcs: ['Anadolu Ajansı', 'NTV', 'TRT Haber', 'Sözcü'], br: true, first_ms: now - 30 * 60_000, last_ms: now - 60_000, cat: 'gundem' }] },
+    'articles/d1': { title: 'x' },
+  };
+  const ref = (path) => ({ path, get: async () => ({ exists: path in docs, data: () => docs[path], get: (k) => (docs[path] || {})[k] }), set: async (v, o) => { docs[path] = o && o.merge ? { ...(docs[path] || {}), ...v } : v; } });
+  const db = { doc: ref, collection: () => ({ add: async () => {}, where: () => ({ limit: () => ({ get: async () => ({ docs: [], empty: true }) }) }) }), runTransaction: async (fn) => fn({ get: (r) => r.get(), set: (r, v, o) => r.set(v, o) }) };
+  const r = await runMake(db, { now, summarize: async () => 'Özet cümlesi.', fetchImpl: async () => ({ ok: true, text: async () => 'Accepted' }) });
+  assert.match(JSON.stringify(r.reasons), /deprem zaten paylaşıldı/);
+  assert.equal(docs['notify_state/make'].last_breaking_at, now - 60 * 60_000, 'aralık saati değişmedi');
+});

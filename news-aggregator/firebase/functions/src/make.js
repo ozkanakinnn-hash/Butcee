@@ -612,7 +612,11 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       picks = picks.filter(({ tur, story }) => {
         const ok = isOlaganustu(story.title) || isGundemSoz(story.title) || isHizmet(story.title)
           || (story.srcs.length >= 4 && !/spor|futbol|basketbol/.test(String(story.cat || '')));
-        if (!ok) reasons[tur] = 'AI yok, temkinli kural: atlandı';
+        if (!ok) {
+          reasons[tur] = 'AI yok, temkinli kural: atlandı';
+          finalState = { ...finalState, count: Math.max(0, finalState.count - 1),
+            ...(tur === 'son_dakika' ? { last_breaking_at: state.last_breaking_at || 0 } : { last_at: state.last_at || 0 }) };
+        }
         return ok;
       });
     }
@@ -625,11 +629,14 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       return false;
     });
   }
+  // Atlanan seçimde aralık saati geri alınır: gönderilmeyen haber son dakika/gündem şeridini kilitlemesin
+  // (ör. depremden sonra her turda gelen deprem haberi atlanıyor ama 30 dk aralığı yeniden başlatıyordu).
+  const saatGeriAl = (tur) => (tur === 'son_dakika' ? { last_breaking_at: state.last_breaking_at || 0 } : { last_at: state.last_at || 0 });
   // Faz 2: çelişkili rakam içeren haber, yapay zekâ onayı olmadan X'e gitmez (yedek planda atlanır).
   picks = picks.filter(({ tur, story }) => {
     if (xDecisions[story.id] || !Object.keys(conflicts(story.nums)).length) return true;
     reasons[tur] = 'çelişkili bilgi (AI onayı yok)';
-    finalState = { ...finalState, count: Math.max(0, finalState.count - 1) };
+    finalState = { ...finalState, count: Math.max(0, finalState.count - 1), ...saatGeriAl(tur) };
     return false;
   });
   // Deprem son 3 saatte deprem turundan X'e gittiyse aynı depremin yayıncı haberi tekrar paylaşılmaz
@@ -639,14 +646,14 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
   for (const { tur, story } of picks) {
     if (now - xDepremAt < 3 * 3_600_000 && /\bdeprem|zelzele|sarsinti/.test(require('./quiet-hours').fold(story.title))) {
       reasons[tur] = 'deprem zaten paylaşıldı';
-      finalState = { ...finalState, count: Math.max(0, finalState.count - 1) };
+      finalState = { ...finalState, count: Math.max(0, finalState.count - 1), ...saatGeriAl(tur) };
       continue;
     }
     // Haber hâlâ kayıtlı mı? (telif kaldırma talebiyle silinmiş olabilir)
     const artSnap = await db.doc(`articles/${story.id}`).get();
     if (!artSnap.exists) {
       reasons[tur] = 'haber kaldırılmış';
-      finalState = { ...finalState, count: Math.max(0, finalState.count - 1) };
+      finalState = { ...finalState, count: Math.max(0, finalState.count - 1), ...saatGeriAl(tur) };
       continue;
     }
     const ai = aiFields(artSnap.data() || {});
