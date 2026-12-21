@@ -8,7 +8,7 @@ Son dakika, deprem ve piyasalar. Yalnızca birden çok kaynağın doğruladığ�
 
 ## Konum / bağlantı
 - Konum: Türkiye
-- Bağlantı (Android yayına girene kadar): https://haber-68a3c.web.app
+- Bağlantı (Android yayına girene kadar): https://haberakisiapp.web.app
 - Android yayına girince: Play mağaza bağlantısı
 
 ## Sabitlenmiş gönderi — şimdi

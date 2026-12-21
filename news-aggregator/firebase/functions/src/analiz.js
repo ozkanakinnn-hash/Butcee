@@ -12,7 +12,7 @@ const { Timestamp } = require('firebase-admin/firestore');
 
 const SLOT_MIN = 16 * 60;
 const WINDOW_MIN = 100;
-const APP_URL = 'https://haber-68a3c.web.app';
+const APP_URL = 'https://haberakisiapp.web.app';
 const X_LIMIT = 280;
 const X_URL_LENGTH = 23;
 

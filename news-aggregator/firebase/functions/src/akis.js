@@ -23,7 +23,7 @@ const { storyTokens, sameStory, isClickbait } = require('./importance');
 const { fold } = require('./quiet-hours');
 
 const TZ_OFFSET_MS = 3 * 3_600_000; // Europe/Istanbul, sabit UTC+3
-const APP_URL = 'https://haber-68a3c.web.app';
+const APP_URL = 'https://haberakisiapp.web.app';
 const X_LIMIT = 280;
 const X_URL_LENGTH = 23;
 const DUE_WINDOW_MS = 100 * 60_000; // saat geçtikten sonra en geç 100 dk içinde gönderilir, sonra atlanır

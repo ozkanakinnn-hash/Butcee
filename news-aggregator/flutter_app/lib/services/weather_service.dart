@@ -33,7 +33,7 @@ class WeatherService {
   Weather? _cache;
   DateTime? _cachedAt;
 
-  static const _userAgent = 'HaberAkisi/1.0 +https://haber-68a3c.web.app';
+  static const _userAgent = 'HaberAkisi/1.0 +https://haberakisiapp.web.app';
 
   /// Konum izni durumu (yalnızca okur, istemez).
   static Future<LocationPermission> permission() => Geolocator.checkPermission();

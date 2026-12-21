@@ -1,13 +1,13 @@
 'use strict';
 
 /**
- * 1.1.2 — Paylaşılan haber sayfası: https://haber-68a3c.web.app/h/<id>
+ * 1.1.2 — Paylaşılan haber sayfası: https://haberakisiapp.web.app/h/<id>
  *  - Uygulama yüklüyse Android uygulama bağlantısı (App Links) sayfayı uygulamada açar.
  *  - Yüklü değilse: yapay zekâ başlığı, özet, öne çıkanlar, lisanslı görsel ve "Uygulamayı indir" düğmesi.
  *  - Yalnız doğrulanmış olaylar gösterilir; yayıncı başlığı/fotoğrafı kullanılmaz. X/WhatsApp önizlemesi için OG etiketleri.
  */
 
-const SITE = 'https://haber-68a3c.web.app';
+const SITE = 'https://haberakisiapp.web.app';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** Saf: belge → HTML (doğrulanmamış/eksikse null). */

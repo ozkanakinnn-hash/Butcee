@@ -12,7 +12,7 @@
 const { Timestamp } = require('firebase-admin/firestore');
 
 const BASE = 'https://www.resmigazete.gov.tr/eskiler';
-const UA = 'Mozilla/5.0 (compatible; HaberAkisi/1.0; +https://haber-68a3c.web.app)';
+const UA = 'Mozilla/5.0 (compatible; HaberAkisi/1.0; +https://haberakisiapp.web.app)';
 const MAX_GUNLUK = 3;
 
 const ist = (ms) => {
