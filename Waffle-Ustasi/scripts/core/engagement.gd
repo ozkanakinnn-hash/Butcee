@@ -2,7 +2,7 @@ extends RefCounted
 ## Offline calendar, quests, achievements and cosmetic inventory. All rewards
 ## are gameplay currency only, and do not touch the advertising receipt ledger.
 const LOGIN_GOLD := [100,150,0,250,0,400,0]
-const LOGIN_TOKEN := [0,0,2,0,3,0,0]
+const LOGIN_TOKEN := [0,0,3,0,5,0,0]
 const METRICS := ["served","tips","perfect","event_served","days","upgrades","best_streak"]
 const TASKS := [
 	{"id":"d_serve","period":"daily","metric":"served","goal":5,"gold":50,"tokens":0,"tr":"5 siparişi teslim et","en":"Serve 5 orders"},
@@ -51,7 +51,7 @@ static func metrics() -> Dictionary:
 	return result
 
 static func fresh() -> Dictionary:
-	return {"date":"","week":"","login_date":"","login_cycle":0,
+	return {"date":"","week":"","login_date":"","login_cycle":0,"login_gold_claimed":0,"login_bonus_date":"",
 		"daily":metrics(),"weekly":metrics(),"lifetime":metrics(),
 		"daily_claimed":[],"weekly_claimed":[],"lifetime_claimed":[],
 		"streak":0,"owned":BASE.values(),"equipped":BASE.duplicate(true),
@@ -136,13 +136,15 @@ static func claim_login(s: Dictionary,date: String) -> bool:
 	sync(s,date)
 	var e: Dictionary=s.engagement
 	var i:=int(e.login_cycle)%7
-	s.gold+=LOGIN_GOLD[i]
+	var gold_reward:int=LOGIN_GOLD[i]
+	s.gold+=gold_reward
 	s.tokens+=LOGIN_TOKEN[i]
 	if i==6:
 		if not "sign_gift" in e.owned: e.owned.append("sign_gift")
-		else: s.gold+=200
+		else: s.gold+=200;gold_reward+=200
 	e.login_cycle=(i+1)%7
 	e.login_date=date
+	e.login_gold_claimed=gold_reward
 	return true
 
 static func claim_task(s: Dictionary,id: String,date: String) -> bool:
@@ -206,10 +208,12 @@ static func validate(e: Dictionary) -> bool:
 		if e[k]<0 or e[k]>100:return false
 		e[k]=int(e[k])
 	if not e.quality in ["low","medium","high"]:return false
-	for k in ["date","login_date","week"]:
+	for k in ["date","login_date","week","login_bonus_date"]:
 		if not str(e[k]).is_empty() and not valid_date(str(e[k])):return false
 	if not str(e.login_date).is_empty() and str(e.login_date)>str(e.date):return false
 	if not str(e.date).is_empty() and e.week!=week_key(str(e.date)):return false
+	if int(e.login_gold_claimed) not in [0,100,150,200,250,400] or (not str(e.login_bonus_date).is_empty() and str(e.login_bonus_date)>str(e.login_date)):return false
+	e.login_gold_claimed=int(e.login_gold_claimed)
 	if int(e.login_cycle)<0 or int(e.login_cycle)>6 or int(e.streak)<0:return false
 	if not str(e.active_event) in ["","winter","love","summer"]:return false
 	for period in ["daily","weekly","lifetime"]:

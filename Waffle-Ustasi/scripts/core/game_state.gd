@@ -52,7 +52,7 @@ func fresh() -> Dictionary:
 		"time":0.0,"day_duration":120.0,"closing":0.0,"spawn_in":0.0,"next_order":1,"orders":[],"irons":[],
 		"plates":[],"batter":0,"stock":{},"fruit_work":{},"fruit_board":{"id":""},"melt":{"id":"","time":0.0},"auto_batter_time":0.0,
 		"auto_fruit_time":0.0,"sales":0,"tips":0,"missed":0,"waste":0,"served":0,
-		"satisfaction":100,"reputation":50,"traffic":{},"service_history":[],"customer_history":{},"ad_date":"","ad_count":0,"ad_receipts":[],"language":"tr",
+		"satisfaction":100,"reputation":50,"traffic":{},"service_history":[],"customer_history":{},"ad_date":"","ad_count":0,"ad_receipts":[],"ad_bonus_day":0,"qa_coupon_used":false,"language":"tr",
 		"incident":{},"incident_in":40.0,"incident_count":0,"stolen":0,"unpaid":0,"security_cost":0,"gifts":0,
 		"goal_paid":false,"goal_bonus":0,"auto_refill_time":0.0,"cash_due":0,"meal_payments":[],"counter_menu":[],"legacy_counter":false,"day_ledger":{},"engagement":Engagement.fresh(),"expansion":Expansion.fresh()}
 
@@ -205,17 +205,31 @@ func upgrade_day_locked(item:Dictionary)->bool:
 func missing_upgrade_requirements(item:Dictionary)->Array:
 	return item.get("requires",[]).filter(func(required):return not owned(str(required)))
 
+# Mixed purchases supplement gold; never discount beyond 30%.
+func mixed_cost(id:String)->Dictionary:
+	var item:=upgrade(id)
+	if item.is_empty():return {"gold":0,"tokens":0}
+	var count:=mini(int(state.tokens),floori(float(item.gold)*0.30/90.0))
+	return {"gold":int(item.gold)-count*90,"tokens":count}
+
 func can_buy(id: String, currency: String) -> bool:
 	var item := upgrade(id)
 	if item.is_empty() or state.phase != "shop" or owned(id) or upgrade_day_locked(item):
 		return false
 	if not missing_upgrade_requirements(item).is_empty():return false
+	if currency=="mixed":
+		var cost:=mixed_cost(id)
+		return cost.tokens>0 and state.gold>=cost.gold
 	return currency in ["gold","tokens"] and state[currency] >= item[currency]
 
 func buy(id: String, currency: String) -> bool:
 	if not can_buy(id,currency):
 		return false
-	state[currency] -= int(upgrade(id)[currency])
+	if currency=="mixed":
+		var cost:=mixed_cost(id)
+		state.gold-=int(cost.gold)
+		state.tokens-=int(cost.tokens)
+	else:state[currency] -= int(upgrade(id)[currency])
 	state.upgrades.append(id)
 	Engagement.record(state.engagement,"upgrades")
 	return true
@@ -1227,14 +1241,43 @@ func ad_remaining(date: String) -> int:
 		return 0
 	return maxi(0, AD_LIMIT-int(state.ad_count)) if date == state.ad_date else AD_LIMIT
 
-func reward_ad(receipt: String, date: String, completed: bool) -> bool:
-	if state.phase not in ["shop","summary"] or not completed or receipt.is_empty() or receipt in state.ad_receipts or ad_remaining(date) <= 0:
+func ad_gold_reward(kind:String,date:String)->int:
+	if kind=="sales" and state.phase=="summary" and int(state.ad_bonus_day)!=int(state.day):
+		return clampi(floori(float(state.sales)*0.50),0,100000)
+	if kind=="login" and state.phase in ["shop","summary"] and state.engagement.login_date==date and state.engagement.login_bonus_date!=date:
+		return int(state.engagement.login_gold_claimed)
+	return 0
+
+func can_ad_reward(kind:String,date:String)->bool:
+	return run_mode=="campaign" and state.phase in ["shop","summary"] and ad_remaining(date)>0 and (kind=="tokens" or ad_gold_reward(kind,date)>0)
+
+func reward_ad(receipt: String, date: String, completed: bool, kind:String="tokens") -> bool:
+	if not completed or receipt.is_empty() or receipt in state.ad_receipts or not can_ad_reward(kind,date):
 		return false
+	var amount:=ad_gold_reward(kind,date)
 	if state.ad_date != date:
 		state.ad_date = date
 		state.ad_count = 0
 	state.ad_receipts.append(receipt)
 	state.ad_count += 1
-	state.tokens += TOKEN_REWARD
+	if kind=="tokens":state.tokens += TOKEN_REWARD
+	else:
+		state.gold+=amount
+		if kind=="sales":state.ad_bonus_day=int(state.day)
+		elif kind=="login":state.engagement.login_bonus_date=date
 	return true
 
+func qa_available()->bool:
+	return OS.is_debug_build() and OS.has_feature("waffle_qa") and run_mode=="campaign" and state.phase=="shop"
+
+func claim_test_coupon()->bool:
+	if not qa_available() or state.qa_coupon_used:return false
+	state.tokens+=20000
+	state.qa_coupon_used=true
+	return true
+
+func qa_day_100()->bool:
+	if not qa_available() or int(state.day)>=100:return false
+	state.day=100
+	state.counter_menu=[]
+	return true

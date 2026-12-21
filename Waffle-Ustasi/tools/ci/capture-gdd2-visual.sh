@@ -23,6 +23,19 @@ PY
 godot="$work/godot"
 "$godot" --version
 "$godot" --headless --path "$project" --editor --import --quit
+if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '[waffle-v122-qa]'; then
+  out="$project/build/gdd2-visual"
+  mkdir -p "$out"
+  LIBGL_ALWAYS_SOFTWARE=1 timeout 180 xvfb-run -a -s "-screen 0 1600x720x24 -nolisten tcp" "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy --resolution 1600x720 --script tools/capture_v122.gd -- "$out" 2>&1 | tee "$out/render-v122.log"
+  if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/render-v122.log"; then exit 3; fi
+  test "$(find "$out" -maxdepth 1 -name 'Waffle-Ustasi-*.png' | wc -l)" -eq 3
+  LIBGL_ALWAYS_SOFTWARE=1 timeout 240 xvfb-run -a -s "-screen 0 1280x720x24 -nolisten tcp" "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 20 --script tools/test_menu_stability_runtime.gd 2>&1 | tee "$out/menu-stability.log"
+  if grep -Eq '^SCRIPT ERROR:|^ERROR:|^CHECK false' "$out/menu-stability.log"; then exit 3; fi
+  grep -Eq '^RESULT checks=[0-9]+ failures=0$' "$out/menu-stability.log"
+  (cd "$out" && sha256sum Waffle-Ustasi-*.png > sha256.txt)
+  exit 0
+fi
+
 # QA-only recheck: previous identical gameplay passed the full headless
 # suites and first-service GL run. Re-run the corrected menu selector and
 # the new real viewport milestone capture, without re-exporting the APK.

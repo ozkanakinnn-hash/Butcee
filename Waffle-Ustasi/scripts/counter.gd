@@ -44,6 +44,9 @@ var refresh_clock := 0.0
 var corrupt_save := false
 var ad_dialog: ConfirmationDialog
 var ad_button: Button
+var ad_kind:="tokens"
+var pending_ad_kind:="tokens"
+var pending_ad_date:=""
 var last_shape := ""
 var playfield: Control
 var shop_filter := "available"
@@ -315,6 +318,7 @@ func build() -> void:
 		root.process_mode=Node.PROCESS_MODE_DISABLED
 		root.queue_free()
 	ad_button=null
+	ad_kind="tokens"
 	playfield=null
 	hud=null;time_hud=null;gold_hud=null;token_hud=null;event_hud=null;message=null
 	if not has_node("KitchenBackdrop"):
@@ -338,8 +342,8 @@ func build() -> void:
 	active_hud=game.active() and not paused and not corrupt_save
 	var back_node:TextureRect=get_node("Background")
 	back_node.visible=true
-	back_node.texture=Premium.BACKDROP if active_hud else ART_BACKGROUND
-	back_node.modulate=Color.WHITE if active_hud else Color(0.35,0.28,0.24)
+	back_node.texture=Premium.BACKDROP if active_hud else BackRoom.HOME if game.state.phase=="shop" and shop_tab=="home" and not corrupt_save else ART_BACKGROUND
+	back_node.modulate=Color.WHITE if active_hud or (game.state.phase=="shop" and shop_tab=="home" and not corrupt_save) else Color(0.35,0.28,0.24)
 	back_node.stretch_mode=TextureRect.STRETCH_SCALE if active_hud else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	# No outer gameplay margin or empty HUD ribbon: backdrop runs under the
 	# entire screen, including actual safe insets. Menus keep normal padding.
@@ -631,7 +635,10 @@ func build_shop() -> void:
 		room.opened.connect(func(dest:String):
 			if generation!=ui_generation or ads.busy() or not is_instance_valid(room) or room.is_queued_for_deletion():return
 			if dest=="start":start_from_room()
+			elif dest=="ad":_request_ad()
 			else:shop_tab=dest;build())
+		ad_button=room.reward_button
+		_update_ad_offer()
 		return
 	var navigation:=row(root)
 	for entry in [["menu",trn("Tezgâh","Counter")],["upgrades",trn("Geliştirmeler","Upgrades")],["rewards",trn("Ödüller","Rewards")],["decor",trn("Dekorasyon","Decor")],["settings",trn("Ayarlar","Settings")],["studio",trn("Atölye","Studio")]]:
@@ -714,10 +721,13 @@ func build_shop() -> void:
 				var requirement:=label(card,trn("Önce satın al: ","Buy first: ")+", ".join(prerequisites),23)
 				requirement.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 			elif not game.upgrade_day_locked(item):
-				label(card,trn("Satın alınabilir","Available to buy") if game.can_buy(item.id,"gold") or game.can_buy(item.id,"tokens") else trn("Altın / token yetersiz","Not enough gold / tokens"),23)
+				label(card,trn("Satın alınabilir","Available to buy") if game.can_buy(item.id,"gold") or game.can_buy(item.id,"tokens") or game.can_buy(item.id,"mixed") else trn("Altın / token yetersiz","Not enough gold / tokens"),23)
 			var buttons := row(card)
 			button(buttons,"%s %s" % [int(item.gold),trn("altın","gold")],func(): buy_upgrade(item,"gold"),game.can_buy(item.id,"gold"),Color("8d642a"))
 			button(buttons,"%s token" % int(item.tokens),func(): buy_upgrade(item,"tokens"),game.can_buy(item.id,"tokens"),Color("64538e"))
+			var mix:Dictionary=game.mixed_cost(item.id)
+			if int(mix.tokens)>0:
+				button(card,"%s G + %s token"%[mix.gold,mix.tokens],func():buy_upgrade(item,"mixed"),game.can_buy(item.id,"mixed"),Color("47774f"))
 	_build_shop_bottom()
 
 func menu_category(item:Dictionary)->String:
@@ -836,7 +846,7 @@ func start_from_room()->void:
 
 func _build_shop_bottom() -> void:
 	var bottom := row(root)
-	_build_ad_offer(bottom)
+	_build_ad_offer(bottom,"login" if shop_tab=="rewards" and game.ad_gold_reward("login",Time.get_date_string_from_system())>0 else "tokens")
 	button(bottom,trn("Günü başlat","Start day"),func():
 		if ads.busy(): return
 		paused = false
@@ -883,8 +893,7 @@ func build_rewards(parent: Node) -> void:
 	var e:Dictionary=game.state.engagement
 	var date:=Time.get_date_string_from_system()
 	var body:=scroll_body(parent)
-	var event_name:=trn(Engagement.event_name(str(e.active_event),false),Engagement.event_name(str(e.active_event),true))
-	label(body,trn("Günlük giriş • ","Daily login • ")+event_name,34)
+	label(body,trn("Günlük giriş","Daily login"),34)
 	var reward_row:=row(body)
 	for i in range(7):
 		var card:=panel(reward_row,Color("47774f") if i<int(e.login_cycle) else Color("715039") if i==int(e.login_cycle) else Color("4d332b"))
@@ -1088,6 +1097,11 @@ func build_pause_menu(parent:Node)->void:
 
 func build_settings(parent: Node) -> void:
 	var body:=scroll_body(parent)
+	if game.qa_available():
+		var qa:=panel(body,Color("285a58"))
+		label(qa,trn("TEST SÜRÜMÜ • ayrı kayıt","TEST BUILD • separate save"),30)
+		button(qa,trn("WAFFLE-TEST-122 • +20.000 token","WAFFLE-TEST-122 • +20,000 tokens") if not game.state.qa_coupon_used else trn("Test kuponu kullanıldı","Test coupon redeemed"),func():tx(game.claim_test_coupon()),not game.state.qa_coupon_used and not ads.busy(),Color("47774f"))
+		button(qa,trn("100. gün test senaryosu","Day 100 test scenario"),func():tx(game.qa_day_100()),int(game.state.day)<100 and not ads.busy(),Color("8d642a"))
 	label(body,trn("Dil","Language"),26)
 	var selector:=OptionButton.new();selector.custom_minimum_size.y=52
 	for i in range(L10N.LANGS.size()):selector.add_item(L10N.NAMES[i],i)
@@ -1158,7 +1172,8 @@ func upgrade_icon(item: Dictionary) -> AtlasTexture:
 	upgrade_icon_cache[item.id]=atlas
 	return atlas
 
-func _build_ad_offer(parent: Node) -> void:
+func _build_ad_offer(parent: Node,kind:String="tokens") -> void:
+	ad_kind=kind
 	ad_button = button(parent,"",_request_ad,false,Color("62538c"))
 	if ads.privacy_available():
 		button(parent,trn("Reklam gizliliği","Ad privacy"),ads.open_privacy,not ads.busy())
@@ -1168,13 +1183,12 @@ func _update_ad_offer() -> void:
 	if not is_instance_valid(ad_button) or not game.state.phase in ["shop","summary"]:
 		return
 	var remaining := game.ad_remaining(Time.get_date_string_from_system())
-	var title := trn("İsteğe bağlı video +3 token","Optional video +3 tokens")
-	if ads.mock_enabled:
-		title = trn("Simülasyon +3 token","Mock +3 tokens")
-	elif ads.available():
-		title = trn("Test videosu +3 token","Test video +3 tokens")
-	elif not ads.available():
-		title = trn("Reklam şu an yok","Ads unavailable")
+	var amount:=game.ad_gold_reward(ad_kind,Time.get_date_string_from_system())
+	var reward:=trn("+3 token","+3 tokens") if ad_kind=="tokens" else "+%d G"%amount
+	var title:=trn("Reklam izle • ","Watch ad • ")+reward
+	if ads.mock_enabled:title=trn("Test reklamı • ","Mock ad • ")+reward
+	elif ads.available():title=trn("Test videosu • ","Test video • ")+reward
+	else:title=trn("Reklam şu an yok","Ads unavailable")
 	if reward_save_pending:
 		title=trn("Ödül kaydediliyor…","Saving reward…")
 	elif ads.busy():
@@ -1185,9 +1199,13 @@ func _update_ad_offer() -> void:
 		title = trn("Sonraki video","Next video")+" %ss" % ads.cooldown_seconds()
 	else:
 		title += " (%s/5)" % remaining
-	if ad_button.text!=title:ad_button.text = title
-	var disabled:=not ads.can_request() or remaining<=0 or corrupt_save or reward_save_pending
-	if ad_button.disabled!=disabled:ad_button.disabled=disabled
+	if ad_button.text!=title:
+		ad_button.text=title
+		if ad_button.get_parent() is BackRoom:ad_button.get_parent().queue_redraw()
+	var disabled:=not ads.can_request() or not game.can_ad_reward(ad_kind,Time.get_date_string_from_system()) or corrupt_save or reward_save_pending
+	if ad_button.disabled!=disabled:
+		ad_button.disabled=disabled
+		if ad_button.get_parent() is BackRoom:ad_button.get_parent().queue_redraw()
 
 func _ad_changed() -> void:
 	_sync_audio_suspend()
@@ -1201,13 +1219,16 @@ func _ad_changed() -> void:
 func _request_ad() -> void:
 	if corrupt_save or reward_save_pending or not foreground or game.state.phase not in ["shop","summary"] or game.ad_remaining(Time.get_date_string_from_system())<=0:
 		return
-	if not ads.request():
+	pending_ad_kind=ad_kind
+	pending_ad_date=Time.get_date_string_from_system()
+	if not game.can_ad_reward(pending_ad_kind,pending_ad_date) or not ads.request():
 		return
 	if not ads.mock_enabled:
 		return
 	ad_dialog = ConfirmationDialog.new()
 	ad_dialog.title = trn("Reklam simülasyonu","Mock advertisement")
-	ad_dialog.dialog_text = trn("Gerçek reklam değildir. Tamamla: +3 token; İptal: ödül yok.","No live ad. Complete: +3 tokens; Cancel: no reward.")
+	var reward:=trn("+3 token","+3 tokens") if pending_ad_kind=="tokens" else "+%d G"%game.ad_gold_reward(pending_ad_kind,pending_ad_date)
+	ad_dialog.dialog_text=trn("Gerçek reklam değildir. Tamamla: ","No live ad. Complete: ")+reward+trn("; İptal: ödül yok.","; Cancel: no reward.")
 	ad_dialog.ok_button_text = trn("Testi tamamla","Complete test")
 	add_child(ad_dialog)
 	ad_dialog.confirmed.connect(func(): ads.finish_test(true))
@@ -1218,8 +1239,10 @@ func _request_ad() -> void:
 func _ad_finished(receipt: String, complete: bool) -> void:
 	if is_instance_valid(ad_dialog):
 		ad_dialog.queue_free()
-	var ok := game.reward_ad(receipt,Time.get_date_string_from_system(),complete)
-	status = trn("+3 token eklendi","+3 tokens added") if ok else trn("Ödül yok; reklam tamamlanmadı veya kullanılamıyor. Oyuna devam edebilirsin.","No reward; ad incomplete or unavailable. You can keep playing.")
+	var amount:=game.ad_gold_reward(pending_ad_kind,pending_ad_date)
+	var reward:=trn("+3 token","+3 tokens") if pending_ad_kind=="tokens" else "+%d G"%amount
+	var ok:=game.reward_ad(receipt,pending_ad_date,complete,pending_ad_kind)
+	status = reward+trn(" eklendi"," added") if ok else trn("Ödül yok; reklam tamamlanmadı veya kullanılamıyor. Oyuna devam edebilirsin.","No reward; ad incomplete or unavailable. You can keep playing.")
 	if ok:
 		reward_save_pending=true
 		commit_save()
@@ -1278,6 +1301,7 @@ func build_summary() -> void:
 	if summary_rewards:
 		button(root,trn("Gün sonuna dön","Back to day summary"),func():summary_rewards=false;build())
 		build_rewards(root)
+		_build_ad_offer(root,"login" if game.ad_gold_reward("login",Time.get_date_string_from_system())>0 else "tokens")
 		return
 	var report:Dictionary=game.day_report()
 	var header:=row(root)
@@ -1320,7 +1344,7 @@ func build_summary() -> void:
 	var buttons:=row(root)
 	button(buttons,trn("Skor kartı","Score card"),func():export_poster("score",report,trn("Gün sonu","Day summary")))
 	button(buttons,trn("Ödüller ve görevler","Rewards and quests"),func():summary_rewards=true;build(),not ads.busy(),Color("8e6540"))
-	_build_ad_offer(buttons)
+	_build_ad_offer(buttons,"sales" if game.ad_gold_reward("sales",Time.get_date_string_from_system())>0 else "tokens")
 	button(buttons,trn("Yeni gün • Geliştirmeler","Next day • Upgrades"),func():
 		if not ads.busy():
 			summary_rewards=false

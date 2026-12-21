@@ -15,6 +15,7 @@ const HELP_VISITOR=preload("res://assets/art/help-visitor-v106.webp")
 const StockArt=preload("res://scripts/ui/stock_art.gd")
 const Premium=preload("res://scripts/ui/premium_art.gd")
 const REFERENCE=preload("res://assets/art/reference-counter.webp")
+const WAFFLE_BASE=preload("res://assets/art/waffle-base-v122.webp")
 const CHOCOLATE_SPREAD=preload("res://assets/art/premium-waffle-chocolate.webp")
 const CREAM_SPREAD=preload("res://assets/art/premium-waffle-cream.webp")
 const Art = preload("res://scripts/ui/kitchen_art.gd")
@@ -1567,8 +1568,14 @@ func draw_plate_food(plate:Dictionary,center:Vector2,diameter:float,tint:Color=C
 		draw_whole_waffle(plate,center,diameter,tint,plate_index)
 
 func draw_whole_waffle(plate:Dictionary,c:Vector2,d:float,tint:Color,plate_index:int=-1)->void:
-	Premium.tool(self,8,FoodLook.waffle_rect(c,d),tint,true)
+	# Plate and waffle are separate layers; recipe toppings stay dynamic.
+	Premium.tool(self,7,FoodLook.waffle_rect(c,d),tint,true)
+	draw_waffle_base(c,d,tint)
 	draw_toppings(plate.items,c,d*FoodLook.SURFACE_FRACTION,d/160.0,tint.a,plate_index,plate.get("sauce_paths",{}))
+
+func draw_waffle_base(center:Vector2,d:float,tint:Color=Color.WHITE)->void:
+	var extent:=Vector2(d*1.01,d*0.755)
+	draw_texture_rect(WAFFLE_BASE,Rect2(center-extent/2.0-Vector2(0,d*0.035),extent),false,tint)
 
 func draw_folding(plate:Dictionary,c:Vector2,d:float,p:float,tint:Color)->void:
 	# Preserve the existing finish/serve state, but the paper wraps underneath
@@ -1594,7 +1601,7 @@ func draw_packing(plate:Dictionary,center:Vector2,diameter:float,p:float,tint:Co
 	Art.fit_region(self,Art.WAFFLE_STATES,MotionArt.BOX_BASE,base,tint,true)
 	# The decorated waffle settles into the box before the lid folds around its hinge.
 	var food_c:=box_center-Vector2(0,14*(1-Motion.tween_curve(p/0.30)))*scale_
-	Art.food(self,0,Rect2(food_c-Vector2(47,28)*scale_,Vector2(94,56)*scale_),tint,true)
+	draw_waffle_base(food_c,94.0*scale_,tint)
 	draw_toppings(plate.items,food_c,36*scale_,0.58*scale_,tint.a,-1,plate.get("sauce_paths",{}))
 	var closing:=Motion.tween_curve((p-0.42)/0.53)
 	var extension:=-cos(closing*PI)*65.0*scale_
@@ -1843,7 +1850,7 @@ func draw_motion() -> void:
 			draw_contact_shadow(p.shadow,Vector2(52,13)*scale_,0.16)
 		match str(f.kind):
 			"serve","return_plate":draw_plate_food(f.payload,c,160.0*scale_,tint)
-			"base","return_iron":Art.food(self,0,FoodLook.waffle_rect(c,140.0*scale_),tint,true)
+			"base","return_iron":draw_waffle_base(c,140.0*scale_,tint)
 			"return_ingredient":draw_portion(str(f.payload.id),c,42*scale_)
 			"fruit_transfer":draw_cut_fruit(str(f.payload.id),c,37*scale_,game.slice_goal())
 			"return_raw":draw_whole_fruit(str(f.payload.id),c,68*scale_)
@@ -1892,7 +1899,7 @@ func draw_drag() -> void:
 		draw_plate_food(drag_plate,c,174,Color(1,1,1,0.98))
 	elif kind=="iron" and int(origin.id)<game.state.irons.size() and game.state.irons[int(origin.id)].phase=="ready":
 		draw_contact_shadow(drag_display+Vector2(0,10),Vector2(54,16),0.22)
-		Art.food(self,0,FoodLook.waffle_rect(c,150.0),Color.WHITE,true)
+		draw_waffle_base(c,150.0)
 	elif kind=="ingredient":
 		if target.get("kind","")=="cut_board" and game.ingredient(str(origin.id)).group=="fruit":draw_whole_fruit(str(origin.id),c,69)
 		else:draw_portion(str(origin.id),c,43)

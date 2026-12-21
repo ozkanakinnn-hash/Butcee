@@ -4,6 +4,7 @@ extends Control
 signal opened(destination:String)
 const Art=preload("res://scripts/ui/kitchen_art.gd")
 const L10N=preload("res://scripts/core/locale.gd")
+const HOME=preload("res://assets/art/home-menu-v122.webp")
 const ROOM=preload("res://assets/art/shop-interior-v2.webp")
 const Premium=preload("res://scripts/ui/premium_art.gd")
 const Brand=preload("res://scripts/ui/brand.gd")
@@ -15,11 +16,12 @@ var placements:Array[Rect2]=[]
 var captions:Array[String]=[]
 var icons:Array[int]=[]
 var paused_room:=false
+var reward_button:Button
 func configure(model:RefCounted,paused_:bool=false)->void:
 	game=model;paused_room=paused_
 	size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	size_flags_vertical=Control.SIZE_EXPAND_FILL
-	for spec in [
+	var specs:Array=[
 		["start","Güne Başla","Start Day",Rect2(95,270,740,565),0],
 		["upgrades","Geliştirmeler","Upgrades",Rect2(875,172,420,211),1],
 		["menu","Malzemeler","Ingredients",Rect2(1323,172,420,211),2],
@@ -27,7 +29,17 @@ func configure(model:RefCounted,paused_:bool=false)->void:
 		["decor","Dekorasyon","Decor",Rect2(1323,402,420,211),4],
 		["studio","Atölye","Studio",Rect2(875,632,420,211),5],
 		["settings","Ayarlar","Settings",Rect2(1323,632,420,211),6]
-	]:
+	]
+	if not paused_room:
+		specs=[
+			["start","GÜNÜ BAŞLAT","START DAY",Rect2(900,162,844,134),0],
+			["upgrades","Geliştirmeler","Upgrades",Rect2(900,318,410,174),1],
+			["rewards","Ödüller","Rewards",Rect2(1334,318,410,174),3],
+			["decor","Dekorasyon","Decor",Rect2(900,514,410,174),4],
+			["settings","Ayarlar","Settings",Rect2(1334,514,410,174),6],
+			["ad","Reklam izle","Watch ad",Rect2(900,718,844,104),7]
+		]
+	for spec in specs:
 		if paused_room and spec[0] not in ["start","settings"]:continue
 		var b:=Button.new()
 		var caption:=trn("Mutfağa Dön","Resume") if paused_room and spec[0]=="start" else trn(spec[1],spec[2])
@@ -36,6 +48,7 @@ func configure(model:RefCounted,paused_:bool=false)->void:
 		b.tooltip_text=caption;b.name="Object_"+str(spec[0])
 		b.flat=true;b.text=""
 		b.focus_mode=Control.FOCUS_ALL
+		if spec[0]=="ad":reward_button=b;b.add_theme_color_override("font_color",Color.TRANSPARENT);b.add_theme_color_override("font_hover_color",Color.TRANSPARENT);b.add_theme_color_override("font_pressed_color",Color.TRANSPARENT);b.add_theme_color_override("font_focus_color",Color.TRANSPARENT);b.add_theme_color_override("font_disabled_color",Color.TRANSPARENT)
 		b.pressed.connect(func():opened.emit(str(spec[0])))
 		add_child(b);buttons.append(b)
 		placements.append(Rect2(985,280,680,510) if paused_room and spec[0]=="settings" else spec[3])
@@ -63,6 +76,11 @@ func panel(r:Rect2,color:Color,border:Color,rad:int=24,thickness:int=6)->void:
 	draw_style_box(box,r)
 func menu_tile(r:Rect2,i:int)->void:
 	var play:=icons[i]==0
+	if icons[i]==7:
+		var disabled:=buttons[i].disabled
+		panel(r,Color("4b3833") if disabled else Color("704621"),Color("dfb575") if disabled else Color("f9d18a"),26,5)
+		label_center(buttons[i].text,r.grow(-9),34,Color("b1a18b") if disabled else Color("fff4d7"))
+		return
 	var active:=buttons[i].is_hovered() or buttons[i].has_focus()
 	var color:=Color("26842e") if play else Color("864029")
 	if buttons[i].button_pressed:color=color.darkened(.25)
@@ -71,15 +89,20 @@ func menu_tile(r:Rect2,i:int)->void:
 	panel(r.grow(-8),color,Color("ffe5a1"),39 if play else 24,5)
 	var core:=r.grow(-18)
 	draw_set_transform(Vector2.ZERO,0,size/SIZE)
+	if play and not paused_room:
+		MenuArt.icon(self,0,Rect2(core.position+Vector2(40,0),Vector2(115,core.size.y)))
+		label_center(captions[i],Rect2(core.position+Vector2(172,0),Vector2(core.size.x-196,core.size.y)),52)
+		return
 	var icon_rect:=Rect2(core.position+Vector2(55,8),Vector2(core.size.x-110,core.size.y*0.72)) if play else Rect2(core.position+Vector2(42,0),Vector2(core.size.x-84,core.size.y*.66))
 	MenuArt.icon(self,icons[i],icon_rect)
 	label_center(captions[i],Rect2(core.position.x,core.end.y-core.size.y*.25,core.size.x,core.size.y*.24),70 if play else 42)
 func _draw()->void:
 	if game==null or size.x<=0 or size.y<=0:return
 	draw_set_transform(Vector2.ZERO,0,size/SIZE)
-	draw_texture_rect(ROOM,Rect2(Vector2.ZERO,SIZE),false)
-	draw_rect(Rect2(Vector2.ZERO,SIZE),Color(0.15,0.08,0.03,0.18))
-	Art.fit_region(self,Brand.logo(str(game.state.language)),Rect2(Vector2.ZERO,Brand.logo(str(game.state.language)).get_size()),Rect2(36,5,310,254))
+	draw_texture_rect(ROOM if paused_room else HOME,Rect2(Vector2.ZERO,SIZE),false)
+	if paused_room:draw_rect(Rect2(Vector2.ZERO,SIZE),Color(0.15,0.08,0.03,0.18))
+	else:panel(Rect2(871,12,902,840),Color(0.20,0.09,0.035,0.82),Color("b57b43"),36,4)
+	Art.fit_region(self,Brand.logo(str(game.state.language)),Rect2(Vector2.ZERO,Brand.logo(str(game.state.language)).get_size()),Rect2(36,5,310,254) if paused_room else Rect2(155,60,624,370))
 	var bar:=Rect2(876,22,868,113)
 	panel(bar,Color("54281c"),Color("ffd585"),40,7)
 	Premium.hud(self,0,Rect2(897,29,98,96))

@@ -97,11 +97,11 @@ jobs:
       - name: Upload verified APK and validation record
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
-          name: waffle-ustasi-v121-mobile-offline-debug
+          name: waffle-ustasi-v122-mobile-offline-debug
           path: |
-            Waffle-Ustasi/build/Waffle-Ustasi-v1.0.21-test.apk
-            Waffle-Ustasi/build/Waffle-Ustasi-v1.0.21-test.sha256
-            Waffle-Ustasi/build/Waffle-Ustasi-v1.0.21-test-validation.txt
+            Waffle-Ustasi/build/Waffle-Ustasi-v1.0.22-test.apk
+            Waffle-Ustasi/build/Waffle-Ustasi-v1.0.22-test.sha256
+            Waffle-Ustasi/build/Waffle-Ustasi-v1.0.22-test-validation.txt
           if-no-files-found: error
           retention-days: 7
 
@@ -138,3 +138,37 @@ jobs:
 
 
 
+
+  reward-admob-qa:
+    if: contains(github.event.head_commit.message, '[waffle-v122-qa]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        shell: bash
+        working-directory: Waffle-Ustasi
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          sparse-checkout: Waffle-Ustasi
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build optional native demo ads test APK
+        run: |
+          work="$(mktemp -d)"
+          curl --fail --location --retry 2 --max-time 300 "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip" -o "$work/engine.zip"
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $work/engine.zip" | sha256sum -c -
+          unzip -q "$work/engine.zip" -d "$work"
+          mkdir -p build/reward-native
+          bash tools/ci/android-gdd2-beta1.sh "$work/Godot_v4.7.2-stable_linux.x86_64" build/reward-native v122
+          rm -rf "$work"
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        if: always()
+        with:
+          name: waffle-ustasi-v122-native-admob-qa
+          path: Waffle-Ustasi/build/reward-native/
+          if-no-files-found: warn
+          retention-days: 7

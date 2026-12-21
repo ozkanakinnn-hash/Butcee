@@ -17,7 +17,7 @@ var earned := false
 var foreground := true
 var privacy_serial := 0
 var bridge := Bridge.new()
-var mock_enabled := OS.is_debug_build() and not OS.has_feature("mobile") and "--waffle-mock-ads" in OS.get_cmdline_user_args()
+var mock_enabled := OS.is_debug_build() and ((OS.has_feature("waffle_qa") and OS.has_feature("waffle_qa_mock")) or (not OS.has_feature("mobile") and "--waffle-mock-ads" in OS.get_cmdline_user_args()))
 
 func available() -> bool:
 	return mock_enabled or bridge.available()
@@ -51,7 +51,7 @@ func request() -> bool:
 
 func request_test() -> bool:
 	# Direct use is only for debug desktop tests; never a mobile/release reward path.
-	if not OS.is_debug_build() or OS.has_feature("mobile") or busy() or not foreground:
+	if not OS.is_debug_build() or (OS.has_feature("mobile") and not mock_enabled) or busy() or not foreground:
 		return false
 	_begin("mock")
 	phase = "showing"

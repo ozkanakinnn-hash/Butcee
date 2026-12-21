@@ -60,7 +60,7 @@ func _decode(candidate: String) -> Dictionary:
 	if historical_menu:
 		parsed.counter_menu=[]
 		parsed.legacy_counter=parsed.get("phase","") in ["day","closing"]
-	for key in ["cash_due","legacy_counter","fruit_board","day_ledger","meal_payments","melt","reputation","traffic","service_history","customer_history","expansion","day_duration"]:
+	for key in ["cash_due","legacy_counter","fruit_board","day_ledger","meal_payments","melt","reputation","traffic","service_history","customer_history","expansion","day_duration","ad_bonus_day","qa_coupon_used"]:
 		if not parsed.has(key):parsed[key]=defaults_copy[key]
 	if not parsed.get("customer_history",{}) is Dictionary:parsed.customer_history={}
 	validator.state=parsed
@@ -73,6 +73,7 @@ func _decode(candidate: String) -> Dictionary:
 			parsed[key] = int(parsed[key])
 		elif typeof(defaults_copy[key])==TYPE_FLOAT and not is_finite(float(parsed[key])):
 			return {}
+	if parsed.ad_bonus_day>parsed.day:return {}
 	if parsed.cash_due<0 or parsed.counter_menu.size()>MODEL.MENU_LIMIT or parsed.gold < 0 or parsed.tokens < 0 or parsed.day < 1 or not parsed.phase in ["day","shop","closing","summary"]:
 		return {}
 	if parsed.reputation>100 or parsed.service_history.size()>3:return {}
@@ -144,7 +145,7 @@ func _decode(candidate: String) -> Dictionary:
 			if not typeof(value) in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(value)) or float(value)!=floorf(float(value)) or value<(-1 if key!="day" else 1):return {}
 			ledger[key]=int(value)
 		if ledger.day!=parsed.day or parsed.phase=="shop" or (parsed.phase=="summary" and ledger.closing_gold<0) or (parsed.phase in ["day","closing"] and ledger.closing_gold!=-1):return {}
-	for key in ["voice","sfx_volume","music_volume","voice_volume","quality"]:
+	for key in ["voice","sfx_volume","music_volume","voice_volume","quality","login_gold_claimed","login_bonus_date"]:
 		if not parsed.engagement.has(key):parsed.engagement[key]=defaults_copy.engagement[key]
 	if not parsed.language in ["tr","en","es","de","pt_BR","fr","ar"] or parsed.satisfaction<0 or parsed.satisfaction>100 or parsed.ad_count<0 or parsed.ad_count>MODEL.AD_LIMIT:return {}
 	if (not parsed.ad_date.is_empty() and not MODEL.Engagement.valid_date(parsed.ad_date)) or (parsed.ad_date.is_empty() and parsed.ad_count>0):return {}
