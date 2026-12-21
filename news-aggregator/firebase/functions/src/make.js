@@ -24,7 +24,7 @@
 
 const { Timestamp } = require('firebase-admin/firestore');
 const { isClickbait, storyTokens, sameStory } = require('./importance');
-const { isQuietHour, isCritical, fold } = require('./quiet-hours');
+const { isCritical, fold } = require('./quiet-hours');
 
 // X'te anında paylaşılacak olağanüstü olaylar: can güvenliği listesi (isCritical) + büyük patlama, silahlı/İHA saldırısı,
 // uçak düşmesi, rehine, suikast, boğaz kapanması. Yalnız X içindir; bildirim ve gece kuralları isCritical'da kalır.
@@ -227,12 +227,31 @@ async function webhookSend(url, payload, fetchImpl = fetch) {
  * - Yedek plan (Gemini yok): 12:00–18:00 TSİ `make_gap_peak_min` (vars. 30), diğer saatler `make_gap_min` (vars. 45).
  *   Son dakika için aynı kural; `breaking_gap_min` verilmişse yoğun olmayan saatlerde onu kullanır.
  */
-function gapMinutes(config, now, kind = 'gundem') {
-  if (config.ai_on) return Number(config.ai_gap_min) || 20;
-  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(new Date(now)));
-  if (hour >= 12 && hour < 18) return Number(config.make_gap_peak_min) || 30;
-  const off = kind === 'breaking' ? config.breaking_gap_min ?? config.make_gap_min : config.make_gap_min;
-  return Number(off) || 45;
+/**
+ * Saate göre gönderi aralığı (dakika, TSİ). Varsayılan tablo (Aralık 2026, sahibin onayladığı plan):
+ * 07–10: 20 · 10–12: 30 · 12–14: 20 · 14–17: 30 · 17–23: 20 · 23–24: 40 · 00–07 gece: yalnız önemli/acil (60).
+ * Ayar (deploy gerekmez): app_meta/social.x_aralik_tablosu = "7-10:20,10-12:30,…" (eksik saatler 30).
+ */
+const ARALIK_VARSAYILAN = '0-7:60,7-10:20,10-12:30,12-14:20,14-17:30,17-23:20,23-24:40';
+function istHour(now) {
+  return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(new Date(now)));
+}
+function gapMinutes(config = {}, now = Date.now(), kind = 'gundem') {
+  const hour = istHour(now);
+  const tablo = String(config.x_aralik_tablosu || ARALIK_VARSAYILAN).split(',');
+  for (const parca of tablo) {
+    const m = /^\s*(\d{1,2})\s*-\s*(\d{1,2})\s*:\s*(\d{1,3})\s*$/.exec(parca);
+    if (m && hour >= Number(m[1]) && hour < Number(m[2])) return Number(m[3]);
+  }
+  return kind === 'breaking' ? Number(config.breaking_gap_min) || 30 : 30;
+}
+
+/** X gecesi (varsayılan 00–07 TSİ): yalnız olağanüstü/acil haber. Ayar: x_gece_bas, x_gece_bit. */
+function xGece(config = {}, now = Date.now()) {
+  const bas = Number.isFinite(Number(config.x_gece_bas)) && config.x_gece_bas !== undefined ? Number(config.x_gece_bas) : 0;
+  const bit = Number.isFinite(Number(config.x_gece_bit)) && config.x_gece_bit !== undefined ? Number(config.x_gece_bit) : 7;
+  const h = istHour(now);
+  return bas < bit ? h >= bas && h < bit : h >= bas || h < bit;
 }
 
 /**
@@ -314,7 +333,7 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
   };
   const picks = [];
   const reasons = {};
-  const quiet = isQuietHour(new Date(now));
+  const quiet = xGece(config, now); // X gecesi (00–07): yalnız acil/olağanüstü
 
   const base = stories
     .filter((s) => s.url && s.title && Array.isArray(s.srcs) && s.srcs.length)
@@ -455,6 +474,16 @@ function planFollowUps({ stories = [], xq = {}, now = Date.now(), config = {} })
   return out.slice(0, 2); // tur başına en fazla 2 takip
 }
 
+/**
+ * Saf: yapay zekâ metninde kaynak verilerinde (başlık, özet, diğer yayıncı başlıkları) geçmeyen bir rakam var mı?
+ * Varsa metin uydurma bilgi içerebilir → kullanılmaz. Binlik ayırıcı/ondalık farkı (6.029,72 ~ 6029.72) yok sayılır.
+ */
+function uydurmaRakam(text, story = {}) {
+  const sayilar = (t) => (String(t || '').match(/\d[\d.,]*/g) || []).map((x) => x.replace(/[.,]/g, '').replace(/^0+(?=\d)/, '')).filter((x) => x.length);
+  const kaynak = new Set(sayilar([story.title, story.sum, ...(story.more || []).map((m) => m && m.t), story.ai_title, story.ozet_kaynak].join(' ')));
+  return sayilar(text).some((n) => !kaynak.has(n));
+}
+
 /** Bülten Make'e gönderilmeli mi? (saf fonksiyon) */
 function bulletinDue({ briefing, state = {}, config = DEFAULTS, now = Date.now() }) {
   if (config.send_bulletin === false || !briefing || !briefing.id) return false;
@@ -513,8 +542,8 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     try {
       // Aşama 5: Buffer API önce, hata olursa Make senaryosu (yedek)
       const r = await require('./x-gonder').sendX(db, config, payload, { fetchImpl, now });
-      await db.collection('social_log').add({ ...logEntry, make: true, dry_run: false, via: r.via, ...(r.bufferError ? { buffer_error: r.bufferError } : {}) });
-      sent.push(r.bufferError ? `${payload.tur} (Make yedeği)` : payload.tur);
+      await db.collection('social_log').add({ ...logEntry, make: true, dry_run: false, via: r.via, ...(r.bufferError ? { buffer_error: r.bufferError } : {}), ...(r.belirsiz ? { belirsiz: true } : {}) });
+      sent.push(r.belirsiz ? `${payload.tur} (Buffer durumu belirsiz)` : r.bufferError ? `${payload.tur} (Make yedeği)` : payload.tur);
       return r;
     } catch (err) {
       await db.collection('social_log').add({ ...logEntry, make: true, dry_run: false, errors: [err.message] });
@@ -634,7 +663,10 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     // Öncelik: doğrulanmış olayın editör özeti → bu turdaki yapay zekâ özeti (başlığı tekrarlamıyorsa).
     const tekrar = (a, b) => { const x = new Set(storyTokens(a)); const y = storyTokens(b); return y.length && y.filter((w) => x.has(w)).length / y.length >= 0.7; };
     const aiOzet = String(ozet || '').trim();
-    const ozetMetni = ai.ozet1 && !tekrar(ai.title || story.title, ai.ozet1) ? ai.ozet1 : aiOzet && !tekrar(ai.title || xb || story.title, aiOzet) ? aiOzet : '';
+    // Uydurma denetimi: anlık özette (yalnız başlık/özet/diğer başlıklarla yazılır) bu verilerde geçmeyen rakam varsa
+    // o özet kullanılmaz. Editör özeti (ai.ozet1) haber metinlerinin tamamından yazıldığı için bu denetime girmez.
+    const ozetMetni = ai.ozet1 && !tekrar(ai.title || story.title, ai.ozet1) ? ai.ozet1
+      : aiOzet && !uydurmaRakam(aiOzet, story) && !tekrar(ai.title || xb || story.title, aiOzet) ? aiOzet : '';
     if (!ozetMetni && config.x_ozet_zorunlu !== false && !isOlaganustu(story.title)) {
       // Özet yoksa (yapay zekâ kotası vb.) bu tur gönderilmez; hikâye yeniden aday olur (sonraki turda özetlenir)
       reasons[tur] = 'özet yok, sonraki tur';
@@ -668,6 +700,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       }
     }
     const payload = xPayload(shown, now, { tur, ozet, baslik: story.title, gorsel_kart: gorselKart });
+    if ((picks.find((p) => p.story.id === story.id) || {}).critical) payload.acil = true; // olağanüstü: toplam sınırdan muaf
     // Aşama 7: çok önemli ve çok kaynaklı son dakikada 3 öğelik haber dizisi (yalnız Buffer yolunda)
     // Kaynak yanıtı varsayılan KAPALI (Aralık 2026, sahibin kararı: altına ayrı "kaynağa bakın" gönderisi istenmiyor).
     // Açmak: x_kaynak_yanit=true
@@ -733,6 +766,6 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
 }
 
 module.exports = {
-  isIlgi, isGundemSoz, planFollowUps, isHizmet, isOlaganustu, kartGerekli, aiFields, gercekSonDakika, sourceReply,
-  validXTitle, gapMinutes, pickStories, bulletinDue, xText, bulletinXText, xPayload, bulletinPayload, runMake, makeSamples, webhookSend, webhookUrl, DEFAULTS,
+  dayKeyOf: (ms) => dayKey(ms), isIlgi, isGundemSoz, planFollowUps, uydurmaRakam, isHizmet, isOlaganustu, kartGerekli, aiFields, gercekSonDakika, sourceReply,
+  validXTitle, gapMinutes, xGece, pickStories, bulletinDue, xText, bulletinXText, xPayload, bulletinPayload, runMake, makeSamples, webhookSend, webhookUrl, DEFAULTS,
 };

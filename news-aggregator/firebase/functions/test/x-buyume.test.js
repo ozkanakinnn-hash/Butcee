@@ -58,7 +58,7 @@ test('paylaşım sayfası: yalnız doğrulanmış olay, kaçışlı HTML, OG eti
   assert.ok(!/<script/i.test(h));
 });
 
-test('ölçüm: metinden tür; iki hafta üst üste zayıf isteğe bağlı tür kapatılır; yorum listesi', () => {
+test('ölçüm: metinden tür; varsayılan 4 hafta üst üste zayıf tür öneri listesine girer; yorum listesi', () => {
   const perf = require('../src/performans');
   assert.equal(perf.textTur('GELİŞME | Patlamada 3 ölü'), 'gelisme');
   assert.equal(perf.textTur('1/6 Google araştırmacısı istifa etti'), 'dizi');
@@ -69,7 +69,9 @@ test('ölçüm: metinden tür; iki hafta üst üste zayıf isteğe bağlı tür 
   const w1 = perf.zayifTurler(sum, {});
   assert.deepEqual(w1.zayif, { dizi: 1 });
   assert.equal(w1.kapat.length, 0, 'ilk hafta yalnız işaret');
-  const w2 = perf.zayifTurler(sum, w1.zayif);
+  assert.equal(perf.zayifTurler(sum, w1.zayif).kapat.length, 0, '2. hafta: henüz öneri yok (4 hafta)');
+  assert.equal(perf.zayifTurler(sum, { dizi: 3 }).kapat.length, 1, '4. hafta: öneri');
+  const w2 = perf.zayifTurler(sum, w1.zayif, { hafta: 2 });
   assert.deepEqual(w2.kapat, [{ tur: 'dizi', ayar: 'flood_enabled' }]);
   assert.ok(!w2.kapat.some((k) => k.tur === 'son_dakika'), 'son dakika asla kapatılmaz');
   const { yorumText } = require('../src/x-yorum');
@@ -87,7 +89,7 @@ test('piyasa alarmı: sert hareket ya da 14 günlük rekor; 3 saat bekleme', () 
   const items = [{ id: 'gram_gold', value: 6029.72, change_pct: -1.6 }, { id: 'usdtry', value: 51.32, change_pct: 0.04 }];
   const a = marketAlerts(items, {}, {}, NOW);
   assert.equal(a.length, 1);
-  assert.match(a[0].text, /^SON DAKİKA \| Gram altın sert düştü: 6\.029,72 TL · Günlük: %1,60 düşüş/);
+  assert.match(a[0].text, /^PİYASA \| Gram altın sert düştü: 6\.029,72 TL · Günlük: %1,60 düşüş/);
   assert.equal(marketAlerts(items, {}, { son: { [a[0].key]: NOW - 60 * 60_000 } }, NOW).length, 0, '3 saat bekleme');
   const series = { usdtry: Array.from({ length: 30 }, (_, i) => ({ t: NOW - i * 3_600_000, v: 51 })) };
   const r = marketAlerts([{ id: 'usdtry', value: 51.5, change_pct: 0.3 }], series, {}, NOW);

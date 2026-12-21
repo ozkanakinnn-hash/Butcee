@@ -26,7 +26,7 @@ test('Resmi Gazete: fihrist ayrıştırılır, ilan bölümü atlanır; kural se
   assert.ok(!k.some((x) => x.i === 1), 'üniversite iç yönetmeliği seçilmez');
   const p = rg.parseSecim('{"secilenler":[{"i":0,"baslik":"Altın alımında nakit sınırı getirildi","ozet":"Değerli maden alımlarında nakit ödemeye sınır geldi.","etiket":"#altın","gorsel":"gold bars"}]}', items);
   const t = rg.rgXText(p[0]);
-  assert.match(t, /^Resmi Gazete \| Altın alımında nakit sınırı getirildi/);
+  assert.match(t, /^RESMÎ GAZETE \| Altın alımında nakit sınırı getirildi/);
   assert.match(t, /#ResmiGazete #altın$/);
   assert.ok(t.length <= 280);
   assert.equal(rg.parseSecim('bozuk', items), null);

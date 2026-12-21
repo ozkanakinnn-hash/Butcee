@@ -43,6 +43,12 @@ function quakeXText(q) {
   return text.slice(0, 280);
 }
 
+/** Saf: deprem daha önce (başka kurumun kaydıyla) gönderilmiş mi? ±3 dk ve ~100 km. */
+function ayniDeprem(q, gecmis = []) {
+  return gecmis.some((g) => g.id === q.id || (Math.abs(g.t - q.time_ms) <= 3 * 60_000
+    && Math.hypot((g.lat - q.lat) * 111, (g.lon - q.lon) * 111 * Math.cos((q.lat * Math.PI) / 180)) <= 100));
+}
+
 /** Yeni büyük depremleri X'e gönderir. @returns {Promise<{status: string, sent: number}>} */
 async function postQuakes(db, quakes = [], { fetchImpl = fetch, now = Date.now(), cardFn, send } = {}) {
   if (!quakes.length) return { status: 'yok', sent: 0 };
@@ -51,7 +57,13 @@ async function postQuakes(db, quakes = [], { fetchImpl = fetch, now = Date.now()
   if (config.enabled !== true || config.x_enabled !== true) return { status: 'X kapalı', sent: 0 };
   const min = Number(config.x_deprem_min) || 4.5;
   let sent = 0;
+  // Aynı deprem farklı kurumlarca (AFAD / EMSC) farklı kimlik ve büyüklükle duyurulabilir: son 6 saatte X'e giden
+  // depremlerden ±3 dk ve 100 km içindeki tekrar gönderilmez.
+  const stRef = db.doc('notify_state/x_deprem');
+  let gecmis = [];
+  try { gecmis = (((await stRef.get()).data() || {}).son || []).filter((g) => now - g.t <= 6 * 3_600_000); } catch { /* yok */ }
   for (const q of quakes.filter((x) => x.mag >= min)) {
+    if (ayniDeprem(q, gecmis)) continue;
     const metin = quakeXText(q);
     const baslik = metin.split('\n')[0].replace(/^SON DAKİKA \| /, '');
     const logEntry = { at: Timestamp.fromMillis(now), tur: 'deprem', story_id: `deprem-${q.id}`, baslik, kategori: 'deprem' };
@@ -79,7 +91,8 @@ async function postQuakes(db, quakes = [], { fetchImpl = fetch, now = Date.now()
       const r = await (send || require('./x-gonder').sendX)(db, config, payload, { fetchImpl, now });
       await db.collection('social_log').add({ ...logEntry, dry_run: false, x: metin, via: r.via || '' });
       sent += 1;
-      await db.doc('notify_state/x_deprem').set({ last_at: now, last: baslik }, { merge: true });
+      gecmis = [...gecmis, { t: q.time_ms, lat: q.lat, lon: q.lon, mag: q.mag, id: q.id }].slice(-20);
+      await stRef.set({ last_at: now, last: baslik, son: gecmis }, { merge: true });
     } catch (err) {
       await db.collection('social_log').add({ ...logEntry, dry_run: false, hata: String(err.message).slice(0, 200) });
     }
@@ -87,4 +100,4 @@ async function postQuakes(db, quakes = [], { fetchImpl = fetch, now = Date.now()
   return { status: 'tamam', sent };
 }
 
-module.exports = { placeParts, quakeXText, postQuakes };
+module.exports = { placeParts, quakeXText, postQuakes, ayniDeprem };

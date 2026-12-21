@@ -110,13 +110,20 @@ exports.fetchRssFeeds = onSchedule(
     } catch (err) {
       logger.warn('Piyasa hatası', { error: err.message });
     }
-    try {
+    // Yayın kilidi: tur 9 dk'ya kadar sürebilir, bir sonraki tur başlamış olabilir. X'e gönderen adımlar yalnız kilidi
+    // alan turda çalışır (aynı haber iki kez gitmesin). Kilit alınamazsa bu turda X adımları atlanır.
+    const kilit = require('./src/kilit');
+    const kilitSahibi = kilit.newOwner();
+    let xKilit = false;
+    try { xKilit = await kilit.acquire(db, 'x_yayin', { owner: kilitSahibi }); } catch (err) { logger.warn('Yayın kilidi alınamadı', { error: err.message }); }
+    if (!xKilit) logger.warn('Yayın kilidi başka turda: bu turda X adımları atlandı');
+    if (xKilit) try {
       const pa = await require('./src/x-piyasa').runMarketAlarm(db);
       if (!['yok', 'gece', 'kapalı'].includes(pa.status)) logger.info('Piyasa alarmı (X)', pa);
     } catch (err) {
       logger.warn('Piyasa alarmı hatası', { error: err.message });
     }
-    try {
+    if (xKilit) try {
       // Resmi Gazete: 07:30 TSİ sonrası günün fihristi; haber niteliğindeki kararlar X'e (günde en çok 3)
       const rgz = await require('./src/resmi-gazete').runResmiGazete(db);
       if (!['bekle', 'kapalı', 'X kapalı'].includes(rgz.status)) logger.info('Resmi Gazete', rgz);
@@ -129,14 +136,14 @@ exports.fetchRssFeeds = onSchedule(
     } catch (err) {
       logger.warn('Fiyat alarmı hatası', { error: err.message });
     }
-    try {
+    if (xKilit) try {
       const token = TELEGRAM_BOT_TOKEN.value();
       const r = await runSocial(db, { token: usable(token) ? token.trim() : '' });
       if (r.status !== 'kapalı' && r.status !== 'bekle') logger.info('Sosyal paylaşım', r);
     } catch (err) {
       logger.warn('Sosyal paylaşım hatası', { error: err.message });
     }
-    try {
+    if (xKilit) try {
       const { runMake } = require('./src/make');
       const token = TELEGRAM_BOT_TOKEN.value();
       const m = await runMake(db, { token: usable(token) ? token.trim() : '' });
@@ -144,7 +151,7 @@ exports.fetchRssFeeds = onSchedule(
     } catch (err) {
       logger.warn('Make hatası', { error: err.message });
     }
-    try {
+    if (xKilit) try {
       // X akışları: hafta içi 07:30/12:30/18:30/23:30, hafta sonu 20:30 (app_meta/social.send_akis ile açılır)
       const { runAkis } = require('./src/akis');
       const a = await runAkis(db);
@@ -152,7 +159,7 @@ exports.fetchRssFeeds = onSchedule(
     } catch (err) {
       logger.warn('Akış hatası', { error: err.message });
     }
-    try {
+    if (xKilit) try {
       // Günlük Gündem Analizi (hafta içi 16:00 TSİ, X)
       const { runAnaliz } = require('./src/analiz');
       const an = await runAnaliz(db);
@@ -160,6 +167,7 @@ exports.fetchRssFeeds = onSchedule(
     } catch (err) {
       logger.warn('Gündem Analizi hatası', { error: err.message });
     }
+    if (xKilit) try { await kilit.release(db, 'x_yayin', { owner: kilitSahibi }); } catch { /* süre dolunca açılır */ }
     try {
       // Günlük Telegram raporu (yalnızca sahibin özel sohbetine): her gün 12:00 TSİ sonrası ilk turda
       const { runRapor } = require('./src/rapor');
@@ -278,7 +286,7 @@ exports.piyasaX = onSchedule(
   }
 );
 
-// Büyüme: Pazar 20:00 "Haftanın 5 olayı" dizisi (Telegram onayı; 15 dk içinde karar yoksa otomatik)
+// Büyüme: Pazar 20:00 "Haftanın 5 olayı" dizisi (Telegram onayı; onaylanmazsa paylaşılmaz)
 exports.haftalikX = onSchedule(
   { schedule: '0 20 * * 0', timeZone: 'Europe/Istanbul', timeoutSeconds: 120, memory: '256MiB', retryCount: 1, secrets: [TELEGRAM_BOT_TOKEN] },
   async () => {

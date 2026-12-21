@@ -25,14 +25,26 @@ const CREATE = `mutation CreatePost($input: CreatePostInput!) {
   }
 }`;
 
+/**
+ * Belirsiz hata: zaman aşımı, bağlantı kopması ya da Buffer 5xx. İstek Buffer'a ulaşmış ve gönderi yayımlanmış
+ * olabilir → Make yedeğine GEÇİLMEZ, aynı metin yeniden denenmez (çift gönderi olmasın).
+ */
+const belirsiz = (msg) => Object.assign(new Error(msg), { belirsiz: true });
+
 async function gql(fetchImpl, key, query, variables = {}) {
-  const res = await fetchImpl(API, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query, variables }),
-    signal: AbortSignal.timeout(20_000),
-  });
+  let res;
+  try {
+    res = await fetchImpl(API, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, variables }),
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch (err) {
+    throw belirsiz(`Buffer bağlantı/zaman aşımı: ${String(err && err.message || err).slice(0, 120)}`);
+  }
   const body = await res.json().catch(() => ({}));
+  if (res.status >= 500) throw belirsiz(`Buffer ${res.status}: sunucu hatası (durum belirsiz)`);
   if (!res.ok || (body.errors && body.errors.length)) {
     throw new Error(`Buffer ${res.status}: ${String((body.errors && body.errors[0] && body.errors[0].message) || 'hata').slice(0, 160)}`);
   }
@@ -82,7 +94,7 @@ async function bufferPost(payload, { key = bufferKey, channelId = DEFAULT_CHANNE
   try {
     d = await gql(fetchImpl, key, CREATE, { input });
   } catch (err) {
-    if (!payload.alinti_id) throw err;
+    if (!payload.alinti_id || err.belirsiz) throw err;
     // Alıntı kabul edilmezse aynı metin alıntısız gider (gelişme kaybolmasın)
     delete input.metadata;
     d = await gql(fetchImpl, key, CREATE, { input });
@@ -94,9 +106,33 @@ async function bufferPost(payload, { key = bufferKey, channelId = DEFAULT_CHANNE
 
 /**
  * X'e gönderir: Buffer → (hata) → Make. Make de başarısızsa hata fırlatır.
- * @returns {Promise<{via: 'buffer'|'make', id?: string, bufferError?: string}>}
+ * Buffer'da durum belirsizse (zaman aşımı/5xx) Make'e geçilmez: { via: 'buffer', belirsiz: true }.
+ * @returns {Promise<{via: 'buffer'|'make', id?: string, bufferError?: string, belirsiz?: boolean}>}
  */
+/**
+ * Toplam günlük X sınırı (tüm türler: haber, gelişme, akış, analiz, piyasa, Resmî Gazete, deprem…). Haber sınırı
+ * (make_daily_cap) ayrıca geçerlidir; bu, zamanlanmış/takip gönderileriyle toplamın kontrolsüz artmasını engeller.
+ * Deprem ve olağanüstü olay (payload.acil) muaftır. Ayar: x_toplam_gunluk (varsayılan 60). Sayaç: notify_state/x_sayac.
+ */
+const TOPLAM_VARSAYILAN = 60;
+const gunOf = (ms) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 10);
+async function toplamSayac(db) {
+  try { return (await db.doc('notify_state/x_sayac').get()).data() || {}; } catch { return {}; }
+}
+
 async function sendX(db, config, payload, { fetchImpl = fetch, now = Date.now(), key = bufferKey } = {}) {
+  const muaf = payload.acil === true || payload.kategori === 'deprem';
+  const sayac = await toplamSayac(db);
+  const bugun = sayac.gun === gunOf(now) ? Number(sayac.n) || 0 : 0;
+  const sinir = Number(config.x_toplam_gunluk) || TOPLAM_VARSAYILAN;
+  if (!muaf && bugun >= sinir) throw new Error(`toplam günlük X sınırı doldu (${bugun}/${sinir})`);
+  const say = async () => { try { await db.doc('notify_state/x_sayac').set({ gun: gunOf(now), n: bugun + 1 }, { merge: true }); } catch { /* sayaç */ } };
+  const r = await sendXInner(db, config, payload, { fetchImpl, now, key });
+  await say();
+  return r;
+}
+
+async function sendXInner(db, config, payload, { fetchImpl, now, key }) {
   let bufferError = '';
   if (key && config.gonderici !== 'make') {
     try {
@@ -105,6 +141,11 @@ async function sendX(db, config, payload, { fetchImpl = fetch, now = Date.now(),
       return { via: 'buffer', id: r.id };
     } catch (err) {
       bufferError = err.message;
+      if (err.belirsiz) {
+        // Gönderi yayımlanmış olabilir: Make'e geçilmez, çağıran "gönderildi" sayar (yeniden denemez)
+        await status(db, `BELİRSİZ (Make'e geçilmedi): ${bufferError} (${new Date(now).toISOString().slice(0, 16)} UTC)`);
+        return { via: 'buffer', belirsiz: true, bufferError };
+      }
       await status(db, `hata → Make yedeği: ${bufferError} (${new Date(now).toISOString().slice(0, 16)} UTC)`);
     }
   }

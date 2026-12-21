@@ -30,6 +30,9 @@ const COMMANDS = [
   ['takvim', 'Gündem takvimi (ekle: /takvim_ekle 2026-12-11 14:00 Olay)'],
   ['unvan', 'Doğrulanmış unvanlar (ekle: /unvan Ad Soyad = Unvan)'],
   ['yasaklar', 'Etkin yayın yasakları (otomatik paylaşım durdurulan olaylar)'],
+  ['kota', 'Bugünkü X gönderi sayısı ve yapay zekâ kota kullanımı'],
+  ['acil_durdur', 'ACİL: tüm X paylaşımını durdur, bekleyen onayları iptal et (açmak: /x_ac)'],
+  ['dryrun', 'Deneme kipi: /dryrun ac (paylaşmaz, yalnız kaydeder) · /dryrun kapat'],
   ['x_ac', 'X otomatik paylaşımını aç'],
   ['x_kapat', 'X otomatik paylaşımını kapat'],
   ['kanal_kapat', 'Telegram kanalına haber gönderimini kapat'],
@@ -107,6 +110,39 @@ async function cmdKuyruk(db, now) {
   return lines.join('\n');
 }
 
+async function cmdKota(db, now) {
+  const dayOf = (ms) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 10);
+  const [u, ai, mk, soc] = await Promise.all([
+    db.doc('notify_state/ai_usage').get(), db.doc('app_meta/ai').get(), db.doc('notify_state/make').get(), db.doc('app_meta/social').get(),
+  ]);
+  const usage = u.data() || {};
+  const today = dayOf(now);
+  const limit = Number((ai.data() || {}).daily_limit) || 400;
+  const gem = usage.day === today ? usage : {};
+  const gq = (usage.groq || {}).day === today ? usage.groq : {};
+  const m = mk.data() || {};
+  const cfg = soc.data() || {};
+  const roles = Object.entries(gem.by_role || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}=${v}`).join(', ');
+  return [
+    `📊 Kota (${today})`,
+    `X haber gönderisi: ${m.day === require('./make').dayKeyOf(now) ? m.count || 0 : 0} / ${Number(cfg.make_daily_cap) || 40}${cfg.dry_run ? ' (DENEME kipi)' : ''}${cfg.x_enabled === false ? ' (X KAPALI)' : ''}`,
+    `Gemini: ${gem.count || 0} / ${limit} çağrı, ${gem.errors || 0} hata${usage.open_until && now < usage.open_until ? ' — devre kesici AÇIK' : ''}`,
+    roles ? `  görevler: ${roles}` : '',
+    `Groq: ${gq.count || 0} çağrı, ${gq.errors || 0} hata`,
+  ].filter(Boolean).join('\n');
+}
+
+/** ACİL DURDUR: X kapatılır, deneme kipi açılır, bekleyen tüm onay taslakları iptal edilir. */
+async function cmdAcilDurdur(db, now) {
+  await db.doc('app_meta/social').set({ x_enabled: false, acil_durdur_at: now }, { merge: true });
+  let n = 0;
+  try {
+    const snap = await db.collection('x_onay').where('status', '==', 'bekliyor').limit(100).get();
+    for (const d of snap.docs) { await d.ref.set({ status: 'iptal', iptal_at: now, neden: 'acil durdurma' }, { merge: true }); n += 1; }
+  } catch { /* liste okunamazsa X yine kapalı */ }
+  return `🛑 ACİL DURDURMA: X paylaşımı KAPATILDI${n ? `, ${n} bekleyen onay iptal edildi` : ''}. Buffer'da önceden sıraya alınmış gönderi yoktur (hepsi anında gönderilir). Açmak: /x_ac`;
+}
+
 async function setFlag(db, patch, msg) {
   await db.doc('app_meta/social').set(patch, { merge: true });
   return msg;
@@ -181,6 +217,15 @@ async function handleUpdate(db, update, opts = {}) {
       }
       case 'yz_groq': await db.doc('app_meta/ai').set({ primary: 'groq' }, { merge: true }); reply = '🤖 Yapay zekâ: Groq ANA, Gemini yedek.'; break;
       case 'yz_gemini': await db.doc('app_meta/ai').set({ primary: 'gemini' }, { merge: true }); reply = '🤖 Yapay zekâ: Gemini ANA, Groq yedek.'; break;
+      case 'kota': reply = await cmdKota(db, now); break;
+      case 'acil_durdur': reply = await cmdAcilDurdur(db, now); break;
+      case 'dryrun': {
+        const a = String(c.arg || '').toLowerCase();
+        if (/^(ac|aç|on|1|evet)$/.test(a)) reply = await setFlag(db, { dry_run: true }, '🧪 Deneme kipi AÇIK: X\'e gönderilmez, metinler social_log\'a yazılır. Kapatmak: /dryrun kapat');
+        else if (/^(kapat|off|0|hayir|hayır)$/.test(a)) reply = await setFlag(db, { dry_run: false }, '✅ Deneme kipi KAPALI: X paylaşımı normal.');
+        else reply = `Deneme kipi şu an: ${config.dry_run ? 'AÇIK' : 'kapalı'}. Kullanım: /dryrun ac · /dryrun kapat`;
+        break;
+      }
       case 'x_ac': reply = await setFlag(db, { x_enabled: true }, '✅ X otomatik paylaşımı AÇILDI.'); break;
       case 'x_kapat': reply = await setFlag(db, { x_enabled: false }, '⏸ X otomatik paylaşımı KAPATILDI (akışlar ve analiz dahil). Açmak: /x_ac'); break;
       case 'akis_ac': reply = await setFlag(db, { send_akis: true }, '✅ X akışları AÇILDI.'); break;

@@ -22,6 +22,7 @@ const { fold } = require('./quiet-hours');
 const X_LIMIT = 280; // X ücretsiz hesap sınırı
 const MAX_TOPICS = 8;
 const MAX_TAGS = 3;
+const X_HABER_ETIKET = 2; // tek haber gönderisi: en çok 2 habere özel etiket
 const MIN_TWEETS = 4;
 const MAX_TWEETS = 9;
 const TZ = 3 * 3_600_000;
@@ -189,8 +190,8 @@ function newsTags(story = {}) {
   if (topic.br) add('#sondakika');
   for (const t of [...(story.etiketler || []).filter((x) => { const n = normalizeTag(x); return n && tagRelevant(n, topic); }), ...konu]) add(t);
   if (CATEGORY_TAG[topic.cat] && topic.cat !== 'gundem') add(CATEGORY_TAG[topic.cat]);
-  if (out.length < 2) add('#gündem');
-  return out.slice(0, MAX_TAGS);
+  // Haber gönderisinde en çok 2 etiket; etiket zorunlu değil (genel #gündem dolgusu yok)
+  return out.slice(0, X_HABER_ETIKET);
 }
 
 // Başlıkta geçen bilinen konular → etiket (katlanmış metinde aranır)

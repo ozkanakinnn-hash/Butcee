@@ -17,6 +17,7 @@ const ALLOWED = {
   performans_enabled: 'boolean', panel_kur: 'boolean', buffer_kesif: 'boolean', performans_test: 'boolean', ogrenme: 'boolean', x_kart: 'boolean',
   kanal_kapat: 'boolean', kanal_ac: 'boolean',
   flood_enabled: 'boolean', flood_saat: 'number', flood_simdi: 'boolean', flood_onizle: 'boolean', app_link: 'boolean',
+  x_toplam_gunluk: 'number', x_gece_bas: 'number', x_gece_bit: 'number', x_teyit: 'boolean', x_azalt_hafta: 'number', x_ozet_zorunlu: 'boolean',
   x_deprem: 'boolean', x_deprem_min: 'number', x_piyasa: 'boolean', x_haftalik: 'boolean', flood_otomatik: 'boolean', x_kart_hepsi: 'boolean', x_kaynak_yanit: 'boolean', saglik_alarm: 'boolean',
   make_ops_sync: 'number', make_ops_limit: 'number', make_reset_day: 'number', make_ops_per_post: 'number',
 };

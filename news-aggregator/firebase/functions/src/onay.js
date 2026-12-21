@@ -179,8 +179,8 @@ async function handleCallback(db, cq, opts = {}) {
 }
 
 /**
- * Süresi dolan taslakları kapatır (her Make turunda). Günlük X dizisi (kind 'dizi') onaylanmadıysa süre dolunca
- * OTOMATİK paylaşılır (sahip ❌ demediyse); ayar app_meta/social.flood_otomatik=false → eskisi gibi düşer.
+ * Süresi dolan taslakları kapatır (her Make turunda). Onay gerektiren içerik CEVAP GELMEDİ diye yayımlanmaz
+ * (Aralık 2026, sahibin kuralı): dizi de süre dolunca düşer. Eski davranış (otomatik paylaşım): flood_otomatik=true.
  */
 async function expireOld(db, now = Date.now(), { token = '', fetchImpl = fetch, post } = {}) {
   const snap = await db.collection('x_onay').where('status', '==', 'bekliyor').limit(50).get();
@@ -193,7 +193,7 @@ async function expireOld(db, now = Date.now(), { token = '', fetchImpl = fetch, 
       if (!config) config = (await db.doc('app_meta/social').get()).data() || {};
       const dz = require('./dizi-onay');
       const fresh = now - (data.at || 0) <= dz.DIZI_MAX_AGE_MS;
-      if (config.flood_otomatik !== false && fresh) {
+      if (config.flood_otomatik === true && fresh) {
         // Tek sefer: önce durumu "gönderiliyor" yap (eşzamanlı turlar ikinci kez atmasın)
         const claimed = await db.runTransaction(async (tx) => {
           const cur = (await tx.get(d.ref)).data() || {};

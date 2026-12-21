@@ -18,7 +18,7 @@ const DAY = 86_400_000;
 const MIN_POSTS = 3; // öğrenme için bir grupta en az gönderi
 const TG_LIMIT = 3900;
 
-const TUR_AD = { gelisme: 'Gelişme', teyit: 'Teyit', son_dakika: 'Son dakika', gundem: 'Gündem', akis: 'Akış', analiz: 'Gündem Analizi', bulten: 'Bülten', deprem: 'Deprem', piyasa: 'Piyasa', dizi: 'Dizi', haftalik: 'Haftanın olayları', diger: 'Diğer' };
+const TUR_AD = { gelisme: 'Gelişme', teyit: 'Teyit', son_dakika: 'Son dakika', gundem: 'Gündem', akis: 'Akış', analiz: 'Gündem Analizi', bulten: 'Bülten', deprem: 'Deprem', piyasa: 'Piyasa', dizi: 'Dizi', haftalik: 'Haftanın olayları', resmi: 'Resmî Gazete', diger: 'Diğer' };
 const DILIM_AD = { sabah: 'Sabah 06–11', ogle: 'Öğle 11–15', aksam: 'Akşam 15–20', gece: 'Gece 20–06' };
 
 const fmt = (n) => new Intl.NumberFormat('tr-TR').format(Math.round(n || 0));
@@ -140,17 +140,18 @@ function textTur(text) {
   if (/^(Sabah|Öğle|Akşam|Gece) Akışı \|/.test(t)) return 'akis';
   if (/^Gündem Analizi \|/.test(t)) return 'analiz';
   if (/büyüklüğünde deprem/.test(t) && /#deprem/.test(t)) return 'deprem';
-  if (/piyasalar \|/i.test(t.split('\n')[0])) return 'piyasa';
+  if (/piyasalar \|/i.test(t.split('\n')[0]) || /^PİYASA \|/.test(t)) return 'piyasa';
+  if (/^RESM[İÎ] GAZETE \|/i.test(t)) return 'resmi';
   return '';
 }
 
 /**
  * Zayıf tür (isteğe bağlı içerikler): haftada ≥3 gönderisi olup ortalama gösterimi genel ortalamanın yarısının altında
- * kalan tür. İki hafta üst üste zayıf kalan tür otomatik kapatılır (son dakika, gündem, gelişme, deprem asla kapatılmaz).
+ * kalan tür. Varsayılan 4 hafta üst üste zayıf kalırsa sahibe öneri gider (son dakika, gündem, gelişme, deprem önerilmez).
  * Saf fonksiyon. @returns {{zayif: object (tür → ardışık hafta), kapat: Array<{tur, ayar}>}}
  */
 const AZALTILABILIR = { dizi: 'flood_enabled', haftalik: 'x_haftalik', akis: 'send_akis', analiz: 'send_analiz', piyasa: 'x_piyasa' };
-function zayifTurler(sum, prev = {}) {
+function zayifTurler(sum, prev = {}, { hafta = 4 } = {}) {
   const genel = sum.n ? sum.total.gosterim / sum.n : 0;
   const zayif = {};
   const kapat = [];
@@ -158,7 +159,7 @@ function zayifTurler(sum, prev = {}) {
     const g = sum.byTur[tur];
     if (!g || g.n < MIN_POSTS || !genel || g.ort >= genel / 2) continue;
     zayif[tur] = (prev[tur] || 0) + 1;
-    if (zayif[tur] >= 2) kapat.push({ tur, ayar });
+    if (zayif[tur] >= hafta) kapat.push({ tur, ayar });
   }
   return { zayif, kapat };
 }
@@ -336,17 +337,21 @@ async function runPerformans(db, { now = Date.now(), token = '', bufferKey = '',
     await cfgRef.set({ performans_status: `telegram hatası: ${err.message}`, ...(test ? { performans_test: false } : {}) }, { merge: true });
     return { status: `hata: ${err.message}` };
   }
-  // Ölçüme göre otomatik azaltma: iki hafta üst üste zayıf kalan isteğe bağlı tür kapatılır, sahibe bildirilir
+  // Ölçüme göre azaltma (Aralık 2026): en az 4 hafta üst üste zayıf kalan isteğe bağlı tür için sahibe GEREKÇELİ ÖNERİ
+  // gider; sistem kendi kendine kapatmaz. Eski otomatik kapatma: x_otomatik_azalt=true. Hafta sayısı: x_azalt_hafta.
   let zayif = state.zayif || {};
   if (!test && config.x_otomatik_azalt !== false) {
-    const z = zayifTurler(sum, zayif);
+    const z = zayifTurler(sum, zayif, { hafta: Number(config.x_azalt_hafta) || 4 });
     zayif = z.zayif;
     if (z.kapat.length) {
-      await cfgRef.set(Object.fromEntries(z.kapat.map((k) => [k.ayar, false])), { merge: true });
+      const otomatik = config.x_otomatik_azalt === true;
+      if (otomatik) await cfgRef.set(Object.fromEntries(z.kapat.map((k) => [k.ayar, false])), { merge: true });
       const names = z.kapat.map((k) => `${TUR_AD[k.tur] || k.tur} (${k.ayar}=false)`).join(', ');
-      try {
-        await telegramSend(fetchImpl, token, config.owner_chat_id, `⚙️ Otomatik azaltma: iki haftadır ortalamanın yarısının altında kalan tür kapatıldı: ${names}. Yeniden açmak için ayarı true yapın.`, { html: false });
-      } catch { /* rapor zaten gitti */ }
+      const hafta = Number(config.x_azalt_hafta) || 4;
+      const metin = otomatik
+        ? `⚙️ Otomatik azaltma: ${hafta} haftadır ortalamanın yarısının altında kalan tür kapatıldı: ${names}. Yeniden açmak için ayarı true yapın.`
+        : `💡 Öneri: ${hafta} haftadır gösterimi ortalamanın yarısının altında kalan tür(ler): ${names}. Kapatmak isterseniz bu ayarı false yapın; sistem kendisi kapatmadı.`;
+      try { await telegramSend(fetchImpl, token, config.owner_chat_id, metin, { html: false }); } catch { /* rapor zaten gitti */ }
     }
   }
   if (!test && config.ogrenme !== false) {

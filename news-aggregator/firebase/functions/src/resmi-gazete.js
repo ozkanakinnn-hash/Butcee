@@ -3,7 +3,7 @@
 /**
  * Resmi Gazete (Aralık 2026): günün fihristi (https://www.resmigazete.gov.tr/eskiler/YYYY/MM/YYYYMMDD.htm) okunur,
  * haber niteliği taşıyan kararlar (vatandaşı doğrudan ilgilendiren: ücret, vergi/harç, zam, af, sınav, tatil, düzenleme,
- * üst düzey atama…) yapay zekâ editörüyle seçilir ve X'te "Resmi Gazete |" ile paylaşılır.
+ * üst düzey atama…) yapay zekâ editörüyle seçilir ve X'te "RESMÎ GAZETE |" ile paylaşılır.
  *  - Her gün 07:30 TSİ sonrası bir kez okunur; seçilenler kuyruğa alınır, her turda (5 dk) bir tanesi gönderilir (en çok 3/gün).
  *  - İlan bölümü alınmaz. Yapay zekâ yanıt vermezse kural tabanlı seçim (anahtar sözcükler).
  *  - Kamu belgesi: başlık ve özet kendi cümlemizle; bağlantı ana gönderide yok. Ayar: x_resmi_gazete=false → kapalı.
@@ -110,10 +110,10 @@ function parseSecim(text, items) {
   }
 }
 
-/** X metni (saf): "Resmi Gazete | başlık" + özet + etiketler, ≤ 280. */
+/** X metni (saf): "RESMÎ GAZETE | başlık" + özet + etiketler, ≤ 280. */
 function rgXText(s) {
   const tags = ['#ResmiGazete', s.etiket].filter(Boolean).join(' ');
-  const head = `Resmi Gazete | ${s.baslik}`;
+  const head = `RESMÎ GAZETE | ${s.baslik}`;
   const room = 280 - head.length - tags.length - 4;
   const oz = s.ozet && room > 40 ? `\n\n${s.ozet.length <= room ? s.ozet : `${s.ozet.slice(0, room - 1).trimEnd()}…`}` : '';
   return `${head}${oz}\n\n${tags}`;

@@ -38,7 +38,8 @@ test('Buffer hata verirse otomatik Make yedeği; ikisi de hata verirse hata fır
   assert.match(d.docs['app_meta/social'].buffer_status, /Make yedeği/);
   const r2 = await xg.sendX(d, cfg, { metin: 'M' }, { fetchImpl: async (u) => (u.includes('buffer') ? { ok: true, json: async () => ({ data: { createPost: { __typename: 'MutationError', message: 'limit' } } }) } : new Response('Accepted')), key: 'K' });
   assert.match(r2.bufferError, /limit/);
-  await assert.rejects(xg.sendX(d, cfg, { metin: 'M' }, { fetchImpl: async () => new Response('x', { status: 500 }), key: 'K' }), /webhook HTTP 500/);
+  // Buffer kesin hata (400) + Make 500 → hata fırlar (Buffer 5xx ise durum belirsiz sayılır, Make'e geçilmez)
+  await assert.rejects(xg.sendX(d, cfg, { metin: 'M' }, { fetchImpl: async (u) => new Response('x', { status: u.includes('buffer') ? 400 : 500 }), key: 'K' }), /webhook HTTP 500/);
 });
 
 test('kart yoksa assets boş liste; dizi metadata.twitter.thread olarak gider', async () => {

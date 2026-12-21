@@ -224,15 +224,20 @@ test('runMake: yapay zekâ reddederse X\'e gitmez, sayaç geri alınır; onaylar
   assert.match(yes.d['app_meta/social'].make_status, /kredi: 0\/1000/);
 });
 
-test('gapMinutes: yapay zekâ açıkken 20 dk (Gemini karar verir); yedek planda 12–18 arası 30, diğer saatler 45 dk', () => {
-  const { gapMinutes } = require('../src/make');
-  const at = (hhmm) => Date.parse(`2026-11-30T${hhmm}:00+03:00`);
-  assert.equal(gapMinutes({ ai_on: true }, at('10:00')), 20);
-  assert.equal(gapMinutes({}, at('12:00')), 30);
-  assert.equal(gapMinutes({}, at('17:59')), 30);
-  assert.equal(gapMinutes({}, at('18:00')), 45);
-  assert.equal(gapMinutes({}, at('09:00'), 'breaking'), 45);
-  assert.equal(gapMinutes({ make_gap_min: 60, make_gap_peak_min: 25 }, at('13:00')), 25);
+test('gapMinutes: saat tablosu (07–10:20, 10–12:30, 12–14:20, 14–17:30, 17–23:20, 23–24:40, gece 60); ayarla değişir', () => {
+  const { gapMinutes, xGece } = require('../src/make');
+  const at = (hm) => Date.parse(`2026-12-21T${hm}:00+03:00`);
+  assert.equal(gapMinutes({ ai_on: true }, at('08:00')), 20);
+  assert.equal(gapMinutes({}, at('10:00')), 30);
+  assert.equal(gapMinutes({}, at('13:59')), 20);
+  assert.equal(gapMinutes({}, at('16:00')), 30);
+  assert.equal(gapMinutes({}, at('18:00')), 20);
+  assert.equal(gapMinutes({}, at('23:30')), 40);
+  assert.equal(gapMinutes({}, at('03:00')), 60);
+  assert.equal(gapMinutes({ x_aralik_tablosu: '0-24:45' }, at('13:00')), 45);
+  assert.equal(xGece({}, at('06:59')), true);
+  assert.equal(xGece({}, at('07:00')), false);
+  assert.equal(xGece({ x_gece_bas: 1, x_gece_bit: 6 }, at('00:30')), false);
 });
 
 test('son dakika birden çok yayıncıdan gelirse aralık beklenmeden anında seçilir', () => {

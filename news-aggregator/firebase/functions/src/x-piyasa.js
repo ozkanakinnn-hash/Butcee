@@ -39,7 +39,10 @@ async function postMarket(db, oturum, { fetchImpl = fetch, now = Date.now(), sen
   const key = `${dayKey(now)}-${oturum}`;
   if (st.last === key) return { status: 'zaten gönderildi' };
   const market = (await db.doc('market/latest').get()).data() || {};
-  const metin = marketXText(market, oturum, now);
+  // Bayat veri koruması: 2 saatten eski piyasa verisi sabit saatli gönderide kullanılmaz
+  const guncel = market.updated_at && market.updated_at.toMillis ? market.updated_at.toMillis() : 0;
+  if (!send && (!guncel || now - guncel > 2 * 3_600_000)) return { status: 'bayat veri' };
+  const metin = marketXText({ ...market, items: (market.items || []).filter((i) => !i.eski) }, oturum, now);
   if (!metin) return { status: 'veri yok' };
   const logEntry = { at: Timestamp.fromMillis(now), tur: 'piyasa', story_id: `piyasa-${key}`, baslik: metin.split('\n')[0], kategori: 'ekonomi' };
   if (config.dry_run) {
@@ -69,7 +72,7 @@ const BEKLEME_MS = 3 * 3_600_000;
 function marketAlerts(items = [], series = {}, state = {}, now = Date.now(), config = {}) {
   const out = [];
   for (const it of items) {
-    if (!ESIK[it.id] || !Number.isFinite(it.value)) continue;
+    if (!ESIK[it.id] || !Number.isFinite(it.value) || it.eski) continue; // bu turda güncellenmeyen değer alarm üretmez
     const chg = Number(it.change_pct);
     const yon = chg >= 0 ? 'yukari' : 'asagi';
     const key = `${it.id}-${yon}`;
@@ -88,10 +91,10 @@ function marketAlerts(items = [], series = {}, state = {}, now = Date.now(), con
       ? (yonRekor === 'yukari' ? 'son 14 günün zirvesinde' : 'son 14 günün en düşüğünde')
       : (yon === 'yukari' ? 'sert yükseldi' : 'sert düştü');
     const degisim = Number.isFinite(chg) ? ` · Günlük: %${fmt(Math.abs(chg), 2)} ${chg >= 0 ? 'artış' : 'düşüş'}` : '';
-    const head = `SON DAKİKA | ${AD[it.id]} ${fiil}: ${BIRIM[it.id](it.value)}`;
+    const head = `PİYASA | ${AD[it.id]} ${fiil}: ${BIRIM[it.id](it.value)}`;
     const kaynak = it.id.startsWith('gold') || it.id === 'gram_gold' ? 'Truncgil' : 'TCMB gösterge kuru';
     out.push({ id: it.id, tur, yon: tur === 'rekor' ? yonRekor : yon, key: `${it.id}-${tur === 'rekor' ? yonRekor : yon}`,
-      text: `${head}${degisim}\n\nVeri: ${kaynak}\n\n#sondakika ${ETIKET[it.id]}`.slice(0, 280), foto: FOTO[it.id], baslik: head.replace('SON DAKİKA | ', '') });
+      text: `${head}${degisim}\n\nVeri: ${kaynak}\n\n${ETIKET[it.id]}`.slice(0, 280), foto: FOTO[it.id], baslik: head.replace('PİYASA | ', '') });
   }
   return out.slice(0, 2);
 }
@@ -106,6 +109,9 @@ async function runMarketAlarm(db, { fetchImpl = fetch, now = Date.now(), send } 
   const stRef = db.doc('notify_state/x_piyasa_alarm');
   const st = (await stRef.get()).data() || {};
   const [market, hist] = await Promise.all([db.doc('market/latest').get(), db.doc('market/history').get()]);
+  // Bayat veri koruması: piyasa belgesi 30 dakikadan eskiyse alarm üretilmez (eski fiyat güncelmiş gibi sunulmasın)
+  const guncel = ((market.data() || {}).updated_at || {}).toMillis ? market.data().updated_at.toMillis() : 0;
+  if (!guncel || now - guncel > 30 * 60_000) return { status: 'bayat veri' };
   const alerts = marketAlerts((market.data() || {}).items || [], (hist.data() || {}).series || {}, st, now, config);
   if (!alerts.length) return { status: 'yok' };
   const son = { ...(st.son || {}) };

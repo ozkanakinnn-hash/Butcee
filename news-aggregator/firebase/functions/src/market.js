@@ -120,7 +120,8 @@ async function updateMarket(db, { fetchImpl = fetch } = {}) {
   for (const id of ['gram_gold', 'gold_oz']) {
     if (!items.some((i) => i.id === id)) {
       const keep = (old.items || []).find((i) => i.id === id);
-      if (keep) items.push(keep);
+      // Kaynak bu turda vermedi: eski değer gösterimde kalır ama "eski" işaretlenir (X alarmı/paylaşımı kullanmaz)
+      if (keep) items.push({ ...keep, eski: true });
     }
   }
   items.sort((a, b) => ITEM_IDS.indexOf(a.id) - ITEM_IDS.indexOf(b.id));

@@ -3,8 +3,8 @@
 /**
  * Büyüme (Aralık 2026): Pazar 20:00 "Haftanın 5 olayı" X dizisi. Son 7 günün doğrulanmış olaylarından en çok
  * kaynakta yer alan 5'i (her kategoriden en çok 2), yapay zekâ başlığı + tek cümle özetiyle. Son gönderi soruyla
- * biter (etkileşim) ve etiketler sondadır. Günlük dizi gibi Telegram onayına gelir; 15 dk içinde karar yoksa
- * otomatik paylaşılır (dizi-onay). Ayar: app_meta/social.x_haftalik=false → kapalı.
+ * biter (etkileşim) ve etiketler sondadır. Günlük dizi gibi Telegram onayına gelir; ONAYLANMAZSA PAYLAŞILMAZ
+ * (dizi-onay, 60 dk). Ayar: app_meta/social.x_haftalik=false → kapalı.
  */
 
 const { aiFields } = require('./make');

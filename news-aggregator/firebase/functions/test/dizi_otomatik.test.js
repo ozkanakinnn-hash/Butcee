@@ -24,8 +24,13 @@ function fakeDb(docs) {
 const NOW = 1_800_000_000_000;
 const dizi = (at) => ({ kind: 'dizi', status: 'bekliyor', at, expires_at: at + 15 * 60_000, title: 'Konu', payload: { dizi: ['1/2 a', '2/2 b'], metin: '1/2 a' } });
 
-test('dizi: onay gelmezse süre dolunca otomatik paylaşılır, sahibe bildirilir', async () => {
-  const db = fakeDb({ 'app_meta/social': { owner_chat_id: '1' }, 'x_onay/d1': dizi(NOW - 16 * 60_000), 'x_onay/d2': dizi(NOW - 5 * 60_000) });
+test('dizi: onay gelmezse varsayılan PAYLAŞILMAZ; flood_otomatik=true ise eski davranış (otomatik, sahibe bildirim)', async () => {
+  const db0 = fakeDb({ 'app_meta/social': {}, 'x_onay/d1': dizi(NOW - 61 * 60_000) });
+  let posted0 = 0;
+  await onay.expireOld(db0, NOW, { post: async () => { posted0 += 1; return {}; } });
+  assert.equal(posted0, 0, 'varsayılan: onaysız paylaşım yok');
+  assert.equal(db0.docs['x_onay/d1'].status, 'süresi doldu');
+  const db = fakeDb({ 'app_meta/social': { owner_chat_id: '1', flood_otomatik: true }, 'x_onay/d1': dizi(NOW - 61 * 60_000), 'x_onay/d2': dizi(NOW - 5 * 60_000) });
   let posted = 0; const msgs = [];
   const fetchImpl = async (u, o) => { msgs.push(JSON.parse(o.body).text); return { ok: true, json: async () => ({ ok: true }) }; };
   await onay.expireOld(db, NOW, { token: 't', fetchImpl, post: async () => { posted += 1; return { id: 'b' }; } });
@@ -38,10 +43,10 @@ test('dizi: onay gelmezse süre dolunca otomatik paylaşılır, sahibe bildirili
 
 test('dizi: kapatılmışsa ya da bayatsa otomatik paylaşılmaz', async () => {
   let posted = 0; const post = async () => { posted += 1; return {}; };
-  const db = fakeDb({ 'app_meta/social': { flood_otomatik: false }, 'x_onay/d1': dizi(NOW - 16 * 60_000) });
+  const db = fakeDb({ 'app_meta/social': { flood_otomatik: false }, 'x_onay/d1': dizi(NOW - 61 * 60_000) });
   await onay.expireOld(db, NOW, { post });
   assert.equal(db.docs['x_onay/d1'].status, 'süresi doldu');
-  const db2 = fakeDb({ 'app_meta/social': {}, 'x_onay/d1': dizi(NOW - 4 * 3_600_000) });
+  const db2 = fakeDb({ 'app_meta/social': { flood_otomatik: true }, 'x_onay/d1': dizi(NOW - 4 * 3_600_000) });
   await onay.expireOld(db2, NOW, { post });
   assert.equal(db2.docs['x_onay/d1'].status, 'süresi doldu');
   assert.equal(posted, 0);
