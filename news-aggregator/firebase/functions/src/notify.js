@@ -383,6 +383,8 @@ function buildBulletinMessage(slot, stories, now, briefingId = '') {
  * Çalışma sonuçlarından gönderilecek bildirimleri seçer (saf fonksiyon; test edilir).
  * @returns {{messages: object[], nextState: object}}
  */
+const NOTIFY_VERIFY_DEFAULT = 75;
+
 function planNotifications({ results, categories, state = {}, now = Date.now(), ai = null, verifyMin = 0 }) {
   // 1.2: yalnız doğrulanmış olaylar bildirilir (app_meta/ai.verify_min; 0 = kapalı). Deprem uyarıları ayrı modülde, etkilenmez.
   const { dogrulukPuani } = require('./puan');
@@ -679,7 +681,9 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
     const state = snap.data() || {};
     const aiEnabled = (await aiNotifyEnabled(db)) && Boolean(process.env.GEMINI_API_KEY || judge);
     const aiCfg = (await db.doc('app_meta/ai').get().catch(() => null))?.data?.() || {};
-    const verifyMin = aiCfg.notify_verified === false ? 0 : Number(aiCfg.verify_min) || require('./editor-ozet').VERIFY_DEFAULT;
+    // Bildirim eşiği uygulama akışı eşiğinden AYRI (Aralık 2026): akışa daha çok olay girerken (verify_min düşük)
+    // bildirimler yalnız güçlü doğrulanmış olaylarda kalır. Ayar: app_meta/ai.notify_verify_min (vars. 75).
+    const verifyMin = aiCfg.notify_verified === false ? 0 : Number(aiCfg.notify_verify_min) || NOTIFY_VERIFY_DEFAULT;
     let planned = planNotifications({ results, categories, state, now, ai: { enabled: aiEnabled }, verifyMin });
     const pending = planned.nextState.aiPending || [];
     if (aiEnabled && pending.length) {

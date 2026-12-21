@@ -35,6 +35,12 @@ function parse(input) {
       out.groq_models = list.slice(0, 5);
       continue;
     }
+    if (k === 'notify_verify_min') {
+      const n = Number(v);
+      if (!Number.isFinite(n) || n < 50 || n > 95) throw new Error('notify_verify_min 50–95 olmalı');
+      out.notify_verify_min = Math.round(n);
+      continue;
+    }
     if (k === 'verify_min') {
       const n = Number(v);
       if (!Number.isFinite(n) || n < 50 || n > 95) throw new Error('verify_min 50–95 olmalı');
@@ -81,7 +87,9 @@ if (require.main === module) {
     if (changes.groq_models) ai.groq_models = changes.groq_models;
     if (changes.yz_ana) ai.primary = changes.yz_ana;
     if (changes.verify_min) ai.verify_min = changes.verify_min;
+    if (changes.notify_verify_min) ai.notify_verify_min = changes.notify_verify_min;
     delete changes.verify_min;
+    delete changes.notify_verify_min;
     delete changes.groq_models;
     delete changes.yz_ana;
     if (Object.keys(ai).length) {
