@@ -602,9 +602,7 @@ func update_hud() -> void:
 		time_hud.modulate=Color("ffad77") if clock<=10 or game.rush_active() else Color.WHITE
 		gold_hud.text=format_gold(int(game.state.gold))
 		if is_instance_valid(token_hud):token_hud.text=str(game.state.tokens)
-		if is_instance_valid(event_hud):
-			event_hud.text=trn("Usta modu","Master mode") if game.state.day>100 else trn(game.Personas.event_name(str(game.state.traffic.get("type","")),false),game.Personas.event_name(str(game.state.traffic.get("type","")),true))
-			if not str(game.state.engagement.active_event).is_empty():event_hud.text=trn(Engagement.event_name(game.state.engagement.active_event,false),Engagement.event_name(game.state.engagement.active_event,true))
+		if is_instance_valid(event_hud):event_hud.text=""
 		return
 	if game.active():
 		hud.text="%s %d  •  %02d:%02d  •  %d G  •  %d Token" % [trn("Gün","Day"),game.state.day,clock/60,clock%60,game.state.gold,game.state.tokens]
@@ -708,7 +706,7 @@ func build_shop() -> void:
 			var r := game.upgrade(req)
 			prerequisites.append(trn(r.name,r.en))
 		if game.owned(item.id):
-			label(card,trn("Açıldı","Unlocked"),24)
+			label(card,trn("Makineyle birlikte açık","Included with machine") if item.id in ["mat_vanilla_ice","mat_vanilla_shake"] else trn("Açıldı","Unlocked"),24)
 		else:
 			if game.upgrade_day_locked(item):
 				label(card,trn("Gün ","Day ")+str(int(item.day)),23)

@@ -57,6 +57,9 @@ func fresh() -> Dictionary:
 		"goal_paid":false,"goal_bonus":0,"auto_refill_time":0.0,"cash_due":0,"meal_payments":[],"counter_menu":[],"legacy_counter":false,"day_ledger":{},"engagement":Engagement.fresh(),"expansion":Expansion.fresh()}
 
 func owned(id: String) -> bool:
+	# The vanilla starter supply is bundled with its machine, including legacy saves.
+	if id=="mat_vanilla_ice" and "ice_station" in state.upgrades:return true
+	if id=="mat_vanilla_shake" and "shake_station" in state.upgrades:return true
 	return id in state.upgrades
 
 func unlocked(ingredient: Dictionary) -> bool:
@@ -78,7 +81,7 @@ func recipe(id: String) -> Dictionary:
 ## Empty choice means automatic selection with the core eight as priorities.
 func active_menu() -> Array:
 	var result:Array=[]
-	var source:Array=state.counter_menu if not state.counter_menu.is_empty() else MENU_PRIORITY+catalog.ingredients.map(func(x):return x.id)
+	var source:Array=state.counter_menu if not state.counter_menu.is_empty() else MENU_PRIORITY+catalog.ingredients.filter(func(x):return x.group not in ["ice","drink"]).map(func(x):return x.id)
 	for id in source:
 		var item:=ingredient(str(id))
 		if not item.is_empty() and unlocked(item) and not id in result:
@@ -109,7 +112,24 @@ func replace_counter_ingredient(old_id:String,new_id:String)->bool:
 	return set_counter_menu(ids)
 
 func menu_recipes(ids:Array)->Array:
-	return eligible_recipes().filter(func(r):return r.items.all(func(id):return id in ids))
+	return eligible_recipes().filter(func(r):return r.items.all(func(id):return id in ids or id in station_flavors()))
+
+func station_flavors(kind:String="")->Array:
+	var ids:Array=[]
+	for item in catalog.ingredients:
+		if item.group not in ["ice","drink"] or not unlocked(item):continue
+		if kind=="drink" and item.group!="drink" or kind=="sundae" and item.group!="ice":continue
+		ids.append(item.id)
+	return ids
+
+# An existing active-day save may predate the included starter flavors.
+# Only create absent bins; never overwrite the player's existing stock or balances.
+func ensure_station_stock()->void:
+	if not active():return
+	for id in station_flavors():
+		if not state.stock.has(id):
+			state.stock[id]=stock_cap()
+			state.fruit_work[id]=0
 
 # Machine tiers are derived only from paid, installed upgrades. No additional
 # economy or hidden progression requirements are introduced.
@@ -136,6 +156,8 @@ func automation_notice(kind:String,data:Dictionary={})->void:
 
 func automation_menu()->Array:
 	var ids:=active_menu()
+	for id in station_flavors():
+		if not id in ids:ids.append(id)
 	if state.legacy_counter:
 		for order in state.orders:
 			for rec_id in pending_recipes(order):
@@ -153,12 +175,16 @@ func refill_candidates()->Array:
 
 func eligible_recipes(counter_only:bool=false) -> Array:
 	var result: Array = []
-	var menu:=active_menu() if counter_only else []
+	var menu:=active_menu()+station_flavors() if counter_only else []
 	var available_recipes:Array=catalog.recipes.duplicate()
 	var custom:=recipe("signature")
 	if not custom.is_empty():available_recipes.append(custom)
 	for item in available_recipes:
-		var ok: bool = state.day >= int(item.get("day",1))
+		# A purchased special station immediately introduces its recipes. Other
+		# material unlocks and seasonal restrictions still apply.
+		var kind:String=item.get("kind","waffle")
+		var station_available:bool=kind=="drink" and owned("shake_station") or kind=="sundae" and owned("ice_station") or item.get("packed",false) and owned("pack_station")
+		var ok: bool = station_available or state.day >= int(item.get("day",1))
 		if item.has("event") and item.event!=state.engagement.active_event:
 			continue
 		for required in item.get("requires",[]):
@@ -167,7 +193,7 @@ func eligible_recipes(counter_only:bool=false) -> Array:
 		for id in item.items:
 			if not unlocked(ingredient(id)) or (counter_only and not id in menu):
 				ok = false
-		if ok and (state.day >= 3 or item.items.size() <= 2):
+		if ok and (station_available or state.day >= 3 or item.items.size() <= 2):
 			result.append(item)
 	return result
 
@@ -688,14 +714,43 @@ func make_special(kind: String, plate_index: int) -> bool:
 
 ## A selected order is the player's explicit recipe choice. An upgraded
 ## side station can prepare it atomically, without serving it or charging.
-func selected_special_recipe(kind:String,order_id:int)->Dictionary:
-	if not kind in ["drink","sundae"] or not owned("auto_shake" if kind=="drink" else "auto_ice"):return {}
+func requested_special_recipe(kind:String,order_id:int)->Dictionary:
 	for order in state.orders:
 		if int(order.id)!=order_id or not order_ready(order):continue
 		for rec_id in pending_recipes(order):
 			var rec:=recipe(rec_id)
 			if rec.get("kind","waffle")==kind:return rec
 	return {}
+
+# One machine press creates an actual edible product, not an empty cup or
+# a copy of the appliance. The player can choose any installed flavor.
+func make_station_product(kind:String,plate_index:int,flavor:String="",order_id:int=-1)->bool:
+	if not active() or plate_index<0 or plate_index>=state.plates.size():return false
+	var flavors:=station_flavors(kind)
+	if flavors.is_empty() or kind not in ["drink","sundae"]:return false
+	if flavor.is_empty():
+		var rec:=requested_special_recipe(kind,order_id)
+		for id in rec.get("items",[]):
+			if id in flavors:flavor=id;break
+		if flavor.is_empty():flavor=str(flavors[0])
+	if not flavor in flavors:return false
+	ensure_station_stock()
+	var plate:Dictionary=state.plates[plate_index]
+	if plate.base:
+		# Ice cream can also be a waffle topping; a filled drink/sundae
+		# cannot accidentally receive a second flavor.
+		var group:String=ingredient(flavor).group
+		if plate.get("kind","waffle")=="waffle" and group!="ice":return false
+		if plate.get("kind","waffle")!="waffle" and plate.get("kind","waffle")!=kind:return false
+		if plate.items.any(func(id):return ingredient(str(id)).get("group","")==group):return false
+		if topping_block_reason(flavor,plate_index) not in ["","stock"]:return false
+	if int(state.stock.get(flavor,0))<=0 and not kitchen_refill(flavor,"station"):return false
+	if not plate.base and not make_special(kind,plate_index):return false
+	return add_topping(flavor,plate_index)
+
+func selected_special_recipe(kind:String,order_id:int)->Dictionary:
+	if not kind in ["drink","sundae"] or not owned("auto_shake" if kind=="drink" else "auto_ice"):return {}
+	return requested_special_recipe(kind,order_id)
 
 func prepare_order_special(kind:String,plate_index:int,order_id:int)->bool:
 	var rec:=selected_special_recipe(kind,order_id)
@@ -1034,6 +1089,7 @@ func next_day() -> bool:
 	return true
 
 func tick(delta: float) -> void:
+	ensure_station_stock()
 	if not active() or delta <= 0.0:
 		return
 	if run_mode=="relax":

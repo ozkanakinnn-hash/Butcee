@@ -50,7 +50,7 @@ func run() -> void:
 	for round in range(4):
 		for u in g.catalog.upgrades:
 			if g.buy(u.id,"gold"): purchased+=1
-	check(purchased==g.catalog.upgrades.size(),"all upgrades reachable with prerequisite ordering")
+	check(purchased==g.catalog.upgrades.size()-2 and g.catalog.upgrades.all(func(u):return g.owned(u.id)),"all upgrades reachable with prerequisite ordering")
 	check(g.eligible_recipes().size()==g.catalog.recipes.filter(func(r):return not r.has("event")).size(),"all permanent recipes become available")
 	g.start_day("2026-12-15")
 	check(g.stock_cap()==10 and g.batter_cap()==4 and g.cook_time()==5.0,"capacity and speed improvements")

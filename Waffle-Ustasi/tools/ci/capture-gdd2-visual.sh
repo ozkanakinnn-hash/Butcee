@@ -89,6 +89,20 @@ if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '
   (cd "$out" && sha256sum Waffle-101-*.png > sha256.txt)
   exit 0
 fi
+# Equipment release review: real engine capture at every ten-day milestone.
+if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '[waffle-equipment-qa]'; then
+  "$godot" --headless --path "$project" --script tests/test_equipment_v121.gd 2>&1 | tee "$out/equipment-test.log"
+  if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/equipment-test.log"; then exit 3; fi
+  LIBGL_ALWAYS_SOFTWARE=1 timeout 180 xvfb-run -a -s "-screen 0 1600x720x24 -nolisten tcp" \
+    "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
+    --resolution 1600x720 --script tools/capture_equipment_v121.gd -- "$out" 2>&1 | tee "$out/equipment-render.log"
+  if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/equipment-render.log"; then exit 3; fi
+  test "$(find "$out" -maxdepth 1 -name 'Waffle-Ustasi-Gun-*.png' | wc -l)" -eq 10
+  cp "$work/test.log" "$out/test.log"
+  printf 'Source commit: %s\nMilestone fixture renders and deterministic purchases; not physical device tests.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"
+  (cd "$out" && sha256sum Waffle-Ustasi-Gun-*.png > sha256.txt)
+  exit 0
+fi
 # Full release review: genuine rendered game screens and a scripted native game recording.
 if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '[waffle-release-stage10]'; then
   LIBGL_ALWAYS_SOFTWARE=1 timeout 150 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \

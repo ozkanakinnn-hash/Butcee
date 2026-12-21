@@ -26,7 +26,7 @@ func redraw(f:Control)->void:
 func run()->void:
 	var g:=Model.new(2026)
 	g.state.day=34;g.state.gold=20000
-	for id in ["second_plate","shake_station","mat_vanilla_shake","ice_station","mat_vanilla_ice","pack_station"]:
+	for id in ["second_plate","shake_station","ice_station","pack_station"]:
 		check(g.buy(id,"gold"),"unlock "+id)
 	check(g.set_counter_menu(["milk_choc","strawberry","banana","sprinkles","vanilla_shake","vanilla_ice"]),"select sides in visible menu")
 	g.start_day()
