@@ -130,7 +130,12 @@ class NewsRepository {
     bool fromCache = false,
   }) async {
     Query<Map<String, dynamic>> q = _db.collection('articles').where('verified', isEqualTo: true);
-    if (category != null) q = q.where('category_id', isEqualTo: category.reference);
+    if (category != null && category.reference.id == 'gundem') {
+      // Son dakika kaynaklarının gündem haberleri "son-dakika" kategorisiyle kayıtlı: Gündem ikisini birlikte gösterir
+      q = q.where('category_id', whereIn: [category.reference, _db.collection('categories').doc('son-dakika')]);
+    } else if (category != null) {
+      q = q.where('category_id', isEqualTo: category.reference);
+    }
     q = q.orderBy('verified_at', descending: true).limit(pageSize);
     if (startAfter != null) q = q.startAfterDocument(startAfter);
     final snap = await q.get(fromCache ? const GetOptions(source: Source.cache) : null);

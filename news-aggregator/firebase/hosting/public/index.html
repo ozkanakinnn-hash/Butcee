@@ -90,7 +90,7 @@ footer a{margin-right:14px}
 // Veri: Firestore'un herkese açık okuma uç noktası (yalnız doğrulanmış olaylar). Görsel yalnız lisanslı kopya (visual.url).
 const DB = 'https://firestore.googleapis.com/v1/projects/haber-68a3c/databases/(default)/documents';
 const KAT = [['', 'Tümü'], ['son-dakika', 'Son Dakika'], ['gundem', 'Gündem'], ['ekonomi', 'Ekonomi'], ['dunya', 'Dünya'], ['teknoloji', 'Teknoloji'], ['bilim', 'Bilim'], ['spor', 'Spor'], ['saglik', 'Sağlık'], ['egitim', 'Eğitim'], ['kamu-personeli', 'Kamu Personeli'], ['resmi-gazete', 'Resmî Gazete']];
-const AD = Object.fromEntries(KAT);
+const AD = { ...Object.fromEntries(KAT), 'son-dakika': 'Gündem', futbol: 'Spor', basketbol: 'Spor', galatasaray: 'Spor', fenerbahce: 'Spor', besiktas: 'Spor', trabzonspor: 'Spor', 'kultur-sanat': 'Kültür Sanat' };
 const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const val = (v) => v == null ? null : 'stringValue' in v ? v.stringValue : 'integerValue' in v ? Number(v.integerValue) : 'doubleValue' in v ? v.doubleValue
   : 'booleanValue' in v ? v.booleanValue : 'timestampValue' in v ? v.timestampValue : 'referenceValue' in v ? v.referenceValue
@@ -99,17 +99,23 @@ const once = (iso) => { const d = (Date.now() - Date.parse(iso)) / 60000; return
 document.getElementById('tarih').textContent = new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 let secili = '';
 const nav = document.getElementById('nav');
-nav.innerHTML = KAT.map(([id, ad]) => `<button data-k="${id}" aria-pressed="${id === secili}">${ad}</button>`).join('');
+// Sekmeler: yalnız son doğrulanmış haberlerde karşılığı olan kategoriler (boş sekme gösterilmez)
+const navCiz = (var_) => { nav.innerHTML = KAT.filter(([id]) => !id || id === 'gundem' || id === 'son-dakika' || var_.has(id)).map(([id, ad]) => `<button data-k="${id}" aria-pressed="${id === secili}">${ad}</button>`).join(''); };
+navCiz(new Set());
 nav.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; secili = b.dataset.k; nav.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); yukle(); });
 
 async function yukle() {
   const where = [{ fieldFilter: { field: { fieldPath: 'verified' }, op: 'EQUAL', value: { booleanValue: true } } }];
-  if (secili) where.push({ fieldFilter: { field: { fieldPath: 'category_id' }, op: 'EQUAL', value: { referenceValue: `projects/haber-68a3c/databases/(default)/documents/categories/${secili}` } } });
-  const q = { structuredQuery: { from: [{ collectionId: 'articles' }], where: where.length > 1 ? { compositeFilter: { op: 'AND', filters: where } } : where[0], orderBy: [{ field: { fieldPath: 'verified_at' }, direction: 'DESCENDING' }], limit: 30 } };
+  // Gündem: son dakika kaynaklarının gündem haberleri "son-dakika" kategorisiyle kayıtlı → ikisi birlikte
+  const ref = (id) => ({ referenceValue: `projects/haber-68a3c/databases/(default)/documents/categories/${id}` });
+  if (secili === 'gundem') where.push({ fieldFilter: { field: { fieldPath: 'category_id' }, op: 'IN', value: { arrayValue: { values: [ref('gundem'), ref('son-dakika')] } } } });
+  else if (secili) where.push({ fieldFilter: { field: { fieldPath: 'category_id' }, op: 'EQUAL', value: ref(secili) } });
+  const q = { structuredQuery: { from: [{ collectionId: 'articles' }], where: where.length > 1 ? { compositeFilter: { op: 'AND', filters: where } } : where[0], orderBy: [{ field: { fieldPath: 'verified_at' }, direction: 'DESCENDING' }], limit: 50 } };
   const liste = document.getElementById('liste'), hero = document.getElementById('hero');
   try {
     const r = await fetch(`${DB}:runQuery`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(q) });
     const rows = (await r.json()).filter((x) => x.document).map((x) => ({ id: x.document.name.split('/').pop(), ...Object.fromEntries(Object.entries(x.document.fields).map(([k, v]) => [k, val(v)])) }));
+    if (!secili) navCiz(new Set(rows.map((a) => String(a.category_id || '').split('/').pop())));
     if (!rows.length) { hero.innerHTML = ''; liste.innerHTML = '<div class="bos">Bu kategoride şu an doğrulanmış haber yok.</div>'; return; }
     const kart = (a) => {
       const kat = String(a.category_id || '').split('/').pop();
