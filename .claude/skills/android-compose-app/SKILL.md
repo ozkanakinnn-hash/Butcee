@@ -23,6 +23,9 @@ Kullanıcı hangi uygulamayı yaparsa yapsın **Türkçe + İngilizce** dil dest
 **yeni kurulum** (tanıtım ekranı) ve **eski kullanıcı** durumunda baştan başlatır. `painterResource(R.mipmap.ic_launcher)` YASAK
 (uyarlanabilir simge → IllegalArgumentException, Ezan & Vakit 9–12. sürümlerde ilk açılışta çöktü). Yayın öncesi kapı: `magaza-yayini` → "ÇÖKME KAPISI".
 
+- **YouTube'u WebView'e gömme** (IFrame API dahil): Ezan & Vakit 1.2.0–1.2.1'de birçok cihazda siyah pencere kaldı (onReady geldi, görüntü yok). Yapma.
+  Yerine kapak kartı (yerel görsel + oynat düğmesi) → `Intent(ACTION_VIEW, youtube url)`; bağlantıyı Remote Config'ten al.
+
 ## 1. Kod dökümünden proje çıkarma
 Dökümler genelde `### Dosya: \`yol\`` başlığı + kod bloğu biçimindedir.
 - Önce `grep -n '^### Dosya'` ile dosya sayısını, `grep '^```'` ile açılış/kapanış dengesini doğrula.
