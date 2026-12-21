@@ -51,7 +51,9 @@ async function curateBreaking(db, results, { now = Date.now(), generate } = {}) 
   const unique = all.filter((a) => !g.blockReason({ title: a.data.title, summary: a.data.summary, sources: 1 }, now)).slice(0, MAX_PER_CALL);
   if (!unique.length) return { status: 'tamam', kept: 0, removed: blocked };
   const ai = (await db.doc('app_meta/ai').get()).data() || {};
-  if (ai.enabled === false || ai.sondakika_ai === false) return { status: 'kapalı' };
+  // Aralık 2026: Son Dakika sekmesi yalnız doğrulanmış olayları gösteriyor (full_feed kapalı) → yapay zekâ ayıklaması
+  // varsayılan KAPALI (5 dk'lık turda kotayı en çok tüketen işti). Açmak: app_meta/ai.sondakika_ai = true
+  if (ai.enabled === false || ai.sondakika_ai !== true) return { status: 'kapalı' };
   const gem = require('./gemini');
   const gen = generate || (async (p) => gem.generate(p, { config: { ...gem.AI_DEFAULTS, ...ai }, maxOutputTokens: 4096, timeoutMs: 45_000, json: true, db, role: 'sondakika', now }));
   const r = await gen(buildPrompt(unique));

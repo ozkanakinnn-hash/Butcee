@@ -35,7 +35,7 @@ test('Son Dakika sekmesi: Gemini "değil" derse breaking_at kaldırılır; yedek
   const updates = {};
   const db = {
     doc: (p) => ({
-      get: async () => ({ data: () => (p === 'app_meta/ai' ? { enabled: true } : {}) }),
+      get: async () => ({ data: () => (p === 'app_meta/ai' ? { enabled: true, sondakika_ai: true } : {}) }),
       update: async (v) => { updates[p] = v; },
     }),
     collection: () => ({ add: async () => {} }),

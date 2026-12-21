@@ -263,6 +263,9 @@ const isHizmet = (title) => HIZMET.some((re) => re.test(fold(String(title || '')
  */
 const GUNDEM_SOZ = /(memur|personel|isci|ogretmen|polis)\w* alim|enflasyon (verisi|rakam|orani)|zamli (maas|aylik)|\baltin\b|\bdolar\b|\beuro\b|doviz|\bnakit\b|kredi karti|asgari ucret|emekli\w* (maas|zam|ikramiye)|memur\w* (maas|zam)|\b(akaryakit|benzin|motorin|lpg|elektrik|dogalgaz)\w* (zam|indirim|tarife)|faiz karari|politika faizi|\b(vergi|harc|otv|kdv)\b.*(artis|duzenleme|zam|oran)|\bbddk\b|\bsgk\b|resmi gazete/;
 const TAHMIN = /ne olur|ne olacak|ne kadar olacak|tahmin|uzman\w* |yorum|beklenti|analist|\?$/;
+// X'te tık tuzağı/magazin üslubu (ünlem, "İşte…", "sır perdesi", "son durum", soru başlığı): olağanüstü olay hariç gönderilmez
+const X_TUZAK = /!|^iste\b|\biste (o|detay|nedeni|cevab|tum|son)|sir perdesi|son durum|merak edilen|ne zaman\?|nedir\?|\?\s*$/;
+const xTuzak = (title) => X_TUZAK.test(fold(String(title || '')).trim());
 const isGundemSoz = (title) => { const t = fold(String(title || '')); return GUNDEM_SOZ.test(t) && !TAHMIN.test(t); };
 
 // Hızlı şerit: bu kaynaklardan biri + en az bir başka yayıncı aynı son dakikayı verdiyse 60 dk içinde anında gider
@@ -311,6 +314,7 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
   const base = stories
     .filter((s) => s.url && s.title && Array.isArray(s.srcs) && s.srcs.length)
     .filter((s) => !isClickbait(s.title))
+    .filter((s) => !xTuzak(s.title) || isOlaganustu(s.title))
     .filter((s) => !require('./guard').blockReason(s, now)) // eski tarih, talimat benzeri içerik, tek kaynaklı iddia
     .filter((s) => !allowed.length || allowed.includes(norm(s.source)));
 
@@ -564,6 +568,16 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     const { decisions, error } = await judgeXPicks(picks, sentToday, b, { db, now, generate: judgeX });
     xDecisions = decisions;
     if (error) aiNote = `AI yanıt vermedi (${error.slice(0, 60)}), kurallarla devam`;
+    // Yapay zekâ editörü hiç yanıt veremediyse (kota) temkinli kural: yalnız olağanüstü olay, gündem sözcüğü, hizmet
+    // haberi ya da 4+ yayıncının verdiği spor dışı haber gider (sıradan/spor haberi editörsüz X'e çıkmaz)
+    if (error && !Object.keys(decisions || {}).length) {
+      picks = picks.filter(({ tur, story }) => {
+        const ok = isOlaganustu(story.title) || isGundemSoz(story.title) || isHizmet(story.title)
+          || (story.srcs.length >= 4 && !/spor|futbol|basketbol/.test(String(story.cat || '')));
+        if (!ok) reasons[tur] = 'AI yok, temkinli kural: atlandı';
+        return ok;
+      });
+    }
     picks = picks.filter(({ tur, story }) => {
       const d = decisions[story.id];
       if (!d || d.ok || isOlaganustu(story.title)) return true; // olağanüstü olay yapay zekâ yüzünden bekletilmez

@@ -350,3 +350,11 @@ test('öncelikli konular: kamu personel alımı, zamlı maaşlar, teknoloji/bili
   assert.equal(isIlgi('NASA teleskobu yeni gezegen keşfetti'), true);
   assert.equal(isIlgi('Belediye yeni park açtı'), false);
 });
+
+test('X tık tuzağı: ünlem, "İşte…", "sır perdesi", "son durum" başlıkları gitmez (olağanüstü olay hariç)', () => {
+  const r = (t) => pickStories({ stories: [story('t', t, 6, { first_ms: NOW - 20 * 60_000 })], config, now: NOW }).picks.length;
+  assert.equal(r('F.Bahçe kupada sahne alıyor!'), 0);
+  assert.equal(r("İşte Reis'in Kocaelispor 11'i"), 0);
+  assert.equal(r('Anne ve 2 kızı yan yana defnedildi, sır perdesi aralandı'), 0);
+  assert.equal(r('Meclis bütçe görüşmelerine başladı'), 1);
+});
