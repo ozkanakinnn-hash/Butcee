@@ -181,11 +181,25 @@ function photoCardSvg({ title, kategori = '', breaking = false, tarih = '', phot
  * satırlar. Fotoğraf kuralının tek istisnası (sahibin onayı, Aralık 2026). Saf fonksiyon.
  * @param {{rozet: string, baslik?: string, sag?: string, alanlar?: Array<{ad, deger}>, satirlar?: Array<{ad, deger, degisim?, yukari?}>, alt?: string}} o
  */
-function veriKartiSvg({ rozet, baslik = '', sag = '', alanlar = [], satirlar = [], alt = '' }) {
+function veriKartiSvg({ rozet, baslik = '', sag = '', alanlar = [], satirlar = [], maddeler = [], alt = '' }) {
   const parts = [`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`,
     `<rect width="${W}" height="${H}" fill="${NAVY}"/><rect width="${W}" height="6" fill="${RED}"/>`, brandMark(56, 40, 46, 26),
     sag ? `<text x="${W - 56}" y="76" text-anchor="end" font-family="DejaVu Sans" font-size="24" fill="${GRI}">${esc(sag)}</text>` : ''];
-  if (satirlar.length) {
+  if (maddeler.length) {
+    // Liste kartı (akış / gündem analizi): kırmızı çubuk + küçük kategori + kalın madde (en çok 4)
+    parts.push(rozetSvg(56, 130, rozet, true));
+    // Yükseklik içeriğe göre: sığmayan madde karta girmez (alt yazıyla çakışmasın)
+    let y = 232;
+    for (const m of maddeler.slice(0, 4)) {
+      const satir = wrap(m.metin, 52, 2);
+      const h = (m.kat ? 28 : 0) + satir.length * 38;
+      if (y + h > H - 80) break;
+      parts.push(`<rect x="56" y="${y - 2}" width="6" height="${h}" fill="${RED}"/>`);
+      if (m.kat) parts.push(`<text x="80" y="${y + 18}" font-family="DejaVu Sans" font-size="20" letter-spacing="1" fill="${GRI}">${esc(buyuk(m.kat))}</text>`);
+      satir.forEach((l, j) => parts.push(`<text x="80" y="${y + (m.kat ? 28 : 0) + 28 + j * 38}" font-family="DejaVu Sans" font-weight="bold" font-size="30" fill="#FFFFFF">${esc(l)}</text>`));
+      y += h + 26;
+    }
+  } else if (satirlar.length) {
     parts.push(rozetSvg(56, 150, rozet, true));
     if (baslik) parts.push(`<text x="${56 + String(rozet).length * 15 + 60}" y="180" font-family="DejaVu Sans" font-size="26" fill="${GRI}">${esc(baslik)}</text>`);
     satirlar.slice(0, 4).forEach((r, i) => {

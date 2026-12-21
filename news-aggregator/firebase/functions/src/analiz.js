@@ -69,6 +69,8 @@ function buildPrompt(items, date, trends) {
 }
 
 /** X metni: başlık + numaralı maddeler (yayıncı sayısıyla) + bağlantı (≤280; bağlantı 23 sayılır). */
+const payloadTitle = (satirlar) => `Gündem Analizi: ${(satirlar[0] || {}).metin || ''}`;
+
 /** Saf: analiz maddesi iç alan adı/sayaç sızdırıyor ya da bilgi vermiyor mu? */
 function analizHatali(t) {
   const x = String(t || '');
@@ -81,6 +83,7 @@ function composeAnaliz(date, maddeler, items, link = APP_URL) {
   const room = link ? X_LIMIT - X_URL_LENGTH - 2 : X_LIMIT;
   let body = `Gündem Analizi | ${date}`;
   let n = 0;
+  const satirlar = [];
   for (const m of maddeler) {
     const it = items.find((x) => x.id === m.id);
     const t = require('./akis').cleanLine(m.metin);
@@ -90,8 +93,9 @@ function composeAnaliz(date, maddeler, items, link = APP_URL) {
     if (`${body}\n${line}`.length > room) continue;
     body = `${body}\n${line}`;
     n += 1;
+    satirlar.push({ metin: t, kat: it && it.kategori ? require('./kart').categoryLabel(it.kategori) : '' });
   }
-  return { metin: link ? `${body}\n\n${link}` : body, count: n };
+  return { metin: link ? `${body}\n\n${link}` : body, count: n, satirlar };
 }
 
 async function runAnaliz(db, { now = Date.now(), fetchImpl = fetch, generate, cardFn } = {}) {
@@ -131,11 +135,14 @@ async function runAnaliz(db, { now = Date.now(), fetchImpl = fetch, generate, ca
   } catch {
     return finish('yanıt okunamadı');
   }
-  const { metin, count } = composeAnaliz(date, maddeler, items, config.app_link === true ? APP_URL : '');
+  // Site bağlantısı (ana sayfa): x_site_link=false ile kapanır
+  const { metin, count, satirlar } = composeAnaliz(date, maddeler, items, config.app_link === true || config.x_site_link !== false ? APP_URL : '');
   if (count < 2) return finish('yeterli madde yok');
 
   const k = require('./kart');
-  const gorselKart = config.dry_run || config.x_kart === false ? '' : await (cardFn || k.cardUrl)({ id: `analiz-${due.day}`, title: `Gündem Analizi: ${require('./akis').cleanLine(maddeler[0].metin)}`, kategori: 'Analiz', kaynak: '', kaynakSayisi: 0, breaking: false, now });
+  // Yeni marka liste kartı (fotoğrafsız veri kartı): yalnız X metnine giren maddeler
+  const gorselKart = config.dry_run || config.x_kart === false ? '' : await (cardFn ? cardFn({ id: `analiz-${due.day}`, title: payloadTitle(satirlar), now })
+    : k.veriKartUrl({ rozet: 'GÜNDEM ANALİZİ', sag: date, maddeler: satirlar, alt: 'Günün en çok yayıncının verdiği konuları · haberakisi.web.app' }, { id: `analiz-${due.day}`, now }));
   const payload = {
     tur: 'analiz', zaman: new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }).format(new Date(now)),
     baslik: `Gündem Analizi | ${date}`, ozet: maddeler.map((m) => m.metin).join(' '), kaynak: '', kaynak_sayisi: count, kaynaklar: '',

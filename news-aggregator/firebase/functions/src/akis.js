@@ -313,7 +313,8 @@ async function runAkis(db, { now = Date.now(), fetchImpl = fetch, generate, conf
   if (!maddeler.length) return finish(`yeni gelişme yok (atlanan ${atlanan})`);
 
   // Uygulama mağazada yayında değilken adres yazılmaz (app_meta/social.app_link=true ile açılır)
-  const { metin, used } = composeText(info, maddeler, config.app_link === true ? APP_URL : '');
+  // Site bağlantısı (ana sayfa): x_site_link=false ile kapanır
+  const { metin, used } = composeText(info, maddeler, config.app_link === true || config.x_site_link !== false ? APP_URL : '');
   const payload = akisPayload(info, maddeler, metin, now);
   const copied = copiedPhrases(maddeler.map((m) => m.metin), articles.map((a) => a.title));
   const log = {
@@ -324,7 +325,11 @@ async function runAkis(db, { now = Date.now(), fetchImpl = fetch, generate, conf
   // Faz 3: akışa da telifsiz görsel kart (rozet: akış adı, başlık: ilk madde); hata → kartsız
   if (!config.dry_run && !(config.akis_dry_run === true && !ignoreDryRun) && config.x_kart !== false && used.length) {
     const k = require('./kart');
-    payload.gorsel_kart = await (cardFn || k.cardUrl)({ id: due.id, title: cleanLine(used[0].metin), kategori: s.label, kaynak: '', kaynakSayisi: 0, breaking: false, now });
+    // Yeni marka liste kartı (fotoğrafsız): X metnine giren maddeler, kategoriyle
+    payload.gorsel_kart = cardFn
+      ? await cardFn({ id: due.id, title: cleanLine(used[0].metin), kategori: s.label, kaynak: '', kaynakSayisi: 0, breaking: false, now })
+      : await k.veriKartUrl({ rozet: String(s.label).toLocaleUpperCase('tr-TR'), sag: info.date, maddeler: used.map((m) => ({ metin: cleanLine(m.metin), kat: KATEGORILER.includes(m.kategori) ? m.kategori : '' })),
+        alt: 'Birden çok kaynağın doğruladığı başlıklar · haberakisi.web.app' }, { id: due.id, now });
   }
   if (config.dry_run || (config.akis_dry_run === true && !ignoreDryRun)) {
     await db.collection('social_log').add({ ...log, dry_run: true, uzun_metin: payload.uzun_metin });
