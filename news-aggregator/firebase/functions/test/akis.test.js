@@ -51,7 +51,7 @@ test('composeText 280 sınırına sığar, sığmayan madde atlanır', () => {
   const m = Array.from({ length: 6 }, (_, i) => ({ metin: `Madde ${i} ${'a'.repeat(70)}`, konu_anahtari: `k${i}` }));
   m[2].metin = '🔄 Gelişme var!';
   const { metin, used } = a.composeText(info, m);
-  const counted = metin.replace('https://haberakisiapp.web.app', 'x'.repeat(23));
+  const counted = metin.replace('https://haberakisi.web.app', 'x'.repeat(23));
   assert.ok(counted.length <= 280, `uzunluk ${counted.length}`);
   assert.ok(metin.startsWith('Sabah Akışı | 27 Kasım\n- Madde 0'), metin);
   assert.ok(metin.includes('\n- Gelişme: Gelişme var.'), 'emoji ve ünlem temizlenir');

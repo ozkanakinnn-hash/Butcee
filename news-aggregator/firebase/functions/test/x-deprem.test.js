@@ -61,7 +61,7 @@ test('X: ana gönderide yayıncı adı yok; kaynak altındaki yanıtta', () => {
   const r = sourceReply(s, { verified: true });
   assert.match(r, /^Daha fazlası için kaynağa bakın: Anadolu Ajansı/);
   assert.match(r, /NTV, TRT Haber/);
-  assert.match(r, /haberakisiapp\.web\.app\/h\/abc$/);
+  assert.match(r, /haberakisi\.web\.app\/h\/abc$/);
   assert.ok(!/web\.app/.test(sourceReply(s, { verified: false })), 'doğrulanmamışta sayfa bağlantısı yok');
 });
 

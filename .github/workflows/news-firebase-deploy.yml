@@ -53,7 +53,7 @@ on:
         type: boolean
         default: false
       site_kur:
-        description: "haberakisiapp.web.app sitesini oluştur ve web sitesini (Hosting) yayınla"
+        description: "haberakisi.web.app sitesini oluştur ve web sitesini (Hosting) yayınla"
         type: boolean
         default: false
       sosyal_ayar:
@@ -151,7 +151,14 @@ jobs:
       - name: Web sitesi (haberakisiapp.web.app) oluştur ve yayınla
         if: ${{ inputs.site_kur }}
         run: |
-          npx -y firebase-tools@15 hosting:sites:create haberakisiapp --project "$PROJECT_ID" --non-interactive || echo "Site zaten var ya da oluşturulamadı (aşağıdaki yayın sonucuna bakın)"
+          for SITE in haberakisi haberakisiapp; do
+            npx -y firebase-tools@15 hosting:sites:create "$SITE" --project "$PROJECT_ID" --non-interactive || echo "$SITE: zaten var ya da oluşturulamadı"
+            if ! npx -y firebase-tools@15 hosting:sites:get "$SITE" --project "$PROJECT_ID" --non-interactive >/dev/null 2>&1; then
+              echo "::error::$SITE.web.app bu projeye ait değil (ad başkasına ait olabilir). Yayın yapılmadı."
+              exit 1
+            fi
+            echo "$SITE.web.app: bu projede ✔"
+          done
           npx -y firebase-tools@15 deploy --only hosting --project "$PROJECT_ID" --non-interactive --force
 
       - name: Örnek kategori ve kaynakları yükle

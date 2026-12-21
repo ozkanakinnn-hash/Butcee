@@ -12,7 +12,7 @@
  * uygulama görselin altında gösterir. Anahtar gerekmez; Wikimedia kuralı gereği tanımlayıcı User-Agent gönderilir.
  */
 
-const UA = 'HaberAkisi/1.1 (https://haberakisiapp.web.app; haber ozeti uygulamasi)';
+const UA = 'HaberAkisi/1.1 (https://haberakisi.web.app; haber ozeti uygulamasi)';
 const COMMONS = 'https://commons.wikimedia.org/w/api.php';
 const WIKI_TR = 'https://tr.wikipedia.org/w/api.php';
 const TIMEOUT = 8000;

@@ -38,14 +38,14 @@ void main() {
     });
     final t = shareTextFor(a, S.forLanguage('tr'));
     expect(t, startsWith('Yapay zekâ başlığı\n\nBu birinci cümle yeterince uzun bir açıklamadır.'));
-    expect(t, endsWith('https://haberakisiapp.web.app/h/abc'));
+    expect(t, endsWith('https://haberakisi.web.app/h/abc'));
     expect(t, isNot(contains('yayinci.example')));
   });
 
   test('uygulama bağlantısı: /h/<id> ayrıştırılır, diğer yollar açılmaz', () {
     expect(sharedArticleId('/h/abc_1-2'), 'abc_1-2');
     expect(sharedArticleId('https://haber-68a3c.web.app/h/xyz'), 'xyz');
-    expect(sharedArticleId('https://haberakisiapp.web.app/h/xyz'), 'xyz');
+    expect(sharedArticleId('https://haberakisi.web.app/h/xyz'), 'xyz');
     expect(sharedArticleId('/gizlilik'), isNull);
     expect(sharedArticleId('/h/'), isNull);
     expect(sharedArticleId('/h/a/b'), isNull);

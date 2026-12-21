@@ -43,7 +43,7 @@ const POSTED_KEEP = 300;
 const POSTED_T_KEEP = 80;
 const X_LIMIT = 280;
 const X_URL_LENGTH = 23;
-const APP_URL = 'https://haberakisiapp.web.app';
+const APP_URL = 'https://haberakisi.web.app';
 
 const DEFAULTS = {
   enabled: false, dry_run: true, x_enabled: false, x_webhook: '',

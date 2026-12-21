@@ -170,7 +170,7 @@ class NewsApp extends StatelessWidget {
           GlobalCupertinoLocalizations.delegate,
         ],
         home: _home(),
-        // 1.1.2: paylaşılan haber bağlantısı (https://haberakisiapp.web.app/h/<id>) uygulamada açılır (Android App Links).
+        // 1.1.2: paylaşılan haber bağlantısı (https://haberakisi.web.app/h/<id>) uygulamada açılır (Android App Links).
         onGenerateRoute: (route) => _sharedArticleRoute(route.name),
         onGenerateInitialRoutes: (name) => [
           MaterialPageRoute<void>(builder: (_) => _home()),
