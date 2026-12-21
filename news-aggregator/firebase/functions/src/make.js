@@ -72,10 +72,14 @@ function xText(story, tur = 'gundem') {
   const acil = tur === 'son_dakika' && gercekSonDakika(story);
   const tags = require('./flood').newsTags({ ...story, br: acil }).join(' ');
   // Yayıncı adı ve "N kaynakta doğrulandı" satırı yazılmaz (kullanıcı isteği); yalnız başlık, özet, etiketler
-  const tail = tags ? `\n\n${tags}` : '';
+  // Site bağlantısı (Aralık 2026): doğrulanmış olayın Haber Akışı sayfası "Ayrıntılar: …/h/<id>". X her bağlantıyı
+  // 23 karakter sayar; sınır hesabı buna göre yapılır.
+  const site = story.siteUrl ? `\n\nAyrıntılar: ${story.siteUrl}` : '';
+  const siteAgirlik = site ? '\n\nAyrıntılar: '.length + 23 : 0;
+  const tail = `${site}${tags ? `\n\n${tags}` : ''}`;
   // "SON DAKİKA" yalnız gerçekten acil haberde (değeri düşmesin); diğerleri öneksiz
   const prefix = tur === 'son_dakika' ? (acil ? PREFIX.son_dakika : '') : PREFIX[tur] || '';
-  const room = X_LIMIT - tail.length - prefix.length;
+  const room = X_LIMIT - (tail.length - site.length + siteAgirlik) - prefix.length;
   const title = fit(story.title, room);
   // Doğrulanmış olayda tek cümle yapay zekâ özeti (sığarsa); okur başka yere gitmeden ne olduğunu anlar
   const oz = String(story.ozet1 || '').trim();
@@ -677,7 +681,12 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       continue;
     }
     const base0 = ai.title ? { ...story, title: ai.title } : validXTitle(xb, story.title) ? { ...story, title: xb } : story;
-    const shown = { ...base0, ozet1: ozetMetni };
+    // Site bağlantısı: olayın doğrulanmış sayfası varsa (haberakisi.web.app/h/<id>). Kapatmak: x_site_link=false;
+    // ana gönderi yerine altına yanıt olarak: x_site_link_yanit=true
+    const artData = artSnap.data() || {};
+    const sayfaVar = artData.verified === true && artData.ai_title && artData.brief && artData.brief.text;
+    const siteUrl = config.x_site_link !== false && sayfaVar ? `${require('./haber-sayfa').SITE}/h/${story.id}` : '';
+    const shown = { ...base0, ozet1: ozetMetni, ...(siteUrl && config.x_site_link_yanit !== true ? { siteUrl } : {}) };
     // Faz 3: telifsiz görsel kart (kendi tasarımımız) → Make'e `gorsel_kart`; hata olursa kartsız gider
     let gorselKart = '';
     // Kart yalnız önemli haberde (deprem/savaş/afet gibi kritik ya da geniş kitleyi ilgilendiren); diğerleri yalın metin
@@ -710,6 +719,8 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       payload.dizi = [payload.metin, `Ayrıntılar: ${fit(ozet, 260)}`, ...(reply ? [reply] : [])];
     } else if (reply) {
       payload.dizi = [payload.metin, reply];
+    } else if (siteUrl && config.x_site_link_yanit === true) {
+      payload.dizi = [payload.metin, `Ayrıntılar ve tüm kaynaklar: ${siteUrl}`];
     }
     const logEntry = { at: Timestamp.fromMillis(now), tur, story_id: story.id,
       title: story.title, url: story.url, source: story.source || '', sources: story.srcs.length, cat: story.cat || '' };

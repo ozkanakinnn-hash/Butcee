@@ -193,3 +193,14 @@ test('gölge yayın puanı: bileşenler 100 üzerinden; çok kaynaklı taze hizm
   assert.equal(st.kayit.a.x, true);
   assert.match(golgeOzet(st), /X'e giden: 1/);
 });
+
+test('X metni: site bağlantısı "Ayrıntılar: …/h/<id>", X ağırlığıyla (bağlantı 23) 280 sınırına sığar', () => {
+  const { xText } = require('../src/make');
+  const url = 'https://haberakisi.web.app/h/abcdefghij1234567890';
+  const story = { title: 'Asgari ücret komisyonu için çalıştay düzenlenecek', ozet1: 'Çalışma Bakanı, komisyon yapısının ocak ya da şubat başında yapılacak bir çalıştayda ele alınacağını açıkladı. '.repeat(3), srcs: ['A', 'B', 'C'], cat: 'ekonomi', siteUrl: url };
+  const t = xText(story, 'gundem');
+  assert.match(t, /Ayrıntılar: https:\/\/haberakisi\.web\.app\/h\/abcdefghij1234567890/);
+  const agirlik = t.length - url.length + 23;
+  assert.ok(agirlik <= 280, `ağırlıklı uzunluk ${agirlik}`);
+  assert.ok(!/Ayrıntılar/.test(xText({ ...story, siteUrl: '' }, 'gundem')));
+});
