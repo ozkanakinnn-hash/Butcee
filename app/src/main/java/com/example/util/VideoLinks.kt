@@ -7,6 +7,8 @@ import com.google.firebase.remoteconfig.FirebaseRemoteConfig
  *
  *  quran_playlist_id   (metin) YouTube oynatma listesi kimliği (list=… kısmı) ya da tam linki
  *  kabe_live_video_id  (metin) Canlı yayının video kimliği (youtube.com/live/… kısmı) ya da tam linki
+ *  video_in_app        (boolean) true: uygulama içi oynatıcı; false: kapak kartı + YouTube uygulaması.
+ *                      Oynatıcı bir cihaz/YouTube değişikliğinde bozulursa güncelleme beklemeden false yapılır.
  *
  * Boş ya da geçersiz değerde aşağıdaki varsayılanlar kullanılır. Değerler AdFlags.init() ile aynı fetch'te gelir.
  */
@@ -35,4 +37,10 @@ object VideoLinks {
 
   val playlistId: String get() = parsePlaylist(rc("quran_playlist_id")) ?: DEFAULT_PLAYLIST
   val kabeVideoId: String get() = parseVideo(rc("kabe_live_video_id")) ?: DEFAULT_KABE
+
+  /** Uzaktan anahtar; değer henüz yoksa (STATIC) uygulama içi oynatıcı. */
+  val inAppPlayer: Boolean get() = try {
+    val v = FirebaseRemoteConfig.getInstance().getValue("video_in_app")
+    if (v.source == FirebaseRemoteConfig.VALUE_SOURCE_STATIC) true else v.asBoolean()
+  } catch (_: Exception) { true }
 }

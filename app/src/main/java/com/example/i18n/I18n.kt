@@ -70,6 +70,7 @@ private val dictionary: Map<String, String> = mapOf(
     "Canlı yayını izle" to "Watch the live stream",
     "Kur'an dinle" to "Listen to the Quran",
     "YouTube'da Aç" to "Open in YouTube",
+    "Video uygulama içinde açılamadı; YouTube'da izleyebilirsiniz." to "The video couldn't open in the app; you can watch it on YouTube.",
     "Yayın YouTube uygulamasında açılır; içerik ve reklamlar YouTube'a aittir." to "Opens in the YouTube app; content and ads belong to YouTube.",
     "Video YouTube'un resmi oynatıcısıyla gösterilir; içerik ve reklamlar YouTube'a aittir. Uygulamadan çıkınca oynatma durur." to "The video is shown with YouTube's official player; content and ads belong to YouTube. Playback stops when you leave the app.",
     "Listeden bir cüz ya da sure seçip dinleyebilirsiniz. Liste YouTube'daki resmi oynatma listesinden gelir." to "Pick a juz or surah from the list. The list comes from the official YouTube playlist.",

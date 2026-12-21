@@ -147,6 +147,8 @@ dependencies {
   implementation(libs.play.services.ads)
   // Reklam onayı (GDPR/KVKK) — Google User Messaging Platform
   implementation(libs.ump)
+  // Uygulama içi YouTube oynatıcı (resmi IFrame API, Apache-2.0)
+  implementation(libs.youtube.player)
   // Reklamsız Premium üyelik — Google Play Faturalandırma
   implementation(libs.billing.ktx)
   // Reklam/konum kütüphaneleri eski fragment 1.1.0'ı getiriyor; Play önerisi: 1.2.1+

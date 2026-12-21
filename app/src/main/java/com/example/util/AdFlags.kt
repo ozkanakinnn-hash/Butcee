@@ -49,7 +49,9 @@ object AdFlags {
     "ads_banner_unit" to "",
     "ads_interstitial_unit" to "",
     "ads_native_unit" to "",
-    "ads_app_open_unit" to ""
+    "ads_app_open_unit" to "",
+    // Kur'an Dinle / Kâbe Canlı: true = uygulama içi oynatıcı, false = kapak kartı + YouTube uygulaması (uzaktan anahtar)
+    "video_in_app" to true
   )
 
   /** Yalnız bu yayıncının ya da Google test yayıncısının kimlikleri kabul edilir. */

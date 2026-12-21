@@ -24,7 +24,9 @@ Kullanıcı hangi uygulamayı yaparsa yapsın **Türkçe + İngilizce** dil dest
 (uyarlanabilir simge → IllegalArgumentException, Ezan & Vakit 9–12. sürümlerde ilk açılışta çöktü). Yayın öncesi kapı: `magaza-yayini` → "ÇÖKME KAPISI".
 
 - **YouTube'u WebView'e gömme** (IFrame API dahil): Ezan & Vakit 1.2.0–1.2.1'de birçok cihazda siyah pencere kaldı (onReady geldi, görüntü yok). Yapma.
-  Yerine kapak kartı (yerel görsel + oynat düğmesi) → `Intent(ACTION_VIEW, youtube url)`; bağlantıyı Remote Config'ten al.
+  Uygulama içi gerekiyorsa `com.pierfrancescosoffritti.androidyoutubeplayer:core` (13.1.0, Apache-2.0) kullan: `YouTubePlayerView` +
+  `enableAutomaticInitialization=false`, `IFramePlayerOptions.Builder(ctx).listType("playlist").list(id)` ya da onReady'de `cueVideo`.
+  Mutlaka: zaman aşımı/hata → kapak kartı + `ACTION_VIEW` yedeği ve Remote Config anahtarı (`video_in_app`) ile uzaktan kapatma.
 
 ## 1. Kod dökümünden proje çıkarma
 Dökümler genelde `### Dosya: \`yol\`` başlığı + kod bloğu biçimindedir.
