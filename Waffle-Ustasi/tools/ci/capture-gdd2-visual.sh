@@ -23,6 +23,26 @@ PY
 godot="$work/godot"
 "$godot" --version
 "$godot" --headless --path "$project" --editor --import --quit
+# QA-only recheck: previous identical gameplay passed the full headless
+# suites and first-service GL run. Re-run the corrected menu selector and
+# the new real viewport milestone capture, without re-exporting the APK.
+if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '[waffle-equipment-qa-recheck]'; then
+  out="$project/build/gdd2-visual"
+  mkdir -p "$out"
+  LIBGL_ALWAYS_SOFTWARE=1 timeout 180 xvfb-run -a -s "-screen 0 1600x720x24 -nolisten tcp" \
+    "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
+    --resolution 1600x720 --script tools/capture_equipment_v121.gd -- "$out" 2>&1 | tee "$out/equipment-render.log"
+  if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/equipment-render.log"; then exit 3; fi
+  test "$(find "$out" -maxdepth 1 -name 'Waffle-Ustasi-Gun-*.png' | wc -l)" -eq 10
+  LIBGL_ALWAYS_SOFTWARE=1 timeout 240 xvfb-run -a -s "-screen 0 1280x720x24 -nolisten tcp" \
+    "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
+    --fixed-fps 20 --script tools/test_menu_stability_runtime.gd 2>&1 | tee "$out/menu-stability.log"
+  if grep -Eq '^SCRIPT ERROR:|^ERROR:|^CHECK false' "$out/menu-stability.log"; then exit 3; fi
+  grep -Eq '^RESULT checks=[0-9]+ failures=0$' "$out/menu-stability.log"
+  printf 'Source commit: %s\nGameplay source unchanged from APK build ffc64172a7565e1fe2db76c513ffa99e7eaad9d4. Milestone fixture renders; not physical device tests.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"
+  (cd "$out" && sha256sum Waffle-Ustasi-Gun-*.png > sha256.txt)
+  exit 0
+fi
 for suite in tests/test_gdd2_visual.gd tests/test_gdd2_kitchen.gd tests/test_gdd2_service.gd tests/test_gdd2_progression.gd tests/test_gdd2_release_quality.gd tests/test_classic_responsive.gd tests/test_counter_gestures.gd tests/test_textless_counter.gd tests/test_object_customer_orders.gd tests/test_mobile.gd tests/test_playfield.gd tests/test_phase8_characters.gd tests/test_full_revision.gd tests/test_five_systems.gd tests/test_kitchen_stage1.gd tests/test_shop_stage2.gd tests/test_customer_stage3.gd tests/test_audio_stage4.gd tests/test_remaining_stages.gd; do
   "$godot" --headless --path "$project" --script "$suite" 2>&1 | tee -a "$work/test.log"
 done

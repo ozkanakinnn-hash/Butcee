@@ -15,7 +15,7 @@ func check(ok:bool,title:String)->void:
 func frames(n:int=3)->void:
 	for i in range(n):await process_frame
 func find_button(node:Node,title:String)->Button:
-	if node is Button and node.text.begins_with(title):return node
+	if node is Button and (node.text.begins_with(title) or node.text.begins_with("▶  "+title)):return node
 	for child in node.get_children():
 		var found:=find_button(child,title)
 		if found!=null:return found
@@ -146,7 +146,8 @@ func run()->void:
 		check(scene.shop_tab=="upgrades","upgrade list returned")
 		await frames(3)
 		if failures>8:break
+	scene.sound_bank.shutdown()
 	scene.queue_free()
-	await frames(4)
+	await frames(8)
 	print("RESULT checks=",checks," failures=",failures)
 	quit(1 if failures else 0)
