@@ -5,6 +5,7 @@ signal sound_requested(key: String)
 signal voice_requested(category: String, variant: int, urgent: bool, english: bool, profile: String)
 signal persona_voice_requested(persona:String,event:String,urgent:bool,english:bool)
 signal localized_voice_requested(persona:String,event:String,urgent:bool,locale:String)
+const CafeTheme=preload("res://scripts/ui/theme_v123.gd")
 const L10N=preload("res://scripts/core/locale.gd")
 const Model = preload("res://scripts/core/game_state.gd")
 const Decor = preload("res://scripts/ui/decor_layer.gd")
@@ -80,6 +81,7 @@ var field_scale := Vector2.ONE
 var offset := Vector2.ZERO
 var zones: Array[Dictionary] = []
 var input_enabled := true
+var station_picker:=""
 var incident_confirmation: String=""
 var confirmation_left:=0.0
 var styles: Dictionary = {}
@@ -499,6 +501,7 @@ func draw_security_scene(layout:Dictionary)->void:
 func configure(g: RefCounted) -> void:
 	cancel_all()
 	game = g
+	station_picker=""
 	automation_cursor=game.automation_serial
 	machine_flashes.clear()
 	auto_cash=0
@@ -638,6 +641,8 @@ func _draw() -> void:
 		gesture_restore(primary)
 	draw_chef_drawer()
 	if chef_open:draw_footer()
+	if incident_confirmation.is_empty() and not chef_open:draw_station_picker()
+	else:station_picker=""
 	draw_incident_confirmation()
 	draw_set_transform(Vector2.ZERO)
 
@@ -730,12 +735,8 @@ func badge(value: String, rect: Rect2, color: Color=Color("5d3324"), fs: int=25)
 	txt(value,rect,fs)
 
 func classic_button(value:String,rect:Rect2,color:Color,fs:int=24)->void:
-	style(Rect2(rect.position+Vector2(0,6),rect.size),Color("4c2319"),Color("5c271e"),17,3)
-	style(rect,color.darkened(0.18),Color("ffe0a0"),17,4)
-	var inset:=rect.grow(-7)
-	style(inset,color,Color(color.lightened(0.36),0.72),12,2)
-	style(Rect2(inset.position+Vector2(6,3),Vector2(inset.size.x-12,inset.size.y*0.24)),Color(1,1,1,0.12),Color.TRANSPARENT,6,0)
-	if not value.is_empty():txt(value,inset,fs,Color("fffff1"))
+	draw_style_box(CafeTheme.frame(CafeTheme.kind(color)),rect)
+	if not value.is_empty():txt(value,rect.grow(-7),fs,Color("fffff1"))
 
 ## Compact picture-first order cards, with integrated patience, price and selection.
 func order_card_rect(cx:float,spacing:float)->Rect2:
@@ -962,9 +963,7 @@ func draw_endgame_security() -> void:
 	txt(t("Zabıta","Security"),Rect2(phone_r.position+Vector2(0,77),Vector2(158,54)),30)
 	hit("incident","alarm",alarm_r);hit("incident","municipal",phone_r)
 func premium_security_button(r:Rect2,icon:int,title_:String,color:Color,active:bool)->void:
-	style(Rect2(r.position+Vector2(0,5),r.size),Color("613529"),Color("432119"),25,3)
-	style(r,color.darkened(.25),Color("f7db9d") if icon==3 else Color("c8f2ff"),23,5)
-	style(r.grow(-7),color,color.lightened(.45),17,2)
+	classic_button("",r,color)
 	var region:Rect2=Premium.HUD_REGIONS[icon]
 	var uv:=Rect2(0.19,0.12,0.62,0.66)
 	var inner:=Rect2(region.position+region.size*uv.position,region.size*uv.size)
@@ -1375,52 +1374,77 @@ func draw_steam(c:Vector2,phase:String,index:int,cook_progress:float=1.0)->void:
 
 # A progressive cabinet: only paid machines and their working controls are
 # drawn. The shelf is independent of the plating and customer hit regions.
+## Space-efficient two-column shelf: six independently tappable equipment slots.
+func equipment_tiles()->Array:
+	var entries:Array=[]
+	for entry in [["extra","auto_bins",24],["spread","spread_pump",22],["sauce","sauce_pump",23],["drink","shake_station",17],["sundae","ice_station",18],["pack","pack_station",19]]:
+		if game.owned(entry[1]):entries.append(entry)
+	var result:Array=[]
+	var columns:=mini(2,entries.size())
+	var rows:=ceili(float(entries.size())/2.0)
+	var cell_h:=166.0
+	for i in range(entries.size()):
+		var w:float=318.0/columns-4.0
+		var r:=Rect2(1451+(i%columns)*(w+8),692-rows*cell_h-5+floori(i/float(columns))*cell_h,w,cell_h-8)
+		result.append({"id":entries[i][0],"sprite":entries[i][2],"rect":r})
+	return result
+
 func draw_equipment_cabinet()->void:
-	var groups:Array=[]
-	for entry in [["extra","auto_bins",24],["spread","spread_pump",22],["sauce","sauce_pump",23]]:
-		if game.owned(entry[1]):groups.append(entry)
-	var rows:Array=[]
-	if not groups.is_empty():rows.append("refill")
-	if game.owned("shake_station"):rows.append("drink")
-	if game.owned("ice_station"):rows.append("sundae")
-	if game.owned("pack_station"):rows.append("pack")
-	if rows.is_empty():return
-	var row_height:=118.0
-	var cabinet:=Rect2(1476,692-rows.size()*row_height-20,308,rows.size()*row_height+20)
-	style(cabinet,Color("67351d"),Color("efbf76"),19,5)
-	for i in range(rows.size()):
-		var r:=Rect2(cabinet.position+Vector2(10,10+i*row_height),Vector2(288,row_height-7))
-		style(r,Color("925328"),Color("c68a47"),9,2)
-		draw_rect(Rect2(r.position+Vector2(4,r.size.y-10),Vector2(r.size.x-8,7)),Color("e0a458"))
-		match str(rows[i]):
-			"refill":
-				var width:=r.size.x/float(groups.size())
-				for j in range(groups.size()):
-					var entry:Array=groups[j]
-					var cell:=Rect2(r.position+Vector2(j*width+3,3),Vector2(width-6,r.size.y-14))
-					atlas_sprite(TOPPINGS_B,5,int(entry[2]),cell.grow(-8))
-					machine_light(cell.end-Vector2(14,13),machine_flashes.has(str(entry[0])))
-					hit("refill_station",entry[0],cell)
-			"drink","sundae":
-				var kind:String=rows[i]
-				var cell:=Rect2(r.position+Vector2(4,3),Vector2(113,r.size.y-12))
-				atlas_sprite(TOPPINGS_B,5,17 if kind=="drink" else 18,cell.grow(-5))
-				if game.equipment_tier("shake" if kind=="drink" else "ice")>=2:
-					machine_light(cell.end-Vector2(12,12),machine_flashes.has(kind))
-				hit("station",kind,cell)
-				var flavors:Array=game.station_flavors(kind)
-				for j in range(flavors.size()):
-					var id:String=flavors[j]
-					var fr:=Rect2(r.position+Vector2(120+(j%2)*82,5+floori(j/2.0)*49),Vector2(79,47))
-					style(fr,Color("5f3928"),Color("dcb884"),9,2)
-					ingredient_sprite(id,Rect2(fr.position+Vector2(3,1),Vector2(44,44)))
-					txt(str(game.state.stock.get(id,0)),Rect2(fr.position+Vector2(43,3),Vector2(32,40)),21,CREAM)
-					hit("station_flavor",id,fr)
-			"pack":
-				var cell:=r.grow(-7)
-				atlas_sprite(TOPPINGS_B,5,19,Rect2(cell.position+Vector2(58,0),Vector2(157,cell.size.y)))
-				if game.owned("auto_pack"):machine_light(cell.end-Vector2(18,14),machine_flashes.has("pack"))
-				hit("station","pack",cell)
+	var tiles:=equipment_tiles()
+	if tiles.is_empty():return
+	var top:float=tiles[0].rect.position.y
+	var cabinet:=Rect2(1441,top-9,343,702-top)
+	draw_style_box(CafeTheme.frame("panel"),cabinet)
+	for item in tiles:
+		var r:Rect2=item.rect
+		var id:String=item.id
+		draw_style_box(CafeTheme.frame("wood"),r)
+		var special:=id in ["drink","sundae"]
+		var area:=Rect2(r.position+Vector2(7,3),Vector2(r.size.x-14,r.size.y-52)) if special else r.grow(-6)
+		atlas_sprite(TOPPINGS_B,5,int(item.sprite),area.grow(-4))
+		if id in ["extra","spread","sauce"] or (id=="pack" and game.owned("auto_pack")) or (special and game.equipment_tier("shake" if id=="drink" else "ice")>=2):
+			machine_light(area.end-Vector2(10,11),machine_flashes.has(id))
+		if id in ["extra","spread","sauce"]:hit("refill_station",id,r.grow(-2))
+		elif id=="pack":hit("station","pack",r.grow(-2))
+		else:
+			hit("station",id,area)
+			var flavors:Array=game.station_flavors(id)
+			var fr:=Rect2(r.position+Vector2(5,r.size.y-49),Vector2(r.size.x-10,44))
+			draw_style_box(CafeTheme.frame("green" if not flavors.is_empty() else "disabled"),fr)
+			if flavors.size()==1:
+				var flavor:String=flavors[0]
+				ingredient_sprite(flavor,Rect2(fr.position+Vector2(12,0),Vector2(47,44)))
+				txt(str(game.state.stock.get(flavor,0)),Rect2(fr.position+Vector2(60,0),Vector2(fr.size.x-65,fr.size.y)),25)
+				hit("station_flavor",flavor,fr)
+			elif flavors.size()>1:
+				txt(t("Çeşit seç","Flavors")+"  "+str(flavors.size()),fr,22)
+				hit("station_choose",id,fr)
+
+func draw_station_picker()->void:
+	if station_picker.is_empty():return
+	var flavors:Array=game.station_flavors(station_picker)
+	if flavors.is_empty():station_picker="";return
+	# Modal hit layer prevents taps from falling through to food or cash.
+	hit("station_picker_close",0,Rect2(0,0,W,H))
+	draw_rect(Rect2(0,0,W,H),Color(0.07,0.03,0.01,.32))
+	var box:=Rect2(870,360,550,330)
+	draw_style_box(CafeTheme.frame("panel"),box)
+	txt(t("İçecek seç","Choose drink") if station_picker=="drink" else t("Dondurma seç","Choose ice cream"),Rect2(box.position+Vector2(14,12),Vector2(442,54)),29)
+	var close:=Rect2(box.end.x-86,box.position.y+10,73,60)
+	classic_button("×",close,Color("c2463f"),39)
+	hit("station_picker_close",0,close)
+	for i in range(flavors.size()):
+		var id:String=flavors[i]
+		var fr:=Rect2(box.position+Vector2(16+(i%2)*262,84+floori(i/2.0)*114),Vector2(250,106))
+		draw_style_box(CafeTheme.frame("wood" if int(game.state.stock.get(id,0))>0 else "disabled"),fr)
+		ingredient_sprite(id,Rect2(fr.position+Vector2(9,5),Vector2(100,96)))
+		var name:Dictionary=game.ingredient(id)
+		var name_text:String=t(str(name.name),str(name.en))
+		var fs:=21
+		while fs>14 and get_theme_default_font().get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>132:fs-=1
+		txt(name_text,Rect2(fr.position+Vector2(112,12),Vector2(130,38)),fs)
+		txt(str(game.state.stock.get(id,0)),Rect2(fr.position+Vector2(112,50),Vector2(130,44)),28)
+		hit("station_flavor",id,fr)
 
 func ingredient_rect(index: int) -> Rect2:
 	if endgame_layout():return Rect2(636.0+float(index%4)*132.0,391.0+floorf(float(index)/4.0)*116.0,130,112)
@@ -2426,7 +2450,14 @@ func perform_tap(z: Dictionary) -> void:
 			for id in game.refill_candidates():
 				if game.ingredient(str(id)).get("group","")==z.id and game.kitchen_refill(str(id),str(z.id)):ok=true
 			report(ok,t("Kaplar dolduruldu","Bins refilled") if ok else t("Kaplar dolu","Bins full"))
+		"station_choose":
+			station_picker=str(z.id)
+			queue_redraw()
+		"station_picker_close":
+			station_picker=""
+			queue_redraw()
 		"station_flavor":
+			station_picker=""
 			var flavor:=str(z.id)
 			prepare_special_station("drink" if game.ingredient(flavor).group=="drink" else "sundae",flavor,z)
 		"dry_dispenser":
@@ -2710,3 +2741,4 @@ func serve(from_drag:bool=false) -> void:
 		if from_drag and plate.get("base",false):begin_motion("return_plate",plate.merged({"_plate":selected_plate},true),last_pos,plate_rect(selected_plate).get_center())
 		report(false,t("Ürün türünü, paketini ve müşteriyi kontrol et","Check product type, packaging and customer"))
 		if str(visuals.get(served_id,{}).get("persona","")).is_empty():speak("wrong",false,profile)
+

@@ -34,7 +34,7 @@ var last_foley:Dictionary={}
 const CROSSFADE_SECONDS:=1.25
 const RUSH_HOLD:=1.5
 const CALM_HOLD:=3.0
-const MUSIC_LOOP_SECONDS:=19.2
+const MUSIC_LOOP_SECONDS:=32.0
 
 var voice_player: AudioStreamPlayer
 var cooking_player: AudioStreamPlayer
@@ -149,7 +149,8 @@ func prepare() -> void:
 	ready_player.stream=effects["ready"]
 	security_player.stream=effects["alarm"]
 	for mode in ["menu","service","rush"]:
-		var track:AudioStream=baked("music_"+mode,make_music.bind(mode!="menu",mode=="rush"))
+		var path:String="res://assets/audio/cafe/music_"+str(mode)+".ogg"
+		var track:AudioStream=load(path) if ResourceLoader.exists(path) else baked("music_"+mode,make_music.bind(mode!="menu",mode=="rush"))
 		if track is AudioStreamOggVorbis:track.loop=true
 		theme_tracks[mode]=track
 		music_channels[mode].stream=track
@@ -174,8 +175,8 @@ func update_intensity(pressure:float,delta:float)->void:
 		if calm_hold>=CALM_HOLD:
 			rush_hold=0.0;select_music("service")
 
-func update_countdown(remaining:float,delta:float)->void:
-	var speed:=1.38 if service_music and remaining<=10.0 else 1.12 if service_music else 1.0
+func update_countdown(_remaining:float,delta:float)->void:
+	var speed:=1.0
 	for channel in [music_player,music_fade_player]:
 		if is_instance_valid(channel):channel.pitch_scale=move_toward(channel.pitch_scale,speed,delta*1.8)
 
@@ -183,7 +184,7 @@ func select_music(mode:String)->void:
 	if music_mode==mode or not mode in ["menu","service","rush"]:return
 	music_mode=mode
 	if not is_instance_valid(music_player) or not theme_tracks.has(mode):return
-	var phase:=fposmod(music_player.get_playback_position(),MUSIC_LOOP_SECONDS) if music_player.playing else 0.0
+	var phase:=fposmod(music_player.get_playback_position(),maxf(0.01,music_player.stream.get_length())) if music_player.playing else 0.0
 	var next:AudioStreamPlayer=music_channels[mode]
 	if music_fade_player!=next and music_fade_player.playing:music_fade_player.stop()
 	var old:=music_player
@@ -577,4 +578,5 @@ static func make_batter(key:String)->AudioStreamWAV:
 		var viscosity:=low*2.1+slow*0.65+sin(TAU*85*t)*0.07
 		samples[i]=clampf(env*(viscosity*(rhythm if key=="mix" else 0.8)+(0.15*(noise-slow)*rhythm if key=="mix" else 0.04*slow)),-0.8,0.8)
 	return pcm(samples)
+
 

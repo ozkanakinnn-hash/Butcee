@@ -14,8 +14,8 @@ func run()->void:
 	var bank:=Bank.new();root.add_child(bank);bank.prepare()
 	for mode in ["menu","service","rush"]:
 		var track:AudioStream=bank.theme_tracks[mode]
-		check(track is AudioStreamWAV and track.loop_mode!=AudioStreamWAV.LOOP_DISABLED and absf(track.get_length()-19.2)<0.02,"original instrumental loop "+mode)
-	check(bank.theme_tracks.menu.data!=bank.theme_tracks.service.data and bank.theme_tracks.rush.data!=bank.theme_tracks.service.data,"distinct instrumental arrangements")
+		check(track is AudioStreamOggVorbis and track.loop and absf(track.get_length()-32.0)<0.05,"original instrumental loop "+mode)
+	check(bank.theme_tracks.menu!=bank.theme_tracks.service and bank.theme_tracks.rush!=bank.theme_tracks.service,"distinct instrumental arrangements")
 	check(bank.effects.mix.data!=bank.effects.pour.data,"distinct thick batter mixing and pouring")
 	bank.set_service_music(true)
 	check(bank.music_mode=="service","service starts correct mood")
@@ -27,7 +27,7 @@ func run()->void:
 	bank.update_intensity(.35,.15);check(bank.music_mode=="service","sustained calm restores service")
 	bank.suspend(true);bank.update_intensity(1.0,5.0);check(bank.music_mode=="service","suspended audio ignores intensity")
 	bank.suspend(false);bank.update_countdown(9.0,1.0)
-	check(bank.music_player.pitch_scale>1.2,"last ten seconds accelerates music")
+	check(is_equal_approx(bank.music_player.pitch_scale,1.0),"last ten seconds does not distort pitch")
 	bank.set_service_music(false)
 	check(bank.music_mode=="menu","return to menu restores menu music")
 	check(Bank.service_pressure(0,0,0)==0.0 and Bank.service_pressure(4,2,2)>.68,"pressure maps queue, urgency and grill")
@@ -57,4 +57,5 @@ func run()->void:
 	field.queue_free();bank.queue_free();await process_frame
 	print("RESULT: ",passed," passed; ",failed," failed")
 	quit(1 if failed else 0)
+
 

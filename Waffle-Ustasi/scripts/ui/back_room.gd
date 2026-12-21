@@ -2,6 +2,7 @@ extends Control
 ## Original main-menu layout: large touch surfaces, separate icon sprites,
 ## translated live labels and actual saved amounts, not a baked mockup.
 signal opened(destination:String)
+const CafeTheme=preload("res://scripts/ui/theme_v123.gd")
 const Art=preload("res://scripts/ui/kitchen_art.gd")
 const L10N=preload("res://scripts/core/locale.gd")
 const HOME=preload("res://assets/art/home-menu-v122.webp")
@@ -78,15 +79,11 @@ func menu_tile(r:Rect2,i:int)->void:
 	var play:=icons[i]==0
 	if icons[i]==7:
 		var disabled:=buttons[i].disabled
-		panel(r,Color("4b3833") if disabled else Color("704621"),Color("dfb575") if disabled else Color("f9d18a"),26,5)
+		draw_style_box(CafeTheme.frame("disabled" if disabled else "gold"),r)
 		label_center(buttons[i].text,r.grow(-9),34,Color("b1a18b") if disabled else Color("fff4d7"))
 		return
 	var active:=buttons[i].is_hovered() or buttons[i].has_focus()
-	var color:=Color("26842e") if play else Color("864029")
-	if buttons[i].button_pressed:color=color.darkened(.25)
-	elif active:color=color.lightened(.12)
-	panel(r,Color("59270d"),Color("e49525"),45 if play else 30,8)
-	panel(r.grow(-8),color,Color("ffe5a1"),39 if play else 24,5)
+	draw_style_box(CafeTheme.frame("green" if play else "wood","pressed" if buttons[i].button_pressed else "hover" if active else "normal"),r)
 	var core:=r.grow(-18)
 	draw_set_transform(Vector2.ZERO,0,size/SIZE)
 	if play and not paused_room:
@@ -113,3 +110,4 @@ func _draw()->void:
 	label_center(str(int(game.state.tokens)),Rect2(1591,33,140,90),40)
 	for i in range(placements.size()):menu_tile(placements[i],i)
 	draw_set_transform(Vector2.ZERO)
+

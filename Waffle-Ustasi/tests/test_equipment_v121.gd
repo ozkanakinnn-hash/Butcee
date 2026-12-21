@@ -131,7 +131,11 @@ func run()->void:
 			for spec in [["drink","shake_station","vanilla_shake"],["sundae","ice_station","vanilla_ice"]]:
 				if g.owned(spec[1]):
 					g.state.plates[0]=g.empty_plate()
+					if zone(f,"station_flavor",spec[2]).is_empty():
+						check(tap(f,"station_choose",spec[0]),"day %d open large flavor picker %s"%[day,spec[0]])
+						await redraw(f)
 					check(tap(f,"station_flavor",spec[2]) and spec[2] in g.state.plates[0].items,"day %d produce %s"%[day,spec[0]])
+					await redraw(f)
 			print("MILESTONE ",day," equipment=",equipment.filter(func(u):return g.owned(u.id)).size()," stock=",g.state.stock.size())
 		g.tick(float(g.state.time))
 		if g.active():g.tick(1.0)
@@ -140,3 +144,4 @@ func run()->void:
 	f.free();await process_frame
 	print("EQUIPMENT V121 RESULT: ",passed," passed, ",failed," failed")
 	quit(0 if failed==0 else 1)
+

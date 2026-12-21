@@ -23,12 +23,12 @@ PY
 godot="$work/godot"
 "$godot" --version
 "$godot" --headless --path "$project" --editor --import --quit
-if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '[waffle-v122-qa]'; then
+if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '[waffle-v123-qa]'; then
   out="$project/build/gdd2-visual"
   mkdir -p "$out"
-  LIBGL_ALWAYS_SOFTWARE=1 timeout 180 xvfb-run -a -s "-screen 0 1600x720x24 -nolisten tcp" "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy --resolution 1600x720 --script tools/capture_v122.gd -- "$out" 2>&1 | tee "$out/render-v122.log"
-  if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/render-v122.log"; then exit 3; fi
-  test "$(find "$out" -maxdepth 1 -name 'Waffle-Ustasi-*.png' | wc -l)" -eq 3
+  LIBGL_ALWAYS_SOFTWARE=1 timeout 180 xvfb-run -a -s "-screen 0 1600x720x24 -nolisten tcp" "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy --resolution 1600x720 --script tools/capture_v123.gd -- "$out" 2>&1 | tee "$out/render-v123.log"
+  if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/render-v123.log"; then exit 3; fi
+  test "$(find "$out" -maxdepth 1 -name 'Waffle-Ustasi-*.png' | wc -l)" -eq 5
   LIBGL_ALWAYS_SOFTWARE=1 timeout 240 xvfb-run -a -s "-screen 0 1280x720x24 -nolisten tcp" "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 20 --script tools/test_menu_stability_runtime.gd 2>&1 | tee "$out/menu-stability.log"
   if grep -Eq '^SCRIPT ERROR:|^ERROR:|^CHECK false' "$out/menu-stability.log"; then exit 3; fi
   grep -Eq '^RESULT checks=[0-9]+ failures=0$' "$out/menu-stability.log"
@@ -170,7 +170,7 @@ if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '
     "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
     --resolution 1920x1080 --script tools/capture_audio_stage4.gd -- "$out" 2>&1 | tee "$out/audio-stage4.log"
   if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/audio-stage4.log"; then exit 3; fi
-  test "$(find "$out" -maxdepth 1 -name 'Waffle-Ustasi-A4-*.png' | wc -l)" -eq 3
+  test "$(find "$out" -maxdepth 1 -name 'Waffle-Ustasi-A4-*.png' | wc -l)" -eq 5
   (cd "$out" && find . -maxdepth 1 -type f -name '*.png' -print0 | sort -z | xargs -0 -r sha256sum > sha256.txt)
   cp "$work/test.log" "$out/test.log"
   printf 'Source commit: %s\nReal Godot desktop viewport, three aspect ratios; not physical device or listening testing.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"
@@ -355,4 +355,5 @@ fi
 ls -lh "$out"
 cp "$work/test.log" "$out/test.log"
 printf 'Source commit: %s\nActual Godot desktop viewport; prepared later-day QA fixtures and scripted kitchen/service/progression touch sequences. Not an Android/iOS device screenshot or physical device recording.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"
+
 

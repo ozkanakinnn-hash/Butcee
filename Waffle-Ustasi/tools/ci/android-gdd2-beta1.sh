@@ -10,7 +10,7 @@ case "$mode" in
   beta1) ver=0.9.0-beta.1; code=11; offline_preset="Android GDD2 Beta 1 Offline Debug"; native_preset="Android Debug" ;;
   classic) ver=0.9.0-beta.2; code=12; offline_preset="Android Classic Layout QA Offline Debug"; native_preset="Android Classic Layout QA AdMob Debug" ;;
   gestures) ver=0.9.0-beta.3; code=13; offline_preset="Android Counter Gestures QA Offline Debug"; native_preset="Android Counter Gestures QA AdMob Debug" ;;
-  v122) ver=1.0.22-test; code=42; offline_preset="Android Waffle Full Test Offline Debug"; native_preset="Android Waffle Reward QA AdMob Debug" ;;
+  v123) ver=1.0.23-test; code=43; offline_preset="Android Waffle Full Test Offline Debug"; native_preset="Android Waffle Reward QA AdMob Debug" ;;
   *) echo "Unknown QA build variant: $mode" >&2; exit 2 ;;
 esac
 beta="beta1"
@@ -20,8 +20,8 @@ base="waffle-ustasi-v09-$beta"
 report="Waffle-v09-$beta"
 offline_id="com.waffleustasi.game.offline.gdd2$beta"
 native_id="com.waffleustasi.game.adstest.gdd2$beta"
-if [[ "$mode" == v122 ]]; then
-  base="Waffle-Ustasi-v1.0.22"; report="$base"; native_id="com.waffleustasi.game.qa.ads.v122"
+if [[ "$mode" == v123 ]]; then
+  base="Waffle-Ustasi-v1.0.23"; report="$base"; native_id="com.waffleustasi.game.qa.ads.v123"
 fi
 
 work="$(mktemp -d "${RUNNER_TEMP:-/tmp}/waffle-beta1.XXXXXXXX")"
@@ -110,7 +110,7 @@ verify(){
   printf '%s\n%s\n' "$badging" "$permissions"
 }
 cd "$project"
-if [[ "$mode" != v122 ]]; then
+if [[ "$mode" != v123 ]]; then
 offline="$work/$base-offline.apk"
 python3 tools/build_android_alpha4.py --godot "$godot" --sdk "$sdk" --java-home "$java" --templates "$template_path" --preset "$offline_preset" --build --output "$offline"
 {
@@ -160,3 +160,4 @@ else
   echo "ADMOB_BUILD=not_verified (see $report-admob-build.log)" >> "$out/$report-build-status.txt"
 fi
 cat "$out/$report-build-status.txt"
+

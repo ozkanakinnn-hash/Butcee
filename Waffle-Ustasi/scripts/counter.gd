@@ -1,4 +1,5 @@
 extends Control
+const CafeTheme=preload("res://scripts/ui/theme_v123.gd")
 const TouchScroll=preload("res://scripts/ui/touch_scroll.gd")
 const Model = preload("res://scripts/core/game_state.gd")
 const Store = preload("res://scripts/core/save_store.gd")
@@ -222,7 +223,12 @@ func label(parent: Node, value: String, font_size: int = 30) -> Label:
 	var l := Label.new()
 	l.text = value
 	l.add_theme_font_size_override("font_size",maxi(font_size,30) if game != null and not game.active() else font_size)
-	l.add_theme_color_override("font_color",Color("fff5dc"))
+	var light:=false
+	var ancestor:=parent
+	while ancestor!=null:
+		if ancestor.has_meta("light_card"):light=true;break
+		ancestor=ancestor.get_parent()
+	l.add_theme_color_override("font_color",Color("502a18") if light else Color("fff5dc"))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(l)
 	return l
@@ -235,11 +241,7 @@ func button(parent: Node, title: String, call: Callable, enabled: bool = true, c
 	b.custom_minimum_size = Vector2(0,84)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.add_theme_font_size_override("font_size",34)
-	b.add_theme_stylebox_override("normal",theme_style(color))
-	b.add_theme_stylebox_override("pressed",theme_style(color.darkened(0.25)))
-	b.add_theme_stylebox_override("hover",theme_style(color.lightened(0.1)))
-	b.add_theme_stylebox_override("disabled",theme_style(Color("50382e"),Color("665247")))
-	b.add_theme_color_override("font_color",Color("fff6e4"))
+	CafeTheme.apply_button(b,color)
 	b.disabled = not enabled
 	var generation:=ui_generation
 	b.pressed.connect(func():
@@ -251,7 +253,7 @@ func button(parent: Node, title: String, call: Callable, enabled: bool = true, c
 func panel(parent: Node, color: Color = Color("71412c")) -> VBoxContainer:
 	var p := PanelContainer.new()
 	p.mouse_filter=Control.MOUSE_FILTER_PASS
-	p.add_theme_stylebox_override("panel",theme_style(color))
+	p.add_theme_stylebox_override("panel",CafeTheme.frame("panel"))
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	parent.add_child(p)
@@ -642,7 +644,9 @@ func build_shop() -> void:
 		return
 	var navigation:=row(root)
 	for entry in [["menu",trn("Tezgâh","Counter")],["upgrades",trn("Geliştirmeler","Upgrades")],["rewards",trn("Ödüller","Rewards")],["decor",trn("Dekorasyon","Decor")],["settings",trn("Ayarlar","Settings")],["studio",trn("Atölye","Studio")]]:
-		button(navigation,entry[1],func():shop_tab=entry[0];build(),not ads.busy(),Color("41754b") if shop_tab==entry[0] else Color("75432e"))
+		var nav:=button(navigation,entry[1],func():shop_tab=entry[0];build(),not ads.busy(),Color("41754b") if shop_tab==entry[0] else Color("75432e"))
+		nav.add_theme_font_size_override("font_size",28)
+		CafeTheme.decorate(nav,{"menu":2,"upgrades":1,"rewards":3,"decor":4,"settings":6,"studio":5}[entry[0]],36)
 	if shop_tab=="studio":
 		build_studio(root)
 		return
@@ -690,22 +694,28 @@ func build_shop() -> void:
 		if shop_filter=="materials" and item.get("station","")!="material":
 			continue
 		var card := panel(grid,Color("6a3a29"))
+		card.get_parent().add_theme_stylebox_override("panel",CafeTheme.frame("cream"))
+		card.set_meta("light_card",true)
 		var heading:=row(card)
 		var art:=TextureRect.new()
-		art.custom_minimum_size=Vector2(200,170)
+		art.custom_minimum_size=Vector2(155,203)
 		art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		art.texture=upgrade_icon(item)
 		heading.add_child(art)
-		var name_label:=label(heading,trn(item.name,item.en),42)
+		var details:=VBoxContainer.new()
+		details.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		details.add_theme_constant_override("separation",6)
+		heading.add_child(details)
+		var name_label:=label(details,trn(item.name,item.en),35)
 		name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		label(card,localized_upgrade_effect(item),34)
+		label(details,localized_upgrade_effect(item),30)
 		
 		if item.get("station","")!="material":
 			var station:String=item.get("station","")
 			var tier:int=game.equipment_tier(station)
 			if game.owned(item.id):
-				label(card,trn("Takılı • seviye ","Installed • tier ")+str(tier),20)
+				label(details,trn("Takılı • seviye ","Installed • tier ")+str(tier),20)
 			else:
 				pass
 		var prerequisites: Array = []
@@ -713,21 +723,23 @@ func build_shop() -> void:
 			var r := game.upgrade(req)
 			prerequisites.append(trn(r.name,r.en))
 		if game.owned(item.id):
-			label(card,trn("Makineyle birlikte açık","Included with machine") if item.id in ["mat_vanilla_ice","mat_vanilla_shake"] else trn("Açıldı","Unlocked"),24)
+			label(details,trn("Makineyle birlikte açık","Included with machine") if item.id in ["mat_vanilla_ice","mat_vanilla_shake"] else trn("Açıldı","Unlocked"),24)
 		else:
 			if game.upgrade_day_locked(item):
-				label(card,trn("Gün ","Day ")+str(int(item.day)),23)
+				label(details,trn("Gün ","Day ")+str(int(item.day)),23)
 			if not prerequisites.is_empty():
-				var requirement:=label(card,trn("Önce satın al: ","Buy first: ")+", ".join(prerequisites),23)
+				var requirement:=label(details,trn("Önce satın al: ","Buy first: ")+", ".join(prerequisites),23)
 				requirement.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 			elif not game.upgrade_day_locked(item):
-				label(card,trn("Satın alınabilir","Available to buy") if game.can_buy(item.id,"gold") or game.can_buy(item.id,"tokens") or game.can_buy(item.id,"mixed") else trn("Altın / token yetersiz","Not enough gold / tokens"),23)
-			var buttons := row(card)
-			button(buttons,"%s %s" % [int(item.gold),trn("altın","gold")],func(): buy_upgrade(item,"gold"),game.can_buy(item.id,"gold"),Color("8d642a"))
-			button(buttons,"%s token" % int(item.tokens),func(): buy_upgrade(item,"tokens"),game.can_buy(item.id,"tokens"),Color("64538e"))
+				label(details,trn("Satın alınabilir","Available to buy") if game.can_buy(item.id,"gold") or game.can_buy(item.id,"tokens") or game.can_buy(item.id,"mixed") else trn("Altın / token yetersiz","Not enough gold / tokens"),23)
+			var buttons := row(details)
+			var gold_button:=button(buttons,"%s %s" % [int(item.gold),trn("altın","gold")],func(): buy_upgrade(item,"gold"),game.can_buy(item.id,"gold"),Color("d39732"))
+			var token_button:=button(buttons,"%s token" % int(item.tokens),func(): buy_upgrade(item,"tokens"),game.can_buy(item.id,"tokens"),Color("d39732"))
+			gold_button.add_theme_font_size_override("font_size",28)
+			token_button.add_theme_font_size_override("font_size",28)
 			var mix:Dictionary=game.mixed_cost(item.id)
 			if int(mix.tokens)>0:
-				button(card,"%s G + %s token"%[mix.gold,mix.tokens],func():buy_upgrade(item,"mixed"),game.can_buy(item.id,"mixed"),Color("47774f"))
+				button(details,"%s G + %s token"%[mix.gold,mix.tokens],func():buy_upgrade(item,"mixed"),game.can_buy(item.id,"mixed"),Color("47774f"))
 	_build_shop_bottom()
 
 func menu_category(item:Dictionary)->String:
@@ -970,22 +982,12 @@ func waffle_style(fill:Color,radius:int=24,edge:Color=Color("4a2a18"))->StyleBox
 	st.content_margin_left=18;st.content_margin_right=18;st.content_margin_top=8;st.content_margin_bottom=12
 	return st
 
-func big_button(parent:Node,title:String,call:Callable,color:Color=Color("935334"),enabled:bool=true)->Button:
+func big_button(parent:Node,title:String,call:Callable,color:Color=Color("935334"),enabled:bool=true,icon:int=-1)->Button:
 	var b:=button(parent,title,call,enabled,color)
 	b.custom_minimum_size=Vector2(0,124)
 	b.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	b.add_theme_font_size_override("font_size",44)
-	var light:=color.get_luminance()>0.55
-	var ink:=MENU_INK if light else Color("fff6e4")
-	for state in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:b.add_theme_color_override(state,ink)
-	b.add_theme_constant_override("outline_size",0 if light else 6)
-	b.add_theme_color_override("font_outline_color",Color(0,0,0,0.35))
-	b.add_theme_stylebox_override("normal",waffle_style(color))
-	b.add_theme_stylebox_override("hover",waffle_style(color.lightened(0.08)))
-	b.add_theme_stylebox_override("focus",waffle_style(color.lightened(0.08)))
-	var down:=waffle_style(color.darkened(0.12));down.border_width_bottom=4;down.content_margin_top=14;down.shadow_size=2
-	b.add_theme_stylebox_override("pressed",down)
-	b.add_theme_stylebox_override("disabled",waffle_style(Color("7a6a5e"),24,Color("4d4038")))
+	b.add_theme_font_size_override("font_size",40)
+	if icon>=0:CafeTheme.decorate(b,icon,92)
 	return b
 
 func waffle_grabber()->ImageTexture:
@@ -1013,29 +1015,14 @@ func build_pause_menu(parent:Node)->void:
 	var board:=PanelContainer.new()
 	board.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	board.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	var wood:=waffle_style(Color("5a3220"),34,Color("e2a646"))
-	wood.set_border_width_all(8);wood.border_width_bottom=14
-	wood.content_margin_left=34;wood.content_margin_right=34;wood.content_margin_top=18;wood.content_margin_bottom=24
-	wood.shadow_size=18;wood.shadow_color=Color(0,0,0,0.45)
-	board.add_theme_stylebox_override("panel",wood)
-	# Faint waffle-grid pattern on the board.
-	board.draw.connect(func():
-		var r:=Rect2(Vector2(14,14),board.size-Vector2(28,32))
-		var c:=Color(1,0.85,0.55,0.06)
-		var step:=46.0
-		var x:=r.position.x+step
-		while x<r.end.x:board.draw_line(Vector2(x,r.position.y),Vector2(x,r.end.y),c,6.0);x+=step
-		var y:=r.position.y+step
-		while y<r.end.y:board.draw_line(Vector2(r.position.x,y),Vector2(r.end.x,y),c,6.0);y+=step)
+	board.add_theme_stylebox_override("panel",CafeTheme.frame("panel"))
 	parent.add_child(board)
 	var body:=VBoxContainer.new()
 	body.add_theme_constant_override("separation",18)
 	board.add_child(body)
 	var ribbon:=PanelContainer.new()
 	ribbon.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
-	var cream:=waffle_style(Color("f6e2b8"),40,Color("b9762f"))
-	cream.content_margin_left=56;cream.content_margin_right=56;cream.content_margin_top=4;cream.content_margin_bottom=8
-	ribbon.add_theme_stylebox_override("panel",cream)
+	ribbon.add_theme_stylebox_override("panel",CafeTheme.frame("cream", "normal", true))
 	body.add_child(ribbon)
 	var title:=label(ribbon,"❚❚  "+trn("Duraklatıldı","Paused")+"  •  "+trn("Oyun kaydedildi","Game saved"),40)
 	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -1049,23 +1036,23 @@ func build_pause_menu(parent:Node)->void:
 	grid.add_theme_constant_override("h_separation",24)
 	grid.add_theme_constant_override("v_separation",20)
 	body.add_child(grid)
-	big_button(grid,"▶  "+trn("Mutfağa dön","Back to kitchen"),toggle_pause,Color("f0b54d"),not ads.busy())
-	big_button(grid,"⌂  "+trn("Ana Menü","Main Menu"),open_main_menu_from_pause,Color("c2463f"),not ads.busy())
+	big_button(grid,trn("Mutfağa dön","Back to kitchen"),toggle_pause,Color("41754b"),not ads.busy(),0)
+	big_button(grid,trn("Ana Menü","Main Menu"),open_main_menu_from_pause,Color("c2463f"),not ads.busy(),4)
 	for entry in [["sound",trn("Ses efektleri","Sound effects")],["music",trn("Müzik","Music")]]:
 		var key:String=entry[0]
 		var on:bool=game.state.engagement[key]
-		big_button(grid,("♪  " if key=="music" else "◉  ")+entry[1]+": "+(trn("Açık","On") if on else trn("Kapalı","Off")),func():
+		big_button(grid,("♫  " if key=="music" else "◉  ")+entry[1]+": "+(trn("Açık","On") if on else trn("Kapalı","Off")),func():
 			game.state.engagement[key]=not game.state.engagement[key]
 			sound_bank.apply_preferences(game.state.engagement)
-			tx(true),Color("6fae7d") if on else Color("8b7a6c"),not ads.busy())
+			tx(true),Color("41754b") if on else Color("895637"),not ads.busy())
 	var lang_index:=maxi(0,L10N.LANGS.find(game.state.language))
 	big_button(grid,"◎  "+trn("Dil","Language")+": "+L10N.NAMES[lang_index],func():
-		game.state.language=L10N.LANGS[(lang_index+1)%L10N.LANGS.size()];commit_save();build(),Color("f6e2b8"),not ads.busy())
+		game.state.language=L10N.LANGS[(lang_index+1)%L10N.LANGS.size()];commit_save();build(),Color("935334"),not ads.busy(),6)
 	big_button(grid,"✎  "+trn("Tanılama kaydını kopyala","Copy diagnostic log"),func():
 		if is_instance_valid(diagnostic_trace):
 			copy_diagnostics()
 			status=trn("Tanılama kaydı kopyalandı.","Diagnostic log copied.")
-			if is_instance_valid(message):message.text=status;message.show(),Color("6a4b8a"))
+			if is_instance_valid(message):message.text=status;message.show(),Color("935334"),true,5)
 	var volumes:=row(body)
 	volumes.add_theme_constant_override("separation",40)
 	var grabber:=waffle_grabber()
@@ -1578,4 +1565,5 @@ func localized_upgrade_effect(item:Dictionary)->String:
 	var numbers:Dictionary={"fast_cook":"10 s → 7 s","second_iron":"1 → 2","second_plate":"1 → 2","batter_capacity":"2 → 4","fast_batter":"2 s → 1 s","cook_pro":"7 s → 5 s","fruit_fast":"3 → 2","fruit_pro":"3 s → 1.5 s","large_bins":"5 → 10","alarm_discount":"Otomatik alarm","municipal_discount":"10 G → 6 G"}
 	var detail:=upgrade_focus(item.id)
 	return detail+" • "+numbers[item.id] if numbers.has(item.id) else detail
+
 
