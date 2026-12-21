@@ -128,6 +128,7 @@ jobs:
       - name: Render real Godot game viewport
         run: bash tools/ci/capture-gdd2-visual.sh
       - name: Upload real rendered game image
+        if: success() || (failure() && contains(github.event.head_commit.message, '[waffle-equipment-qa-recheck]'))
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         with:
           name: waffle-ustasi-gdd2-visual

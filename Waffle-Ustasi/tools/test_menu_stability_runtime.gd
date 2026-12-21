@@ -147,6 +147,8 @@ func run()->void:
 		await frames(3)
 		if failures>8:break
 	scene.sound_bank.shutdown()
+	var drain_until:=Time.get_ticks_msec()+600
+	while Time.get_ticks_msec()<drain_until:await process_frame
 	scene.queue_free()
 	await frames(8)
 	print("RESULT checks=",checks," failures=",failures)

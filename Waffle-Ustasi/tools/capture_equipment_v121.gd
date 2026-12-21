@@ -38,5 +38,8 @@ func run()->void:
 		if img.save_png(out.path_join(name))!=OK:quit(4);return
 		print("CAPTURE: ",name," equipment ",g.catalog.upgrades.filter(func(u):return u.station!="material" and g.owned(u.id)).size())
 	scene.sound_bank.shutdown()
-	scene.queue_free();await process_frame
+	var drain_until:=Time.get_ticks_msec()+600
+	while Time.get_ticks_msec()<drain_until:await process_frame
+	scene.queue_free()
+	for n in range(12):await process_frame
 	quit(0)
