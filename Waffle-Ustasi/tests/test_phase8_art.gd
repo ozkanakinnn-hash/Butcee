@@ -45,7 +45,9 @@ func run()->void:
 			for z in field.zones:
 				all_inside=all_inside and Rect2(0,0,Field.W,Field.H).encloses(z.rect)
 			check(all_inside,"all touch zones stay within logical viewport")
-			check(field.zone_at(Vector2(120,745)).kind=="cut_board" and field.zone_at(Vector2(1310,480)).kind=="cash" and field.zone_at(Vector2(1550,580)).id=="pack","board, relocated register and cabinet retain tap targets")
+			var pack_zones:=field.zones.filter(func(z):return z.kind=="station" and z.id=="pack")
+			var pack_ok:bool=pack_zones.size()==1 and pack_zones[0].rect.size.x>=145 and pack_zones[0].rect.size.y>=145 and field.zone_at(pack_zones[0].rect.get_center()).get("id")=="pack"
+			check(field.zone_at(Vector2(120,745)).kind=="cut_board" and field.zone_at(Vector2(1310,480)).kind=="cash" and pack_ok,"board, relocated register and enlarged cabinet retain tap targets")
 	# Changing the art does not restrict catalog expansion.
 	game.state.phase="shop"
 	check(game.set_counter_menu(["milk_choc","strawberry","banana","caramel","sprinkles","vanilla_shake","vanilla_ice","hazelnut"]),"other catalog flavors retain old-atlas fallback")
@@ -55,4 +57,5 @@ func run()->void:
 	field.free()
 	print("PHASE8 ART RESULT: ",passed," passed, ",failed," failed")
 	quit(1 if failed>0 else 0)
+
 

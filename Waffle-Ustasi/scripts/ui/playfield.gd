@@ -929,12 +929,8 @@ func draw_security() -> void:
 	# has no customer/ingredient hit zones.
 	var alarm_r:=Rect2(1565,600,222,119)
 	var phone_r:=Rect2(1565,733,222,119)
-	if game.state.language=="tr" and kind.is_empty() and not nonpayer and game.owned("alarm_discount"):
-		reference_piece(Rect2(1347,602,177,112),alarm_r,[Vector2(1373,608),Vector2(1390,605),Vector2(1490,605),Vector2(1509,614),Vector2(1519,630),Vector2(1522,683),Vector2(1515,702),Vector2(1502,710),Vector2(1377,710),Vector2(1361,702),Vector2(1352,686),Vector2(1352,633),Vector2(1359,617)])
-		reference_piece(Rect2(1347,719,177,116),phone_r,[Vector2(1374,723),Vector2(1493,722),Vector2(1510,730),Vector2(1519,747),Vector2(1521,805),Vector2(1514,822),Vector2(1498,833),Vector2(1374,833),Vector2(1359,825),Vector2(1350,809),Vector2(1350,749),Vector2(1359,734)])
-	else:
-		premium_security_button(alarm_r,3,t("Alarm","Alarm") if game.owned("alarm_discount") else t("Alarm kilitli","Alarm locked"),Color("c52224") if game.owned("alarm_discount") else Color("8d6653"),kind=="thief" and game.owned("alarm_discount"))
-		premium_security_button(phone_r,4,t("Zabıta","Security"),Color("1475b9"),kind=="payment" or nonpayer)
+	premium_security_button(alarm_r,3,t("Alarm","Alarm") if game.owned("alarm_discount") else t("Alarm kilitli","Alarm locked"),Color("c52224") if game.owned("alarm_discount") else Color("8d6653"),kind=="thief" and game.owned("alarm_discount"))
+	premium_security_button(phone_r,4,t("Zabıta","Security"),Color("1475b9"),kind=="payment" or nonpayer)
 	hit("incident","alarm",alarm_r)
 	hit("incident","municipal",phone_r)
 
