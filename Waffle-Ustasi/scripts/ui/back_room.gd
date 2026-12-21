@@ -92,11 +92,11 @@ func menu_tile(r:Rect2,i:int)->void:
 		return
 	var icon_rect:=Rect2(core.position+Vector2(55,8),Vector2(core.size.x-110,core.size.y*0.72)) if play else Rect2(core.position+Vector2(42,0),Vector2(core.size.x-84,core.size.y*.66))
 	MenuArt.icon(self,icons[i],icon_rect)
-	label_center(captions[i],Rect2(core.position.x,core.end.y-core.size.y*.25,core.size.x,core.size.y*.24),70 if play else 42)
+	label_center(captions[i],Rect2(core.position.x,core.end.y-core.size.y*.29,core.size.x,core.size.y*.24),70 if play else 42)
 func _draw()->void:
 	if game==null or size.x<=0 or size.y<=0:return
 	draw_set_transform(Vector2.ZERO,0,size/SIZE)
-	draw_texture_rect(ROOM if paused_room else HOME,Rect2(Vector2.ZERO,SIZE),false)
+	if paused_room:draw_texture_rect(ROOM,Rect2(Vector2.ZERO,SIZE),false)
 	if paused_room:draw_rect(Rect2(Vector2.ZERO,SIZE),Color(0.15,0.08,0.03,0.18))
 	else:panel(Rect2(871,12,902,840),Color(0.20,0.09,0.035,0.82),Color("b57b43"),36,4)
 	Art.fit_region(self,Brand.logo(str(game.state.language)),Rect2(Vector2.ZERO,Brand.logo(str(game.state.language)).get_size()),Rect2(36,5,310,254) if paused_room else Rect2(155,60,624,370))

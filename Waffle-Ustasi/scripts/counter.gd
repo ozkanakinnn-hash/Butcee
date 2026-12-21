@@ -346,7 +346,7 @@ func build() -> void:
 	back_node.visible=true
 	back_node.texture=Premium.BACKDROP if active_hud else BackRoom.HOME if game.state.phase=="shop" and shop_tab=="home" and not corrupt_save else ART_BACKGROUND
 	back_node.modulate=Color.WHITE if active_hud or (game.state.phase=="shop" and shop_tab=="home" and not corrupt_save) else Color(0.35,0.28,0.24)
-	back_node.stretch_mode=TextureRect.STRETCH_SCALE if active_hud else TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	back_node.stretch_mode=TextureRect.STRETCH_SCALE if active_hud or (game.state.phase=="shop" and shop_tab=="home" and not corrupt_save) else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	# No outer gameplay margin or empty HUD ribbon: backdrop runs under the
 	# entire screen, including actual safe insets. Menus keep normal padding.
 	root = VBoxContainer.new()
@@ -987,7 +987,7 @@ func big_button(parent:Node,title:String,call:Callable,color:Color=Color("935334
 	b.custom_minimum_size=Vector2(0,124)
 	b.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	b.add_theme_font_size_override("font_size",40)
-	if icon>=0:CafeTheme.decorate(b,icon,92)
+	if icon>=0:CafeTheme.pause_icon(b,icon)
 	return b
 
 func waffle_grabber()->ImageTexture:
@@ -1037,18 +1037,18 @@ func build_pause_menu(parent:Node)->void:
 	grid.add_theme_constant_override("v_separation",20)
 	body.add_child(grid)
 	big_button(grid,trn("Mutfağa dön","Back to kitchen"),toggle_pause,Color("41754b"),not ads.busy(),0)
-	big_button(grid,trn("Ana Menü","Main Menu"),open_main_menu_from_pause,Color("c2463f"),not ads.busy(),4)
+	big_button(grid,trn("Ana Menü","Main Menu"),open_main_menu_from_pause,Color("c2463f"),not ads.busy(),1)
 	for entry in [["sound",trn("Ses efektleri","Sound effects")],["music",trn("Müzik","Music")]]:
 		var key:String=entry[0]
 		var on:bool=game.state.engagement[key]
-		big_button(grid,("♫  " if key=="music" else "◉  ")+entry[1]+": "+(trn("Açık","On") if on else trn("Kapalı","Off")),func():
+		big_button(grid,entry[1]+": "+(trn("Açık","On") if on else trn("Kapalı","Off")),func():
 			game.state.engagement[key]=not game.state.engagement[key]
 			sound_bank.apply_preferences(game.state.engagement)
-			tx(true),Color("41754b") if on else Color("895637"),not ads.busy())
+			tx(true),Color("41754b") if on else Color("895637"),not ads.busy(),3 if key=="music" else 2)
 	var lang_index:=maxi(0,L10N.LANGS.find(game.state.language))
-	big_button(grid,"◎  "+trn("Dil","Language")+": "+L10N.NAMES[lang_index],func():
-		game.state.language=L10N.LANGS[(lang_index+1)%L10N.LANGS.size()];commit_save();build(),Color("935334"),not ads.busy(),6)
-	big_button(grid,"✎  "+trn("Tanılama kaydını kopyala","Copy diagnostic log"),func():
+	big_button(grid,trn("Dil","Language")+": "+L10N.NAMES[lang_index],func():
+		game.state.language=L10N.LANGS[(lang_index+1)%L10N.LANGS.size()];commit_save();build(),Color("935334"),not ads.busy(),4)
+	big_button(grid,trn("Tanılama kaydını kopyala","Copy diagnostic log"),func():
 		if is_instance_valid(diagnostic_trace):
 			copy_diagnostics()
 			status=trn("Tanılama kaydı kopyalandı.","Diagnostic log copied.")

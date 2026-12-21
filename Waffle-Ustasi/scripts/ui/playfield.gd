@@ -1406,14 +1406,14 @@ func draw_equipment_cabinet()->void:
 			hit("station",id,area)
 			var flavors:Array=game.station_flavors(id)
 			var fr:=Rect2(r.position+Vector2(5,r.size.y-49),Vector2(r.size.x-10,44))
-			draw_style_box(CafeTheme.frame("green" if not flavors.is_empty() else "disabled"),fr)
+			draw_style_box(CafeTheme.frame("green" if not flavors.is_empty() else "disabled","normal",true),fr)
 			if flavors.size()==1:
 				var flavor:String=flavors[0]
 				ingredient_sprite(flavor,Rect2(fr.position+Vector2(12,0),Vector2(47,44)))
 				txt(str(game.state.stock.get(flavor,0)),Rect2(fr.position+Vector2(60,0),Vector2(fr.size.x-65,fr.size.y)),25)
 				hit("station_flavor",flavor,fr)
 			elif flavors.size()>1:
-				txt(t("Çeşit seç","Flavors")+"  "+str(flavors.size()),fr,22)
+				txt(t("Çeşit seç","Flavors")+" "+str(flavors.size()),Rect2(fr.position+Vector2(0,-4),fr.size),19)
 				hit("station_choose",id,fr)
 
 func draw_station_picker()->void:
