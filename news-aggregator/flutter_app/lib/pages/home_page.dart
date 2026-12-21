@@ -41,15 +41,18 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return StreamBuilder<List<CategoriesRecord>>(
+    return StreamBuilder<Set<String>?>(
+      stream: repository.watchFilledCategories(),
+      builder: (context, filled) => StreamBuilder<List<CategoriesRecord>>(
       stream: repository.watchCategories(),
       builder: (context, snapshot) {
         final all = snapshot.data ?? const <CategoriesRecord>[];
         return ListenableBuilder(
           listenable: settings,
           builder: (context, _) {
-            // 1.1.1: Son Dakika alt menüde ayrı sekme; üst kapsüllerde tekrar edilmez
-            final tabs = orderTabs(all, settings.interests).where((c) => !c.isBreaking).toList();
+            // 1.1.1: Son Dakika alt menüde ayrı sekme; üst kapsüllerde tekrar edilmez.
+            // Aralık 2026: son günlerde doğrulanmış olayı olmayan kategorinin sekmesi gösterilmez (boş sayfa yok).
+            final tabs = filledTabs(orderTabs(all, settings.interests).where((c) => !c.isBreaking).toList(), filled.data);
             // Sekme listesi değişirse TabController yeniden kurulsun.
             final gundemIndex = tabs.indexWhere((c) => c.id == 'gundem');
             // Sekme listesi değişirse TabController yeniden kurulsun.
@@ -118,8 +121,15 @@ class HomePage extends StatelessWidget {
           },
         );
       },
+      ),
     );
   }
+}
+
+/// Saf: dolu kategoriler biliniyorsa yalnız onların sekmeleri (+ Gündem ve futbol: canlı skor başlığı her zaman dolu).
+List<CategoriesRecord> filledTabs(List<CategoriesRecord> tabs, Set<String>? filled) {
+  if (filled == null) return tabs;
+  return tabs.where((c) => c.id == 'gundem' || c.id == AppSettings.footballCategoryId || filled.contains(c.id)).toList();
 }
 
 /// Üst çubuk: solda logo (serif "Haber Akışı"), sağda dairesel Ara ve Bildirim (okunmamış noktası) + Menü.

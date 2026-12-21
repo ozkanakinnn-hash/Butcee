@@ -233,3 +233,9 @@ test('atlanan deprem haberi son dakika aralığını kilitlemez (aralık saati g
   assert.match(JSON.stringify(r.reasons), /deprem zaten paylaşıldı/);
   assert.equal(docs['notify_state/make'].last_breaking_at, now - 60 * 60_000, 'aralık saati değişmedi');
 });
+
+test('dolu kategoriler: son 3 günde doğrulanmış olayı olanlar + her zaman Gündem', () => {
+  const { doluListesi } = require('../src/kategori-durum');
+  const d = doluListesi({ teknoloji: NOW - 10 * 3600e3, egitim: NOW - 5 * 86400e3, magazin: 0, ekonomi: NOW - 3600e3 }, NOW);
+  assert.deepEqual(d, ['ekonomi', 'gundem', 'teknoloji']);
+});

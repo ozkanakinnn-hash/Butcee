@@ -50,6 +50,13 @@ class NewsRepository {
   /// Son depremler (quakes/latest; sunucu 2 dakikada bir yeniler).
   Stream<Map<String, dynamic>?> watchQuakes() => _db.doc('quakes/latest').snapshots().map((d) => d.data());
 
+  /// Dolu kategoriler (sunucu bakım turunda yazar: son 3 günde doğrulanmış olayı olanlar). Belge yoksa null →
+  /// tüm sekmeler gösterilir (geriye uyumlu).
+  Stream<Set<String>?> watchFilledCategories() => _db.doc('app_config/kategoriler').snapshots().map((d) {
+        final raw = d.data()?['dolu'];
+        return raw is List ? raw.whereType<String>().toSet() : null;
+      });
+
   /// Kategori sekmeleri: order_index'e göre sıralı, canlı dinlenir.
   Stream<List<CategoriesRecord>> watchCategories() =>
       _db.collection('categories').orderBy('order_index').snapshots().map((qs) {

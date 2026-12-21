@@ -99,6 +99,8 @@ exports.fetchRssFeeds = onSchedule(
       logger.warn('Son Dakika sekmesi hatası', { error: err.message });
     }
     // Ek işler: hata verirlerse haber çekimi başarısız sayılmasın.
+    // Uygulamada boş kategori sekmesi gösterilmesin: son 3 günde doğrulanmış olayı olan kategoriler (app_config/kategoriler)
+    if (yavasTur) try { const kd = await require('./src/kategori-durum').runKategoriDurum(db); logger.info('Dolu kategoriler', kd); } catch (err) { logger.warn('Dolu kategoriler', { error: err.message }); }
     if (yavasTur) try { await require('./src/x-gonder').eskiKayitlariSil(db); } catch (err) { logger.warn('Yayın kaydı temizliği', { error: err.message }); }
     if (yavasTur) try {
       logger.info('Bakım', await runMaintenance(db));
