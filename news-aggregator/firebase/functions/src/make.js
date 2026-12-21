@@ -48,7 +48,7 @@ const APP_URL = 'https://haber-68a3c.web.app';
 const DEFAULTS = {
   enabled: false, dry_run: true, x_enabled: false, x_webhook: '',
   send_breaking: true, send_gundem: true, send_bulletin: true,
-  gundem_min_sources: 5, make_daily_cap: 40, make_gap_min: 30, make_gap_peak_min: 20, breaking_gap_min: 30,
+  gundem_min_sources: 5, make_daily_cap: 30, make_gap_min: 30, make_gap_peak_min: 20, breaking_gap_min: 30,
   skip_categories: ['magazin'], allowed_sources: [],
 };
 
@@ -631,6 +631,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
   // Deprem son 3 saatte deprem turundan X'e gittiyse aynı depremin yayıncı haberi tekrar paylaşılmaz
   let xDepremAt = 0;
   try { xDepremAt = ((await db.doc('notify_state/x_deprem').get()).data() || {}).last_at || 0; } catch { /* yok */ }
+  const xGiden = []; // bu turda gerçekten gönderilen (gölge puan karşılaştırması)
   for (const { tur, story } of picks) {
     if (now - xDepremAt < 3 * 3_600_000 && /\bdeprem|zelzele|sarsinti/.test(require('./quiet-hours').fold(story.title))) {
       reasons[tur] = 'deprem zaten paylaşıldı';
@@ -725,6 +726,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       continue;
     }
     const r = await deliver(payload, logEntry);
+    if (r) xGiden.push(story.id);
     // Takip için kaydet: Buffer gönderi kimliği (X numarası sonradan okunur), gelişme anahtarları, hızlı şerit mi
     if (r && r.via === 'buffer' && r.id) {
       const pick = picks.find((p) => p.story.id === story.id) || {};
@@ -752,6 +754,12 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
   finalState = { ...finalState, xq, fu_day: today2, fu_count: fuCount };
 
   await db.doc('notify_state/make').set(finalState);
+  // Gölge 100 puanlık yayın önceliği: yalnız kaydedilir (seçimi değiştirmez), /golge ile karşılaştırılır
+  if (config.golge_puan !== false) {
+    try {
+      await require('./puan').golgeKaydet(db, (newsSnap.data() || {}).stories || [], xGiden, now);
+    } catch { /* gölge kaydı önemli değil */ }
+  }
   const status = errors.length ? 'hata' : sent.length ? (config.dry_run ? 'deneme' : 'gönderildi') : 'bekle';
   await cfgRef.set(
     {

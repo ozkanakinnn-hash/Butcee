@@ -120,16 +120,59 @@ async function toplamSayac(db) {
   try { return (await db.doc('notify_state/x_sayac').get()).data() || {}; } catch { return {}; }
 }
 
+/**
+ * Merkezi yayın kaydı (x_yayin/{anahtar}): her gönderi tek bir kayıtla izlenir, aynı içerik iki kez gönderilmez.
+ * Durumlar: yayinlaniyor → yayinlandi | belirsiz | basarisiz. Yalnız "basarisiz" yeniden denenebilir.
+ * Anahtar: gün + tür + haber kimliği (+ metin özeti, takip/özel türlerde). Kayıt Firestore transaction'ıyla alınır.
+ */
+const crypto = require('node:crypto');
+const TEK_HABER = new Set(['son_dakika', 'gundem']);
+function yayinAnahtari(payload = {}, now = Date.now()) {
+  const ozet = crypto.createHash('sha1').update(String(payload.metin || '')).digest('hex').slice(0, 10);
+  const id = String(payload.haber_id || '').replace(/[^\w-]/g, '_').slice(0, 80);
+  const tur = String(payload.tur || 'x').replace(/[^\w-]/g, '_');
+  return TEK_HABER.has(tur) && id ? `${gunOf(now)}-${tur}-${id}` : `${gunOf(now)}-${tur}-${id || 'x'}-${ozet}`;
+}
+
+async function kayitAl(db, anahtar, payload, now) {
+  if (!db || typeof db.runTransaction !== 'function') return { ref: null };
+  const ref = db.doc(`x_yayin/${anahtar}`);
+  const ok = await db.runTransaction(async (tx) => {
+    const d = (await tx.get(ref)).data();
+    if (d && d.durum !== 'basarisiz') return d.durum;
+    tx.set(ref, { durum: 'yayinlaniyor', tur: payload.tur || '', haber_id: payload.haber_id || '', baslik: String(payload.baslik || payload.metin || '').slice(0, 160),
+      deneme: ((d && d.deneme) || 0) + 1, at: now });
+    return '';
+  });
+  if (ok) throw Object.assign(new Error(`aynı gönderi zaten kayıtlı (${ok})`), { tekrar: true });
+  return { ref };
+}
+
 async function sendX(db, config, payload, { fetchImpl = fetch, now = Date.now(), key = bufferKey } = {}) {
   const muaf = payload.acil === true || payload.kategori === 'deprem';
   const sayac = await toplamSayac(db);
   const bugun = sayac.gun === gunOf(now) ? Number(sayac.n) || 0 : 0;
   const sinir = Number(config.x_toplam_gunluk) || TOPLAM_VARSAYILAN;
   if (!muaf && bugun >= sinir) throw new Error(`toplam günlük X sınırı doldu (${bugun}/${sinir})`);
-  const say = async () => { try { await db.doc('notify_state/x_sayac').set({ gun: gunOf(now), n: bugun + 1 }, { merge: true }); } catch { /* sayaç */ } };
-  const r = await sendXInner(db, config, payload, { fetchImpl, now, key });
-  await say();
+  const { ref } = await kayitAl(db, yayinAnahtari(payload, now), payload, now);
+  const yaz = async (v) => { if (ref) try { await ref.set({ ...v, bitis: Date.now() }, { merge: true }); } catch { /* kayıt */ } };
+  let r;
+  try {
+    r = await sendXInner(db, config, payload, { fetchImpl, now, key });
+  } catch (err) {
+    await yaz({ durum: 'basarisiz', hata: String(err.message).slice(0, 200) });
+    throw err;
+  }
+  await yaz({ durum: r.belirsiz ? 'belirsiz' : 'yayinlandi', via: r.via, ...(r.id ? { buffer_id: r.id } : {}), ...(r.bufferError ? { buffer_hata: String(r.bufferError).slice(0, 200) } : {}) });
+  try { await db.doc('notify_state/x_sayac').set({ gun: gunOf(now), n: bugun + 1 }, { merge: true }); } catch { /* sayaç */ }
   return r;
+}
+
+/** 14 günden eski yayın kayıtlarını siler (bakım turunda). */
+async function eskiKayitlariSil(db, now = Date.now()) {
+  const snap = await db.collection('x_yayin').where('at', '<', now - 14 * 86_400_000).limit(200).get();
+  for (const d of snap.docs) await d.ref.delete();
+  return snap.size;
 }
 
 async function sendXInner(db, config, payload, { fetchImpl, now, key }) {
@@ -198,4 +241,4 @@ async function kesif(db, { key = bufferKey, fetchImpl = fetch } = {}) {
   return { status: 'tamam' };
 }
 
-module.exports = { setKey, bufferReady, tweetIdOf, linkToReply, bufferPost, sendX, kesif, DEFAULT_CHANNEL, CREATE };
+module.exports = { yayinAnahtari, eskiKayitlariSil, setKey, bufferReady, tweetIdOf, linkToReply, bufferPost, sendX, kesif, DEFAULT_CHANNEL, CREATE };

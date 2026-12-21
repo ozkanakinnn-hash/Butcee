@@ -99,6 +99,7 @@ exports.fetchRssFeeds = onSchedule(
       logger.warn('Son Dakika sekmesi hatası', { error: err.message });
     }
     // Ek işler: hata verirlerse haber çekimi başarısız sayılmasın.
+    if (yavasTur) try { await require('./src/x-gonder').eskiKayitlariSil(db); } catch (err) { logger.warn('Yayın kaydı temizliği', { error: err.message }); }
     if (yavasTur) try {
       logger.info('Bakım', await runMaintenance(db));
     } catch (err) {

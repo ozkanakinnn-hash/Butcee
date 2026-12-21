@@ -31,6 +31,7 @@ const COMMANDS = [
   ['unvan', 'Doğrulanmış unvanlar (ekle: /unvan Ad Soyad = Unvan)'],
   ['yasaklar', 'Etkin yayın yasakları (otomatik paylaşım durdurulan olaylar)'],
   ['kota', 'Bugünkü X gönderi sayısı ve yapay zekâ kota kullanımı'],
+  ['golge', '100 puanlık gölge yayın puanı ile bugünkü X seçiminin karşılaştırması'],
   ['acil_durdur', 'ACİL: tüm X paylaşımını durdur, bekleyen onayları iptal et (açmak: /x_ac)'],
   ['dryrun', 'Deneme kipi: /dryrun ac (paylaşmaz, yalnız kaydeder) · /dryrun kapat'],
   ['x_ac', 'X otomatik paylaşımını aç'],
@@ -125,7 +126,7 @@ async function cmdKota(db, now) {
   const roles = Object.entries(gem.by_role || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}=${v}`).join(', ');
   return [
     `📊 Kota (${today})`,
-    `X haber gönderisi: ${m.day === require('./make').dayKeyOf(now) ? m.count || 0 : 0} / ${Number(cfg.make_daily_cap) || 40}${cfg.dry_run ? ' (DENEME kipi)' : ''}${cfg.x_enabled === false ? ' (X KAPALI)' : ''}`,
+    `X haber gönderisi: ${m.day === require('./make').dayKeyOf(now) ? m.count || 0 : 0} / ${Number(cfg.make_daily_cap) || 30}${cfg.dry_run ? ' (DENEME kipi)' : ''}${cfg.x_enabled === false ? ' (X KAPALI)' : ''}`,
     `Gemini: ${gem.count || 0} / ${limit} çağrı, ${gem.errors || 0} hata${usage.open_until && now < usage.open_until ? ' — devre kesici AÇIK' : ''}`,
     roles ? `  görevler: ${roles}` : '',
     `Groq: ${gq.count || 0} çağrı, ${gq.errors || 0} hata`,
@@ -218,6 +219,7 @@ async function handleUpdate(db, update, opts = {}) {
       case 'yz_groq': await db.doc('app_meta/ai').set({ primary: 'groq' }, { merge: true }); reply = '🤖 Yapay zekâ: Groq ANA, Gemini yedek.'; break;
       case 'yz_gemini': await db.doc('app_meta/ai').set({ primary: 'gemini' }, { merge: true }); reply = '🤖 Yapay zekâ: Gemini ANA, Groq yedek.'; break;
       case 'kota': reply = await cmdKota(db, now); break;
+      case 'golge': reply = require('./puan').golgeOzet((await db.doc('notify_state/golge_puan').get()).data() || {}); break;
       case 'acil_durdur': reply = await cmdAcilDurdur(db, now); break;
       case 'dryrun': {
         const a = String(c.arg || '').toLowerCase();

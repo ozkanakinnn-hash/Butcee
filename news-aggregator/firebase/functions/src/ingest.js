@@ -333,18 +333,60 @@ async function mapWithConcurrency(items, limit, fn) {
 }
 
 /** Tüm aktif kaynakları işler. Zamanlanmış fonksiyon ve yerel betik bunu çağırır. */
+/**
+ * Kaynağa göre tarama aralığı (dakika). Tur 5 dakikada bir çalışır; kaynak, aralığı dolmadıysa bu turda atlanır.
+ *  - Son dakika, gündem, dünya, ekonomi, kamu personeli, Resmî Gazete, savunma: her tur (5 dk)
+ *  - Spor/kulüpler ve diğerleri: 10 dk · teknoloji, bilim, sağlık, eğitim, kripto: 15 dk · yaşam/kültür/otomobil: 20 dk
+ *  - Oyun, moda, seyahat, magazin, girişim: 30 dk
+ *  - Art arda hata veren kaynak geri çekilir: 3 hata → 10, 4 → 20, 5 → 40, 6+ → 60 dk
+ *  - Kaynak belgesinde `tarama_dk` varsa o kullanılır. Kapatmak: app_meta/social.tarama_dinamik = false
+ * Saf fonksiyon.
+ */
+const HIZLI_KATEGORI = new Set(['gundem', 'son-dakika', 'dunya', 'ekonomi', 'kamu-personeli', 'resmi-gazete', 'savunma']);
+const KATEGORI_DK = {
+  teknoloji: 15, bilim: 15, saglik: 15, egitim: 15, kripto: 15, formula1: 15, basketbol: 15,
+  yasam: 20, 'kultur-sanat': 20, otomobil: 20, havacilik: 20, 'cevre-iklim': 20,
+  'oyun-gaming': 30, 'moda-guzellik': 30, seyahat: 30, magazin: 30, girisim: 30,
+};
+function categoryIdOf(source) {
+  const c = source.category_id;
+  if (!c) return '';
+  if (typeof c === 'string') return c.split('/').pop();
+  return c.id || '';
+}
+function taramaDakika(source = {}) {
+  const streak = Number(source.error_streak) || 0;
+  if (streak >= 3) return streak >= 6 ? 60 : [10, 20, 40][streak - 3];
+  if (Number(source.tarama_dk) > 0) return Number(source.tarama_dk);
+  if (source.is_breaking) return 5;
+  const cat = categoryIdOf(source);
+  if (HIZLI_KATEGORI.has(cat)) return 5;
+  return KATEGORI_DK[cat] || 10;
+}
+function taramaZamani(source = {}, nowMs = Date.now()) {
+  const last = source.last_fetched_at && source.last_fetched_at.toMillis ? source.last_fetched_at.toMillis() : 0;
+  if (!last) return true;
+  // 1 dk tolerans: tur saatleri kaydığında 5 dk'lık kaynak bir tur atlanmasın
+  return nowMs - last >= (taramaDakika(source) - 1) * 60_000;
+}
+
 async function ingestAllSources(db, options = {}) {
-  const [sourcesSnap, categories] = await Promise.all([
+  const [sourcesSnap, categories, socialSnap] = await Promise.all([
     db.collection('sources').where('is_active', '==', true).get(),
     loadCategories(db),
+    db.doc('app_meta/social').get().catch(() => null),
   ]);
+  const dinamik = !(socialSnap && socialSnap.exists && (socialSnap.data() || {}).tarama_dinamik === false) && options.hepsi !== true;
+  const nowMs = options.now ? new Date(options.now).getTime() : Date.now();
+  const due = dinamik ? sourcesSnap.docs.filter((d) => taramaZamani(d.data(), nowMs)) : sourcesSnap.docs;
 
-  const results = await mapWithConcurrency(sourcesSnap.docs, SOURCE_CONCURRENCY, (doc) =>
+  const results = await mapWithConcurrency(due, SOURCE_CONCURRENCY, (doc) =>
     ingestSource(db, doc, categories, options)
   );
 
   const summary = {
     sources: results.length,
+    skipped: sourcesSnap.docs.length - due.length,
     added: results.reduce((n, r) => n + r.added, 0),
     failed: results.filter((r) => r.error).length,
     notModified: results.filter((r) => r.notModified).length,
@@ -388,6 +430,8 @@ module.exports = {
   ingestAllSources,
   deleteOldArticles,
   mapWithConcurrency,
+  taramaDakika,
+  taramaZamani,
   MAX_ARTICLE_AGE_DAYS,
   BREAKING_CATEGORY_ID,
 };

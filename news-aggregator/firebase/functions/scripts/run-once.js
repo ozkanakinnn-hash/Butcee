@@ -15,7 +15,7 @@ const { updateMarket } = require('../src/market');
 initAdmin();
 
 const db = getFirestore();
-ingestAllSources(db)
+ingestAllSources(db, { hepsi: true }) // elle çalıştırma: tüm kaynaklar
   .then(async ({ summary, results }) => {
     for (const r of results) {
       const status = r.error ? `HATA: ${r.error}` : r.notModified ? 'değişiklik yok' : `${r.added}/${r.fetched} yeni`;

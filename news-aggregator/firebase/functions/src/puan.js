@@ -82,4 +82,75 @@ function enOnemliler(stories, { now = Date.now(), n = 10, maxAgeMs = 12 * 3_600_
     .slice(0, n);
 }
 
-module.exports = { onemPuani, onemBandi, dogrulukPuani, puanla, enOnemliler };
+/**
+ * GÖLGE yayın önceliği puanı (0–100, Aralık 2026). Şu an X seçimini DEĞİŞTİRMEZ; yalnız hesaplanır ve kaydedilir,
+ * mevcut şerit sistemiyle karşılaştırılır (/golge). Bileşenler:
+ *   doğrulanabilirlik 30 · toplumsal önem 25 · tazelik 15 · vatandaşa doğrudan etki 15 · bağımsız kaynak 10 · yeni bilgi 5
+ * Bant: 90+ acil · 80–89 yüksek · 70–79 normal gündem · 60–69 bekle · <60 paylaşma.
+ * Zorunlu engeller (yayın yasağı, guard, hassasiyet) puandan bağımsızdır ve ayrıca uygulanır.
+ */
+function yayinPuani(story, { now = Date.now() } = {}) {
+  const mk = require('./make');
+  const o = onemPuani(story, { now });
+  const d = dogrulukPuani(story, { now });
+  const yas = (now - (story.first_ms || story.last_ms || now)) / 60_000;
+  const tazelik = yas <= 30 ? 15 : yas <= 60 ? 12 : yas <= 120 ? 8 : yas <= 240 ? 4 : 0;
+  const t = String(story.title || '');
+  const etki = mk.isOlaganustu(t) || mk.isHizmet(t) ? 15 : mk.isGundemSoz(t) ? 12 : mk.isIlgi(t) ? 6 : 3;
+  const bilesen = {
+    dogrulanabilirlik: Math.round(d.puan * 0.3),
+    onem: Math.round(o.puan * 0.25),
+    tazelik,
+    etki,
+    kaynak: Math.min(10, d.gruplar * 3 + (d.ajanslar ? 1 : 0)),
+    yeni_bilgi: (story.dev || []).length ? 5 : 2,
+  };
+  const puan = clamp(Object.values(bilesen).reduce((a, b) => a + b, 0), 0, 100);
+  const bant = puan >= 90 ? 'acil' : puan >= 80 ? 'yüksek' : puan >= 70 ? 'normal' : puan >= 60 ? 'bekle' : 'paylaşma';
+  return { puan, bant, bilesen };
+}
+
+/**
+ * Gölge kaydı: her Make turunda son 2 saatin 2+ kaynaklı olaylarından en yüksek puanlı 10'u ve bu turda X'e
+ * gönderilenler notify_state/golge_puan'a yazılır (günlük, en çok 300 kayıt). Yeni yapay zekâ çağrısı yok.
+ */
+async function golgeKaydet(db, stories = [], gonderilen = [], now = Date.now()) {
+  const gun = new Date(now + 3 * 3_600_000).toISOString().slice(0, 10);
+  const ref = db.doc('notify_state/golge_puan');
+  const st = (await ref.get()).data() || {};
+  const kayit = st.gun === gun ? { ...(st.kayit || {}) } : {};
+  const aday = stories.filter((s) => (s.srcs || []).length >= 2 && now - (s.first_ms || s.last_ms || 0) <= 2 * 3_600_000);
+  const puanli = aday.map((s) => ({ s, y: yayinPuani(s, { now }) })).sort((a, b) => b.y.puan - a.y.puan).slice(0, 10);
+  const ekle = (s, y, secildi) => {
+    const k = String(s.id).replace(/[^\w-]/g, '_').slice(0, 60);
+    const eski = kayit[k] || {};
+    kayit[k] = { b: String(s.title || '').slice(0, 90), p: Math.max(eski.p || 0, y.puan), x: Boolean(eski.x || secildi), t: eski.t || now };
+  };
+  for (const { s, y } of puanli) ekle(s, y, gonderilen.includes(s.id));
+  for (const id of gonderilen) {
+    const s = stories.find((x) => x.id === id);
+    if (s) ekle(s, yayinPuani(s, { now }), true);
+  }
+  const anahtarlar = Object.keys(kayit).sort((a, b) => kayit[b].t - kayit[a].t).slice(0, 300);
+  await ref.set({ gun, kayit: Object.fromEntries(anahtarlar.map((k) => [k, kayit[k]])) });
+}
+
+/** Saf: gölge karşılaştırma metni (Telegram /golge ve durum raporu). */
+function golgeOzet(st = {}) {
+  const k = Object.values(st.kayit || {});
+  if (!k.length) return 'Gölge puan: bugün kayıt yok.';
+  const x = k.filter((r) => r.x);
+  const ort = x.length ? Math.round(x.reduce((a, r) => a + r.p, 0) / x.length) : 0;
+  const kacan = k.filter((r) => !r.x && r.p >= 80).sort((a, b) => b.p - a.p);
+  const zayif = x.filter((r) => r.p < 60).sort((a, b) => a.p - b.p);
+  return [
+    `🧮 Gölge yayın puanı (${st.gun}) — seçimi değiştirmez, yalnız karşılaştırma`,
+    `X'e giden: ${x.length} · ortalama puan ${ort}`,
+    `Puanı 80+ olup gitmeyen: ${kacan.length}`,
+    ...kacan.slice(0, 5).map((r) => `  • [${r.p}] ${r.b}`),
+    `Puanı 60'ın altında olup giden: ${zayif.length}`,
+    ...zayif.slice(0, 5).map((r) => `  • [${r.p}] ${r.b}`),
+  ].join('\n');
+}
+
+module.exports = { onemPuani, onemBandi, dogrulukPuani, puanla, enOnemliler, yayinPuani, golgeKaydet, golgeOzet };

@@ -134,6 +134,14 @@ async function main() {
   }
   line(`  toplam: ${bad.length}`);
 
+  line('\n══ Gölge yayın puanı ve yayın kaydı ══');
+  try {
+    line(require('../src/puan').golgeOzet((await db.doc('notify_state/golge_puan').get()).data() || {}).split('\n').map((x) => `  ${x}`).join('\n'));
+    const xs = (await db.doc('notify_state/x_sayac').get()).data() || {};
+    line(`  Toplam X sayacı: gün=${xs.gun || '-'} sayı=${xs.n || 0}`);
+    const yk = await db.collection('x_yayin').orderBy('at', 'desc').limit(8).get();
+    for (const d of yk.docs) { const v = d.data(); line(`  - ${new Date(v.at).toISOString().slice(11, 16)} UTC [${v.durum}] ${v.tur}: ${String(v.baslik || '').slice(0, 70)}`); }
+  } catch (err) { line(`  okunamadı: ${err.message}`); }
   line('\n══ Gemini kullanımı (notify_state/ai_usage, bugün TSİ) ══');
   const au = (await db.doc('notify_state/ai_usage').get()).data() || {};
   const aic = (await db.doc('app_meta/ai').get()).data() || {};

@@ -44,15 +44,15 @@ test('Buffer zaman aşımı / 5xx: Make yedeğine geçilmez (çift gönderi yok)
   const config = { x_webhook: 'https://hook.eu1.make.com/abc', enabled: true, x_enabled: true };
   const payload = { tur: 'gundem', metin: 'Deneme', baslik: 'Deneme' };
 
-  const r1 = await xg.sendX(db, config, payload, { key: 'k', now: NOW, fetchImpl: fetchOf(() => { throw new Error('The operation was aborted due to timeout'); }) });
+  const r1 = await xg.sendX(db, config, { ...payload, haber_id: 'h1' }, { key: 'k', now: NOW, fetchImpl: fetchOf(() => { throw new Error('The operation was aborted due to timeout'); }) });
   assert.equal(r1.belirsiz, true);
   assert.equal(make.length, 0, 'zaman aşımında Make çağrılmaz');
 
-  const r2 = await xg.sendX(db, config, payload, { key: 'k', now: NOW, fetchImpl: fetchOf(() => ({ ok: false, status: 502, json: async () => ({}) })) });
+  const r2 = await xg.sendX(db, config, { ...payload, haber_id: 'h2' }, { key: 'k', now: NOW, fetchImpl: fetchOf(() => ({ ok: false, status: 502, json: async () => ({}) })) });
   assert.equal(r2.belirsiz, true);
   assert.equal(make.length, 0, '5xx\'te Make çağrılmaz');
 
-  const r3 = await xg.sendX(db, config, payload, { key: 'k', now: NOW, fetchImpl: fetchOf(() => ({ ok: false, status: 400, json: async () => ({ errors: [{ message: 'geçersiz' }] }) })) });
+  const r3 = await xg.sendX(db, config, { ...payload, haber_id: 'h3' }, { key: 'k', now: NOW, fetchImpl: fetchOf(() => ({ ok: false, status: 400, json: async () => ({ errors: [{ message: 'geçersiz' }] }) })) });
   assert.equal(r3.via, 'make');
   assert.equal(make.length, 1, 'kesin hata: Make yedeği');
 });
@@ -134,4 +134,62 @@ test('toplam günlük X sınırı: dolunca gönderilmez; deprem ve olağanüstü
   assert.equal((await xg.sendX(db, cfg, { metin: 'D', kategori: 'deprem' }, { key: 'k', now: NOW, fetchImpl: ok })).via, 'buffer');
   assert.equal((await xg.sendX(db, cfg, { metin: 'S', acil: true }, { key: 'k', now: NOW, fetchImpl: ok })).via, 'buffer');
   assert.equal(db.docs['notify_state/x_sayac'].n, 7);
+});
+
+test('tarama aralığı: gündem/ekonomi her tur, teknoloji 15, magazin 30; hata veren kaynak geri çekilir', () => {
+  const { taramaDakika, taramaZamani } = require('../src/ingest');
+  assert.equal(taramaDakika({ category_id: 'categories/gundem' }), 5);
+  assert.equal(taramaDakika({ category_id: { id: 'ekonomi' } }), 5);
+  assert.equal(taramaDakika({ category_id: 'teknoloji' }), 15);
+  assert.equal(taramaDakika({ category_id: 'magazin' }), 30);
+  assert.equal(taramaDakika({ category_id: 'galatasaray' }), 10);
+  assert.equal(taramaDakika({ is_breaking: true, category_id: 'magazin' }), 5);
+  assert.equal(taramaDakika({ category_id: 'gundem', error_streak: 4 }), 20);
+  assert.equal(taramaDakika({ category_id: 'gundem', error_streak: 9 }), 60);
+  assert.equal(taramaDakika({ category_id: 'gundem', tarama_dk: 2 }), 2);
+  const at = (msAgo) => ({ toMillis: () => NOW - msAgo });
+  assert.equal(taramaZamani({ category_id: 'teknoloji', last_fetched_at: at(10 * 60_000) }, NOW), false);
+  assert.equal(taramaZamani({ category_id: 'teknoloji', last_fetched_at: at(15 * 60_000) }, NOW), true);
+  assert.equal(taramaZamani({ category_id: 'gundem', last_fetched_at: at(4 * 60_000 + 10_000) }, NOW), true, '1 dk tolerans');
+  assert.equal(taramaZamani({ category_id: 'gundem' }, NOW), true, 'hiç çekilmemiş');
+});
+
+test('merkezi yayın kaydı: aynı haber aynı gün iki kez gönderilmez; belirsiz kayıt da tekrar denenmez; başarısız yeniden denenir', async () => {
+  const xg = require('../src/x-gonder');
+  const db = fakeDb();
+  let calls = 0;
+  const ok = async () => { calls += 1; return { ok: true, status: 200, json: async () => ({ data: { createPost: { __typename: 'PostActionSuccess', post: { id: 'p' } } } }) }; };
+  const p = { tur: 'gundem', haber_id: 'olay-1', metin: 'Metin' };
+  await xg.sendX(db, {}, p, { key: 'k', now: NOW, fetchImpl: ok });
+  await assert.rejects(xg.sendX(db, {}, { ...p, metin: 'Başka başlık' }, { key: 'k', now: NOW, fetchImpl: ok }), /zaten kayıtlı \(yayinlandi\)/);
+  assert.equal(calls, 1);
+  const key = xg.yayinAnahtari(p, NOW);
+  assert.equal(db.docs[`x_yayin/${key}`].durum, 'yayinlandi');
+  assert.equal(db.docs[`x_yayin/${key}`].buffer_id, 'p');
+  // Kesin hata → başarısız → yeniden denenebilir
+  const bad = async () => ({ ok: false, status: 400, json: async () => ({ errors: [{ message: 'x' }] }) });
+  const q = { tur: 'gelisme', haber_id: 'olay-2', metin: 'GELİŞME | a' };
+  await assert.rejects(xg.sendX(db, {}, q, { key: 'k', now: NOW, fetchImpl: bad }));
+  assert.equal(db.docs[`x_yayin/${xg.yayinAnahtari(q, NOW)}`].durum, 'basarisiz');
+  await xg.sendX(db, {}, q, { key: 'k', now: NOW, fetchImpl: ok });
+  assert.equal(db.docs[`x_yayin/${xg.yayinAnahtari(q, NOW)}`].deneme, 2);
+  // Farklı metinli GELİŞME aynı gün gidebilir
+  await xg.sendX(db, {}, { ...q, metin: 'GELİŞME | b' }, { key: 'k', now: NOW, fetchImpl: ok });
+});
+
+test('gölge yayın puanı: bileşenler 100 üzerinden; çok kaynaklı taze hizmet haberi yüksek, tek kaynaklı eski düşük', async () => {
+  const { yayinPuani, golgeKaydet, golgeOzet } = require('../src/puan');
+  const iyi = { id: 'a', title: 'Memur maaş zammı açıklandı: zamlı maaşlar belli oldu', srcs: ['Anadolu Ajansı', 'TRT Haber', 'NTV', 'Sözcü', 'Hürriyet'], first_ms: NOW - 20 * 60_000, last_ms: NOW, cat: 'ekonomi', dev: [] };
+  const zayif = { id: 'b', title: 'Ünlü oyuncu tatile çıktı', srcs: ['X Site'], first_ms: NOW - 5 * 3_600_000, last_ms: NOW - 4 * 3_600_000, cat: 'magazin' };
+  const a = yayinPuani(iyi, { now: NOW });
+  const b = yayinPuani(zayif, { now: NOW });
+  assert.ok(a.puan > b.puan + 25, `${a.puan} > ${b.puan}`);
+  assert.equal(b.bant, 'paylaşma');
+  assert.equal(Object.keys(a.bilesen).length, 6);
+  assert.ok(a.bilesen.dogrulanabilirlik <= 30 && a.bilesen.onem <= 25 && a.bilesen.tazelik <= 15 && a.bilesen.etki <= 15 && a.bilesen.kaynak <= 10 && a.bilesen.yeni_bilgi <= 5);
+  const db = fakeDb();
+  await golgeKaydet(db, [iyi, zayif], ['a'], NOW);
+  const st = db.docs['notify_state/golge_puan'];
+  assert.equal(st.kayit.a.x, true);
+  assert.match(golgeOzet(st), /X'e giden: 1/);
 });

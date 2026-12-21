@@ -25,7 +25,7 @@ test('genel akıştan önce kaydedilen haber konu kategorisine taşınır; Son D
   await db.doc('sources/sd').set({
     source_name: 'SD', rss_url: 'https://a/rss', category_id: db.doc('categories/gundem'), is_active: true, is_breaking: true,
   });
-  const r1 = await ingestAllSources(db, { fetchImpl, now, notify: false });
+  const r1 = await ingestAllSources(db, { hepsi: true, fetchImpl, now, notify: false });
   assert.equal(r1.summary.added, 4);
 
   // Ekonomi kaynağı sonradan eklenir (ya da son görülen işareti sıfırlanmış) → aynı haberleri görür.
@@ -36,7 +36,7 @@ test('genel akıştan önce kaydedilen haber konu kategorisine taşınır; Son D
   assert.deepEqual(await rescanTopicSources(db), { done: true, reset: 1 });
   assert.deepEqual(await rescanTopicSources(db), { done: true, reset: 0 }, 'bir kerelik');
 
-  const r2 = await ingestAllSources(db, { fetchImpl, now, notify: false });
+  const r2 = await ingestAllSources(db, { hepsi: true, fetchImpl, now, notify: false });
   assert.equal(r2.summary.added, 0);
   assert.equal(r2.results.find((r) => r.source === 'Eko').movedToCategory, 4);
 
@@ -46,7 +46,7 @@ test('genel akıştan önce kaydedilen haber konu kategorisine taşınır; Son D
 
   // Son Dakika kaynağı tekrar görünce kategoriyi geri almaz.
   await db.doc('sources/sd').update({ last_seen_published_at: null, etag: null });
-  await ingestAllSources(db, { fetchImpl, now, notify: false });
+  await ingestAllSources(db, { hepsi: true, fetchImpl, now, notify: false });
   const after = (await db.collection('articles').get()).docs;
   assert.ok(after.every((d) => d.get('category_id').id === 'ekonomi'));
 });
