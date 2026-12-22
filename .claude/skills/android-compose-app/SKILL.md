@@ -238,3 +238,18 @@ gradle/actions/setup-gradle@v5 → `./gradlew assembleDebug` → upload-artifact
 - Açıklamada emoji/→ "invalid characters" hatası verir. Ekran görüntüsü sekmesi yalnız "medium display" ise **1206×2622** yükle.
 - İlk sürümde ürünü olmayan Premium/IAP ekranını gizle (bayrak), yoksa 2.1 reddi riski.
 - Bireysel hesapta: Legal entity → DSA tacir → kimlik/adres belgesi; banka (Türkiye: Banka Kodu/Şube Kodu + 7 haneli hesap no, IBAN değil); W-8BEN (FTIN=TCKN, Treaty: Türkiye, 10. madde boş).
+
+## Compose Multiplatform + ücretsiz arka uç (Teşrif, `Davet` deposu, Aralık 2026)
+- **Firebase SDK'sız:** Identity Toolkit, securetoken ve Firestore `:commit` REST ile ortak Kotlin kodunda (`data/Backend.kt`). iOS'ta CocoaPods/SPM gerekmez, `google-services.json` olmaz. Sunucu zamanı `updateTransforms: setToServerValue REQUEST_TIME`.
+- Proje bilgisi `files/firebase.json`'dan okunur; boşken uygulama "sunucu tanımlı değil" der, çalışıyormuş gibi yapmaz.
+- **Gerçek istemci + gerçek kurallar testi:** `firebase emulators:exec --only auth,firestore --project demo-x "./gradlew testDebugUnitTest"`; JVM testi aynı REST istemcisini emülatör adresine yöneltir. `demo-` öneki hesap istemez.
+- Robolectric jar'ı Maven Central'dan 429 alırsa test görevine `robolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2` ver, heap 3g.
+- iOS'ta `NSData.bytes()` uzantısı üye özelliğiyle çakışır; adını `toBytes()` koy.
+- Çizimden görsel üretirken `GraphicsLayer.size == IntSize.Zero` ise bekle; çizilmeden `toImageBitmap` hata verir.
+- Simgeler tek SVG'den Playwright ile üretilir (`tools/make_icons.mjs`); App Store ve Play simgesi PIL ile saydamlıksız RGB yapılır.
+- Ekranlar iki dilde, koyu temada ve 320 dp + 1,3 yazı ölçeğinde görüntülenip gözle incelenir (`ShotsTest`), aynı görüntülerden mağaza görselleri çıkar.
+
+## Ücretsiz görsel ve yazı tipi seçimi
+- Kullanıcı çizilmiş süslemeleri "güzel değil" diye geri çevirdi; CC0 fotoğraf (Pixabay, eski Unsplash) ve kamu malı 19. yüzyıl gravürleri beğenildi. Davetiye, kart gibi işlerde fotoğraf/gravürle başla ve 6-8 örneği hemen göster.
+- Her görselin kaynağı, yazarı ve lisansı `catalog/sources.json`'a yazılır; lisans sayfadan doğrulanır, "ücretsiz" yazması yetmez. Tanınan kişi ve marka içeren görsel alınmaz.
+- Yazı tipini kullanmadan önce `ğ ı ş İ Ğ Ş ç ö ü` karakterlerini fontTools ile denetle; süslü el yazısı tiplerinin çoğunda eksiktir.
