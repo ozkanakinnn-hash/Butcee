@@ -311,9 +311,10 @@ test('Son dakika masası: tek karar — sekme ve etiket aynı; kademe, 2 saat ku
   const u2 = guncelleme(sonra, k2, { ...env, now: now + 2.5 * 3_600_000 });
   assert.equal(u2.category_id.id, 'ekonomi');
   assert.ok(u2.breaking_at && u2.breaking_kaynak, 'etiket kaldırılır, kaynak işareti saklanır');
-  // Yeni gelişme (özet güncellendi) → 2 saat daha son dakikada; ama ilk doğrulamadan 6 saat sonra kesin çıkar
+  // Yeni gelişme (özet güncellendi) → 2 saat daha son dakikada; ama ilk doğrulamadan 4 saat sonra kesin çıkar
   assert.equal(karar({ ...sonra, brief: { n: 9, at: now + 2.4 * 3_600_000 } }, now + 2.5 * 3_600_000).sd, true);
-  assert.equal(karar({ ...sonra, brief: { n: 9, at: now + 6.4 * 3_600_000 } }, now + 6.5 * 3_600_000).sd, false);
+  assert.equal(karar({ ...sonra, brief: { n: 9, at: now + 4.4 * 3_600_000 } }, now + 4.5 * 3_600_000).sd, false);
+  assert.equal(seviye({ ai_title: 'Ömer Çelik’ten anma ve kınama mesajları', title: 'SON DAKİKA: Saldırıda hayatını kaybedenler anıldı', brief: { n: 2 } }), '', 'yayıncı başlığındaki kelime FLAŞ yapmaz');
   // Sıradan haber son dakika etiketiyle görünmez (sekmede değilse etikette de değil)
   const sira = { category_id: { id: 'ekonomi' }, verified: true, verified_at: now - 600_000, breaking_at: now - 600_000, brief: { n: 2 }, ai_title: 'Fuar kapılarını açtı' };
   const u3 = guncelleme(sira, karar(sira, now), env);
@@ -323,6 +324,20 @@ test('Son dakika masası: tek karar — sekme ve etiket aynı; kademe, 2 saat ku
   assert.equal(karar({ ...bolat, sd_elle: false }, now).sd, false);
   // Değişiklik yoksa yazma yok
   assert.equal(guncelleme({ ...bolat, category_id: { id: 'son-dakika' }, breaking_at: 1, sd_seviye: 'son_dakika' }, k, env), null);
+});
+
+test('Son dakika masası: aynı konunun ikinci kopyası son dakikada görünmez', () => {
+  const { tekrarBul, benzer } = require('../src/sondakika-temizle');
+  const now = Date.parse('2026-12-22T20:00:00Z');
+  assert.equal(benzer('Asgari ücret artışı bazı ödemeleri de değiştirdi', 'Asgari ücret artışıyla birçok ödeme tutarı güncellendi'), true);
+  assert.equal(benzer('2027 asgari ücreti net 36.521 TL oldu', 'Asgari ücret artışı bazı ödemeleri de değiştirdi'), false);
+  const a = (id, t, n, dk) => ({ id, a: { ai_title: t, brief: { n }, verified_at: now - dk * 60_000 } });
+  const t = tekrarBul([
+    a('x', '2027 asgari ücreti net 36.521 TL oldu', 7, 30),
+    a('y', 'Asgari ücret artışı bazı ödemeleri de değiştirdi', 2, 80),
+    a('z', 'Asgari ücret artışıyla birçok ödeme tutarı güncellendi', 2, 90),
+  ], now);
+  assert.deepEqual(t, ['z']);
 });
 
 test('Kaynaklar: genel akışlar son dakika kaynağı sayılmaz; hiçbir akış doğrudan Son Dakika kategorisine yazmaz', () => {

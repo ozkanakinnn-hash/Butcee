@@ -15,13 +15,13 @@
  *   flas       — olağanüstü/can güvenliği olayı (deprem, yangın, patlama, çökme, saldırı, can kaybı) ve 2+ yayıncı
  *   son_dakika — geniş kitle haberi (asgari ücret, zam, faiz, emekli…) 2+ yayıncı, ya da konu ne olursa olsun 6+ yayıncı
  *   (Telegram /sondakika <id> ile editör elle son dakika yapar, /sondakika_kaldir <id> ile kaldırır.)
- * Yaşam döngüsü: son gelişmeden (özetin son güncellenmesi) 2 saat sonra, en geç ilk doğrulamadan 6 saat sonra haber
+ * Yaşam döngüsü: son gelişmeden (özetin son güncellenmesi) 2 saat sonra, en geç ilk doğrulamadan 4 saat sonra haber
  * eski kategorisine (yoksa Gündem'e) döner ve etiketi kalkar. Yeni gelişme gelirse (2 saat içinde) yeniden yükselir.
  * Uygulama güncellemesi gerektirmez. Kapatmak: app_meta/social.son_dakika_temizle=false
  */
 
 const PENCERE_MS = 2 * 3_600_000; // son gelişmeden bu kadar sonra Gündem'e geçer
-const AZAMI_MS = 6 * 3_600_000; // bir olay en fazla bu kadar son dakikada kalır
+const AZAMI_MS = 4 * 3_600_000; // bir olay en fazla bu kadar son dakikada kalır
 const TAZE_MS = 3 * 3_600_000; // uygulamadaki etiket süresi (eski haberlerdeki artık işaret temizliği)
 const ALARM_KAYNAK = 8; // bu kadar yayıncının verdiği haber bizde yoksa editöre uyarı
 
@@ -32,7 +32,9 @@ const kaynakSayisi = (a = {}) => Number((a.brief && a.brief.n) || a.source_count
 /** Kademe: 'flas' | 'son_dakika' | '' (yalnız içerik ve yayıncı sayısına göre; zaman bakmaz). */
 function seviye(a = {}) {
   const mk = require('./make');
-  const baslik = `${a.ai_title || ''} ${a.title || ''}`;
+  // Yalnız kendi (yapay zekâ) başlığımız: yayıncı başlığındaki "saldırı/ölü" gibi geçen kelimeler (anma mesajı,
+  // dava haberi) yanlışlıkla FLAŞ yapıyordu. Kendi başlığı yoksa yayıncı başlığı.
+  const baslik = a.ai_title || a.title || '';
   const n = kaynakSayisi(a);
   if (n >= 2 && (mk.isOlaganustu(baslik) || require('./gorsel').hassasOlay(baslik))) return 'flas';
   if (n >= 6 || (n >= 2 && mk.genisKitle(baslik))) return 'son_dakika';
@@ -89,6 +91,36 @@ function guncelleme(a = {}, k, { now = Date.now(), FieldValue, Timestamp, db } =
   return Object.keys(u).length ? u : null;
 }
 
+/** Başlık parmak izi: 4+ harfli kelimelerin ilk 5 harfi (Türkçe ekleri kabaca atar). */
+function izler(t = '') {
+  const f = String(t).toLocaleLowerCase('tr').normalize('NFC').replace(/[^\p{L}\p{N} ]+/gu, ' ');
+  return new Set(f.split(/\s+/).filter((w) => w.length >= 4).map((w) => w.slice(0, 5)));
+}
+const benzer = (x, y) => {
+  const a = izler(x); const b = izler(y);
+  if (!a.size || !b.size) return false;
+  let ortak = 0;
+  for (const w of a) if (b.has(w)) ortak += 1;
+  return ortak >= 3 && ortak / (a.size + b.size - ortak) >= 0.4;
+};
+
+/**
+ * Aynı konunun ikinci kopyası son dakikada görünmez: son dakika adayları içinde benzer başlıklılardan en çok yayıncılı
+ * (eşitse en yeni) kalır, ötekiler "tekrar" olarak Gündem'e/kendi kategorisine döner. @returns {string[]} kimlikler
+ */
+function tekrarBul(liste = [], now = Date.now()) {
+  const adaylar = liste.filter((x) => karar(x.a, now).sd)
+    .sort((p, q) => kaynakSayisi(q.a) - kaynakSayisi(p.a) || ms(q.a.verified_at) - ms(p.a.verified_at));
+  const kalan = [];
+  const tekrar = [];
+  for (const x of adaylar) {
+    const t = x.a.ai_title || x.a.title || '';
+    if (x.a.sd_elle !== true && kalan.some((y) => benzer(t, y))) tekrar.push(x.id);
+    else kalan.push(t);
+  }
+  return tekrar;
+}
+
 /** Çok yayıncının verdiği ama bizde doğrulanmış olarak çıkmamış haber → editöre (Telegram) bir kez uyarı. */
 async function kacanAlarm(db, { now, token, fetchImpl, chatId }) {
   if (!token || !chatId) return 0;
@@ -118,12 +150,14 @@ async function runSonDakikaTemizle(db, { now = Date.now(), limit = 150, token = 
   const env = { now, FieldValue, Timestamp, db };
   const sonuc = { incelenen: 0, tasinan: 0, yukselen: 0, neden: {}, isaretKalkan: 0 };
   const gorulen = new Set();
+  const tekrarlar = new Set();
   const uygula = async (d) => {
     if (gorulen.has(d.id || d.ref.id)) return;
     gorulen.add(d.id || d.ref.id);
     const a = d.data() || {};
     sonuc.incelenen += 1;
-    const k = karar(a, now);
+    let k = karar(a, now);
+    if (k.sd && tekrarlar.has(d.id || d.ref.id)) k = { sd: false, seviye: k.seviye, neden: 'tekrar' };
     const u = guncelleme(a, k, env);
     if (!u) return;
     await d.ref.update(u);
@@ -131,13 +165,14 @@ async function runSonDakikaTemizle(db, { now = Date.now(), limit = 150, token = 
     else if (u.category_id) { sonuc.tasinan += 1; sonuc.neden[k.neden] = (sonuc.neden[k.neden] || 0) + 1; }
     else if (u.breaking_at && !k.sd) sonuc.isaretKalkan += 1;
   };
-  // 1) Son 6 saatte doğrulanmış olaylar: kararı uygula (yükselt / indir / etiketi düzelt)
+  // 1) Son 4 saatte doğrulanmış olaylar: kararı uygula (yükselt / indir / etiketi düzelt)
   try {
     const son = await db.collection('articles').where('verified', '==', true)
       .where('verified_at', '>=', Timestamp.fromMillis(now - AZAMI_MS)).orderBy('verified_at', 'desc').limit(300).get();
+    for (const id of tekrarBul(son.docs.map((d) => ({ id: d.id || d.ref.id, a: d.data() || {} })), now)) tekrarlar.add(id);
     for (const d of son.docs) await uygula(d);
   } catch (err) { sonuc.hata = err.message.slice(0, 160); /* dizin yoksa 2. adım yine çalışır */ }
-  // 2) Sekmede kalmış eski haberler (6 saatten eski doğrulanmış son-dakika kayıtları)
+  // 2) Sekmede kalmış eski haberler (4 saatten eski doğrulanmış son-dakika kayıtları)
   const sd = await db.collection('articles').where('category_id', '==', db.doc('categories/son-dakika'))
     .where('verified', '==', true).limit(limit).get();
   for (const d of sd.docs) await uygula(d);
@@ -182,4 +217,4 @@ async function elleKomut(db, arg = '', { kaldir = false, now = Date.now() } = {}
   return a.verified ? `🔴 Son dakika yapıldı (2 saat): ${baslik}` : `🔴 İşaretlendi ama haber henüz doğrulanmamış (özeti yok); özet yazılınca sekmede görünür: ${baslik}`;
 }
 
-module.exports = { runSonDakikaTemizle, tasinmali, gercekSonDakika, seviye, karar, guncelleme, elleKomut, kacanAlarm, TAZE_MS, PENCERE_MS, AZAMI_MS };
+module.exports = { tekrarBul, benzer, runSonDakikaTemizle, tasinmali, gercekSonDakika, seviye, karar, guncelleme, elleKomut, kacanAlarm, TAZE_MS, PENCERE_MS, AZAMI_MS };
