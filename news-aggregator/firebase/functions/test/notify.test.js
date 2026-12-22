@@ -543,3 +543,17 @@ test('Bildirim tazeliği: eski olay dosyası ve geçmiş "bugün yapılıyor" ba
   assert.equal(bildirimTaze({ title: '2027 asgari ücreti net 36.521 TL oldu', first_ms: now - 30 * 60_000 }, now), true);
   assert.equal(bildirimTaze({ title: 'Van’da 5,4 deprem', first_ms: now - 5 * h, notified_ms: now - 4 * h }, now), true, 'gelişme bildirimi kapısı scoring.shouldRenotify');
 });
+
+test('Bülten: eski süreç başlığı girmez, manşet tazelikle ağırlıklandırılır', () => {
+  const { pickBriefingStories } = require('../src/notify');
+  const now = Date.parse('2026-12-22T20:30:00Z');
+  const h = 3_600_000;
+  const st = (id, title, n, yasSaat) => ({ id, title, srcs: Array.from({ length: n }, (_, i) => `k${i}`), first_ms: now - yasSaat * h, last_ms: now - 10 * 60_000 });
+  const { picks } = pickBriefingStories([
+    st('a', 'Asgari ücrette üçüncü toplantı bugün yapılıyor', 14, 10),
+    st('b', 'Sabah açıklanan bütçe rakamları', 12, 10),
+    st('c', 'Meclis’te dokunulmazlık dosyaları görüşüldü', 7, 2),
+  ], now);
+  assert.ok(!picks.some((p) => p.id === 'a'), 'geçmiş süreç başlığı yok');
+  assert.equal(picks[0].id, 'c', 'taze haber manşet');
+});

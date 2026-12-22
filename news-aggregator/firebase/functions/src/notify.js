@@ -365,9 +365,14 @@ function bulletinSlot(now) {
 function pickBriefingStories(stories, now) {
   const since = now - 14 * 3_600_000;
   // Hikâye bülten penceresinde BAŞLAMIŞ olmalı (ilk haber ≤ 16 saat): eski hikâyeye eklenen yeni haber onu güncel yapmaz
+  // 22 Aralık: "toplantı bugün yapılıyor" gibi süreç başlıkları 2 saat sonra bültene girmez (o an geçmiştir)
   const fresh = stories.filter((x) => x.last_ms > since && now - (x.first_ms || x.last_ms) <= 16 * 3_600_000
-    && !isClickbait(x.title) && !require('./guard').blockReason(x, now));
-  const picks = [...fresh].sort((a, b) => b.srcs.length - a.srcs.length || b.last_ms - a.last_ms).slice(0, BRIEFING_ITEMS);
+    && !isClickbait(x.title) && !require('./guard').blockReason(x, now)
+    && !(GELECEK_ZAMAN.test(String(x.title || '')) && now - (x.first_ms || x.last_ms) > 2 * 3_600_000));
+  // Sıralama yayıncı sayısı × tazelik: Gece bülteninin manşeti sabahki (10 saatlik) haber olmasın.
+  // ilk görülme ≤3 sa: tam puan, ≤8 sa: yarım, daha eski: çeyrek.
+  const agirlik = (x) => { const yas = now - (x.first_ms || x.last_ms); return x.srcs.length * (yas <= 3 * 3_600_000 ? 1 : yas <= 8 * 3_600_000 ? 0.5 : 0.25); };
+  const picks = [...fresh].sort((a, b) => agirlik(b) - agirlik(a) || b.last_ms - a.last_ms).slice(0, BRIEFING_ITEMS);
   return { picks, fresh };
 }
 
