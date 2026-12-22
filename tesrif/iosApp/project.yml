@@ -1,0 +1,63 @@
+# Tesrif — iPhone uygulaması. Xcode projesi bu dosyadan üretilir:
+#   brew install xcodegen && cd iosApp && xcodegen generate
+# Uygulamanın tamamı ortak Kotlin modülündedir (shared); burada yalnızca giriş noktası vardır.
+name: Tesrif
+options:
+  deploymentTarget: { iOS: "15.0" }
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    VERSIONING_SYSTEM: apple-generic
+targets:
+  Tesrif:
+    type: application
+    platform: iOS
+    sources: [iosApp]
+    info:
+      path: iosApp/Info.plist
+      properties:
+        CFBundleDisplayName: Teşrif
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: tr
+        CFBundleLocalizations: [tr, en]
+        UILaunchScreen: { UIColorName: LaunchBackground }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIRequiresFullScreen: true
+        CADisableMinimumFrameDurationOnPhone: true
+        ITSAppUsesNonExemptEncryption: false
+        NSContactsUsageDescription: "Yalnızca seçtiğin kişiler davetli listene eklenir."
+        AppStoreID: ""   # App Store kaydı açılınca uygulamanın sayısal kimliği
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: akin.ai6
+        PRODUCT_NAME: Tesrif
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.0"
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        FRAMEWORK_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"]
+        OTHER_LDFLAGS: ["$(inherited)", "-framework", "Shared"]
+        CODE_SIGN_STYLE: Automatic
+    preBuildScripts:
+      - name: Kotlin ortak modülünü derle
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT/.."
+          ./gradlew :shared:embedAndSignAppleFrameworkForXcode
+  TesrifUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [TesrifUITests]
+    dependencies: [{ target: Tesrif }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: akin.ai6.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+schemes:
+  Tesrif:
+    build: { targets: { Tesrif: all, TesrifUITests: [test] } }
+    test: { targets: [TesrifUITests] }

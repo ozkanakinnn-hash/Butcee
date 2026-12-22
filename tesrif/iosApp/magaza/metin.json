@@ -1,0 +1,24 @@
+{
+ "tr": {
+  "name": "Teşrif: Online Davetiye",
+  "subtitle": "Düğün, nişan, kına, LCV",
+  "privacyPolicyUrl": "{SITE}/gizlilik",
+  "supportUrl": "{SITE}/destek",
+  "marketingUrl": "{SITE}/",
+  "keywords": "dijital,davet,düğün,davetli,listesi,sünnet,doğum günü,söz,nikah,mevlit,masa,bütçe,katılım,kart",
+  "promotionalText": "Davetiyeni hazırla, WhatsApp'tan gönder, kimin geleceğini tek listede gör.",
+  "description": "Davetiyeni telefonundan hazırla, bağlantısını WhatsApp'tan gönder, kimin geleceğini tek listede gör.\n\nDAVETİYENİ HAZIRLA\nDüğün, nişan, söz, nikâh, kına, sünnet, mevlit, iftar, bebek, diş buğdayı, doğum günü, mezuniyet, açılış ve asker eğlencesi dahil 20 davet türü. Çiçek gravürlerinden mum ışığına 42 tasarım. İstersen kendi fotoğrafını kullan. Hazır metinlerden birini seç ya da kendin yaz.\n\nHERKESE KENDİ ADIYLA GÖNDER\nDavetlilerini rehberden seç ya da listeni yapıştır. Her birine kendi adının yazdığı bir bağlantı gider. Bağlantı tarayıcıda açılır; davetlinin uygulama indirmesi gerekmez.\n\nKİM GELİYOR, BİL\nDavetli katılımını, yetişkin ve çocuk sayısını, notunu davet sayfasından bildirir. Kına, nikâh ve düğün için ayrı ayrı yanıt alırsın. Telefonda söyleyenleri kendin işaretlersin. Listeyi dosya olarak dışa aktarabilirsin.\n\nDAVET SAYFASINDA HER ŞEY VAR\nGeri sayım, program, yol tarifi, takvime ekleme, hediye için IBAN, ortak fotoğraf albümü bağlantısı ve arayabilecekleri kişi.\n\nHAZIRLIĞI DA TAKİP ET\nTarihe göre yapılacaklar, bütçe ve ödemeler, masa düzeni.\n\nGÖRSEL, PDF VE QR\nDavetiyeni görsel ya da PDF olarak paylaş, QR kodunu bastır.\n\nÜcretsiz. Reklam yok, takip yok. Üye olmadan kullanılır; telefon değiştirdiğinde davetlerin gelsin istersen e-posta ekleyebilirsin.\n\nTürkçe ve İngilizce. Açık ve koyu görünüm.\n\nDavetiyeyi yayımlamak ve yanıt almak için internet bağlantısı gerekir. Yanıtlar Davetliler sekmesini açtığında ya da yenilediğinde gelir."
+ },
+ "en-US": {
+  "name": "Teşrif: Online Invitations",
+  "subtitle": "Wedding RSVP and guest list",
+  "privacyPolicyUrl": "{SITE}/gizlilik#en",
+  "supportUrl": "{SITE}/destek#en",
+  "marketingUrl": "{SITE}/",
+  "keywords": "digital,invite,engagement,henna,birthday,party,baby,shower,planner,seating,budget,card,maker,turkish",
+  "promotionalText": "Create your invitation, send it on WhatsApp and see who is coming in one list.",
+  "description": "Create your invitation on your phone, send the link on WhatsApp and see who is coming in one list.\n\nCREATE YOUR INVITATION\n20 kinds of celebration, including weddings, engagements, henna nights, circumcision feasts, baby parties, birthdays, graduations and openings. 42 designs, from botanical engravings to candlelight. Use your own photo if you like. Pick a ready-made text or write your own.\n\nSEND IT TO EACH GUEST BY NAME\nPick guests from your contacts or paste your list. Each guest gets a link with their own name. The link opens in the browser, so guests do not need the app.\n\nKNOW WHO IS COMING\nGuests reply on the invitation page with the number of adults and children and a note. Collect separate replies for a henna night, a ceremony and a wedding. Mark replies you received by phone yourself. Export the list as a file.\n\nEVERYTHING ON ONE PAGE\nCountdown, schedule, directions, add to calendar, IBAN for gifts, a link to your shared photo album and someone to call.\n\nKEEP TRACK OF THE PLANS\nTo-dos by date, budget and payments, and a table plan.\n\nIMAGE, PDF AND QR\nShare your invitation as an image or PDF, or print its QR code.\n\nFree. No ads, no tracking. Works without signing up; add an email if you want your invitations to follow you to a new phone.\n\nTurkish and English. Light and dark mode.\n\nPublishing an invitation and receiving replies need an internet connection. Replies arrive when you open or refresh the Guests tab."
+ },
+ "copyright": "2026 Teşrif",
+ "reviewNotes": "No sign-in is needed; an anonymous account is created on first publish. How to test: tap 'Create an invitation', choose a type, enter a name, set the date in 'Event, date and place', go back and tap 'Publish'. 'Open invitation page' shows the web page guests see, where you can send a reply. Pull down on the Guests tab to see it. User content: invitations are not listed or searchable anywhere, they open only with the link the host sends. Every invitation page has a 'Report this invitation' button; reports are reviewed and invitations that break the terms are blocked on the server. Account and data deletion: Settings > Delete account and data. IBAN: shown as text on the invitation page for wedding gifts between people, as is customary in Turkey; the app does not process payments and sells nothing. The contact picker is the system picker, the app has no access to the address book."
+}

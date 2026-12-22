@@ -1,0 +1,50 @@
+# iPhone sürümünü derler, simülatörde uçtan uca dener. Mağazaya bir şey göndermez.
+name: Teşrif - iOS derleme ve deneme
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tesrif/iosApp/**", "!tesrif/iosApp/magaza/**", "!tesrif/iosApp/scripts/**", "tesrif/shared/src/iosMain/**", ".github/workflows/tesrif-ios-build.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: tesrif-ios-build-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: tesrif
+jobs:
+  simulator:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Xcode, XcodeGen, simülatör
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -v beta | sort -V | tail -1)"
+          xcodebuild -version
+          brew install xcodegen
+          echo "sdk.dir=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" > local.properties
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro Max" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100
+      - name: Derle ve uçtan uca dene
+        working-directory: tesrif/iosApp
+        run: |
+          xcodegen generate
+          set -o pipefail
+          xcodebuild test -project Tesrif.xcodeproj -scheme Tesrif -destination "id=$UDID" ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee ../test.log | grep -E "error:|^e: |Test Case|\*\* |FAILURE|What went wrong" || true
+          grep -q "TEST SUCCEEDED" ../test.log
+      - name: Ekranları günlüğe yaz
+        if: always()
+        run: |
+          cd /tmp/tesrif-ios 2>/dev/null || exit 0
+          for f in *.png; do sips -Z 900 -s format jpeg -s formatOptions 60 "$f" --out "${f%.png}.jpg" >/dev/null; echo "IMG_BEGIN ${f%.png}"; base64 -b 400 -i "${f%.png}.jpg" | sed 's/^/IMG:/'; done
+      - name: Hata ayrıntısı
+        if: failure()
+        run: |
+          grep -E "error:|^e: |failed|What went wrong" -A4 test.log | tail -80 || true

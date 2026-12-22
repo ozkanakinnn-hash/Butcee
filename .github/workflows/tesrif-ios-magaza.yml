@@ -1,0 +1,50 @@
+# App Store Connect durumu ve mağaza bilgileri (metin, görsel, yaş, fiyat, ülke). İncelemeye GÖNDERMEZ.
+name: Teşrif - iOS mağaza bilgileri
+on:
+  workflow_dispatch:
+    inputs:
+      islem:
+        description: "durum = yalnız okur, kimlik = akin.ai6 kaydeder, magaza = bilgileri yazar"
+        required: true
+        default: durum
+        type: choice
+        options: [durum, kimlik, magaza]
+permissions:
+  contents: read
+concurrency:
+  group: tesrif-ios-magaza
+  cancel-in-progress: false
+defaults:
+  run:
+    working-directory: tesrif
+jobs:
+  asc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUNDLE_ID: akin.ai6
+      ISLEM: ${{ inputs.islem }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Anahtar
+        run: |
+          python3 - "$RUNNER_TEMP/AuthKey.p8" <<'PY'
+          import os, re, sys, textwrap
+          body = re.sub(r"-----(BEGIN|END)[A-Z ]*-----", "", os.environ["ASC_PRIVATE_KEY"])
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", body)
+          open(sys.argv[1], "w").write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(body, 64)) + "\n-----END PRIVATE KEY-----\n")
+          PY
+          echo "KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+          echo "VERSION=$(grep '^APP_VERSION_NAME=' gradle.properties | cut -d= -f2 | tr -d ' \r')" >> "$GITHUB_ENV"
+          pip install -q "PyJWT[crypto]"
+      - name: Firebase bağlı mı
+        if: inputs.islem == 'magaza'
+        run: grep -q '"projectId":"[^"]' shared/src/commonMain/composeResources/files/firebase.json || { echo "::error::Önce 'Teşrif - Firebase kurulum ve yayın' iş akışını çalıştır"; exit 1; }
+      - name: İşlem
+        run: PYTHONUNBUFFERED=1 python3 "iosApp/scripts/asc_$ISLEM.py"
+      - name: Anahtarı sil
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
