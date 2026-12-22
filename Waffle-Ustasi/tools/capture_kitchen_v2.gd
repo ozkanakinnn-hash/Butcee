@@ -53,8 +53,8 @@ func run()->void:
 	root.add_child(scene);scene.set_process(false)
 	scene.game=Model.new(20261215)
 	scene.game.state.day=34
-	scene.game.state.gold=5000
-	scene.game.buy("fast_cook","gold");scene.game.buy("pack_station","gold")
+	scene.game.state.gold=20000
+	check(scene.game.buy("fast_cook","gold") and scene.game.buy("pack_station","gold"),"fixture equipment purchased")
 	scene.game.set_counter_menu(["milk_choc","strawberry","banana","caramel","sprinkles"])
 	scene.game.start_day()
 	scene.game.state.stock.strawberry=0
@@ -70,7 +70,7 @@ func run()->void:
 	await process_frame;await process_frame
 	field=scene.playfield;field.set_process(false)
 	await hold(20)
-	await drag(pos("prep","strawberry"),Vector2(139,743))
+	await drag(pos("ingredient","strawberry"),Vector2(139,743))
 	check(scene.game.board_id()=="strawberry","loaded whole fruit")
 	await hold(10);await screenshot("Waffle-Ustasi-GDD2-Butun-Meyve.png")
 	for n in range(scene.game.slice_goal()):

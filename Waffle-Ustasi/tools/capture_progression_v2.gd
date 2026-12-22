@@ -72,14 +72,15 @@ func run()->void:
 	await prepare_capture();await hold(24)
 	await screenshot("Waffle-Ustasi-GDD2-Ilk-Tezgah.png")
 	# Funded late-day QA fixture, not a simulated claim of 60 days of earnings.
-	scene.game=Model.new(20261215);scene.game.state.day=60;scene.game.state.gold=100000;scene.game.state.tokens=1000
+	scene.game=Model.new(20261215);scene.game.state.day=60;scene.game.state.gold=500000;scene.game.state.tokens=1000
 	quiet()
 	check(scene.game.buy("kiwi","tokens"),"real token purchase")
 	check(scene.game.buy("fast_cook","gold"),"real gold purchase")
 	scene.shop_tab="upgrades";scene.shop_filter="machines";scene.build();await frames(4)
 	await screenshot("Waffle-Ustasi-GDD2-Gelistirme-Magazasi.png")
-	for id in ["second_iron","second_plate","auto_batter","auto_cook","batter_capacity","fast_batter","cook_pro","fruit_fast","auto_fruit","fruit_pro","spread_pump","sauce_pump","large_bins","auto_bins","shake_station","mat_vanilla_shake","auto_shake","ice_station","mat_vanilla_ice","auto_ice","pack_station","auto_pack","register_pro","safe_register","auto_waste","tray_auto"]:
-		check(scene.game.buy(id,"gold"),"fixture purchased "+id)
+	for id in ["second_iron","second_plate","auto_batter","auto_cook","batter_capacity","fast_batter","cook_pro","fruit_fast","auto_fruit","fruit_pro","spread_pump","sauce_pump","large_bins","auto_bins","shake_station","mat_vanilla_shake","auto_shake","ice_station","mat_vanilla_ice","auto_ice","pack_station","auto_pack","register_pro","safe_register","alarm_discount","auto_waste","tray_auto"]:
+		# Starter vanilla flavors are bundled with their machines.
+		check(scene.game.owned(id) or scene.game.buy(id,"gold"),"fixture purchased "+id)
 	check(scene.game.set_counter_menu(["milk_choc","strawberry","banana","caramel","sprinkles","vanilla_shake","vanilla_ice","kiwi"]),"eight active ingredients")
 	scene.shop_tab="menu";scene.menu_filter="all";scene.build();await frames(4)
 	await screenshot("Waffle-Ustasi-GDD2-Malzeme-Secimi.png")
@@ -118,12 +119,13 @@ func run()->void:
 	check(scene.game.state.served==2,"second sale")
 	check(scene.game.spawn_incident("thief"),"security event")
 	await hold(20);await tap(pos("incident","alarm"));await hold(28)
+	check(scene.game.state.incident.is_empty(),"purchased alarm stops the thief")
 	# Actual close transition. No force-granted earnings or test ads.
 	scene.game.state.time=0.01
 	scene.game.tick(0.1);scene.game.tick(0.1)
 	check(scene.game.state.phase=="summary","day closes normally")
 	var report:Dictionary=scene.game.day_report()
-	check(report.closing_gold==opened+report.net and report.security==scene.game.alarm_cost(),"closing ledger reconciles")
+	check(report.closing_gold==opened+report.net and report.security==0,"closing ledger reconciles")
 	scene.build();await frames(20)
 	await screenshot("Waffle-Ustasi-GDD2-Gun-Sonu.png")
 	var path:String=scene.store.path

@@ -300,10 +300,23 @@ if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '
   exit 0
 fi
 
-# Render the actual single-order interaction sequence. Movie Maker writes real frames.
-LIBGL_ALWAYS_SOFTWARE=1 timeout 240 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \
-  "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
-  --resolution 1280x720 --fixed-fps 24 --write-movie "$work/kitchen.avi" --script tools/capture_kitchen_v2.gd -- "$out" 2>&1 | tee "$out/kitchen.log"
+# Render the kitchen, service and progression sequences side by side: they are
+# independent processes with their own save files. Movie Maker writes real frames.
+capture() {
+  local name="$1" script="$2"; shift 2
+  XDG_DATA_HOME="$work/data-$name" LIBGL_ALWAYS_SOFTWARE=1 timeout 480 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \
+    "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
+    --resolution 1280x720 --fixed-fps 24 "$@" --script "tools/$script" -- "$out" > "$out/$name.log" 2>&1
+}
+capture kitchen capture_kitchen_v2.gd --write-movie "$work/kitchen.avi" & kitchen_pid=$!
+capture service capture_service_v2.gd --write-movie "$work/service.avi" & service_pid=$!
+capture progression capture_progression_v2.gd --verbose & progression_pid=$!
+failed=""
+wait "$kitchen_pid" || failed="$failed kitchen"
+wait "$service_pid" || failed="$failed service"
+wait "$progression_pid" || failed="$failed progression"
+grep -hE '^(PASS|FAIL|CAPTURE|SCRIPT ERROR|ERROR)' "$out/kitchen.log" "$out/service.log" "$out/progression.log" || true
+if [[ -n "$failed" ]]; then echo "Capture failed:$failed"; exit 3; fi
 if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/kitchen.log"; then exit 3; fi
 # Hosted runner images do not always provide ffmpeg. Keep the verified native
 # Godot recording if conversion cannot run, instead of dropping the evidence.
@@ -321,9 +334,6 @@ else
   cp "$work/kitchen.avi" "$out/Waffle-Ustasi-GDD2-Mutfak-Oynanis.avi"
 fi
 # Stage C: real combined service, discounted order, register and security actions.
-LIBGL_ALWAYS_SOFTWARE=1 timeout 240 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \
-  "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
-  --resolution 1280x720 --fixed-fps 24 --write-movie "$work/service.avi" --script tools/capture_service_v2.gd -- "$out" 2>&1 | tee "$out/service.log"
 if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/service.log"; then exit 3; fi
 test -s "$work/service.avi"
 if command -v ffmpeg >/dev/null && ffmpeg -hide_banner -loglevel error -y -i "$work/service.avi" -an -c:v libx264 -crf 23 -preset fast -movflags +faststart "$out/Waffle-Ustasi-GDD2-Servis-Oynanis.mp4" && test -s "$out/Waffle-Ustasi-GDD2-Servis-Oynanis.mp4"; then
@@ -334,9 +344,6 @@ else
 fi
 # Stage D: actual starter and upgraded counter, menu, real automated
 # production, checkout and reconciled day summary. No APK release is implied.
-LIBGL_ALWAYS_SOFTWARE=1 timeout 240 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \
-  "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
-  --resolution 1280x720 --fixed-fps 24 --verbose --script tools/capture_progression_v2.gd -- "$out" 2>&1 | tee "$out/progression.log"
 if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/progression.log"; then exit 3; fi
 for screen in Ilk-Tezgah Gelistirme-Magazasi Malzeme-Secimi Otomatik-Tezgah Otomatik-Tabla Yan-Urun-Otomasyonu Gun-Sonu; do
   test -s "$out/Waffle-Ustasi-GDD2-$screen.png"

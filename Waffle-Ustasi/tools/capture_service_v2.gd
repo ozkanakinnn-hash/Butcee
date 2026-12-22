@@ -42,6 +42,11 @@ func screenshot(name:String)->void:
 	if im==null or im.is_empty() or im.save_png(out.path_join(name))!=OK:
 		failed=true;printerr("FAIL: screenshot ",name)
 	else:print("CAPTURE: ",name," ",im.get_size())
+func paid()->void:
+	# Guests pay when the meal ends and the register collects automatically.
+	for i in range(240):
+		if scene.game.state.meal_payments.is_empty():return
+		await step()
 func prepare_fixture(index:int,items:Array)->void:
 	# Use actual cook and stock rules off-camera for a prepared service fixture.
 	check(scene.game.mix() and scene.game.pour(0) and scene.game.begin_cook(0),"fixture batter and cook")
@@ -57,14 +62,15 @@ func run()->void:
 	DirAccess.make_dir_recursive_absolute(out)
 	scene=Scene.instantiate();root.add_child(scene);scene.set_process(false)
 	scene.game=Model.new(20261215)
-	scene.game.state.day=34;scene.game.state.gold=10000
-	for id in ["fast_cook","second_plate","shake_station","mat_vanilla_shake"]:
-		check(scene.game.buy(id,"gold"),"fixture unlock "+id)
+	scene.game.state.day=34;scene.game.state.gold=50000
+	for id in ["fast_cook","second_plate","shake_station","mat_vanilla_shake","alarm_discount"]:
+		# The starter vanilla flavor is bundled with the shake station.
+		check(scene.game.owned(id) or scene.game.buy(id,"gold"),"fixture unlock "+id)
 	check(scene.game.set_counter_menu(["milk_choc","strawberry","banana","caramel","sprinkles","vanilla_shake"]),"fixture visible menu")
 	scene.game.start_day()
 	scene.game.state.orders=[];scene.game.state.spawn_in=99999;scene.game.state.incident_in=99999
 	prepare_fixture(0,["milk_choc","strawberry"])
-	prepare_fixture(1,["banana"])
+	prepare_fixture(1,["milk_choc","banana"])
 	scene.game.state.time=120
 	scene.game.state.engagement.quality="high"
 	scene.game.state.engagement.sound=false
@@ -78,6 +84,7 @@ func run()->void:
 	field=scene.playfield;field.set_process(false)
 	await hold(24)
 	await screenshot("Waffle-Ustasi-GDD2-Birlesik-Siparis.png")
+	var gold:int=scene.game.state.gold
 	await drag(pos("plate",0),pos("order",101))
 	check(scene.game.state.orders[0].delivered.has("main") and scene.game.state.cash_due==0,"first delivery no payment")
 	await hold(19);await screenshot("Waffle-Ustasi-GDD2-Kismi-Teslim.png")
@@ -85,24 +92,27 @@ func run()->void:
 	await tap(pos("plate",0));await tap(pos("station","drink"));await hold(17)
 	await drag(pos("ingredient","vanilla_shake"),pos("plate",0));await hold(18)
 	await drag(pos("plate",0),pos("order",101));await hold(44)
-	check(scene.game.state.served==1 and scene.game.state.cash_due>=117,"single combined payment")
+	var sale:Dictionary=scene.game.last_service
+	check(scene.game.state.served==1 and sale.complete and int(sale.total)>=117,"single combined payment")
 	await screenshot("Waffle-Ustasi-GDD2-Sepet-Tamamlandi.png")
-	await hold(45)
-	await tap(pos("cash",0))
-	check(scene.game.state.cash_due==0,"collected receipt")
+	await paid()
+	check(scene.game.state.gold>=gold+int(sale.total) and scene.game.state.cash_due==0,"receipt collected automatically")
 	await hold(12)
+	gold=scene.game.state.gold
 	await drag(pos("plate",1),pos("order",102));await hold(44)
-	check(scene.game.last_service.discount==40 and scene.game.state.cash_due==27,"wrong edible order paid 60 percent")
+	# One of two requested toppings: half price, never a full-price sale.
+	sale=scene.game.last_service
+	check(sale.discount==50 and int(sale.total)==Model.discounted_price(int(scene.game.recipe("classic").price),50) and int(sale.tip)==0,"half-complete order paid half price")
 	await screenshot("Waffle-Ustasi-GDD2-Indirimli-Servis.png")
-	await hold(43)
+	await paid()
+	check(scene.game.state.gold==gold+int(sale.total),"discounted receipt collected once")
 	check(scene.game.spawn_incident("thief"),"thief active")
 	await hold(18)
-	var gold:int=scene.game.state.gold
+	gold=scene.game.state.gold
 	await tap(pos("incident","alarm"));await hold(10)
-	check(scene.game.state.gold==gold-scene.game.alarm_cost() and scene.game.state.cash_due==27,"alarm paid once")
+	check(scene.game.state.gold==gold and scene.game.state.incident.is_empty(),"purchased alarm stops the thief at no charge")
 	await screenshot("Waffle-Ustasi-GDD2-Alarm.png")
-	await hold(37)
-	await tap(pos("cash",0));await hold(7)
+	await hold(44)
 	# Prepared product for a separate payment-risk demonstration.
 	prepare_fixture(0,["milk_choc","strawberry"])
 	check(scene.game.spawn_incident("nonpayer"),"payment-risk customer")
@@ -113,8 +123,13 @@ func run()->void:
 	await screenshot("Waffle-Ustasi-GDD2-Odeme-Riski.png")
 	await hold(33)
 	gold=scene.game.state.gold
-	await tap(pos("incident","municipal"));await hold(13)
-	check(scene.game.state.incident.is_empty() and scene.game.state.cash_due>0 and scene.game.state.gold<=gold,"municipal action recovered payment")
+	var price:int=scene.game.state.incident.price
+	await tap(pos("incident","municipal"));await hold(3)
+	check(scene.game.state.gold==gold and scene.game.state.incident.kind=="payment","municipal help asks for confirmation first")
+	await tap(pos("incident_confirm","municipal"));await hold(13)
+	check(scene.game.state.incident.is_empty(),"municipal action resolves the incident")
+	await paid()
+	check(scene.game.state.gold==gold-scene.game.municipal_cost()+price,"municipal action recovered payment")
 	await screenshot("Waffle-Ustasi-GDD2-Zabita.png")
 	await hold(34)
 	scene.free()
