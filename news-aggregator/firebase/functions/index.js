@@ -48,6 +48,8 @@ const GROQ_API_KEY = defineSecret('GROQ_API_KEY');
 const PIXABAY_API_KEY = defineSecret('PIXABAY_API_KEY');
 // Faz 4: X performans ölçümü (Buffer kişisel API anahtarı, yalnız okuma). Yoksa "-" girilir; haftalık rapor atlanır.
 const BUFFER_API_KEY = defineSecret('BUFFER_API_KEY');
+// Only hybrid-editor callers; mode/budget/deadline still gate every call.
+const OPENAI_API_KEY = defineSecret('OPENAI_API_KEY');
 const usable = (k) => Boolean(k && k.trim() && k.trim() !== '-');
 
 exports.fetchRssFeeds = onSchedule(
@@ -59,7 +61,7 @@ exports.fetchRssFeeds = onSchedule(
     timeoutSeconds: 540, // dizi + yapay zekâ yedek modelleri turu 300 sn'yi aşmasın (haber çekimi kesilmesin)
     memory: '512MiB',
     retryCount: 0, // bir sonraki çalışma zaten 5 dk sonra
-    secrets: [TELEGRAM_BOT_TOKEN, GEMINI_API_KEY, GROQ_API_KEY, PIXABAY_API_KEY, BUFFER_API_KEY],
+    secrets: [TELEGRAM_BOT_TOKEN, GEMINI_API_KEY, GROQ_API_KEY, PIXABAY_API_KEY, BUFFER_API_KEY, OPENAI_API_KEY],
   },
   async () => {
     const db = getFirestore();
@@ -262,11 +264,11 @@ exports.cleanupOldArticles = onSchedule(
 // Bülten güvencesi: sabah (08:30–10:59), öğle (12:30–13:59), akşam (19:00–21:59), gece (22:30–23:59) 10 dakikada bir. Gündem belgesi o dilim için yazılmadıysa
 // (haber çekimi gecikti/hata verdi) üretir; bildirim gitmediyse gönderir. Uygulama böylece dünkü bülteni göstermez.
 exports.briefingTick = onSchedule(
-  { schedule: '30,40,50 8 * * *', timeZone: 'Europe/Istanbul', timeoutSeconds: 180, memory: '512MiB', retryCount: 1, secrets: [GEMINI_API_KEY, GROQ_API_KEY] },
+  { schedule: '30,40,50 8 * * *', timeZone: 'Europe/Istanbul', timeoutSeconds: 180, memory: '512MiB', retryCount: 1, secrets: [GEMINI_API_KEY, GROQ_API_KEY, OPENAI_API_KEY] },
   async () => runBriefingTick(),
 );
 exports.briefingTickLate = onSchedule(
-  { schedule: '*/10 9,10,12,13,19,20,21,22,23 * * *', timeZone: 'Europe/Istanbul', timeoutSeconds: 180, memory: '512MiB', retryCount: 1, secrets: [GEMINI_API_KEY, GROQ_API_KEY] },
+  { schedule: '*/10 9,10,12,13,19,20,21,22,23 * * *', timeZone: 'Europe/Istanbul', timeoutSeconds: 180, memory: '512MiB', retryCount: 1, secrets: [GEMINI_API_KEY, GROQ_API_KEY, OPENAI_API_KEY] },
   async () => runBriefingTick(),
 );
 async function runBriefingTick() {
