@@ -455,3 +455,12 @@ Gerçek widget'ları `flutter test` içinde render edip PNG yaz (flutter_app/too
   + `Runner.app/PlugIns/*.appex` var mı. İmza: BUNDLE_IDS'e `<id>.widget` ekle → asc_signing.py profil + WIDGET_PROFILE.
 - Bulutta Flutter SDK'nın git "dubious ownership" hatası: global ayar değiştirme; komuta özel
   `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0=<sdk>` ver.
+
+## Haber uygulaması: son dakika masası (Aralık 2026 dersleri)
+- Son dakika kararı AKIŞA göre değil OLAYA göre verilir. Yayıncıların "son dakika" RSS'lerinin çoğu genel akıştır (TRT/AA güncel/Habertürk manşet günde 40–70 haber); gerçek editör seçimi akışlar (NTV, Sözcü) günde 3–5 haber verir.
+- Tek karar, tek alan: sekme (kategori) ve etiket (`breaking_at`) aynı fonksiyondan birlikte yazılır; yoksa "Gündem'de son dakika etiketi var, sekmede yok" tutarsızlığı çıkar.
+- Kademeler: FLAŞ (olağanüstü olay, 2+ yayıncı), SON DAKİKA (geniş kitle 2+ ya da 6+ yayıncı). Yalnız kendi (AI) başlığımıza bakılır; yayıncı başlığındaki "saldırı/ölü" kelimesi yanlış FLAŞ üretir.
+- Yaşam döngüsü: son gelişmeden 2 saat sonra eski kategoriye dön (`kategori_once`), en fazla 4 saat; benzer başlıklı tekrarlar elenir (5 harfli kök kümesi, Jaccard ≥0,4 ve ≥3 ortak).
+- Editör masası: Telegram `/sondakika <id>` ve `/sondakika_kaldir <id>`; 8+ yayıncılı ama yayında olmayan haber için "kaçan haber" uyarısı.
+- Deploy tuzağı: Cloud Shell'de `ls -t ~/Butcee*.zip | head -1` eski zip'i seçebilir → çıktıda "Skipped (No changes detected)" görülürse yeni kod canlıya geçmemiştir. Zip'i açık adla aç. CI hizmet hesabının fonksiyon deploy'u için: serviceusage.serviceUsageConsumer, secretmanager.admin, cloudfunctions.admin, iam.serviceAccountUser, run.admin.
+- Firestore eşitlik + aralık sorgusu mevcut dizinin yönüyle eşleşmeli (dizin `verified_at DESC` ise `.orderBy('verified_at','desc')` ekle), yoksa sessizce hata verir.
