@@ -139,5 +139,5 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - İş akışı 0 adımla, birkaç saniyede düşüyorsa önce `gh api repos/{o}/{r}/check-runs/{job_id}/annotations` oku. "recent account payments have failed or your spending limit" = kod hatası değil, hesap sorunu.
 - Özel depoda macOS dakikası 10 kat sayılır; herkese açık depoda standart sunucular ücretsizdir. Özel depoda iOS iş akışını yalnız elle çalıştır.
 - Depoyu herkese açmadan önce tüm geçmişi anahtar, şifre ve kişisel bilgi için tara; kararı kullanıcı verir.
-- `workflow_dispatch` düğmesi ancak dosya varsayılan dalda (`main`) ise görünür.
+- `workflow_dispatch` düğmesi ancak dosya varsayılan dalda ise görünür; Butcee'nin varsayılan dalı `main` değil `claude/taslak-uygulamasi-vn0y2s`.
 - App Privacy, `PrivacyInfo.xcprivacy` ve Play veri güvenliği yanıtları aynı listeden yazılır; sunucuya giden her alan üçünde de bulunur.
