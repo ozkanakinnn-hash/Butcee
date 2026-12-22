@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       islem:
-        description: "durum | magaza"
+        description: "durum | kimlik | magaza"
         required: true
         default: "durum"
         type: choice
-        options: [ durum, magaza ]
+        options: [ durum, kimlik, magaza ]
 
 permissions:
   contents: read
