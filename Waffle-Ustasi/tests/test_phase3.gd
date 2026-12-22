@@ -25,7 +25,7 @@ func ready_plate(g: RefCounted,recipe_id: String) -> void:
 		g.add_topping(id,0)
 func run() -> void:
 	var g:=Model.new(312)
-	check(g.catalog.ingredients.size()==50,"50 distinct ingredients")
+	check(g.catalog.ingredients.size()==38,"38 playable ingredients (8 fruits)")
 	check(g.catalog.upgrades.size()>=60,"72 upgrades")
 	check(g.catalog.stations.size()==12,"12 functional station categories")
 	check(g.catalog.customers.size()>=25,"25+ normal profiles plus special guests")
@@ -42,7 +42,7 @@ func run() -> void:
 		for ingredient in recipe.items:
 			used[ingredient]=true
 			if not ids.has(ingredient): invalid=true
-	check(not invalid and used.size()==50,"every material has valid unlock and recipe")
+	check(not invalid and used.size()==38,"every material has valid unlock and recipe")
 	check(products.size()>=10,"10+ recipe families")
 	g.state.day=100
 	g.state.gold=9999999
@@ -55,7 +55,7 @@ func run() -> void:
 	g.start_day("2026-12-15")
 	check(g.stock_cap()==10 and g.batter_cap()==4 and g.cook_time()==5.0,"capacity and speed improvements")
 	check(g.max_customers()==4,"four customer capacity")
-	check(g.state.stock.size()==50,"all 50 ingredients accessible in late game")
+	check(g.state.stock.size()==38,"all 38 ingredients accessible in late game")
 	g.state.orders=[]
 	var order_id:=make_order(g,"recipe_vanilla_shake")
 	check(g.make_special("drink",0),"blender prepares drink vessel")
@@ -148,7 +148,7 @@ func run() -> void:
 		await process_frame;await process_frame
 		for z in field.zones:
 			if z.kind=="ingredient":seen[z.id]=true
-	check(seen.size()==50,"all 50 materials reachable through day menu choices")
+	check(seen.size()==38,"all 38 materials reachable through day menu choices")
 	check(field.zones.filter(func(z):return z.kind=="page").is_empty(),"no live ingredient paging")
 	var station_zones:=field.zones.filter(func(z):return z.kind=="station")
 	check(station_zones.size()==(3 if field.endgame_layout() else 2) and station_zones.any(func(z):return z.id=="drink") and station_zones.any(func(z):return z.id=="sundae") and station_zones.any(func(z):return z.id=="pack")==field.endgame_layout(),"drinks and ice available; packaging in installed cabinet only")

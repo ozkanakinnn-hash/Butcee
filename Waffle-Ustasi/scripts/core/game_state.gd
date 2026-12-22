@@ -7,6 +7,9 @@ const Expansion = preload("res://scripts/core/expansion.gd")
 var run_mode:="campaign"
 const MAX_STOCK := 5
 const MENU_LIMIT := 8
+const CUSTOMER_INTERVAL_SCALE := 0.7
+const CUSTOMER_DEMAND_SCALE := 1.3
+const BLOCKED_RETRY_SECONDS := 1.5
 const ARRIVAL_SECONDS := 0.72
 const DAY_SECONDS := 120.0
 const LAST_ORDERS_SECONDS := 10.0
@@ -31,6 +34,12 @@ var automation_serial:=0
 var automation_events:Array[Dictionary]=[]
 const AUTO_EVENT_LIMIT:=32
 # Immutable catalog indexes avoid dozens of scans per animation / refill.
+## Fewer fruit varieties: these stay in data/catalog.json but are not part of
+## the playable game (no shop unlock, no recipe, no bin). Eight fruits remain:
+## strawberry, banana, kiwi, blueberry, raspberry, mango, peach, cherry.
+const RETIRED_FRUITS:=["blackberry","pineapple","apple","pear","grape","orange","lemon","coconut","pomegranate","fig","watermelon","passionfruit"]
+## Gold paid for a retired fruit unlock, refunded once when an old save loads.
+var retired_refunds:Dictionary={}
 var ingredient_index:Dictionary={}
 var recipe_index:Dictionary={}
 var upgrade_index:Dictionary={}
@@ -38,6 +47,7 @@ var upgrade_index:Dictionary={}
 
 func _init(seed_value: int = 0) -> void:
 	catalog = JSON.parse_string(FileAccess.get_file_as_string(CATALOG_PATH))
+	_retire_fruits()
 	for item in catalog.ingredients:ingredient_index[item.id]=item
 	for item in catalog.recipes:recipe_index[item.id]=item
 	for item in catalog.upgrades:upgrade_index[item.id]=item
@@ -55,6 +65,39 @@ func fresh() -> Dictionary:
 		"satisfaction":100,"reputation":50,"traffic":{},"service_history":[],"customer_history":{},"ad_date":"","ad_count":0,"ad_receipts":[],"ad_bonus_day":0,"qa_coupon_used":false,"language":"tr",
 		"incident":{},"incident_in":40.0,"incident_count":0,"stolen":0,"unpaid":0,"security_cost":0,"gifts":0,
 		"goal_paid":false,"goal_bonus":0,"auto_refill_time":0.0,"cash_due":0,"meal_payments":[],"counter_menu":[],"legacy_counter":false,"day_ledger":{},"engagement":Engagement.fresh(),"expansion":Expansion.fresh()}
+
+func _retire_fruits()->void:
+	var retired_unlocks:Array=RETIRED_FRUITS.map(func(id):return "mat_"+id)
+	for item in catalog.upgrades:
+		if item.id in retired_unlocks:retired_refunds[item.id]=int(item.get("gold",0))
+	catalog.ingredients=catalog.ingredients.filter(func(x):return not x.id in RETIRED_FRUITS)
+	catalog.recipes=catalog.recipes.filter(func(r):return not r.items.any(func(id):return id in RETIRED_FRUITS))
+	catalog.upgrades=catalog.upgrades.filter(func(u):return not u.id in retired_unlocks)
+
+## Old saves: refund retired fruit unlocks once and drop their stock, cuts, menu
+## slots and any order/plate that used them, so the save still validates.
+func migrate_retired(parsed:Dictionary)->void:
+	if parsed.get("upgrades",null) is Array:
+		var kept:Array=[]
+		for id in parsed.upgrades:
+			if id is String and retired_refunds.has(id):parsed.gold=int(parsed.get("gold",0))+int(retired_refunds[id])
+			else:kept.append(id)
+		parsed.upgrades=kept
+	for key in ["stock","fruit_work"]:
+		if parsed.get(key,null) is Dictionary:
+			for id in RETIRED_FRUITS:parsed[key].erase(id)
+	if parsed.get("counter_menu",null) is Array:
+		parsed.counter_menu=parsed.counter_menu.filter(func(id):return not id in RETIRED_FRUITS)
+	if parsed.get("fruit_board",null) is Dictionary and str(parsed.fruit_board.get("id","")) in RETIRED_FRUITS:
+		parsed.fruit_board={"id":""}
+	if parsed.get("plates",null) is Array:
+		for plate in parsed.plates:
+			if plate is Dictionary and plate.get("items",null) is Array:
+				plate.items=plate.items.filter(func(id):return not id in RETIRED_FRUITS)
+				if plate.get("sauce_paths",null) is Dictionary:
+					for id in RETIRED_FRUITS:plate.sauce_paths.erase(id)
+	if parsed.get("orders",null) is Array:
+		parsed.orders=parsed.orders.filter(func(o):return not (o is Dictionary and (recipe(str(o.get("recipe",""))).is_empty() or (str(o.get("side_recipe",""))!="" and recipe(str(o.get("side_recipe",""))).is_empty()))))
 
 func owned(id: String) -> bool:
 	# The vanilla starter supply is bundled with its machine, including legacy saves.
@@ -344,7 +387,7 @@ func max_customers() -> int:
 
 func service_capacity() -> int:
 	# Conservative 120-second planning budget; does not force extra purchases.
-	var capacity:=7
+	var capacity:=10
 	if owned("fast_cook"):capacity+=2
 	if owned("second_iron"):capacity+=3
 	if owned("second_plate"):capacity+=2
@@ -366,10 +409,10 @@ func start_traffic() -> void:
 		recent/=state.service_history.size()
 	# Small adjustment only. A poor day cannot erase progress; skill is rewarded.
 	var factor:=clampf(0.90+float(state.reputation)*0.002+(recent-0.75)*0.18,0.85,1.12)
-	var budget:=clampi(roundi(base*factor)+rng.randi_range(-1,1),4,service_capacity())
+	var budget:=clampi(roundi(base*factor*CUSTOMER_DEMAND_SCALE)+rng.randi_range(-1,1),4,service_capacity())
 	if not str(state.engagement.active_event).is_empty() and d>=14:budget=mini(service_capacity(),budget+2)
 	if d>=101:budget=mini(service_capacity(),budget+1)
-	if d==1:budget=7
+	if d==1:budget=9
 	var style:String=TRAFFIC_TYPES[0] if d<=2 else TRAFFIC_TYPES[rng.randi_range(0,TRAFFIC_TYPES.size()-1)]
 	if d>2 and d%7==0:style="weekend";budget=mini(service_capacity(),budget+1)
 	if d==6 or d==22 or (d>=16 and d%16==6):style="after_school"
@@ -386,9 +429,10 @@ func traffic_interval() -> float:
 		"tour_group":wave=0.78 if elapsed<30.0 or elapsed>76.0 else 1.28
 		"quiet_then_rush":wave=1.32 if elapsed<45.0 else 0.76
 		"weekend":wave=0.85 if elapsed>25.0 and elapsed<95.0 else 1.2
-	var base:=float(day_rules().spawn)
+	# Customers come more often: 70% of the table interval (day 1: 18 s -> ~12.6 s).
+	var base:=float(day_rules().spawn)*CUSTOMER_INTERVAL_SCALE
 	if rush_active():wave*=0.75
-	return clampf(base*wave*rng.randf_range(0.88,1.12),3.4,22.0)
+	return clampf(base*wave*rng.randf_range(0.88,1.12),3.0,16.0)
 
 func rush_active()->bool:
 	var remaining:=float(state.time)/maxf(1.0,float(state.get("day_duration",DAY_SECONDS)))
@@ -408,12 +452,14 @@ func _spawn() -> void:
 		return
 	# Count one demand opportunity, never a blocked frame. Do not queue an
 	# impossible rush if all lanes are busy.
-	state.traffic.attempted+=1
-	state.spawn_in=traffic_interval()
+	# A full counter no longer uses up a visitor: the next guest arrives as soon
+	# as a place frees up.
 	if occupied_customer_slots() >= max_customers():
-		state.traffic.blocked+=1
+		state.spawn_in=BLOCKED_RETRY_SECONDS
 		state.traffic.group_pending=0
 		return
+	state.traffic.attempted+=1
+	state.spawn_in=traffic_interval()
 	var recipes := eligible_recipes(true)
 	if recipes.is_empty():
 		return

@@ -17,7 +17,8 @@ func drag(f:Control,a:Vector2,b:Vector2)->void:
 func run()->void:
 	var g:=Model.new(42)
 	g.start_day()
-	check(Field.RAW_FRUIT_IDS==g.catalog.ingredients.filter(func(item):return item.group=="fruit").map(func(item):return item.id),"all 20 catalog fruits have original atlas slots")
+	var playable:Array=g.catalog.ingredients.filter(func(item):return item.group=="fruit").map(func(item):return item.id)
+	check(playable.size()==8 and playable.all(func(id):return id in Field.RAW_FRUIT_IDS),"all 8 playable fruits have original atlas slots")
 	for tex in [Field.RAW_FRUIT,Field.SLICED_FRUIT]:
 		check(tex.get_size()==Vector2(1000,800) and _alpha_of(tex)!=Image.ALPHA_NONE,"transparent 5x4 fruit atlas")
 	g.state.stock.strawberry=0;g.state.stock.banana=0

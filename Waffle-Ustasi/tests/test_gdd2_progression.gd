@@ -19,7 +19,7 @@ func rich()->RefCounted:
 	return g
 func run()->void:
 	var g:=Model.new(5)
-	check(g.catalog.ingredients.size()==50 and g.catalog.upgrades.size()==72,"complete catalog retained")
+	check(g.catalog.ingredients.size()==38 and g.catalog.upgrades.size()==60,"playable catalog: 8 fruits kept, 12 retired")
 	check(g.active_menu().size()==5 and g.equipment_tier("batter")==0 and g.equipment_tier("register")==0,"starter counter has five ingredients and manual stations")
 	g.state.day=70;g.state.gold=50000;g.state.tokens=100
 	check(not g.buy("cook_pro","gold"),"prerequisites still enforced")

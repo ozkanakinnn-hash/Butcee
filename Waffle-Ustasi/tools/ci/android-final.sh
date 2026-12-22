@@ -74,7 +74,7 @@ PY
 python3 tools/build_android_alpha4.py --godot "$godot" --sdk "$sdk" --java-home "$java" --templates "$template_path"
 # Import once; verify the high-value runtime test suites using the downloaded engine.
 "$godot" --headless --path "$project" --editor --import --quit
-for test in test_rewards_v122 test_ads test_dynamic_waffle test_equipment_v121 test_ui_v123 test_progression test_purchase_refill_v120 test_reference_counter test_stability_trace test_mobile_v106 test_playability_v105 test_game test_playfield test_phase8_art test_phase8_motion test_phase8_characters test_phase8_polish test_mobile test_full_revision test_five_systems test_kitchen_stage1 test_shop_stage2 test_customer_stage3 test_audio_stage4 test_remaining_stages test_branding; do
+for test in test_variety_traffic test_rewards_v122 test_ads test_dynamic_waffle test_equipment_v121 test_ui_v123 test_progression test_purchase_refill_v120 test_reference_counter test_stability_trace test_mobile_v106 test_playability_v105 test_game test_playfield test_phase8_art test_phase8_motion test_phase8_characters test_phase8_polish test_mobile test_full_revision test_five_systems test_kitchen_stage1 test_shop_stage2 test_customer_stage3 test_audio_stage4 test_remaining_stages test_branding; do
   log="$work/$test.log"
   if ! timeout 240 "$godot" --headless --path "$project" --script "tests/$test.gd" > "$log" 2>&1; then
     cat "$log"; exit 3
@@ -83,14 +83,14 @@ for test in test_rewards_v122 test_ads test_dynamic_waffle test_equipment_v121 t
   grep 'RESULT:' "$log"
 done
 python3 -m unittest discover -s tests -p test_android_preflight.py
-output="$project/build/Waffle-Ustasi-v1.0.23-test.apk"
+output="$project/build/Waffle-Ustasi-v1.0.24-test.apk"
 python3 tools/build_android_alpha4.py --godot "$godot" --sdk "$sdk" --java-home "$java" --templates "$template_path" --preset "Android Waffle Full Test Offline Debug" --build --output "$output"
 # Verify release labels and offline settings in the actual APK, not just the preset.
 aapt="$(find "$sdk/build-tools" -mindepth 2 -maxdepth 2 -type f -name aapt -print | sort -V | tail -n 1)"
 [[ -x "$aapt" ]]
 badging="$("$aapt" dump badging "$output")"
 permissions="$("$aapt" dump permissions "$output")"
-grep -F "package: name='com.waffleustasi.game.qa.v123' versionCode='43' versionName='1.0.23-test'" <<< "$badging"
+grep -F "package: name='com.waffleustasi.game.qa.v123' versionCode='44' versionName='1.0.24-test'" <<< "$badging"
 grep -F "'arm64-v8a'" <<< "$badging"
 grep -F "'armeabi-v7a'" <<< "$badging"
 if grep -Fq "android.permission.INTERNET" <<< "$permissions"; then
@@ -103,8 +103,8 @@ fi
   echo "$permissions"
   echo "APK signature and ZIP alignment verified by build_android_alpha4.py."
   echo "Physical installation, audio, touch, FPS and gameplay NOT tested."
-} > "$project/build/Waffle-Ustasi-v1.0.23-test-validation.txt"
-(cd "$project/build" && sha256sum "$(basename "$output")" > Waffle-Ustasi-v1.0.23-test.sha256)
+} > "$project/build/Waffle-Ustasi-v1.0.24-test-validation.txt"
+(cd "$project/build" && sha256sum "$(basename "$output")" > Waffle-Ustasi-v1.0.24-test.sha256)
 echo "Offline QA APK built and verified; simulated ads and coupon are QA-only."
 
 

@@ -63,6 +63,7 @@ func _decode(candidate: String) -> Dictionary:
 	for key in ["cash_due","legacy_counter","fruit_board","day_ledger","meal_payments","melt","reputation","traffic","service_history","customer_history","expansion","day_duration","ad_bonus_day","qa_coupon_used"]:
 		if not parsed.has(key):parsed[key]=defaults_copy[key]
 	if not parsed.get("customer_history",{}) is Dictionary:parsed.customer_history={}
+	validator.migrate_retired(parsed)
 	validator.state=parsed
 	parsed.expansion=MODEL.Expansion.normalize(parsed.expansion,validator)
 	for key in defaults_copy:
