@@ -68,13 +68,13 @@ function linkToReply(text, config = {}) {
   const app = String(config.x_uygulama_link || '').trim();
   const reply = [`🔗 Haberin devamı: ${links[0].trim()}`];
   if (app) reply.push(`${String(config.x_uygulama_metin || '📲 Tüm gelişmeler anında: Haber Akışı').trim()} ${app}`);
-  return [main, reply.join('\n\n').slice(0, 280)];
+  return [main, xSigdir(reply.join('\n\n'))];
 }
 
 /** Buffer'da hemen paylaşım oluşturur. Başarısızsa hata fırlatır. */
 async function bufferPost(payload, { key = bufferKey, channelId = DEFAULT_CHANNEL, fetchImpl = fetch, config = {} } = {}) {
   if (!key) throw new Error('Buffer anahtarı yok');
-  let text = String(payload.metin || '').trim();
+  let text = xSigdir(String(payload.metin || '').trim());
   if (!text) throw new Error('boş metin');
   if (!(Array.isArray(payload.dizi) && payload.dizi.length > 1)) {
     const dizi = linkToReply(text, config);
@@ -85,7 +85,7 @@ async function bufferPost(payload, { key = bufferKey, channelId = DEFAULT_CHANNE
   const input = { channelId, text, schedulingType: 'automatic', mode: 'shareNow', needsApproval: false, assets };
   // Aşama 7: haber dizisi (thread) — ilk öğe ana metindir; Make yedeğinde yalnız ana metin gider
   if (Array.isArray(payload.dizi) && payload.dizi.length > 1) {
-    input.metadata = { twitter: { thread: payload.dizi.map((t, i) => ({ text: String(t).slice(0, 280), assets: i === 0 ? assets : [] })) } };
+    input.metadata = { twitter: { thread: payload.dizi.map((t, i) => ({ text: xSigdir(String(t)), assets: i === 0 ? assets : [] })) } };
   } else if (payload.alinti_id) {
     // GELİŞME / TEYİT: ilk gönderiyi alıntılar (Buffer: metadata.twitter.retweet + metin = alıntı)
     input.metadata = { twitter: { retweet: { id: String(payload.alinti_id) } } };
@@ -148,7 +148,35 @@ async function kayitAl(db, anahtar, payload, now) {
   return { ref };
 }
 
+/**
+ * X (twitter-text) ağırlıklı uzunluk: bağlantı 23; U+0000–U+10FF ve bazı noktalama aralıkları 1, diğerleri
+ * (… • ▲ ₺ emoji vb.) 2 sayılır. Düz .length bu karakterlerde 280'i aşan gönderiye yol açıyordu (Buffer reddi).
+ */
+const URL_X = /https?:\/\/\S+|\b[\w-]+(?:\.[\w-]+)*\.(?:com|net|org|app|io|gov|edu|tr)(?:\.tr)?(?:\/\S*)?/gi;
+function xAgirlik(text) {
+  let n = 0;
+  const t = String(text || '').replace(URL_X, () => { n += 23; return ''; });
+  for (const ch of t) {
+    const c = ch.codePointAt(0);
+    n += (c <= 4351 || (c >= 8192 && c <= 8205) || (c >= 8208 && c <= 8223) || (c >= 8242 && c <= 8247)) ? 1 : 2;
+  }
+  return n;
+}
+/** Ağırlığı sınırı aşan metni kısaltır: sondaki bağlantılı paragraf korunur, gövde kelime sınırında "…" ile kesilir. */
+function xSigdir(text, max = 280) {
+  const s = String(text || '');
+  if (xAgirlik(s) <= max) return s;
+  const i = s.lastIndexOf('\n\n');
+  const tail = i > 0 && URL_X.test(s.slice(i)) ? s.slice(i) : '';
+  URL_X.lastIndex = 0;
+  let head = tail ? s.slice(0, i) : s;
+  while (head && xAgirlik(`${head}…${tail}`) > max) head = head.replace(/\s*\S+\s*$/, '');
+  return head ? `${head.trimEnd()}…${tail}` : [...s].slice(0, 270).join('');
+}
+
 async function sendX(db, config, payload, { fetchImpl = fetch, now = Date.now(), key = bufferKey } = {}) {
+  // Gönderim öncesi son güvence: ana metin ve dizi öğeleri X'in ağırlıklı 280 sınırına sığdırılır
+  payload = { ...payload, ...(payload.metin ? { metin: xSigdir(payload.metin) } : {}), ...(Array.isArray(payload.dizi) ? { dizi: payload.dizi.map((t) => xSigdir(t)) } : {}) };
   const muaf = payload.acil === true || payload.kategori === 'deprem';
   const sayac = await toplamSayac(db);
   const bugun = sayac.gun === gunOf(now) ? Number(sayac.n) || 0 : 0;
@@ -241,4 +269,4 @@ async function kesif(db, { key = bufferKey, fetchImpl = fetch } = {}) {
   return { status: 'tamam' };
 }
 
-module.exports = { yayinAnahtari, eskiKayitlariSil, setKey, bufferReady, tweetIdOf, linkToReply, bufferPost, sendX, kesif, DEFAULT_CHANNEL, CREATE };
+module.exports = { xAgirlik, xSigdir, yayinAnahtari, eskiKayitlariSil, setKey, bufferReady, tweetIdOf, linkToReply, bufferPost, sendX, kesif, DEFAULT_CHANNEL, CREATE };

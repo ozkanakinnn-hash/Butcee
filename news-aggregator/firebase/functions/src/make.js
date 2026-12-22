@@ -688,7 +688,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       const adayBaslik = ai.title || (validXTitle(xb, story.title) ? xb : story.title);
       const hb = await require('./hibrit-editor').hibritUygula({ db, aiCfg: hbAiCfg, role: 'x', jobKey: `x:${tur}:${story.id}`, sources: () => require('./hibrit-editor').kaynakMetinleri(db, story),
         freeValue: ozetMetni ? { baslik: adayBaslik, ozet: ozetMetni } : null, now });
-      if (hb && hb.mode === 'enforce') {
+      if (hb && hb.uygula) {
         if (hb.status === 'ready') {
           ozetMetni = hb.value.ozet;
           if (hb.source === 'openai') hbBaslik = hb.value.baslik;

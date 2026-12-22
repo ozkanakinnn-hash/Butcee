@@ -239,3 +239,17 @@ test('dolu kategoriler: son 3 günde doğrulanmış olayı olanlar + her zaman G
   const d = doluListesi({ teknoloji: NOW - 10 * 3600e3, egitim: NOW - 5 * 86400e3, magazin: 0, ekonomi: NOW - 3600e3 }, NOW);
   assert.deepEqual(d, ['ekonomi', 'gundem', 'teknoloji']);
 });
+
+test('X ağırlıklı uzunluk: bağlantı 23, "…" "•" "▲" 2 sayılır; sığdırma bağlantıyı korur ve 280\'i aşmaz', () => {
+  const { xAgirlik, xSigdir } = require('../src/x-gonder');
+  assert.equal(xAgirlik('abc'), 3);
+  assert.equal(xAgirlik('İşçi ğüşöç'), 10, 'Türkçe harfler 1');
+  assert.equal(xAgirlik('…•▲'), 6);
+  assert.equal(xAgirlik('Ayrıntılar: haberakisi.web.app/h/abc123'), 'Ayrıntılar: '.length + 23);
+  const uzun = `${'Bölgede gerilim artıyor… • '.repeat(11)}\n\nAyrıntılar: haberakisi.web.app/h/abc123`;
+  assert.ok(uzun.length < 400 && xAgirlik(uzun) > 280);
+  const k = xSigdir(uzun);
+  assert.ok(xAgirlik(k) <= 280, `ağırlık ${xAgirlik(k)}`);
+  assert.ok(k.endsWith('\n\nAyrıntılar: haberakisi.web.app/h/abc123'), 'bağlantı paragrafı korunur');
+  assert.equal(xSigdir('kısa metin'), 'kısa metin');
+});

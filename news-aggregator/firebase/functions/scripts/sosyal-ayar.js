@@ -60,6 +60,18 @@ function parse(input) {
       out.hibrit_test_baslat = true;
       continue;
     }
+    // Yedek ajan: ücretsiz ajan yazamadığında OpenAI yazar (hibrit_yedek=true|false, hibrit_yedek_gunluk=0–50)
+    if (k === 'hibrit_yedek') {
+      if (!['true', 'false'].includes(v)) throw new Error('hibrit_yedek true/false olmalı');
+      out.hibrit_yedek = v === 'true';
+      continue;
+    }
+    if (k === 'hibrit_yedek_gunluk') {
+      const n = Number(v);
+      if (!Number.isFinite(n) || n < 0 || n > 50) throw new Error('hibrit_yedek_gunluk 0–50 olmalı');
+      out.hibrit_yedek_gunluk = n;
+      continue;
+    }
     if (k === 'hibrit_mod') {
       if (!['off', 'shadow', 'enforce'].includes(v)) throw new Error('hibrit_mod off, shadow ya da enforce olmalı');
       out.hibrit_mod = v;
@@ -115,12 +127,14 @@ if (require.main === module) {
     if (changes.notify_verify_min) ai.notify_verify_min = changes.notify_verify_min;
     const hib = {};
     if (changes.hibrit_test_baslat === true) Object.assign(hib, { mode: 'shadow', openai: true, butce_usd_ay: 0.30, shadow_until_ms: Date.now() + 72 * 3_600_000, openai_ayar: { gunluk_cagri: 10 } });
+    if ('hibrit_yedek' in changes) { hib.yedek = changes.hibrit_yedek; if (changes.hibrit_yedek) hib.openai = true; }
+    if ('hibrit_yedek_gunluk' in changes) hib.yedek_gunluk = changes.hibrit_yedek_gunluk;
     if ('hibrit_mod' in changes) hib.mode = changes.hibrit_mod;
     if ('hibrit_openai' in changes) hib.openai = changes.hibrit_openai;
     if ('hibrit_butce_usd' in changes) hib.butce_usd_ay = changes.hibrit_butce_usd;
     if ('hibrit_gunluk' in changes) hib.openai_ayar = { gunluk_cagri: changes.hibrit_gunluk };
     if (Object.keys(hib).length) ai.hibrit_editor = hib; // merge: true → diğer alanlar korunur
-    for (const k of ['hibrit_mod', 'hibrit_openai', 'hibrit_butce_usd', 'hibrit_gunluk', 'hibrit_test_baslat']) delete changes[k];
+    for (const k of ['hibrit_mod', 'hibrit_openai', 'hibrit_butce_usd', 'hibrit_gunluk', 'hibrit_test_baslat', 'hibrit_yedek', 'hibrit_yedek_gunluk']) delete changes[k];
     delete changes.verify_min;
     delete changes.notify_verify_min;
     delete changes.groq_models;

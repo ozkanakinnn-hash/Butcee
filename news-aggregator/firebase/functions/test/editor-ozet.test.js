@@ -248,3 +248,31 @@ test('hibrit editör: enforce reddi özeti yayımlamaz; düzeltme yine yerel do�
     oe.paidOnce = eski;
   }
 });
+
+test('günlük özet sınırı güne yayılır: sabah tükenmez (saatlik pay)', async () => {
+  const HIGH = { ...STORY, id: 'a1', srcs: ['TRT Haber', 'Anadolu Ajansı', 'NTV', 'Hürriyet'] };
+  const sabah = Date.parse('2026-12-08T08:00:00Z'); // 11:00 TSİ → pay = ceil(240 * (660+180)/1440) = 140
+  const gen = async () => ({ text: JSON.stringify({ ...GOOD, gorsel_varlik: '', gorsel_anahtar: '' }), model: 'm' });
+  const dolu = await eo.runBriefs(fakeDb({ 'app_meta/ai': {}, 'notify_state/news': { stories: [{ ...HIGH, first_ms: sabah - 3_600_000, last_ms: sabah - 600_000 }] }, 'notify_state/brief': { day: '2026-12-08', count: 140 } }), { now: sabah, generate: gen, findVisual: async () => null });
+  assert.equal(dolu.status, 'saatlik pay');
+  const aksam = Date.parse('2026-12-08T16:00:00Z'); // 19:00 TSİ → pay 220
+  const acik = await eo.runBriefs(fakeDb({ 'app_meta/ai': {}, 'notify_state/news': { stories: [{ ...HIGH, first_ms: aksam - 3_600_000, last_ms: aksam - 600_000 }] }, 'notify_state/brief': { day: '2026-12-08', count: 150 } }), { now: aksam, generate: gen, findVisual: async () => null });
+  assert.equal(acik.out[0].status, 'yayında', 'eski 150 sınırının üstünde akşam yine özet yazılır');
+});
+
+test('yedek ajan: ücretsiz ajan kotada → OpenAI yedek özet yazar ve yayına girer; ücretsiz sağlıklıysa çağrılmaz', async () => {
+  const oe = require('../src/openai-editor');
+  const eski = oe.paidOnce;
+  const HIGH = { ...STORY, id: 'a1', srcs: ['TRT Haber', 'Anadolu Ajansı', 'NTV', 'Hürriyet'] };
+  const mk = () => fakeDb({ 'app_meta/ai': { hibrit_editor: { mode: 'off', openai: true, yedek: true } }, 'notify_state/news': { stories: [HIGH] } });
+  try {
+    oe.paidOnce = async (db, q) => { assert.equal(q.yedek, true); assert.equal(q.purpose, 'fallback'); return { status: 'ok', decision: 'revise', value: { ...GOOD, gorsel_varlik: '', gorsel_anahtar: '' } }; };
+    const r = await eo.runBriefs(mk(), { now: NOW, generate: async () => ({ text: '', error: 'tüm modeller kota dolu' }), findVisual: async () => null });
+    assert.equal(r.out[0].status, 'yayında');
+    oe.paidOnce = async () => assert.fail('sağlıklı taslakta yedek çağrılmamalı');
+    const r2 = await eo.runBriefs(mk(), { now: NOW, generate: async () => ({ text: JSON.stringify({ ...GOOD, gorsel_varlik: '', gorsel_anahtar: '' }), model: 'm' }), findVisual: async () => null });
+    assert.equal(r2.out[0].status, 'yayında');
+  } finally {
+    oe.paidOnce = eski;
+  }
+});

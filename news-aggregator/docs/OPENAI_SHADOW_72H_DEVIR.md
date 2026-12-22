@@ -24,3 +24,9 @@ PR #19 dalı `claude/haber-akisi-2026-11`'e ileri sarımla (fast-forward) alınd
 - Gizli anahtar yalnız `fetchRssFeeds` (akış, X, özet), `briefingTick`, `briefingTickLate` (bülten) fonksiyonlarına bağlı. Gölge modda yayın (X/Make/FCM/uygulama) metni değişmez.
 - Testler: sunucu 378/378 (19 emülatör testi ayrıca 20/20), X/Make/yayın güvenliği 60/60, pilot 21/21, `index.js` yükleme denetimi geçti.
 - Not: gizli anahtar `defineSecret` ile bağlandığından **anahtar Secret Manager'a eklenmeden yapılan tam deploy hata verir**; sıra: anahtar → deploy.
+
+## 22 Aralık 2026 akşam — düzeltmeler ve yedek ajan
+- **Editör özeti durması:** günlük 150 çağrı sabah 11'de (TSİ) doluyordu (eşik %50 sonrası çok aday) → 6 saattir yeni doğrulanmış haber yoktu, sağlık uyarısı geldi. Yeni: günlük sınır 240 ve **saatlik pay** (gece yarısı %12,5'ten başlayıp doğrusal artar; `brief_pacing=false` ile kapatılır). Groq önde olduğundan Gemini kotası etkilenmez.
+- **X 280 karakter hatası:** uzunluk düz `.length` ile sayılıyordu; X "…", "•", "▲", emoji gibi işaretleri 2 sayar. `x-gonder.xAgirlik/xSigdir` (twitter-text ağırlığı, bağlantı 23) ile ana metin, dizi öğeleri ve yanıt gönderimden önce sığdırılır; bağlantılı son paragraf korunur.
+- **Yedek ajan (kullanıcı isteği):** `hibrit_editor.yedek=true` (+ `openai=true`) iken ücretsiz ajan haber editörü özetini YAZAMAZSA (hata, kota, bozuk/kuralsız çıktı) OpenAI yazar ve sonuç **uygulanır** (yerel doğrulayıcıdan geçmek şartıyla). Sağlıklı taslakta çağrılmaz. Varsayılan rol `ozet` (`yedek_roller` ile genişletilebilir). Gölge süresine bağlı değildir; aylık 2 USD Haber Akışı defterine işlenir, günlük ayrı sayaç `calls_yedek` (varsayılan 20, tavan 50). İş anahtarı gölge işinden ayrıdır. Ayar: `hibrit_yedek=true|false`, `hibrit_yedek_gunluk=0–50`. Gölge testini durdurmak için `hibrit_mod=off` yeterli (yedek sürer); her şeyi kapatmak için `hibrit_openai=false`.
+- Testler: sunucu 383/383, X/Make/akış 73/73, emülatör 20/20, pilot 21/21.

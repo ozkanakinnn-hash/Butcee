@@ -308,7 +308,7 @@ async function runAkis(db, { now = Date.now(), fetchImpl = fetch, generate, conf
   if (freeErr || freeHasItems) {
     const hb = await require('./hibrit-editor').hibritUygula({ db, aiCfg: aiConfig, role: 'akis', jobKey: `akis:${due.id}`,
       sources: events.slice(0, MAX_EVENTS), context: { hafiza: history }, freeValue: freeHasItems ? out : null, now });
-    if (hb && hb.mode === 'enforce') {
+    if (hb && hb.uygula) {
       if (hb.status === 'ready') {
         out = { ...(out || {}), maddeler: hb.value.maddeler, ...(hb.source === 'openai' && Array.isArray(hb.value.atlananlar) ? { atlananlar: hb.value.atlananlar } : {}) };
         freeErr = '';

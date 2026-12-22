@@ -33,6 +33,9 @@ const SHADOW_TEST_MIKRO = 300_000;
 const SHADOW_GUNLUK = 10;
 const SHADOW_SURE_MS = 72 * 3_600_000;
 const SHADOW_ROL_KOTA = Object.freeze({ akis: 3, x: 3, ozet: 3, bulten: 1 });
+// Yedek ajan (ücretsiz ajan yazamadığında): günlük en çok 20 çağrı (ayar yalnız düşürür, tavan 50); aylık 2 USD defterine işlenir.
+const YEDEK_GUNLUK = 20;
+const YEDEK_GUNLUK_TAVAN = 50;
 const MARKA = 'haber-akisi';
 const sha = (s) => crypto.createHash('sha1').update(String(s)).digest('hex');
 const ayOf = (ms) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 7);
@@ -128,31 +131,37 @@ function limitMikro(h = {}) {
   return Math.round(Math.max(0, Math.min(ayar, HABER_ALT_LIMIT_USD, ORTAK_LIMIT_USD)) * 1e6);
 }
 
-async function paidOnce(db, { role, jobKey, purpose, sources, draft, context = null }, { aiCfg = {}, now = Date.now(), fetchImpl = fetch, apiKey } = {}) {
+async function paidOnce(db, { role, jobKey, purpose, sources, draft, context = null, yedek = false }, { aiCfg = {}, now = Date.now(), fetchImpl = fetch, apiKey } = {}) {
   const h = (aiCfg && aiCfg.hibrit_editor) || {};
   const cfg = { ...DEFAULTS, ...(h.openai_ayar || {}) };
+  // Yedek ajan yolu: yalnız ücretsiz ajan yazamadığında (purpose=fallback), sonuç uygulanır. Gölge süresine bağlı değil;
+  // yalnız aylık Haber Akışı defteri (2 USD) ve günlük yedek sınırı (varsayılan 20, tavan 50).
+  const yedekYol = yedek === true && purpose === 'fallback' && h.yedek === true;
+  if (yedekYol) cfg.model = DEFAULTS.model;
   if (h.mode === 'shadow') cfg.model = DEFAULTS.model; // tested tariff/model only in pilot
-  if (!['shadow', 'enforce'].includes(h.mode)) return { status: 'paid_disabled' };
+  if (!yedekYol && !['shadow', 'enforce'].includes(h.mode)) return { status: 'paid_disabled' };
   if (h.openai !== true) return { status: 'openai_disabled' };
-  const limit = h.mode === 'shadow' ? Math.min(SHADOW_TEST_MIKRO, limitMikro(h)) : limitMikro(h);
+  const limit = !yedekYol && h.mode === 'shadow' ? Math.min(SHADOW_TEST_MIKRO, limitMikro(h)) : limitMikro(h);
   if (limit <= 0) return { status: 'budget_denied' };
   const key = apiKey !== undefined ? apiKey : process.env.OPENAI_API_KEY;
   if (!key) return { status: 'key_unavailable' };
-  if (h.mode === 'shadow' && (!Number.isSafeInteger(h.shadow_until_ms) || now >= h.shadow_until_ms || h.shadow_until_ms - now > SHADOW_SURE_MS)) return { status: 'shadow_expired_or_missing_deadline' };
+  if (!yedekYol && h.mode === 'shadow' && (!Number.isSafeInteger(h.shadow_until_ms) || now >= h.shadow_until_ms || h.shadow_until_ms - now > SHADOW_SURE_MS)) return { status: 'shadow_expired_or_missing_deadline' };
   if (!db) return { status: 'no_ledger' };
 
   const body = buildRequest({ role, purpose, sources, draft, context }, cfg);
   if (bodyBytes(body) > MAX_INPUT_BYTES) return { status: 'input_budget_limit' };
   const girdi = sha(JSON.stringify(body.input)).slice(0, 16);
   // İş anahtarı GİRDİDEN BAĞIMSIZ: aynı bülten/slot/haber işi taslak değişse de yalnız BİR ücretli çağrı alır
-  const id = sha(`${MARKA}|${role}|${jobKey}`).slice(0, 32);
+  const id = sha(`${MARKA}|${role}|${jobKey}${yedekYol ? '|yedek' : ''}`).slice(0, 32);
   const jobRef = db.doc(`hibrit_isler/${id}`);
   const ay = ayOf(now);
   const gun = gunOf(now);
-  const golge = h.mode === 'shadow';
+  const golge = !yedekYol && h.mode === 'shadow';
   // Defterler: aylık Haber Akışı defteri (2 USD) HER ZAMAN; gölge testinde ek olarak TEST BAŞINA defter (toplam 0,30 USD;
   // ay değişse de test toplamı aşılamaz). Rezerv ve harcama ikisine birden yazılır.
-  const defterler = [{ ref: db.doc(`hibrit_butce/${ay}`), limit: limitMikro(h), gunluk: cfg.gunluk_cagri }];
+  const defterler = [yedekYol
+    ? { ref: db.doc(`hibrit_butce/${ay}`), limit: limitMikro(h), gunluk: Math.min(Number(h.yedek_gunluk) || YEDEK_GUNLUK, YEDEK_GUNLUK_TAVAN), sayac: 'calls_yedek' }
+    : { ref: db.doc(`hibrit_butce/${ay}`), limit: limitMikro(h), gunluk: cfg.gunluk_cagri }];
   if (golge) defterler.push({ ref: db.doc(`hibrit_butce/test-${h.shadow_until_ms}`), limit: Math.min(SHADOW_TEST_MIKRO, limit), gunluk: Math.min(SHADOW_GUNLUK, cfg.gunluk_cagri), rolKota: true });
   const rezerv = rezervMikro(body, cfg);
 
@@ -172,17 +181,18 @@ async function paidOnce(db, { role, jobKey, purpose, sources, draft, context = n
       if (bd.hold === true) return { status: 'accounting_hold' }; // gerçek kullanım rezervi aştıysa elle incelenene kadar dur
       const spent = Number(bd.spent_micros) || 0;
       const reserved = Number(bd.reserved_micros) || 0;
-      const calls = (bd.calls && Number(bd.calls[gun])) || 0;
+      const sayac = df.sayac || 'calls';
+      const calls = (bd[sayac] && Number(bd[sayac][gun])) || 0;
       if (spent + reserved + rezerv > df.limit) return { status: 'budget_denied' };
       if (calls >= df.gunluk) return { status: 'daily_limit' };
       const rolCalls = (bd.calls_rol && bd.calls_rol[gun] && Number(bd.calls_rol[gun][role])) || 0;
       // Gölge testinde günlük 10 çağrı rollere paylaştırılır (yoğun özet işi diğer rolleri aç bırakmasın)
       if (df.rolKota && rolCalls >= (SHADOW_ROL_KOTA[role] || 0)) return { status: 'role_daily_limit' };
-      yaz.push([df.ref, { spent_micros: spent, reserved_micros: reserved + rezerv, calls: { ...(bd.calls || {}), [gun]: calls + 1 },
+      yaz.push([df.ref, { spent_micros: spent, reserved_micros: reserved + rezerv, [sayac]: { ...(bd[sayac] || {}), [gun]: calls + 1 },
         calls_rol: { ...(bd.calls_rol || {}), [gun]: { ...((bd.calls_rol || {})[gun] || {}), [role]: rolCalls + 1 } }, limit_micros: df.limit, updated_at: now,
         ...(df.rolKota ? { test_bitis_ms: h.shadow_until_ms } : {}) }]);
     }
-    tx.set(jobRef, { status: 'claimed', role, job: String(jobKey).slice(0, 120), purpose, input: girdi, at: now, reserved_micros: rezerv, model: cfg.model, mode: h.mode });
+    tx.set(jobRef, { status: 'claimed', role, job: String(jobKey).slice(0, 120), purpose, input: girdi, at: now, reserved_micros: rezerv, model: cfg.model, mode: yedekYol ? 'yedek' : h.mode });
     for (const [ref, v] of yaz) tx.set(ref, v, { merge: true });
     return { status: 'claimed' };
   });
@@ -238,4 +248,4 @@ async function paidOnce(db, { role, jobKey, purpose, sources, draft, context = n
   return { status: 'ok', decision: parsed.decision, value: parsed.value };
 }
 
-module.exports = { SHADOW_TEST_MIKRO, SHADOW_GUNLUK, SHADOW_SURE_MS, SHADOW_ROL_KOTA, paidOnce, buildRequest, rezervMikro, limitMikro, cevapCoz, bodyBytes, DEFAULTS, ORTAK_LIMIT_USD, HABER_ALT_LIMIT_USD, MAX_INPUT_BYTES, MAX_OUTPUT_TAVAN };
+module.exports = { YEDEK_GUNLUK, YEDEK_GUNLUK_TAVAN, SHADOW_TEST_MIKRO, SHADOW_GUNLUK, SHADOW_SURE_MS, SHADOW_ROL_KOTA, paidOnce, buildRequest, rezervMikro, limitMikro, cevapCoz, bodyBytes, DEFAULTS, ORTAK_LIMIT_USD, HABER_ALT_LIMIT_USD, MAX_INPUT_BYTES, MAX_OUTPUT_TAVAN };

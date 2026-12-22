@@ -18,7 +18,7 @@
 const { fold } = require('./quiet-hours');
 
 const PER_TICK = 5;
-const DAILY_DEFAULT = 150;
+const DAILY_DEFAULT = 240; // Groq önde, Gemini yedek; saatlik paya bölünür (sabah tükenmesin)
 const VERIFY_DEFAULT = 80; // app_meta/ai.verify_min: akışa girecek en düşük doğruluk puanı
 const MAX_AGE_MS = 12 * 3_600_000;
 const REBRIEF_MS = 3 * 3_600_000;
@@ -195,7 +195,11 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   const stories = news.stories || [];
   const done = { ...(st.done || {}) };
   const recentFiles = Array.isArray(st.recent_files) ? st.recent_files.slice(-60) : [];
-  const picks = count >= limit ? [] : pickStories(stories, done, { now, n: Math.min(max || PER_TICK, limit - count), min });
+  // Saatlik pay: günlük sınır güne yayılır (TSİ gece yarısında %12,5 ile başlar, doğrusal artar). Önceden 150 çağrı
+  // sabah 11'de bitiyor, akşama kadar yeni doğrulanmış haber çıkmıyordu.
+  const trDk = Math.floor(((now + 3 * 3_600_000) % 86_400_000) / 60_000);
+  const pay = cfg.brief_pacing === false ? limit : Math.min(limit, Math.ceil(limit * (trDk + 180) / 1440));
+  const picks = count >= pay ? [] : pickStories(stories, done, { now, n: Math.min(max || PER_TICK, pay - count), min });
   const gem = require('./gemini');
   const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 2048, timeoutMs: 25_000, json: true, schema: SCHEMA, temperature: 0.3, db, role: 'dosya', now }));
   const visualFn = findVisual || ((story, o) => require('./gorsel').findVisual(story, { ...o, fetchImpl, now }));
@@ -218,13 +222,13 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
       // Ücretsiz ajan yazamadı: hibrit editör açık ve enforce ise yedek yazar (yoksa eskisi gibi atlanır)
       const hb = await require('./hibrit-editor').hibritUygula({ db, aiCfg: cfg, role: 'ozet', jobKey: `ozet:${story.id}:${story.srcs.length}`,
         sources: hbKaynak, freeValue: null, validate: hbDogrula, now });
-      if (!(hb && hb.mode === 'enforce' && hb.status === 'ready')) {
+      if (!(hb && hb.uygula && hb.status === 'ready')) {
         out.push({ id: story.id, status: `yapay zekâ yok: ${String((r && r.error) || '').slice(0, 120)}` });
         if (/kota koruması|devre kesici|tüm modeller/.test(String(r && r.error))) break; // bu tur yeniden deneme yok
         continue;
       }
       r.text = JSON.stringify(hb.value);
-      r.model = 'openai-yedek';
+      r.model = 'openai-yedek'; // ücretsiz ajan yazamadı → yedek ajan (OpenAI) yazdı; yerel doğrulayıcıdan geçer
     }
     const ai = parse(r);
     let v = validate(ai, story);
@@ -245,7 +249,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     if (r.model !== 'openai-yedek') {
       const hb = await require('./hibrit-editor').hibritUygula({ db, aiCfg: cfg, role: 'ozet', jobKey: `ozet:${story.id}:${story.srcs.length}`,
         sources: hbKaynak, freeValue: hbHam, validate: hbDogrula, now });
-      if (hb && hb.mode === 'enforce') {
+      if (hb && hb.uygula) {
         if (hb.status === 'ready' && hb.source === 'openai') { v = { ...validate(hb.value, story), dropped: [...v.dropped, `editör düzeltti (${hb.reason})`] }; r.model = 'openai-editor'; }
         else if (hb.status !== 'ready') v = { ...v, brief: null, dropped: [...v.dropped, `editör bekletti (${hb.reason})`] };
       }
@@ -407,7 +411,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   const entries = Object.entries(done).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 400);
   const written = out.filter((o) => o.status === 'yayında' || o.status === 'yazıldı').length;
   const published = out.filter((o) => o.status === 'yayında').length;
-  if (!picks.length && !refreshed && !retried) return { status: count >= limit ? 'günlük sınır' : 'yok', count };
+  if (!picks.length && !refreshed && !retried) return { status: count >= limit ? 'günlük sınır' : count >= pay ? 'saatlik pay' : 'yok', count };
   await stRef.set({
     day, count: count + used, written: (st.day === day ? st.written || 0 : 0) + written,
     published: (st.day === day ? st.published || 0 : 0) + published, refreshed, verify_min: min,

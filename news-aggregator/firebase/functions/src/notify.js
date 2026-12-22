@@ -599,7 +599,7 @@ async function writeExtras(db, briefing, sourceUpdates = [], { notified = false,
         const hb = await require('./hibrit-editor').hibritUygula({ db, aiCfg: await require('./gemini').loadAiConfig(db), role: 'bulten',
           jobKey: `bulten:${briefing.id}`, sources: (briefing.items || []).map((i) => ({ id: i.id, title: i.title, summary: i.summary || '' })),
           context: async () => ({ hafiza: await require('./akis').loadHistory(db, Date.now()) }), freeValue: aiSummary || null });
-        if (hb && hb.mode === 'enforce') aiSummary = hb.status === 'ready' ? hb.value : '';
+        if (hb && hb.uygula) aiSummary = hb.status === 'ready' ? hb.value : '';
       } catch (err) {
         logger.warn('Hibrit editör atlandı', { error: err.message });
       }

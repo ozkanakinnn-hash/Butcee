@@ -275,3 +275,37 @@ test('gölge kaydı: ücretsiz metin ile OpenAI önerisi yan yana yazılır (kal
   assert.equal(logs[0].status, 'ready');
   assert.equal(logs[0].source, 'free', 'gölgede yayındaki metin ücretsiz ajanınki');
 });
+
+// ── Yedek ajan: ücretsiz ajan yazamadığında OpenAI yazar ve uygulanır ──
+test('yedek ajan: sağlıklı ücretsiz taslakta çağrılmaz; ücretsiz yoksa yedek yazar ve UYGULANIR (mod off olsa da)', async () => {
+  const aiCfg = { hibrit_editor: { mode: 'off', openai: true, yedek: true } };
+  assert.equal(h.politika(aiCfg, 'ozet').yedek, true);
+  assert.equal(h.politika(aiCfg, 'x').yedek, false, 'varsayılan yalnız haber editörü (ozet)');
+  assert.equal(h.politika({ hibrit_editor: { yedek: true } }, 'ozet').yedek, false, 'openai kapalıyken yedek yok');
+  const iyi = 'Asgari ücret komisyonu bugün toplandı ve görüşmelerin önümüzdeki günlerde süreceği açıklandı.';
+  const src = [{ title: 'Asgari ücret komisyonu toplandı' }];
+  const atla = await h.hibritUygula({ db: null, aiCfg, role: 'ozet', jobKey: 'ozet:a', sources: src, freeValue: iyi, validate: () => true, paidOnce: () => assert.fail('sağlıklı taslakta çağrılmamalı') });
+  assert.equal(atla, null);
+  let istek = null;
+  const r = await h.hibritUygula({ db: null, aiCfg, role: 'ozet', jobKey: 'ozet:a', sources: src, freeValue: null, validate: (v) => typeof v === 'string' && v.length > 20,
+    paidOnce: async (q) => { istek = q; return { status: 'ok', decision: 'revise', value: iyi }; } });
+  assert.equal(istek.purpose, 'fallback');
+  assert.deepEqual([r.status, r.source, r.mode, r.uygula], ['ready', 'openai', 'yedek', true]);
+});
+
+test('yedek geçit: gölge süresinden bağımsız, aylık 2 USD defteri ve günlük 20 yedek sınırı; yalnız fallback amacıyla', async () => {
+  const cfg = { hibrit_editor: { mode: 'off', openai: true, yedek: true } };
+  const yreq = { ...req, role: 'ozet', purpose: 'fallback', draft: null, yedek: true };
+  const db = fakeDb();
+  const r = await oe.paidOnce(db, yreq, { aiCfg: cfg, now: NOW, apiKey: 'k', fetchImpl: async () => okResponse('revise', JSON.stringify({ ozet: 'x' })) });
+  assert.equal(r.status, 'ok');
+  const bud = db.docs.get('hibrit_butce/2026-12');
+  assert.equal(bud.calls_yedek['2026-12-22'], 1);
+  assert.equal(bud.limit_micros, 2_000_000);
+  assert.equal((await oe.paidOnce(fakeDb(), { ...yreq, purpose: 'review' }, { aiCfg: cfg, now: NOW, apiKey: 'k', fetchImpl: () => assert.fail() })).status, 'paid_disabled', 'yedek yolu denetim yapamaz');
+  assert.equal((await oe.paidOnce(fakeDb(), yreq, { aiCfg: { hibrit_editor: { mode: 'off', openai: true } }, now: NOW, apiKey: 'k', fetchImpl: () => assert.fail() })).status, 'paid_disabled', 'yedek bayrağı yoksa çağrı yok');
+  const dolu = fakeDb({ 'hibrit_butce/2026-12': { spent_micros: 0, reserved_micros: 0, calls_yedek: { '2026-12-22': 20 } } });
+  assert.equal((await oe.paidOnce(dolu, { ...yreq, jobKey: 'baska' }, { aiCfg: cfg, now: NOW, apiKey: 'k', fetchImpl: () => assert.fail() })).status, 'daily_limit');
+  const sure = { hibrit_editor: { mode: 'shadow', openai: true, yedek: true, shadow_until_ms: NOW - 1 } };
+  assert.equal((await oe.paidOnce(fakeDb(), yreq, { aiCfg: sure, now: NOW, apiKey: 'k', fetchImpl: async () => okResponse() })).status, 'ok', 'gölge süresi dolsa da yedek çalışır');
+});
