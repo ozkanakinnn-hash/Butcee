@@ -112,7 +112,7 @@ async function yukle(tekrar) {
   const ref = (id) => ({ referenceValue: `projects/haber-68a3c/databases/(default)/documents/categories/${id}` });
   if (secili === 'gundem') where.push({ fieldFilter: { field: { fieldPath: 'category_id' }, op: 'IN', value: { arrayValue: { values: [ref('gundem'), ref('son-dakika')] } } } });
   else if (secili) where.push({ fieldFilter: { field: { fieldPath: 'category_id' }, op: 'EQUAL', value: ref(secili) } });
-  const q = { structuredQuery: { from: [{ collectionId: 'articles' }], where: where.length > 1 ? { compositeFilter: { op: 'AND', filters: where } } : where[0], orderBy: [{ field: { fieldPath: 'verified_at' }, direction: 'DESCENDING' }], limit: 60 } };
+  const q = { structuredQuery: { from: [{ collectionId: 'articles' }], where: where.length > 1 ? { compositeFilter: { op: 'AND', filters: where } } : where[0], orderBy: [{ field: { fieldPath: 'verified_at' }, direction: 'DESCENDING' }], limit: 50 } };
   const liste = document.getElementById('liste'), hero = document.getElementById('hero');
   try {
     const r = await fetch(`${DB}:runQuery`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(q) });
