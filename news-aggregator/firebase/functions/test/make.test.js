@@ -406,3 +406,23 @@ test('GELİŞME turu: gönderilen metin yapay zekânın somut metni; yazamazsa h
   await runMake(db2, { now: NOW, fetchImpl, summarize: async () => '', gelismeYaz: async () => ({ text: 'YOK' }) });
   assert.equal(posted.filter((p) => p.tur === 'gelisme').length, 0, 'somut bilgi yoksa ham başlık gönderilmez');
 });
+
+test('GELİŞME: ayrıntı hangi yayıncıdaysa bulunur (tüm yeni haberlerin özetleri yapay zekâya gider)', async () => {
+  const st = { ...story('k', 'Fabrikada patlama meydana geldi', 5), dev: ['olum'],
+    more: [{ id: 'm1', t: 'Patlamada ölü sayısı belli oldu! Valilikten açıklama', ms: NOW - 5 * 60_000 }, { id: 'm2', t: 'Fabrikadaki patlamada 3 kişi hayatını kaybetti', ms: NOW - 4 * 60_000 }] };
+  const docs = {
+    'app_meta/social': config, 'notify_state/news': { stories: [st] },
+    'articles/m1': { source_name: 'A Haber', title: st.more[0].t, summary: 'Valilik, patlamada 3 kişinin öldüğünü, 12 kişinin yaralandığını açıkladı.' },
+    'articles/m2': { source_name: 'AA', title: st.more[1].t, summary: 'Fabrikadaki patlamada can kaybı yaşandı.' },
+    'notify_state/make': { xq: { k: { at: NOW - 3_600_000, title: 'Fabrikada patlama meydana geldi', tk: 'fabrika patlama', dev: [], f: 0, last: 0, b: '' } }, posted: ['k'], posted_t: [] },
+  };
+  let prompt = '';
+  const posted = [];
+  await runMake(fakeDb(docs), { now: NOW, fetchImpl: async (u, o) => { posted.push(JSON.parse(o.body)); return new Response('Accepted'); }, summarize: async () => '',
+    gelismeYaz: async (p) => { prompt = p; return { text: 'Valilik, fabrikadaki patlamada 3 kişinin öldüğünü ve 12 kişinin yaralandığını açıkladı.' }; } });
+  assert.match(prompt, /12 kişinin yaralandığını/, 'ünlemli başlıklı haberin özetindeki ayrıntı da yapay zekâya ulaşır');
+  assert.match(prompt, /içeriğini yaz/);
+  const g = posted.find((p) => p.tur === 'gelisme');
+  assert.ok(g && !/!/.test(g.metin), 'gönderide ünlemli ham başlık yok');
+  assert.match(g.metin, /12 kişinin yaralandığını/);
+});
