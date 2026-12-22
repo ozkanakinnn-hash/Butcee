@@ -115,6 +115,12 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Mağaza ekranları: `tools/yayin/magaza_gorselleri.gd` (xvfb + gl_compatibility, 1920×1080, TR/EN).
 
 ### Godot iOS (Waffle Ustası, `.github/workflows/waffle-ustasi-ios-release.yml` + `-ios-asc.yml`)
+- ÇALIŞTI 22 Aralık 2026 (Waffle Ustası 1.1.0, yapı 3): kullanıcı New App açar → `durum` ile kayıt doğrulanır → `waffle-ustasi-ios-release.yml` (`yukle=true`) ve
+  `waffle-ustasi-ios-asc.yml` (`islem=magaza`) AYNI ANDA başlatılır; `magaza` yapının işlenmesini bekleyip bağlar. Toplam ~15 dk.
+- `macos-15` kuyruğu 30+ dk sunucu vermedi → simülatör dahil her iş `macos-15-intel` (ARCHS=x86_64).
+- Artifact indirme bu ortamda engelli: `islem=ekran` simülatör görüntülerini küçültüp günlüğe base64 yazar, oradan okunur.
+- Açılışta Godot logosu çıkmasın: `storyboard/custom_image@2x/@3x` ile kendi logonu ver.
+- Yeni uygulamada `appPriceSchedule` ve `appAvailabilityV2` GET 404 döner; normaldir, POST ile oluşturulur.
 - Xcode projesi **Linux'ta** üretilir (`application/export_project_only=true`, şablon olarak yalnız `ios.zip` yeter); macOS yalnız arşiv/simülatör için gerekir. Takım kimliği boşsa Godot dışa aktarmaz → yer tutucu ver, gerçeğini `xcodebuild DEVELOPMENT_TEAM=` ile geç.
 - Info.plist: boş `NSCamera/NSPhotoLibraryUsageDescription` anahtarlarını sil; mikrofon metni dolu olsun (motor sembolü içeriyor). Godot `ITSAppUsesNonExemptEncryption`'ı kendisi ekler, ikinci kez ekleme.
 - `privacy/*_access_reasons` bit maskesi: dosya zamanı 2=C617.1, açılış süresi 1=35F9.1, disk 1=E174.1, kullanıcı ayarları 4=CA92.1.
