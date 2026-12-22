@@ -147,6 +147,7 @@ async function main() {
     const say = {};
     for (const d of isler.docs) { const k = `${d.get('role')}/${d.get('purpose')}/${d.get('status')}${d.get('decision') ? `/${d.get('decision')}` : ''}`; say[k] = (say[k] || 0) + 1; }
     line(`  Ücretli işler (96 sa): ${isler.size} → ${JSON.stringify(say)}`);
+    for (const d of isler.docs.filter((x) => x.get('error')).slice(-5)) line(`   ! ${d.get('role')}/${d.get('status')}: ${String(d.get('error')).slice(0, 160)}`);
     const logs = await db.collection('hibrit_log').where('at', '>=', Date.now() - 96 * 3_600_000).limit(500).get();
     const lsay = {};
     for (const d of logs.docs) { const k = `${d.get('role')}:${d.get('shadow_reason') || d.get('reason')}`; lsay[k] = (lsay[k] || 0) + 1; }

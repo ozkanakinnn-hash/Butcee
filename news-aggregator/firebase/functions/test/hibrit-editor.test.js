@@ -309,3 +309,11 @@ test('yedek geçit: gölge süresinden bağımsız, aylık 2 USD defteri ve gün
   const sure = { hibrit_editor: { mode: 'shadow', openai: true, yedek: true, shadow_until_ms: NOW - 1 } };
   assert.equal((await oe.paidOnce(fakeDb(), yreq, { aiCfg: sure, now: NOW, apiKey: 'k', fetchImpl: async () => okResponse() })).status, 'ok', 'gölge süresi dolsa da yedek çalışır');
 });
+
+test('yanıt çözümü: bülten düzeltmesi düz metin ya da JSON dizgesi olabilir; diğer rollerde nesne şart', () => {
+  const resp = (v) => ({ status: 'completed', output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: JSON.stringify({ decision: 'revise', value_json: v, gerekce: '' }) }] }] });
+  assert.equal(oe.cevapCoz(resp('Komisyon toplandı; karar bekleniyor.'), 'bulten').value, 'Komisyon toplandı; karar bekleniyor.');
+  assert.equal(oe.cevapCoz(resp('"Komisyon toplandı."'), 'bulten').value, 'Komisyon toplandı.');
+  assert.deepEqual(oe.cevapCoz(resp('```json\n{"baslik":"B","ozet":"O"}\n```'), 'x').value, { baslik: 'B', ozet: 'O' });
+  assert.throws(() => oe.cevapCoz(resp('düz metin'), 'x'), /JSON değil/);
+});

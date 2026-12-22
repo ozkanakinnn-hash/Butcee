@@ -49,7 +49,7 @@ const SISTEM = 'Haber Akışı profesyonel Türkçe haber editörü. Verilen hab
 const SOZLESME = {
   akis: 'value_json biçimi: {"maddeler":[{"metin":"en çok 90 karakter tek cümle","kategori":"Türkiye|Dünya|Ekonomi|Siyaset|Spor|Teknoloji|Bilim|Sağlık|Yaşam","konu_anahtari":"taslaktaki anahtar aynen","durum":"yeni|gelisme","son_durum":"tek cümle"}],"atlananlar":[]}. En çok 6 madde.',
   x: 'value_json biçimi: {"baslik":"15-100 karakter özgün haber başlığı","ozet":"20-200 karakter tek-iki cümle somut özet"}. En çok 2 etiket.',
-  bulten: 'value_json biçimi: tek bir JSON metni (string): 2-3 cümle, en çok 450 karakter somut gündem özeti.',
+  bulten: 'value_json: yalnız özet metninin kendisi (düz metin, JSON nesnesi DEĞİL): 2-3 cümle, en çok 450 karakter somut gündem özeti.',
   ozet: 'value_json biçimi: {"ozet":"2-3 cümle","noktalar":["en çok 3 kısa madde"],"neden":"neden önemli, tek cümle","baslik":"en çok 80 karakter","gorsel_varlik":"","gorsel_anahtar":""}. Kaynak cümlelerini kopyalama.',
 };
 
@@ -116,8 +116,15 @@ function cevapCoz(response, role) {
   if (!['accept', 'revise', 'reject'].includes(out.decision)) throw new Error('geçersiz karar');
   let value = null;
   if (out.decision === 'revise') {
-    value = JSON.parse(out.value_json);
-    if (role === 'bulten' && typeof value !== 'string') throw new Error('bülten metin olmalı');
+    const ham = String(out.value_json || '').trim();
+    if (role === 'bulten') {
+      // Bülten düz metindir: model JSON dizgesi ("...") ya da doğrudan metin döndürebilir; ikisi de kabul
+      try { value = JSON.parse(ham); } catch { value = ham; }
+      if (typeof value !== 'string' || !value.trim()) throw new Error('bülten metin olmalı');
+    } else {
+      try { value = JSON.parse(ham.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new Error(`value_json JSON değil: ${ham.slice(0, 60)}`); }
+      if (!value || typeof value !== 'object') throw new Error('value_json nesne olmalı');
+    }
   }
   return { decision: out.decision, value, gerekce: String(out.gerekce || '').slice(0, 300) };
 }
