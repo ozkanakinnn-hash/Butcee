@@ -45,7 +45,8 @@ if [[ -n "${WAFFLE_CAPTURE:-}" ]]; then
   if [[ -n "$movie" ]]; then
     test -s "$work/$name.avi"
     if ! command -v ffmpeg >/dev/null && [[ "${GITHUB_ACTIONS:-}" == true ]]; then
-      sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg || echo "WARNING: ffmpeg installation failed; keeping native AVI."
+      # A stalled mirror must not hang a finished recording.
+      { sudo timeout 40 apt-get update && sudo timeout 90 apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 install -y --no-install-recommends ffmpeg; } || echo "WARNING: ffmpeg installation failed; keeping native AVI."
     fi
     target="$out/Waffle-Ustasi-GDD2-$movie-Oynanis"
     if command -v ffmpeg >/dev/null && ffmpeg -hide_banner -loglevel error -y -i "$work/$name.avi" -an -c:v libx264 -crf 23 -preset fast -movflags +faststart "$target.mp4" && test -s "$target.mp4"; then
