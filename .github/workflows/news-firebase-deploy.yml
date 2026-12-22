@@ -159,23 +159,14 @@ jobs:
       - name: OpenAI anahtarı (GitHub → Firebase; değer kayda basılmaz)
         if: ${{ inputs.openai_anahtar }}
         env:
-          TUM_SIRLAR: ${{ toJSON(secrets) }}
-          TUM_DEGISKENLER: ${{ toJSON(vars) }}
+          OPENAI_K: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_K2: ${{ secrets.OPENAI_KEY }}
         run: |
-          # Yalnız ADLAR yazdırılır; değerler bellekte kalır ve GitHub tarafından maskelenir.
-          echo "Depo sırlarının adları: $(printf '%s' "$TUM_SIRLAR" | jq -r 'keys | map(select(. != "github_token")) | join(", ")')"
-          echo "Depo değişkenlerinin adları: $(printf '%s' "$TUM_DEGISKENLER" | jq -r 'keys | join(", ")')"
-          AD=$(printf '%s' "$TUM_SIRLAR" | jq -r 'keys[]' | grep -iE '^OPENAI_API_KEY$' | head -1)
-          [ -z "$AD" ] && AD=$(printf '%s' "$TUM_SIRLAR" | jq -r 'keys[]' | grep -iE 'open.?ai|gpt|chatgpt' | head -1)
-          KAYNAK=sir
-          if [ -z "$AD" ]; then AD=$(printf '%s' "$TUM_DEGISKENLER" | jq -r 'keys[]' | grep -iE 'open.?ai|gpt|chatgpt' | head -1); KAYNAK=degisken; fi
-          if [ -z "$AD" ]; then echo "::error::Adında OPENAI/GPT geçen bir sır ya da değişken bulunamadı (yukarıdaki ad listesine bakın)"; exit 1; fi
-          if [ "$KAYNAK" = sir ]; then K=$(printf '%s' "$TUM_SIRLAR" | jq -r --arg a "$AD" '.[$a]'); else K=$(printf '%s' "$TUM_DEGISKENLER" | jq -r --arg a "$AD" '.[$a]'); fi
+          K="${OPENAI_K:-$OPENAI_K2}"
+          if [ -z "$K" ]; then echo "::error::GitHub'da OPENAI_API_KEY (ya da OPENAI_KEY) sırrı bulunamadı"; exit 1; fi
           echo "::add-mask::$K"
-          echo "Kullanılan: $KAYNAK $AD"
-          [ "$KAYNAK" = degisken ] && echo "::warning::Anahtar 'Variables' bölümünde (açık metin). Aktarımdan sonra Variables'tan silip Secrets'a taşıyın."
           case "$K" in sk-*) echo "Anahtar biçimi uygun (sk- ile başlıyor, ${#K} karakter)";; *) echo "::warning::Anahtar sk- ile başlamıyor (${#K} karakter)";; esac
-          F="$RUNNER_TEMP/oa.txt"; umask 077; printf '%s' "$K" > "$F"; unset K TUM_SIRLAR TUM_DEGISKENLER
+          F="$RUNNER_TEMP/oa.txt"; umask 077; printf '%s' "$K" > "$F"
           npx -y firebase-tools@15 functions:secrets:set OPENAI_API_KEY --data-file="$F" --project "$PROJECT_ID" --non-interactive --force 2>&1 | grep -viE "value" | tail -10 || true
           rm -f "$F"
           if npx -y firebase-tools@15 functions:secrets:get OPENAI_API_KEY --project "$PROJECT_ID" --non-interactive >/dev/null 2>&1; then
