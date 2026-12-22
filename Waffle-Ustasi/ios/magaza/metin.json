@@ -1,0 +1,24 @@
+{
+ "tr": {
+  "name": "Waffle Ustası",
+  "subtitle": "Waffle dükkânını büyüt",
+  "privacyPolicyUrl": "https://ozkanakinnn-hash.github.io/Butcee/waffle-ustasi/gizlilik.html",
+  "supportUrl": "https://ozkanakinnn-hash.github.io/Butcee/waffle-ustasi/support.html",
+  "marketingUrl": "https://ozkanakinnn-hash.github.io/Butcee/waffle-ustasi/",
+  "keywords": "waffle,yemek,pişirme,restoran,dükkan,aşçı,tatlı,çikolata,mutfak,servis,işletme,simülasyon,oyun",
+  "promotionalText": "Hamuru karıştır, waffle'ı pişir, siparişleri yetiştir ve küçük tezgâhını büyük bir dükkâna dönüştür!",
+  "description": "Sıcacık bir waffle dükkânının ustası sensin! Hamuru karıştır, makinede pişir, çikolata ve taze meyvelerle süsle, müşterinin sabrı bitmeden servis et.\n\nDÜKKÂNINI BÜYÜT\nKazandığın altınla ikinci waffle makinesi, hızlı pişirme, meyve makinesi ve yeni malzemeler aç. Menüne içecek, milkshake ve dondurma ekle.\n\nSANA UYAN TEMPO\nİlk gün oyun sana her adımı gösterir. Müşteri sayısı senin hızına göre ayarlanır: yeni başlayan rahat eder, hızlı oyuncu dolu bir tezgâh bulur.\n\nHER GÜN YENİ BİR HEDEF\nGünlük ve haftalık görevler, giriş ödülleri, başarımlar, festival günleri ve tur grupları seni bekliyor.\n\nKENDİ TARZIN\nDuvarı, tezgâhı, ışıkları ve tabelayı değiştir. Atölyede kendi imza waffle'ını tasarla.\n\nACELESİZ MOD\nRahat Mutfak'ta zaman baskısı olmadan tarif dene.\n\n• Temel oyun internetsiz oynanır\n• Hesap açmak gerekmez\n• Türkçe, İngilizce, İspanyolca, Almanca, Portekizce, Fransızca ve Arapça"
+ },
+ "en-US": {
+  "name": "Waffle Ustası: Waffle Master",
+  "subtitle": "Bake, serve, grow your shop",
+  "privacyPolicyUrl": "https://ozkanakinnn-hash.github.io/Butcee/waffle-ustasi/privacy.html",
+  "supportUrl": "https://ozkanakinnn-hash.github.io/Butcee/waffle-ustasi/support.html",
+  "marketingUrl": "https://ozkanakinnn-hash.github.io/Butcee/waffle-ustasi/",
+  "keywords": "cooking,restaurant,chef,food,dessert,kitchen,serve,shop,simulator,chocolate,bakery,cafe,offline",
+  "promotionalText": "Mix the batter, bake waffles, keep up with orders and turn a small counter into a big shop!",
+  "description": "Run your own cozy waffle shop! Mix the batter, bake it, top it with chocolate and fresh fruit, and serve before your customer runs out of patience.\n\nGROW YOUR SHOP\nSpend your gold on a second waffle iron, faster cooking, a fruit machine and new ingredients. Add drinks, milkshakes and ice cream to your menu.\n\nA PACE THAT SUITS YOU\nDay one walks you through every step. The number of customers follows your speed: beginners get room to learn, fast players get a busy counter.\n\nSOMETHING NEW EVERY DAY\nDaily and weekly tasks, login rewards, achievements, festival days and tour groups.\n\nYOUR STYLE\nChange the wall, counter, lights and sign. Design a signature waffle in the studio.\n\nNO RUSH\nTry recipes without time pressure in Relaxed Kitchen.\n\n• Core game works offline\n• No account needed\n• Turkish, English, Spanish, German, Portuguese, French and Arabic"
+ },
+ "copyright": "2026 akin ai game",
+ "reviewNotes": "Waffle Ustası (Waffle Master) is an original single-player cooking and shop-management game made with Godot.\n\nNo account or sign-in is needed. This version contains no ads, no in-app purchases, no analytics and makes no network requests. \"Gold\" and \"tokens\" are earned only by playing and cannot be bought.\n\nHow to test:\n1. Launch the game (landscape) and tap START DAY.\n2. Follow the on-screen guide: tap the batter bowl, drag batter to the iron, tap the iron, drag the waffle to the plate, add the toppings on the order card, drag the plate to the customer.\n3. After the day ends, open Upgrades to unlock machines and ingredients.\n4. Relaxed Kitchen (Studio tab) allows play without a timer. The language can be changed in Settings.\n\nThe device language selects the game language on first launch (English is included)."
+}
