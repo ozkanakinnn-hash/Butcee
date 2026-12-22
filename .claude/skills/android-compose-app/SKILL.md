@@ -238,3 +238,11 @@ gradle/actions/setup-gradle@v5 → `./gradlew assembleDebug` → upload-artifact
 - Açıklamada emoji/→ "invalid characters" hatası verir. Ekran görüntüsü sekmesi yalnız "medium display" ise **1206×2622** yükle.
 - İlk sürümde ürünü olmayan Premium/IAP ekranını gizle (bayrak), yoksa 2.1 reddi riski.
 - Bireysel hesapta: Legal entity → DSA tacir → kimlik/adres belgesi; banka (Türkiye: Banka Kodu/Şube Kodu + 7 haneli hesap no, IBAN değil); W-8BEN (FTIN=TCKN, Treaty: Türkiye, 10. madde boş).
+
+## Compose Multiplatform + TMDB uygulaması (Makara'dan öğrenilenler, Aralık 2026)
+- Yeni uygulamada iki mağaza da isteniyorsa baştan tek kod: Kotlin 2.2.10, Compose MP 1.9.3, AGP 9.1.1, ktor 3.2.3, Coil 3.3.0; veri Room yerine kotlinx.serialization ile JSON dosyası. iOS derleme kontrolü Linux'ta: `:shared:compileKotlinIosArm64` + `kotlin.native.enableKlibsCrossCompilation=true`.
+- Robolectric tuzakları: Compose kaynakları için `AndroidContextProvider`'ı elle başlat; Coil afişleri için `allowHardware(false)` + `imageDecoderEnabled(false)`; ortam değişkeni görevin girdisi olmadığından ekran görüntüsü testini `--rerun` ile çalıştır.
+- Gradle daemon'u `LC_ALL=C.UTF-8` olmadan başlarsa Türkçe test adları sınıf dosyalarını bozar ("Failed to create MD5 hash"): `--stop`, klasörü sil, UTF-8 ile başlat.
+- TMDB: anahtar uygulamaya girmez, GitHub Actions kataloğu üretir, uygulama raw.githubusercontent.com'dan (main) çeker. Dizilerde korku/romantik/gerilim türü yok (anahtar kelimeden çıkar). `include_adult=false` yetmez: NC-17 sertifikası, anahtar kelime ve kimlik listesiyle ele. İngilizce arayüz için `images` + `include_image_language=en` ile ayrı afiş al. `vote_average` IMDb puanı DEĞİLDİR.
+- TMDB ücretsiz anahtarı ticari kullanım içermez: reklam ya da satın almadan önce ticari lisans.
+- Görüntüyle denetim şart: 320 dp + 1,3 yazı ölçeği, iki tema, iki dil. Bu projede bölünen sözcük ("Fragma/n"), afiş üstünde okunmayan yazı, kırpılan afiş ve yanlış dilde afiş ancak görüntüden yakalandı. Düğme yazısı için `BasicText` + `TextAutoSize`, tek satır.
