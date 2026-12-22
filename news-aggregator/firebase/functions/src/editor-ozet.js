@@ -18,7 +18,7 @@
 const { fold } = require('./quiet-hours');
 
 const PER_TICK = 5;
-const DAILY_DEFAULT = 240; // Groq önde, Gemini yedek; saatlik paya bölünür (sabah tükenmesin)
+const DAILY_DEFAULT = 300; // Groq önde, Gemini yedek; saatlik paya bölünür (sabah tükenmesin)
 const VERIFY_DEFAULT = 80; // app_meta/ai.verify_min: akışa girecek en düşük doğruluk puanı
 const MAX_AGE_MS = 12 * 3_600_000;
 const REBRIEF_MS = 3 * 3_600_000;

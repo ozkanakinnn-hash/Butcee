@@ -41,6 +41,13 @@ function parse(input) {
       out.notify_verify_min = Math.round(n);
       continue;
     }
+    if (k === 'brief_daily') {
+      // Editör özeti günlük yapay zekâ çağrısı sınırı (app_meta/ai); saatlik paya bölünür
+      const n = Number(v);
+      if (!Number.isFinite(n) || n < 50 || n > 400) throw new Error('brief_daily 50–400 olmalı');
+      out.brief_daily = Math.round(n);
+      continue;
+    }
     if (k === 'verify_min') {
       const n = Number(v);
       if (!Number.isFinite(n) || n < 50 || n > 95) throw new Error('verify_min 50–95 olmalı');
@@ -123,6 +130,8 @@ if (require.main === module) {
     const ai = {};
     if (changes.groq_models) ai.groq_models = changes.groq_models;
     if (changes.yz_ana) ai.primary = changes.yz_ana;
+    if (changes.brief_daily) ai.brief_daily = changes.brief_daily;
+    delete changes.brief_daily;
     if (changes.verify_min) ai.verify_min = changes.verify_min;
     if (changes.notify_verify_min) ai.notify_verify_min = changes.notify_verify_min;
     const hib = {};

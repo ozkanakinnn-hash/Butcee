@@ -251,11 +251,11 @@ test('hibrit editör: enforce reddi özeti yayımlamaz; düzeltme yine yerel do�
 
 test('günlük özet sınırı güne yayılır: sabah tükenmez (saatlik pay)', async () => {
   const HIGH = { ...STORY, id: 'a1', srcs: ['TRT Haber', 'Anadolu Ajansı', 'NTV', 'Hürriyet'] };
-  const sabah = Date.parse('2026-12-08T08:00:00Z'); // 11:00 TSİ → pay = ceil(240 * (660+180)/1440) = 140
+  const sabah = Date.parse('2026-12-08T08:00:00Z'); // 11:00 TSİ → pay = ceil(300 * (660+180)/1440) = 175
   const gen = async () => ({ text: JSON.stringify({ ...GOOD, gorsel_varlik: '', gorsel_anahtar: '' }), model: 'm' });
-  const dolu = await eo.runBriefs(fakeDb({ 'app_meta/ai': {}, 'notify_state/news': { stories: [{ ...HIGH, first_ms: sabah - 3_600_000, last_ms: sabah - 600_000 }] }, 'notify_state/brief': { day: '2026-12-08', count: 140 } }), { now: sabah, generate: gen, findVisual: async () => null });
+  const dolu = await eo.runBriefs(fakeDb({ 'app_meta/ai': {}, 'notify_state/news': { stories: [{ ...HIGH, first_ms: sabah - 3_600_000, last_ms: sabah - 600_000 }] }, 'notify_state/brief': { day: '2026-12-08', count: 175 } }), { now: sabah, generate: gen, findVisual: async () => null });
   assert.equal(dolu.status, 'saatlik pay');
-  const aksam = Date.parse('2026-12-08T16:00:00Z'); // 19:00 TSİ → pay 220
+  const aksam = Date.parse('2026-12-08T16:00:00Z'); // 19:00 TSİ → pay 275
   const acik = await eo.runBriefs(fakeDb({ 'app_meta/ai': {}, 'notify_state/news': { stories: [{ ...HIGH, first_ms: aksam - 3_600_000, last_ms: aksam - 600_000 }] }, 'notify_state/brief': { day: '2026-12-08', count: 150 } }), { now: aksam, generate: gen, findVisual: async () => null });
   assert.equal(acik.out[0].status, 'yayında', 'eski 150 sınırının üstünde akşam yine özet yazılır');
 });
