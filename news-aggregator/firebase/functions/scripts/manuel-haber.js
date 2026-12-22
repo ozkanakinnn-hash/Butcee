@@ -38,6 +38,21 @@ async function main(file) {
     category_id: db.doc('categories/son-dakika'), source_count: h.kaynaklar.length, sources: h.kaynaklar, manuel_yayin: true,
   });
   console.log('Haber kaydedildi (uygulama + web): https://haberakisi.web.app/h/' + h.id);
+  // X: Make senaryosu üzerinden (kartlı). Bir kez gönderilir (x_manuel işareti).
+  if (h.x_metin && a.x_manuel !== true) {
+    const mk = require('../src/make');
+    const config = (await db.doc('app_meta/social').get()).data() || {};
+    const hook = mk.webhookUrl(config);
+    if (!hook) console.log('X: Make webhook adresi yok, gönderilmedi');
+    else {
+      const payload = { tur: 'son_dakika', zaman: new Date(now).toISOString(), baslik: h.baslik, ozet: h.ozet, kaynak: a.source_name || '', kaynak_sayisi: h.kaynaklar.length,
+        kaynaklar: h.kaynaklar.join(', '), link: `https://haberakisi.web.app/h/${h.id}`, gorsel: url, gorsel_kart: url, kategori: 'son-dakika', metin: h.x_metin, haber_id: h.id, maddeler: [], deneme: false, acil: true };
+      await mk.webhookSend(hook, payload);
+      await ref.update({ x_manuel: true });
+      await db.collection('social_log').add({ at: Timestamp.fromMillis(now), tur: 'son_dakika', story_id: h.id, title: h.baslik, url: payload.link, make: true, x: h.x_metin, dry_run: false, via: 'make', manuel: true });
+      console.log('X: Make senaryosuna gönderildi (kartlı)');
+    }
+  } else if (a.x_manuel === true) console.log('X: daha önce gönderilmiş, tekrar gönderilmedi');
   if (zaten) { console.log('Bildirim daha önce gönderilmiş, tekrar gönderilmedi.'); return; }
   const { getMessaging } = require('firebase-admin/messaging');
   const [title, ...rest] = String(h.bildirim_govde).split('\n');

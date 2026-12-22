@@ -8,16 +8,41 @@
     "Türk-İş ve Hak-İş tutarın geçim sıkıntısını gidermekten uzak olduğunu açıkladı"
   ],
   "neden": "Milyonlarca çalışanın maaşını ve işsizlik maaşı, kıdem tazminatı gibi asgari ücrete bağlı ödemeleri doğrudan etkiliyor.",
-  "kaynaklar": ["TRT Haber", "Ekonomim", "Dünya", "Habertürk", "Sözcü", "ShiftDelete.Net", "CNN Türk"],
+  "kaynaklar": [
+    "TRT Haber",
+    "Ekonomim",
+    "Dünya",
+    "Habertürk",
+    "Sözcü",
+    "ShiftDelete.Net",
+    "CNN Türk"
+  ],
   "bildirim_govde": "2027 asgari ücreti net 36.521 TL oldu\nKaynak: TRT Haber",
   "kart": {
-    "rozet": "SON DAKİKA", "baslik": "2027 asgari ücreti", "sag": "22 Aralık 2026",
+    "rozet": "SON DAKİKA",
+    "baslik": "2027 asgari ücreti",
+    "sag": "22 Aralık 2026",
     "satirlar": [
-      { "ad": "Net asgari ücret (2027)", "deger": "36.521 TL", "degisim": "%30", "yukari": true },
-      { "ad": "Önceki (2026)", "deger": "28.075,50 TL" },
-      { "ad": "İşverene destek (aylık)", "deger": "2.270 TL" },
-      { "ad": "Dolar karşılığı (yaklaşık)", "deger": "710 $" }
+      {
+        "ad": "Net asgari ücret (2027)",
+        "deger": "36.521 TL",
+        "degisim": "%30",
+        "yukari": true
+      },
+      {
+        "ad": "Önceki (2026)",
+        "deger": "28.075,50 TL"
+      },
+      {
+        "ad": "İşverene destek (aylık)",
+        "deger": "2.270 TL"
+      },
+      {
+        "ad": "Dolar karşılığı (yaklaşık)",
+        "deger": "710 $"
+      }
     ],
     "alt": "Kaynak: Bakan Işıkhan açıklaması · dolar karşılığı: Habertürk · haberakisi.web.app"
-  }
+  },
+  "x_metin": "SON DAKİKA | 2027 asgari ücreti net 36.521 TL oldu\n\nBakan Vedat Işıkhan'ın açıklamasına göre net asgari ücret, 2026'daki 28.075,50 TL'den yaklaşık yüzde 30 artışla 36.521 TL'ye yükseldi. İşverene aylık 2.270 TL destek verilecek.\n\nAyrıntılar: haberakisi.web.app/h/b8836ae467c3b18b3b252a3462ecd6d5c60cf8f1\n\n#asgariücret"
 }
