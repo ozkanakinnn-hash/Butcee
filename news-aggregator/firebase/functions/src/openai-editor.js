@@ -120,7 +120,9 @@ function cevapCoz(response, role) {
     if (role === 'bulten') {
       // Bülten düz metindir: model JSON dizgesi ("...") ya da doğrudan metin döndürebilir; ikisi de kabul
       try { value = JSON.parse(ham); } catch { value = ham; }
-      if (typeof value !== 'string' || !value.trim()) throw new Error('bülten metin olmalı');
+      // Nesne içinde dönerse ({"ozet": "..."} gibi) ilk anlamlı metin alanı alınır
+      if (value && typeof value === 'object') value = ['ozet', 'metin', 'text', 'bulten', 'summary', 'editorial_summary'].map((k) => value[k]).find((x) => typeof x === 'string' && x.trim()) || '';
+      if (typeof value !== 'string' || !value.trim()) throw new Error(`bülten metin olmalı: ${ham.slice(0, 60)}`);
     } else {
       try { value = JSON.parse(ham.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new Error(`value_json JSON değil: ${ham.slice(0, 60)}`); }
       if (!value || typeof value !== 'object') throw new Error('value_json nesne olmalı');

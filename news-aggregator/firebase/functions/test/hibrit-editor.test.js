@@ -314,6 +314,7 @@ test('yanıt çözümü: bülten düzeltmesi düz metin ya da JSON dizgesi olabi
   const resp = (v) => ({ status: 'completed', output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: JSON.stringify({ decision: 'revise', value_json: v, gerekce: '' }) }] }] });
   assert.equal(oe.cevapCoz(resp('Komisyon toplandı; karar bekleniyor.'), 'bulten').value, 'Komisyon toplandı; karar bekleniyor.');
   assert.equal(oe.cevapCoz(resp('"Komisyon toplandı."'), 'bulten').value, 'Komisyon toplandı.');
+  assert.equal(oe.cevapCoz(resp('{"ozet":"Komisyon nesne içinde döndü."}'), 'bulten').value, 'Komisyon nesne içinde döndü.', 'canlıdaki ilk çağrının biçimi');
   assert.deepEqual(oe.cevapCoz(resp('```json\n{"baslik":"B","ozet":"O"}\n```'), 'x').value, { baslik: 'B', ozet: 'O' });
   assert.throws(() => oe.cevapCoz(resp('düz metin'), 'x'), /JSON değil/);
 });
