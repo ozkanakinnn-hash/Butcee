@@ -61,8 +61,8 @@ test('Son Dakika kaynağı var olan haberleri işaretler, yenilerini breaking_at
   }
 });
 
-test('Son Dakika kaynağının yeni haberi Son Dakika kategorisine yazılır; eski Gündem kayıtları taşınır', { skip }, async () => {
-  const { getFirestore, Timestamp } = require('firebase-admin/firestore');
+test('Son dakika akışının haberi Gündem\'e yazılır (son dakika sinyaliyle); karar olay düzeyinde verilir', { skip }, async () => {
+  const { getFirestore } = require('firebase-admin/firestore');
   const { ingestAllSources } = require('../src/ingest');
   const { moveBreakingSourceArticles } = require('../src/maintenance');
   const db = getFirestore();
@@ -77,12 +77,6 @@ test('Son Dakika kaynağının yeni haberi Son Dakika kategorisine yazılır; es
   await ingestAllSources(db, { hepsi: true, fetchImpl: async () => new Response(fixture), now: new Date('2026-11-06T12:00:00Z'), notify: false });
   const docs = (await db.collection('articles').get()).docs;
   assert.equal(docs.length, 4);
-  assert.ok(docs.every((d) => d.get('category_id').id === 'son-dakika' && d.get('breaking_at')));
-
-  // Eski düzende Gündem'e yazılmış kayıt taşınır
-  await db.doc('articles/eski').set({ title: 'Eski', source_id: 'sd2', category_id: db.doc('categories/gundem'), published_at: Timestamp.now() });
-  const r = await moveBreakingSourceArticles(db);
-  assert.equal(r.moved, 1);
-  assert.equal((await db.doc('articles/eski').get()).get('category_id').id, 'son-dakika');
-  assert.equal((await moveBreakingSourceArticles(db)).moved, 0, 'bir kez çalışır');
+  assert.ok(docs.every((d) => d.get('category_id').id === 'gundem' && d.get('breaking_at')));
+  assert.equal((await moveBreakingSourceArticles(db)).moved, 0, 'kaynağa göre taşıma kapalı');
 });

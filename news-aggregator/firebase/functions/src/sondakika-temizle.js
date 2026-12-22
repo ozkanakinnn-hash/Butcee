@@ -1,68 +1,185 @@
 'use strict';
 
 /**
- * Son Dakika sekmesi temizliği (22 Aralık 2026): son dakika kaynaklarından gelen haberler "son-dakika" kategorisiyle
- * kaydediliyor; uygulamanın Son Dakika sekmesi bu kategoriyi listelediği için saatler önceki ya da sıradan haberler
- * ("Gündem" etiketiyle) orada kalıyordu. Bu iş doğrulanmış son-dakika haberlerinden
- *  - 3 saatten eski olanları (uygulamadaki "taze son dakika" süresiyle aynı) ve
- *  - gerçek son dakika olmayanları (3'ten az yayıncı ve olağanüstü/geniş kitle haberi değil)
- * "gundem" kategorisine taşır. Gündem sekmesi iki kategoriyi birlikte gösterdiği için haber kaybolmaz.
+ * SON DAKİKA MASASI (22 Aralık 2026) — tek karar, tek alan.
+ *
+ * Sorun: son dakika kararı üç yerde ayrı veriliyordu. Uygulamanın Son Dakika sekmesi `category_id == son-dakika`
+ * haberleri, kırmızı "Son Dakika" etiketi ise `breaking_at` alanı (3 saat) gösteriyordu. Yayıncıların "son dakika"
+ * RSS akışlarının çoğu genel haber akışı (TRT 70, AA güncel 46, Habertürk manşet 41 haber/gün); gerçek editör seçimi
+ * son dakika akışları (NTV, Sözcü) günde 3–5 haber veriyor. Sonuç: sekmede saatler önceki sıradan haberler,
+ * Gündem'de "Son Dakika" etiketli ama sekmede olmayan haberler (Bakan Bolat).
+ *
+ * Kural (ajans modeli): karar AKIŞA göre değil OLAYA göre verilir ve iki alan birlikte yazılır:
+ *   son dakika ⇔ category_id = son-dakika VE breaking_at var (uygulama ikisine de bakar → sekme = etiket).
+ * Kademeler (sd_seviye):
+ *   flas       — olağanüstü/can güvenliği olayı (deprem, yangın, patlama, çökme, saldırı, can kaybı) ve 2+ yayıncı
+ *   son_dakika — geniş kitle haberi (asgari ücret, zam, faiz, emekli…) 2+ yayıncı, ya da konu ne olursa olsun 6+ yayıncı
+ *   (Telegram /sondakika <id> ile editör elle son dakika yapar, /sondakika_kaldir <id> ile kaldırır.)
+ * Yaşam döngüsü: son gelişmeden (özetin son güncellenmesi) 2 saat sonra, en geç ilk doğrulamadan 6 saat sonra haber
+ * eski kategorisine (yoksa Gündem'e) döner ve etiketi kalkar. Yeni gelişme gelirse (2 saat içinde) yeniden yükselir.
  * Uygulama güncellemesi gerektirmez. Kapatmak: app_meta/social.son_dakika_temizle=false
  */
 
-const TAZE_MS = 3 * 3_600_000;
+const PENCERE_MS = 2 * 3_600_000; // son gelişmeden bu kadar sonra Gündem'e geçer
+const AZAMI_MS = 6 * 3_600_000; // bir olay en fazla bu kadar son dakikada kalır
+const TAZE_MS = 3 * 3_600_000; // uygulamadaki etiket süresi (eski haberlerdeki artık işaret temizliği)
+const ALARM_KAYNAK = 8; // bu kadar yayıncının verdiği haber bizde yoksa editöre uyarı
 
-const ms = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : Number(v) || 0);
+const ms = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : v instanceof Date ? v.getTime() : Number(v) || 0);
+const catId = (c) => (!c ? '' : typeof c === 'string' ? c.split('/').pop() : c.id || '');
+const kaynakSayisi = (a = {}) => Number((a.brief && a.brief.n) || a.source_count) || (Array.isArray(a.sources) ? a.sources.length : 0) || 1;
 
-/**
- * Gerçek son dakika mı? (22 Aralık: yayıncıların "son dakika" RSS akışları genel haber akışı; günde 349 haber "son
- * dakika" sayılıyordu, gerçek son dakika 5–15). Karar AKIŞA göre değil OLAYA göre:
- *  - olağanüstü/acil olay (deprem, yangın, patlama, çökme, saldırı, can kaybı…) ya da geniş kitle haberi (asgari ücret, zam, faiz…) ve 2+ yayıncı
- *  - ya da konu ne olursa olsun 6+ yayıncının verdiği haber
- */
-function gercekSonDakika(a = {}) {
+/** Kademe: 'flas' | 'son_dakika' | '' (yalnız içerik ve yayıncı sayısına göre; zaman bakmaz). */
+function seviye(a = {}) {
   const mk = require('./make');
   const baslik = `${a.ai_title || ''} ${a.title || ''}`;
-  const n = Number(a.source_count) || (Array.isArray(a.sources) ? a.sources.length : 0) || 1;
-  if (n >= 6) return true;
-  return n >= 2 && (mk.isOlaganustu(baslik) || mk.genisKitle(baslik) || require('./gorsel').hassasOlay(baslik));
-}
-
-/** Saf karar: bu haber son-dakika kategorisinden çıkarılmalı mı? */
-function tasinmali(a = {}, now = Date.now()) {
-  const at = ms(a.breaking_at) || ms(a.verified_at) || ms(a.published_at);
-  if (!at || now - at > TAZE_MS) return 'eski';
-  if (!gercekSonDakika(a)) return 'sıradan';
+  const n = kaynakSayisi(a);
+  if (n >= 2 && (mk.isOlaganustu(baslik) || require('./gorsel').hassasOlay(baslik))) return 'flas';
+  if (n >= 6 || (n >= 2 && mk.genisKitle(baslik))) return 'son_dakika';
   return '';
 }
 
-async function runSonDakikaTemizle(db, { now = Date.now(), limit = 150 } = {}) {
-  const sd = db.doc('categories/son-dakika');
-  const gundem = db.doc('categories/gundem');
-  const snap = await db.collection('articles').where('category_id', '==', sd).where('verified', '==', true).limit(limit).get();
-  let tasinan = 0;
-  const neden = {};
-  for (const d of snap.docs) {
-    const r = tasinmali(d.data() || {}, now);
-    if (!r) continue;
-    await d.ref.update({ category_id: gundem, kategori_once: 'son-dakika', kategori_neden: r });
-    tasinan += 1;
-    neden[r] = (neden[r] || 0) + 1;
+/** Geriye uyumluluk: gerçek son dakika mı? (zaman bakmaz) */
+const gercekSonDakika = (a = {}) => Boolean(seviye(a));
+
+/**
+ * Tek karar: bu haber ŞU AN son dakika mı?
+ * @returns {{sd: boolean, seviye: string, neden: string}}
+ */
+function karar(a = {}, now = Date.now()) {
+  const ilk = ms(a.verified_at) || ms(a.breaking_at) || ms(a.published_at);
+  const son = Math.max(ilk, ms(a.brief && a.brief.at), ms(a.sd_elle_at));
+  if (a.sd_elle === false) return { sd: false, seviye: '', neden: 'editör kaldırdı' };
+  if (a.sd_elle === true && now - ms(a.sd_elle_at) <= PENCERE_MS) return { sd: true, seviye: a.sd_seviye || 'son_dakika', neden: 'editör' };
+  const sv = seviye(a);
+  if (!sv) return { sd: false, seviye: '', neden: 'sıradan' };
+  if (!ilk || now - son > PENCERE_MS || now - ilk > AZAMI_MS) return { sd: false, seviye: sv, neden: 'eski' };
+  return { sd: true, seviye: sv, neden: '' };
+}
+
+/** Geriye uyumluluk: son-dakika kategorisinden çıkarılmalı mı? ('' = kalmalı) */
+function tasinmali(a = {}, now = Date.now()) {
+  const k = karar({ verified_at: a.breaking_at, ...a }, now);
+  return k.sd ? '' : k.neden === 'sıradan' ? 'sıradan' : 'eski';
+}
+
+/** Kararı belgeye uygulamak için gereken alan değişiklikleri (değişiklik yoksa null). */
+function guncelleme(a = {}, k, { now = Date.now(), FieldValue, Timestamp, db } = {}) {
+  const cat = catId(a.category_id);
+  const u = {};
+  if (k.sd) {
+    if (cat !== 'son-dakika') {
+      u.category_id = db.doc('categories/son-dakika');
+      u.kategori_once = cat || 'gundem';
+    }
+    if (!a.breaking_at) u.breaking_at = Timestamp.fromMillis(Math.max(ms(a.brief && a.brief.at), ms(a.verified_at)) || now);
+    if (a.sd_seviye !== k.seviye) u.sd_seviye = k.seviye;
+  } else {
+    if (cat === 'son-dakika') {
+      const once = catId(a.kategori_once);
+      u.category_id = db.doc(`categories/${once && once !== 'son-dakika' ? once : 'gundem'}`);
+      u.kategori_neden = k.neden;
+    }
+    if (a.breaking_at) {
+      u.breaking_at = FieldValue.delete();
+      u.breaking_kaynak = a.breaking_at;
+    }
+    if (a.sd_seviye) u.sd_seviye = FieldValue.delete();
   }
-  // İkinci geçiş: son 3 saatte "son dakika" işareti (breaking_at) almış ama gerçek son dakika olmayan haberlerin işareti
-  // kaldırılır; uygulama bu haberlere kırmızı "SON DAKİKA" etiketi koymaz (Gündem'de normal haber olarak görünür).
-  let isaretKalkan = 0;
+  return Object.keys(u).length ? u : null;
+}
+
+/** Çok yayıncının verdiği ama bizde doğrulanmış olarak çıkmamış haber → editöre (Telegram) bir kez uyarı. */
+async function kacanAlarm(db, { now, token, fetchImpl, chatId }) {
+  if (!token || !chatId) return 0;
+  const news = (await db.doc('notify_state/news').get()).data() || {};
+  const brief = (await db.doc('notify_state/brief').get()).data() || {};
+  const done = brief.done || {};
+  const ref = db.doc('notify_state/sondakika_alarm');
+  const st = (await ref.get()).data() || {};
+  const gonderildi = { ...(st.ids || {}) };
+  const yeni = (news.stories || []).filter((s) => s && s.id && Array.isArray(s.srcs) && s.srcs.length >= ALARM_KAYNAK
+    && now - (s.first_ms || s.last_ms || 0) <= 90 * 60_000 && !(done[s.id] && done[s.id].pub) && !gonderildi[s.id]);
+  if (!yeni.length) return 0;
+  for (const s of yeni.slice(0, 3)) {
+    const text = `⚠️ Kaçan haber olabilir: ${s.srcs.length} yayıncı verdi, bizde henüz yayında değil.\n\n${String(s.title || '').slice(0, 200)}\nKaynaklar: ${s.srcs.slice(0, 6).join(', ')}\n\nSon dakika yapmak için: /sondakika ${s.id}`;
+    try {
+      await fetchImpl(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }) });
+    } catch { /* uyarı ana işi bozmaz */ }
+    gonderildi[s.id] = now;
+  }
+  const kalan = Object.fromEntries(Object.entries(gonderildi).filter(([, t]) => now - t < 86_400_000));
+  await ref.set({ ids: kalan, last_at: now });
+  return yeni.length;
+}
+
+async function runSonDakikaTemizle(db, { now = Date.now(), limit = 150, token = '', fetchImpl = fetch } = {}) {
+  const { FieldValue, Timestamp } = require('firebase-admin/firestore');
+  const env = { now, FieldValue, Timestamp, db };
+  const sonuc = { incelenen: 0, tasinan: 0, yukselen: 0, neden: {}, isaretKalkan: 0 };
+  const gorulen = new Set();
+  const uygula = async (d) => {
+    if (gorulen.has(d.id || d.ref.id)) return;
+    gorulen.add(d.id || d.ref.id);
+    const a = d.data() || {};
+    sonuc.incelenen += 1;
+    const k = karar(a, now);
+    const u = guncelleme(a, k, env);
+    if (!u) return;
+    await d.ref.update(u);
+    if (u.category_id && k.sd) sonuc.yukselen += 1;
+    else if (u.category_id) { sonuc.tasinan += 1; sonuc.neden[k.neden] = (sonuc.neden[k.neden] || 0) + 1; }
+    else if (u.breaking_at && !k.sd) sonuc.isaretKalkan += 1;
+  };
+  // 1) Son 6 saatte doğrulanmış olaylar: kararı uygula (yükselt / indir / etiketi düzelt)
   try {
-    const { FieldValue, Timestamp } = require('firebase-admin/firestore');
+    const son = await db.collection('articles').where('verified', '==', true)
+      .where('verified_at', '>=', Timestamp.fromMillis(now - AZAMI_MS)).limit(300).get();
+    for (const d of son.docs) await uygula(d);
+  } catch { /* dizin yoksa 2. adım yine çalışır */ }
+  // 2) Sekmede kalmış eski haberler (6 saatten eski doğrulanmış son-dakika kayıtları)
+  const sd = await db.collection('articles').where('category_id', '==', db.doc('categories/son-dakika'))
+    .where('verified', '==', true).limit(limit).get();
+  for (const d of sd.docs) await uygula(d);
+  // 3) Doğrulanmamış (akışta görünmeyen) haberlerde kalan "son dakika" işaretleri: gerçek değilse kaldırılır
+  try {
     const br = await db.collection('articles').where('breaking_at', '>=', Timestamp.fromMillis(now - TAZE_MS)).limit(400).get();
     for (const d of br.docs) {
+      if (gorulen.has(d.id || d.ref.id)) continue;
       const a = d.data() || {};
       if (gercekSonDakika(a)) continue;
       await d.ref.update({ breaking_at: FieldValue.delete(), breaking_kaynak: a.breaking_at || null });
-      isaretKalkan += 1;
+      sonuc.isaretKalkan += 1;
     }
   } catch { /* işaret temizliği ana işi bozmaz */ }
-  return { incelenen: snap.size, tasinan, neden, isaretKalkan };
+  // 4) Kaçan haber uyarısı (editöre)
+  try {
+    const soc = (await db.doc('app_meta/social').get()).data() || {};
+    if (soc.kacan_alarm !== false) sonuc.alarm = await kacanAlarm(db, { now, token, fetchImpl, chatId: soc.owner_chat_id });
+  } catch { /* uyarı ana işi bozmaz */ }
+  return sonuc;
 }
 
-module.exports = { runSonDakikaTemizle, tasinmali, gercekSonDakika, TAZE_MS };
+/** Telegram editör komutu: /sondakika [id|bağlantı] — boşsa şu anki son dakikaları listeler. */
+async function elleKomut(db, arg = '', { kaldir = false, now = Date.now() } = {}) {
+  const id = String(arg || '').trim().split(/[\s/]+/).filter(Boolean).pop() || '';
+  if (!id) {
+    const snap = await db.collection('articles').where('category_id', '==', db.doc('categories/son-dakika')).where('verified', '==', true).limit(20).get();
+    const satir = snap.docs.map((d) => { const a = d.data() || {}; return `• ${a.sd_seviye === 'flas' ? 'FLAŞ' : 'SON DAKİKA'} — ${(a.ai_title || a.title || '').slice(0, 90)} (${d.id})`; });
+    return satir.length ? `🔴 Şu an son dakikada ${satir.length} haber:\n${satir.join('\n')}\n\nKaldırmak: /sondakika_kaldir <kimlik>` : 'Şu an son dakikada haber yok. Eklemek: /sondakika <kimlik veya haberakisi.web.app/h/… bağlantısı>';
+  }
+  if (!/^[\w-]{6,}$/.test(id)) return 'Geçersiz kimlik.';
+  const ref = db.doc(`articles/${id}`);
+  const snap = await ref.get();
+  if (!snap.exists) return 'Haber bulunamadı.';
+  const a = snap.data() || {};
+  const { FieldValue, Timestamp } = require('firebase-admin/firestore');
+  const yeni = { ...a, sd_elle: !kaldir, sd_elle_at: Timestamp.fromMillis(now) };
+  const u = guncelleme(a, karar(yeni, now), { now, FieldValue, Timestamp, db }) || {};
+  await ref.update({ ...u, sd_elle: !kaldir, sd_elle_at: Timestamp.fromMillis(now) });
+  const baslik = (a.ai_title || a.title || '').slice(0, 120);
+  if (kaldir) return `✅ Son dakikadan kaldırıldı: ${baslik}`;
+  return a.verified ? `🔴 Son dakika yapıldı (2 saat): ${baslik}` : `🔴 İşaretlendi ama haber henüz doğrulanmamış (özeti yok); özet yazılınca sekmede görünür: ${baslik}`;
+}
+
+module.exports = { runSonDakikaTemizle, tasinmali, gercekSonDakika, seviye, karar, guncelleme, elleKomut, kacanAlarm, TAZE_MS, PENCERE_MS, AZAMI_MS };

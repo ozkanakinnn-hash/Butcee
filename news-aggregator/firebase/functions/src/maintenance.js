@@ -52,6 +52,8 @@ async function backfillSearchKeywords(db, { maxDocs = 3000 } = {}) {
  * Bir kerelik: Son Dakika kaynaklarının daha önce Gündem'e yazılmış haberlerini Son Dakika kategorisine taşır.
  */
 async function moveBreakingSourceArticles(db) {
+  // 22 Aralık 2026: kapatıldı. Son dakika kararı olay düzeyinde (src/sondakika-temizle.js); kaynağa göre taşıma yok.
+  if (db) return { done: true, moved: 0, kapali: true };
   const metaRef = db.doc('app_meta/breaking_category');
   if (((await metaRef.get()).data() || {}).version >= 1) return { done: true, moved: 0 };
   const sources = await db.collection('sources').where('is_breaking', '==', true).get();

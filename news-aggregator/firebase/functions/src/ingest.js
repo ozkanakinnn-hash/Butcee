@@ -33,6 +33,13 @@ const FIRESTORE_IN_LIMIT = 30;
 const SOURCE_CONCURRENCY = 5;
 const BREAKING_CATEGORY_ID = 'son-dakika';
 /**
+ * 22 Aralık 2026: yayıncıların bu "son dakika/manşet" akışları aslında genel haber akışı (TRT 70, AA güncel 46,
+ * Habertürk manşet 41 haber/gün). Son dakika kaynağı sayılmazlar; normal gündem kaynağı gibi işlenirler.
+ * Gerçek editör seçimi son dakika akışları (NTV, Sözcü: günde 3–5 haber) sinyal olarak kalır.
+ */
+const GENEL_AKIS = new Set(['aa-guncel', 'haberturk-manset', 'trt-son-dakika']);
+const sonDakikaKaynagi = (source = {}) => source.is_breaking === true && !GENEL_AKIS.has(source.id);
+/**
  * Okuma kotası koruması: kaynağın bir önceki çalışmada gördüğü en yeni haberden bu kadar eski
  * haberler zaten işlenmiştir; veritabanına sorulmadan atlanır (geç yayınlananlar için pay bırakılır).
  */
@@ -231,7 +238,8 @@ function resolveCategoryRef(db, value) {
 const PROBATION_MAX_ERRORS = 6;
 
 async function ingestSource(db, sourceDoc, categories, { fetchImpl, now = new Date() } = {}) {
-  const source = { id: sourceDoc.id, ...sourceDoc.data() };
+  const raw = { id: sourceDoc.id, ...sourceDoc.data() };
+  const source = { ...raw, is_breaking: sonDakikaKaynagi(raw) };
   const result = { source: source.source_name, fetched: 0, added: 0, notModified: false, error: null };
 
   try {
@@ -247,9 +255,11 @@ async function ingestSource(db, sourceDoc, categories, { fetchImpl, now = new Da
       return result;
     }
 
-    // Son Dakika kaynaklarının haberleri Son Dakika kategorisine yazılır (Gündem'de tekrar görünmesin).
-    const categoryRef = source.is_breaking
-      ? db.collection('categories').doc(BREAKING_CATEGORY_ID)
+    // 22 Aralık 2026: hiçbir akış haberi doğrudan Son Dakika kategorisine yazmaz. Son dakika kararı olay düzeyinde
+    // (src/sondakika-temizle.js) verilir; son dakika akışlarının haberleri Gündem'e (ya da kaynağın kategorisine) yazılır.
+    const kat = categoryIdOf(source);
+    const categoryRef = source.is_breaking || GENEL_AKIS.has(source.id) || kat === BREAKING_CATEGORY_ID
+      ? db.collection('categories').doc(kat && kat !== BREAKING_CATEGORY_ID ? kat : 'gundem')
       : resolveCategoryRef(db, source.category_id);
     const category = categoryRef ? categories.get(categoryRef.id) : null;
     const ctx = {
@@ -358,7 +368,7 @@ function taramaDakika(source = {}) {
   const streak = Number(source.error_streak) || 0;
   if (streak >= 3) return streak >= 6 ? 60 : [10, 20, 40][streak - 3];
   if (Number(source.tarama_dk) > 0) return Number(source.tarama_dk);
-  if (source.is_breaking) return 5;
+  if (sonDakikaKaynagi(source)) return 5;
   const cat = categoryIdOf(source);
   if (HIZLI_KATEGORI.has(cat)) return 5;
   return KATEGORI_DK[cat] || 10;
@@ -434,4 +444,6 @@ module.exports = {
   taramaZamani,
   MAX_ARTICLE_AGE_DAYS,
   BREAKING_CATEGORY_ID,
+  GENEL_AKIS,
+  sonDakikaKaynagi,
 };

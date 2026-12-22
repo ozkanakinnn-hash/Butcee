@@ -266,19 +266,70 @@ test('Son Dakika sekmesi: 3 saatten eski ve sıradan haber Gündem\'e taşınır
   assert.equal(tasinmali({ breaking_at: now - 600_000, source_count: 3, ai_title: "Bakan Göktaş'tan sosyal medya düzenlemesi açıklaması" }, now), 'sıradan', 'son dakika akışından gelmesi yetmez');
   assert.equal(tasinmali({ breaking_at: now - 600_000, source_count: 2, ai_title: "Gaziantep'te fizyoterapi merkezinde yangın: 3 ölü" }, now), '', 'olağanüstü olay');
   const docs = new Map([
-    ['articles/a', { category_id: 'sd', verified: true, breaking_at: now - 5 * 3_600_000, source_count: 4, ai_title: 'Ankara’da savunma görüşmesi' }],
-    ['articles/b', { category_id: 'sd', verified: true, breaking_at: now - 300_000, source_count: 7, ai_title: 'Deprem: Van’da 5,4' }],
+    ['articles/a', { category_id: { id: 'son-dakika' }, verified: true, breaking_at: now - 5 * 3_600_000, source_count: 4, ai_title: 'Ankara’da savunma görüşmesi' }],
+    ['articles/b', { category_id: { id: 'son-dakika' }, verified: true, breaking_at: now - 300_000, verified_at: now - 300_000, source_count: 7, ai_title: 'Deprem: Van’da 5,4' }],
   ]);
   const ref = (p) => ({ path: p, id: p.split('/')[1], update: async (v) => docs.set(p, { ...docs.get(p), ...v }) });
   const db = {
-    doc: (p) => (p.startsWith('categories/') ? p.split('/')[1] === 'son-dakika' ? 'sd' : 'gd' : ref(p)),
+    doc: (p) => (p.startsWith('categories/') ? { id: p.split('/')[1] } : { ...ref(p), get: async () => ({ data: () => ({}) }), set: async () => {} }),
     collection: () => ({ where: (f) => (f === 'breaking_at' ? { limit: () => ({ get: async () => ({ size: 0, docs: [] }) }) } : { where: () => ({ limit: () => ({ get: async () => {
-      const list = [...docs.entries()].filter(([, v]) => v.category_id === 'sd' && v.verified).map(([p, v]) => ({ ref: ref(p), data: () => v }));
+      const list = [...docs.entries()].filter(([, v]) => v.category_id.id === 'son-dakika' && v.verified).map(([p, v]) => ({ id: p.split('/')[1], ref: ref(p), data: () => v }));
       return { size: list.length, docs: list };
     } }) }) }) }),
   };
   const r = await runSonDakikaTemizle(db, { now });
-  assert.deepEqual(r, { incelenen: 2, tasinan: 1, neden: { eski: 1 }, isaretKalkan: 0 });
-  assert.equal(docs.get('articles/a').category_id, 'gd');
-  assert.equal(docs.get('articles/b').category_id, 'sd');
+  assert.equal(r.tasinan, 1);
+  assert.deepEqual(r.neden, { 'sıradan': 1 });
+  assert.equal(docs.get('articles/a').category_id.id, 'gundem');
+  assert.equal(docs.get('articles/a').kategori_neden, 'sıradan');
+  assert.equal(docs.get('articles/b').category_id.id, 'son-dakika');
+  assert.equal(docs.get('articles/b').sd_seviye, 'flas');
+});
+
+test('Son dakika masası: tek karar — sekme ve etiket aynı; kademe, 2 saat kuralı, eski kategoriye dönüş, editör', () => {
+  const { karar, guncelleme, seviye } = require('../src/sondakika-temizle');
+  const { FieldValue, Timestamp } = require('firebase-admin/firestore');
+  const now = Date.parse('2026-12-22T20:00:00Z');
+  const db = { doc: (p) => ({ id: p.split('/')[1] }) };
+  const env = { now, FieldValue, Timestamp, db };
+  assert.equal(seviye({ ai_title: 'Konya’da bina çöktü: 3 ölü', brief: { n: 2 } }), 'flas');
+  assert.equal(seviye({ ai_title: '2027 asgari ücret açıklandı', brief: { n: 2 } }), 'son_dakika');
+  assert.equal(seviye({ ai_title: 'Bakan açıklama yaptı', brief: { n: 9 } }), 'son_dakika');
+  assert.equal(seviye({ ai_title: 'İyilik Treni yola çıktı', brief: { n: 3 } }), '');
+  // Bolat örneği: Ekonomi kategorisinde, 7 yayıncı, 35 dk önce → son dakikaya yükselir, eski kategorisi saklanır
+  const bolat = { category_id: { id: 'ekonomi' }, verified: true, verified_at: Timestamp.fromMillis(now - 35 * 60_000), brief: { n: 7, at: Timestamp.fromMillis(now - 35 * 60_000) }, ai_title: 'Bakan Bolat ihracat rakamlarını açıkladı' };
+  const k = karar(bolat, now);
+  assert.equal(k.sd, true);
+  const u = guncelleme(bolat, k, env);
+  assert.equal(u.category_id.id, 'son-dakika');
+  assert.equal(u.kategori_once, 'ekonomi');
+  assert.ok(u.breaking_at, 'etiket için breaking_at yazılır (sekme = etiket)');
+  // 2 saat sonra gelişme yoksa: Ekonomi'ye döner, etiket kalkar
+  const sonra = { ...bolat, category_id: { id: 'son-dakika' }, kategori_once: 'ekonomi', breaking_at: u.breaking_at, sd_seviye: 'son_dakika' };
+  const k2 = karar(sonra, now + 2.5 * 3_600_000);
+  assert.equal(k2.sd, false);
+  const u2 = guncelleme(sonra, k2, { ...env, now: now + 2.5 * 3_600_000 });
+  assert.equal(u2.category_id.id, 'ekonomi');
+  assert.ok(u2.breaking_at && u2.breaking_kaynak, 'etiket kaldırılır, kaynak işareti saklanır');
+  // Yeni gelişme (özet güncellendi) → 2 saat daha son dakikada; ama ilk doğrulamadan 6 saat sonra kesin çıkar
+  assert.equal(karar({ ...sonra, brief: { n: 9, at: now + 2.4 * 3_600_000 } }, now + 2.5 * 3_600_000).sd, true);
+  assert.equal(karar({ ...sonra, brief: { n: 9, at: now + 6.4 * 3_600_000 } }, now + 6.5 * 3_600_000).sd, false);
+  // Sıradan haber son dakika etiketiyle görünmez (sekmede değilse etikette de değil)
+  const sira = { category_id: { id: 'ekonomi' }, verified: true, verified_at: now - 600_000, breaking_at: now - 600_000, brief: { n: 2 }, ai_title: 'Fuar kapılarını açtı' };
+  const u3 = guncelleme(sira, karar(sira, now), env);
+  assert.ok(!u3.category_id && u3.breaking_at, 'yalnız etiket kalkar');
+  // Editör: elle son dakika (2 saat) ve elle kaldırma
+  assert.equal(karar({ ...sira, sd_elle: true, sd_elle_at: now - 60_000 }, now).sd, true);
+  assert.equal(karar({ ...bolat, sd_elle: false }, now).sd, false);
+  // Değişiklik yoksa yazma yok
+  assert.equal(guncelleme({ ...bolat, category_id: { id: 'son-dakika' }, breaking_at: 1, sd_seviye: 'son_dakika' }, k, env), null);
+});
+
+test('Kaynaklar: genel akışlar son dakika kaynağı sayılmaz; hiçbir akış doğrudan Son Dakika kategorisine yazmaz', () => {
+  const { sonDakikaKaynagi, taramaDakika } = require('../src/ingest');
+  assert.equal(sonDakikaKaynagi({ id: 'trt-son-dakika', is_breaking: true }), false);
+  assert.equal(sonDakikaKaynagi({ id: 'aa-guncel', is_breaking: true }), false);
+  assert.equal(sonDakikaKaynagi({ id: 'haberturk-manset', is_breaking: true }), false);
+  assert.equal(sonDakikaKaynagi({ id: 'ntv-son-dakika', is_breaking: true }), true);
+  assert.equal(taramaDakika({ id: 'ntv-son-dakika', is_breaking: true }), 5);
 });

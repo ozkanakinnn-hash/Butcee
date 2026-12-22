@@ -106,7 +106,7 @@ exports.fetchRssFeeds = onSchedule(
     // Son Dakika sekmesi: 3 saatten eski / sıradan haberler Gündem'e taşınır (her turda; hafif sorgu)
     try {
       const soc = (await db.doc('app_meta/social').get()).data() || {};
-      if (soc.son_dakika_temizle !== false) { const t = await require('./src/sondakika-temizle').runSonDakikaTemizle(db); if (t.tasinan) logger.info('Son dakika temizliği', t); }
+      if (soc.son_dakika_temizle !== false) { const t = await require('./src/sondakika-temizle').runSonDakikaTemizle(db, { token: usable(TELEGRAM_BOT_TOKEN.value()) ? TELEGRAM_BOT_TOKEN.value().trim() : '' }); if (t.tasinan || t.yukselen || t.isaretKalkan || t.alarm) logger.info('Son dakika masası', t); }
     } catch (err) { logger.warn('Son dakika temizliği', { error: err.message }); }
     if (yavasTur) try { await require('./src/x-gonder').eskiKayitlariSil(db); } catch (err) { logger.warn('Yayın kaydı temizliği', { error: err.message }); }
     if (yavasTur) try {

@@ -33,6 +33,8 @@ const COMMANDS = [
   ['kota', 'Bugünkü X gönderi sayısı ve yapay zekâ kota kullanımı'],
   ['golge', '100 puanlık gölge yayın puanı ile bugünkü X seçiminin karşılaştırması'],
   ['acil_durdur', 'ACİL: tüm X paylaşımını durdur, bekleyen onayları iptal et (açmak: /x_ac)'],
+  ['sondakika', 'Son dakikadaki haberler; /sondakika <kimlik veya haber bağlantısı> ile 2 saatliğine son dakika yap'],
+  ['sondakika_kaldir', 'Haberi son dakikadan kaldır: /sondakika_kaldir <kimlik>'],
   ['dryrun', 'Deneme kipi: /dryrun ac (paylaşmaz, yalnız kaydeder) · /dryrun kapat'],
   ['x_ac', 'X otomatik paylaşımını aç'],
   ['x_kapat', 'X otomatik paylaşımını kapat'],
@@ -179,6 +181,8 @@ async function handleUpdate(db, update, opts = {}) {
     switch (c && c.cmd) {
       case 'durum': reply = await cmdDurum(db, now); break;
       case 'gundem': reply = await cmdGundem(db, now); break;
+      case 'sondakika': reply = await require('./sondakika-temizle').elleKomut(db, c.arg, { now }); break;
+      case 'sondakika_kaldir': reply = await require('./sondakika-temizle').elleKomut(db, c.arg, { kaldir: true, now }); break;
       case 'kaynaklar': reply = await cmdKaynaklar(db); break;
       case 'kuyruk': reply = await cmdKuyruk(db, now); break;
       case 'dizi_son': reply = await require('./dizi-onay').resendLast(db, { token: opts.token, chatId, fetchImpl: opts.fetchImpl, now }); break;
