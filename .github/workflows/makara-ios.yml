@@ -1,0 +1,173 @@
+# Makara (akin.ai5) iPhone: kodu Film-ark- deposunun main dalından alır, bu deponun Apple sırlarıyla çalışır.
+# Başlatma: .github/makara-islem dosyasının ilk satırını değiştirip göndermek ya da Run workflow.
+#   durum = yalnız okur | kimlik = akin.ai5 kaydeder | magaza = metin, görsel, yaş, fiyat | yukle = imzalı TestFlight yüklemesi
+# Hiçbiri incelemeye GÖNDERMEZ.
+name: Makara iOS
+on:
+  workflow_dispatch:
+    inputs:
+      islem:
+        required: true
+        default: durum
+        type: choice
+        options: [durum, kimlik, magaza, yukle]
+  push:
+    branches: [claude/focused-keller-jwbhop]
+    paths: [".github/makara-islem"]
+permissions:
+  contents: read
+concurrency:
+  group: makara-ios-${{ github.run_id }}
+jobs:
+  sec:
+    runs-on: ubuntu-latest
+    outputs:
+      islem: ${{ steps.s.outputs.islem }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: s
+        env:
+          GIRDI: ${{ inputs.islem }}
+        run: |
+          I="${GIRDI:-$(head -1 .github/makara-islem | cut -d' ' -f1)}"
+          case "$I" in durum|kimlik|magaza|yukle) echo "islem=$I" >> "$GITHUB_OUTPUT";; *) echo "Bilinmeyen işlem"; exit 1;; esac
+  asc:
+    needs: sec
+    if: needs.sec.outputs.islem != 'yukle'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUNDLE_ID: akin.ai5
+      ISLEM: ${{ needs.sec.outputs.islem }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: ozkanakinnn-hash/Film-ark-, ref: main, persist-credentials: false }
+      - name: Anahtar
+        run: |
+          python3 - "$RUNNER_TEMP/AuthKey.p8" <<'PY'
+          import os, re, sys, textwrap
+          body = re.sub(r"-----(BEGIN|END)[A-Z ]*-----", "", os.environ["ASC_PRIVATE_KEY"])
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", body)
+          open(sys.argv[1], "w").write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(body, 64)) + "\n-----END PRIVATE KEY-----\n")
+          PY
+          echo "KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+          echo "VERSION=$(grep '^APP_VERSION_NAME=' gradle.properties | cut -d= -f2 | tr -d ' \r')" >> "$GITHUB_ENV"
+          pip install -q "PyJWT[crypto]"
+      - name: İşlem
+        run: |
+          export PYTHONUNBUFFERED=1
+          python3 "iosApp/scripts/asc_$ISLEM.py"
+          if [ "$ISLEM" = kimlik ]; then python3 iosApp/scripts/asc_durum.py; fi
+      - name: Anahtarı sil
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+  yukle:
+    needs: sec
+    if: needs.sec.outputs.islem == 'yukle'
+    runs-on: macos-15-intel
+    timeout-minutes: 120
+    env:
+      BUNDLE_IDS: akin.ai5
+      BUNDLE_NAME: Makara
+      REQUIRE_APP_RECORD: "1"
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: ozkanakinnn-hash/Film-ark-, ref: main, persist-credentials: false }
+
+      - name: Sürüm ve sırlar
+        run: |
+          V="$(grep '^APP_VERSION_NAME=' gradle.properties | cut -d= -f2 | tr -d ' \r')"
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          echo "Sürüm: $V, yapı: $BUILD_NUMBER"
+          missing=0
+          for v in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY; do
+            if [ -z "${!v}" ]; then echo "::error::$v sırrı tanımlı değil"; missing=1; fi
+          done
+          [[ "$V" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "::error::Sürüm biçimi hatalı: $V"; missing=1; }
+          exit $missing
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: En yeni Xcode 26
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -v beta | sort -V | tail -1)"
+          xcodebuild -version
+
+      - name: API anahtarı ve Python
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          KEY="$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          python3 - "$KEY" <<'PY'
+          import os, re, sys, textwrap
+          body = re.sub(r"-----(BEGIN|END)[A-Z ]*-----", "", os.environ["ASC_PRIVATE_KEY"])
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", body)
+          if len(body) < 100:
+              sys.exit("ASC_PRIVATE_KEY çok kısa görünüyor.")
+          open(sys.argv[1], "w").write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(body, 64)) + "\n-----END PRIVATE KEY-----\n")
+          PY
+          chmod 600 "$KEY"
+          openssl pkey -in "$KEY" -noout 2>/dev/null || { echo "::error::ASC_PRIVATE_KEY geçerli bir özel anahtar değil."; exit 1; }
+          echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q "PyJWT[crypto]"
+
+      - name: Bundle kimliği, geçici dağıtım sertifikası ve App Store profili
+        run: '"$RUNNER_TEMP/venv/bin/python" iosApp/scripts/asc_signing.py setup "$RUNNER_TEMP/signing"'
+
+      - name: Proje (XcodeGen) ve Android SDK yolu
+        run: |
+          brew install xcodegen
+          echo "sdk.dir=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" > local.properties
+          cd iosApp && xcodegen generate
+
+      - name: "Arşivle (imzalı; Kotlin ortak modülü derleme adımında derlenir)"
+        working-directory: iosApp
+        run: |
+          set -o pipefail
+          xcodebuild -project Makara.xcodeproj -scheme Makara -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/Makara.xcarchive \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$APP_PROFILE" OTHER_CODE_SIGN_FLAGS="--keychain $SIGN_KEYCHAIN" \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            archive 2>&1 | tee archive.log | grep -E "error:|e: |\*\* ARCHIVE|BUILD FAILED" || true
+          grep -q "ARCHIVE SUCCEEDED" archive.log
+
+      - name: Arşiv hataları
+        if: failure()
+        run: |
+          grep -E "error:|^e: |Provisioning|signing|FAILURE|What went wrong" -A3 iosApp/archive.log | head -80 || true
+
+      - name: App Store Connect'e yükle
+        working-directory: iosApp
+        run: |
+          python3 - "$RUNNER_TEMP/signing/profiles.json" <<'PY'
+          import json, os, plistlib, sys
+          plistlib.dump({"method": "app-store-connect", "destination": "upload", "teamID": os.environ["APPLE_TEAM_ID"],
+                         "signingStyle": "manual", "signingCertificate": "Apple Distribution",
+                         "provisioningProfiles": json.load(open(sys.argv[1])), "uploadSymbols": True,
+                         "manageAppVersionAndBuildNumber": False}, open("ExportOptions.plist", "wb"))
+          PY
+          set -o pipefail
+          xcodebuild -exportArchive -archivePath build/Makara.xcarchive -exportOptionsPlist ExportOptions.plist \
+            -exportPath build/export -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee export.log | tail -30
+          grep -qE "EXPORT SUCCEEDED|Upload succeeded|Uploaded" export.log
+          echo "### ✅ Makara $VERSION (yapı $BUILD_NUMBER) App Store Connect'e yüklendi" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Geçici sertifika ve profili sil
+        if: always()
+        run: |
+          [ -x "$RUNNER_TEMP/venv/bin/python" ] && "$RUNNER_TEMP/venv/bin/python" iosApp/scripts/asc_signing.py cleanup "$RUNNER_TEMP/signing" || true
+          rm -rf "$RUNNER_TEMP/keys" "$RUNNER_TEMP/signing"
