@@ -1,0 +1,185 @@
+# Waffle Ustası iOS: Godot → Xcode projesi → simülatörde açılış denemesi + imzalı arşiv → TestFlight yüklemesi.
+# Mac gerekmez. Actions → Run workflow; "yukle" kapalıyken yalnızca derler ve imzayı doğrular. İncelemeye göndermez.
+# Sırlar (depoda var): APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY.
+# Uygulama kaydı API ile açılamaz; yoksa yükleme "UYGULAMA_KAYDI_YOK" ile durur.
+name: Waffle Ustasi iOS App Store yükleme
+
+on:
+  workflow_dispatch:
+    inputs:
+      yukle:
+        description: "App Store Connect'e yükle"
+        type: boolean
+        default: false
+      simulator:
+        description: "Simülatörde açılış denemesi"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: waffle-ios-release
+  cancel-in-progress: false
+
+env:
+  GODOT_URL: https://github.com/godotengine/godot/releases/download/4.7.2-stable
+
+jobs:
+  proje:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: Waffle-Ustasi
+      - name: Godot ve iOS şablonu
+        run: |
+          mkdir -p "$RUNNER_TEMP/g" && cd "$RUNNER_TEMP/g"
+          E=Godot_v4.7.2-stable_linux.x86_64.zip; T=Godot_v4.7.2-stable_export_templates.tpz
+          for f in $E $T SHA512-SUMS.txt; do curl -sSfL --retry 4 -o $f "$GODOT_URL/$f" & done; wait
+          grep -E " ($E|$T)$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q $E; mv Godot_v4.7.2-stable_linux.x86_64 godot; chmod +x godot
+          D=~/.local/share/godot/export_templates/4.7.2.stable; mkdir -p $D
+          unzip -qoj $T templates/ios.zip templates/version.txt -d $D
+      - name: Xcode projesini üret (reklamsız)
+        run: |
+          cp -r Waffle-Ustasi "$RUNNER_TEMP/src"; cd "$RUNNER_TEMP/src"
+          rm -rf addons/admob ios/.gdignore
+          V="$(tr -d ' \n\r' < ios/RELEASE_VERSION)"
+          grep -q "application/short_version=\"$V\"" export_presets.cfg || { echo "::error::Sürüm export_presets.cfg ile aynı değil"; exit 1; }
+          # Takım kimliği gizli kalsın diye burada yer tutucu var; gerçek değer arşiv adımında verilir.
+          sed -i 's/application\/app_store_team_id=""/application\/app_store_team_id="ABCDE12345"/' export_presets.cfg
+          mkdir -p "$RUNNER_TEMP/out"
+          G="$RUNNER_TEMP/g/godot"
+          timeout 600 $G --headless --path . --import > import.log 2>&1 || { tail -40 import.log; exit 1; }
+          timeout 900 $G --headless --path . --export-release "iOS" "$RUNNER_TEMP/out/waffle.ipa" > export.log 2>&1 || { tail -60 export.log; exit 1; }
+          cd "$RUNNER_TEMP/out"; rm -rf *visionos*
+          test -s waffle.pck && test -d waffle.xcodeproj
+          python3 - <<'PY'
+          import plistlib, re
+          p = "waffle/waffle-Info.plist"
+          d = plistlib.loads(re.sub(rb"<string>\$", b"<string>$", open(p, "rb").read()))
+          for k in ("NSCameraUsageDescription", "NSPhotoLibraryUsageDescription"):
+              if not d.get(k): d.pop(k, None)
+          if not d.get("UIRequiredDeviceCapabilities"): d.pop("UIRequiredDeviceCapabilities", None)
+          d["CFBundleDevelopmentRegion"] = "tr"
+          assert d["NSMicrophoneUsageDescription"] and d["ITSAppUsesNonExemptEncryption"] is False, d
+          plistlib.dump(d, open(p, "wb"))
+          PY
+          tar -czf "$RUNNER_TEMP/proje.tgz" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xcode-proje
+          path: ${{ runner.temp }}/proje.tgz
+          retention-days: 3
+          compression-level: 0
+
+  simulator:
+    needs: proje
+    if: inputs.simulator
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: xcode-proje }
+      - name: Simülatörde aç, ekranları kaydet
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -v beta | sort -V | tail -1)"; xcodebuild -version
+          mkdir p shots; tar -xzf proje.tgz -C p; cd p
+          xcodebuild -project waffle.xcodeproj -scheme waffle -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath dd ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO build > sim.log 2>&1 || { grep -E "error:|ld:|Undefined" sim.log | head -40; exit 1; }
+          APP="$(find dd/Build/Products -name '*.app' -maxdepth 3 | head -1)"
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=[x for r,l in json.load(sys.stdin)['devices'].items() if 'iOS-26' in r for x in l if 'Pro Max' in x['name']]
+          print(d[-1]['udid'])")
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b >/dev/null
+          xcrun simctl install $ID "$APP"
+          xcrun simctl launch --console-pty $ID akin.ai4 > console.log 2>&1 &
+          for t in 1 2 3 4 5 6; do sleep 12; xcrun simctl io $ID screenshot ../shots/sim-$t.png || true; done
+          xcrun simctl spawn $ID launchctl list | grep akin.ai4 && echo "DURUM oyun çalışıyor" || echo "::error::Oyun kapandı"
+          grep -aE "ERROR|SCRIPT|error" console.log | head -30 || true
+          cp console.log ../shots/; cp ~/Library/Logs/DiagnosticReports/*waffle* ../shots/ 2>/dev/null || true
+          xcrun simctl spawn $ID launchctl list | grep -q akin.ai4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator
+          path: shots
+          retention-days: 7
+
+  imzali:
+    needs: proje
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    env:
+      BUNDLE_IDS: akin.ai4
+      BUNDLE_NAME: Waffle Ustasi
+      REQUIRE_APP_RECORD: ${{ inputs.yukle && '1' || '0' }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: Waffle-Ustasi/ios
+      - uses: actions/download-artifact@v4
+        with: { name: xcode-proje }
+      - name: Anahtar ve Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -v beta | sort -V | tail -1)"; xcodebuild -version
+          echo "VERSION=$(tr -d ' \n\r' < Waffle-Ustasi/ios/RELEASE_VERSION)" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/keys"; KEY="$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          python3 - "$KEY" <<'PY'
+          import os, re, sys, textwrap
+          body = re.sub(r"-----(BEGIN|END)[A-Z ]*-----", "", os.environ["ASC_PRIVATE_KEY"])
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", body)
+          open(sys.argv[1], "w").write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(body, 64)) + "\n-----END PRIVATE KEY-----\n")
+          PY
+          chmod 600 "$KEY"; echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
+          python3 -m venv "$RUNNER_TEMP/venv"; "$RUNNER_TEMP/venv/bin/pip" install -q "PyJWT[crypto]"
+      - name: Geçici sertifika ve profil
+        run: '"$RUNNER_TEMP/venv/bin/python" Waffle-Ustasi/ios/scripts/asc_signing.py setup "$RUNNER_TEMP/signing"'
+      - name: Arşivle
+        run: |
+          mkdir p; tar -xzf proje.tgz -C p; cd p
+          xcodebuild -project waffle.xcodeproj -scheme waffle -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath waffle.xcarchive DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" PROVISIONING_PROFILE_SPECIFIER="$APP_PROFILE" \
+            OTHER_CODE_SIGN_FLAGS="--keychain $SIGN_KEYCHAIN" MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            archive > archive.log 2>&1 || { grep -E "error:|ld:|Undefined|Provisioning" archive.log | sort -u | head -40; exit 1; }
+          A="$(ls -d waffle.xcarchive/Products/Applications/*.app)"
+          codesign --verify --deep --strict "$A" && echo "DURUM imza geçerli"
+          for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion CFBundleDisplayName MinimumOSVersion; do echo "DURUM $k $(/usr/libexec/PlistBuddy -c "Print $k" "$A/Info.plist")"; done
+          test -f "$A/PrivacyInfo.xcprivacy" && echo "DURUM gizlilik bildirimi var"; du -sh "$A"
+      - name: Yükle
+        run: |
+          cd p
+          D=${{ inputs.yukle && 'upload' || 'export' }}
+          cat > e.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string><key>destination</key><string>$D</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string><key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>akin.ai4</key><string>${APP_PROFILE}</string></dict>
+            <key>uploadSymbols</key><true/><key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath waffle.xcarchive -exportOptionsPlist e.plist -exportPath export \
+            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            > export.log 2>&1 || { grep -iE "error|ITMS" export.log | head -30; exit 1; }
+          grep -E "EXPORT SUCCEEDED|Upload succeeded" export.log; grep -i "warning.*ITMS" export.log || true
+          ls -la export 2>/dev/null || true
+          echo "DURUM $D tamam: $VERSION ($BUILD_NUMBER)"
+      - name: Temizlik
+        if: always()
+        run: |
+          [ -x "$RUNNER_TEMP/venv/bin/python" ] && "$RUNNER_TEMP/venv/bin/python" Waffle-Ustasi/ios/scripts/asc_signing.py cleanup "$RUNNER_TEMP/signing" || true
+          rm -rf "$RUNNER_TEMP/keys" "$RUNNER_TEMP/signing"

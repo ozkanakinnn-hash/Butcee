@@ -1,5 +1,5 @@
 extends SceneTree
-## Real game screens for the store listing. Args: <out dir> <tr|en>
+## Real game screens for the store listing. Args: <out dir> <tr|en> [ios]
 const Scene=preload("res://scenes/counter.tscn")
 const Model=preload("res://scripts/core/game_state.gd")
 const Store=preload("res://scripts/core/save_store.gd")
@@ -47,6 +47,7 @@ func service(g:RefCounted,recipes:Array,plate:Array)->void:
 func run()->void:
 	var a:=OS.get_cmdline_user_args();out=a[0];lang=a[1]
 	scene=Scene.instantiate();scene.store=Store.new("user://store-%d.json"%Time.get_ticks_usec());root.add_child(scene);scene.set_process(false)
+	if a.size()>2 and a[2]=="ios":scene.ads.offered=false
 	var g=setup(3,640,3,0);await service(g,["classic","party"],["milk_choc","strawberry"]);await shot("1-servis")
 	g=setup(18,3480,12,12);await service(g,["party","banana","classic"],["milk_choc","strawberry","banana"]);await shot("2-yogun")
 	g=setup(60,18250,34,99);await service(g,["party","banana","classic","party"],["milk_choc","strawberry","banana","sprinkles"]);await shot("3-buyuk-dukkan")

@@ -645,7 +645,7 @@ func build_shop() -> void:
 	if shop_tab=="home":
 		var room:=BackRoom.new()
 		root.add_child(room)
-		room.configure(game)
+		room.configure(game,false,ads.offered)
 		var generation:=ui_generation
 		room.opened.connect(func(dest:String):
 			if generation!=ui_generation or ads.busy() or not is_instance_valid(room) or room.is_queued_for_deletion():return
@@ -1149,7 +1149,7 @@ func build_settings(parent: Node) -> void:
 	if ads.privacy_available():
 		button(body,trn("Reklam gizliliği","Ad privacy"),ads.open_privacy,not ads.busy())
 	button(body,trn("Gizlilik politikası","Privacy policy"),func():OS.shell_open(Brand.privacy_url(str(game.state.language))))
-	label(body,trn("Reklamlar yalnızca isteğe bağlıdır; oyunda gerçek parayla satış yoktur.","Ads are optional; nothing in the game is sold for real money."),24)
+	label(body,trn("Reklamlar yalnızca isteğe bağlıdır; oyunda gerçek parayla satış yoktur.","Ads are optional; nothing in the game is sold for real money.") if ads.offered else trn("Oyunda reklam ve gerçek parayla satış yoktur.","The game has no ads and nothing is sold for real money."),24)
 	label(body,"Waffle Ustası "+str(ProjectSettings.get_setting("application/config/version","")),20)
 
 func upgrade_icon(item: Dictionary) -> AtlasTexture:
@@ -1188,6 +1188,7 @@ func upgrade_icon(item: Dictionary) -> AtlasTexture:
 
 func _build_ad_offer(parent: Node,kind:String="tokens") -> void:
 	ad_kind=kind
+	if not ads.offered:return
 	ad_button = button(parent,"",_request_ad,false,Color("62538c"))
 	if ads.privacy_available():
 		button(parent,trn("Reklam gizliliği","Ad privacy"),ads.open_privacy,not ads.busy())
@@ -1576,9 +1577,12 @@ func export_poster(kind:String,data:Dictionary,title_:String)->void:
 	if path.is_empty():return
 	var d:=AcceptDialog.new();d.title=trn("Görsel hazır","Image ready")
 	d.dialog_text=trn("PNG cihazda kaydedildi.","PNG saved on device.")+"\n"+path
+	if OS.has_feature("ios"):
+		# The Documents folder is visible in Apple's Files app.
+		d.dialog_text=trn("PNG cihazda kaydedildi.","PNG saved on device.")+"\n"+trn("Dosyalar uygulaması → Waffle Ustası → shares","Files app → Waffle Ustası → shares")
 	add_child(d)
 	# Do not invoke unverified Android JNI reflection from a render callback.
-	if not OS.has_feature("android"):d.add_button(trn("Dosyayı aç","Open file"),true,"open")
+	if not OS.has_feature("mobile"):d.add_button(trn("Dosyayı aç","Open file"),true,"open")
 	d.custom_action.connect(func(action):
 		if action=="open":OS.shell_open(ProjectSettings.globalize_path(path)))
 	d.confirmed.connect(d.queue_free);d.canceled.connect(d.queue_free);d.popup_centered(Vector2i(640,190))

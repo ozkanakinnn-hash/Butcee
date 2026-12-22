@@ -3750,5 +3750,19 @@
     "pt_BR": "COMEÇAR O DIA",
     "fr": "COMMENCER",
     "ar": "ابدأ اليوم"
+  },
+  "The game has no ads and nothing is sold for real money.": {
+    "es": "El juego no tiene anuncios ni ventas con dinero real.",
+    "de": "Das Spiel enthält keine Werbung und keine Käufe mit echtem Geld.",
+    "pt_BR": "O jogo não tem anúncios nem vendas com dinheiro real.",
+    "fr": "Le jeu ne contient ni publicité ni achat en argent réel.",
+    "ar": "لا توجد إعلانات في اللعبة ولا شيء يباع بمال حقيقي."
+  },
+  "Files app → Waffle Ustası → shares": {
+    "es": "App Archivos → Waffle Ustası → shares",
+    "de": "App „Dateien“ → Waffle Ustası → shares",
+    "pt_BR": "App Arquivos → Waffle Ustası → shares",
+    "fr": "App Fichiers → Waffle Ustası → shares",
+    "ar": "تطبيق الملفات ← Waffle Ustası ← shares"
   }
 }

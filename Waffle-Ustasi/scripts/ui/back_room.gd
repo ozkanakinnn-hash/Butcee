@@ -18,7 +18,7 @@ var captions:Array[String]=[]
 var icons:Array[int]=[]
 var paused_room:=false
 var reward_button:Button
-func configure(model:RefCounted,paused_:bool=false)->void:
+func configure(model:RefCounted,paused_:bool=false,with_ads:bool=true)->void:
 	game=model;paused_room=paused_
 	size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -40,6 +40,10 @@ func configure(model:RefCounted,paused_:bool=false)->void:
 			["settings","Ayarlar","Settings",Rect2(1334,514,410,174),6],
 			["ad","Reklam izle","Watch ad",Rect2(900,718,844,104),7]
 		]
+		if not with_ads:
+			specs.pop_back()
+			var rects:=[Rect2(900,162,844,164),Rect2(900,352,410,216),Rect2(1334,352,410,216),Rect2(900,594,410,216),Rect2(1334,594,410,216)]
+			for i in specs.size():specs[i][3]=rects[i]
 	for spec in specs:
 		if paused_room and spec[0] not in ["start","settings"]:continue
 		var b:=Button.new()

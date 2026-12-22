@@ -30,6 +30,10 @@ func run()->void:
 	for node in c.root.find_children("*","Button",true,false):texts.append(node.text)
 	check("Gizlilik politikası" in texts,"privacy policy reachable in settings")
 	check(not texts.any(func(t):return "kupon" in t.to_lower() or "WAFFLE-TEST" in t),"no QA coupon without QA feature")
+	c.ads.offered=false
+	for tab in ["home","upgrades","rewards","settings"]:
+		c.shop_tab=tab;c.build();await process_frame
+		check(not is_instance_valid(c.ad_button) and not c.root.find_children("*","Button",true,false).any(func(b):return b.name=="Object_ad" or "eklam" in b.text),"no ad button without a unit: "+tab)
 	c.queue_free();await process_frame
 	print("RELEASE ADS RESULT: %d passed, %d failed"%[passed,failed])
 	quit(1 if failed else 0)

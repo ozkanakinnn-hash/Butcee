@@ -19,6 +19,9 @@ var privacy_serial := 0
 var bridge := Bridge.new()
 var mock_enabled := OS.is_debug_build() and ((OS.has_feature("waffle_qa") and OS.has_feature("waffle_qa_mock")) or (not OS.has_feature("mobile") and "--waffle-mock-ads" in OS.get_cmdline_user_args()))
 
+## A store build without an ad unit shows no ad buttons at all.
+var offered := OS.is_debug_build() or not OS.has_feature("mobile") or not bridge.current_unit().is_empty()
+
 func available() -> bool:
 	return mock_enabled or bridge.available()
 
