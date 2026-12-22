@@ -6,21 +6,54 @@ on:
   workflow_dispatch:
     inputs:
       islem:
-        description: "durum | kimlik | magaza"
+        description: "durum | kimlik | magaza | ekran"
         required: true
         default: "durum"
         type: choice
-        options: [ durum, kimlik, magaza ]
+        options: [ durum, kimlik, magaza, ekran ]
+
+      calisma:
+        description: "ekran: simülatör çalışmasının numarası"
+        required: false
+        default: ""
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: waffle-asc
   cancel-in-progress: false
 
 jobs:
+  # Simülatör ekranlarının küçük kopyasını günlüğe yazar.
+  ekran:
+    if: inputs.islem == 'ekran'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: simulator
+          run-id: ${{ inputs.calisma }}
+          github-token: ${{ github.token }}
+      - run: |
+          pip install -q pillow
+          python3 - <<'PY'
+          import base64, glob, io, textwrap
+          from PIL import Image
+          fs = sorted(glob.glob("sim-*.png")); ims = [Image.open(f).convert("RGB") for f in fs]
+          print("BOYUT", [i.size for i in ims])
+          ims = [i.rotate(90, expand=True) if i.height > i.width else i for i in ims]
+          t = Image.new("RGB", (1500, 345 * ((len(ims) + 1) // 2)))
+          for n, i in enumerate(ims): t.paste(i.resize((750, 345)), (n % 2 * 750, n // 2 * 345))
+          b = io.BytesIO(); t.save(b, "JPEG", quality=72)
+          for l in textwrap.wrap(base64.b64encode(b.getvalue()).decode(), 400): print("IMG:" + l)
+          PY
+          grep -aE "ERROR|WARN" console.log | sort | uniq -c | head -20 || true
+
   asc:
+    if: inputs.islem != 'ekran'
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
