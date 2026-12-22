@@ -67,7 +67,7 @@ private fun Todos(e: Event) {
         Column(Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = s.edit) { edit = t }.padding(top = 9.dp, bottom = 9.dp, end = 14.dp)) {
           Text(t.text, style = type.strong, color = if (t.done) c.muted else c.ink, textDecoration = if (t.done) TextDecoration.LineThrough else null)
           if (!t.done && t.before != null) { val due = main?.let { dueDate(it, t.before) }; val late = due != null && due < today
-            Text(if (due == null) s.beforeText(t.before) else if (late) s.late(dateText(due, s.en, weekday = false)) else dateText(due, s.en, weekday = false), style = type.small, color = if (late) c.narText else c.muted) }
+            Text(if (due == null) s.beforeText(t.before) else if (late) s.dueNow else dateText(due, s.en, weekday = false), style = type.small, color = if (late) c.teal else c.muted) }
         }
       }
     }

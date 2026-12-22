@@ -238,7 +238,7 @@ class Strings(val en: Boolean) {
   val daysBefore = t("Kaç gün önce", "Days before the event")
   fun beforeText(n: Int) = t("Etkinlikten $n gün önce", if (n == 1) "1 day before" else "$n days before")
   val noDue = t("Tarihsiz", "No due date")
-  fun late(d: String) = t("Gecikti: $d", "Overdue: $d")
+  val dueNow = t("Sırası geldi", "Time to do this")
   fun doneOf(a: Int, b: Int) = t("$a / $b tamamlandı", "$a of $b done")
   val todosEmpty = t("Yapılacak iş yok.", "Nothing to do.")
   val readyTodos = t("Hazır listeyi ekle", "Add the ready-made list")
