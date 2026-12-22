@@ -1,7 +1,7 @@
 # Makara (akin.ai5) iPhone: kodu Film-ark- deposunun main dalından alır, bu deponun Apple sırlarıyla çalışır.
 # Başlatma: .github/makara-islem dosyasının ilk satırını değiştirip göndermek ya da Run workflow.
 #   durum = yalnız okur | kimlik = akin.ai5 kaydeder | magaza = metin, görsel, yaş, fiyat | yukle = imzalı TestFlight yüklemesi
-# Hiçbiri incelemeye GÖNDERMEZ.
+#   gonder = App Review'a gönderir; yalnızca kullanıcı açıkça isteyince. Diğerleri incelemeye GÖNDERMEZ.
 name: Makara iOS
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ on:
         required: true
         default: durum
         type: choice
-        options: [durum, kimlik, magaza, yukle]
+        options: [durum, kimlik, magaza, yukle, gonder]
   push:
     branches: [claude/focused-keller-jwbhop]
     paths: [".github/makara-islem"]
@@ -30,7 +30,7 @@ jobs:
           GIRDI: ${{ inputs.islem }}
         run: |
           I="${GIRDI:-$(head -1 .github/makara-islem | cut -d' ' -f1)}"
-          case "$I" in durum|kimlik|magaza|yukle) echo "islem=$I" >> "$GITHUB_OUTPUT";; *) echo "Bilinmeyen işlem"; exit 1;; esac
+          case "$I" in durum|kimlik|magaza|yukle|gonder) echo "islem=$I" >> "$GITHUB_OUTPUT";; *) echo "Bilinmeyen işlem"; exit 1;; esac
   asc:
     needs: sec
     if: needs.sec.outputs.islem != 'yukle'
@@ -44,7 +44,7 @@ jobs:
       ISLEM: ${{ needs.sec.outputs.islem }}
     steps:
       - uses: actions/checkout@v5
-        with: { repository: ozkanakinnn-hash/Film-ark-, ref: main, persist-credentials: false }
+        with: { repository: ozkanakinnn-hash/Film-ark-, ref: "${{ needs.sec.outputs.islem == 'gonder' && 'claude/focused-keller-jwbhop' || 'main' }}", persist-credentials: false }
       - name: Anahtar
         run: |
           python3 - "$RUNNER_TEMP/AuthKey.p8" <<'PY'
