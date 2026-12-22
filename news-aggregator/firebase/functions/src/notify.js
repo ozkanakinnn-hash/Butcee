@@ -305,6 +305,22 @@ function planDigest(profile, st, categoryAdds, now, stories = []) {
   return { messages, state: { last_sent: lastSent, pending, last_digest_at: lastDigestAt, day, count, sent_ids: sentList.slice(-60) } };
 }
 
+/**
+ * Bildirim tazeliği (22 Aralık 2026): olay dosyası yeni haber aldıkça "taze" sayılıyordu; 16:22'de başlayan
+ * "Asgari ücrette üçüncü toplantı bugün yapılıyor" dosyası, ücret açıklandıktan saatler sonra (23:30 TSİ) ilk kez
+ * bildirildi. Kural:
+ *  - İlk bildirim yalnız olay ilk görüldükten sonraki 3 saat içinde gider (sonrası gelişme bildirimi olabilir).
+ *  - Başlığı gelecek/süreç bildiren olay ("bugün yapılıyor", "yapılacak", "bekleniyor", "başlıyor", "toplanıyor")
+ *    ilk görülmesinden 1 saat sonra hiç bildirilmez: o an çoktan geçmiştir.
+ */
+const GELECEK_ZAMAN = /\b(bugün|yarın|bu akşam|birazdan)\b|yap[ıi]l[ıi]yor|yap[ıi]lacak|bekleniyor|başl[ıi]yor|toplan[ıi]yor|toplanacak|açıklanacak|görüşülecek/i;
+function bildirimTaze(s = {}, now = Date.now()) {
+  const ilk = s.first_ms || s.last_ms || now;
+  if (!s.notified_ms && now - ilk > 3 * 3_600_000) return false;
+  if (GELECEK_ZAMAN.test(String(s.title || '')) && now - ilk > 60 * 60_000) return false;
+  return true;
+}
+
 /** Önemli son dakika mesajı (hikâyeden). */
 function buildMajorMessage(story, now, score = null) {
   const articles = [{ id: story.id, data: {
@@ -470,6 +486,7 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
     .filter(({ score }) => score.level <= LEVEL.IMPORTANT)
     .filter(({ s }) => !require('./guard').blockReason(s, now)) // Faz 1 yayın güvenliği
     .filter(({ s }) => verified(s)) // 1.2: teyitli (doğrulanmış) olay
+    .filter(({ s }) => bildirimTaze(s, now)) // 22 Aralık: 4 saatlik "toplantı bugün yapılıyor" bildirimi gitti
     .filter(({ score }) => !night || score.night)
     .map((e) => ({ ...e, gate: shouldRenotify(e.s, e.score, { now }) }))
     .filter((e) => e.gate.ok)
@@ -787,7 +804,7 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
   }
 }
 
-module.exports = {
+module.exports = { bildirimTaze,
   polishWithAi,
   aiBriefing,
   planDigest,

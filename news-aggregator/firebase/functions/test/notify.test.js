@@ -533,3 +533,13 @@ test('son dakika ("Tümü"): son dakika akışından gelen sıradan haber bildir
   const r = planNotifications({ results: [{ addedArticles: [], breakingArticles: [sd] }], categories, state: {}, now: NOW });
   assert.equal(r.messages.filter((m) => m.condition === "'news_son-dakika' in topics && 'lvl_all' in topics").length, 0);
 });
+
+test('Bildirim tazeliği: eski olay dosyası ve geçmiş "bugün yapılıyor" başlığı bildirilmez', () => {
+  const { bildirimTaze } = require('../src/notify');
+  const now = Date.parse('2026-12-22T20:30:00Z');
+  const h = 3_600_000;
+  assert.equal(bildirimTaze({ title: 'Asgari ücrette üçüncü toplantı bugün yapılıyor', first_ms: now - 4 * h, last_ms: now - 60_000 }, now), false);
+  assert.equal(bildirimTaze({ title: 'Asgari ücrette üçüncü toplantı bugün yapılıyor', first_ms: now - 90 * 60_000 }, now), false, 'süreç başlığı 1 saat sonra');
+  assert.equal(bildirimTaze({ title: '2027 asgari ücreti net 36.521 TL oldu', first_ms: now - 30 * 60_000 }, now), true);
+  assert.equal(bildirimTaze({ title: 'Van’da 5,4 deprem', first_ms: now - 5 * h, notified_ms: now - 4 * h }, now), true, 'gelişme bildirimi kapısı scoring.shouldRenotify');
+});
