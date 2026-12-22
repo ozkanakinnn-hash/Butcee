@@ -220,6 +220,13 @@ async function sendXInner(db, config, payload, { fetchImpl, now, key }) {
       await status(db, `hata → Make yedeği: ${bufferError} (${new Date(now).toISOString().slice(0, 16)} UTC)`);
     }
   }
+  // Make yedeği yalnız açıkça açıksa (make_yedek=true). 22 Aralık: Make senaryosu hata nedeniyle kapalıydı; Make'e
+  // giden gönderiler X'e ulaşmadan kayboluyor ama "gönderildi" sayılıyordu. Buffer yoksa/kesin hata verdiyse hata
+  // fırlatılır: gönderi kaydı "başarısız" olur ve sonraki turda yeniden aday olur.
+  if (key && config.gonderici !== 'make' && config.make_yedek !== true) {
+    await status(db, `HATA (Make yedeği kapalı): ${bufferError} (${new Date(now).toISOString().slice(0, 16)} UTC)`);
+    throw new Error(`Buffer: ${bufferError || 'gönderilemedi'} (Make yedeği kapalı)`);
+  }
   const mk = require('./make');
   await mk.webhookSend(mk.webhookUrl(config), payload, fetchImpl);
   await require('./make-budget').addOps(db, config, now).catch(() => {});

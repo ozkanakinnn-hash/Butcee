@@ -32,7 +32,7 @@ test('yayın kilidi: ikinci tur kilidi alamaz; süre dolunca ya da bırakılınc
   assert.equal(await k.acquire(db, 'x_yayin', { owner: 'c', now: NOW + 11 * 60_000 }), true);
 });
 
-test('Buffer zaman aşımı / 5xx: Make yedeğine geçilmez (çift gönderi yok); kesin hata: Make yedeği', async () => {
+test('Buffer zaman aşımı / 5xx: Make yedeğine geçilmez; kesin hata: yalnız make_yedek=true iken Make', async () => {
   const xg = require('../src/x-gonder');
   const db = fakeDb();
   const make = [];
@@ -52,7 +52,9 @@ test('Buffer zaman aşımı / 5xx: Make yedeğine geçilmez (çift gönderi yok)
   assert.equal(r2.belirsiz, true);
   assert.equal(make.length, 0, '5xx\'te Make çağrılmaz');
 
-  const r3 = await xg.sendX(db, config, { ...payload, haber_id: 'h3' }, { key: 'k', now: NOW, fetchImpl: fetchOf(() => ({ ok: false, status: 400, json: async () => ({ errors: [{ message: 'geçersiz' }] }) })) });
+  await assert.rejects(xg.sendX(db, config, { ...payload, haber_id: 'h3a' }, { key: 'k', now: NOW, fetchImpl: fetchOf(() => ({ ok: false, status: 400, json: async () => ({ errors: [{ message: 'geçersiz' }] }) })) }), /Make yedeği kapalı/);
+  assert.equal(make.length, 0, 'varsayılan: kesin hatada da Make yok');
+  const r3 = await xg.sendX(db, { ...config, make_yedek: true }, { ...payload, haber_id: 'h3' }, { key: 'k', now: NOW, fetchImpl: fetchOf(() => ({ ok: false, status: 400, json: async () => ({ errors: [{ message: 'geçersiz' }] }) })) });
   assert.equal(r3.via, 'make');
   assert.equal(make.length, 1, 'kesin hata: Make yedeği');
 });

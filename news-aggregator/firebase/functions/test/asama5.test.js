@@ -23,7 +23,7 @@ test('Buffer başarılı: Make çağrılmaz, kart görseli eklenir', async () =>
   assert.match(d.docs['app_meta/social'].buffer_status, /^ok/);
 });
 
-test('Buffer hata verirse otomatik Make yedeği; ikisi de hata verirse hata fırlar', async () => {
+test('make_yedek=true iken Buffer hata verirse Make yedeği; ikisi de hata verirse hata fırlar', async () => {
   const d = db();
   const urls = [];
   const fetchImpl = async (url) => {
@@ -31,15 +31,19 @@ test('Buffer hata verirse otomatik Make yedeği; ikisi de hata verirse hata fır
     if (url.includes('buffer')) return { ok: true, json: async () => ({ errors: [{ message: 'Unknown field' }] }) };
     return new Response('Accepted');
   };
-  const r = await xg.sendX(d, cfg, { metin: 'M' }, { fetchImpl, key: 'K' });
+  const r = await xg.sendX(d, { ...cfg, make_yedek: true }, { metin: 'M' }, { fetchImpl, key: 'K' });
   assert.equal(r.via, 'make');
   assert.match(r.bufferError, /Unknown field/);
   assert.ok(urls.some((u) => u.includes('make.com')));
   assert.match(d.docs['app_meta/social'].buffer_status, /Make yedeği/);
-  const r2 = await xg.sendX(d, cfg, { metin: 'M' }, { fetchImpl: async (u) => (u.includes('buffer') ? { ok: true, json: async () => ({ data: { createPost: { __typename: 'MutationError', message: 'limit' } } }) } : new Response('Accepted')), key: 'K' });
+  const r2 = await xg.sendX(d, { ...cfg, make_yedek: true }, { metin: 'M' }, { fetchImpl: async (u) => (u.includes('buffer') ? { ok: true, json: async () => ({ data: { createPost: { __typename: 'MutationError', message: 'limit' } } }) } : new Response('Accepted')), key: 'K' });
   assert.match(r2.bufferError, /limit/);
   // Buffer kesin hata (400) + Make 500 → hata fırlar (Buffer 5xx ise durum belirsiz sayılır, Make'e geçilmez)
-  await assert.rejects(xg.sendX(d, cfg, { metin: 'M' }, { fetchImpl: async (u) => new Response('x', { status: u.includes('buffer') ? 400 : 500 }), key: 'K' }), /webhook HTTP 500/);
+  await assert.rejects(xg.sendX(d, { ...cfg, make_yedek: true }, { metin: 'M' }, { fetchImpl: async (u) => new Response('x', { status: u.includes('buffer') ? 400 : 500 }), key: 'K' }), /webhook HTTP 500/);
+  // Varsayılan (make_yedek kapalı): Buffer kesin hatasında Make'e gidilmez, hata fırlar (gönderi kaybolmaz, yeniden denenir)
+  const urls2 = [];
+  await assert.rejects(xg.sendX(db(), cfg, { metin: 'M' }, { fetchImpl: async (u) => { urls2.push(u); return u.includes('buffer') ? { ok: true, json: async () => ({ errors: [{ message: 'Unknown field' }] }) } : new Response('Accepted'); }, key: 'K' }), /Make yedeği kapalı/);
+  assert.ok(!urls2.some((u) => u.includes('make.com')), 'kapalı Make senaryosuna gönderilmez');
 });
 
 test('kart yoksa assets boş liste; dizi metadata.twitter.thread olarak gider', async () => {
