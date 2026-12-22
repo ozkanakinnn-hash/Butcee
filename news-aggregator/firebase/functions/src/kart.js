@@ -125,7 +125,7 @@ function cardSvg({ title, kategori = '', kaynak = '', kaynakSayisi = 0, breaking
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${NAVY}"/><stop offset="1" stop-color="${NAVY2}"/></linearGradient></defs>
   <rect width="${W}" height="${H}" fill="url(#g)"/>
-  <rect x="0" y="0" width="${W}" height="10" fill="${breaking ? RED : '#7FA6E3'}"/>
+  <rect x="0" y="0" width="${W}" height="10" fill="${RED}"/>
   ${brandMark(78, 62, 48, 34)}
   <rect x="${W - 80 - badgeW}" y="62" rx="20" width="${badgeW}" height="44" fill="${breaking ? RED : 'rgba(255,255,255,0.14)'}"/>
   <text x="${W - 80 - badgeW / 2}" y="92" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="24" fill="#FFFFFF">${esc(badge)}</text>

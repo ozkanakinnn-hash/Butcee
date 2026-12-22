@@ -282,7 +282,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     const hassas = require('./gorsel').hassasOlay([story.title, v.title].join(' '));
     if (!visual) {
       try {
-        visual = await visualFn(story, { entity: v.hints.entity, keywords: v.hints.keywords || CATEGORY_KEYWORDS[story.cat] || 'news', avoid: [...recentFiles], hassas });
+        visual = await visualFn(story, { entity: v.hints.entity, keywords: v.hints.keywords || CATEGORY_KEYWORDS[story.cat] || 'news', avoid: [...recentFiles], hassas, baslik: v.title });
       } catch { visual = null; }
       if (visual && visual.file) recentFiles.push(visual.file);
     }

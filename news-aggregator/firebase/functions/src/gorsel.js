@@ -159,6 +159,7 @@ const QUERY_STOP = new Set(['and', 'the', 'with', 'for', 'from', 'news', 'city',
 /** Yayındaki temsili görsel yeni kurallara göre yanıltıcı mı? (eski Pixabay seçimi ya da yabancı yere ait arama sonucu) */
 function staleVisual(v) {
   if (!v) return false;
+  if (v.step === 'secili') return true; // kategori seçkisi (alakasız manzara) → başlık kartıyla değişir
   if (v.kind === 'pixabay') return (v.pf || 0) < 5; // 5: yazı/harf/eski görünümlü görseller elenir (Aralık 2026)
   if (v.kind === 'wikimedia' && v.rep !== false) return PIXABAY_FOREIGN.test(String(v.file || v.source_url || '').replace(/[_-]/g, ' '));
   return false;
@@ -300,23 +301,36 @@ function hassasOlay(text) {
   return HASSAS.test(String(text || '').toLocaleLowerCase('tr'));
 }
 
-async function findVisual(story, { entity = '', keywords = '', avoid = [], fetchImpl = fetch, now = Date.now(), upload, pixabayKey, hassas = false } = {}) {
+/** Haberin başlığıyla marka kartı (Haber Akışı logosu + kategori + başlık) → Storage. */
+async function baslikKarti(story, { baslik = '', now = Date.now(), upload } = {}) {
+  const k = require('./kart');
+  const title = String(baslik || story.ai_title || story.title || '').trim();
+  if (title.length < 10) return null;
+  const kat = story.cat && story.cat !== 'son-dakika' ? k.categoryLabel(story.cat) : 'Gündem';
+  const png = k.renderCard({ title, kategori: kat, kaynak: '', kaynakSayisi: 0, breaking: false, tarih: '' });
+  const url = await (upload || k.uploadPng)(png, { id: `bk-${story.id}`, now, dir: 'visuals' });
+  return { url, kind: 'kart', credit: 'Haber Akışı', license: '', source_url: '', file: `kart:${story.id}`, stored: true };
+}
+
+async function findVisual(story, { entity = '', keywords = '', avoid = [], fetchImpl = fetch, now = Date.now(), upload, pixabayKey, hassas = false, baslik = '' } = {}) {
   const opts = { avoid: new Set(avoid) };
   const errors = [];
   if (hassas || story.hassas) {
     // Hassas olay: stok / arama / kategori fotoğrafı YOK. Yalnız yer ya da kurumun gerçek Vikipedi görseli
     // (varlık adı da hassas bir madde olmamalı: geçmiş bir kazanın/afetin fotoğrafı bu olaya aitmiş gibi görünür).
-    if (!entity || hassasOlay(entity)) return null;
     try {
-      const img = await entityImage(fetchImpl, entity, opts);
-      return img ? { ...(await storeWikimedia(fetchImpl, img, { storyId: story.id, now, upload })), step: 'varlik' } : null;
-    } catch { return null; }
+      const img = entity && !hassasOlay(entity) ? await entityImage(fetchImpl, entity, opts) : null;
+      if (img) return { ...(await storeWikimedia(fetchImpl, img, { storyId: story.id, now, upload })), step: 'varlik' };
+    } catch { /* kart */ }
+    try { const kc = await baslikKarti(story, { baslik, now, upload }); return kc ? { ...kc, step: 'kart' } : null; } catch { return null; }
   }
   const steps = [
     ['varlik', () => entityImage(fetchImpl, entity, opts)],
     ['pixabay', () => pixabayImage(fetchImpl, keywords, { storyId: story.id, avoid: opts.avoid, now, upload, ...(pixabayKey !== undefined ? { apiKey: pixabayKey } : {}) })],
     ['arama', () => searchImage(fetchImpl, keywords, opts)],
-    ['secili', () => curatedImage(fetchImpl, curatedCat(story), story.id, opts)],
+    // 22 Aralık: kategori seçkisi (İstanbul/Ankara silüeti, Meclis…) habere ait olmadığı için alakasız görünüyordu.
+    // Alakalı fotoğraf yoksa haberin KENDİ başlığıyla marka kartı (fotoğraf değil, yapay zekâ görseli değil).
+    ['kart', () => baslikKarti(story, { baslik, now, upload })],
   ];
   for (const [step, fn] of steps) {
     try {
@@ -329,4 +343,4 @@ async function findVisual(story, { entity = '', keywords = '', avoid = [], fetch
   return null; // sahte görsel üretilmez; bir sonraki turda yeniden denenir
 }
 
-module.exports = { findVisual, hassasOlay, pickImage, entityImage, searchImage, pixabayImage, pixabayRelevant, staleVisual, curatedCat, storeWikimedia, persistVisual, curatedImage, ownDrawing, CURATED, ALLOWED, UA };
+module.exports = { findVisual, baslikKarti, hassasOlay, pickImage, entityImage, searchImage, pixabayImage, pixabayRelevant, staleVisual, curatedCat, storeWikimedia, persistVisual, curatedImage, ownDrawing, CURATED, ALLOWED, UA };

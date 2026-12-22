@@ -339,7 +339,7 @@ async function makeImage(topic, desc, { db = null, now = Date.now(), fetchImpl =
         const a = (await db.doc(`articles/${topic.id}`).get()).data() || {};
         const ai = require('./make').aiFields(a);
         if (ai.title) title = ai.title;
-        if (ai.photoUrl) found = { url: ai.photoUrl, credit: ai.credit, kaynak: 'olay' };
+        if (ai.photoUrl && (a.visual || {}).kind !== 'kart') found = { url: ai.photoUrl, credit: ai.credit, kaynak: 'olay' };
       }
       if (!found && desc && !require('./gorsel').hassasOlay(`${title || ''} ${topic.title || ''}`)) { // hassas konuda stok fotoğraf yok
         const v = await require('./gorsel').pixabayImage(fetchImpl, desc, { storyId: `dizi-${topic.id || 'x'}`, now, upload });

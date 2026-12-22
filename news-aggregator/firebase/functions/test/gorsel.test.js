@@ -60,17 +60,22 @@ test('varlık görseli: Wikipedia sayfa görseli Commons\'ta ise kullanılır; y
   assert.equal(v2.file, 'File:Gold bars.jpg');
 });
 
-test('arama sonucu ilgisizse alınmaz; elle seçilmiş gerçek fotoğrafa düşülür; Wikimedia kapalıysa görsel yok (sahte yok)', async () => {
+test('arama sonucu ilgisizse alınmaz; alakalı fotoğraf yoksa kategori manzarası DEĞİL haberin başlık kartı konur', async () => {
   const f = fakeFetch([
     [/generator=search/, { query: { pages: [info('File:Heimat bist du großer Dramen.jpg')] } }],
     [/titles=File:/, { query: { pages: [info('File:Levent Financial District.jpg', { license: 'CC BY-SA 4.0' })] } }],
   ]);
-  const v = await g.findVisual({ id: 's3', title: 'Borsa', cat: 'ekonomi' }, { entity: '', keywords: 'stock exchange', fetchImpl: f.fn });
-  assert.equal(v.step, 'secili');
-  assert.equal(v.kind, 'wikimedia');
-  assert.ok(g.CURATED.ekonomi.length >= 3);
-  const down = async () => ({ ok: false, status: 503, json: async () => ({}) });
-  assert.equal(await g.findVisual({ id: 's4', title: 'X', cat: 'gundem' }, { entity: 'Ankara', keywords: 'city', fetchImpl: down }), null);
+  const yuklenen = [];
+  const upload = async (png, o) => { yuklenen.push(o.id); return `https://depo/${o.id}.png`; };
+  const v = await g.findVisual({ id: 's3', title: 'Borsa günü yükselişle tamamladı', cat: 'ekonomi' }, { entity: '', keywords: 'stock exchange', fetchImpl: f.fn, upload, baslik: 'Borsa günü yükselişle kapattı' });
+  assert.equal(v.step, 'kart');
+  assert.equal(v.kind, 'kart');
+  assert.deepEqual(yuklenen, ['bk-s3']);
+  // Eski kategori seçkisi görselleri yeniden seçilir (başlık kartına döner)
+  assert.equal(g.staleVisual({ kind: 'wikimedia', step: 'secili', file: 'File:Istanbul siluet.jpg' }), true);
+  // Hassas haberde de stok yok; varlık görseli yoksa başlık kartı
+  const h = await g.findVisual({ id: 's5', title: 'Fabrikada yangın: 2 ölü', cat: 'gundem' }, { hassas: true, fetchImpl: f.fn, upload });
+  assert.equal(h.step, 'kart');
 });
 
 test('Pixabay: anahtar varsa gerçek stok fotoğraf indirilip depoya kopyalanır; kişi ağırlıklı fotoğraf atlanır', async () => {

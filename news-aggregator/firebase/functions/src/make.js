@@ -715,8 +715,11 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     const ai = aiFields(artSnap.data() || {});
     // X kartında yalnız habere özgü fotoğraf: Pixabay ya da olayın kendi Wikimedia görseli (varlık, rep=false).
     // Temsili Wikimedia (kategori seçkisi/genel arama: ör. her Gündem haberine Meclis, her Dünya haberine BM) kullanılmaz.
+    let hazirKart = '';
     { const v = (artSnap.data() || {}).visual || {};
-      if (v.kind === 'wikimedia' && v.rep !== false) Object.assign(ai, { photoUrl: '', credit: '' }); }
+      if (v.kind === 'wikimedia' && v.rep !== false) Object.assign(ai, { photoUrl: '', credit: '' });
+      // Başlık kartı zaten bir kart: fotoğraf gibi başka kartın içine konmaz, doğrudan X görseli olur
+      if (v.kind === 'kart') { hazirKart = v.url || ''; Object.assign(ai, { photoUrl: '', credit: '' }); } }
     let ozet = '';
     try {
       ozet = await summarizeStory(story);
@@ -788,7 +791,8 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       // Kartta yayıncı adı yok (kaynak alttaki yanıtta); "Son Dakika" rozeti yalnız gerçek son dakikada (kategori adı değil)
       // Kart YALNIZ fotoğraflı (Aralık 2026, sahibin kararı): fotoğraf bulunamazsa kartsız (yazılı lacivert kart yok).
       // Yazılı kartı geri açmak: x_yazili_kart=true
-      if (ai.photoUrl || config.x_yazili_kart === true) {
+      if (!ai.photoUrl && hazirKart) gorselKart = hazirKart;
+      else if (ai.photoUrl || config.x_yazili_kart === true) {
         gorselKart = await (cardFn || k.cardUrl)({ id: story.id, title: shown.title, kategori: story.cat === 'son-dakika' ? 'Gündem' : k.categoryLabel(story.cat), kaynak: '', kaynakSayisi: story.srcs.length, breaking: tur === 'son_dakika' && gercekSonDakika(story, { now }), photoUrl: ai.photoUrl, credit: ai.credit, now });
       }
     }
