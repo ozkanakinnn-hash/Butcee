@@ -79,7 +79,7 @@ function fakeDb(init = {}) {
     runTransaction: (fn) => { const p = chain.then(() => fn({ get: (r) => r.get(), set: (r, v, o) => { r.set(v, o); } })); chain = p.catch(() => {}); return p; },
   };
 }
-const ON = { hibrit_editor: { mode: 'shadow', openai: true, butce_usd_ay: 1 } };
+const ON = { hibrit_editor: { mode: 'shadow', openai: true, butce_usd_ay: 1, shadow_until_ms: NOW + 72 * 3_600_000 } };
 const req = { role: 'x', jobKey: 'x:gundem:a1', purpose: 'review', sources: [{ id: 'a1', title: 'Başlık' }], draft: { baslik: 'B', ozet: 'O' } };
 const okResponse = (decision = 'accept', value = '') => ({ ok: true, status: 200, json: async () => ({ status: 'completed', usage: { input_tokens: 1000, output_tokens: 200 },
   output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: JSON.stringify({ decision, value_json: value, gerekce: 'tamam' }) }] }] }) });
@@ -210,4 +210,20 @@ test('kaynakMetinleri: olayın lider + diğer yayıncı haberlerinin RSS özetin
   const db = fakeDb({ 'articles/a1': { title: 'Lider', summary: 'Lider özeti', source_name: 'AA', url: 'https://aa' }, 'articles/b2': { title: 'İkinci', summary: 'İkinci özet', source_name: 'NTV' } });
   const k = await h.kaynakMetinleri(db, { id: 'a1', title: 'Lider', srcs: ['AA', 'NTV'], more: [{ id: 'b2', s: 'NTV', t: 'İkinci', ms: NOW }] });
   assert.deepEqual(k.map((x) => [x.id, x.summary, x.source]), [['a1', 'Lider özeti', 'AA'], ['b2', 'İkinci özet', 'NTV']]);
+});
+
+
+test('shadow: missing, expired and excessive deadlines never call provider', async () => {
+  for (const deadline of [undefined, NOW, NOW + 73 * 3_600_000]) {
+    const aiCfg = {hibrit_editor:{...ON.hibrit_editor,shadow_until_ms:deadline}};
+    assert.equal((await oe.paidOnce(fakeDb(),req,{aiCfg,now:NOW,apiKey:'mock',fetchImpl:()=>assert.fail('paid')})).status,'shadow_expired_or_missing_deadline');
+  }
+});
+
+test('shadow: hard 0.30 USD ledger ceiling and 10 daily calls despite higher settings', async () => {
+  const cfg={hibrit_editor:{...ON.hibrit_editor,butce_usd_ay:2,openai_ayar:{gunluk_cagri:200}}};
+  const a=fakeDb({'hibrit_butce/2026-12':{spent_micros:299000,reserved_micros:0}});
+  assert.equal((await oe.paidOnce(a,req,{aiCfg:cfg,now:NOW,apiKey:'k',fetchImpl:()=>assert.fail('paid')})).status,'budget_denied');
+  const b=fakeDb({'hibrit_butce/2026-12':{spent_micros:0,reserved_micros:0,calls:{'2026-12-22':10}}});
+  assert.equal((await oe.paidOnce(b,req,{aiCfg:cfg,now:NOW,apiKey:'k',fetchImpl:()=>assert.fail('paid')})).status,'daily_limit');
 });
