@@ -14,7 +14,7 @@ Bu klasör kendi kendine yeter. Yeni depoda: `bash .claude/skills/magaza-yayini/
 
 ## Kalıcı kurallar
 - Paket adı: `akin.ai<N>` (Android applicationId = iOS bundle id; widget `akin.ai<N>.widget`, App Group `group.akin.ai<N>`).
-  1) Haber Akışı (`akinai.app1` — eski düzen; Flutter, kodu `claude/haber-akisi-2026-11` dalında `news-aggregator/`) 2) Ezan & Vakit (`akin.ai2`) 3) İşimBu (`akin.ai3`) 4) Waffle Ustası (`akin.ai4`) 5) Makara: Ne İzlesek? (`akin.ai5`, kullanıcı teyidi bekliyor; Film-ark- deposu) → yeni uygulama `akin.ai6`. Yayından sonra değişmez: kullanıcıya teyit ettir.
+  1) Haber Akışı (`akinai.app1` — eski düzen; Flutter, kodu `claude/haber-akisi-2026-11` dalında `news-aggregator/`) 2) Ezan & Vakit (`akin.ai2`) 3) İşimBu (`akin.ai3`) 4) Waffle Ustası (`akin.ai4`) 5) Makara: Ne İzlesek? (`akin.ai5`, teyitli; Film-ark- deposu) → yeni uygulama `akin.ai6`. Yayından sonra değişmez: kullanıcıya teyit ettir.
 - Gizli dosyalar ASLA depoya girmez, şifre sohbete/loga yazılmaz: `*.jks`, şifre dosyası, `google-services.json`, `.p8`. Kullanıcıya "değerleri sohbete yazma, yalnızca GitHub sırlarına gir" de.
 - Gizlilik/destek sayfaları: `ozkanakinnn-hash/Butcee` deposu `gh-pages` dalı, uygulama başına klasör → `https://ozkanakinnn-hash.github.io/Butcee/<uygulama>/privacy-policy.html` ve `support.html`. gh-pages'e göndermek için kullanıcıdan açık izin al.
 - Açıklamada yalnız o platformda olan özellikleri yaz (Apple 2.3.1). Başka markanın adını anahtar kelimeye koyma.
@@ -135,3 +135,4 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Emülatörde yayın APK'sı denemesi: `tools/emulator_smoke.py` (kökte `testTagsAsResourceId = true`, etiketle dokunma, yeniden açılışta kayıt denetimi, çökme günlüğü). iOS'ta aynı etiketlerle XCUITest; ekranlar `/tmp`'ye yazılıp günlüğe base64 basılır.
 - Mağaza görselleri: `ShotsTest` (Robolectric, 440x956 @3x) → `tools/store_shots.py` → iOS 1320x2868, Play 1320x2640 (Play en çok 2:1 oran kabul eder).
 - Destek sayfasında kişisel e-posta yerine GitHub Issues bağlantısı verilebilir.
+- Drive'a yedek (kullanıcı isteyince): uygulama başına özel klasör. Bağlayıcı dosya başına ~7 MB alır (büyük AAB/ZIP kullanıcı tarafından yüklenir); `.jks` referansla gitmez, `base64Content` ile gönderilip geri indirilerek sha256 karşılaştırılır.
