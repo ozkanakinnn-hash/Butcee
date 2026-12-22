@@ -113,3 +113,12 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - İlk gün adım adım yönlendirme şart; her adımın metni ekran testiyle doğrulanır (`test_first_day_guide.gd`).
 - Uzun çeviriler için metni küçülten ortak düğme/yazı yardımcısı kullan; Almanca ve Arapça ekranları mutlaka gör. OptionButton RTL'de `*_mirrored` stil ister.
 - Mağaza ekranları: `tools/yayin/magaza_gorselleri.gd` (xvfb + gl_compatibility, 1920×1080, TR/EN).
+
+### Godot iOS (Waffle Ustası, `.github/workflows/waffle-ustasi-ios-release.yml` + `-ios-asc.yml`)
+- Xcode projesi **Linux'ta** üretilir (`application/export_project_only=true`, şablon olarak yalnız `ios.zip` yeter); macOS yalnız arşiv/simülatör için gerekir. Takım kimliği boşsa Godot dışa aktarmaz → yer tutucu ver, gerçeğini `xcodebuild DEVELOPMENT_TEAM=` ile geç.
+- Info.plist: boş `NSCamera/NSPhotoLibraryUsageDescription` anahtarlarını sil; mikrofon metni dolu olsun (motor sembolü içeriyor). Godot `ITSAppUsesNonExemptEncryption`'ı kendisi ekler, ikinci kez ekleme.
+- `privacy/*_access_reasons` bit maskesi: dosya zamanı 2=C617.1, açılış süresi 1=35F9.1, disk 1=E174.1, kullanıcı ayarları 4=CA92.1.
+- Simge 1024×1024 ve saydamsız olmalı; 192 px simgeyi büyütme, logodan yeniden üret.
+- Reklam kimliği yoksa reklam düğmesi hiç görünmesin (`ads.offered`): ölü düğme Apple 2.1 riski.
+- `asc_kimlik.py` bundle kimliğini kaydeder; uygulama kaydını (New App) ve **App Privacy** anketini yalnız kullanıcı yapabilir. `asc_magaza.py` gerisini doldurur, inceleme iletişimini hesaptaki başka uygulamadan alır (herkese açık günlüğe yazmadan), incelemeye göndermez.
+- Yatay oyun görselleri: 2868×1320, `appstore_cerceve.py`.
