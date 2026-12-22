@@ -1,0 +1,23 @@
+{
+  "id": "b8836ae467c3b18b3b252a3462ecd6d5c60cf8f1",
+  "baslik": "2027 asgari ücreti net 36.521 TL oldu",
+  "ozet": "Çalışma ve Sosyal Güvenlik Bakanı Vedat Işıkhan, Asgari Ücret Tespit Komisyonu'nun üçüncü toplantısının ardından 2027'de geçerli olacak net asgari ücreti 36.521 TL olarak açıkladı. 2026'da 28.075,50 TL olan net ücret böylece yaklaşık yüzde 30 arttı.",
+  "noktalar": [
+    "İşverenlere aylık 2.270 TL asgari ücret desteği uygulanacak",
+    "Yeni tutar dolar bazında yaklaşık 710 dolara karşılık geliyor (Habertürk)",
+    "Türk-İş ve Hak-İş tutarın geçim sıkıntısını gidermekten uzak olduğunu açıkladı"
+  ],
+  "neden": "Milyonlarca çalışanın maaşını ve işsizlik maaşı, kıdem tazminatı gibi asgari ücrete bağlı ödemeleri doğrudan etkiliyor.",
+  "kaynaklar": ["TRT Haber", "Ekonomim", "Dünya", "Habertürk", "Sözcü", "ShiftDelete.Net", "CNN Türk"],
+  "bildirim_govde": "2027 asgari ücreti net 36.521 TL oldu\nKaynak: TRT Haber",
+  "kart": {
+    "rozet": "SON DAKİKA", "baslik": "2027 asgari ücreti", "sag": "22 Aralık 2026",
+    "satirlar": [
+      { "ad": "Net asgari ücret (2027)", "deger": "36.521 TL", "degisim": "%30", "yukari": true },
+      { "ad": "Önceki (2026)", "deger": "28.075,50 TL" },
+      { "ad": "İşverene destek (aylık)", "deger": "2.270 TL" },
+      { "ad": "Dolar karşılığı (yaklaşık)", "deger": "710 $" }
+    ],
+    "alt": "Kaynak: Bakan Işıkhan açıklaması · dolar karşılığı: Habertürk · haberakisi.web.app"
+  }
+}
