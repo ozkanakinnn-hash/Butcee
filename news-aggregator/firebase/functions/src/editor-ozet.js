@@ -212,12 +212,12 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     const r = await gen(buildPrompt(story));
     used += 1;
     // Hibrit editör kaynağı (yalnız mode != off iken kullanılır)
-    const hbKaynak = () => [{ id: story.id, title: story.title, sum: story.sum || '', items: require('./importance').storyItems(story).map((i) => i.t).filter(Boolean).slice(0, 10) }];
+    const hbKaynak = () => require('./hibrit-editor').kaynakMetinleri(db, story); // ilgili haberlerin RSS metinleri (yalnız mod açıkken)
     const hbDogrula = (val) => Boolean(val && validate(val, story).brief);
     if (!r || !r.text) {
       // Ücretsiz ajan yazamadı: hibrit editör açık ve enforce ise yedek yazar (yoksa eskisi gibi atlanır)
       const hb = await require('./hibrit-editor').hibritUygula({ db, aiCfg: cfg, role: 'ozet', jobKey: `ozet:${story.id}:${story.srcs.length}`,
-        sources: hbKaynak(), freeValue: null, validate: hbDogrula, now });
+        sources: hbKaynak, freeValue: null, validate: hbDogrula, now });
       if (!(hb && hb.mode === 'enforce' && hb.status === 'ready')) {
         out.push({ id: story.id, status: `yapay zekâ yok: ${String((r && r.error) || '').slice(0, 120)}` });
         if (/kota koruması|devre kesici|tüm modeller/.test(String(r && r.error))) break; // bu tur yeniden deneme yok
@@ -244,7 +244,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     // Hibrit editör denetimi (varsayılan off). Ücretli aday da AYNI yerel doğrulayıcıdan (kopya/rakam/iç yazışma) geçer.
     if (r.model !== 'openai-yedek') {
       const hb = await require('./hibrit-editor').hibritUygula({ db, aiCfg: cfg, role: 'ozet', jobKey: `ozet:${story.id}:${story.srcs.length}`,
-        sources: hbKaynak(), freeValue: hbHam, validate: hbDogrula, now });
+        sources: hbKaynak, freeValue: hbHam, validate: hbDogrula, now });
       if (hb && hb.mode === 'enforce') {
         if (hb.status === 'ready' && hb.source === 'openai') { v = { ...validate(hb.value, story), dropped: [...v.dropped, `editör düzeltti (${hb.reason})`] }; r.model = 'openai-editor'; }
         else if (hb.status !== 'ready') v = { ...v, brief: null, dropped: [...v.dropped, `editör bekletti (${hb.reason})`] };

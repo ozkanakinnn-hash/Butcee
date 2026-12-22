@@ -118,10 +118,15 @@ async function kaydet(db, { role, jobKey, mode, result, now = Date.now() }) {
  * Üretim yardımcısı. mode 'off' (varsayılan) ya da rol kapalıysa `null` döner → çağıran mevcut yolunu aynen sürdürür.
  * Aksi hâlde yönlendirici çalışır, sonuç kaydedilir ve döner ({status, source, value, reason, shadow}).
  */
-async function hibritUygula({ db, aiCfg, role, jobKey, sources, freeValue, validate, paidOnce, now = Date.now() }) {
+async function hibritUygula({ db, aiCfg, role, jobKey, sources, freeValue, validate, paidOnce, context = null, now = Date.now() }) {
   const p = politika(aiCfg, role);
   if (p.mode === 'off' || !p.enabled) return null;
-  const gate = paidOnce || ((req) => require('./openai-editor').paidOnce(db, req, { aiCfg, now }));
+  // Kaynak/bağlam tembel olabilir (fonksiyon): yalnız mod açıkken okunur (off modda ek Firestore okuması yok)
+  try {
+    if (typeof sources === 'function') sources = await sources();
+    if (typeof context === 'function') context = await context();
+  } catch { return null; }
+  const gate = paidOnce || ((req) => require('./openai-editor').paidOnce(db, { ...req, context }, { aiCfg, now }));
   let result;
   try {
     result = await runHybridEditor({ role, jobKey, policy: { mode: p.mode }, sources, free: async () => freeValue,
@@ -133,4 +138,24 @@ async function hibritUygula({ db, aiCfg, role, jobKey, sources, freeValue, valid
   return { ...result, mode: p.mode };
 }
 
-module.exports = { ROLES, runHybridEditor, politika, hibritUygula, VALIDATORS, rakamlarKaynakta };
+/**
+ * İlgili haber kaynak metinleri: olayın lider haberi + aynı olaydaki diğer yayıncı haberleri (articles belgeleri;
+ * başlık, RSS özeti, yayıncı, adres). En çok 8 belge. Yalnız mod açıkken çağrılır.
+ */
+async function kaynakMetinleri(db, story) {
+  const items = require('./importance').storyItems(story);
+  const ids = [...new Set([story.id, ...items.map((i) => i.id)])].filter(Boolean).slice(0, 8);
+  const out = [];
+  for (const id of ids) {
+    try {
+      const d = await db.doc(`articles/${id}`).get();
+      if (!d.exists) continue;
+      const a = d.data() || {};
+      out.push({ id, title: String(a.title || '').slice(0, 250), summary: String(a.summary || '').slice(0, 700), source: String(a.source_name || '').slice(0, 80), url: String(a.url || '').slice(0, 300) });
+    } catch { /* tek belge hatası atlanır */ }
+  }
+  if (!out.length) out.push({ id: story.id, title: story.title, sum: story.sum || '', items: items.map((i) => i.t).filter(Boolean).slice(0, 8) });
+  return out;
+}
+
+module.exports = { kaynakMetinleri, ROLES, runHybridEditor, politika, hibritUygula, VALIDATORS, rakamlarKaynakta };

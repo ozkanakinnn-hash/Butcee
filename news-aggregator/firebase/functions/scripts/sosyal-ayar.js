@@ -54,7 +54,7 @@ function parse(input) {
       continue;
     }
     // Hibrit editör (app_meta/ai.hibrit_editor): hibrit_mod=off|shadow|enforce, hibrit_openai=true|false,
-    // hibrit_butce_usd=aylık üst sınır (0–10), hibrit_gunluk=günlük çağrı sınırı. Ücretli çağrı için hepsi + OPENAI_API_KEY gerekir.
+    // hibrit_butce_usd=Haber Akışı aylık üst sınırı (0–2; ortak 10 USD'nin alt limiti), hibrit_gunluk=günlük çağrı sınırı. Ücretli çağrı için hepsi + OPENAI_API_KEY gerekir.
     if (k === 'hibrit_mod') {
       if (!['off', 'shadow', 'enforce'].includes(v)) throw new Error('hibrit_mod off, shadow ya da enforce olmalı');
       out.hibrit_mod = v;
@@ -67,7 +67,7 @@ function parse(input) {
     }
     if (k === 'hibrit_butce_usd' || k === 'hibrit_gunluk') {
       const n = Number(v);
-      const max = k === 'hibrit_butce_usd' ? 10 : 200;
+      const max = k === 'hibrit_butce_usd' ? 2 : 200;
       if (!Number.isFinite(n) || n < 0 || n > max) throw new Error(`${k} 0–${max} olmalı`);
       out[k] = n;
       continue;

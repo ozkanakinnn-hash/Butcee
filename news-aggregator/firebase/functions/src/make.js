@@ -686,8 +686,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     {
       if (hbAiCfg === undefined) hbAiCfg = await require('./gemini').loadAiConfig(db).catch(() => ({}));
       const adayBaslik = ai.title || (validXTitle(xb, story.title) ? xb : story.title);
-      const kaynak = [{ id: story.id, title: story.title, sum: story.sum || '', items: require('./importance').storyItems(story).map((i) => i.t).filter(Boolean).slice(0, 8) }];
-      const hb = await require('./hibrit-editor').hibritUygula({ db, aiCfg: hbAiCfg, role: 'x', jobKey: `x:${tur}:${story.id}`, sources: kaynak,
+      const hb = await require('./hibrit-editor').hibritUygula({ db, aiCfg: hbAiCfg, role: 'x', jobKey: `x:${tur}:${story.id}`, sources: () => require('./hibrit-editor').kaynakMetinleri(db, story),
         freeValue: ozetMetni ? { baslik: adayBaslik, ozet: ozetMetni } : null, now });
       if (hb && hb.mode === 'enforce') {
         if (hb.status === 'ready') {

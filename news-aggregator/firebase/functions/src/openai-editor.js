@@ -6,10 +6,10 @@
  * ÜCRETLİ ÇAĞRI İÇİN HEPSİ GEREKLİ (biri eksikse çağrı YOK, mevcut ücretsiz sonuç korunur):
  *  1) app_meta/ai.hibrit_editor.mode 'shadow' ya da 'enforce' (varsayılan 'off')
  *  2) app_meta/ai.hibrit_editor.openai === true
- *  3) app_meta/ai.hibrit_editor.butce_usd_ay > 0 (varsayılan 0 = kapalı)
+ *  3) aylık limit > 0 (Haber Akışı alt limiti 2 USD, ortak tavan 10 USD; butce_usd_ay yalnız düşürür)
  *  4) Sunucu ortamında OPENAI_API_KEY (Firebase gizli anahtarı; index.js'te henüz BAĞLI DEĞİL → canlıda yok)
  * Güvenlik:
- *  - İş başına TEK çağrı: anahtar = sha1(marka|rol|iş/slot|girdi özeti); Firestore işleminde atomik claim
+ *  - İş başına TEK çağrı: anahtar = sha1(marka|rol|iş/slot) — taslak değişse de ikinci ücretli çağrı yok; atomik claim
  *    (`hibrit_isler/{id}`); başarılı yanıt önbelleğe alınır, tekrar istekte ücret yok.
  *  - Aylık bütçe defteri `hibrit_butce/{YYYY-MM}`: çağrıdan ÖNCE en kötü durum maliyeti rezerve edilir;
  *    harcama + rezerv sınırı aşamaz. Günlük çağrı sınırı (gunluk_cagri, varsayılan 20).
@@ -20,7 +20,13 @@
 
 const crypto = require('node:crypto');
 
-const DEFAULTS = { model: 'gpt-5.4-mini', fiyat_in: 0.75, fiyat_out: 4.5, max_output: 1200, gunluk_cagri: 20, butce_usd_ay: 0, timeout_ms: 40_000 };
+const DEFAULTS = { model: 'gpt-5.4-mini', fiyat_in: 0.75, fiyat_out: 4.5, max_output: 1200, gunluk_cagri: 20, timeout_ms: 40_000 };
+// Bütçe (kod sabiti; ayar yalnız DÜŞÜREBİLİR): Haber Akışı + Tanıdık Yabancı ORTAK aylık 10 USD; Haber Akışı alt limiti 2 USD
+// (Tanıdık Yabancı kendi tarafında en çok 8 USD'ye bağlanmalı). Etkinleştirme ayrı: openai=true + mod + anahtar.
+const ORTAK_LIMIT_USD = 10;
+const HABER_ALT_LIMIT_USD = 2;
+const MAX_OUTPUT_TAVAN = 1500;   // ayar ne derse desin çıktı belirteci tavanı
+const MAX_INPUT_BYTES = 24_000;  // istek gövdesi tavanı (UTF-8 bayt); aşan kaynaklar kırpılır, yine aşarsa çağrı yok
 const MARKA = 'haber-akisi';
 const sha = (s) => crypto.createHash('sha1').update(String(s)).digest('hex');
 const ayOf = (ms) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 7);
@@ -44,36 +50,54 @@ const FORMAT = {
     properties: { decision: { type: 'string', enum: ['accept', 'revise', 'reject'] }, value_json: { type: 'string' }, gerekce: { type: 'string' } } },
 };
 
-function kisaKaynak(sources) {
-  return sources.slice(0, 40).map((s) => {
+function kisaKaynak(sources, n = 40) {
+  return sources.slice(0, n).map((s) => {
     const o = {};
-    for (const k of ['id', 'title', 'baslik', 'summary', 'ozet', 'sum', 'source', 'kaynaklar', 'url', 'kategori']) {
+    for (const k of ['id', 'title', 'baslik', 'summary', 'ozet', 'sum', 'metin', 'items', 'source', 'kaynaklar', 'url', 'kategori']) {
       if (s[k] == null || s[k] === '') continue;
-      o[k] = typeof s[k] === 'string' ? s[k].replace(/\s+/g, ' ').slice(0, 400) : Array.isArray(s[k]) ? s[k].slice(0, 6) : s[k];
+      o[k] = typeof s[k] === 'string' ? s[k].replace(/\s+/g, ' ').slice(0, 700) : Array.isArray(s[k]) ? s[k].slice(0, 8).map((x) => (typeof x === 'string' ? x.slice(0, 200) : x)) : s[k];
     }
     return o;
   });
 }
 
 /** İstek gövdesi (saf; testte denetlenir). */
-function buildRequest({ role, purpose, sources, draft }, cfg = DEFAULTS) {
+function buildRequest({ role, purpose, sources, draft, context = null }, cfg = DEFAULTS) {
   const gorev = purpose === 'review'
     ? 'GÖREV: Ücretsiz editörün TASLAĞINI kaynaklara göre denetle. Doğru ve yayına uygunsa decision=accept (value_json=""). Düzeltilebilir hata/dolgu/kopya varsa decision=revise ve düzeltilmiş tam çıktıyı value_json\'a yaz. Kaynakla çelişen ya da yayına uygun olmayan taslakta decision=reject.'
     : 'GÖREV: Ücretsiz editör çıktı üretemedi. Yalnız kaynaklardan YEDEK çıktıyı yaz: decision=revise ve value_json. Yeterli/tutarlı bilgi yoksa decision=reject.';
-  const user = JSON.stringify({ rol: role, kaynaklar: kisaKaynak(sources), taslak: draft == null ? null : draft });
-  return {
+  const hafizaNotu = context && Array.isArray(context.hafiza) && context.hafiza.length
+    ? '\nKONU HAFIZASI: "hafiza" daha önce paylaşılan konulardır. Aynı konuda yeni gelişme yoksa o konuyu yazma; varsa "Gelişme: " ile yalnız yeni bilgiyi yaz ve aynı konu_anahtari\'nı kullan.' : '';
+  const sys = { role: 'system', content: `${SISTEM}\n${gorev}\n${SOZLESME[role] || ''}${hafizaNotu}` };
+  const make = (n, h) => ({
     model: cfg.model,
-    input: [{ role: 'system', content: `${SISTEM}\n${gorev}\n${SOZLESME[role] || ''}` }, { role: 'user', content: user }],
-    text: { format: FORMAT }, reasoning: { effort: 'none' }, max_output_tokens: cfg.max_output, store: false,
-  };
+    input: [sys, { role: 'user', content: JSON.stringify({ rol: role, kaynaklar: kisaKaynak(sources, n), ...(h ? { hafiza: h } : {}), taslak: draft == null ? null : draft }) }],
+    text: { format: FORMAT }, reasoning: { effort: 'none' }, max_output_tokens: Math.min(Number(cfg.max_output) || DEFAULTS.max_output, MAX_OUTPUT_TAVAN), store: false,
+  });
+  // Bayt tavanı: önce hafıza, sonra kaynak sayısı kısaltılır (taslak ve ilk kaynaklar korunur)
+  let hafiza = context && Array.isArray(context.hafiza) ? context.hafiza.slice(0, 80).map((x) => ({ konu_anahtari: String(x.konu_anahtari || '').slice(0, 80), son_durum: String(x.son_durum || '').slice(0, 160) })) : null;
+  let n = 40;
+  let body = make(n, hafiza);
+  while (bodyBytes(body) > MAX_INPUT_BYTES && (n > 3 || (hafiza && hafiza.length > 10))) {
+    if (hafiza && hafiza.length > 10) hafiza = hafiza.slice(0, Math.floor(hafiza.length / 2));
+    else n = Math.max(3, Math.floor(n / 2));
+    body = make(n, hafiza);
+  }
+  return body;
 }
 
-/** En kötü durum maliyeti (mikro-USD): girdi ≈ karakter/3 belirteç. */
+const bodyBytes = (body) => Buffer.byteLength(JSON.stringify(body), 'utf8');
+
+/**
+ * En kötü durum maliyeti (mikro-USD), GÜVENLİ ÜST SINIR: girdi belirteci ≤ istek gövdesinin UTF-8 bayt sayısı
+ * (BPE belirteci en az 1 bayttır) ve çıktı = max_output_tokens (tavanlı). Fiyatlar varsayılanın altına indirilemez.
+ */
 function rezervMikro(body, cfg) {
-  const inTok = Math.ceil(JSON.stringify(body.input).length / 3);
-  return Math.ceil(inTok * cfg.fiyat_in + cfg.max_output * cfg.fiyat_out);
+  const fin = Math.max(Number(cfg.fiyat_in) || 0, DEFAULTS.fiyat_in);
+  const fout = Math.max(Number(cfg.fiyat_out) || 0, DEFAULTS.fiyat_out);
+  return Math.ceil(bodyBytes(body) * fin + Math.min(body.max_output_tokens, MAX_OUTPUT_TAVAN) * fout);
 }
-const gercekMikro = (usage, cfg) => Math.ceil((Number(usage && usage.input_tokens) || 0) * cfg.fiyat_in + (Number(usage && usage.output_tokens) || 0) * cfg.fiyat_out);
+const gercekMikro = (usage, cfg) => Math.ceil((Number(usage && usage.input_tokens) || 0) * Math.max(Number(cfg.fiyat_in) || 0, DEFAULTS.fiyat_in) + (Number(usage && usage.output_tokens) || 0) * Math.max(Number(cfg.fiyat_out) || 0, DEFAULTS.fiyat_out));
 
 function cevapCoz(response, role) {
   if (!response || response.status !== 'completed') throw new Error('tamamlanmamış yanıt');
@@ -92,20 +116,28 @@ function cevapCoz(response, role) {
 /**
  * @returns {Promise<{status: 'ok', decision, value, cached?: boolean} | {status: string}>}
  */
-async function paidOnce(db, { role, jobKey, purpose, sources, draft }, { aiCfg = {}, now = Date.now(), fetchImpl = fetch, apiKey } = {}) {
+/** Haber Akışı aylık limiti (mikro-USD): ayar yalnız düşürür; alt limit 2, ortak 10 USD tavanı aşılamaz. */
+function limitMikro(h = {}) {
+  const ayar = h.butce_usd_ay == null ? HABER_ALT_LIMIT_USD : Number(h.butce_usd_ay) || 0;
+  return Math.round(Math.max(0, Math.min(ayar, HABER_ALT_LIMIT_USD, ORTAK_LIMIT_USD)) * 1e6);
+}
+
+async function paidOnce(db, { role, jobKey, purpose, sources, draft, context = null }, { aiCfg = {}, now = Date.now(), fetchImpl = fetch, apiKey } = {}) {
   const h = (aiCfg && aiCfg.hibrit_editor) || {};
   const cfg = { ...DEFAULTS, ...(h.openai_ayar || {}) };
   if (!['shadow', 'enforce'].includes(h.mode)) return { status: 'paid_disabled' };
   if (h.openai !== true) return { status: 'openai_disabled' };
-  const limitMikro = Math.round((Number(h.butce_usd_ay) || 0) * 1e6);
-  if (limitMikro <= 0) return { status: 'budget_denied' };
+  const limit = limitMikro(h);
+  if (limit <= 0) return { status: 'budget_denied' };
   const key = apiKey !== undefined ? apiKey : process.env.OPENAI_API_KEY;
   if (!key) return { status: 'key_unavailable' };
   if (!db) return { status: 'no_ledger' };
 
-  const body = buildRequest({ role, purpose, sources, draft }, cfg);
+  const body = buildRequest({ role, purpose, sources, draft, context }, cfg);
+  if (bodyBytes(body) > MAX_INPUT_BYTES) return { status: 'input_budget_limit' };
   const girdi = sha(JSON.stringify(body.input)).slice(0, 16);
-  const id = sha(`${MARKA}|${role}|${jobKey}|${girdi}`).slice(0, 32);
+  // İş anahtarı GİRDİDEN BAĞIMSIZ: aynı bülten/slot/haber işi taslak değişse de yalnız BİR ücretli çağrı alır
+  const id = sha(`${MARKA}|${role}|${jobKey}`).slice(0, 32);
   const jobRef = db.doc(`hibrit_isler/${id}`);
   const ay = ayOf(now);
   const gun = gunOf(now);
@@ -120,13 +152,14 @@ async function paidOnce(db, { role, jobKey, purpose, sources, draft }, { aiCfg =
       return d.status === 'ok' ? { cached: { status: 'ok', decision: d.decision, value: d.value == null ? null : JSON.parse(d.value), cached: true } } : { status: 'already_claimed' };
     }
     const bd = b.exists ? b.data() || {} : {};
+    if (bd.hold === true) return { status: 'accounting_hold' }; // gerçek kullanım rezervi aştıysa elle incelenene kadar dur
     const spent = Number(bd.spent_micros) || 0;
     const reserved = Number(bd.reserved_micros) || 0;
     const calls = (bd.calls && Number(bd.calls[gun])) || 0;
-    if (spent + reserved + rezerv > limitMikro) return { status: 'budget_denied' };
+    if (spent + reserved + rezerv > limit) return { status: 'budget_denied' };
     if (calls >= cfg.gunluk_cagri) return { status: 'daily_limit' };
-    tx.set(jobRef, { status: 'claimed', role, job: String(jobKey).slice(0, 120), purpose, at: now, reserved_micros: rezerv, model: cfg.model });
-    tx.set(budRef, { spent_micros: spent, reserved_micros: reserved + rezerv, calls: { ...(bd.calls || {}), [gun]: calls + 1 }, limit_micros: limitMikro, updated_at: now }, { merge: true });
+    tx.set(jobRef, { status: 'claimed', role, job: String(jobKey).slice(0, 120), purpose, input: girdi, at: now, reserved_micros: rezerv, model: cfg.model });
+    tx.set(budRef, { spent_micros: spent, reserved_micros: reserved + rezerv, calls: { ...(bd.calls || {}), [gun]: calls + 1 }, limit_micros: limit, updated_at: now }, { merge: true });
     return { status: 'claimed' };
   });
   if (claim.cached) return claim.cached;
@@ -137,6 +170,7 @@ async function paidOnce(db, { role, jobKey, purpose, sources, draft }, { aiCfg =
       const b = await tx.get(budRef);
       const bd = b.exists ? b.data() || {} : {};
       const upd = { updated_at: now };
+      if (charge != null && charge > rezerv) { upd.hold = true; upd.hold_reason = `gerçek maliyet ${charge} > rezerv ${rezerv}`; }
       if (release) upd.reserved_micros = Math.max(0, (Number(bd.reserved_micros) || 0) - rezerv);
       if (charge != null) upd.spent_micros = (Number(bd.spent_micros) || 0) + charge;
       tx.set(budRef, upd, { merge: true });
@@ -177,4 +211,4 @@ async function paidOnce(db, { role, jobKey, purpose, sources, draft }, { aiCfg =
   return { status: 'ok', decision: parsed.decision, value: parsed.value };
 }
 
-module.exports = { paidOnce, buildRequest, rezervMikro, cevapCoz, DEFAULTS };
+module.exports = { paidOnce, buildRequest, rezervMikro, limitMikro, cevapCoz, bodyBytes, DEFAULTS, ORTAK_LIMIT_USD, HABER_ALT_LIMIT_USD, MAX_INPUT_BYTES, MAX_OUTPUT_TAVAN };

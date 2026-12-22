@@ -65,5 +65,12 @@ Durum: **kodda var, canlıda KAPALI.** Varsayılan `app_meta/ai.hibrit_editor` y
   - `ozet` → `editor-ozet.runBriefs`, `ozet:<id>:<kaynak sayısı>`; ücretli aday da mevcut `validate` (kopya/rakam/iç yazışma) kuralından geçmek zorunda.
   - `bulten` → `notify.writeExtras`, `bulten:<bülten id>`; bildirim turu ve `ensureBriefing` aynı anahtarı kullanır → dilim başına en çok 1 ücretli çağrı. Eski bülten yeniden açılmadı/zamanlaması değişmedi.
   - `gemini.generate` / bildirim yargıcına kör fallback EKLENMEDİ.
-- Ayar (yalnız kullanıcı onayıyla): `sosyal_ayar="hibrit_mod=shadow, hibrit_openai=true, hibrit_butce_usd=2, hibrit_gunluk=20"`; geri dönüş `hibrit_mod=off`. Ayrıca `OPENAI_API_KEY` Firebase gizli anahtarı + index.js bağlaması ayrı adım.
+- Ayar (yalnız kullanıcı onayıyla): `sosyal_ayar="hibrit_mod=shadow, hibrit_openai=true, hibrit_gunluk=20"`; geri dönüş `hibrit_mod=off`. Ayrıca `OPENAI_API_KEY` Firebase gizli anahtarı + index.js bağlaması ayrı adım.
 - Testler: sunucu 363/363 (yeni: `test/hibrit-editor.test.js` 13, akış ve editör özeti entegrasyonu), Firestore emülatörü 20/20, pilot 21/21. Gerçek OpenAI çağrısı yapılmadı.
+
+### 22 Aralık 2026 — ek güvenlik (ikinci tur)
+- **Bütçe:** ortak tavan 10 USD (Haber Akışı + Tanıdık Yabancı), Haber Akışı alt limiti **2 USD** kod sabiti; `butce_usd_ay` yalnız düşürür (2'nin üstü yok sayılır, `hibrit_butce_usd` ayarı 0–2). Tanıdık Yabancı kendi tarafında en çok 8 USD'ye bağlanmalı (projeler arası ortak defter yok). Limit uygulandı, OpenAI hâlâ KAPALI (`openai` alanı yok/false, mod off, anahtar bağlı değil).
+- **Rezerv güvenli üst sınır:** girdi belirteci ≤ istek gövdesinin UTF-8 bayt sayısı; çıktı = `max_output_tokens` (tavan 1500). İstek gövdesi tavanı 24 000 bayt (önce hafıza, sonra kaynak sayısı kırpılır; yine aşarsa çağrı yok). Fiyat ayarı varsayılanın altına inemez. Gerçek maliyet rezervi aşarsa aylık defter `hold:true` → elle incelenene kadar yeni çağrı yok.
+- **İş başına tek çağrı:** iş anahtarı artık sha1(marka|rol|iş) — girdiden BAĞIMSIZ. Aynı bülten (`bulten:<id>`) taslağı/kaynakları değişse de ikinci ücretli çağrı yapılmaz (ilk sonuç önbellekten).
+- **Bağlam:** OpenAI'ye ilgili haberlerin RSS metinleri (`articles` belgelerinden lider + aynı olaydaki diğer yayıncılar: başlık, özet, yayıncı, adres; en çok 8) ve akış/bülten için konu hafızası (`bulletin_topics`, son 96 saat) gider. Okumalar yalnız mod açıkken yapılır.
+- **Testler:** sunucu 372/372 (yeni `test/hibrit-x-make.test.js`: Make webhook ve Buffer/X yolları ayrı), emülatör 20/20, pilot 21/21.

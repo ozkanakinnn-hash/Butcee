@@ -89,7 +89,7 @@ test('geçit: mod off / openai kapalı / bütçe 0 / anahtar yok → ağ çağr�
   const db = fakeDb();
   assert.equal((await oe.paidOnce(db, req, { aiCfg: {}, fetchImpl, apiKey: 'k' })).status, 'paid_disabled');
   assert.equal((await oe.paidOnce(db, req, { aiCfg: { hibrit_editor: { mode: 'shadow', butce_usd_ay: 1 } }, fetchImpl, apiKey: 'k' })).status, 'openai_disabled');
-  assert.equal((await oe.paidOnce(db, req, { aiCfg: { hibrit_editor: { mode: 'shadow', openai: true } }, fetchImpl, apiKey: 'k' })).status, 'budget_denied');
+  assert.equal((await oe.paidOnce(db, req, { aiCfg: { hibrit_editor: { mode: 'shadow', openai: true, butce_usd_ay: 0 } }, fetchImpl, apiKey: 'k' })).status, 'budget_denied');
   const eski = process.env.OPENAI_API_KEY;
   delete process.env.OPENAI_API_KEY;
   assert.equal((await oe.paidOnce(db, req, { aiCfg: ON, fetchImpl })).status, 'key_unavailable', 'canlıda gizli anahtar bağlı değil');
@@ -131,7 +131,7 @@ test('geçit: zaman aşımı → belirsiz; rezerv tutulur, tekrar çağrı yok',
 });
 
 test('geçit: aylık bütçe ve günlük çağrı sınırı aşılamaz; kesin 4xx rezervi bırakır', async () => {
-  const db = fakeDb({ 'hibrit_butce/2026-12': { spent_micros: 999_000, reserved_micros: 0 } });
+  const db = fakeDb({ 'hibrit_butce/2026-12': { spent_micros: 1_999_000, reserved_micros: 0 } });
   assert.equal((await oe.paidOnce(db, req, { aiCfg: ON, fetchImpl: () => assert.fail(), apiKey: 'k', now: NOW })).status, 'budget_denied');
   const db2 = fakeDb();
   const cfg = { hibrit_editor: { ...ON.hibrit_editor, openai_ayar: { gunluk_cagri: 1 } } };
@@ -155,4 +155,59 @@ test('geçit: iş anahtarı rol + slot + girdiye bağlı (bülten iki tetikleyic
   const b = oe.buildRequest({ role: 'bulten', purpose: 'review', sources: [{ id: '1', title: 'x' }], draft: 'metin' });
   assert.deepEqual(a, b, 'aynı girdi → aynı istek → aynı iş anahtarı');
   assert.ok(oe.rezervMikro(a, oe.DEFAULTS) > 0);
+});
+
+// ── Bütçe tavanı, güvenli rezerv, bülten başına tek çağrı, kaynak metni + konu hafızası ──
+test('bütçe: Haber Akışı alt limiti 2 USD (ayar yükseltemez), ortak tavan 10 USD; varsayılan yine kapalı', async () => {
+  assert.equal(oe.HABER_ALT_LIMIT_USD, 2);
+  assert.equal(oe.ORTAK_LIMIT_USD, 10);
+  assert.equal(oe.limitMikro({}), 2_000_000);
+  assert.equal(oe.limitMikro({ butce_usd_ay: 50 }), 2_000_000, 'ayar 2 USD alt limitini aşamaz');
+  assert.equal(oe.limitMikro({ butce_usd_ay: 0.5 }), 500_000, 'ayar düşürebilir');
+  assert.equal(oe.limitMikro({ butce_usd_ay: 0 }), 0);
+  // Ayar belgesi yokken (canlıdaki durum) çağrı yapılmaz
+  assert.equal((await oe.paidOnce(fakeDb(), req, { aiCfg: {}, fetchImpl: () => assert.fail(), apiKey: 'k' })).status, 'paid_disabled');
+});
+
+test('rezerv: güvenli üst sınır (girdi baytı + çıktı tavanı); düşük fiyat ayarı rezervi küçültemez; gerçek > rezerv → hesap kilidi', async () => {
+  const body = oe.buildRequest({ ...req, sources: [{ id: '1', title: 'Çok uzun Türkçe başlık ğüşiöç'.repeat(20) }] }, { ...oe.DEFAULTS, max_output: 99_999 });
+  assert.equal(body.max_output_tokens, oe.MAX_OUTPUT_TAVAN, 'çıktı tavanı');
+  const r = oe.rezervMikro(body, oe.DEFAULTS);
+  assert.ok(r >= Math.ceil(oe.bodyBytes(body) * 0.75 + oe.MAX_OUTPUT_TAVAN * 4.5));
+  assert.equal(oe.rezervMikro(body, { fiyat_in: 0, fiyat_out: 0 }), r, 'fiyat düşürülemez');
+  const db = fakeDb();
+  const asiri = { ok: true, status: 200, json: async () => ({ status: 'completed', usage: { input_tokens: 900_000, output_tokens: 1500 },
+    output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: '{"decision":"accept","value_json":"","gerekce":""}' }] }] }) };
+  await oe.paidOnce(db, req, { aiCfg: ON, fetchImpl: async () => asiri, apiKey: 'k', now: NOW });
+  assert.equal(db.docs.get('hibrit_butce/2026-12').hold, true);
+  assert.equal((await oe.paidOnce(db, { ...req, jobKey: 'yeni' }, { aiCfg: ON, fetchImpl: () => assert.fail(), apiKey: 'k', now: NOW })).status, 'accounting_hold');
+});
+
+test('aynı bülten: taslak değişse de İKİNCİ ücretli çağrı yok (iş anahtarı girdiden bağımsız)', async () => {
+  const db = fakeDb();
+  let calls = 0;
+  const fetchImpl = async () => { calls += 1; return okResponse(); };
+  const b = { role: 'bulten', jobKey: 'bulten:2026-12-22-noon', purpose: 'review', sources: [{ id: '1', title: 'Başlık', summary: 'Özet' }] };
+  await oe.paidOnce(db, { ...b, draft: 'Birinci taslak metni.' }, { aiCfg: ON, fetchImpl, apiKey: 'k', now: NOW });
+  const ikinci = await oe.paidOnce(db, { ...b, draft: 'Bambaşka ikinci taslak, yeni haber eklendi.', sources: [...b.sources, { id: '2', title: 'Yeni' }] }, { aiCfg: ON, fetchImpl, apiKey: 'k', now: NOW + 60_000 });
+  assert.equal(calls, 1);
+  assert.equal(ikinci.cached, true);
+});
+
+test('istek: ilgili kaynak metinleri ve konu hafızası OpenAI\'ye gider; bayt tavanında kırpılır', async () => {
+  const hafiza = [{ konu_anahtari: 'asgari-ucret', son_durum: 'Komisyon üçüncü kez toplandı' }];
+  const body = oe.buildRequest({ role: 'akis', purpose: 'review', sources: [{ id: '1', title: 'T', summary: 'RSS özet metni burada' }], draft: { maddeler: [] }, context: { hafiza } });
+  const user = JSON.parse(body.input[1].content);
+  assert.equal(user.kaynaklar[0].summary, 'RSS özet metni burada');
+  assert.deepEqual(user.hafiza, hafiza);
+  assert.match(body.input[0].content, /KONU HAFIZASI/);
+  const cok = Array.from({ length: 200 }, (_, i) => ({ id: String(i), title: 'Başlık '.repeat(30), summary: 'Özet metni '.repeat(60) }));
+  const kirp = oe.buildRequest({ role: 'akis', purpose: 'review', sources: cok, draft: null, context: { hafiza: Array.from({ length: 150 }, (_, i) => ({ konu_anahtari: `k${i}`, son_durum: 'durum '.repeat(25) })) } });
+  assert.ok(oe.bodyBytes(kirp) <= oe.MAX_INPUT_BYTES, `${oe.bodyBytes(kirp)} bayt`);
+});
+
+test('kaynakMetinleri: olayın lider + diğer yayıncı haberlerinin RSS özetini okur', async () => {
+  const db = fakeDb({ 'articles/a1': { title: 'Lider', summary: 'Lider özeti', source_name: 'AA', url: 'https://aa' }, 'articles/b2': { title: 'İkinci', summary: 'İkinci özet', source_name: 'NTV' } });
+  const k = await h.kaynakMetinleri(db, { id: 'a1', title: 'Lider', srcs: ['AA', 'NTV'], more: [{ id: 'b2', s: 'NTV', t: 'İkinci', ms: NOW }] });
+  assert.deepEqual(k.map((x) => [x.id, x.summary, x.source]), [['a1', 'Lider özeti', 'AA'], ['b2', 'İkinci özet', 'NTV']]);
 });

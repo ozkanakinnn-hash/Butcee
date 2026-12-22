@@ -307,7 +307,7 @@ async function runAkis(db, { now = Date.now(), fetchImpl = fetch, generate, conf
   const freeHasItems = out && Array.isArray(out.maddeler) && out.maddeler.some((m) => m && m.metin);
   if (freeErr || freeHasItems) {
     const hb = await require('./hibrit-editor').hibritUygula({ db, aiCfg: aiConfig, role: 'akis', jobKey: `akis:${due.id}`,
-      sources: events.slice(0, MAX_EVENTS), freeValue: freeHasItems ? out : null, now });
+      sources: events.slice(0, MAX_EVENTS), context: { hafiza: history }, freeValue: freeHasItems ? out : null, now });
     if (hb && hb.mode === 'enforce') {
       if (hb.status === 'ready') {
         out = { ...(out || {}), maddeler: hb.value.maddeler, ...(hb.source === 'openai' && Array.isArray(hb.value.atlananlar) ? { atlananlar: hb.value.atlananlar } : {}) };
@@ -370,6 +370,6 @@ async function runAkis(db, { now = Date.now(), fetchImpl = fetch, generate, conf
 
 module.exports = {
   APP_URL,
-  SLOTS, dueSlot, forcedSlot, slotWindow, groupEvents, buildPrompt, parseJson, composeText, copiedPhrases, akisPayload,
+  loadHistory, SLOTS, dueSlot, forcedSlot, slotWindow, groupEvents, buildPrompt, parseJson, composeText, copiedPhrases, akisPayload,
   topicId, runAkis, DUE_WINDOW_MS, cleanLine,
 };
