@@ -136,3 +136,4 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Mağaza görselleri: `ShotsTest` (Robolectric, 440x956 @3x) → `tools/store_shots.py` → iOS 1320x2868, Play 1320x2640 (Play en çok 2:1 oran kabul eder).
 - Destek sayfasında kişisel e-posta yerine GitHub Issues bağlantısı verilebilir.
 - Drive'a yedek (kullanıcı isteyince): uygulama başına özel klasör. Bağlayıcı dosya başına ~7 MB alır (büyük AAB/ZIP kullanıcı tarafından yüklenir); `.jks` referansla gitmez, `base64Content` ile gönderilip geri indirilerek sha256 karşılaştırılır.
+- Apple sırları yalnız Butcee deposunda: başka (herkese açık) depodaki uygulama `makara-ios.yml` kalıbıyla yayınlanır; iş akışı Butcee'de çalışır, kodu `actions/checkout` ile öteki depodan alır. Başlatma: `.github/makara-islem` ilk satırı (`durum|kimlik|magaza|yukle` + sayaç) değiştirip göndermek. Sır kopyalatma.
