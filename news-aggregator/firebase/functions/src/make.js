@@ -348,7 +348,9 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
   const base = stories
     .filter((s) => s.url && s.title && Array.isArray(s.srcs) && s.srcs.length)
     .filter((s) => !isClickbait(s.title))
-    .filter((s) => !xTuzak(s.title) || (isOlaganustu(s.title) && !/!/.test(s.title) && s.srcs.length >= 3))
+    // Soru işareti ya da ünlemli başlık hiçbir koşulda X'e gitmez (23 Aralık: "deprem mi oldu?" SEO başlığı gitti)
+    .filter((s) => !/[?!]/.test(s.title))
+    .filter((s) => !xTuzak(s.title) || (isOlaganustu(s.title) && s.srcs.length >= 3))
     .filter((s) => !require('./guard').blockReason(s, now)) // eski tarih, talimat benzeri içerik, tek kaynaklı iddia
     .filter((s) => !allowed.length || allowed.includes(norm(s.source)));
 
@@ -364,7 +366,10 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
 
   // 0) Olağanüstü olay (deprem ≥4,5, savaş, saldırı, büyük patlama, afet…): ANINDA ve öncelikli. Aralık, günlük sınır
   //    ve gece sessizliği beklenmez; en az 2 yayıncı (tek kaynaklı iddia guard'da elenir). Tur başına en fazla 2.
+  // Deprem haberleri buradan gitmez: depremi AFAD verisiyle x-deprem.js paylaşır (yayıncı deprem başlıkları çoğunlukla
+  // "son depremler listesi" gibi arama tuzağı).
   const criticalPool = base
+    .filter((s) => !/deprem/i.test(s.title))
     .filter((s) => (isOlaganustu(s.title) || (genisKitle(s.title) && s.srcs.length >= 6)) && s.srcs.length >= 2 && now - s.last_ms <= BREAKING_MAX_AGE_MS
       && now - (s.first_ms || s.last_ms) <= 3 * 3_600_000 && !alreadyPosted(s, next))
     .sort((a, b) => (b.first_ms || b.last_ms) - (a.first_ms || a.last_ms) || b.srcs.length - a.srcs.length);

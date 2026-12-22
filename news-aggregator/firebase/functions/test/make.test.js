@@ -431,3 +431,12 @@ test('hızlı şerit: geniş kitle haberi 6+ yayıncıda aralık beklemeden son 
   const r = pickStories({ stories: [story('f', 'Merkez Bankası faiz kararını açıkladı', 6)], config, now: NOW });
   assert.deepEqual(r.picks.map((p) => [p.tur, p.story.id, Boolean(p.critical)]), [['son_dakika', 'f', true]]);
 });
+
+test('X: SEO/arama tuzağı deprem başlığı ve soru başlığı paylaşılmaz', () => {
+  const { isClickbait } = require('../src/importance');
+  const t = 'Son dakika deprem mi oldu? Az önce deprem nerede oldu? İstanbul, Ankara, İzmir ve il il AFAD son depremler 23 Aralık 2026';
+  assert.equal(isClickbait(t), true);
+  assert.equal(isClickbait('Malatya’da 5,1 büyüklüğünde deprem'), false);
+  assert.equal(isClickbait('2027 asgari ücreti net 36.521 TL oldu'), false);
+  assert.equal(isClickbait('Asgari ücret açıklandı mı? Ne zaman açıklanacak?'), true);
+});
