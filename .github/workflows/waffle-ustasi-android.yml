@@ -136,8 +136,42 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-
-
+  # Mutfak, servis ve ilerleme kayıtları: her biri kendi sunucusunda.
+  gameplay-captures:
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[waffle-audio-assets]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        capture: [kitchen, service, progression]
+    defaults:
+      run:
+        shell: bash
+        working-directory: Waffle-Ustasi
+    steps:
+      - name: Checkout only Waffle Ustasi
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          sparse-checkout: Waffle-Ustasi
+      - name: Prepare authenticated virtual display
+        run: |
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y xvfb xauth
+          fi
+      - name: Record real Godot gameplay
+        env:
+          WAFFLE_CAPTURE: ${{ matrix.capture }}
+        run: bash tools/ci/capture-gdd2-visual.sh
+      - name: Upload real rendered game image
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        with:
+          name: waffle-ustasi-oynanis-${{ matrix.capture }}
+          path: Waffle-Ustasi/build/gdd2-visual/
+          if-no-files-found: error
+          retention-days: 7
 
   reward-admob-qa:
     if: contains(github.event.head_commit.message, '[waffle-v123-qa]')

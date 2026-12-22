@@ -23,6 +23,40 @@ PY
 godot="$work/godot"
 "$godot" --version
 "$godot" --headless --path "$project" --editor --import --quit
+# Gameplay recordings: one real touch-driven sequence per CI machine.
+#   WAFFLE_CAPTURE=kitchen|service|progression bash tools/ci/capture-gdd2-visual.sh
+if [[ -n "${WAFFLE_CAPTURE:-}" ]]; then
+  name="$WAFFLE_CAPTURE"
+  out="$project/build/gdd2-visual"
+  mkdir -p "$out"
+  case "$name" in
+    kitchen) movie=Mutfak; shots="Butun-Meyve Dilimler Sos-Surme Hazir-Waffle Paket Teslim" ;;
+    service) movie=Servis; shots="Birlesik-Siparis Kismi-Teslim Sepet-Tamamlandi Indirimli-Servis Alarm Odeme-Riski Zabita" ;;
+    progression) movie=""; shots="Ilk-Tezgah Gelistirme-Magazasi Malzeme-Secimi Otomatik-Tezgah Otomatik-Tabla Yan-Urun-Otomasyonu Gun-Sonu" ;;
+    *) echo "Unknown capture: $name" >&2; exit 2 ;;
+  esac
+  record=()
+  if [[ -n "$movie" ]]; then record=(--write-movie "$work/$name.avi"); fi
+  LIBGL_ALWAYS_SOFTWARE=1 timeout 600 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \
+    "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
+    --resolution 1280x720 --fixed-fps 24 "${record[@]}" --script "tools/capture_${name}_v2.gd" -- "$out" 2>&1 | tee "$out/$name.log"
+  if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/$name.log"; then exit 3; fi
+  for screen in $shots; do test -s "$out/Waffle-Ustasi-GDD2-$screen.png"; done
+  if [[ -n "$movie" ]]; then
+    test -s "$work/$name.avi"
+    if ! command -v ffmpeg >/dev/null && [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+      sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg || echo "WARNING: ffmpeg installation failed; keeping native AVI."
+    fi
+    target="$out/Waffle-Ustasi-GDD2-$movie-Oynanis"
+    if command -v ffmpeg >/dev/null && ffmpeg -hide_banner -loglevel error -y -i "$work/$name.avi" -an -c:v libx264 -crf 23 -preset fast -movflags +faststart "$target.mp4" && test -s "$target.mp4"; then
+      echo "Encoded actual Godot movie."
+    else
+      rm -f "$target.mp4"
+      cp "$work/$name.avi" "$target.avi"
+    fi
+  fi
+  exit 0
+fi
 if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '[waffle-v123-qa]'; then
   out="$project/build/gdd2-visual"
   mkdir -p "$out"
@@ -300,54 +334,6 @@ if [[ "${GITHUB_EVENT_NAME:-}" == push ]] && git log -1 --format=%s | grep -Fq '
   exit 0
 fi
 
-# Render the kitchen, service and progression sequences side by side: they are
-# independent processes with their own save files. Movie Maker writes real frames.
-capture() {
-  local name="$1" script="$2"; shift 2
-  XDG_DATA_HOME="$work/data-$name" LIBGL_ALWAYS_SOFTWARE=1 timeout 480 xvfb-run -a -s "-screen 0 1920x1080x24 -nolisten tcp" \
-    "$godot" --path "$project" --rendering-method gl_compatibility --audio-driver Dummy \
-    --resolution 1280x720 --fixed-fps 24 "$@" --script "tools/$script" -- "$out" > "$out/$name.log" 2>&1
-}
-capture kitchen capture_kitchen_v2.gd --write-movie "$work/kitchen.avi" & kitchen_pid=$!
-capture service capture_service_v2.gd --write-movie "$work/service.avi" & service_pid=$!
-capture progression capture_progression_v2.gd --verbose & progression_pid=$!
-failed=""
-wait "$kitchen_pid" || failed="$failed kitchen"
-wait "$service_pid" || failed="$failed service"
-wait "$progression_pid" || failed="$failed progression"
-grep -hE '^(PASS|FAIL|CAPTURE|SCRIPT ERROR|ERROR)' "$out/kitchen.log" "$out/service.log" "$out/progression.log" || true
-if [[ -n "$failed" ]]; then echo "Capture failed:$failed"; exit 3; fi
-if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/kitchen.log"; then exit 3; fi
-# Hosted runner images do not always provide ffmpeg. Keep the verified native
-# Godot recording if conversion cannot run, instead of dropping the evidence.
-ls -lh "$work/kitchen.avi"
-test -s "$work/kitchen.avi"
-if ! command -v ffmpeg >/dev/null && [[ "${GITHUB_ACTIONS:-}" == true ]] && command -v sudo >/dev/null; then
-  if ! (sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg); then
-    echo "WARNING: ffmpeg installation failed; keeping native AVI."
-  fi
-fi
-if command -v ffmpeg >/dev/null && ffmpeg -hide_banner -loglevel error -y -i "$work/kitchen.avi" -an -c:v libx264 -crf 23 -preset fast -movflags +faststart "$out/Waffle-Ustasi-GDD2-Mutfak-Oynanis.mp4" && test -s "$out/Waffle-Ustasi-GDD2-Mutfak-Oynanis.mp4"; then
-  echo "Encoded actual Godot movie."
-else
-  rm -f "$out/Waffle-Ustasi-GDD2-Mutfak-Oynanis.mp4"
-  cp "$work/kitchen.avi" "$out/Waffle-Ustasi-GDD2-Mutfak-Oynanis.avi"
-fi
-# Stage C: real combined service, discounted order, register and security actions.
-if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/service.log"; then exit 3; fi
-test -s "$work/service.avi"
-if command -v ffmpeg >/dev/null && ffmpeg -hide_banner -loglevel error -y -i "$work/service.avi" -an -c:v libx264 -crf 23 -preset fast -movflags +faststart "$out/Waffle-Ustasi-GDD2-Servis-Oynanis.mp4" && test -s "$out/Waffle-Ustasi-GDD2-Servis-Oynanis.mp4"; then
-  echo "Encoded actual Godot service movie."
-else
-  rm -f "$out/Waffle-Ustasi-GDD2-Servis-Oynanis.mp4"
-  cp "$work/service.avi" "$out/Waffle-Ustasi-GDD2-Servis-Oynanis.avi"
-fi
-# Stage D: actual starter and upgraded counter, menu, real automated
-# production, checkout and reconciled day summary. No APK release is implied.
-if grep -Eq '^SCRIPT ERROR:|^ERROR:|^FAIL:' "$out/progression.log"; then exit 3; fi
-for screen in Ilk-Tezgah Gelistirme-Magazasi Malzeme-Secimi Otomatik-Tezgah Otomatik-Tabla Yan-Urun-Otomasyonu Gun-Sonu; do
-  test -s "$out/Waffle-Ustasi-GDD2-$screen.png"
-done
 # Explicit commit subject marker for this authorized QA build only. A plain
 # push still performs visual tests, and the existing root workflow is untouched.
 # Native/SDK failure is recorded as such; never publish an unverified APK.
@@ -361,6 +347,6 @@ fi
 (cd "$out" && find . -maxdepth 1 -type f \( -name '*.png' -o -name '*.mp4' -o -name '*.avi' -o -name '*.apk' \) -print0 | sort -z | xargs -0 sha256sum > sha256.txt)
 ls -lh "$out"
 cp "$work/test.log" "$out/test.log"
-printf 'Source commit: %s\nActual Godot desktop viewport; prepared later-day QA fixtures and scripted kitchen/service/progression touch sequences. Not an Android/iOS device screenshot or physical device recording.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"
+printf 'Source commit: %s\nActual Godot desktop viewport; prepared later-day QA fixtures and kitchen/service/progression sequences are recorded by the gameplay-captures job. Not an Android/iOS device screenshot or physical device recording.\n' "${GITHUB_SHA:-local}" > "$out/validation.txt"
 
 
