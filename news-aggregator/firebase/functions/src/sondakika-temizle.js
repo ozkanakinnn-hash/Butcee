@@ -14,14 +14,25 @@ const TAZE_MS = 3 * 3_600_000;
 
 const ms = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : Number(v) || 0);
 
+/**
+ * Gerçek son dakika mı? (22 Aralık: yayıncıların "son dakika" RSS akışları genel haber akışı; günde 349 haber "son
+ * dakika" sayılıyordu, gerçek son dakika 5–15). Karar AKIŞA göre değil OLAYA göre:
+ *  - olağanüstü/acil olay (deprem, yangın, patlama, çökme, saldırı, can kaybı…) ya da geniş kitle haberi (asgari ücret, zam, faiz…) ve 2+ yayıncı
+ *  - ya da konu ne olursa olsun 6+ yayıncının verdiği haber
+ */
+function gercekSonDakika(a = {}) {
+  const mk = require('./make');
+  const baslik = `${a.ai_title || ''} ${a.title || ''}`;
+  const n = Number(a.source_count) || (Array.isArray(a.sources) ? a.sources.length : 0) || 1;
+  if (n >= 6) return true;
+  return n >= 2 && (mk.isOlaganustu(baslik) || mk.genisKitle(baslik) || require('./gorsel').hassasOlay(baslik));
+}
+
 /** Saf karar: bu haber son-dakika kategorisinden çıkarılmalı mı? */
 function tasinmali(a = {}, now = Date.now()) {
   const at = ms(a.breaking_at) || ms(a.verified_at) || ms(a.published_at);
   if (!at || now - at > TAZE_MS) return 'eski';
-  const mk = require('./make');
-  const baslik = `${a.ai_title || ''} ${a.title || ''}`;
-  const n = Number(a.source_count) || (Array.isArray(a.sources) ? a.sources.length : 0);
-  if (n < 3 && !mk.isOlaganustu(baslik) && !mk.genisKitle(baslik)) return 'sıradan';
+  if (!gercekSonDakika(a)) return 'sıradan';
   return '';
 }
 
@@ -38,7 +49,20 @@ async function runSonDakikaTemizle(db, { now = Date.now(), limit = 150 } = {}) {
     tasinan += 1;
     neden[r] = (neden[r] || 0) + 1;
   }
-  return { incelenen: snap.size, tasinan, neden };
+  // İkinci geçiş: son 3 saatte "son dakika" işareti (breaking_at) almış ama gerçek son dakika olmayan haberlerin işareti
+  // kaldırılır; uygulama bu haberlere kırmızı "SON DAKİKA" etiketi koymaz (Gündem'de normal haber olarak görünür).
+  let isaretKalkan = 0;
+  try {
+    const { FieldValue, Timestamp } = require('firebase-admin/firestore');
+    const br = await db.collection('articles').where('breaking_at', '>=', Timestamp.fromMillis(now - TAZE_MS)).limit(400).get();
+    for (const d of br.docs) {
+      const a = d.data() || {};
+      if (gercekSonDakika(a)) continue;
+      await d.ref.update({ breaking_at: FieldValue.delete(), breaking_kaynak: a.breaking_at || null });
+      isaretKalkan += 1;
+    }
+  } catch { /* işaret temizliği ana işi bozmaz */ }
+  return { incelenen: snap.size, tasinan, neden, isaretKalkan };
 }
 
-module.exports = { runSonDakikaTemizle, tasinmali, TAZE_MS };
+module.exports = { runSonDakikaTemizle, tasinmali, gercekSonDakika, TAZE_MS };

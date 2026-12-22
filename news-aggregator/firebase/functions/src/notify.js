@@ -524,6 +524,8 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
     .flatMap((r) => r.breakingArticles || [])
     .filter((a) => now - a.data.published_at.toMillis() < MAX_BREAKING_AGE_MS)
     .filter((a) => a.id !== br.last_minor_id && !isClickbait(a.data.title || '') && !isRoutine(a.data.title || ''))
+    // Yayıncının "son dakika" akışından gelmesi yetmez: yalnız olağanüstü olay ya da geniş kitle haberi (22 Aralık)
+    .filter((a) => { const mk = require('./make'); const t = a.data.title || ''; return mk.isOlaganustu(t) || mk.genisKitle(t) || require('./gorsel').hassasOlay(t); })
     .filter((a) => !require('./guard').blockReason({ title: a.data.title, summary: a.data.summary, sources: 1 }, now))
     // Paket 2: son 6 saatte "Tümü"ne giden başlığın aynısı/çok benzeri (başka yayıncıdan) tekrar gönderilmez
     .filter((a) => !similarToRecent(a.data.title, br.minor_recent, now));

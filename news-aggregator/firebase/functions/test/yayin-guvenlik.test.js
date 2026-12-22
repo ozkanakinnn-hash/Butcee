@@ -260,7 +260,9 @@ test('Son Dakika sekmesi: 3 saatten eski ve sıradan haber Gündem\'e taşınır
   assert.equal(tasinmali({ breaking_at: now - 4 * 3_600_000, source_count: 9, ai_title: 'Asgari ücret belli oldu' }, now), 'eski');
   assert.equal(tasinmali({ breaking_at: now - 600_000, source_count: 2, ai_title: 'Meddahlık geleneği kütüphanede anlatıldı' }, now), 'sıradan');
   assert.equal(tasinmali({ breaking_at: now - 600_000, source_count: 2, ai_title: '2027 asgari ücret 36 bin 521 TL oldu' }, now), '', 'geniş kitle haberi kalır');
-  assert.equal(tasinmali({ breaking_at: now - 600_000, source_count: 6, ai_title: 'Valilik açıklama yaptı' }, now), '');
+  assert.equal(tasinmali({ breaking_at: now - 600_000, source_count: 6, ai_title: 'Valilik açıklama yaptı' }, now), '', '6+ yayıncı');
+  assert.equal(tasinmali({ breaking_at: now - 600_000, source_count: 3, ai_title: "Bakan Göktaş'tan sosyal medya düzenlemesi açıklaması" }, now), 'sıradan', 'son dakika akışından gelmesi yetmez');
+  assert.equal(tasinmali({ breaking_at: now - 600_000, source_count: 2, ai_title: "Gaziantep'te fizyoterapi merkezinde yangın: 3 ölü" }, now), '', 'olağanüstü olay');
   const docs = new Map([
     ['articles/a', { category_id: 'sd', verified: true, breaking_at: now - 5 * 3_600_000, source_count: 4, ai_title: 'Ankara’da savunma görüşmesi' }],
     ['articles/b', { category_id: 'sd', verified: true, breaking_at: now - 300_000, source_count: 7, ai_title: 'Deprem: Van’da 5,4' }],
@@ -268,13 +270,13 @@ test('Son Dakika sekmesi: 3 saatten eski ve sıradan haber Gündem\'e taşınır
   const ref = (p) => ({ path: p, id: p.split('/')[1], update: async (v) => docs.set(p, { ...docs.get(p), ...v }) });
   const db = {
     doc: (p) => (p.startsWith('categories/') ? p.split('/')[1] === 'son-dakika' ? 'sd' : 'gd' : ref(p)),
-    collection: () => ({ where: () => ({ where: () => ({ limit: () => ({ get: async () => {
+    collection: () => ({ where: (f) => (f === 'breaking_at' ? { limit: () => ({ get: async () => ({ size: 0, docs: [] }) }) } : { where: () => ({ limit: () => ({ get: async () => {
       const list = [...docs.entries()].filter(([, v]) => v.category_id === 'sd' && v.verified).map(([p, v]) => ({ ref: ref(p), data: () => v }));
       return { size: list.length, docs: list };
     } }) }) }) }),
   };
   const r = await runSonDakikaTemizle(db, { now });
-  assert.deepEqual(r, { incelenen: 2, tasinan: 1, neden: { eski: 1 } });
+  assert.deepEqual(r, { incelenen: 2, tasinan: 1, neden: { eski: 1 }, isaretKalkan: 0 });
   assert.equal(docs.get('articles/a').category_id, 'gd');
   assert.equal(docs.get('articles/b').category_id, 'sd');
 });

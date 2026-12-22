@@ -116,7 +116,7 @@ test('tıklama tuzağı/magazin başlıkları bildirime girmez', () => {
 });
 
 test('son dakika ("Tümü"): hemen gider, aynı haber tekrar gönderilmez, eski haber gönderilmez', () => {
-  const sd = art('x', 'gundem', '2026-11-06T11:50:00Z', { title: 'Meclis yeni yasayı kabul etti' });
+  const sd = art('x', 'gundem', '2026-11-06T11:50:00Z', { title: 'Ankara’da fabrikada yangın çıktı' });
   const results = [{ addedArticles: [], breakingArticles: [sd, art('old', 'gundem', '2026-11-06T06:00:00Z')] }];
   const first = planNotifications({ results, categories, state: {}, now: NOW });
   const minor = first.messages.filter((m) => m.condition === "'news_son-dakika' in topics && 'lvl_all' in topics");
@@ -526,4 +526,10 @@ test('bildirim başlık temizliği ve saate göre bülten adı', () => {
   assert.equal(bultenAdi(Date.parse('2026-12-22T10:00:00Z')), '🕛 Öğle Bülteni');
   assert.equal(bultenAdi(Date.parse('2026-12-22T17:40:00Z')), '🌆 Akşam Bülteni');
   assert.equal(bultenAdi(Date.parse('2026-12-22T19:30:00Z')), '🌙 Gece Bülteni');
+});
+
+test('son dakika ("Tümü"): son dakika akışından gelen sıradan haber bildirim olarak gitmez', () => {
+  const sd = art('y', 'gundem', '2026-11-06T11:50:00Z', { title: 'Meddahlık geleneği kütüphanede anlatıldı' });
+  const r = planNotifications({ results: [{ addedArticles: [], breakingArticles: [sd] }], categories, state: {}, now: NOW });
+  assert.equal(r.messages.filter((m) => m.condition === "'news_son-dakika' in topics && 'lvl_all' in topics").length, 0);
 });
