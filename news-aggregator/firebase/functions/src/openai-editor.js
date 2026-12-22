@@ -7,7 +7,7 @@
  *  1) app_meta/ai.hibrit_editor.mode 'shadow' ya da 'enforce' (varsayılan 'off')
  *  2) app_meta/ai.hibrit_editor.openai === true
  *  3) aylık limit > 0 (Haber Akışı alt limiti 2 USD, ortak tavan 10 USD; butce_usd_ay yalnız düşürür)
- *  4) Sunucu ortamında OPENAI_API_KEY (Firebase gizli anahtarı; index.js'te henüz BAĞLI DEĞİL → canlıda yok)
+ *  4) Sunucu ortamında OPENAI_API_KEY (Firebase gizli anahtarı; yalnız ilgili sunucu fonksiyonlarına bağlanır)
  * Güvenlik:
  *  - İş başına TEK çağrı: anahtar = sha1(marka|rol|iş/slot) — taslak değişse de ikinci ücretli çağrı yok; atomik claim
  *    (`hibrit_isler/{id}`); başarılı yanıt önbelleğe alınır, tekrar istekte ücret yok.
@@ -125,12 +125,14 @@ function limitMikro(h = {}) {
 async function paidOnce(db, { role, jobKey, purpose, sources, draft, context = null }, { aiCfg = {}, now = Date.now(), fetchImpl = fetch, apiKey } = {}) {
   const h = (aiCfg && aiCfg.hibrit_editor) || {};
   const cfg = { ...DEFAULTS, ...(h.openai_ayar || {}) };
+  if (h.mode === 'shadow') cfg.model = DEFAULTS.model; // tested tariff/model only in pilot
   if (!['shadow', 'enforce'].includes(h.mode)) return { status: 'paid_disabled' };
   if (h.openai !== true) return { status: 'openai_disabled' };
-  const limit = limitMikro(h);
+  const limit = h.mode === 'shadow' ? Math.min(300_000, limitMikro(h)) : limitMikro(h);
   if (limit <= 0) return { status: 'budget_denied' };
   const key = apiKey !== undefined ? apiKey : process.env.OPENAI_API_KEY;
   if (!key) return { status: 'key_unavailable' };
+  if (h.mode === 'shadow' && (!Number.isSafeInteger(h.shadow_until_ms) || now >= h.shadow_until_ms || h.shadow_until_ms - now > 72 * 3_600_000)) return { status: 'shadow_expired_or_missing_deadline' };
   if (!db) return { status: 'no_ledger' };
 
   const body = buildRequest({ role, purpose, sources, draft, context }, cfg);
@@ -157,7 +159,7 @@ async function paidOnce(db, { role, jobKey, purpose, sources, draft, context = n
     const reserved = Number(bd.reserved_micros) || 0;
     const calls = (bd.calls && Number(bd.calls[gun])) || 0;
     if (spent + reserved + rezerv > limit) return { status: 'budget_denied' };
-    if (calls >= cfg.gunluk_cagri) return { status: 'daily_limit' };
+    if (calls >= (h.mode === 'shadow' ? Math.min(10, cfg.gunluk_cagri) : cfg.gunluk_cagri)) return { status: 'daily_limit' };
     tx.set(jobRef, { status: 'claimed', role, job: String(jobKey).slice(0, 120), purpose, input: girdi, at: now, reserved_micros: rezerv, model: cfg.model });
     tx.set(budRef, { spent_micros: spent, reserved_micros: reserved + rezerv, calls: { ...(bd.calls || {}), [gun]: calls + 1 }, limit_micros: limit, updated_at: now }, { merge: true });
     return { status: 'claimed' };
