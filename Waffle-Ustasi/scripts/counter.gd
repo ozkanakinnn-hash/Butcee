@@ -1109,6 +1109,9 @@ func build_settings(parent: Node) -> void:
 	var selector:=OptionButton.new();selector.custom_minimum_size.y=84
 	CafeTheme.apply_button(selector,Color("75432e"))
 	selector.add_theme_font_size_override("font_size",34)
+	# Right-to-left languages read OptionButton's separate mirrored styles.
+	for style_name in ["normal","hover","pressed","disabled"]:
+		selector.add_theme_stylebox_override(style_name+"_mirrored",selector.get_theme_stylebox(style_name))
 	selector.get_popup().add_theme_font_size_override("font_size",36)
 	selector.get_popup().add_theme_constant_override("v_separation",22)
 	for i in range(L10N.LANGS.size()):selector.add_item(L10N.NAMES[i],i)
@@ -1587,7 +1590,7 @@ func localized_upgrade_effect(item:Dictionary)->String:
 		var halves:=exact.split(" / ")
 		if halves.size()==2:return halves[0] if game.state.language=="tr" else halves[1]
 		if game.state.language=="tr":return exact
-	var numbers:Dictionary={"fast_cook":"10 s → 7 s","second_iron":"1 → 2","second_plate":"1 → 2","batter_capacity":"2 → 4","fast_batter":"2 s → 1 s","cook_pro":"7 s → 5 s","fruit_fast":"3 → 2","fruit_pro":"3 s → 1.5 s","large_bins":"5 → 10","alarm_discount":"Otomatik alarm","municipal_discount":"10 G → 6 G"}
+	var numbers:Dictionary={"fast_cook":"10 s → 7 s","second_iron":"1 → 2","second_plate":"1 → 2","batter_capacity":"2 → 4","fast_batter":"2 s → 1 s","cook_pro":"7 s → 5 s","fruit_fast":"3 → 2","fruit_pro":"3 s → 1.5 s","large_bins":"5 → 10","alarm_discount":trn("Otomatik alarm","Automatic alarm"),"municipal_discount":"10 G → 6 G"}
 	var detail:=upgrade_focus(item.id)
 	return detail+" • "+numbers[item.id] if numbers.has(item.id) else detail
 

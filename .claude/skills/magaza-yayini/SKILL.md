@@ -14,7 +14,7 @@ Bu klasör kendi kendine yeter. Yeni depoda: `bash .claude/skills/magaza-yayini/
 
 ## Kalıcı kurallar
 - Paket adı: `akin.ai<N>` (Android applicationId = iOS bundle id; widget `akin.ai<N>.widget`, App Group `group.akin.ai<N>`).
-  1) Haber Akışı (`akinai.app1` — eski düzen; Flutter, kodu `claude/haber-akisi-2026-11` dalında `news-aggregator/`) 2) Ezan & Vakit (`akin.ai2`) → yeni uygulama `akin.ai3`. Yayından sonra değişmez: kullanıcıya teyit ettir.
+  1) Haber Akışı (`akinai.app1` — eski düzen; Flutter, kodu `claude/haber-akisi-2026-11` dalında `news-aggregator/`) 2) Ezan & Vakit (`akin.ai2`) 3) İşimBu (`akin.ai3`) 4) Waffle Ustası (`akin.ai4`, kullanıcı teyidi bekliyor) → yeni uygulama `akin.ai5`. Yayından sonra değişmez: kullanıcıya teyit ettir.
 - Gizli dosyalar ASLA depoya girmez, şifre sohbete/loga yazılmaz: `*.jks`, şifre dosyası, `google-services.json`, `.p8`. Kullanıcıya "değerleri sohbete yazma, yalnızca GitHub sırlarına gir" de.
 - Gizlilik/destek sayfaları: `ozkanakinnn-hash/Butcee` deposu `gh-pages` dalı, uygulama başına klasör → `https://ozkanakinnn-hash.github.io/Butcee/<uygulama>/privacy-policy.html` ve `support.html`. gh-pages'e göndermek için kullanıcıdan açık izin al.
 - Açıklamada yalnız o platformda olan özellikleri yaz (Apple 2.3.1). Başka markanın adını anahtar kelimeye koyma.
@@ -103,3 +103,13 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Not + ek: ASC API (`appStoreReviewDetails` PATCH notes, `appStoreReviewAttachments`) çalışıyor. Notta "physical iPhone, TestFlight build X" yaz.
 - **Yeniden gönderim API'den olmuyor** (409 "Version is not ready"): sürümü videodaki derlemeye bağla (Build → eskiyi (–), yeniyi ekle), App Review'da Apple mesajına **Reply**, sonra **Resubmit to App Review** (kullanıcı UI'da yapar) → "Waiting for Review".
 - `workflow_dispatch`-only iş akışı varsayılan olmayan dalda kayıtlı değildir (404): bir kez `push` tetikleyicisiyle gönder, sonra sayısal workflow id ile dispatch et.
+
+## Godot oyunu (Waffle Ustası kalıbı, Aralık 2026)
+- Tek komut: `tools/yayin/derle.sh test X.apk` (Google test reklamlı) · `yayin X.aab` (gerçek kimlikler `data/ads.json`'dan) · `yayin X.aab reklamsiz`. Geçici kopyada derler, depoya dokunmaz; imza `KEYSTORE_PATH/KEY_ALIAS/KEYSTORE_PASSWORD` ortamından.
+- Kimlik yoksa/hatalıysa yayın derlemesi durur. Hata ayıklama derlemesi her zaman Google demo birimini kullanır; gerçek reklamı kendi telefonunda tıklama.
+- AdMob eklentisi kurulduktan sonra bir kez `--import` çalıştır, yoksa "Could not find base class" hatası çıkar.
+- Test APK'sı büyükse `gradle_build/compress_native_libraries=true` (203 MB → 99 MB).
+- Denge: `service_pace()` son günlerin servis oranına göre müşteri sayısını ayarlar; üç oyuncu hızıyla (yavaş/orta/uzman) 100 gün simüle et, yavaş oyuncunun itibarı düşmemeli.
+- İlk gün adım adım yönlendirme şart; her adımın metni ekran testiyle doğrulanır (`test_first_day_guide.gd`).
+- Uzun çeviriler için metni küçülten ortak düğme/yazı yardımcısı kullan; Almanca ve Arapça ekranları mutlaka gör. OptionButton RTL'de `*_mirrored` stil ister.
+- Mağaza ekranları: `tools/yayin/magaza_gorselleri.gd` (xvfb + gl_compatibility, 1920×1080, TR/EN).
