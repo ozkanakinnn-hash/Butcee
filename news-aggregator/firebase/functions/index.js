@@ -103,6 +103,11 @@ exports.fetchRssFeeds = onSchedule(
     // Ek işler: hata verirlerse haber çekimi başarısız sayılmasın.
     // Uygulamada boş kategori sekmesi gösterilmesin: son 3 günde doğrulanmış olayı olan kategoriler (app_config/kategoriler)
     if (yavasTur) try { const kd = await require('./src/kategori-durum').runKategoriDurum(db); logger.info('Dolu kategoriler', kd); } catch (err) { logger.warn('Dolu kategoriler', { error: err.message }); }
+    // Son Dakika sekmesi: 3 saatten eski / sıradan haberler Gündem'e taşınır (her turda; hafif sorgu)
+    try {
+      const soc = (await db.doc('app_meta/social').get()).data() || {};
+      if (soc.son_dakika_temizle !== false) { const t = await require('./src/sondakika-temizle').runSonDakikaTemizle(db); if (t.tasinan) logger.info('Son dakika temizliği', t); }
+    } catch (err) { logger.warn('Son dakika temizliği', { error: err.message }); }
     if (yavasTur) try { await require('./src/x-gonder').eskiKayitlariSil(db); } catch (err) { logger.warn('Yayın kaydı temizliği', { error: err.message }); }
     if (yavasTur) try {
       logger.info('Bakım', await runMaintenance(db));

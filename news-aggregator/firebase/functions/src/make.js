@@ -143,6 +143,12 @@ const GENIS_KITLE = [
   /resmi tatil|bayram tatili|kopru gun|mesai (saat|duzenleme)|trafik cezasi|ehliyet|pasaport|vize (muafiyet|kaldir)/,
 ];
 
+/** Geniş kitleyi doğrudan ilgilendiren konu mu (asgari ücret, emekli maaşı, akaryakıt zammı, faiz kararı…)? */
+function genisKitle(title = '') {
+  const t = require('./quiet-hours').fold(String(title || ''));
+  return GENIS_KITLE.some((re) => re.test(t));
+}
+
 /**
  * X gönderisine görsel kart eklensin mi? Yalnız önemli haberde: kritik olay (büyük deprem, savaş, afet, terör…) ya da
  * geniş kitleyi doğrudan ilgilendiren konu (GENIS_KITLE). Varsayılan: her habere kart; x_kart_hepsi=false → yalnız önemli habere.
@@ -669,6 +675,9 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     picks = picks.filter(({ tur, story }) => {
       const d = decisions[story.id];
       if (!d || d.ok || isOlaganustu(story.title)) return true; // olağanüstü olay yapay zekâ yüzünden bekletilmez
+      // Geniş kitle haberi (asgari ücret, emekli maaşı, zam, faiz…) 5+ yayıncıdaysa "teyit bekle"/"düşük değer"
+      // gerekçesiyle bekletilmez (22 Aralık: asgari ücret açıklaması X'e son dakika olarak gitmedi)
+      if (genisKitle(story.title) && story.srcs.length >= 5) return true;
       reasons[tur] = `AI reddetti: ${d.neden}`;
       finalState = { ...finalState, count: Math.max(0, finalState.count - 1),
         ...(tur === 'son_dakika' ? { last_breaking_at: state.last_breaking_at || 0 } : { last_at: state.last_at || 0 }) };
@@ -879,6 +888,6 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
 }
 
 module.exports = {
-  gelismeMetni, bosBaslik, dayKeyOf: (ms) => dayKey(ms), isIlgi, isGundemSoz, planFollowUps, uydurmaRakam, isHizmet, isOlaganustu, kartGerekli, aiFields, gercekSonDakika, sourceReply,
+  genisKitle, gelismeMetni, bosBaslik, dayKeyOf: (ms) => dayKey(ms), isIlgi, isGundemSoz, planFollowUps, uydurmaRakam, isHizmet, isOlaganustu, kartGerekli, aiFields, gercekSonDakika, sourceReply,
   validXTitle, gapMinutes, xGece, pickStories, bulletinDue, xText, bulletinXText, xPayload, bulletinPayload, runMake, makeSamples, webhookSend, webhookUrl, DEFAULTS,
 };

@@ -54,16 +54,17 @@ test('özet: yalnız tek kaynaklı haber varsa bildirim gitmez', () => {
   assert.equal(messages.length, 0);
 });
 
-test('çok kategori → TEK özet "Gündemin öne çıkanları"; Tümü 90 dk, Dengeli 3 saat aralıkla', () => {
+test('çok kategori → TEK özet: başlık saatin bülteni, gövde tek haber; Tümü 90 dk, Dengeli 3 saat aralıkla', () => {
   const results = [{ addedArticles: [
     ...multi('g', 'gundem', '2026-11-06T11:58:00Z', 'Meclis yeni vergi paketini kabul etti', ['NTV', 'AA', 'TRT']),
     ...multi('e', 'ekonomi', '2026-11-06T11:57:00Z', 'Merkez Bankası politika faizini sabit tuttu', ['AA', 'Habertürk', 'NTV', 'TRT']),
   ] }];
   const first = planNotifications({ results, categories: cats, state: {}, now: NOW });
   const [d] = byLevel(first.messages, 'lvl_all');
-  assert.equal(d.notification.title, '📰 Gündemin öne çıkanları');
+  assert.equal(d.notification.title, '🌆 Akşam Bülteni', '15:00 TSİ → akşam bülteni');
   assert.ok(!/\d+ yeni haber/.test(d.notification.title));
-  assert.match(d.notification.body, /^Ekonomi: Merkez Bankası/, 'en çok kaynaklı önce');
+  assert.match(d.notification.body, /^Merkez Bankası politika faizini sabit tuttu\nKaynak: /, 'tek haber: en çok kaynaklı');
+  assert.ok(!/•|Gündem:/.test(d.notification.body), 'madde listesi yok');
   const more = [{ addedArticles: multi('h', 'dunya', '2026-11-06T12:10:00Z', 'Avrupa Birliği zirvesi sona erdi', ['AA', 'BBC', 'TRT']) }];
   const t60 = planNotifications({ results: more, categories: cats, state: first.nextState, now: NOW + 60 * 60_000 });
   assert.equal(byLevel(t60.messages, 'lvl_all').length, 0, 'Tümü: 90 dk dolmadı');
@@ -167,8 +168,8 @@ test('bülten: sabah 08:30 sonrası ilk çalışmada en çok kaynağın verdiği
   const r = planNotifications({ results: [], categories, state: { stories, bulletin: { last_ms: morning - 12 * 3_600_000 } }, now: morning });
   const b = r.messages.filter((m) => m.topic === 'bulletin');
   assert.equal(b.length, 1);
-  assert.equal(b[0].notification.title, '☀️ 5 dakikada gündem');
-  assert.equal(b[0].notification.body, '• Merkez Bankası faizi indirdi\n• Derbide kazanan Galatasaray\nKaynak: AA, A Spor');
+  assert.equal(b[0].notification.title, '☀️ Sabah Bülteni');
+  assert.equal(b[0].notification.body, 'Merkez Bankası faizi indirdi\nKaynak: AA · bültende 1 haber daha');
   assert.equal(r.nextState.bulletin.last, '2026-11-07#am');
   assert.equal(b[0].data.briefing_id, '2026-11-07-am');
   assert.equal(r.briefing.id, '2026-11-07-am');
@@ -436,9 +437,9 @@ test('AI: karar yoksa calm bildirimi gitmez, aday aiPending ile döner; karar ge
   assert.deepEqual(yes.nextState.breaking.sent_titles, ['Deprem enkazından yayılan tozlar bilimsel araştırmaya konu oldu']);
 });
 
-test('AI: günlük sınır kritik dahil 4; yalnızca gece=true (can güvenliği) aşabilir', () => {
+test('AI: günlük sınır kritik dahil 6; yalnızca gece=true (can güvenliği) aşabilir', () => {
   const quake = art('q', 'gundem', '2026-11-06T11:58:00Z', { source_name: 'AA', title: 'Malatya\'da 6,1 büyüklüğünde deprem' });
-  const state = { breaking: { day: '2026-11-06', major_count: 4, last_major_at: NOW - 3_600_000 } };
+  const state = { breaking: { day: '2026-11-06', major_count: 6, last_major_at: NOW - 3_600_000 } };
   const r1 = planNotifications({ results: [{ breakingArticles: [quake] }], categories, state, now: NOW, ai: { enabled: true } });
   const id = r1.nextState.aiPending[0].story.id;
   const capped = planNotifications({ results: [{ breakingArticles: [quake] }], categories, state, now: NOW, ai: { enabled: true, decisions: { [id]: { ok: true, kritik: true, gece: false, at: NOW } } } });
@@ -451,7 +452,7 @@ test('AI: günlük sınır kritik dahil 4; yalnızca gece=true (can güvenliği)
 
 test('AI kapalıyken de kritik haber günlük sınıra sayılır (gece/can güvenliği hariç)', () => {
   const t = (id, src) => art(id, 'gundem', '2026-11-06T11:40:00Z', { source_name: src, title: 'Merkez Bankası faiz kararını açıkladı' });
-  const state = { breaking: { day: '2026-11-06', major_count: 4, last_major_at: NOW - 3_600_000 } };
+  const state = { breaking: { day: '2026-11-06', major_count: 6, last_major_at: NOW - 3_600_000 } };
   const r = planNotifications({ results: [{ addedArticles: [t('a', 'NTV'), t('b', 'AA'), t('c', 'TRT')] }], categories: cats, state, now: NOW });
   assert.equal(r.messages.filter((m) => /'calm'/.test(m.condition || '')).length, 0);
 });
@@ -504,4 +505,25 @@ test('bülten maddeleri: yapay zekâ başlığı ve lisanslı görsel; yayıncı
   const db = { doc: (p) => ({ get: async () => ({ data: () => docs[p] }) }) };
   const b = await aiBriefing(db, { id: 'b', items: [{ id: 'x1', title: 'Yayıncı', image: 'https://yayinci/1.jpg' }, { id: 'x2', title: 'Ham', image: 'https://yayinci/2.jpg' }] });
   assert.deepEqual(b.items.map((i) => [i.title, i.image]), [['AI başlığı', 'https://depo/v.jpg'], ['Ham', '']]);
+});
+
+test('geniş kitle haberi (asgari ücret, 5+ yayıncı) günlük sınır dolsa da bildirilir; günde en çok 2 ek', () => {
+  const t = (id, src) => art(id, 'gundem', '2026-11-06T11:40:00Z', { source_name: src, title: '2027 asgari ücret belli oldu: net 36.521 TL' });
+  const arts = [t('a', 'NTV'), t('b', 'AA'), t('c', 'TRT'), t('d', 'Habertürk'), t('e', 'Sözcü')];
+  const state = { breaking: { day: '2026-11-06', major_count: 6, last_major_at: NOW - 3_600_000 } };
+  const r = planNotifications({ results: [{ addedArticles: arts }], categories: cats, state, now: NOW });
+  assert.equal(r.messages.filter((m) => /'calm'/.test(m.condition || '')).length, 1, 'sınır doluyken geniş kitle haberi gider');
+  assert.equal(r.nextState.breaking.kitle_count, 1);
+  const dolu = planNotifications({ results: [{ addedArticles: arts }], categories: cats, state: { breaking: { ...state.breaking, kitle_count: 2 } }, now: NOW });
+  assert.equal(dolu.messages.filter((m) => /'calm'/.test(m.condition || '')).length, 0, 'ek hak da dolunca gitmez');
+});
+
+test('bildirim başlık temizliği ve saate göre bülten adı', () => {
+  const { bultenAdi, temizBaslik } = require('../src/notify');
+  assert.equal(temizBaslik('SON DAKİKA | Bakan Işıkhan açıkladı: 2027 asgari ücret belli oldu!'), 'Bakan Işıkhan açıkladı: 2027 asgari ücret belli oldu');
+  assert.equal(temizBaslik('FLAŞ: Deprem!'), 'Deprem');
+  assert.equal(bultenAdi(Date.parse('2026-12-22T05:00:00Z')), '☀️ Sabah Bülteni');
+  assert.equal(bultenAdi(Date.parse('2026-12-22T10:00:00Z')), '🕛 Öğle Bülteni');
+  assert.equal(bultenAdi(Date.parse('2026-12-22T17:40:00Z')), '🌆 Akşam Bülteni');
+  assert.equal(bultenAdi(Date.parse('2026-12-22T19:30:00Z')), '🌙 Gece Bülteni');
 });

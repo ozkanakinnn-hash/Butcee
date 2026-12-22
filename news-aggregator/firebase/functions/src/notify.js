@@ -48,6 +48,25 @@ function trimText(text, max) {
   return text.length <= max ? text : text.slice(0, max - 1).trimEnd() + '…';
 }
 
+/** Bildirimde yayıncı başlığı süsleri temizlenir: "SON DAKİKA |", "FLAŞ:" önekleri ve sondaki ünlemler. */
+function temizBaslik(t) {
+  return String(t || '')
+    .replace(/^\s*(son dak[iıİI]ka|fla[şŞ]|flas|s[ıI]cak geli[şŞ]me|son geli[şŞ]me)\s*[|:\-–—]?\s*/iu, '')
+    .replace(/\s*!+\s*$/u, '').replace(/!+/g, '.').replace(/\s{2,}/g, ' ').trim();
+}
+
+/**
+ * Saate göre bülten adı (TSİ): 05–11 Sabah, 11–15 Öğle, 15–21 Akşam, 21–05 Gece Bülteni. Özet ve bülten bildirimlerinde
+ * başlık olarak kullanılır; gövde tek haber gibi görünür (rakip örneği: "Daily Bundle" madde listesi yerine).
+ */
+function bultenAdi(now = Date.now()) {
+  const h = new Date((typeof now === 'number' ? now : now.getTime()) + 3 * 3_600_000).getUTCHours();
+  if (h >= 5 && h < 11) return '☀️ Sabah Bülteni';
+  if (h >= 11 && h < 15) return '🕛 Öğle Bülteni';
+  if (h >= 15 && h < 21) return '🌆 Akşam Bülteni';
+  return '🌙 Gece Bülteni';
+}
+
 /**
  * Bildirim kanalları (uygulamadaki NotificationService.channels ile aynı):
  *  breaking_news  : Son Dakika — telefonun varsayılan bildirim sesi (kullanıcı kanal ayarından değiştirebilir), yüksek öncelik
@@ -71,7 +90,7 @@ function buildNewsMessage({ categoryId, categoryName, articles, breaking = false
   const source = top.data.source_name ? `Kaynak: ${top.data.source_name}` : '';
   const extra = !breaking && more > 0 ? `ve ${more} haber daha` : '';
   const footer = [source, extra].filter(Boolean).join(' · ');
-  const body = trimText(top.data.title, 160 - (footer ? footer.length + 1 : 0)) + (footer ? `\n${footer}` : '');
+  const body = trimText(temizBaslik(top.data.title), 160 - (footer ? footer.length + 1 : 0)) + (footer ? `\n${footer}` : '');
   const image = top.data.image_url && top.data.has_original_image !== false ? top.data.image_url : undefined;
 
   return {
@@ -126,7 +145,9 @@ const MAJOR_COOLDOWN_MS = 30 * 60 * 1000;
 const MAJOR_DAILY_CAP = 6;
 /** calm (Sadece önemli + Dengeli) için günlük son dakika/önemli gelişme sınırı — KRİTİK dahil. Yalnızca yapay zekânın
  *  "gece=true" (gerçekleşmiş can güvenliği olayı) dediği haber bu sınırı aşabilir. */
-const CALM_DAILY_CAP = 4;
+const CALM_DAILY_CAP = 6; // 22 Aralık: 4 → 6 (akşam saatlerindeki önemli haberler sınıra takılıyordu)
+/** Geniş kitle haberi (asgari ücret, emekli maaşı, zam, faiz kararı…) günlük sınırdan ayrıca en çok bu kadar muaf. */
+const GENIS_KITLE_EK = 2;
 const MAJOR_MAX_AGE_MS = 2 * 60 * 60 * 1000;
 const MAJOR_SKIP_CATEGORIES = new Set(['spor', 'magazin']); // son dakika kaynağı değilse
 // Günde 4 bülten (uygulamadaki Bugün → günün bülteni). Bildirim yalnız sabah ve akşam (notify: false → yalnız belge).
@@ -179,16 +200,19 @@ function pendingEntry(categoryId, categoryName, articles, prev) {
   };
 }
 
-/** Birden fazla kategori için TEK özet bildirim (başlıkta sayı yok: "📰 Gündemin öne çıkanları"). */
+/**
+ * Özet bildirimi: başlık o saatin bülteni ("🌆 Akşam Bülteni"), gövde TEK haber gibi (en öne çıkan haberin başlığı +
+ * kaynak). Madde madde liste yok (22 Aralık, sahibin isteği). Diğer kategoriler uygulamadaki bültende görünür.
+ */
 function buildDigestMessage(entries, now = new Date(), level = 'lvl_all') {
-  const lines = entries.map((e) => `${e.name}: ${trimText(e.title, 70)}`);
-  const sources = [...new Set(entries.map((e) => e.source).filter(Boolean))];
-  const body = [...lines, sources.length ? `Kaynak: ${sources.join(', ')}` : ''].filter(Boolean).join('\n');
+  const top = entries[0];
+  const footer = top.source ? `Kaynak: ${top.source}` : '';
+  const body = trimText(temizBaslik(top.title), 160 - (footer ? footer.length + 1 : 0)) + (footer ? `\n${footer}` : '');
   const quiet = isQuietHour(now);
-  const image = (entries.find((e) => e.image) || {}).image;
+  const image = top.image || '';
   return {
     condition: levelCondition(entries.map((e) => e.category_id), level),
-    notification: { title: '📰 Gündemin öne çıkanları', body, ...(image ? { imageUrl: image } : {}) },
+    notification: { title: bultenAdi(now), body, ...(image ? { imageUrl: image } : {}) },
     data: {
       type: 'article',
       category_id: entries[0].category_id,
@@ -357,14 +381,14 @@ function buildBriefing(slot, day, stories, now, pool = stories) {
 
 /** Günün bülteni (en çok kaynağın verdiği haberler). */
 function buildBulletinMessage(slot, stories, now, briefingId = '') {
-  const lines = stories.map((s) => `• ${trimText(s.title, 80)}`);
-  const sources = [...new Set(stories.map((s) => s.source).filter(Boolean))].slice(0, 4);
+  // Başlık bülten adı ("☀️ Sabah Bülteni"), gövde manşet haber (tek haber gibi); bültenin tamamı uygulamada açılır
   const top = stories[0];
+  const footer = [top.source ? `Kaynak: ${top.source}` : '', stories.length > 1 ? `bültende ${stories.length - 1} haber daha` : ''].filter(Boolean).join(' · ');
   return {
     topic: BULLETIN_TOPIC,
     notification: {
-      title: slot.title,
-      body: [...lines, sources.length ? `Kaynak: ${sources.join(', ')}` : ''].filter(Boolean).join('\n'),
+      title: bultenAdi(now),
+      body: trimText(temizBaslik(top.title), 160 - (footer ? footer.length + 1 : 0)) + (footer ? `\n${footer}` : ''),
       ...(top.image ? { imageUrl: top.image } : {}),
     },
     data: {
@@ -439,7 +463,7 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
   //    Seviye 3–4 hiç bildirilmez; özet ve "5 dakikada gündem" içinde görünürler.
   const br = { ...(state.breaking || {}) };
   const { day } = istanbulClock(now);
-  if (br.day !== day) Object.assign(br, { day, major_count: 0, sent_titles: [] });
+  if (br.day !== day) Object.assign(br, { day, major_count: 0, kitle_count: 0, sent_titles: [] });
   const night = isNightSilent(new Date(now));
   const ranked = stories
     .map((s) => ({ s, score: scoreStory(s, { now, maxAgeMs: MAJOR_MAX_AGE_MS }) }))
@@ -461,22 +485,26 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
   const decisions = { ...pruneDecisions(state.ai_decisions, now), ...((ai && ai.decisions) || {}) };
   next.ai_decisions = decisions;
   const capOk = () => (br.major_count || 0) < CALM_DAILY_CAP && now - (br.last_major_at || 0) >= MAJOR_COOLDOWN_MS;
+  // Geniş kitleyi doğrudan ilgilendiren haber (5+ yayıncı) sınır dolmuş olsa da gider (günde en çok GENIS_KITLE_EK)
+  const kitleOk = (s) => require('./make').genisKitle(s.title) && s.srcs.length >= 5 && (br.kitle_count || 0) < GENIS_KITLE_EK
+    && now - (br.last_major_at || 0) >= 10 * 60_000;
   let pick = null;
   if (ai && ai.enabled) {
     next.aiPending = ranked.filter((e) => !decisions[e.s.id]).slice(0, MAX_CANDIDATES).map((e) => ({ story: e.s, score: e.score }));
     const chosen = ranked
       .filter((e) => decisions[e.s.id] && decisions[e.s.id].ok)
       .filter((e) => !night || decisions[e.s.id].gece)
-      .find((e) => decisions[e.s.id].gece || capOk());
+      .find((e) => decisions[e.s.id].gece || capOk() || kitleOk(e.s));
     if (chosen) {
       const d = decisions[chosen.s.id];
       pick = { ...chosen, score: { ...chosen.score, level: d.kritik || d.gece ? LEVEL.CRITICAL : LEVEL.IMPORTANT, night: d.gece, reason: `AI: ${d.neden}` } };
     }
   } else {
-    pick = ranked.find(({ score }) => (score.level === LEVEL.CRITICAL && score.night) || capOk()) || null;
+    pick = ranked.find(({ s, score }) => (score.level === LEVEL.CRITICAL && score.night) || capOk() || kitleOk(s)) || null;
   }
   if (pick) {
     const { s, score, gate } = pick;
+    if (!capOk() && kitleOk(s)) br.kitle_count = (br.kitle_count || 0) + 1; // sınır dışı geniş kitle hakkı
     messages.push(buildMajorMessage(s, now, score));
     // Bildirim geçmişi: tekrar yalnız gerçek gelişmede açılır (scoring.shouldRenotify).
     s.notified_ms = now;
@@ -571,6 +599,8 @@ function toWire(m) {
 
 /** Bülten gövdesi: AI özeti varsa özet + ilk iki başlık, yoksa başlık listesi (saf fonksiyon). */
 function withAiSummary(message, aiSummary) {
+  // Bülten bildirimi artık tek haber biçiminde (başlık: bülten adı, gövde: manşet); AI özeti uygulamadaki bültende
+  if (message && message.notification && !String(message.notification.body || '').includes('• ')) return message;
   if (!message || !aiSummary) return message;
   const lines = String(message.notification.body || '').split('\n').filter((l) => l.startsWith('• ')).slice(0, 2);
   return { ...message, notification: { ...message.notification, body: [trimText(aiSummary, 320), ...lines].join('\n') } };
@@ -759,6 +789,8 @@ module.exports = {
   similarToRecent,
   BREAKING_TITLE,
   BULLETIN_SLOTS,
+  bultenAdi,
+  temizBaslik,
   BULLETIN_ITEMS,
   bulletinSlot,
   pickBriefingStories,

@@ -157,7 +157,9 @@ function validate(ai, story) {
   const wn = bad(neden, 'neden');
   if (wn) { dropped.push(`neden: ${wn}`); neden = ''; }
   let baslik = require('./text').sentenceCaseTr(clean(ai.baslik, 100).replace(/[.。]+$/, ''), sources);
-  const wb = baslik.length < 15 ? 'kısa' : bad(baslik, 'baslik');
+  // Tık tuzağı başlık yok: ünlem, soru, "işte", "flaş", "merak edilen", "kalem kalem" gibi kalıplar (X'e de gidiyor)
+  const tuzak = /[!?]/.test(baslik) || /\b(iste|flas|merak edilen|kalem kalem|son dakika|sok eden|bomba)\b/.test(fold(baslik)) ? 'tık tuzağı' : '';
+  const wb = baslik.length < 15 ? 'kısa' : tuzak || bad(baslik, 'baslik');
   if (wb) { if (ai.baslik) dropped.push(`başlık: ${wb}`); baslik = ''; }
   const hints = {
     entity: clean(ai.gorsel_varlik, 80).replace(/["“”]/g, ''),

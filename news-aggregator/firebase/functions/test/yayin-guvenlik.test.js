@@ -253,3 +253,28 @@ test('X ağırlıklı uzunluk: bağlantı 23, "…" "•" "▲" 2 sayılır; sı
   assert.ok(k.endsWith('\n\nAyrıntılar: haberakisi.web.app/h/abc123'), 'bağlantı paragrafı korunur');
   assert.equal(xSigdir('kısa metin'), 'kısa metin');
 });
+
+test('Son Dakika sekmesi: 3 saatten eski ve sıradan haber Gündem\'e taşınır; taze/önemli kalır', async () => {
+  const { tasinmali, runSonDakikaTemizle } = require('../src/sondakika-temizle');
+  const now = Date.parse('2026-12-22T18:40:00Z');
+  assert.equal(tasinmali({ breaking_at: now - 4 * 3_600_000, source_count: 9, ai_title: 'Asgari ücret belli oldu' }, now), 'eski');
+  assert.equal(tasinmali({ breaking_at: now - 600_000, source_count: 2, ai_title: 'Meddahlık geleneği kütüphanede anlatıldı' }, now), 'sıradan');
+  assert.equal(tasinmali({ breaking_at: now - 600_000, source_count: 2, ai_title: '2027 asgari ücret 36 bin 521 TL oldu' }, now), '', 'geniş kitle haberi kalır');
+  assert.equal(tasinmali({ breaking_at: now - 600_000, source_count: 6, ai_title: 'Valilik açıklama yaptı' }, now), '');
+  const docs = new Map([
+    ['articles/a', { category_id: 'sd', verified: true, breaking_at: now - 5 * 3_600_000, source_count: 4, ai_title: 'Ankara’da savunma görüşmesi' }],
+    ['articles/b', { category_id: 'sd', verified: true, breaking_at: now - 300_000, source_count: 7, ai_title: 'Deprem: Van’da 5,4' }],
+  ]);
+  const ref = (p) => ({ path: p, id: p.split('/')[1], update: async (v) => docs.set(p, { ...docs.get(p), ...v }) });
+  const db = {
+    doc: (p) => (p.startsWith('categories/') ? p.split('/')[1] === 'son-dakika' ? 'sd' : 'gd' : ref(p)),
+    collection: () => ({ where: () => ({ where: () => ({ limit: () => ({ get: async () => {
+      const list = [...docs.entries()].filter(([, v]) => v.category_id === 'sd' && v.verified).map(([p, v]) => ({ ref: ref(p), data: () => v }));
+      return { size: list.length, docs: list };
+    } }) }) }) }),
+  };
+  const r = await runSonDakikaTemizle(db, { now });
+  assert.deepEqual(r, { incelenen: 2, tasinan: 1, neden: { eski: 1 } });
+  assert.equal(docs.get('articles/a').category_id, 'gd');
+  assert.equal(docs.get('articles/b').category_id, 'sd');
+});
