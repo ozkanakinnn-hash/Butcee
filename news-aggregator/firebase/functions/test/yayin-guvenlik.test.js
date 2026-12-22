@@ -272,7 +272,7 @@ test('Son Dakika sekmesi: 3 saatten eski ve sıradan haber Gündem\'e taşınır
   const ref = (p) => ({ path: p, id: p.split('/')[1], update: async (v) => docs.set(p, { ...docs.get(p), ...v }) });
   const db = {
     doc: (p) => (p.startsWith('categories/') ? { id: p.split('/')[1] } : { ...ref(p), get: async () => ({ data: () => ({}) }), set: async () => {} }),
-    collection: () => ({ where: (f) => (f === 'breaking_at' ? { limit: () => ({ get: async () => ({ size: 0, docs: [] }) }) } : { where: () => ({ limit: () => ({ get: async () => {
+    collection: () => ({ where: (f) => (f === 'breaking_at' ? { limit: () => ({ get: async () => ({ size: 0, docs: [] }) }) } : { where: () => ({ orderBy: function () { return this; }, limit: () => ({ get: async () => {
       const list = [...docs.entries()].filter(([, v]) => v.category_id.id === 'son-dakika' && v.verified).map(([p, v]) => ({ id: p.split('/')[1], ref: ref(p), data: () => v }));
       return { size: list.length, docs: list };
     } }) }) }) }),

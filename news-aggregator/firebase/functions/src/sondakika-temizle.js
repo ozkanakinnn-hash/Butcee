@@ -134,9 +134,9 @@ async function runSonDakikaTemizle(db, { now = Date.now(), limit = 150, token = 
   // 1) Son 6 saatte doğrulanmış olaylar: kararı uygula (yükselt / indir / etiketi düzelt)
   try {
     const son = await db.collection('articles').where('verified', '==', true)
-      .where('verified_at', '>=', Timestamp.fromMillis(now - AZAMI_MS)).limit(300).get();
+      .where('verified_at', '>=', Timestamp.fromMillis(now - AZAMI_MS)).orderBy('verified_at', 'desc').limit(300).get();
     for (const d of son.docs) await uygula(d);
-  } catch { /* dizin yoksa 2. adım yine çalışır */ }
+  } catch (err) { sonuc.hata = err.message.slice(0, 160); /* dizin yoksa 2. adım yine çalışır */ }
   // 2) Sekmede kalmış eski haberler (6 saatten eski doğrulanmış son-dakika kayıtları)
   const sd = await db.collection('articles').where('category_id', '==', db.doc('categories/son-dakika'))
     .where('verified', '==', true).limit(limit).get();
