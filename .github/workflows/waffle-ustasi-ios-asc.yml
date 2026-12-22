@@ -1,4 +1,4 @@
-# Waffle Ustası: App Store Connect durumu ve mağaza bilgileri. İncelemeye GÖNDERMEZ.
+# Waffle Ustası: App Store Connect durumu ve mağaza bilgileri. Yalnız islem=gonder incelemeye gönderir.
 # islem=durum yalnızca okur; islem=magaza metin, görsel, yaş, fiyat, ülke bilgilerini yazar ve yapıyı sürüme bağlar.
 name: Waffle Ustasi iOS mağaza bilgileri
 
@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       islem:
-        description: "durum | kimlik | magaza | ekran"
+        description: "durum | kimlik | magaza | ekran | gonder (incelemeye gönderir)"
         required: true
         default: "durum"
         type: choice
-        options: [ durum, kimlik, magaza, ekran ]
+        options: [ durum, kimlik, magaza, ekran, gonder ]
 
       calisma:
         description: "ekran: simülatör çalışmasının numarası"
