@@ -82,6 +82,7 @@ function buildPrompt(story) {
     '   "Sındırgı", "Beşiktaş JK"). Emin değilsen ya da olay genel bir konuysa boş bırak.',
     '9) gorsel_anahtar: olayı TEMSİL eden genel bir fotoğraf için 2-4 İNGİLİZCE arama kelimesi (ör. "gold bars", "snowy street",',
     '   "football stadium", "parliament building"). Kişi adı, kan, yaralı, ceset, silah gibi sert öğeler YAZMA.',
+    '   Ölüm, yaralanma, çökme, yangın, patlama, kaza, saldırı ya da afet haberinde BOŞ bırak (stok fotoğraf o olayı göstermez, yanıltır).',
     '',
     `Olay: ${story.title}`,
     story.sum ? `Kısa açıklama (${story.source || (story.srcs || [])[0] || 'yayıncı'}): ${story.sum}` : '',
@@ -235,9 +236,11 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
 
     const verify = verifyOf(story, now);
     let visual = prev.visual || null;
+    // Hassas olay (ölüm/çökme/yangın/kaza/saldırı/afet): temsili stok fotoğraf yok, yalnız yerin gerçek görseli
+    const hassas = require('./gorsel').hassasOlay([story.title, story.sum, v.title, v.brief.text].join(' '));
     if (!visual) {
       try {
-        visual = await visualFn(story, { entity: v.hints.entity, keywords: v.hints.keywords || CATEGORY_KEYWORDS[story.cat] || 'news', avoid: [...recentFiles] });
+        visual = await visualFn(story, { entity: v.hints.entity, keywords: v.hints.keywords || CATEGORY_KEYWORDS[story.cat] || 'news', avoid: [...recentFiles], hassas });
       } catch { visual = null; }
       if (visual && visual.file) recentFiles.push(visual.file);
     }
@@ -255,7 +258,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     await Promise.allSettled(ids.map((id) => db.doc(`articles/${id}`).update(id === story.id
       ? { ...common, verified: published, verified_at: Timestamp.fromMillis(vat) }
       : common)));
-    done[story.id] = { ...done[story.id], ok: true, title: Boolean(v.title), visual: vis ? { ...vis, file: visual.file || '', ...(visual.pf ? { pf: visual.pf } : {}), ...(visual.stored ? { stored: true } : {}) } : null, score: verify.score, vat, pub: published, hints: v.hints };
+    done[story.id] = { ...done[story.id], ok: true, title: Boolean(v.title), visual: vis ? { ...vis, file: visual.file || '', ...(visual.pf ? { pf: visual.pf } : {}), ...(visual.stored ? { stored: true } : {}) } : null, score: verify.score, vat, pub: published, hints: v.hints, hassas, hk1: true };
     out.push({ id: story.id, status: published ? 'yayında' : 'yazıldı', ids: ids.length, gorsel: visual ? `${visual.kind}${visual.step ? `/${visual.step}` : ''}` : 'yok', dropped: v.dropped });
   }
 
@@ -269,6 +272,30 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     } else if (d && !d.visual && d.vat && !d.vr2) {
       d.vtries = 0; // bir kerelik: eski kuralla denemeleri tükenmiş görselsiz olaylar yeniden denenir
       d.vr2 = true;
+    }
+  }
+  // Hassas olaya (ölüm/çökme/yangın/kaza…) konmuş temsili fotoğraf (stok/arama/kategori) kalkar; bir kerelik denetim (hk1)
+  {
+    const g = require('./gorsel');
+    const byIdH = new Map(stories.map((x) => [x.id, x]));
+    let checked = 0;
+    for (const [id, d] of Object.entries(done)) {
+      if (!d || d.hk1 || !d.vat) continue;
+      if (checked >= 40) break;
+      checked += 1;
+      d.hk1 = true;
+      let text = '';
+      const st = byIdH.get(id);
+      const doc = await db.doc(`articles/${id}`).get().catch(() => null);
+      const a = doc && doc.exists ? doc.data() : {};
+      text = [st && st.title, st && st.sum, a.title, a.ai_title, a.brief && a.brief.text].filter(Boolean).join(' ');
+      if (!g.hassasOlay(text)) continue;
+      d.hassas = true;
+      if (d.visual && d.visual.rep !== false) {
+        d.visual = null;
+        d.vtries = 0;
+        purged.push(id);
+      }
     }
   }
   // Yurt dışı olaya Türkiye'nin elle seçilmiş fotoğrafı (İstanbul/Ankara) konmuşsa: dünya fotoğrafıyla değişir
@@ -308,6 +335,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
       const cat = a.category_id && typeof a.category_id === 'object' ? (a.category_id.id || String(a.category_id.path || '').split('/').pop()) : String(a.category_id || '');
       story = { id, cat, title: a.title || '' };
     }
+    if (d.hassas) story = { ...story, hassas: true };
     let visual = null;
     try {
       visual = await visualFn(story, { entity: (d.hints || {}).entity || '', keywords: (d.hints || {}).keywords || CATEGORY_KEYWORDS[story.cat] || 'news', avoid: [...recentFiles] });

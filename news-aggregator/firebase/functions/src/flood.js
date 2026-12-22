@@ -341,7 +341,7 @@ async function makeImage(topic, desc, { db = null, now = Date.now(), fetchImpl =
         if (ai.title) title = ai.title;
         if (ai.photoUrl) found = { url: ai.photoUrl, credit: ai.credit, kaynak: 'olay' };
       }
-      if (!found && desc) {
+      if (!found && desc && !require('./gorsel').hassasOlay(`${title || ''} ${topic.title || ''}`)) { // hassas konuda stok fotoğraf yok
         const v = await require('./gorsel').pixabayImage(fetchImpl, desc, { storyId: `dizi-${topic.id || 'x'}`, now, upload });
         if (v) found = { url: v.url, credit: `Foto: ${v.credit}`, kaynak: 'pixabay' };
       }

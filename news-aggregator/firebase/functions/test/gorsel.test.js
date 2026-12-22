@@ -145,3 +145,26 @@ test('Pixabay 1.1.2: harf/yazı ve eski görünümlü görseller elenir; eski fi
   assert.equal(g.staleVisual({ kind: 'pixabay', pf: 4 }), true);
   assert.equal(g.staleVisual({ kind: 'pixabay', pf: 5 }), false);
 });
+
+// ── Hassas olay: stok fotoğraf yok (Aralık 2026: bina çökmesi haberine yanan ahır fotoğrafı gelmişti) ──
+test('hassasOlay: ölüm/çökme/yangın/kaza haberlerini tanır, olağan haberleri tanımaz', () => {
+  const { hassasOlay } = require('../src/gorsel');
+  for (const t of ['Konya Karatay’da bina çöktü, ekipler arama çalışıyor', 'Olayda bir kişi hayatını kaybetti', 'İstanbul’da fabrika yangını',
+    'Trafik kazasında 2 yaralı', 'Silahlı saldırı', 'Selde 3 kişi kayboldu', 'Maden ocağında göçük']) assert.strictEqual(hassasOlay(t), true, t);
+  for (const t of ['Galatasaray deplasmanda kazandı', 'Merkez Bankası faizi sabit tuttu', 'Alevi dernekleri toplandı', 'Kurban Bayramı tatili 9 gün',
+    'Seçim takvimi açıklandı', 'Ölçme sonuçları yayımlandı', 'Selçuk Bayraktar yeni İHA’yı tanıttı']) assert.strictEqual(hassasOlay(t), false, t);
+});
+
+test('findVisual: hassas olayda Pixabay/arama/kategori fotoğrafı denenmez; varlık yoksa görsel yok', async () => {
+  const { findVisual } = require('../src/gorsel');
+  const calls = [];
+  const fetchImpl = async (url) => { calls.push(String(url)); throw new Error('ağ yok'); };
+  const r = await findVisual({ id: 'h1', cat: 'gundem', title: 'Bina çöktü' }, { keywords: 'building collapse', hassas: true, fetchImpl, pixabayKey: 'k' });
+  assert.strictEqual(r, null);
+  assert.strictEqual(calls.length, 0, 'varlık adı yokken hiçbir kaynak sorgulanmamalı');
+  await findVisual({ id: 'h2', cat: 'gundem' }, { entity: 'Karatay', keywords: 'fire', hassas: true, fetchImpl, pixabayKey: 'k' });
+  assert.ok(calls.length >= 1 && calls.every((u) => u.includes('wikipedia.org')), 'yalnız Vikipedi varlık görseli denenir');
+  calls.length = 0;
+  assert.strictEqual(await findVisual({ id: 'h3' }, { entity: 'Çorlu tren kazası', hassas: true, fetchImpl }), null);
+  assert.strictEqual(calls.length, 0, 'hassas madde adı (geçmiş kaza) kullanılmaz');
+});

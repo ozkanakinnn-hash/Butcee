@@ -281,9 +281,37 @@ async function persistVisual(fetchImpl, v, { storyId, now = Date.now(), upload }
   return null;
 }
 
-async function findVisual(story, { entity = '', keywords = '', avoid = [], fetchImpl = fetch, now = Date.now(), upload, pixabayKey } = {}) {
+/**
+ * Hassas olay (ölüm, yaralanma, çökme, yangın, patlama, kaza, saldırı, afet…): temsili STOK fotoğraf yanıltıcı ve
+ * saygısızdır (ör. bina çökmesi haberine yanan ahır fotoğrafı). Bu olaylarda yalnız olay yerinin/kurumun gerçek
+ * Vikipedi görseli kullanılır; o da yoksa görsel konmaz.
+ */
+const HASSAS = new RegExp('(?<!\\p{L})(' + [
+  'öl(dü|dü\\p{L}*|üm\\p{L}*|ü|üler\\p{L}*|en|enler\\p{L}*|meye|mesi)', 'öldür\\p{L}*', 'hayatını kaybet\\p{L}*', 'can kayb\\p{L}*', 'can verdi',
+  'cenaze\\p{L}*', 'cese[dt]\\p{L}*', 'yaral(ı|ıl|an)\\p{L}*', 'şehit\\p{L}*',
+  'çök(tü|me|en|mesi)\\p{L}*', 'enkaz\\p{L}*', 'göçük\\p{L}*', 'yangın\\p{L}*', 'yand(ı|ı\\p{L}+)', 'alev (aldı|almış|alan)', 'alevler\\p{L}*', 'kundak\\p{L}*',
+  'patla(ma|dı|yan|yıcı)\\p{L}*', 'infilak\\p{L}*', 'bomba\\p{L}*', 'kaza(da|ya|dan|nın|sı|sında|yı|lar\\p{L}*)?', 'trafik kaza\\p{L}*', 'çarpış\\p{L}*', 'devril\\p{L}*', 'boğul\\p{L}*', 'zehirlen\\p{L}*',
+  'saldırı\\p{L}*', 'silahlı', 'bıçak\\p{L}*', 'kurşun\\p{L}*', 'vurul\\p{L}*', 'cinayet\\p{L}*', 'katliam\\p{L}*', 'intihar\\p{L}*', 'terör\\p{L}*',
+  'rehine\\p{L}*', 'kaçırıl\\p{L}*', 'istismar\\p{L}*', 'taciz\\p{L}*', 'tecavüz\\p{L}*', 'şiddet\\p{L}*', 'kadın cinayeti',
+  'deprem\\p{L}*', 'sel(de|e|den|in|i)?', 'su baskın\\p{L}*', 'heyelan\\p{L}*', 'çığ(da|a|dan|ın)?', 'afet\\p{L}*', 'savaş\\p{L}*', 'bombardıman\\p{L}*', 'füze\\p{L}*',
+  'kayıp (kişi|çocuk|vatandaş)\\p{L}*', 'arama kurtarma',
+].join('|') + ')(?!\\p{L})', 'iu');
+function hassasOlay(text) {
+  return HASSAS.test(String(text || '').toLocaleLowerCase('tr'));
+}
+
+async function findVisual(story, { entity = '', keywords = '', avoid = [], fetchImpl = fetch, now = Date.now(), upload, pixabayKey, hassas = false } = {}) {
   const opts = { avoid: new Set(avoid) };
   const errors = [];
+  if (hassas || story.hassas) {
+    // Hassas olay: stok / arama / kategori fotoğrafı YOK. Yalnız yer ya da kurumun gerçek Vikipedi görseli
+    // (varlık adı da hassas bir madde olmamalı: geçmiş bir kazanın/afetin fotoğrafı bu olaya aitmiş gibi görünür).
+    if (!entity || hassasOlay(entity)) return null;
+    try {
+      const img = await entityImage(fetchImpl, entity, opts);
+      return img ? { ...(await storeWikimedia(fetchImpl, img, { storyId: story.id, now, upload })), step: 'varlik' } : null;
+    } catch { return null; }
+  }
   const steps = [
     ['varlik', () => entityImage(fetchImpl, entity, opts)],
     ['pixabay', () => pixabayImage(fetchImpl, keywords, { storyId: story.id, avoid: opts.avoid, now, upload, ...(pixabayKey !== undefined ? { apiKey: pixabayKey } : {}) })],
@@ -301,4 +329,4 @@ async function findVisual(story, { entity = '', keywords = '', avoid = [], fetch
   return null; // sahte görsel üretilmez; bir sonraki turda yeniden denenir
 }
 
-module.exports = { findVisual, pickImage, entityImage, searchImage, pixabayImage, pixabayRelevant, staleVisual, curatedCat, storeWikimedia, persistVisual, curatedImage, ownDrawing, CURATED, ALLOWED, UA };
+module.exports = { findVisual, hassasOlay, pickImage, entityImage, searchImage, pixabayImage, pixabayRelevant, staleVisual, curatedCat, storeWikimedia, persistVisual, curatedImage, ownDrawing, CURATED, ALLOWED, UA };

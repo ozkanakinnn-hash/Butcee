@@ -137,7 +137,7 @@ test('doğrulanmış yayın: eşik altı özetlenmez; lider belgeye verified + b
     findVisual: async (story, o) => { vis.push(o); return VIS(); } });
   assert.deepEqual(r.out.map((o) => o.id), ['a1'], 'eşik altı olay özetlenmedi');
   assert.equal(r.out[0].status, 'yayında');
-  assert.deepEqual(vis[0], { entity: 'Çorum', keywords: 'earthquake city', avoid: [] });
+  assert.deepEqual(vis[0], { entity: 'Çorum', keywords: 'earthquake city', avoid: [], hassas: true }, 'deprem haberi hassas: stok fotoğraf aranmaz');
   const lead = db.updates.find((u) => u.path === 'articles/a1').v;
   assert.equal(lead.verified, true);
   assert.equal(lead.ai_title, 'Çorum sarsıldı: can kaybı bildirilmedi');

@@ -703,7 +703,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       // uyumu denetlenir). Kategori seçkisi / genel Wikimedia araması KULLANILMAZ: alakasız fotoğraf çıkıyordu (silahlı
       // saldırı haberine Meclis fotoğrafı). Kelime yoksa ya da uygun fotoğraf yoksa kartsız. Kapatmak: x_kart_foto_ara=false
       const kw = (xDecisions[story.id] || {}).gorsel || '';
-      if (!ai.photoUrl && kw && config.x_kart_foto_ara !== false) {
+      if (!ai.photoUrl && kw && config.x_kart_foto_ara !== false && !require('./gorsel').hassasOlay(`${story.title} ${shown.title} ${ozet || ''}`)) { // hassas olayda stok fotoğraf yok
         try {
           const v = await (visualFn || ((st, o) => require('./gorsel').pixabayImage(o.fetchImpl, o.keywords, { storyId: st.id, now: o.now })))(story, { keywords: kw, fetchImpl, now });
           if (v && v.url) Object.assign(ai, aiFields({ verified: true, ai_title: shown.title, visual: v }), { title: ai.title, ozet1: ai.ozet1 });
