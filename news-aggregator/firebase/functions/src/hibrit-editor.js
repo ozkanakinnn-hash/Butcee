@@ -101,7 +101,7 @@ const VALIDATORS = {
 };
 
 /** Gölge/uygulama sonucunun kısa kaydı (yalnız mode != off iken). */
-async function kaydet(db, { role, jobKey, mode, result, now = Date.now() }) {
+async function kaydet(db, { role, jobKey, mode, result, freeValue, now = Date.now() }) {
   if (!db) return;
   try {
     const sh = result.shadow || null;
@@ -110,6 +110,7 @@ async function kaydet(db, { role, jobKey, mode, result, now = Date.now() }) {
       role, job: jobKey, mode, at: now, status: result.status, source: result.source, reason: result.reason,
       ...(sh ? { shadow_status: sh.status, shadow_source: sh.source, shadow_reason: sh.reason, shadow_value: kisalt(sh.value) } : {}),
       ...(result.source === 'openai' ? { value: kisalt(result.value) } : {}),
+      ...(freeValue !== undefined ? { free_value: kisalt(freeValue) } : {}),
     });
   } catch { /* kayıt hatası yayını etkilemez */ }
 }
@@ -134,7 +135,7 @@ async function hibritUygula({ db, aiCfg, role, jobKey, sources, freeValue, valid
   } catch {
     return null; // yapılandırma hatası: mevcut yol sürer
   }
-  await kaydet(db, { role, jobKey, mode: p.mode, result, now });
+  await kaydet(db, { role, jobKey, mode: p.mode, result, freeValue, now }); // ücretsiz ve ücretli metin yan yana (kalite kıyası)
   return { ...result, mode: p.mode };
 }
 

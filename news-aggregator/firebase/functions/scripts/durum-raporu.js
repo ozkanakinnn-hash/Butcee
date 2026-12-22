@@ -134,6 +134,27 @@ async function main() {
   }
   line(`  toplam: ${bad.length}`);
 
+  line('\n══ Hibrit editör (OpenAI gölge testi) ══');
+  try {
+    const h = ((await db.doc('app_meta/ai').get()).data() || {}).hibrit_editor || {};
+    const kalan = h.shadow_until_ms ? Math.round((h.shadow_until_ms - Date.now()) / 3_600_000) : null;
+    line(`  mod: ${h.mode || 'off'} | openai: ${h.openai === true} | test bitişi: ${h.shadow_until_ms ? new Date(h.shadow_until_ms).toISOString().slice(0, 16) + ' UTC' : '-'}${kalan != null ? ` (${kalan > 0 ? `${kalan} sa kaldı` : 'SÜRE DOLDU'})` : ''}`);
+    const usd = (m) => `${((Number(m) || 0) / 1e6).toFixed(4)} USD`;
+    const defter = async (id) => { const d = (await db.doc(`hibrit_butce/${id}`).get()).data(); return d ? `harcanan ${usd(d.spent_micros)} / ${usd(d.limit_micros)}, rezerv ${usd(d.reserved_micros)}${d.hold ? ` ⚠ KİLİT: ${d.hold_reason}` : ''} | günlük çağrı: ${JSON.stringify(d.calls || {})} | rol: ${JSON.stringify(d.calls_rol || {})}` : '(kayıt yok)'; };
+    if (h.shadow_until_ms) line(`  Test defteri: ${await defter(`test-${h.shadow_until_ms}`)}`);
+    line(`  Aylık defter: ${await defter(new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 7))}`);
+    const isler = await db.collection('hibrit_isler').where('at', '>=', Date.now() - 96 * 3_600_000).limit(300).get();
+    const say = {};
+    for (const d of isler.docs) { const k = `${d.get('role')}/${d.get('purpose')}/${d.get('status')}${d.get('decision') ? `/${d.get('decision')}` : ''}`; say[k] = (say[k] || 0) + 1; }
+    line(`  Ücretli işler (96 sa): ${isler.size} → ${JSON.stringify(say)}`);
+    const logs = await db.collection('hibrit_log').where('at', '>=', Date.now() - 96 * 3_600_000).limit(500).get();
+    const lsay = {};
+    for (const d of logs.docs) { const k = `${d.get('role')}:${d.get('shadow_reason') || d.get('reason')}`; lsay[k] = (lsay[k] || 0) + 1; }
+    line(`  Gölge kayıtları (96 sa): ${logs.size} → ${JSON.stringify(lsay)}`);
+    const ornek = logs.docs.filter((d) => d.get('shadow_source') === 'openai').slice(-3);
+    for (const d of ornek) line(`   • ${d.get('role')} ${d.get('job')}\n     ücretsiz: ${String(d.get('free_value') || '').slice(0, 220)}\n     openai : ${String(d.get('shadow_value') || '').slice(0, 220)}`);
+  } catch (err) { line(`  okunamadı: ${err.message}`); }
+
   line('\n══ Gölge yayın puanı ve yayın kaydı ══');
   try {
     line(require('../src/puan').golgeOzet((await db.doc('notify_state/golge_puan').get()).data() || {}).split('\n').map((x) => `  ${x}`).join('\n'));

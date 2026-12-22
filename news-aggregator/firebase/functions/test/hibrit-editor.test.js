@@ -222,8 +222,56 @@ test('shadow: missing, expired and excessive deadlines never call provider', asy
 
 test('shadow: hard 0.30 USD ledger ceiling and 10 daily calls despite higher settings', async () => {
   const cfg={hibrit_editor:{...ON.hibrit_editor,butce_usd_ay:2,openai_ayar:{gunluk_cagri:200}}};
-  const a=fakeDb({'hibrit_butce/2026-12':{spent_micros:299000,reserved_micros:0}});
+  const T = `hibrit_butce/test-${ON.hibrit_editor.shadow_until_ms}`;
+  const a=fakeDb({[T]:{spent_micros:299000,reserved_micros:0}});
   assert.equal((await oe.paidOnce(a,req,{aiCfg:cfg,now:NOW,apiKey:'k',fetchImpl:()=>assert.fail('paid')})).status,'budget_denied');
-  const b=fakeDb({'hibrit_butce/2026-12':{spent_micros:0,reserved_micros:0,calls:{'2026-12-22':10}}});
+  const b=fakeDb({[T]:{spent_micros:0,reserved_micros:0,calls:{'2026-12-22':10}}});
   assert.equal((await oe.paidOnce(b,req,{aiCfg:cfg,now:NOW,apiKey:'k',fetchImpl:()=>assert.fail('paid')})).status,'daily_limit');
+});
+
+test('gölge: 0,30 USD TEST BAŞINA (ay değişse de toplam aşılamaz); aylık 2 USD defteri de birlikte işlenir', async () => {
+  const basla = Date.parse('2026-12-31T18:00:00Z'); // test ay sonunda başlar
+  const until = basla + 72 * 3_600_000;
+  const cfg = { hibrit_editor: { mode: 'shadow', openai: true, shadow_until_ms: until } };
+  const db = fakeDb({ [`hibrit_butce/test-${until}`]: { spent_micros: 295_000, reserved_micros: 0 } }); // kalan 5 bin < güvenli rezerv
+  // Ocak defteri boş olsa bile test defteri dolu → çağrı yok
+  const ocak = Date.parse('2027-01-01T00:30:00Z');
+  assert.equal((await oe.paidOnce(db, req, { aiCfg: cfg, now: ocak, apiKey: 'k', fetchImpl: () => assert.fail('paid') })).status, 'budget_denied');
+  const db2 = fakeDb();
+  await oe.paidOnce(db2, req, { aiCfg: cfg, now: basla, apiKey: 'k', fetchImpl: async () => okResponse() });
+  const beklenen = Math.ceil(1000 * 0.75 + 200 * 4.5);
+  assert.equal(db2.docs.get('hibrit_butce/2026-12').spent_micros, beklenen, 'aylık defter (TSİ 31 Aralık)');
+  assert.equal(db2.docs.get(`hibrit_butce/test-${until}`).spent_micros, beklenen, 'test defteri');
+  assert.equal(db2.docs.get(`hibrit_butce/test-${until}`).limit_micros, 300_000);
+});
+
+test('gölge: günlük 10 çağrı rollere paylaştırılır (akış 3, X 3, özet 3, bülten 1)', async () => {
+  assert.deepEqual({ ...oe.SHADOW_ROL_KOTA }, { akis: 3, x: 3, ozet: 3, bulten: 1 });
+  const until = NOW + 72 * 3_600_000;
+  const cfg = { hibrit_editor: { mode: 'shadow', openai: true, shadow_until_ms: until } };
+  const db = fakeDb();
+  const sonuc = [];
+  for (let i = 0; i < 5; i += 1) sonuc.push((await oe.paidOnce(db, { ...req, role: 'ozet', jobKey: `ozet:${i}` }, { aiCfg: cfg, now: NOW, apiKey: 'k', fetchImpl: async () => okResponse() })).status);
+  assert.deepEqual(sonuc, ['ok', 'ok', 'ok', 'role_daily_limit', 'role_daily_limit']);
+  assert.equal((await oe.paidOnce(db, { ...req, role: 'bulten', jobKey: 'bulten:1' }, { aiCfg: cfg, now: NOW, apiKey: 'k', fetchImpl: async () => okResponse() })).status, 'ok', 'diğer rol aç kalmaz');
+  assert.equal((await oe.paidOnce(db, { ...req, role: 'bulten', jobKey: 'bulten:2' }, { aiCfg: cfg, now: NOW, apiKey: 'k', fetchImpl: () => assert.fail() })).status, 'role_daily_limit');
+});
+
+test('hibrit_test_baslat: tek başına; 72 saat gölge + openai + 0,30 USD + 10/gün; enforce açmaz', () => {
+  const { parse } = require('../scripts/sosyal-ayar');
+  assert.deepEqual(parse('hibrit_test_baslat=true'), { hibrit_test_baslat: true });
+  assert.throws(() => parse('hibrit_test_baslat=true, hibrit_mod=enforce'), /tek başına/);
+  assert.throws(() => parse('hibrit_test_baslat=false'));
+});
+
+test('gölge kaydı: ücretsiz metin ile OpenAI önerisi yan yana yazılır (kalite kıyası)', async () => {
+  const logs = [];
+  const db = { collection: () => ({ add: async (v) => logs.push(v) }) };
+  await h.hibritUygula({ db, aiCfg: { hibrit_editor: { mode: 'shadow' } }, role: 'bulten', jobKey: 'bulten:1', sources: [{ title: 'Komisyon toplandı ve kararını açıkladı' }],
+    freeValue: 'Asgari ücret komisyonu bugün toplandı ve görüşmeler sürüyor; karar önümüzdeki günlerde bekleniyor.', paidOnce: async () => ({ status: 'ok', decision: 'revise', value: 'Asgari ücret komisyonu toplandı; görüşmelerin önümüzdeki günlerde süreceği açıklandı.' }) });
+  assert.equal(logs.length, 1);
+  assert.match(logs[0].free_value, /bugün toplandı/);
+  assert.match(logs[0].shadow_value, /süreceği açıklandı/);
+  assert.equal(logs[0].status, 'ready');
+  assert.equal(logs[0].source, 'free', 'gölgede yayındaki metin ücretsiz ajanınki');
 });
