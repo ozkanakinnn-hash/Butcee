@@ -218,11 +218,14 @@ fun Stepper(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit,
   }
 }
 
+/** Alt pencere ayrı bir Android penceresidir; kabuk, etiketleri cihaz denemesine açan niteliği buradan verir. */
+val LocalSheetModifier = androidx.compose.runtime.staticCompositionLocalOf<Modifier> { Modifier }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Sheet(onClose: () -> Unit, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
   val c = LocalPalette.current
-  ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.bg, contentColor = c.ink) {
+  ModalBottomSheet(onClose, LocalSheetModifier.current, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.bg, contentColor = c.ink) {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(start = Gutter, end = Gutter, bottom = 24.dp), Arrangement.spacedBy(14.dp)) {
       if (title != null) Head(title)
       content()
