@@ -292,8 +292,8 @@ const HASSAS = new RegExp('(?<!\\p{L})(' + [
   'çök(tü|me|en|mesi)\\p{L}*', 'enkaz\\p{L}*', 'göçük\\p{L}*', 'yangın\\p{L}*', 'yand(ı|ı\\p{L}+)', 'alev (aldı|almış|alan)', 'alevler\\p{L}*', 'kundak\\p{L}*',
   'patla(ma|dı|yan|yıcı)\\p{L}*', 'infilak\\p{L}*', 'bomba\\p{L}*', 'kaza(da|ya|dan|nın|sı|sında|yı|lar\\p{L}*)?', 'trafik kaza\\p{L}*', 'çarpış\\p{L}*', 'devril\\p{L}*', 'boğul\\p{L}*', 'zehirlen\\p{L}*',
   'saldırı\\p{L}*', 'silahlı', 'bıçak\\p{L}*', 'kurşun\\p{L}*', 'vurul\\p{L}*', 'cinayet\\p{L}*', 'katliam\\p{L}*', 'intihar\\p{L}*', 'terör\\p{L}*',
-  'rehine\\p{L}*', 'kaçırıl\\p{L}*', 'istismar\\p{L}*', 'taciz\\p{L}*', 'tecavüz\\p{L}*', 'şiddet\\p{L}*', 'kadın cinayeti',
-  'deprem\\p{L}*', 'sel(de|e|den|in|i)?', 'su baskın\\p{L}*', 'heyelan\\p{L}*', 'çığ(da|a|dan|ın)?', 'afet\\p{L}*', 'savaş\\p{L}*', 'bombardıman\\p{L}*', 'füze\\p{L}*',
+  'rehine\\p{L}*', 'kaçırıl\\p{L}*', 'istismar\\p{L}*', 'taciz\\p{L}*', 'tecavüz\\p{L}*', 'kadın cinayeti',
+  'deprem\\p{L}*', 'sel(de|e|den|in|i)?', 'su baskın\\p{L}*', 'heyelan\\p{L}*', 'çığ(da|a|dan|ın)?', 'afet\\p{L}*', 'savaşta', 'bombardıman\\p{L}*', 
   'kayıp (kişi|çocuk|vatandaş)\\p{L}*', 'arama kurtarma',
 ].join('|') + ')(?!\\p{L})', 'iu');
 function hassasOlay(text) {

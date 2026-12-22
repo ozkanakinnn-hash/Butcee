@@ -12,7 +12,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 /** Saf: belge → HTML (doğrulanmamış/eksikse null). */
 function renderPage(id, a = {}) {
-  if (!a || a.verified !== true || !a.ai_title || !a.brief || !a.brief.text) return null;
+  if (!a || (a.verified !== true && a.site_listed !== true) || !a.ai_title || !a.brief || !a.brief.text) return null;
   const title = String(a.ai_title);
   const text = String(a.brief.text);
   const points = Array.isArray(a.brief.points) ? a.brief.points.slice(0, 3) : [];

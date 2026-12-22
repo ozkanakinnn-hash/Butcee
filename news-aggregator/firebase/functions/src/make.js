@@ -365,7 +365,7 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
   // 0) Olağanüstü olay (deprem ≥4,5, savaş, saldırı, büyük patlama, afet…): ANINDA ve öncelikli. Aralık, günlük sınır
   //    ve gece sessizliği beklenmez; en az 2 yayıncı (tek kaynaklı iddia guard'da elenir). Tur başına en fazla 2.
   const criticalPool = base
-    .filter((s) => isOlaganustu(s.title) && s.srcs.length >= 2 && now - s.last_ms <= BREAKING_MAX_AGE_MS
+    .filter((s) => (isOlaganustu(s.title) || (genisKitle(s.title) && s.srcs.length >= 6)) && s.srcs.length >= 2 && now - s.last_ms <= BREAKING_MAX_AGE_MS
       && now - (s.first_ms || s.last_ms) <= 3 * 3_600_000 && !alreadyPosted(s, next))
     .sort((a, b) => (b.first_ms || b.last_ms) - (a.first_ms || a.last_ms) || b.srcs.length - a.srcs.length);
   if (config.send_breaking !== false && config.x_olaganustu !== false) {

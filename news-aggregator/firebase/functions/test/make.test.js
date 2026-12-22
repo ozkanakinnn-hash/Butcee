@@ -14,7 +14,7 @@ const config = { ...DEFAULTS, enabled: true, x_enabled: true, x_webhook: 'https:
 
 test('gündem: en az 5 kaynaklı haber seçilir, 4 kaynaklı seçilmez', () => {
   const r = pickStories({
-    stories: [story('a', 'Meclis bütçe görüşmelerine başladı', 4), story('b', 'Merkez Bankası faiz kararını açıkladı', 6)],
+    stories: [story('a', 'Meclis bütçe görüşmelerine başladı', 4), story('b', 'Meclis yeni yasa teklifini kabul etti', 6)],
     config, now: NOW,
   });
   assert.deepEqual(r.picks.map((p) => [p.tur, p.story.id]), [['gundem', 'b']]);
@@ -425,4 +425,9 @@ test('GELİŞME: ayrıntı hangi yayıncıdaysa bulunur (tüm yeni haberlerin ö
   const g = posted.find((p) => p.tur === 'gelisme');
   assert.ok(g && !/!/.test(g.metin), 'gönderide ünlemli ham başlık yok');
   assert.match(g.metin, /12 kişinin yaralandığını/);
+});
+
+test('hızlı şerit: geniş kitle haberi 6+ yayıncıda aralık beklemeden son dakika olarak seçilir', () => {
+  const r = pickStories({ stories: [story('f', 'Merkez Bankası faiz kararını açıkladı', 6)], config, now: NOW });
+  assert.deepEqual(r.picks.map((p) => [p.tur, p.story.id, Boolean(p.critical)]), [['son_dakika', 'f', true]]);
 });

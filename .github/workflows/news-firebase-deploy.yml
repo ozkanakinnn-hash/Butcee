@@ -56,6 +56,10 @@ on:
         description: "Kategori sekmesi kaldır/geri getir: kaldir:id1,id2 | geri:id1 | liste (boş = yok)"
         required: false
         default: ""
+      site_isaretle:
+        description: "Bir kerelik: doğrulanmış haberleri sitede listele (site_listed=true)"
+        type: boolean
+        default: false
       manuel_haber:
         description: "Elle son dakika yayını: scripts/manuel/<dosya>.json (uygulama + web + bildirim; boş = yok)"
         required: false
@@ -129,12 +133,12 @@ jobs:
           node -e "const f=process.env.GOOGLE_APPLICATION_CREDENTIALS; const {readServiceAccount}=require('./scripts/init-admin'); require('fs').writeFileSync(f, JSON.stringify(readServiceAccount(f)));"
 
       - name: Testler
-        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && !inputs.flood_onizle && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') && !inputs.site_kur && inputs.kategori_kaldir == '' && !inputs.openai_anahtar && !inputs.sondakika_temizle && inputs.manuel_haber == '' }}
+        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && !inputs.flood_onizle && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') && !inputs.site_kur && inputs.kategori_kaldir == '' && !inputs.openai_anahtar && !inputs.sondakika_temizle && inputs.manuel_haber == '' && !inputs.site_isaretle }}
         working-directory: news-aggregator/firebase/functions
         run: npm test
 
       - name: Firestore veritabanı (yoksa oluştur)
-        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && !inputs.flood_onizle && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') && !inputs.site_kur && inputs.kategori_kaldir == '' && !inputs.openai_anahtar && !inputs.sondakika_temizle && inputs.manuel_haber == '' }}
+        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && !inputs.flood_onizle && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') && !inputs.site_kur && inputs.kategori_kaldir == '' && !inputs.openai_anahtar && !inputs.sondakika_temizle && inputs.manuel_haber == '' && !inputs.site_isaretle }}
         run: |
           if npx -y firebase-tools@15 firestore:databases:get "(default)" --project "$PROJECT_ID" --non-interactive >/dev/null 2>&1; then
             echo "Firestore veritabanı zaten var."
@@ -143,7 +147,7 @@ jobs:
           fi
 
       - name: Gizli anahtarlar (GitHub → Firebase; değerler kayda basılmaz)
-        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && !inputs.flood_onizle && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') && !inputs.site_kur && inputs.kategori_kaldir == '' && !inputs.openai_anahtar && !inputs.sondakika_temizle && inputs.manuel_haber == '' }}
+        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && !inputs.flood_onizle && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') && !inputs.site_kur && inputs.kategori_kaldir == '' && !inputs.openai_anahtar && !inputs.sondakika_temizle && inputs.manuel_haber == '' && !inputs.site_isaretle }}
         env:
           PIXABAY: ${{ secrets.PIXABAY_API_KEY }}
         run: |
@@ -161,7 +165,7 @@ jobs:
           npx -y firebase-tools@15 functions:secrets:get PIXABAY_API_KEY --project "$PROJECT_ID" --non-interactive >/dev/null 2>&1 && echo "$MSG" || { echo "::error::PIXABAY_API_KEY Firebase'e yazılamadı (yukarıdaki nedene bakın)"; exit 1; }
 
       - name: Kurallar, dizinler ve Cloud Functions'ı yayınla
-        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && !inputs.flood_onizle && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') && !inputs.site_kur && inputs.kategori_kaldir == '' && !inputs.openai_anahtar && !inputs.sondakika_temizle && inputs.manuel_haber == '' }}
+        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && !inputs.flood_onizle && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') && !inputs.site_kur && inputs.kategori_kaldir == '' && !inputs.openai_anahtar && !inputs.sondakika_temizle && inputs.manuel_haber == '' && !inputs.site_isaretle }}
         run: npx -y firebase-tools@15 deploy --only firestore,functions --project "$PROJECT_ID" --non-interactive --force
 
       - name: OpenAI anahtarı (GitHub → Firebase; değer kayda basılmaz)
@@ -181,6 +185,11 @@ jobs:
             echo "OPENAI_API_KEY Firebase Secret Manager'da ✔ (gölge test başlatılmadı; mod kapalı)"
             npx -y firebase-tools@15 functions:secrets:get OPENAI_API_KEY --project "$PROJECT_ID" --non-interactive 2>&1 | grep -iE "version|state|enabled" | head -5
           else echo "::error::OPENAI_API_KEY Firebase'e yazılamadı"; exit 1; fi
+
+      - name: Sitede listele (bir kerelik)
+        if: ${{ inputs.site_isaretle }}
+        working-directory: news-aggregator/firebase/functions
+        run: node scripts/site-isaretle.js
 
       - name: Elle son dakika yayını
         if: ${{ inputs.manuel_haber != '' }}
@@ -217,12 +226,12 @@ jobs:
           npx -y firebase-tools@15 deploy --only hosting --project "$PROJECT_ID" --non-interactive --force
 
       - name: Örnek kategori ve kaynakları yükle
-        if: ${{ inputs.seed && !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && !inputs.flood_onizle && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') && !inputs.site_kur && inputs.kategori_kaldir == '' && !inputs.openai_anahtar && !inputs.sondakika_temizle && inputs.manuel_haber == '' }}
+        if: ${{ inputs.seed && !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && !inputs.flood_onizle && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') && !inputs.site_kur && inputs.kategori_kaldir == '' && !inputs.openai_anahtar && !inputs.sondakika_temizle && inputs.manuel_haber == '' && !inputs.site_isaretle }}
         working-directory: news-aggregator/firebase/functions
         run: npm run seed
 
       - name: İlk haber çekimi
-        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && !inputs.flood_onizle && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') && !inputs.site_kur && inputs.kategori_kaldir == '' && !inputs.openai_anahtar && !inputs.sondakika_temizle && inputs.manuel_haber == '' }}
+        if: ${{ !inputs.only_report && (inputs.akis_now == '' || inputs.akis_now == 'yok') && inputs.sosyal_ayar == '' && !inputs.kategori_denetim && !inputs.kart_test && !inputs.flood_onizle && (inputs.kaynak_duzelt == '' || inputs.kaynak_duzelt == 'yok') && (inputs.bulten_yenile == '' || inputs.bulten_yenile == 'yok') && !inputs.site_kur && inputs.kategori_kaldir == '' && !inputs.openai_anahtar && !inputs.sondakika_temizle && inputs.manuel_haber == '' && !inputs.site_isaretle }}
         working-directory: news-aggregator/firebase/functions
         run: npm run fetch:once
 

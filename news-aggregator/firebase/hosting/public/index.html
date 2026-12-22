@@ -104,17 +104,23 @@ const navCiz = (var_) => { nav.innerHTML = KAT.filter(([id]) => !id || id === 'g
 navCiz(new Set());
 nav.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; secili = b.dataset.k; nav.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); yukle(); });
 
-async function yukle() {
-  const where = [{ fieldFilter: { field: { fieldPath: 'verified' }, op: 'EQUAL', value: { booleanValue: true } } }];
+// Site daha az süzgeçle: 'site_listed' (doğrulama puanı ≥ site eşiği, özetli). Dizin hazır değilse 'verified'e döner.
+let alan = 'site_listed';
+async function yukle(tekrar) {
+  const where = [{ fieldFilter: { field: { fieldPath: alan }, op: 'EQUAL', value: { booleanValue: true } } }];
   // Gündem: son dakika kaynaklarının gündem haberleri "son-dakika" kategorisiyle kayıtlı → ikisi birlikte
   const ref = (id) => ({ referenceValue: `projects/haber-68a3c/databases/(default)/documents/categories/${id}` });
   if (secili === 'gundem') where.push({ fieldFilter: { field: { fieldPath: 'category_id' }, op: 'IN', value: { arrayValue: { values: [ref('gundem'), ref('son-dakika')] } } } });
   else if (secili) where.push({ fieldFilter: { field: { fieldPath: 'category_id' }, op: 'EQUAL', value: ref(secili) } });
-  const q = { structuredQuery: { from: [{ collectionId: 'articles' }], where: where.length > 1 ? { compositeFilter: { op: 'AND', filters: where } } : where[0], orderBy: [{ field: { fieldPath: 'verified_at' }, direction: 'DESCENDING' }], limit: 50 } };
+  const q = { structuredQuery: { from: [{ collectionId: 'articles' }], where: where.length > 1 ? { compositeFilter: { op: 'AND', filters: where } } : where[0], orderBy: [{ field: { fieldPath: 'verified_at' }, direction: 'DESCENDING' }], limit: 60 } };
   const liste = document.getElementById('liste'), hero = document.getElementById('hero');
   try {
     const r = await fetch(`${DB}:runQuery`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(q) });
-    const rows = (await r.json()).filter((x) => x.document).map((x) => ({ id: x.document.name.split('/').pop(), ...Object.fromEntries(Object.entries(x.document.fields).map(([k, v]) => [k, val(v)])) }));
+    const ham = await r.json();
+    if (!r.ok || (Array.isArray(ham) && ham[0] && ham[0].error) || (!Array.isArray(ham) && ham.error)) {
+      if (alan !== 'verified' && !tekrar) { alan = 'verified'; return yukle(true); }
+    }
+    const rows = (Array.isArray(ham) ? ham : []).filter((x) => x.document).map((x) => ({ id: x.document.name.split('/').pop(), ...Object.fromEntries(Object.entries(x.document.fields).map(([k, v]) => [k, val(v)])) }));
     if (!secili) navCiz(new Set(rows.map((a) => String(a.category_id || '').split('/').pop())));
     if (!rows.length) { hero.innerHTML = ''; liste.innerHTML = '<div class="bos">Bu kategoride şu an doğrulanmış haber yok.</div>'; return; }
     const kart = (a) => {

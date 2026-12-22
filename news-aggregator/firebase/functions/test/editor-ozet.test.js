@@ -83,7 +83,8 @@ test('tur: özet olaydaki tüm haber belgelerine yazılır, durum kaydedilir; g�
   // Aynı tur tekrar: özetlendiği için yok
   assert.equal((await eo.runBriefs(db, { now: NOW + 60_000, findVisual: VIS, generate: async () => { throw new Error('çağrılmamalı'); } })).status, 'yok');
 
-  const db2 = fakeDb({ 'app_meta/ai': { brief_daily: 1 }, 'notify_state/news': { stories: [STORY] }, 'notify_state/brief': { day: '2026-12-08', count: 1 } });
+  // Acil haber (deprem) günlük sınırın 20 üstüne kadar yazılır (hızlı şerit); ondan sonra durur
+  const db2 = fakeDb({ 'app_meta/ai': { brief_daily: 1 }, 'notify_state/news': { stories: [STORY] }, 'notify_state/brief': { day: '2026-12-08', count: 21 } });
   assert.equal((await eo.runBriefs(db2, { now: NOW })).status, 'günlük sınır');
 
   const db3 = fakeDb({ 'app_meta/ai': { verify_min: 50 }, 'notify_state/news': { stories: [STORY, { ...STORY, id: 'z9' }] } });
@@ -131,7 +132,7 @@ test('doğrulanmış yayın: eşik altı özetlenmez; lider belgeye verified + b
   const HIGH = { ...STORY, id: 'a1', srcs: ['TRT Haber', 'Anadolu Ajansı', 'NTV', 'Hürriyet'] };
   assert.ok(eo.verifyOf(HIGH, NOW).score >= 80);
   assert.ok(eo.verifyOf(LOW, NOW).score < 80);
-  const db = fakeDb({ 'app_meta/ai': {}, 'notify_state/news': { stories: [LOW, HIGH] } });
+  const db = fakeDb({ 'app_meta/ai': { site_min: 80 }, 'notify_state/news': { stories: [LOW, HIGH] } }); // site eşiği = uygulama eşiği
   const vis = [];
   const r = await eo.runBriefs(db, { now: NOW, generate: async () => ({ text: JSON.stringify({ ...GOOD, baslik: 'Çorum sarsıldı: can kaybı bildirilmedi', gorsel_varlik: 'Çorum', gorsel_anahtar: 'earthquake city' }), model: 'm' }),
     findVisual: async (story, o) => { vis.push(o); return VIS(); } });
@@ -140,6 +141,7 @@ test('doğrulanmış yayın: eşik altı özetlenmez; lider belgeye verified + b
   assert.deepEqual(vis[0], { entity: 'Çorum', keywords: 'earthquake city', avoid: [], hassas: true }, 'deprem haberi hassas: stok fotoğraf aranmaz');
   const lead = db.updates.find((u) => u.path === 'articles/a1').v;
   assert.equal(lead.verified, true);
+  assert.equal(lead.site_listed, true, 'uygulamada yayında olan sitede de listelenir');
   assert.equal(lead.ai_title, 'Çorum sarsıldı: can kaybı bildirilmedi');
   assert.equal(lead.visual.kind, 'wikimedia');
   assert.equal(lead.visual.license, 'CC BY-SA 4.0');
@@ -253,7 +255,8 @@ test('günlük özet sınırı güne yayılır: sabah tükenmez (saatlik pay)', 
   const HIGH = { ...STORY, id: 'a1', srcs: ['TRT Haber', 'Anadolu Ajansı', 'NTV', 'Hürriyet'] };
   const sabah = Date.parse('2026-12-08T08:00:00Z'); // 11:00 TSİ → pay = ceil(300 * (660+180)/1440) = 175
   const gen = async () => ({ text: JSON.stringify({ ...GOOD, gorsel_varlik: '', gorsel_anahtar: '' }), model: 'm' });
-  const dolu = await eo.runBriefs(fakeDb({ 'app_meta/ai': {}, 'notify_state/news': { stories: [{ ...HIGH, first_ms: sabah - 3_600_000, last_ms: sabah - 600_000 }] }, 'notify_state/brief': { day: '2026-12-08', count: 175 } }), { now: sabah, generate: gen, findVisual: async () => null });
+  const SIRADAN = { ...HIGH, title: 'Belediye yeni otopark düzenlemesini açıkladı', more: [] }; // acil değil → saatlik paya tabi
+  const dolu = await eo.runBriefs(fakeDb({ 'app_meta/ai': {}, 'notify_state/news': { stories: [{ ...SIRADAN, first_ms: sabah - 3_600_000, last_ms: sabah - 600_000 }] }, 'notify_state/brief': { day: '2026-12-08', count: 175 } }), { now: sabah, generate: gen, findVisual: async () => null });
   assert.equal(dolu.status, 'saatlik pay');
   const aksam = Date.parse('2026-12-08T16:00:00Z'); // 19:00 TSİ → pay 275
   const acik = await eo.runBriefs(fakeDb({ 'app_meta/ai': {}, 'notify_state/news': { stories: [{ ...HIGH, first_ms: aksam - 3_600_000, last_ms: aksam - 600_000 }] }, 'notify_state/brief': { day: '2026-12-08', count: 150 } }), { now: aksam, generate: gen, findVisual: async () => null });
@@ -275,4 +278,21 @@ test('yedek ajan: ücretsiz ajan kotada → OpenAI yedek özet yazar ve yayına 
   } finally {
     oe.paidOnce = eski;
   }
+});
+
+test('web sitesi: uygulama eşiğinin altındaki (ama site eşiğinin üstündeki) olay sitede listelenir, uygulamada yayınlanmaz', async () => {
+  const LOW = { ...STORY, id: 'low', srcs: ['NTV', 'Hürriyet'] };
+  assert.ok(eo.verifyOf(LOW, NOW).score < 80 && eo.verifyOf(LOW, NOW).score >= 30);
+  const db = fakeDb({ 'app_meta/ai': {}, 'notify_state/news': { stories: [LOW] } });
+  const r = await eo.runBriefs(db, { now: NOW, generate: async () => ({ text: JSON.stringify({ ...GOOD, baslik: 'Çorum sarsıldı: can kaybı bildirilmedi' }), model: 'm' }), findVisual: async () => null });
+  assert.equal(r.out[0].status, 'yazıldı');
+  const lead = db.updates.find((u) => u.path === 'articles/low').v;
+  assert.equal(lead.verified, false, 'uygulamada yok');
+  assert.equal(lead.site_listed, true, 'sitede var');
+});
+
+test('hızlı şerit: acil/geniş kitle haberi saatlik payı beklemez ve sırada en öne geçer', () => {
+  assert.equal(eo.acilHaber({ title: '2027 asgari ücret belli oldu', srcs: ['A', 'B', 'C'] }), true);
+  assert.equal(eo.acilHaber({ title: '2027 asgari ücret belli oldu', srcs: ['A', 'B'] }), false, '3+ yayıncı');
+  assert.equal(eo.acilHaber({ title: 'Belediye yeni otopark düzenlemesini açıkladı', srcs: ['A', 'B', 'C'] }), false);
 });

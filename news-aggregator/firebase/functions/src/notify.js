@@ -491,12 +491,15 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
   let pick = null;
   if (ai && ai.enabled) {
     next.aiPending = ranked.filter((e) => !decisions[e.s.id]).slice(0, MAX_CANDIDATES).map((e) => ({ story: e.s, score: e.score }));
+    // Hızlı şerit: geniş kitle haberi ya da olağanüstü olay 5+ yayıncıdaysa yapay zekâ kararı beklenmez/aşılır
+    // (22 Aralık: asgari ücret açıklaması bildirimi kaçtı)
+    const acil = (x) => x.srcs.length >= 5 && (require('./make').genisKitle(x.title) || require('./make').isOlaganustu(x.title));
     const chosen = ranked
-      .filter((e) => decisions[e.s.id] && decisions[e.s.id].ok)
-      .filter((e) => !night || decisions[e.s.id].gece)
-      .find((e) => decisions[e.s.id].gece || capOk() || kitleOk(e.s));
+      .filter((e) => (decisions[e.s.id] && decisions[e.s.id].ok) || acil(e.s))
+      .filter((e) => !night || (decisions[e.s.id] && decisions[e.s.id].gece))
+      .find((e) => (decisions[e.s.id] && decisions[e.s.id].gece) || capOk() || kitleOk(e.s));
     if (chosen) {
-      const d = decisions[chosen.s.id];
+      const d = decisions[chosen.s.id] || { kritik: false, gece: false, neden: 'hızlı şerit (geniş kitle/olağanüstü, 5+ yayıncı)' };
       pick = { ...chosen, score: { ...chosen.score, level: d.kritik || d.gece ? LEVEL.CRITICAL : LEVEL.IMPORTANT, night: d.gece, reason: `AI: ${d.neden}` } };
     }
   } else {

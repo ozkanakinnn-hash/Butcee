@@ -19,7 +19,8 @@ const { fold } = require('./quiet-hours');
 
 const PER_TICK = 5;
 const DAILY_DEFAULT = 300; // Groq önde, Gemini yedek; saatlik paya bölünür (sabah tükenmesin)
-const VERIFY_DEFAULT = 80; // app_meta/ai.verify_min: akışa girecek en düşük doğruluk puanı
+const VERIFY_DEFAULT = 80;
+const SITE_MIN_DEFAULT = 30; // app_meta/ai.site_min: web sitesinde listelenecek en düşük doğruluk puanı // app_meta/ai.verify_min: akışa girecek en düşük doğruluk puanı
 const MAX_AGE_MS = 12 * 3_600_000;
 const REBRIEF_MS = 3 * 3_600_000;
 
@@ -39,6 +40,13 @@ const SCHEMA = {
 const dayOf = (ms) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 10);
 
 /** Özet yazılacak hikâyeler (saf fonksiyon): 2+ yayıncı, son 12 saat, önem sırası; daha önce özetlenmişse yalnız gelişince. */
+/** Hızlı şerit: geniş kitle haberi (asgari ücret, zam, faiz…) ya da acil olay ve 3+ yayıncı → sırada en öne, saatlik paydan muaf. */
+function acilHaber(s = {}) {
+  const mk = require('./make');
+  const t = s.title || '';
+  return (s.srcs || []).length >= 3 && (mk.genisKitle(t) || mk.isOlaganustu(t) || require('./gorsel').hassasOlay(t));
+}
+
 function pickStories(stories = [], done = {}, { now = Date.now(), n = PER_TICK, min = 0 } = {}) {
   const guard = require('./guard');
   const { dogrulukPuani } = require('./puan');
@@ -53,7 +61,7 @@ function pickStories(stories = [], done = {}, { now = Date.now(), n = PER_TICK, 
       // Yeniden özet: en az 2 yeni yayıncı ve son özetten 3 saat sonra (gelişme)
       return (s.srcs.length - (d.n || 0) >= 2) && now - (d.at || 0) >= REBRIEF_MS;
     })
-    .sort((a, b) => (b.onem || 0) - (a.onem || 0) || b.srcs.length - a.srcs.length || (b.last_ms || 0) - (a.last_ms || 0))
+    .sort((a, b) => Number(acilHaber(b)) - Number(acilHaber(a)) || (b.onem || 0) - (a.onem || 0) || b.srcs.length - a.srcs.length || (b.last_ms || 0) - (a.last_ms || 0))
     .slice(0, n);
 }
 
@@ -188,6 +196,9 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   const cfg = (await db.doc('app_meta/ai').get()).data() || {};
   if (cfg.briefs === false) return { status: 'kapalı' };
   const min = Number(cfg.verify_min) || VERIFY_DEFAULT;
+  // Web sitesi daha az süzgeçle: doğrulama puanı ≥ site_min (vars. 30) olan özetli olaylar sitede listelenir
+  // (uygulama/bildirim eşiği verify_min aynen kalır). Özet yazımı da bu alt eşikten başlar.
+  const siteMin = Math.min(min, Number(cfg.site_min) || SITE_MIN_DEFAULT);
   const stRef = db.doc('notify_state/brief');
   const st = (await stRef.get()).data() || {};
   const day = dayOf(now);
@@ -201,7 +212,10 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   // sabah 11'de bitiyor, akşama kadar yeni doğrulanmış haber çıkmıyordu.
   const trDk = Math.floor(((now + 3 * 3_600_000) % 86_400_000) / 60_000);
   const pay = cfg.brief_pacing === false ? limit : Math.min(limit, Math.ceil(limit * (trDk + 180) / 1440));
-  const picks = count >= pay ? [] : pickStories(stories, done, { now, n: Math.min(max || PER_TICK, pay - count), min });
+  // Hızlı şerit: acil/geniş kitle haberi saatlik payı beklemez (günlük sınırın 20 üstüne kadar)
+  const acilAday = count < limit + 20 ? pickStories(stories, done, { now, n: 2, min: siteMin }).filter(acilHaber) : [];
+  const normal = count >= pay ? [] : pickStories(stories, done, { now, n: Math.min(max || PER_TICK, pay - count), min: siteMin });
+  const picks = [...acilAday, ...normal.filter((x) => !acilAday.some((a) => a.id === x.id))].slice(0, Math.max(acilAday.length, max || PER_TICK));
   const gem = require('./gemini');
   const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 2048, timeoutMs: 25_000, json: true, schema: SCHEMA, temperature: 0.3, db, role: 'dosya', now }));
   const visualFn = findVisual || ((story, o) => require('./gorsel').findVisual(story, { ...o, fetchImpl, now }));
@@ -264,7 +278,8 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     const verify = verifyOf(story, now);
     let visual = prev.visual || null;
     // Hassas olay (ölüm/çökme/yangın/kaza/saldırı/afet): temsili stok fotoğraf yok, yalnız yerin gerçek görseli
-    const hassas = require('./gorsel').hassasOlay([story.title, story.sum, v.title, v.brief.text].join(' '));
+    // Yalnız BAŞLIKLARA bakılır (özetteki "savaş uçağı", "saldırıları kınadı" gibi ifadeler haberi hassas yapmaz)
+    const hassas = require('./gorsel').hassasOlay([story.title, v.title].join(' '));
     if (!visual) {
       try {
         visual = await visualFn(story, { entity: v.hints.entity, keywords: v.hints.keywords || CATEGORY_KEYWORDS[story.cat] || 'news', avoid: [...recentFiles], hassas });
@@ -282,8 +297,9 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     const vat = prev.vat || now;
     // Akışa yalnız kendi başlığımız + özetimizle girer (yapay zekâ başlığı yoksa yayıncı başlığı gösterilmesin)
     const published = verify.score >= min && Boolean(v.title);
+    const siteda = verify.score >= siteMin && Boolean(v.title);
     await Promise.allSettled(ids.map((id) => db.doc(`articles/${id}`).update(id === story.id
-      ? { ...common, verified: published, verified_at: Timestamp.fromMillis(vat) }
+      ? { ...common, verified: published, site_listed: siteda, verified_at: Timestamp.fromMillis(vat) }
       : common)));
     done[story.id] = { ...done[story.id], ok: true, title: Boolean(v.title), visual: vis ? { ...vis, file: visual.file || '', ...(visual.pf ? { pf: visual.pf } : {}), ...(visual.stored ? { stored: true } : {}) } : null, score: verify.score, vat, pub: published, hints: v.hints, hassas, hk1: true };
     out.push({ id: story.id, status: published ? 'yayında' : 'yazıldı', ids: ids.length, gorsel: visual ? `${visual.kind}${visual.step ? `/${visual.step}` : ''}` : 'yok', dropped: v.dropped });
@@ -307,15 +323,29 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     const byIdH = new Map(stories.map((x) => [x.id, x]));
     let checked = 0;
     for (const [id, d] of Object.entries(done)) {
-      if (!d || d.hk1 || !d.vat) continue;
+      if (!d || !d.vat) continue;
+      // hk2: kural yalnız başlığa bakacak şekilde daraltıldı (22 Aralık); özet yüzünden yanlış "hassas" sayılan
+      // görselsiz olaylar yeniden görsel arar
+      if (d.hk1 && !d.hk2) {
+        d.hk2 = true;
+        const st0 = byIdH.get(id);
+        const t0 = [st0 && st0.title, d.title_ai || ''].filter(Boolean).join(' ');
+        if (d.hassas && !g.hassasOlay(t0 || '')) {
+          const doc0 = await db.doc(`articles/${id}`).get().catch(() => null);
+          const a0 = doc0 && doc0.exists ? doc0.data() : {};
+          if (!g.hassasOlay([a0.title, a0.ai_title, st0 && st0.title].filter(Boolean).join(' '))) { d.hassas = false; if (!d.visual) d.vtries = 0; }
+        }
+        continue;
+      }
+      if (d.hk1) continue;
       if (checked >= 40) break;
       checked += 1;
       d.hk1 = true;
-      let text = '';
+      d.hk2 = true;
       const st = byIdH.get(id);
       const doc = await db.doc(`articles/${id}`).get().catch(() => null);
       const a = doc && doc.exists ? doc.data() : {};
-      text = [st && st.title, st && st.sum, a.title, a.ai_title, a.brief && a.brief.text].filter(Boolean).join(' ');
+      const text = [st && st.title, a.title, a.ai_title].filter(Boolean).join(' ');
       if (!g.hassasOlay(text)) continue;
       d.hassas = true;
       if (d.visual && d.visual.rep !== false) {
@@ -423,4 +453,4 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   return { status: 'tamam', out, refreshed };
 }
 
-module.exports = { pickStories, buildPrompt, rewritePrompt, copiedPhrase, validate, verifyOf, runBriefs, SCHEMA, PER_TICK, DAILY_DEFAULT, VERIFY_DEFAULT, CATEGORY_KEYWORDS };
+module.exports = { acilHaber, SITE_MIN_DEFAULT, pickStories, buildPrompt, rewritePrompt, copiedPhrase, validate, verifyOf, runBriefs, SCHEMA, PER_TICK, DAILY_DEFAULT, VERIFY_DEFAULT, CATEGORY_KEYWORDS };
