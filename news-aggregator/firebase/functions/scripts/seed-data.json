@@ -321,8 +321,7 @@
       "source_name": "TRT Haber",
       "rss_url": "https://www.trthaber.com/sondakika_articles.rss",
       "category": "gundem",
-      "domain": "trthaber.com",
-      "is_breaking": true
+      "domain": "trthaber.com"
     },
     {
       "id": "aa-guncel",
@@ -330,7 +329,6 @@
       "rss_url": "https://www.aa.com.tr/tr/rss/default?cat=guncel",
       "category": "gundem",
       "domain": "aa.com.tr",
-      "is_breaking": true,
       "allow_images": false
     },
     {
@@ -338,8 +336,7 @@
       "source_name": "Habertürk",
       "rss_url": "https://www.haberturk.com/rss/manset.xml",
       "category": "gundem",
-      "domain": "haberturk.com",
-      "is_breaking": true
+      "domain": "haberturk.com"
     },
     {
       "id": "haberturk-saglik",
