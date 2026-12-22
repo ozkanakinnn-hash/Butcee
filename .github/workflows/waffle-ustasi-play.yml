@@ -1,0 +1,37 @@
+# Waffle Ustası: Google Play mağaza sayfası (metin + görsel). Sürüm yayınlamaz.
+# Gerekli sır: PLAY_SERVICE_ACCOUNT (Play Console'a davet edilmiş hizmet hesabının JSON anahtarı).
+name: Waffle Ustasi Play mağaza
+
+on:
+  workflow_dispatch:
+    inputs:
+      islem:
+        description: "kontrol | durum | magaza"
+        required: true
+        default: durum
+        type: choice
+        options: [ kontrol, durum, magaza ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: waffle-play
+  cancel-in-progress: false
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Waffle-Ustasi/play
+      - env:
+          PLAY_SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+          PACKAGE_NAME: akin.ai4
+          ISLEM: ${{ inputs.islem }}
+        run: |
+          if [ "$ISLEM" != kontrol ] && [ -z "$PLAY_SERVICE_ACCOUNT" ]; then echo "DURUM PLAY_SERVICE_ACCOUNT sırrı YOK"; exit 1; fi
+          pip install -q "pyjwt[crypto]"
+          PYTHONUNBUFFERED=1 python3 Waffle-Ustasi/play/play_magaza.py "$ISLEM"

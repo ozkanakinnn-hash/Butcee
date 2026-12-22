@@ -38,6 +38,12 @@ Bu klasör kendi kendine yeter. Yeni depoda: `bash .claude/skills/magaza-yayini/
 
 Play hataları: Billing kitaplığı ≥ 8 (`billing-ktx` 8.x); sürüm notu etiketi varsayılan dille aynı (`<tr-TR>`); yerel sembol uyarısı engelleyici değil; `USE_EXACT_ALARM` yalnız alarm uygulamalarına.
 
+### Google Play'i API ile doldurma (Waffle Ustası: `Waffle-Ustasi/play/play_magaza.py` + `.github/workflows/waffle-ustasi-play.yml`) — Aralık 2026 API tanımıyla doğrulandı
+- API YAPAR: mağaza metni, görseller, .aab yükleme, kanal/sürüm, veri güvenliği (CSV), testçi Google grupları. AdMob API: uygulama/reklam birimi (v1beta, sınırlı erişim).
+- API YAPAMAZ (kullanıcı konsoldan): uygulama açma, İLK .aab yüklemesi, içerik derecelendirmesi, hedef kitle, reklam beyanı, gizlilik URL'si; AdMob izin (GDPR) mesajı.
+- Gerekli: Play Console'a davet edilmiş hizmet hesabı JSON'u → GitHub sırrı `PLAY_SERVICE_ACCOUNT`. Bir kez kurulur, hesaptaki her uygulamada çalışır (uygulama izni verilerek).
+- Kaydederken önce `changesNotSentForReview=true` dene; taslak uygulamada kabul edilmez, düz commit yapılır. Yayında sürüm varsa düz commit incelemeye gönderir → kullanıcı onayı olmadan yapma.
+
 ## B) App Store — Mac'siz yükleme (ÇALIŞAN yöntem, Kasım 2026)
 Şablonlar: `templates/ios-release.yml`, `templates/asc_signing.py`.
 - `macos-15-intel` + en yeni Xcode → XcodeGen → `asc_signing.py setup`: App Store Connect API ile geçici **DISTRIBUTION** sertifikası + her bundle id için **IOS_APP_STORE** profili + geçici keychain → `xcodebuild archive` (Manual, "Apple Distribution") → `-exportArchive` (destination upload) → `cleanup` sertifika/profilleri siler.
