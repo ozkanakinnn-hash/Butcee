@@ -219,3 +219,43 @@ test('runAkis elle: send_akis kapalı ve akis_dry_run açık olsa da gönderir (
   assert.equal(sent, 1);
   assert.match(r.metin, /^Gece Akışı \| 27 Kasım/);
 });
+
+// ── Hibrit editör entegrasyonu (geçit sahte; gerçek ağ çağrısı yok) ──────────
+test('runAkis + hibrit editör: enforce düzeltmeyi uygular, ret ve gölge modunda doğru davranır', async () => {
+  const oe = require('../src/openai-editor');
+  const eski = oe.paidOnce;
+  const gen = async () => ({ text: '{"maddeler":[{"metin":"Meclis bütçe görüşmelerine başladı.","konu_anahtari":"butce"}]}', model: 'm', error: '' });
+  const mk = (mode) => fakeDb({ 'app_meta/social': { ...baseCfg }, 'app_meta/ai': { hibrit_editor: { mode } }, 'articles/1': art('1', 'Meclis bütçe görüşmelerine başladı', 30) });
+  try {
+    const sent = [];
+    const fetchImpl = async (u, o) => { sent.push(JSON.parse(o.body)); return { ok: true, status: 200 }; };
+    let istek = null;
+    oe.paidOnce = async (db, q) => { istek = q; return { status: 'ok', decision: 'revise', value: { maddeler: [{ metin: 'TBMM Genel Kurulu bütçe görüşmelerine başladı.', konu_anahtari: 'butce' }] } }; };
+    const r = await a.runAkis(mk('enforce'), { now: NOW, fetchImpl, generate: gen });
+    assert.match(r.status, /^gönderildi/);
+    assert.equal(istek.jobKey, 'akis:2026-11-27-aksam', 'slot başına tek iş anahtarı');
+    assert.equal(istek.purpose, 'review');
+    assert.match(sent[0].metin, /TBMM Genel Kurulu/);
+
+    oe.paidOnce = async () => ({ status: 'ok', decision: 'reject' });
+    const red = await a.runAkis(mk('enforce'), { now: NOW, fetchImpl, generate: gen });
+    assert.match(red.status, /editör bekletti/);
+    assert.equal(sent.length, 1, 'reddedilen akış gönderilmez');
+
+    oe.paidOnce = async () => ({ status: 'ok', decision: 'reject' });
+    const golge = await a.runAkis(mk('shadow'), { now: NOW, fetchImpl, generate: gen });
+    assert.match(golge.status, /^gönderildi/);
+    assert.match(sent[1].metin, /Meclis bütçe görüşmelerine başladı/, 'gölge mod yayındaki metni değiştirmez');
+
+    // Ücretsiz ajan kotada: enforce + yedek yazım
+    oe.paidOnce = async (db, q) => { assert.equal(q.purpose, 'fallback'); return { status: 'ok', decision: 'revise', value: { maddeler: [{ metin: 'Meclis bütçe görüşmelerine başladı.', konu_anahtari: 'butce' }] } }; };
+    const yedek = await a.runAkis(mk('enforce'), { now: NOW, fetchImpl, generate: async () => ({ text: '', model: '', error: 'HTTP 429' }) });
+    assert.match(yedek.status, /^gönderildi/);
+
+    // off (varsayılan): geçide hiç gidilmez
+    oe.paidOnce = async () => assert.fail('off modda ücretli geçit çağrılmamalı');
+    assert.match((await a.runAkis(mk('off'), { now: NOW, fetchImpl, generate: gen })).status, /^gönderildi/);
+  } finally {
+    oe.paidOnce = eski;
+  }
+});

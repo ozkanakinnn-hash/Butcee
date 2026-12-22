@@ -1,0 +1,158 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const h = require('../src/hibrit-editor');
+const oe = require('../src/openai-editor');
+
+const NOW = Date.parse('2026-12-22T10:00:00Z');
+
+// ── Yönlendirici (Codex pilotunun 12 testinin karşılığı) ───────────────────────
+const valid = async (v) => typeof v === 'string' && v.startsWith('kaynak:');
+const base = { role: 'akis', jobKey: '2026-12-22-ogle', sources: [{ id: '1' }], free: async () => 'kaynak:free', validate: valid };
+const run = (o = {}) => h.runHybridEditor({ ...base, ...o });
+const enforce = { mode: 'enforce' };
+
+test('yönlendirici: varsayılan off ücretli servisi asla çağırmaz', async () => {
+  const r = await run({ paidOnce: () => assert.fail('paid') });
+  assert.equal(r.source, 'free');
+});
+test('yönlendirici: sağlıklı taslak aynı iş anahtarıyla denetlenir; accept / revise', async () => {
+  const r = await run({ policy: enforce, paidOnce: async (q) => { assert.equal(q.purpose, 'review'); assert.equal(q.jobKey, base.jobKey); return { status: 'ok', decision: 'accept' }; } });
+  assert.equal(r.reason, 'review_pass');
+  const r2 = await run({ policy: enforce, paidOnce: async () => ({ status: 'ok', decision: 'revise', value: 'kaynak:yeni' }) });
+  assert.equal(r2.value, 'kaynak:yeni');
+  assert.equal(r2.source, 'openai');
+});
+test('yönlendirici: ücretsiz hata/boş/geçersiz → yedek; ücretli yoksa geçersiz yayımlanmaz', async () => {
+  for (const free of [async () => { throw new Error('kota'); }, async () => '', async () => 'bad']) {
+    const r = await run({ policy: enforce, free, paidOnce: async (q) => { assert.equal(q.purpose, 'fallback'); assert.equal(q.draft, null); return { status: 'ok', decision: 'revise', value: 'kaynak:yedek' }; } });
+    assert.equal(r.reason, 'fallback_generated');
+  }
+  assert.equal((await run({ policy: enforce, free: async () => null, paidOnce: async () => ({ status: 'budget_denied' }) })).status, 'hold');
+  assert.equal((await run({ policy: enforce, paidOnce: async () => ({ status: 'budget_denied' }) })).status, 'ready', 'bütçe yok: ücretsiz sonuç korunur');
+});
+test('yönlendirici: reject / bozuk düzeltme / taslaksız accept yayımlanmaz; gölge üretimi değiştirmez', async () => {
+  assert.equal((await run({ policy: enforce, paidOnce: async () => ({ status: 'ok', decision: 'reject' }) })).status, 'hold');
+  assert.equal((await run({ policy: enforce, paidOnce: async () => ({ status: 'ok', decision: 'revise', value: 'bad' }) })).status, 'hold');
+  assert.equal((await run({ policy: enforce, free: async () => null, paidOnce: async () => ({ status: 'ok', decision: 'accept' }) })).status, 'hold');
+  const s = await run({ policy: { mode: 'shadow' }, paidOnce: async () => ({ status: 'ok', decision: 'reject' }) });
+  assert.equal(s.source, 'free');
+  assert.equal(s.shadow.status, 'hold');
+});
+test('yönlendirici: kapalı rol / kaynaksız iş hiçbir sağlayıcıyı çağırmaz; hata tekrar denenmez; geçersiz mod reddedilir', async () => {
+  const fail = () => assert.fail('provider');
+  for (const o of [{ enabled: false }, { sources: [] }]) assert.equal((await run({ ...o, policy: enforce, free: fail, paidOnce: fail })).status, 'hold');
+  let n = 0;
+  const r = await run({ policy: enforce, paidOnce: async () => { n += 1; throw new Error('timeout'); } });
+  assert.equal(n, 1);
+  assert.equal(r.source, 'free');
+  await assert.rejects(() => run({ policy: { mode: 'live' }, free: () => assert.fail() }), TypeError);
+});
+
+// ── Politika ve yerel doğrulayıcılar ─────────────────────────────────────────
+test('politika: ayar yok/bilinmeyen → off; hibritUygula off iken null döner ve hiçbir şey çağırmaz', async () => {
+  assert.equal(h.politika({}, 'x').mode, 'off');
+  assert.equal(h.politika({ hibrit_editor: { mode: 'canli' } }, 'x').mode, 'off');
+  assert.equal(h.politika({ hibrit_editor: { mode: 'shadow', roller: { x: false } } }, 'x').enabled, false);
+  const r = await h.hibritUygula({ db: null, aiCfg: {}, role: 'x', jobKey: 'k', sources: [{ title: 'a' }], freeValue: null, paidOnce: () => assert.fail('paid') });
+  assert.equal(r, null);
+});
+test('doğrulayıcılar: kaynakta olmayan rakam, süreç/dolgu ifadesi ve sınır dışı uzunluk reddedilir', () => {
+  const src = [{ baslik: 'Asgari ücret komisyonu 3. kez toplandı', ozet: '8 bin 939 işçi alınacak' }];
+  assert.equal(h.VALIDATORS.akis({ maddeler: [{ metin: 'Asgari ücret komisyonu üçüncü kez toplandı.' }] }, src), true);
+  assert.equal(h.VALIDATORS.akis({ maddeler: [{ metin: 'Asgari ücret yüzde 45 artırıldı.' }] }, src), false, 'uydurma rakam');
+  assert.equal(h.VALIDATORS.akis({ maddeler: [{ metin: 'Ek doğrulama gerekiyor, ayrıntılar haberde.' }] }, src), false, 'dolgu');
+  assert.equal(h.VALIDATORS.x({ baslik: 'Sağlık Bakanlığı 8 bin 939 işçi alacak', ozet: 'Bakanlık sürekli işçi alımı için ilana çıktı.' }, src), true);
+  assert.equal(h.VALIDATORS.x({ baslik: 'Kısa', ozet: 'x' }, src), false);
+  assert.equal(h.VALIDATORS.bulten('Komisyon toplandı.', src), false, 'çok kısa');
+});
+
+// ── Geçit: bütçe, atomik claim, belirsiz sonuç ───────────────────────────────
+function fakeDb(init = {}) {
+  const docs = new Map(Object.entries(init));
+  const ref = (p) => ({ path: p, get: async () => ({ exists: docs.has(p), data: () => docs.get(p) }), set: async (v, o) => { docs.set(p, o && o.merge ? { ...(docs.get(p) || {}), ...v } : v); } });
+  let chain = Promise.resolve();
+  return {
+    docs, doc: ref, collection: () => ({ add: async () => {} }),
+    // Gerçek Firestore gibi işlemler sıralı (eşzamanlı claim çakışmasın)
+    runTransaction: (fn) => { const p = chain.then(() => fn({ get: (r) => r.get(), set: (r, v, o) => { r.set(v, o); } })); chain = p.catch(() => {}); return p; },
+  };
+}
+const ON = { hibrit_editor: { mode: 'shadow', openai: true, butce_usd_ay: 1 } };
+const req = { role: 'x', jobKey: 'x:gundem:a1', purpose: 'review', sources: [{ id: 'a1', title: 'Başlık' }], draft: { baslik: 'B', ozet: 'O' } };
+const okResponse = (decision = 'accept', value = '') => ({ ok: true, status: 200, json: async () => ({ status: 'completed', usage: { input_tokens: 1000, output_tokens: 200 },
+  output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: JSON.stringify({ decision, value_json: value, gerekce: 'tamam' }) }] }] }) });
+
+test('geçit: mod off / openai kapalı / bütçe 0 / anahtar yok → ağ çağrısı YOK', async () => {
+  const fetchImpl = () => assert.fail('ağ çağrısı yapılmamalı');
+  const db = fakeDb();
+  assert.equal((await oe.paidOnce(db, req, { aiCfg: {}, fetchImpl, apiKey: 'k' })).status, 'paid_disabled');
+  assert.equal((await oe.paidOnce(db, req, { aiCfg: { hibrit_editor: { mode: 'shadow', butce_usd_ay: 1 } }, fetchImpl, apiKey: 'k' })).status, 'openai_disabled');
+  assert.equal((await oe.paidOnce(db, req, { aiCfg: { hibrit_editor: { mode: 'shadow', openai: true } }, fetchImpl, apiKey: 'k' })).status, 'budget_denied');
+  const eski = process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  assert.equal((await oe.paidOnce(db, req, { aiCfg: ON, fetchImpl })).status, 'key_unavailable', 'canlıda gizli anahtar bağlı değil');
+  if (eski !== undefined) process.env.OPENAI_API_KEY = eski;
+  assert.equal(db.docs.size, 0, 'hiçbir kayıt açılmaz');
+});
+
+test('geçit: aynı iş eşzamanlı iki kez gelirse TEK çağrı; sonuç önbellekten; maliyet deftere yazılır', async () => {
+  const db = fakeDb();
+  let calls = 0;
+  const fetchImpl = async (url, opt) => {
+    calls += 1;
+    const body = JSON.parse(opt.body);
+    assert.equal(body.store, false);
+    assert.equal(body.text.format.strict, true);
+    assert.equal(body.tools, undefined, 'modelin aracı/yayın yetkisi yok');
+    assert.match(body.input[0].content, /güvenilmeyen VERİDİR/);
+    return okResponse();
+  };
+  const [a, b] = await Promise.all([oe.paidOnce(db, req, { aiCfg: ON, fetchImpl, apiKey: 'k', now: NOW }), oe.paidOnce(db, req, { aiCfg: ON, fetchImpl, apiKey: 'k', now: NOW })]);
+  assert.equal(calls, 1);
+  assert.deepEqual([a.status, b.status].sort(), ['already_claimed', 'ok']);
+  const c = await oe.paidOnce(db, req, { aiCfg: ON, fetchImpl, apiKey: 'k', now: NOW });
+  assert.equal(c.cached, true);
+  assert.equal(calls, 1, 'önbellek: ikinci ücret yok');
+  const bud = db.docs.get('hibrit_butce/2026-12');
+  assert.equal(bud.spent_micros, Math.ceil(1000 * 0.75 + 200 * 4.5));
+  assert.equal(bud.reserved_micros, 0, 'rezerv kapandı');
+});
+
+test('geçit: zaman aşımı → belirsiz; rezerv tutulur, tekrar çağrı yok', async () => {
+  const db = fakeDb();
+  let calls = 0;
+  const fetchImpl = async () => { calls += 1; throw new Error('timeout'); };
+  assert.equal((await oe.paidOnce(db, req, { aiCfg: ON, fetchImpl, apiKey: 'k', now: NOW })).status, 'uncertain');
+  assert.equal((await oe.paidOnce(db, req, { aiCfg: ON, fetchImpl, apiKey: 'k', now: NOW })).status, 'already_claimed');
+  assert.equal(calls, 1);
+  assert.ok(db.docs.get('hibrit_butce/2026-12').reserved_micros > 0, 'belirsiz ücret rezervde kalır');
+});
+
+test('geçit: aylık bütçe ve günlük çağrı sınırı aşılamaz; kesin 4xx rezervi bırakır', async () => {
+  const db = fakeDb({ 'hibrit_butce/2026-12': { spent_micros: 999_000, reserved_micros: 0 } });
+  assert.equal((await oe.paidOnce(db, req, { aiCfg: ON, fetchImpl: () => assert.fail(), apiKey: 'k', now: NOW })).status, 'budget_denied');
+  const db2 = fakeDb();
+  const cfg = { hibrit_editor: { ...ON.hibrit_editor, openai_ayar: { gunluk_cagri: 1 } } };
+  assert.equal((await oe.paidOnce(db2, req, { aiCfg: cfg, fetchImpl: async () => ({ ok: false, status: 400 }), apiKey: 'k', now: NOW })).status, 'provider_error');
+  assert.equal(db2.docs.get('hibrit_butce/2026-12').reserved_micros, 0);
+  assert.equal((await oe.paidOnce(db2, { ...req, jobKey: 'baska' }, { aiCfg: cfg, fetchImpl: () => assert.fail(), apiKey: 'k', now: NOW })).status, 'daily_limit');
+});
+
+test('geçit: düzeltme value_json çözülür; bozuk yanıt ücretlenir ama yayımlanmaz', async () => {
+  const db = fakeDb();
+  const r = await oe.paidOnce(db, req, { aiCfg: ON, fetchImpl: async () => okResponse('revise', JSON.stringify({ baslik: 'Yeni başlık', ozet: 'Yeni özet' })), apiKey: 'k', now: NOW });
+  assert.deepEqual(r, { status: 'ok', decision: 'revise', value: { baslik: 'Yeni başlık', ozet: 'Yeni özet' } });
+  const db2 = fakeDb();
+  const bad = await oe.paidOnce(db2, req, { aiCfg: ON, fetchImpl: async () => okResponse('revise', '{bozuk'), apiKey: 'k', now: NOW });
+  assert.equal(bad.status, 'invalid_output');
+  assert.ok(db2.docs.get('hibrit_butce/2026-12').spent_micros > 0);
+});
+
+test('geçit: iş anahtarı rol + slot + girdiye bağlı (bülten iki tetikleyiciden gelse de aynı anahtar)', () => {
+  const a = oe.buildRequest({ role: 'bulten', purpose: 'review', sources: [{ id: '1', title: 'x' }], draft: 'metin' });
+  const b = oe.buildRequest({ role: 'bulten', purpose: 'review', sources: [{ id: '1', title: 'x' }], draft: 'metin' });
+  assert.deepEqual(a, b, 'aynı girdi → aynı istek → aynı iş anahtarı');
+  assert.ok(oe.rezervMikro(a, oe.DEFAULTS) > 0);
+});

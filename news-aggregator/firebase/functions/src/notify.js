@@ -593,6 +593,16 @@ async function writeExtras(db, briefing, sourceUpdates = [], { notified = false,
       } catch (err) {
         logger.warn('AI özeti alınamadı', { error: err.message });
       }
+      // Hibrit editör (varsayılan off). Anahtar bülten kimliği: writeExtras'ı çağıran iki iş (bildirim turu ve
+      // ensureBriefing) aynı dilim için en çok BİR ücretli çağrı yapar (geçitteki atomik claim + önbellek).
+      try {
+        const hb = await require('./hibrit-editor').hibritUygula({ db, aiCfg: await require('./gemini').loadAiConfig(db), role: 'bulten',
+          jobKey: `bulten:${briefing.id}`, sources: (briefing.items || []).map((i) => ({ id: i.id, title: i.title, summary: i.summary || '' })),
+          freeValue: aiSummary || null });
+        if (hb && hb.mode === 'enforce') aiSummary = hb.status === 'ready' ? hb.value : '';
+      } catch (err) {
+        logger.warn('Hibrit editör atlandı', { error: err.message });
+      }
       const doc = { ...briefing, ai_summary: aiSummary, notified, created_at: Timestamp.fromMillis(briefing.created_ms) };
       await db.doc(`briefings/${briefing.id}`).set(doc);
       await db.doc('briefings/latest').set(doc);

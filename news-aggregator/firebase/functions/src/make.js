@@ -642,6 +642,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
   // Deprem son 3 saatte deprem turundan X'e gittiyse aynı depremin yayıncı haberi tekrar paylaşılmaz
   let xDepremAt = 0;
   try { xDepremAt = ((await db.doc('notify_state/x_deprem').get()).data() || {}).last_at || 0; } catch { /* yok */ }
+  let hbAiCfg; // hibrit editör ayarı (ilk adayda bir kez okunur)
   const xGiden = []; // bu turda gerçekten gönderilen (gölge puan karşılaştırması)
   for (const { tur, story } of picks) {
     if (now - xDepremAt < 3 * 3_600_000 && /\bdeprem|zelzele|sarsinti/.test(require('./quiet-hours').fold(story.title))) {
@@ -677,8 +678,29 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     const aiOzet = String(ozet || '').trim();
     // Uydurma denetimi: anlık özette (yalnız başlık/özet/diğer başlıklarla yazılır) bu verilerde geçmeyen rakam varsa
     // o özet kullanılmaz. Editör özeti (ai.ozet1) haber metinlerinin tamamından yazıldığı için bu denetime girmez.
-    const ozetMetni = ai.ozet1 && !tekrar(ai.title || story.title, ai.ozet1) ? ai.ozet1
+    let ozetMetni = ai.ozet1 && !tekrar(ai.title || story.title, ai.ozet1) ? ai.ozet1
       : aiOzet && !uydurmaRakam(aiOzet, story) && !tekrar(ai.title || xb || story.title, aiOzet) ? aiOzet : '';
+    // Hibrit editör (app_meta/ai.hibrit_editor; varsayılan off → atlanır). Başlık + özet TEK pakette denetlenir
+    // (iki ayrı ücretli çağrı yok); mevcut kapılar (onay, telif, kota, hassas haber) aynen geçerli kalır.
+    let hbBaslik = '';
+    {
+      if (hbAiCfg === undefined) hbAiCfg = await require('./gemini').loadAiConfig(db).catch(() => ({}));
+      const adayBaslik = ai.title || (validXTitle(xb, story.title) ? xb : story.title);
+      const kaynak = [{ id: story.id, title: story.title, sum: story.sum || '', items: require('./importance').storyItems(story).map((i) => i.t).filter(Boolean).slice(0, 8) }];
+      const hb = await require('./hibrit-editor').hibritUygula({ db, aiCfg: hbAiCfg, role: 'x', jobKey: `x:${tur}:${story.id}`, sources: kaynak,
+        freeValue: ozetMetni ? { baslik: adayBaslik, ozet: ozetMetni } : null, now });
+      if (hb && hb.mode === 'enforce') {
+        if (hb.status === 'ready') {
+          ozetMetni = hb.value.ozet;
+          if (hb.source === 'openai') hbBaslik = hb.value.baslik;
+        } else if (ozetMetni || !isOlaganustu(story.title)) {
+          reasons[tur] = `editör bekletti (${hb.reason})`;
+          finalState = { ...finalState, count: Math.max(0, finalState.count - 1),
+            posted: list(finalState.posted).filter((x) => x !== story.id), posted_t: list(finalState.posted_t).filter((x) => x !== tokenKey(story.title)), ...saatGeriAl(tur) };
+          continue;
+        }
+      }
+    }
     if (!ozetMetni && config.x_ozet_zorunlu !== false && !isOlaganustu(story.title)) {
       // Özet yoksa (yapay zekâ kotası vb.) bu tur gönderilmez; hikâye yeniden aday olur (sonraki turda özetlenir)
       reasons[tur] = 'özet yok, sonraki tur';
@@ -687,7 +709,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
         ...(tur === 'son_dakika' ? { last_breaking_at: state.last_breaking_at || 0 } : { last_at: state.last_at || 0 }) };
       continue;
     }
-    const base0 = ai.title ? { ...story, title: ai.title } : validXTitle(xb, story.title) ? { ...story, title: xb } : story;
+    const base0 = hbBaslik ? { ...story, title: hbBaslik } : ai.title ? { ...story, title: ai.title } : validXTitle(xb, story.title) ? { ...story, title: xb } : story;
     // Site bağlantısı: olayın doğrulanmış sayfası varsa (haberakisi.web.app/h/<id>). Kapatmak: x_site_link=false;
     // ana gönderi yerine altına yanıt olarak: x_site_link_yanit=true
     const artData = artSnap.data() || {};

@@ -225,3 +225,26 @@ test('yurt dışı olaya konmuş İstanbul fotoğrafı kaldırılıp dünya foto
   assert.ok(!db.updates.some((u) => u.path === 'articles/tr' && u.v.visual === null), 'yurt içi olay dokunulmaz');
   assert.deepEqual(cats, ['dunya']);
 });
+
+test('hibrit editör: enforce reddi özeti yayımlamaz; düzeltme yine yerel doğrulayıcıdan geçmeli; off modda geçide gidilmez', async () => {
+  const oe = require('../src/openai-editor');
+  const eski = oe.paidOnce;
+  const HIGH = { ...STORY, id: 'a1', srcs: ['TRT Haber', 'Anadolu Ajansı', 'NTV', 'Hürriyet'] };
+  const gen = async () => ({ text: JSON.stringify({ ...GOOD, gorsel_varlik: '', gorsel_anahtar: '' }), model: 'm' });
+  const mk = (mode) => fakeDb({ 'app_meta/ai': { hibrit_editor: { mode } }, 'notify_state/news': { stories: [HIGH] } });
+  try {
+    oe.paidOnce = async () => ({ status: 'ok', decision: 'reject' });
+    const red = await eo.runBriefs(mk('enforce'), { now: NOW, generate: gen, findVisual: async () => null });
+    assert.equal(red.out[0].status, 'atıldı');
+    assert.ok(red.out[0].dropped.some((d) => /editör bekletti/.test(d)));
+    // Uydurma rakamlı "düzeltme" yerel kuraldan geçemez → bekletilir (ücretli editör kuralları aşamaz)
+    oe.paidOnce = async () => ({ status: 'ok', decision: 'revise', value: { ...GOOD, ozet: `${GOOD.ozet} Toplam 250 bina hasar gördü.` } });
+    const uyd = await eo.runBriefs(mk('enforce'), { now: NOW, generate: gen, findVisual: async () => null });
+    assert.equal(uyd.out[0].status, 'atıldı');
+    oe.paidOnce = async () => assert.fail('off modda çağrılmamalı');
+    const off = await eo.runBriefs(mk('off'), { now: NOW, generate: gen, findVisual: async () => null });
+    assert.equal(off.out[0].status, 'yayında');
+  } finally {
+    oe.paidOnce = eski;
+  }
+});

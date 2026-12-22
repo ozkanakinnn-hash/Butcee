@@ -295,18 +295,37 @@ async function runAkis(db, { now = Date.now(), fetchImpl = fetch, generate, conf
   const gen = generate || ((prompt) => gem.generate(prompt, { config: aiConfig, fetchImpl, maxOutputTokens: 8192, timeoutMs: 60_000, json: true, db, role: 'akis', now }));
   const r = await gen(buildPrompt({ label: s.label, date: due.date, dense, events: events.slice(0, MAX_EVENTS), history }));
   if (!generate) await gem.recordStatus(db, r);
-  if (!r.text) {
+  let out = null;
+  let freeErr = '';
+  let parseErr = false;
+  if (!r.text) freeErr = String(r.error || 'yanıt yok');
+  else {
+    try { out = parseJson(r.text); } catch (err) { freeErr = err.message; parseErr = true; }
+  }
+  // Hibrit editör (app_meta/ai.hibrit_editor; varsayılan off → bu blok hiçbir şey yapmaz). "Yeni gelişme yok"
+  // kararı (boş maddeler) geçerli bir sonuçtur, ücretli editöre gönderilmez.
+  const freeHasItems = out && Array.isArray(out.maddeler) && out.maddeler.some((m) => m && m.metin);
+  if (freeErr || freeHasItems) {
+    const hb = await require('./hibrit-editor').hibritUygula({ db, aiCfg: aiConfig, role: 'akis', jobKey: `akis:${due.id}`,
+      sources: events.slice(0, MAX_EVENTS), freeValue: freeHasItems ? out : null, now });
+    if (hb && hb.mode === 'enforce') {
+      if (hb.status === 'ready') {
+        out = { ...(out || {}), maddeler: hb.value.maddeler, ...(hb.source === 'openai' && Array.isArray(hb.value.atlananlar) ? { atlananlar: hb.value.atlananlar } : {}) };
+        freeErr = '';
+      } else if (!freeErr) {
+        return finish(`editör bekletti (${hb.reason})`);
+      }
+    }
+  }
+  if (freeErr && !parseErr) {
     // YEDEK PLAN: Gemini yoksa akış YAYIMLANMAZ (ham başlık listesi telif/üslup riski taşır). Saat penceresi (100 dk)
     // içinde her turda yeniden denenir; pencere kapanırsa atlanır ve patron raporunda görünür.
     await cfgRef.set({ akis_status: `${due.id}: yapay zekâ hatası — ${r.error}`, akis_run_at: Timestamp.fromMillis(now) }, { merge: true });
     return { status: 'ai hata', error: r.error };
   }
-  let out;
-  try {
-    out = parseJson(r.text);
-  } catch (err) {
-    await cfgRef.set({ akis_status: `${due.id}: ${err.message}`, akis_run_at: Timestamp.fromMillis(now) }, { merge: true });
-    return { status: 'ai hata', error: err.message };
+  if (freeErr) {
+    await cfgRef.set({ akis_status: `${due.id}: ${freeErr}`, akis_run_at: Timestamp.fromMillis(now) }, { merge: true });
+    return { status: 'ai hata', error: freeErr };
   }
   const maddeler = (Array.isArray(out.maddeler) ? out.maddeler : []).filter((m) => m && m.metin);
   const atlanan = Array.isArray(out.atlananlar) ? out.atlananlar.length : 0;

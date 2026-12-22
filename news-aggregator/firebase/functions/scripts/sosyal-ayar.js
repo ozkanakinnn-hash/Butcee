@@ -53,6 +53,25 @@ function parse(input) {
       out.onay_seviyesi = v;
       continue;
     }
+    // Hibrit editör (app_meta/ai.hibrit_editor): hibrit_mod=off|shadow|enforce, hibrit_openai=true|false,
+    // hibrit_butce_usd=aylık üst sınır (0–10), hibrit_gunluk=günlük çağrı sınırı. Ücretli çağrı için hepsi + OPENAI_API_KEY gerekir.
+    if (k === 'hibrit_mod') {
+      if (!['off', 'shadow', 'enforce'].includes(v)) throw new Error('hibrit_mod off, shadow ya da enforce olmalı');
+      out.hibrit_mod = v;
+      continue;
+    }
+    if (k === 'hibrit_openai') {
+      if (!['true', 'false'].includes(v)) throw new Error('hibrit_openai true/false olmalı');
+      out.hibrit_openai = v === 'true';
+      continue;
+    }
+    if (k === 'hibrit_butce_usd' || k === 'hibrit_gunluk') {
+      const n = Number(v);
+      const max = k === 'hibrit_butce_usd' ? 10 : 200;
+      if (!Number.isFinite(n) || n < 0 || n > max) throw new Error(`${k} 0–${max} olmalı`);
+      out[k] = n;
+      continue;
+    }
     if (k === 'yz_ana') {
       if (!['groq', 'gemini'].includes(v)) throw new Error('yz_ana groq ya da gemini olmalı');
       out.yz_ana = v;
@@ -88,6 +107,13 @@ if (require.main === module) {
     if (changes.yz_ana) ai.primary = changes.yz_ana;
     if (changes.verify_min) ai.verify_min = changes.verify_min;
     if (changes.notify_verify_min) ai.notify_verify_min = changes.notify_verify_min;
+    const hib = {};
+    if ('hibrit_mod' in changes) hib.mode = changes.hibrit_mod;
+    if ('hibrit_openai' in changes) hib.openai = changes.hibrit_openai;
+    if ('hibrit_butce_usd' in changes) hib.butce_usd_ay = changes.hibrit_butce_usd;
+    if ('hibrit_gunluk' in changes) hib.openai_ayar = { gunluk_cagri: changes.hibrit_gunluk };
+    if (Object.keys(hib).length) ai.hibrit_editor = hib; // merge: true → diğer alanlar korunur
+    for (const k of ['hibrit_mod', 'hibrit_openai', 'hibrit_butce_usd', 'hibrit_gunluk']) delete changes[k];
     delete changes.verify_min;
     delete changes.notify_verify_min;
     delete changes.groq_models;
