@@ -374,3 +374,35 @@ test('X metni: başlık + kısa özet (cümle sınırında), 280 karakteri aşma
   assert.ok(t.length <= 280, `uzunluk ${t.length}`);
   assert.ok(!/…\n/.test(t) || /\.\n/.test(t), 'yarım cümle bırakılmaz');
 });
+
+test('GELİŞME: ham/ünlemli başlık gönderilmez; yapay zekâ somut gelişmeyi yazar, yazamazsa takip atlanır', async () => {
+  const { bosBaslik, gelismeMetni } = require('../src/make');
+  assert.equal(bosBaslik("Asgari ücret toplantısı sona erdi! Bakan Işıkhan'dan açıklama"), true);
+  assert.equal(bosBaslik("Bakan Işıkhan'dan açıklama"), true);
+  assert.equal(bosBaslik('İşte yeni asgari ücret rakamı'), true);
+  assert.equal(bosBaslik('Asgari ücret komisyonu dördüncü toplantıyı 29 Aralık’ta yapacak'), false);
+  const veri = { ilk: 'Asgari ücrette 3. toplantı tarihi belli oldu', baslik: 'Asgari ücret toplantısı sona erdi', ozet: 'Bakan Işıkhan, dördüncü toplantının 29 Aralık’ta yapılacağını söyledi.' };
+  assert.equal(await gelismeMetni(veri, { generate: async () => ({ text: 'Bakan Işıkhan, Asgari Ücret Tespit Komisyonu’nun dördüncü toplantısının 29 Aralık’ta yapılacağını açıkladı.' }) }),
+    'Bakan Işıkhan, Asgari Ücret Tespit Komisyonu’nun dördüncü toplantısının 29 Aralık’ta yapılacağını açıkladı.');
+  for (const kotu of ['YOK', 'Toplantı sona erdi!', 'Bakan Işıkhan açıklama yaptı.', 'Asgari ücret yüzde 35 artırıldı ve yeni rakam açıklandı, Bakan duyurdu.', 'Asgari ücret toplantısı sona erdi']) {
+    assert.equal(await gelismeMetni(veri, { generate: async () => ({ text: kotu }) }), '', kotu);
+  }
+});
+
+test('GELİŞME turu: gönderilen metin yapay zekânın somut metni; yazamazsa hiç gönderilmez', async () => {
+  const st = { ...story('k', 'Fabrikada patlama meydana geldi', 5), dev: ['olum'], more: [{ id: 'm1', t: 'Fabrikadaki patlamada 3 kişi hayatını kaybetti', ms: NOW - 5 * 60_000 }] };
+  const mk = () => ({
+    'app_meta/social': config, 'notify_state/news': { stories: [st] }, 'articles/m1': { summary: 'Valilik, patlamada 3 işçinin hayatını kaybettiğini açıkladı.' },
+    'notify_state/make': { xq: { k: { at: NOW - 3_600_000, title: 'Fabrikada patlama meydana geldi', tk: 'fabrika patlama', dev: [], f: 0, last: 0, b: '' } }, posted: ['k'], posted_t: [] },
+  });
+  const posted = [];
+  const fetchImpl = async (u, o) => { posted.push(JSON.parse(o.body)); return new Response('Accepted'); };
+  await runMake(fakeDb(mk()), { now: NOW, fetchImpl, summarize: async () => '', gelismeYaz: async () => ({ text: 'Valilik, fabrikadaki patlamada 3 işçinin hayatını kaybettiğini duyurdu.' }) });
+  const g = posted.find((p) => p.tur === 'gelisme');
+  assert.ok(g, 'gelişme gönderildi');
+  assert.match(g.metin, /^GELİŞME \| Valilik, fabrikadaki patlamada 3 işçinin/);
+  posted.length = 0;
+  const db2 = fakeDb(mk());
+  await runMake(db2, { now: NOW, fetchImpl, summarize: async () => '', gelismeYaz: async () => ({ text: 'YOK' }) });
+  assert.equal(posted.filter((p) => p.tur === 'gelisme').length, 0, 'somut bilgi yoksa ham başlık gönderilmez');
+});
