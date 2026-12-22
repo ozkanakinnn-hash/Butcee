@@ -21,7 +21,7 @@ static func frame(name:String="wood",state:String="normal",compact:bool=false)->
 	box.region_rect=Rect2(0,maxi(0,KINDS.find(name))*144,384,144)
 	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
 		box.set_texture_margin(side,35 if side in [SIDE_LEFT,SIDE_RIGHT] else ((15 if side==SIDE_TOP else 23) if compact else (23 if side==SIDE_TOP else 33)))
-		box.set_content_margin(side,18 if side in [SIDE_LEFT,SIDE_RIGHT] else (8 if compact else 14))
+		box.set_content_margin(side,(20 if compact else 28) if side in [SIDE_LEFT,SIDE_RIGHT] else (4 if side==SIDE_TOP else 14) if compact else (18 if side==SIDE_TOP else 30))
 	box.modulate_color=Color(.84,.78,.69) if state=="pressed" else Color(1.10,1.10,1.07) if state=="hover" else Color.WHITE
 	frames[key]=box
 	return box

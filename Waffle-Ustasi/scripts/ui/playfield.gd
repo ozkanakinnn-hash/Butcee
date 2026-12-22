@@ -143,7 +143,7 @@ const CUSTOMER_LANE_CENTER:=925.0
 const CUSTOMER_LANE_WIDTH:=1320.0
 const CUSTOMER_CAPACITY:=4
 const MAX_ASPECT_STRETCH:=1.18
-const CARD_HEIGHT:=122.0
+const CARD_HEIGHT:=150.0
 const WARNING_INTERVAL:=4.0
 
 func speak(_category: String, _urgent: bool=false, _profile: String="adult_m") -> void:
@@ -163,14 +163,15 @@ func draw_customer_caption(v:Dictionary,cx:float,spacing:float,alpha:float=1.0)-
 	if float(v.get("caption_left",0.0))<=0.0 or alpha<0.55:return
 	var line:=Personas.localized_line(str(v.get("persona","")),str(v.get("caption","")),str(game.state.language))
 	if line.is_empty():return
-	var w:=minf(300.0,spacing-20.0)
-	var r:=Rect2(cx-w*0.5,20.0 if v.get("served",false) else 326.0,w,36.0)
+	var card:=minf(430.0,spacing-20.0)
+	var w:=card-44.0
+	var r:=Rect2(cx-card*0.5-6.0,20.0 if v.get("served",false) else 326.0,w,36.0)
 	var color:=Color("fff2d9")
 	var border:=Color("985d37") if v.caption!="return" else Color("57914f")
 	style(r,color,border,14,2)
 	var fs:=20
 	var font:=get_theme_default_font()
-	while fs>13 and font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>w-16:fs-=1
+	while fs>13 and font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>w-20:fs-=1
 	txt(line,r.grow(-6),fs,Color("54281c"))
 
 func draw_persona_reaction(v:Dictionary,center:Vector2,pose:int,alpha:float=1.0)->void:
@@ -601,6 +602,7 @@ func _draw() -> void:
 	Atmosphere.draw_exterior(self,screen,sill,int(game.state.day),seconds,str(game.state.engagement.quality),false,screen_origin)
 	draw_set_transform_matrix(field_transform())
 	zones.clear()
+	Decor.draw_stars(self,game.state.engagement,W,H)
 	var layout:=customer_layout()
 	draw_departures(layout)
 	draw_customers(layout)
@@ -611,7 +613,7 @@ func _draw() -> void:
 	draw_set_transform(screen_origin)
 	Art.full_foreground(self,screen,sill,worktop,base)
 	draw_set_transform_matrix(field_transform())
-	Decor.draw(self,game.state.engagement,W,H,game.state.language=="en")
+	Decor.draw(self,game.state.engagement,W,H,game.state.language=="en",false)
 	Atmosphere.draw_counter_light(self,atmosphere_profile,str(game.state.engagement.quality))
 	if game.state.engagement.equipped.sign=="sign_classic":
 		Art.fit_region(self,Brand.logo(str(game.state.language)),Rect2(Vector2.ZERO,Brand.logo(str(game.state.language)).get_size()),Rect2(48,15,260,203))
@@ -660,6 +662,8 @@ func style(rect: Rect2, color: Color, border: Color = Color("a75b35"), radius: i
 
 func txt(value: String, rect: Rect2, fs: int=26, color: Color=CREAM, align: HorizontalAlignment=HORIZONTAL_ALIGNMENT_CENTER) -> void:
 	var font := get_theme_default_font()
+	# Translations may be longer than the original label: shrink, never spill.
+	while fs>12 and rect.size.x>24 and font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>rect.size.x-4:fs-=1
 	var baseline := rect.position.y+(rect.size.y-font.get_height(fs))*0.5+font.get_ascent(fs)
 	draw_string(font,Vector2(rect.position.x,baseline),value,align,rect.size.x,fs,color)
 
@@ -740,7 +744,7 @@ func classic_button(value:String,rect:Rect2,color:Color,fs:int=24)->void:
 
 ## Compact picture-first order cards, with integrated patience, price and selection.
 func order_card_rect(cx:float,spacing:float)->Rect2:
-	var width:=minf(365.0,spacing-28.0)
+	var width:=minf(430.0,spacing-20.0)
 	return Rect2(cx-width*0.5,24,width,CARD_HEIGHT)
 
 func draw_order_bubble(r:Rect2, recipe:Dictionary, selected:bool, payment_risk:bool=false, urgent:bool=false, ratio:float=1.0) -> void:
@@ -751,7 +755,7 @@ func draw_order_bubble(r:Rect2, recipe:Dictionary, selected:bool, payment_risk:b
 	draw_colored_polygon(PackedVector2Array([Vector2(cx-16,r.end.y-3),Vector2(cx+16,r.end.y-3),Vector2(cx,r.end.y+15)]),border)
 	style(r,fill,border,28,5 if urgent or selected else 3)
 	draw_colored_polygon(PackedVector2Array([Vector2(cx-11,r.end.y-4),Vector2(cx+11,r.end.y-4),Vector2(cx,r.end.y+9)]),fill)
-	var product_rect:=Rect2(r.position+Vector2(9,7),Vector2(146,108))
+	var product_rect:=Rect2(r.position+Vector2(9,8),Vector2(minf(184.0,r.size.x*0.44),r.size.y-18.0))
 	var items:Array=recipe.items
 	match str(recipe.get("kind","waffle")):
 		"drink":
@@ -765,9 +769,9 @@ func draw_order_bubble(r:Rect2, recipe:Dictionary, selected:bool, payment_risk:b
 			draw_toppings(items,product_rect.get_center(),product_rect.size.x*0.36,product_rect.size.x/180.0)
 			if recipe.get("packed",false):
 				atlas_sprite(TOPPINGS_B,5,19,Rect2(product_rect.position+Vector2(55,47),Vector2(36,36)))
-	var icon_left:=r.position.x+163.0
+	var icon_left:=product_rect.end.x+12.0
 	var icon_area:=r.end.x-icon_left-10.0
-	var step:=minf(62.0,icon_area/maxf(1.0,float(items.size())))
+	var step:=minf(84.0,icon_area/maxf(1.0,float(items.size())))
 	for j in range(items.size()):
 		var ir:=Rect2(icon_left+j*step,r.position.y+(r.size.y-step)*0.5,step-2,step-2)
 		# Whole fruit/portion imagery, not a duplicate stock container, where available.
@@ -788,14 +792,21 @@ func draw_combo_card(r:Rect2,order:Dictionary,ratio:float,selected:bool)->void:
 	for key in parts:
 		var rec:Dictionary=game.recipe(parts[key])
 		var done:bool=delivered.has(key)
-		var row:=Rect2(r.position+Vector2(8,5+row_index*43),Vector2(r.size.x-16,41))
+		var row_h:=(r.size.y-14.0)/maxf(1.0,float(parts.size()))
+		var row:=Rect2(r.position+Vector2(8,7+row_index*row_h),Vector2(r.size.x-16,row_h-4))
 		style(row,Color("dcebd4") if done else Color("f1e3c7"),Color.TRANSPARENT,8,0)
-		var icon:=Rect2(row.position+Vector2(1,0),Vector2(45,41))
+		var icon:=Rect2(row.position+Vector2(2,0),Vector2(row.size.y*1.15,row.size.y))
 		var item_plate:Dictionary={"base":true,"kind":rec.get("kind","waffle"),"items":rec.items,"packed":rec.get("packed",false)}
-		draw_plate_food(item_plate,icon.get_center(),43)
 		var items:Array=rec.items
+		var cup:bool=str(rec.get("kind","waffle")) in ["drink","sundae"]
+		if cup and not items.is_empty():
+			ingredient_sprite(str(items[0]),icon.grow(row.size.y*0.12))
+			items=items.slice(1)
+		else:draw_plate_food(item_plate,icon.get_center(),row.size.y)
+		var piece:=minf(row.size.y-6.0,(row.size.x-icon.size.x-40.0)/maxf(1.0,float(items.size())))
 		for j in range(items.size()):
-			var ir:=Rect2(row.position+Vector2(49+j*32,5),Vector2(29,30))
+			var ir:=Rect2(row.position+Vector2(icon.size.x+8+j*(piece+4),(row.size.y-piece)*0.5),Vector2(piece,piece))
+			if game.ingredient(str(items[j])).get("group","") in ["drink","ice"]:ir=ir.grow(piece*0.10)
 			if not MotionArt.piece(self,str(items[j]),ir):ingredient_sprite(str(items[j]),ir)
 		if done:
 			var mark:=Vector2(row.end.x-15,row.get_center().y)
@@ -1118,14 +1129,53 @@ func draw_chef_drawer()->void:
 		classic_button(t("Paketle","Pack"),pack,Color("a06832"),24)
 		hit("station","pack",pack)
 
+## Step-by-step guidance until the very first order of day one is served.
+func tutorial_step()->Dictionary:
+	if game==null or game.run_mode!="campaign" or int(game.state.day)!=1 or int(game.state.served)>0 or not game.active():return {}
+	var bowl:=zone_center("bowl",0,Vector2(120,540))
+	var iron:=zone_center("iron",0,Vector2(321,540))
+	var plate:=plate_rect(0).get_center()
+	var ready_order:Dictionary={}
+	for order in game.state.orders:
+		if game.order_ready(order):ready_order=order;break
+	if game.state.plates[0].base:
+		if ready_order.is_empty():return {"text":t("Müşteri geliyor…","A customer is coming…"),"at":plate}
+		var pending:Array=game.pending_recipes(ready_order)
+		if pending.is_empty():return {}
+		for id in game.recipe(pending[0]).items:
+			if not id in game.state.plates[0].items:
+				return {"text":t("Sipariş kartındaki malzemeleri ekle","Add the toppings on the order card"),"at":zone_center("ingredient",id,plate),"to":plate}
+		return {"text":t("Tabağı müşteriye sürükle","Drag the plate to the customer"),"at":plate,"to":zone_center("order",int(ready_order.id),Vector2(900,200))}
+	match str(game.state.irons[0].phase):
+		"ready":return {"text":t("Waffle'ı tabağa sürükle","Drag the waffle to the plate"),"at":iron,"to":plate}
+		"batter":return {"text":t("Makineye dokun, pişir","Tap the iron to bake"),"at":iron}
+		"empty":
+			if int(game.state.batter)>0:return {"text":t("Hamuru makineye sürükle","Drag the batter to the iron"),"at":bowl,"to":iron}
+			return {"text":t("Hamur kasesine dokun","Tap the batter bowl"),"at":bowl}
+		"burnt":return {}
+	return {"text":t("Pişiyor…","Baking…"),"at":iron}
+
+func zone_center(kind:String,id:Variant,fallback:Vector2)->Vector2:
+	for zone in zones:
+		if zone.kind==kind and zone.id==id:return zone.rect.get_center()
+	return fallback
+
 func draw_tutorial()->void:
-	if int(game.state.day)!=1 or int(game.state.next_order)!=1:return
-	var target:=Vector2(120,520)
-	var phase:String=game.state.irons[0].phase
-	if game.state.batter>0 or phase!="empty":target=Vector2(321,520)
-	style(Rect2(690,106,420,75),Color("fff5e9"),Color("875130"),24,3)
-	txt(t("Bir Waffle Yap","Make a Waffle"),Rect2(690,106,420,75),35,Color("5b2b22"))
-	draw_arc(target,88+sin(clock*4)*6,0,TAU,64,Color(1,1,1,0.85),5,true)
+	var step:=tutorial_step()
+	if step.is_empty():return
+	var banner:=Rect2(1130,232,590,72) if not game.state.orders.is_empty() else Rect2(615,106,570,75)
+	style(banner,Color("fff5e9"),Color("875130"),24,3)
+	var fs:=32
+	while fs>18 and get_theme_default_font().get_string_size(step.text,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>banner.size.x-30:fs-=1
+	txt(step.text,banner,fs,Color("5b2b22"))
+	if pointer!=-2:return
+	var at:Vector2=step.at
+	draw_arc(at,78+sin(clock*4)*6,0,TAU,64,Color(1,1,1,0.85),5,true)
+	if step.has("to"):
+		var u:=fmod(clock,1.7)/1.7
+		var p:Vector2=at.lerp(step.to,smoothstep(0.1,0.8,u))
+		for n in range(1,9):draw_circle(at.lerp(step.to,n/9.0),5,Color(1,1,1,0.55))
+		draw_circle(p,24,Color(1,1,1,0.9));draw_circle(p,17,Color("e8963e"))
 
 func draw_whole_fruit(id:String,c:Vector2,diameter:float,tint:Color=Color.WHITE)->void:
 	var i:=RAW_FRUIT_IDS.find(id)
@@ -1406,14 +1456,15 @@ func draw_equipment_cabinet()->void:
 			hit("station",id,area)
 			var flavors:Array=game.station_flavors(id)
 			var fr:=Rect2(r.position+Vector2(5,r.size.y-49),Vector2(r.size.x-10,44))
-			draw_style_box(CafeTheme.frame("green" if not flavors.is_empty() else "disabled","normal",true),fr)
+			fr=Rect2(r.position+Vector2(15,r.size.y-47),Vector2(r.size.x-30,34))
+			style(fr,Color("3f7a45") if not flavors.is_empty() else Color("6d6258"),Color("f3cf85"),12,2)
 			if flavors.size()==1:
 				var flavor:String=flavors[0]
-				ingredient_sprite(flavor,Rect2(fr.position+Vector2(12,0),Vector2(47,44)))
+				ingredient_sprite(flavor,Rect2(fr.position+Vector2(12,-3),Vector2(42,40)))
 				txt(str(game.state.stock.get(flavor,0)),Rect2(fr.position+Vector2(60,0),Vector2(fr.size.x-65,fr.size.y)),25)
 				hit("station_flavor",flavor,fr)
 			elif flavors.size()>1:
-				txt(t("Çeşit seç","Flavors")+" "+str(flavors.size()),Rect2(fr.position+Vector2(0,-4),fr.size),19)
+				txt(t("Çeşit seç","Flavors")+" "+str(flavors.size()),fr,18)
 				hit("station_choose",id,fr)
 
 func draw_station_picker()->void:

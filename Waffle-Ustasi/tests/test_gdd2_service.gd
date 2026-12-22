@@ -69,16 +69,18 @@ func run()->void:
 	plate(g,0,"drink",["vanilla_shake"])
 	check(g.serve(501,0) and g.state.orders[0].delivered.has("side") and g.state.cash_due==0,"side first is supported")
 	plate(g,0,"waffle",["milk_choc"])
-	check(g.delivery_offer(501,0).discount==25,"missing topping discount")
+	check(g.delivery_offer(501,0).discount==50,"missing topping discount follows the missing share")
 	var sales:int=g.state.sales
 	var tips:int=g.state.tips
-	check(g.serve(501,0) and g.state.sales==sales+72+34 and g.state.tips==tips and g.state.cash_due==0,"discounted basket uses actual component price and no tip")
+	check(g.serve(501,0) and g.state.sales==sales+72+23 and g.state.tips==tips and g.state.cash_due==0,"discounted basket uses actual component price and no tip")
 	g.settle_payments(Model.PAYMENT_DELAY)
 	check(g.state.cash_due==0 and g.state.meal_payments.is_empty(),"discounted payment after meal")
 	g.collect_cash()
 	g.state.orders=[order(502)]
 	plate(g,0,"waffle",["banana"])
-	check(g.delivery_offer(502,0).discount==40,"extra and missing use largest discount")
+	check(g.delivery_offer(502,0).status=="blocked","waffle with none of the ordered toppings is refused")
+	plate(g,0,"waffle",["milk_choc","strawberry","banana"])
+	check(g.delivery_offer(502,0).discount==40,"unordered extra topping discount")
 	check(g.serve(502,0) and g.state.cash_due==0 and g.last_service.discounted,"wrong edible waffle accepted at 60 percent")
 	g.settle_payments(Model.PAYMENT_DELAY)
 	check(g.state.cash_due==0 and g.state.meal_payments.is_empty(),"discounted payment after consumption")
@@ -157,7 +159,7 @@ func run()->void:
 	check(f.departures.size()==1 and f.departures[0].food.kind=="drink","one final actor, actual side")
 	g.settle_payments(Model.PAYMENT_DELAY);f.observe(4.0);g.collect_cash()
 	g.state.orders=[order(601)];g.state.orders[0].patience=10.0
-	plate(g,0,"waffle",["banana"])
+	plate(g,0,"waffle",["milk_choc"])
 	f.observe(0.1);await redraw(f)
 	check(audio.count("order_warning")>=1 and f.drop_status(zone(f,"plate",0),zone(f,"order",601))=="wrong","urgent sound and amber discount preview")
 	drag(f,zone(f,"plate",0),zone(f,"order",601))

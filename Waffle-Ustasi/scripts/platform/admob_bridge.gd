@@ -1,9 +1,13 @@
 extends RefCounted
 ## Poing Studios Godot AdMob v5.1.0 API. Optional dependency; no native singleton,
 ## no requests. Debug mobile exports use ONLY Google's official demo units.
+## Release exports use ONLY the owner's units from data/ads.json; while that
+## file is empty (or still holds a demo unit) ads stay completely off.
 const SRC := "res://addons/admob/gdscript/src/"
 const ANDROID_REWARDED := "ca-app-pub-3940256099942544/5224354917"
 const IOS_REWARDED := "ca-app-pub-3940256099942544/1712485313"
+const CONFIG := "res://data/ads.json"
+const DEMO_PUBLISHER := "ca-app-pub-3940256099942544"
 const REQUIRED := ["PoingGodotAdMob","PoingGodotAdMobRewardedAd","PoingGodotAdMobConsentInformation","PoingGodotAdMobUserMessagingPlatform"]
 var active := -1
 var suspended := false
@@ -15,9 +19,33 @@ var ad: RefCounted
 var form: RefCounted
 var ump: Script
 var mobile: Script
+var refreshing := false
+var queued: Callable
+var consent_checked := false
+
+static func read_config(platform: String, path: String=CONFIG) -> Dictionary:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	if typeof(parsed)!=TYPE_DICTIONARY or typeof(parsed.get(platform))!=TYPE_DICTIONARY:
+		return {}
+	return parsed[platform]
+
+static func valid_unit(unit: String) -> bool:
+	var pattern := RegEx.create_from_string("^ca-app-pub-[0-9]{16}/[0-9]{8,12}$")
+	return pattern.search(unit)!=null and not unit.begins_with(DEMO_PUBLISHER)
+
+## Demo unit in every debug build, the owner's own unit in release, else "".
+static func rewarded_unit(platform: String, debug: bool, config: Dictionary) -> String:
+	if debug:
+		return ANDROID_REWARDED if platform=="android" else IOS_REWARDED
+	var unit := str(config.get("rewarded","")).strip_edges()
+	return unit if valid_unit(unit) else ""
+
+func current_unit() -> String:
+	var platform := OS.get_name().to_lower()
+	return rewarded_unit(platform,OS.is_debug_build(),read_config(platform))
 
 func available() -> bool:
-	if suspended or not OS.is_debug_build() or not OS.get_name() in ["Android","iOS"]:
+	if suspended or not OS.get_name() in ["Android","iOS"] or current_unit().is_empty():
 		return false
 	for singleton in REQUIRED:
 		if not Engine.has_singleton(singleton):
@@ -33,6 +61,30 @@ func begin(id: int, notify: Callable) -> void:
 	if not available():
 		_fail(id,"unavailable")
 		return
+	if refreshing:
+		# UMP callbacks are shared: let the launch refresh finish first.
+		queued = func():
+			if id==active:_request_consent(id)
+		return
+	_request_consent(id)
+
+## Google asks for a consent-status update on every launch. No form and no ad
+## request here; it only makes the privacy choices entry point available.
+func refresh_consent(done: Callable) -> void:
+	if not available() or refreshing or active!=-1:
+		return
+	refreshing = true
+	ump = _script("ump/api/UserMessagingPlatform.gd")
+	var finish := func(ok: bool):
+		refreshing = false
+		consent_checked = ok
+		done.call()
+		var next := queued
+		queued = Callable()
+		if next.is_valid():next.call()
+	ump.consent_information.update(_script("ump/core/ConsentRequestParameters.gd").new(),func():finish.call(true),func(_err):finish.call(false))
+
+func _request_consent(id: int) -> void:
 	ump = _script("ump/api/UserMessagingPlatform.gd")
 	mobile = _script("api/MobileAds.gd")
 	var params: RefCounted = _script("ump/core/ConsentRequestParameters.gd").new()
@@ -42,6 +94,7 @@ func begin(id: int, notify: Callable) -> void:
 func _consent_updated(id: int) -> void:
 	if id != active:
 		return
+	consent_checked = true
 	var consent = ump.consent_information
 	# v5.1.0 exposes UMP consent status, not canRequestAds: allow only
 	# NOT_REQUIRED (1) or OBTAINED (3), after successful update/form.
@@ -77,6 +130,10 @@ func _after_consent(id: int) -> void:
 		listener.on_initialization_complete = func(_result):
 			sdk_ready = true
 			_load_ad(id)
+		# Cartoon game: request general-audience advertising only.
+		var limits: RefCounted = _script("api/core/RequestConfiguration.gd").new()
+		limits.max_ad_content_rating = "G"
+		mobile.set_request_configuration(limits)
 		mobile.initialize(listener)
 
 func _load_ad(id: int) -> void:
@@ -86,8 +143,7 @@ func _load_ad(id: int) -> void:
 	var cb: RefCounted = _script("api/listeners/RewardedAdLoadCallback.gd").new()
 	cb.on_ad_loaded = func(loaded): _show(id,loaded)
 	cb.on_ad_failed_to_load = func(_err): _fail(id,"no_fill")
-	var unit := ANDROID_REWARDED if OS.get_name()=="Android" else IOS_REWARDED
-	loader.load(unit,_script("api/core/AdRequest.gd").new(),cb)
+	loader.load(current_unit(),_script("api/core/AdRequest.gd").new(),cb)
 
 func _show(id: int, loaded: RefCounted) -> void:
 	if id != active:
@@ -142,7 +198,7 @@ func cancel(id: int) -> void:
 	form = null
 
 func privacy_required() -> bool:
-	return ump != null and ump.consent_information.get_privacy_options_requirement_status() == 2
+	return ump != null and consent_checked and ump.consent_information.get_privacy_options_requirement_status() == 2
 
 func open_privacy(done: Callable) -> void:
 	if not privacy_required():

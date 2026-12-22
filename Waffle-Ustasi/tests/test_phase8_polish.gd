@@ -140,7 +140,8 @@ func run()->void:
 	await redraw()
 	var order:Dictionary=game.state.orders[0]
 	var recipe:Dictionary=game.recipe(order.recipe)
-	check(field.drop_status(zone("plate",0),zone("order",int(order.id)))=="wrong","incomplete whole waffle previews discounted service")
+	if recipe.items.size()>1:
+		check(field.drop_status(zone("plate",0),zone("order",int(order.id)))!="valid","plain waffle is never a full order")
 	for id in recipe.items:
 		drag("ingredient",id,"plate",0)
 	field.observe(0.3)

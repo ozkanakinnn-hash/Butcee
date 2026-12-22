@@ -69,6 +69,7 @@ func run()->void:
 	check(c.store.save(c.game.state),"baseline wallet durable")
 	var initial:=int(c.game.state.tokens)
 	store.fail_write=true
+	c.pending_ad_kind="tokens";c.pending_ad_date=Time.get_date_string_from_system()
 	c.ads._begin("admob-test");id=c.ads.serial;c.ads.changed.emit()
 	check(c.sound_bank.music_suspended,"game audio suspended during requested advert")
 	c.ads._native_event(id,"presenting");c.ads._native_event(id,"showing")

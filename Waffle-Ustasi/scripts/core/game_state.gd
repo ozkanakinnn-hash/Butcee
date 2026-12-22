@@ -399,6 +399,19 @@ func service_capacity() -> int:
 	if owned("auto_pack"):capacity+=1
 	return mini(48,roundi(capacity*float(state.get("day_duration",DAY_SECONDS))/DAY_SECONDS))
 
+## Demand follows the player's own speed: whoever serves at least 85% of recent
+## guests gets the full crowd; a slower player gets fewer, later arrivals.
+func service_pace()->float:
+	if run_mode!="campaign" or state.service_history.is_empty():return 1.0
+	var recent:=0.0
+	for value in state.service_history:recent+=float(value)
+	return clampf(recent/state.service_history.size()/0.85,0.35,1.0)
+
+## A struggling player also sees fewer guests waiting at the same time.
+func comfortable_guests()->int:
+	var pace:=service_pace()
+	return max_customers() if pace>=0.92 else maxi(2,max_customers()-1) if pace>=0.72 else 2
+
 func start_traffic() -> void:
 	var d:int=int(state.day)
 	var base:int=int(day_rules().get("demand",7))
@@ -409,7 +422,7 @@ func start_traffic() -> void:
 		recent/=state.service_history.size()
 	# Small adjustment only. A poor day cannot erase progress; skill is rewarded.
 	var factor:=clampf(0.90+float(state.reputation)*0.002+(recent-0.75)*0.18,0.85,1.12)
-	var budget:=clampi(roundi(base*factor*CUSTOMER_DEMAND_SCALE)+rng.randi_range(-1,1),4,service_capacity())
+	var budget:=clampi(roundi(base*factor*CUSTOMER_DEMAND_SCALE*service_pace())+rng.randi_range(-1,1),4,service_capacity())
 	if not str(state.engagement.active_event).is_empty() and d>=14:budget=mini(service_capacity(),budget+2)
 	if d>=101:budget=mini(service_capacity(),budget+1)
 	if d==1:budget=9
@@ -432,7 +445,7 @@ func traffic_interval() -> float:
 	# Customers come more often: 70% of the table interval (day 1: 18 s -> ~12.6 s).
 	var base:=float(day_rules().spawn)*CUSTOMER_INTERVAL_SCALE
 	if rush_active():wave*=0.75
-	return clampf(base*wave*rng.randf_range(0.88,1.12),3.0,16.0)
+	return clampf(base*wave*rng.randf_range(0.88,1.12)/service_pace(),3.0,30.0)
 
 func rush_active()->bool:
 	var remaining:=float(state.time)/maxf(1.0,float(state.get("day_duration",DAY_SECONDS)))
@@ -454,7 +467,7 @@ func _spawn() -> void:
 	# impossible rush if all lanes are busy.
 	# A full counter no longer uses up a visitor: the next guest arrives as soon
 	# as a place frees up.
-	if occupied_customer_slots() >= max_customers():
+	if occupied_customer_slots() >= mini(max_customers(),comfortable_guests()):
 		state.spawn_in=BLOCKED_RETRY_SECONDS
 		state.traffic.group_pending=0
 		return
@@ -908,6 +921,12 @@ func order_ready(order:Dictionary)->bool:
 static func discounted_price(price:int,discount:int)->int:
 	return maxi(0,roundi(price*(100-discount)/100.0))
 
+## Completion follows what was actually added: each missing requested item
+## takes its share of the price (at least the base 25% cut).
+static func missing_discount(missing:int,total:int)->int:
+	if missing<=0 or total<=0:return 0
+	return clampi(roundi(100.0*float(missing)/float(total)),MISSING_DISCOUNT,90)
+
 func delivery_offer(order_id:int,plate_index:int)->Dictionary:
 	if not active() or plate_index<0 or plate_index>=state.plates.size():return {"status":"blocked"}
 	var plate:Dictionary=state.plates[plate_index]
@@ -930,8 +949,12 @@ func delivery_offer(order_id:int,plate_index:int)->Dictionary:
 			if kind=="drink" and not plate.items.any(func(id):return ingredient(str(id)).get("group","")=="drink"):return {"status":"blocked","reason":"empty"}
 			if kind=="sundae" and not plate.items.any(func(id):return ingredient(str(id)).get("group","")=="ice"):return {"status":"blocked","reason":"empty"}
 			var extra:bool=plate.items.any(func(id):return not id in item.items)
-			var missing:bool=item.items.any(func(id):return not id in plate.items)
-			var discount:=INCORRECT_DISCOUNT if extra else MISSING_DISCOUNT if missing else 0
+			var wanted:Array=item.items
+			var missing_count:=wanted.filter(func(id):return not id in plate.items).size()
+			# A bare base with none of the requested toppings is not the order.
+			if not wanted.is_empty() and missing_count==wanted.size():return {"status":"blocked","reason":"empty"}
+			var discount:=missing_discount(missing_count,wanted.size())
+			if extra:discount=maxi(discount,INCORRECT_DISCOUNT)
 			return {"status":"wrong" if discount>0 else "valid","component":key,"recipe":item.id,"discount":discount,"price":discounted_price(int(item.price),discount),"auto_packed":kind=="waffle" and not actual_pack and needs_pack and owned("auto_pack")}
 		for key in delivered:
 			if recipe(parts[key]).get("kind","waffle")==plate.get("kind","waffle"):return {"status":"blocked","reason":"already_delivered"}

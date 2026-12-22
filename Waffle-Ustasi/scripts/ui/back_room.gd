@@ -90,9 +90,9 @@ func menu_tile(r:Rect2,i:int)->void:
 		MenuArt.icon(self,0,Rect2(core.position+Vector2(40,0),Vector2(115,core.size.y)))
 		label_center(captions[i],Rect2(core.position+Vector2(172,0),Vector2(core.size.x-196,core.size.y)),52)
 		return
-	var icon_rect:=Rect2(core.position+Vector2(55,8),Vector2(core.size.x-110,core.size.y*0.72)) if play else Rect2(core.position+Vector2(42,0),Vector2(core.size.x-84,core.size.y*.66))
+	var icon_rect:=Rect2(core.position+Vector2(55,8),Vector2(core.size.x-110,core.size.y*0.72)) if play else Rect2(core.position+Vector2(42,0),Vector2(core.size.x-84,core.size.y*.56))
 	MenuArt.icon(self,icons[i],icon_rect)
-	label_center(captions[i],Rect2(core.position.x,core.end.y-core.size.y*.29,core.size.x,core.size.y*.24),70 if play else 42)
+	label_center(captions[i],Rect2(core.position.x,core.end.y-core.size.y*(.29 if play else .47),core.size.x,core.size.y*(.24 if play else .36)),70 if play else 38)
 func _draw()->void:
 	if game==null or size.x<=0 or size.y<=0:return
 	draw_set_transform(Vector2.ZERO,0,size/SIZE)

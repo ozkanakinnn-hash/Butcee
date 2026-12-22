@@ -3,7 +3,7 @@ extends RefCounted
 ## behind the stations, never cover controls or change gameplay.
 const Engagement = preload("res://scripts/core/engagement.gd")
 
-static func draw(canvas: CanvasItem,e: Dictionary,w: float,h: float,english: bool=false) -> void:
+static func draw(canvas: CanvasItem,e: Dictionary,w: float,h: float,english: bool=false,stars: bool=true) -> void:
 	var wall:=Engagement.equipped_color(e,"wall")
 	var counter:=Engagement.equipped_color(e,"counter")
 	var light:=Engagement.equipped_color(e,"light")
@@ -39,7 +39,10 @@ static func draw(canvas: CanvasItem,e: Dictionary,w: float,h: float,english: boo
 				var center:=Vector2(x+(i-2)*10,h*0.42-absf(i-2)*7)
 				canvas.draw_circle(center,13,Color("75a963") if i%2==0 else Color("468458"))
 
-	# Seasonal and purchased accents are behind the counter, never cover food.
+	if stars:draw_stars(canvas,e,w,h)
+
+## Seasonal and purchased accents hang behind guests and order cards.
+static func draw_stars(canvas: CanvasItem,e: Dictionary,w: float,h: float) -> void:
 	var season:=str(e.active_event)
 	if e.equipped.decor=="decor_stars" or not season.is_empty():
 		var colors:Dictionary={"love":Color("f38aa2"),"winter":Color("cedeeb"),"summer":Color("ffda72")}

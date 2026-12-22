@@ -47,5 +47,23 @@ func _initialize()->void:
 	t.state.time=100.0;t.state.phase="day"
 	t._spawn()
 	check(int(t.state.traffic.attempted)==0 and is_equal_approx(float(t.state.spawn_in),Model.BLOCKED_RETRY_SECONDS),"full counter keeps the visitor for the next free place")
+	# Completion follows the toppings actually added.
+	var o:=Model.new(5);o.start_day()
+	o.mix();o.pour(0);o.begin_cook(0);o.tick(o.cook_time());o.plate_base(0,0);o.tick(Model.ARRIVAL_SECONDS)
+	o.state.orders=[{"id":700,"recipe":"classic","patience":60.0,"max_patience":60.0,"portrait":0,"delivered":{}}]
+	check(o.delivery_offer(700,0).get("reason","")=="empty","plain waffle is not a 75 percent order")
+	o.add_topping("milk_choc",0)
+	var half:=o.delivery_offer(700,0)
+	check(half.status=="wrong" and int(half.discount)==50,"one of two toppings = half price (got %s)" % str(half.get("discount")))
+	o.add_topping("strawberry",0)
+	check(o.delivery_offer(700,0).status=="valid","complete order full price")
+	check(Model.missing_discount(1,3)==33 and Model.missing_discount(0,2)==0,"proportional missing share")
+	# Demand adapts to the player's own pace, never below a playable minimum.
+	var slow:=Model.new(9);slow.state.day=20;slow.state.service_history=[0.4,0.5,0.45]
+	var quick:=Model.new(9);quick.state.day=20;quick.state.service_history=[1.0,1.0,1.0]
+	check(quick.service_pace()==1.0 and quick.comfortable_guests()==quick.max_customers(),"fast player keeps the full crowd")
+	check(slow.service_pace()<0.6 and slow.comfortable_guests()==2,"struggling player gets a calmer counter")
+	slow.start_day();quick.start_day();slow.start_traffic();quick.start_traffic()
+	check(slow.state.traffic.target<quick.state.traffic.target and slow.state.traffic.target>=4,"demand follows pace")
 	print("VARIETY TRAFFIC RESULT: ",passed," passed, ",failed," failed")
 	quit(1 if failed else 0)

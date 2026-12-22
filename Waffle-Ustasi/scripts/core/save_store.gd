@@ -218,7 +218,7 @@ func _decode(candidate: String) -> Dictionary:
 				var entry:Dictionary=delivered[key]
 				var discount:Variant=entry.get("discount",-1)
 				var price:Variant=entry.get("price",-1)
-				if not typeof(discount) in [TYPE_INT,TYPE_FLOAT] or float(discount)!=floorf(float(discount)) or int(discount) not in [0,MODEL.MISSING_DISCOUNT,MODEL.INCORRECT_DISCOUNT]:return {}
+				if not typeof(discount) in [TYPE_INT,TYPE_FLOAT] or float(discount)!=floorf(float(discount)) or int(discount)<0 or int(discount)>90:return {}
 				if not typeof(price) in [TYPE_INT,TYPE_FLOAT] or price!=MODEL.discounted_price(int(validator.recipe(parts[key]).price),int(discount)):return {}
 	validator.state=parsed
 	if parsed.phase in ["day","closing"]:

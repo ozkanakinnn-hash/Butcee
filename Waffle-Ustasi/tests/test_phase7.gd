@@ -30,7 +30,7 @@ func run()->void:
 	for i in range(50):
 		g.state.orders.clear();g._spawn()
 		for order in g.state.orders:
-			compatible=compatible and g.recipe(order.recipe).items.all(func(id):return id in g.active_menu())
+			compatible=compatible and g.recipe(order.recipe).items.all(func(id):return id in g.active_menu()+g.station_flavors())
 	check(compatible,"50 generated orders always constructible from visible slots")
 	var field:=Field.new();root.add_child(field);field.size=Vector2(1800,840);field.configure(g);field.set_process(false)
 	field.sound_requested.connect(func(key):audio_events.append(key))

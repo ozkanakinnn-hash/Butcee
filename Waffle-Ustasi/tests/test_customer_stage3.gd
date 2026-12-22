@@ -16,7 +16,7 @@ func fixture(g:RefCounted,id:String,order_id:int,recipe:String="classic")->Dicti
 	return {"id":order_id,"recipe":recipe,"profile":id,"portrait":profile.portrait,"name":profile.name,"en":profile.en,"behavior":profile.behavior,"voice":profile.voice,"arrival":0.0,"patience":50.0,"max_patience":50.0,"mistakes":0,"tip_bonus":profile.tip_bonus,"returning":false,"group_id":0}
 func plate(g:RefCounted,recipe_id:String,wrong:bool=false)->void:
 	var rec:Dictionary=g.recipe(recipe_id)
-	g.state.plates[0]={"base":true,"kind":"waffle","packed":false,"placed":true,"folded":true,"items":rec.items.duplicate() if not wrong else ["banana"]}
+	g.state.plates[0]={"base":true,"kind":"waffle","packed":false,"placed":true,"folded":true,"items":rec.items.duplicate() if not wrong else rec.items.slice(0,1)}
 func run()->void:
 	var g:=Model.new(352)
 	check(g.catalog.customers.size()==30 and Personas.definitions.size()==30,"30 distinct customer personas")

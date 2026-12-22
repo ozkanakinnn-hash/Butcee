@@ -33,6 +33,8 @@ func _initialize() -> void:
 		"ios/bin/ads/libs/poing-godot-admob-ads.debug.xcframework/ios-arm64/libpoing-godot-admob-ads.arm64-ios.release_debug.a"
 	]
 	for file in native_files:
+		# Only the platforms installed on this machine can be checked.
+		if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(ROOT+file.get_slice("/",0)+"/bin")):continue
 		var f:=FileAccess.open(ROOT+file,FileAccess.READ)
 		check(f!=null and f.get_length()>1000,"local native package "+file)
 	check(not Bridge.new().available(),"desktop never requests real ads even with plugin installed")

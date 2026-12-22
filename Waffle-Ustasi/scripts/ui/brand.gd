@@ -11,3 +11,7 @@ static func default_language(locale:String)->String:
 	var base:=normalized.get_slice("_",0)
 	if base=="pt":return "pt_BR"
 	return base if base in ["tr","en","es","de","fr","ar"] else "en"
+
+const SITE:="https://ozkanakinnn-hash.github.io/Butcee/waffle-ustasi/"
+static func privacy_url(lang:String)->String:
+	return SITE+("gizlilik.html" if lang=="tr" else "privacy.html")

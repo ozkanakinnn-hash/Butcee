@@ -3162,5 +3162,593 @@
     "pt_BR": "Waffle de Sorvete de manga",
     "fr": "Gaufre Glace mangue",
     "ar": "وافل آيس كريم المانجو"
+  },
+  " added": {
+    "es": " añadido",
+    "de": " hinzugefügt",
+    "pt_BR": " adicionado",
+    "fr": " ajouté",
+    "ar": " أُضيفت"
+  },
+  "+3 tokens": {
+    "es": "+3 fichas",
+    "de": "+3 Token",
+    "pt_BR": "+3 fichas",
+    "fr": "+3 jetons",
+    "ar": "+3 رموز"
+  },
+  "Ads are optional; nothing in the game is sold for real money.": {
+    "es": "Los anuncios son opcionales; nada se vende con dinero real.",
+    "de": "Werbung ist freiwillig; im Spiel wird nichts für echtes Geld verkauft.",
+    "pt_BR": "Os anúncios são opcionais; nada é vendido por dinheiro real.",
+    "fr": "Les publicités sont facultatives ; rien n'est vendu contre de l'argent réel.",
+    "ar": "الإعلانات اختيارية، ولا يُباع أي شيء في اللعبة بمال حقيقي."
+  },
+  "Available to buy": {
+    "es": "Disponible",
+    "de": "Kaufbar",
+    "pt_BR": "Disponível",
+    "fr": "Disponible",
+    "ar": "متاح للشراء"
+  },
+  "Back to kitchen": {
+    "es": "Volver a la cocina",
+    "de": "Zurück zur Küche",
+    "pt_BR": "Voltar à cozinha",
+    "fr": "Retour en cuisine",
+    "ar": "العودة إلى المطبخ"
+  },
+  "Buy first: ": {
+    "es": "Compra antes: ",
+    "de": "Zuerst kaufen: ",
+    "pt_BR": "Compre antes: ",
+    "fr": "À acheter d'abord : ",
+    "ar": "اشترِ أولاً: "
+  },
+  "Close": {
+    "es": "Cerrar",
+    "de": "Schließen",
+    "pt_BR": "Fechar",
+    "fr": "Fermer",
+    "ar": "إغلاق"
+  },
+  "Copy diagnostic log": {
+    "es": "Copiar registro de diagnóstico",
+    "de": "Diagnoseprotokoll kopieren",
+    "pt_BR": "Copiar registro de diagnóstico",
+    "fr": "Copier le journal de diagnostic",
+    "ar": "نسخ سجل التشخيص"
+  },
+  "Copy report": {
+    "es": "Copiar informe",
+    "de": "Bericht kopieren",
+    "pt_BR": "Copiar relatório",
+    "fr": "Copier le rapport",
+    "ar": "نسخ التقرير"
+  },
+  "Daily login": {
+    "es": "Entrada diaria",
+    "de": "Tägliche Anmeldung",
+    "pt_BR": "Login diário",
+    "fr": "Connexion quotidienne",
+    "ar": "الدخول اليومي"
+  },
+  "Diagnostic log copied.": {
+    "es": "Registro copiado.",
+    "de": "Protokoll kopiert.",
+    "pt_BR": "Registro copiado.",
+    "fr": "Journal copié.",
+    "ar": "تم نسخ السجل."
+  },
+  "Game saved": {
+    "es": "Partida guardada",
+    "de": "Spiel gespeichert",
+    "pt_BR": "Jogo salvo",
+    "fr": "Partie sauvegardée",
+    "ar": "تم حفظ اللعبة"
+  },
+  "Included with machine": {
+    "es": "Incluido con la máquina",
+    "de": "In Maschine enthalten",
+    "pt_BR": "Incluído na máquina",
+    "fr": "Inclus avec la machine",
+    "ar": "مضمّن مع الآلة"
+  },
+  "Keep playing": {
+    "es": "Seguir jugando",
+    "de": "Weiterspielen",
+    "pt_BR": "Continuar jogando",
+    "fr": "Continuer à jouer",
+    "ar": "متابعة اللعب"
+  },
+  "Music": {
+    "es": "Música",
+    "de": "Musik",
+    "pt_BR": "Música",
+    "fr": "Musique",
+    "ar": "الموسيقى"
+  },
+  "Not enough gold / tokens": {
+    "es": "Faltan oro / fichas",
+    "de": "Zu wenig Gold / Token",
+    "pt_BR": "Ouro / fichas insuficientes",
+    "fr": "Or / jetons insuffisants",
+    "ar": "الذهب / الرموز غير كافية"
+  },
+  "Paused": {
+    "es": "En pausa",
+    "de": "Pausiert",
+    "pt_BR": "Pausado",
+    "fr": "En pause",
+    "ar": "متوقفة مؤقتاً"
+  },
+  "Privacy policy": {
+    "es": "Política de privacidad",
+    "de": "Datenschutzerklärung",
+    "pt_BR": "Política de privacidade",
+    "fr": "Politique de confidentialité",
+    "ar": "سياسة الخصوصية"
+  },
+  "Quit": {
+    "es": "Salir",
+    "de": "Beenden",
+    "pt_BR": "Sair",
+    "fr": "Quitter",
+    "ar": "خروج"
+  },
+  "Quit the game? Your progress is saved.": {
+    "es": "¿Salir del juego? Tu progreso está guardado.",
+    "de": "Spiel beenden? Dein Fortschritt ist gespeichert.",
+    "pt_BR": "Sair do jogo? Seu progresso está salvo.",
+    "fr": "Quitter le jeu ? Ta progression est sauvegardée.",
+    "ar": "هل تريد الخروج؟ تم حفظ تقدمك."
+  },
+  "Ready": {
+    "es": "Listo",
+    "de": "Bereit",
+    "pt_BR": "Pronto",
+    "fr": "Prêt",
+    "ar": "جاهز"
+  },
+  "Report copied. You can paste it into an e-mail.": {
+    "es": "Informe copiado. Puedes pegarlo en un correo.",
+    "de": "Bericht kopiert. Du kannst ihn in eine E-Mail einfügen.",
+    "pt_BR": "Relatório copiado. Você pode colá-lo em um e-mail.",
+    "fr": "Rapport copié. Tu peux le coller dans un e-mail.",
+    "ar": "تم نسخ التقرير. يمكنك لصقه في رسالة بريد."
+  },
+  "Reward saved": {
+    "es": "Recompensa guardada",
+    "de": "Belohnung gespeichert",
+    "pt_BR": "Recompensa salva",
+    "fr": "Récompense enregistrée",
+    "ar": "تم حفظ المكافأة"
+  },
+  "Test video • ": {
+    "es": "Vídeo de prueba • ",
+    "de": "Testvideo • ",
+    "pt_BR": "Vídeo de teste • ",
+    "fr": "Vidéo de test • ",
+    "ar": "فيديو تجريبي • "
+  },
+  "The game closed unexpectedly": {
+    "es": "El juego se cerró inesperadamente",
+    "de": "Das Spiel wurde unerwartet beendet",
+    "pt_BR": "O jogo fechou inesperadamente",
+    "fr": "Le jeu s'est fermé de façon inattendue",
+    "ar": "أُغلقت اللعبة بشكل غير متوقع"
+  },
+  "The last session closed unexpectedly. Your progress is saved.\nCopy the report and send it to the developer to find the cause.": {
+    "es": "La última sesión se cerró inesperadamente. Tu progreso está guardado.\nCopia el informe y envíalo al desarrollador.",
+    "de": "Die letzte Sitzung wurde unerwartet beendet. Dein Fortschritt ist gespeichert.\nKopiere den Bericht und sende ihn an den Entwickler.",
+    "pt_BR": "A última sessão fechou inesperadamente. Seu progresso está salvo.\nCopie o relatório e envie ao desenvolvedor.",
+    "fr": "La dernière session s'est fermée de façon inattendue. Ta progression est sauvegardée.\nCopie le rapport et envoie-le au développeur.",
+    "ar": "أُغلقت الجلسة الأخيرة بشكل غير متوقع. تم حفظ تقدمك.\nانسخ التقرير وأرسله إلى المطوّر."
+  },
+  "Watch ad • ": {
+    "es": "Ver anuncio • ",
+    "de": "Werbung ansehen • ",
+    "pt_BR": "Ver anúncio • ",
+    "fr": "Voir une pub • ",
+    "ar": "شاهد إعلاناً • "
+  },
+  "Nurse": {
+    "es": "Enfermera",
+    "de": "Pflegekraft",
+    "pt_BR": "Enfermeira",
+    "fr": "Infirmière",
+    "ar": "ممرضة"
+  },
+  "Sailor": {
+    "es": "Marinero",
+    "de": "Matrose",
+    "pt_BR": "Marinheiro",
+    "fr": "Marin",
+    "ar": "بحّار"
+  },
+  "Alarm": {
+    "es": "Alarma",
+    "de": "Alarm",
+    "pt_BR": "Alarme",
+    "fr": "Alarme",
+    "ar": "إنذار"
+  },
+  "Alarm locked": {
+    "es": "Alarma bloqueada",
+    "de": "Alarm gesperrt",
+    "pt_BR": "Alarme bloqueado",
+    "fr": "Alarme verrouillée",
+    "ar": "الإنذار مقفل"
+  },
+  "Already added": {
+    "es": "Ya añadido",
+    "de": "Schon hinzugefügt",
+    "pt_BR": "Já adicionado",
+    "fr": "Déjà ajouté",
+    "ar": "مضاف بالفعل"
+  },
+  "Bin already full": {
+    "es": "Recipiente lleno",
+    "de": "Behälter schon voll",
+    "pt_BR": "Recipiente já cheio",
+    "fr": "Bac déjà plein",
+    "ar": "الوعاء ممتلئ بالفعل"
+  },
+  "Bins full": {
+    "es": "Recipientes llenos",
+    "de": "Behälter voll",
+    "pt_BR": "Recipientes cheios",
+    "fr": "Bacs pleins",
+    "ar": "الأوعية ممتلئة"
+  },
+  "Bins refilled": {
+    "es": "Recipientes rellenados",
+    "de": "Behälter aufgefüllt",
+    "pt_BR": "Recipientes reabastecidos",
+    "fr": "Bacs remplis",
+    "ar": "أُعيدت تعبئة الأوعية"
+  },
+  "Boxed waffle cannot be changed": {
+    "es": "El gofre en caja no se puede cambiar",
+    "de": "Verpackte Waffel ist nicht änderbar",
+    "pt_BR": "O waffle embalado não pode ser alterado",
+    "fr": "La gaufre emballée ne peut pas être modifiée",
+    "ar": "لا يمكن تغيير الوافل المغلّف"
+  },
+  "Buy alarm in shop • tap thief": {
+    "es": "Compra la alarma • toca al ladrón",
+    "de": "Alarm im Shop kaufen • Dieb antippen",
+    "pt_BR": "Compre o alarme • toque no ladrão",
+    "fr": "Achète l'alarme • touche le voleur",
+    "ar": "اشترِ الإنذار • المس اللص"
+  },
+  "Cannot add topping": {
+    "es": "No se puede añadir",
+    "de": "Belag nicht möglich",
+    "pt_BR": "Não é possível adicionar",
+    "fr": "Garniture impossible",
+    "ar": "لا يمكن إضافة الإضافة"
+  },
+  "Choose drink": {
+    "es": "Elige bebida",
+    "de": "Getränk wählen",
+    "pt_BR": "Escolha a bebida",
+    "fr": "Choisis une boisson",
+    "ar": "اختر مشروباً"
+  },
+  "Choose ice cream": {
+    "es": "Elige helado",
+    "de": "Eis wählen",
+    "pt_BR": "Escolha o sorvete",
+    "fr": "Choisis une glace",
+    "ar": "اختر المثلجات"
+  },
+  "Clear plate": {
+    "es": "Vaciar plato",
+    "de": "Teller leeren",
+    "pt_BR": "Limpar prato",
+    "fr": "Vider l'assiette",
+    "ar": "إفراغ الطبق"
+  },
+  "Could I have a waffle?": {
+    "es": "¿Me das un gofre?",
+    "de": "Kann ich eine Waffel haben?",
+    "pt_BR": "Pode me dar um waffle?",
+    "fr": "Puis-je avoir une gaufre ?",
+    "ar": "هل يمكنني الحصول على وافل؟"
+  },
+  "Dry stock refill": {
+    "es": "Reponer secos",
+    "de": "Trockenes auffüllen",
+    "pt_BR": "Repor secos",
+    "fr": "Remplir le sec",
+    "ar": "تعبئة المواد الجافة"
+  },
+  "Empty or suitable plate required": {
+    "es": "Hace falta un plato vacío o adecuado",
+    "de": "Leerer oder passender Teller nötig",
+    "pt_BR": "É preciso um prato vazio ou adequado",
+    "fr": "Assiette vide ou adaptée requise",
+    "ar": "يلزم طبق فارغ أو مناسب"
+  },
+  "Flavors": {
+    "es": "Sabores",
+    "de": "Sorten",
+    "pt_BR": "Sabores",
+    "fr": "Parfums",
+    "ar": "النكهات"
+  },
+  "Fruit bins are full": {
+    "es": "La fruta está llena",
+    "de": "Obstbehälter sind voll",
+    "pt_BR": "As frutas estão cheias",
+    "fr": "Les bacs à fruits sont pleins",
+    "ar": "أوعية الفاكهة ممتلئة"
+  },
+  "Fruit bins full": {
+    "es": "Fruta llena",
+    "de": "Obst voll",
+    "pt_BR": "Frutas cheias",
+    "fr": "Fruits pleins",
+    "ar": "الفاكهة ممتلئة"
+  },
+  "Fruit refilled": {
+    "es": "Fruta repuesta",
+    "de": "Obst aufgefüllt",
+    "pt_BR": "Frutas repostas",
+    "fr": "Fruits remplis",
+    "ar": "أُعيدت تعبئة الفاكهة"
+  },
+  "Full": {
+    "es": "Lleno",
+    "de": "Voll",
+    "pt_BR": "Cheio",
+    "fr": "Plein",
+    "ar": "ممتلئ"
+  },
+  "Incompatible product": {
+    "es": "Producto incompatible",
+    "de": "Unpassendes Produkt",
+    "pt_BR": "Produto incompatível",
+    "fr": "Produit incompatible",
+    "ar": "منتج غير متوافق"
+  },
+  "Ingredient empty • tap the bin": {
+    "es": "Ingrediente agotado • toca el recipiente",
+    "de": "Zutat leer • Behälter antippen",
+    "pt_BR": "Ingrediente acabou • toque no recipiente",
+    "fr": "Ingrédient vide • touche le bac",
+    "ar": "نفد المكوّن • المس الوعاء"
+  },
+  "Kitchen": {
+    "es": "Cocina",
+    "de": "Küche",
+    "pt_BR": "Cozinha",
+    "fr": "Cuisine",
+    "ar": "المطبخ"
+  },
+  "Locked": {
+    "es": "Bloqueado",
+    "de": "Gesperrt",
+    "pt_BR": "Bloqueado",
+    "fr": "Verrouillé",
+    "ar": "مقفل"
+  },
+  "Offer food": {
+    "es": "Ofrecer comida",
+    "de": "Essen anbieten",
+    "pt_BR": "Oferecer comida",
+    "fr": "Offrir à manger",
+    "ar": "قدّم طعاماً"
+  },
+  "Perfect combo! +25 G": {
+    "es": "¡Combo perfecto! +25 G",
+    "de": "Perfekte Kombo! +25 G",
+    "pt_BR": "Combo perfeito! +25 G",
+    "fr": "Combo parfait ! +25 G",
+    "ar": "كومبو مثالي! +25 G"
+  },
+  "Place a waffle first": {
+    "es": "Pon antes un gofre",
+    "de": "Zuerst eine Waffel auflegen",
+    "pt_BR": "Coloque um waffle antes",
+    "fr": "Pose d'abord une gaufre",
+    "ar": "ضع الوافل أولاً"
+  },
+  "Product ready": {
+    "es": "Producto listo",
+    "de": "Produkt fertig",
+    "pt_BR": "Produto pronto",
+    "fr": "Produit prêt",
+    "ar": "المنتج جاهز"
+  },
+  "Refill": {
+    "es": "Rellenar",
+    "de": "Auffüllen",
+    "pt_BR": "Repor",
+    "fr": "Remplir",
+    "ar": "تعبئة"
+  },
+  "Request stock • fills instantly": {
+    "es": "Pedir ingredientes • al instante",
+    "de": "Zutaten anfordern • sofort voll",
+    "pt_BR": "Pedir ingredientes • na hora",
+    "fr": "Demander du stock • immédiat",
+    "ar": "اطلب المكونات • تعبئة فورية"
+  },
+  "THIEF! • %d taps left": {
+    "es": "¡LADRÓN! • faltan %d toques",
+    "de": "DIEB! • noch %d Mal tippen",
+    "pt_BR": "LADRÃO! • faltam %d toques",
+    "fr": "VOLEUR ! • encore %d touches",
+    "ar": "لص! • بقي %d لمسات"
+  },
+  "Tap: ": {
+    "es": "Toca: ",
+    "de": "Tippen: ",
+    "pt_BR": "Toque: ",
+    "fr": "Touche : ",
+    "ar": "المس: "
+  },
+  "Thief fled": {
+    "es": "El ladrón huyó",
+    "de": "Dieb geflohen",
+    "pt_BR": "O ladrão fugiu",
+    "fr": "Voleur en fuite",
+    "ar": "هرب اللص"
+  },
+  "Thief is backing away": {
+    "es": "El ladrón retrocede",
+    "de": "Der Dieb weicht zurück",
+    "pt_BR": "O ladrão está recuando",
+    "fr": "Le voleur recule",
+    "ar": "اللص يتراجع"
+  },
+  "Waffle donated": {
+    "es": "Gofre donado",
+    "de": "Waffel gespendet",
+    "pt_BR": "Waffle doado",
+    "fr": "Gaufre offerte",
+    "ar": "تم التبرع بالوافل"
+  },
+  "Waffle ready to serve": {
+    "es": "Gofre listo para servir",
+    "de": "Waffel servierbereit",
+    "pt_BR": "Waffle pronto para servir",
+    "fr": "Gaufre prête à servir",
+    "ar": "الوافل جاهز للتقديم"
+  },
+  "Batter": {
+    "es": "Masa",
+    "de": "Teig",
+    "pt_BR": "Massa",
+    "fr": "Pâte",
+    "ar": "العجين"
+  },
+  "Chocolate": {
+    "es": "Chocolate",
+    "de": "Schokolade",
+    "pt_BR": "Chocolate",
+    "fr": "Chocolat",
+    "ar": "الشوكولاتة"
+  },
+  "Cook": {
+    "es": "Cocción",
+    "de": "Backen",
+    "pt_BR": "Assar",
+    "fr": "Cuisson",
+    "ar": "الطهي"
+  },
+  "Ice cream": {
+    "es": "Helado",
+    "de": "Eis",
+    "pt_BR": "Sorvete",
+    "fr": "Glace",
+    "ar": "المثلجات"
+  },
+  "Register": {
+    "es": "Caja",
+    "de": "Kasse",
+    "pt_BR": "Caixa",
+    "fr": "Caisse",
+    "ar": "الصندوق"
+  },
+  "Sauce": {
+    "es": "Salsa",
+    "de": "Soße",
+    "pt_BR": "Calda",
+    "fr": "Sauce",
+    "ar": "الصلصة"
+  },
+  "Shake": {
+    "es": "Batido",
+    "de": "Shake",
+    "pt_BR": "Milk-shake",
+    "fr": "Milk-shake",
+    "ar": "الميلك شيك"
+  },
+  "Storage": {
+    "es": "Almacén",
+    "de": "Lager",
+    "pt_BR": "Estoque",
+    "fr": "Réserve",
+    "ar": "المخزن"
+  },
+  "Tray": {
+    "es": "Bandeja",
+    "de": "Tablett",
+    "pt_BR": "Bandeja",
+    "fr": "Plateau",
+    "ar": "الصينية"
+  },
+  "Automatic alarm": {
+    "es": "Alarma automática",
+    "de": "Automatischer Alarm",
+    "pt_BR": "Alarme automático",
+    "fr": "Alarme automatique",
+    "ar": "إنذار تلقائي"
+  },
+  "Tap the batter bowl": {
+    "es": "Toca el bol de masa",
+    "de": "Tippe auf die Teigschüssel",
+    "pt_BR": "Toque na tigela de massa",
+    "fr": "Touche le bol de pâte",
+    "ar": "المس وعاء العجين"
+  },
+  "Drag the batter to the iron": {
+    "es": "Arrastra la masa a la gofrera",
+    "de": "Ziehe den Teig zum Waffeleisen",
+    "pt_BR": "Arraste a massa até a máquina",
+    "fr": "Glisse la pâte sur le gaufrier",
+    "ar": "اسحب العجين إلى الآلة"
+  },
+  "Tap the iron to bake": {
+    "es": "Toca la gofrera para hornear",
+    "de": "Tippe zum Backen auf das Eisen",
+    "pt_BR": "Toque na máquina para assar",
+    "fr": "Touche le gaufrier pour cuire",
+    "ar": "المس الآلة للخبز"
+  },
+  "Baking…": {
+    "es": "Horneando…",
+    "de": "Wird gebacken…",
+    "pt_BR": "Assando…",
+    "fr": "Cuisson…",
+    "ar": "يُخبز…"
+  },
+  "Drag the waffle to the plate": {
+    "es": "Arrastra el gofre al plato",
+    "de": "Ziehe die Waffel auf den Teller",
+    "pt_BR": "Arraste o waffle para o prato",
+    "fr": "Glisse la gaufre sur l'assiette",
+    "ar": "اسحب الوافل إلى الطبق"
+  },
+  "Add the toppings on the order card": {
+    "es": "Añade lo que pide la tarjeta",
+    "de": "Lege die Zutaten der Bestellung auf",
+    "pt_BR": "Adicione os itens do pedido",
+    "fr": "Ajoute les garnitures de la commande",
+    "ar": "أضف مكونات بطاقة الطلب"
+  },
+  "Drag the plate to the customer": {
+    "es": "Arrastra el plato al cliente",
+    "de": "Ziehe den Teller zum Kunden",
+    "pt_BR": "Arraste o prato até o cliente",
+    "fr": "Glisse l'assiette vers le client",
+    "ar": "اسحب الطبق إلى الزبون"
+  },
+  "A customer is coming…": {
+    "es": "Llega un cliente…",
+    "de": "Ein Kunde kommt…",
+    "pt_BR": "Um cliente está chegando…",
+    "fr": "Un client arrive…",
+    "ar": "زبون في الطريق…"
+  },
+  "START DAY": {
+    "es": "EMPEZAR DÍA",
+    "de": "TAG STARTEN",
+    "pt_BR": "COMEÇAR O DIA",
+    "fr": "COMMENCER",
+    "ar": "ابدأ اليوم"
   }
 }

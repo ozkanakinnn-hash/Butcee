@@ -111,6 +111,7 @@ func _ready() -> void:
 	sound_bank.apply_preferences(game.state.engagement)
 	ads.set_foreground(foreground)
 	_sync_audio_suspend()
+	ads.refresh_consent()
 	if not corrupt_save and game.sync_calendar():commit_save()
 	if corrupt_save:
 		status = trn("Kayıt okunamadı. Yeni kayıt için onay gerekli.","Save unreadable. Confirm before starting a new save.")
@@ -197,7 +198,7 @@ func commit_save() -> bool:
 	save_retry_pending=false
 	if reward_save_pending:
 		reward_save_pending=false
-		status=trn("+3 token kaydedildi","+3 tokens saved")
+		status=trn("Ödül kaydedildi","Reward saved")
 		if is_instance_valid(message):message.text=status
 	elif recovered:
 		status=trn("Kayıt tamamlandı.","Save completed.")
@@ -242,6 +243,7 @@ func button(parent: Node, title: String, call: Callable, enabled: bool = true, c
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.add_theme_font_size_override("font_size",34)
 	CafeTheme.apply_button(b,color)
+	b.resized.connect(fit_button.bind(b))
 	b.disabled = not enabled
 	var generation:=ui_generation
 	b.pressed.connect(func():
@@ -249,6 +251,17 @@ func button(parent: Node, title: String, call: Callable, enabled: bool = true, c
 		call.call())
 	parent.add_child(b)
 	return b
+
+## Long translations shrink to fit instead of ending in an ellipsis.
+func fit_button(b:Button)->void:
+	if not is_instance_valid(b) or b.text.is_empty():return
+	var base:int=b.get_meta("base_font",b.get_theme_font_size("font_size"))
+	b.set_meta("base_font",base)
+	var room:=b.size.x-b.get_theme_stylebox("normal").get_minimum_size().x
+	if b.icon!=null:room-=b.get_theme_constant("icon_max_width")+b.get_theme_constant("h_separation")
+	var fs:=base
+	while fs>18 and b.get_theme_font("font").get_string_size(b.text,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>room:fs-=1
+	if fs!=b.get_theme_font_size("font_size"):b.add_theme_font_size_override("font_size",fs)
 
 func panel(parent: Node, color: Color = Color("71412c")) -> VBoxContainer:
 	var p := PanelContainer.new()
@@ -370,7 +383,7 @@ func build() -> void:
 		if not game.active():
 			var language_button:=button(bar,L10N.display_name(game.state.language),toggle_language)
 			language_button.size_flags_horizontal=Control.SIZE_SHRINK_END
-			language_button.custom_minimum_size.x=170
+			language_button.custom_minimum_size.x=230
 		if game.active():
 			var menu_button:=button(bar,trn("Devam","Resume") if paused else trn("⌂ Ana Menü","⌂ Main Menu"),toggle_pause,not ads.busy(),Color("285a58"))
 			menu_button.size_flags_horizontal=Control.SIZE_SHRINK_END
@@ -485,7 +498,7 @@ func build_classic_hud()->void:
 	menu.add_theme_color_override("font_outline_color",Color("4a151b"))
 	menu.add_theme_constant_override("outline_size",5)
 	for state in ["normal","hover","pressed","disabled"]:
-		menu.add_theme_stylebox_override(state,premium_frame(5,108))
+		menu.add_theme_stylebox_override(state,premium_frame(5,116))
 
 # Screen-safe insets are converted from real window pixels into the actual
 # canvas dimensions. Multi-window/split-screen intersects its own rectangle,
@@ -538,7 +551,7 @@ func show_crash_report()->void:
 	d.custom_action.connect(func(action):
 		if action=="copy":
 			copy_diagnostics()
-			d.dialog_text=trn("Rapor kopyalandı. Sohbete yapıştırıp gönderebilirsin.","Report copied. Paste it into the chat to send it."))
+			d.dialog_text=trn("Rapor kopyalandı. E-postaya yapıştırıp gönderebilirsin.","Report copied. You can paste it into an e-mail."))
 	d.confirmed.connect(d.queue_free);d.canceled.connect(d.queue_free)
 	add_child(d)
 	d.popup_centered(Vector2i(760,260))
@@ -804,12 +817,12 @@ func build_counter_menu(parent:Node) -> void:
 		var item:Dictionary=game.ingredient(id)
 		var selected:bool=id==menu_replace_id
 		var b:=button(chosen_grid,trn(item.name,item.en),func():choose_counter_item(id),not ads.busy(),Color("a96d32") if selected else Color("41754b"))
-		b.icon=ingredient_icon(item);b.expand_icon=true;b.add_theme_constant_override("icon_max_width",48);b.add_theme_font_size_override("font_size",23)
-		b.custom_minimum_size.y=54
+		b.icon=ingredient_icon(item);b.expand_icon=true;b.add_theme_constant_override("icon_max_width",48);b.add_theme_font_size_override("font_size",25)
+		b.custom_minimum_size.y=76
 	for i in range(chosen.size(),Model.MENU_LIMIT):
 		var empty:=label(chosen_grid,"—",22)
 		empty.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		empty.custom_minimum_size.y=54
+		empty.custom_minimum_size.y=76
 	var edit:=row(parent)
 	var hint:=label(edit,trn("Seçili malzemeye dokun, sonra yenisiyle değiştir.","Tap a selected ingredient, then swap it.") if menu_replace_id.is_empty() else trn("Değiştirilecek: ","Swap: ")+trn(game.ingredient(menu_replace_id).name,game.ingredient(menu_replace_id).en),22)
 	hint.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -836,7 +849,7 @@ func build_counter_menu(parent:Node) -> void:
 		var card:=panel(grid,Color("64422f") if unlocked else Color("4d3931"))
 		var title:=row(card)
 		var art:=TextureRect.new()
-		art.texture=ingredient_icon(item);art.custom_minimum_size=Vector2(180,150);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.texture=ingredient_icon(item);art.custom_minimum_size=Vector2(150,104);art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		title.add_child(art)
 		var name_label:=label(title,trn(item.name,item.en),36)
 		name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -998,6 +1011,16 @@ func waffle_grabber()->ImageTexture:
 			if d<=26.0:img.set_pixel(x,y,MENU_INK if d>21.0 else Color("f0b54d"))
 	return ImageTexture.create_from_image(img)
 
+func style_slider(slider:HSlider)->void:
+	slider.custom_minimum_size.y=64
+	var track:=StyleBoxFlat.new();track.bg_color=Color("2e190f");track.set_corner_radius_all(10);track.content_margin_top=7;track.content_margin_bottom=7
+	var fill:=StyleBoxFlat.new();fill.bg_color=Color("f0b54d");fill.set_corner_radius_all(10);fill.content_margin_top=7;fill.content_margin_bottom=7
+	slider.add_theme_stylebox_override("slider",track)
+	slider.add_theme_stylebox_override("grabber_area",fill)
+	slider.add_theme_stylebox_override("grabber_area_highlight",fill)
+	var grabber:=waffle_grabber()
+	for icon in ["grabber","grabber_highlight"]:slider.add_theme_icon_override(icon,grabber)
+
 func open_main_menu_from_pause()->void:
 	if not is_instance_valid(root):return
 	for child in root.get_children():
@@ -1055,7 +1078,6 @@ func build_pause_menu(parent:Node)->void:
 			if is_instance_valid(message):message.text=status;message.show(),Color("935334"),true,5)
 	var volumes:=row(body)
 	volumes.add_theme_constant_override("separation",40)
-	var grabber:=waffle_grabber()
 	for entry in [["sfx_volume",trn("Efekt sesi","Effect volume")],["music_volume",trn("Müzik sesi","Music volume")]]:
 		var key:String=entry[0]
 		var box:=HBoxContainer.new();box.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -1067,15 +1089,9 @@ func build_pause_menu(parent:Node)->void:
 		name_label.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 		var slider:=HSlider.new()
 		slider.min_value=0;slider.max_value=100;slider.step=5;slider.value=game.state.engagement[key]
-		slider.custom_minimum_size.y=64
+		style_slider(slider)
 		slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		slider.size_flags_vertical=Control.SIZE_SHRINK_CENTER
-		var track:=StyleBoxFlat.new();track.bg_color=Color("2e190f");track.set_corner_radius_all(10);track.content_margin_top=7;track.content_margin_bottom=7
-		var fill:=StyleBoxFlat.new();fill.bg_color=Color("f0b54d");fill.set_corner_radius_all(10);fill.content_margin_top=7;fill.content_margin_bottom=7
-		slider.add_theme_stylebox_override("slider",track)
-		slider.add_theme_stylebox_override("grabber_area",fill)
-		slider.add_theme_stylebox_override("grabber_area_highlight",fill)
-		for icon in ["grabber","grabber_highlight"]:slider.add_theme_icon_override(icon,grabber)
 		box.add_child(slider)
 		slider.value_changed.connect(func(value:float):
 			game.state.engagement[key]=int(value)
@@ -1090,7 +1106,11 @@ func build_settings(parent: Node) -> void:
 		button(qa,trn("WAFFLE-TEST-122 • +20.000 token","WAFFLE-TEST-122 • +20,000 tokens") if not game.state.qa_coupon_used else trn("Test kuponu kullanıldı","Test coupon redeemed"),func():tx(game.claim_test_coupon()),not game.state.qa_coupon_used and not ads.busy(),Color("47774f"))
 		button(qa,trn("100. gün test senaryosu","Day 100 test scenario"),func():tx(game.qa_day_100()),int(game.state.day)<100 and not ads.busy(),Color("8d642a"))
 	label(body,trn("Dil","Language"),26)
-	var selector:=OptionButton.new();selector.custom_minimum_size.y=52
+	var selector:=OptionButton.new();selector.custom_minimum_size.y=84
+	CafeTheme.apply_button(selector,Color("75432e"))
+	selector.add_theme_font_size_override("font_size",34)
+	selector.get_popup().add_theme_font_size_override("font_size",36)
+	selector.get_popup().add_theme_constant_override("v_separation",22)
 	for i in range(L10N.LANGS.size()):selector.add_item(L10N.NAMES[i],i)
 	selector.select(maxi(0,L10N.LANGS.find(game.state.language)))
 	body.add_child(selector)
@@ -1108,7 +1128,7 @@ func build_settings(parent: Node) -> void:
 		label(body,entry[1],24)
 		var slider:=HSlider.new()
 		slider.min_value=0;slider.max_value=100;slider.step=5;slider.value=game.state.engagement[key]
-		slider.custom_minimum_size.y=46
+		style_slider(slider)
 		body.add_child(slider)
 		slider.value_changed.connect(func(value:float):
 			game.state.engagement[key]=int(value)
@@ -1123,7 +1143,11 @@ func build_settings(parent: Node) -> void:
 			copy_diagnostics()
 			status=trn("Tanılama kaydı kopyalandı.","Diagnostic log copied.")
 			if is_instance_valid(message):message.text=status;message.show())
-	label(body,trn("Reklam sadece isteğe bağlıdır. Kozmetik gerçek para satışı bu sürümde kapalı.","Ads are optional. Real-money cosmetic sales are disabled in this version."),24)
+	if ads.privacy_available():
+		button(body,trn("Reklam gizliliği","Ad privacy"),ads.open_privacy,not ads.busy())
+	button(body,trn("Gizlilik politikası","Privacy policy"),func():OS.shell_open(Brand.privacy_url(str(game.state.language))))
+	label(body,trn("Reklamlar yalnızca isteğe bağlıdır; oyunda gerçek parayla satış yoktur.","Ads are optional; nothing in the game is sold for real money."),24)
+	label(body,"Waffle Ustası "+str(ProjectSettings.get_setting("application/config/version","")),20)
 
 func upgrade_icon(item: Dictionary) -> AtlasTexture:
 	if upgrade_icon_cache.has(item.id):return upgrade_icon_cache[item.id]
@@ -1174,7 +1198,8 @@ func _update_ad_offer() -> void:
 	var reward:=trn("+3 token","+3 tokens") if ad_kind=="tokens" else "+%d G"%amount
 	var title:=trn("Reklam izle • ","Watch ad • ")+reward
 	if ads.mock_enabled:title=trn("Test reklamı • ","Mock ad • ")+reward
-	elif ads.available():title=trn("Test videosu • ","Test video • ")+reward
+	elif ads.available() and OS.is_debug_build():title=trn("Test videosu • ","Test video • ")+reward
+	elif ads.available():pass
 	else:title=trn("Reklam şu an yok","Ads unavailable")
 	if reward_save_pending:
 		title=trn("Ödül kaydediliyor…","Saving reward…")

@@ -44,7 +44,7 @@ func request() -> bool:
 		return false
 	if mock_enabled:
 		return request_test()
-	_begin("admob-test")
+	_begin("admob")
 	changed.emit()
 	bridge.begin(serial,_native_event)
 	return true
@@ -132,6 +132,9 @@ func poll() -> void:
 
 func privacy_available() -> bool:
 	return bridge.available() and bridge.privacy_required()
+
+func refresh_consent() -> void:
+	if not mock_enabled:bridge.refresh_consent(func():changed.emit())
 
 func open_privacy() -> void:
 	if not foreground or busy() or not privacy_available():
