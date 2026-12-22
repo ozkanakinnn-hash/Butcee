@@ -253,3 +253,6 @@ gradle/actions/setup-gradle@v5 → `./gradlew assembleDebug` → upload-artifact
 - Kullanıcı çizilmiş süslemeleri "güzel değil" diye geri çevirdi; CC0 fotoğraf (Pixabay, eski Unsplash) ve kamu malı 19. yüzyıl gravürleri beğenildi. Davetiye, kart gibi işlerde fotoğraf/gravürle başla ve 6-8 örneği hemen göster.
 - Her görselin kaynağı, yazarı ve lisansı `catalog/sources.json`'a yazılır; lisans sayfadan doğrulanır, "ücretsiz" yazması yetmez. Tanınan kişi ve marka içeren görsel alınmaz.
 - Yazı tipini kullanmadan önce `ğ ı ş İ Ğ Ş ç ö ü` karakterlerini fontTools ile denetle; süslü el yazısı tiplerinin çoğunda eksiktir.
+- **Alt pencere (ModalBottomSheet) ayrı Android penceresidir:** kökteki `testTagsAsResourceId` içine geçmez; aynı semantik niteliği pencerenin `modifier`'ına da ver (`LocalSheetModifier`). iOS'ta ek iş gerekmez.
+- **Emülatör denemesi:** "Pixel Launcher isn't responding" penceresi yazıyı yutabilir; `input text` sonrası alanı oku, girilmediyse yinele.
+- iOS simülatör denemesi (`tesrif-ios-build.yml`, macos-15-intel) ilk seferde ~65 dk sürdü: 17 dk simülatör açılışı, kalanı derleme ve 3,5 dk deneme.

@@ -49,7 +49,13 @@ APP = "akin.ai6/akin.tesrif.MainActivity"
 
 
 def write(tag, text):
-    tap(find(tag)); adb("shell", "input", "text", text); time.sleep(.6); adb("shell", "input", "keyevent", "BACK"); time.sleep(1)
+    """Emülatörün "yanıt vermiyor" penceresi yazıyı yutabilir: girildiği görülene dek yinelenir."""
+    for _ in range(4):
+        tap(find(tag)); adb("shell", "input", "text", text); time.sleep(1)
+        ok = any(n.get("text") == text for n in nodes())
+        adb("shell", "input", "keyevent", "BACK"); time.sleep(1)
+        if ok: return
+    shot("HATA"); sys.exit(f"'{tag}' alanına yazılamadı")
 
 
 print(adb("install", "-r", APK))
