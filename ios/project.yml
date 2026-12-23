@@ -2,28 +2,18 @@ name: RamazanRehberi
 options:
   bundleIdPrefix: akin
   deploymentTarget:
-    iOS: "16.0"
+    iOS: "16.1"
   developmentLanguage: tr
 settings:
   base:
-    MARKETING_VERSION: "1.0.0"
+    MARKETING_VERSION: "1.1.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: ""
     # App Store derlemesinde (ios-release.yml) ekip kimliği komut satırından verilir;
     # Xcode imza sertifikası ve profilleri App Store Connect API anahtarıyla kendisi oluşturur.
     CODE_SIGN_STYLE: Automatic
-    # AdMob iOS kimlikleri: gerçek kimlikler gelene kadar Google'ın test kimlikleri
-    GAD_APP_ID: ca-app-pub-3940256099942544~1458002511
-    GAD_BANNER_ID: ca-app-pub-3940256099942544/2934735716
     ENABLE_USER_SCRIPT_SANDBOXING: NO
-packages:
-  GoogleMobileAds:
-    url: https://github.com/googleads/swift-package-manager-google-mobile-ads
-    exactVersion: 11.13.0
-  GoogleUMP:
-    url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform
-    exactVersion: 2.7.0
 targets:
   RamazanRehberi:
     type: application
@@ -42,11 +32,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: RamazanRehberi/RamazanRehberi.entitlements
         # App Store derlemesinde ios-release.yml verir (imzasız derlemelerde boş kalır)
         PROVISIONING_PROFILE_SPECIFIER: "$(APP_PROFILE)"
-        OTHER_LDFLAGS: ["-ObjC"]
     dependencies:
-      - package: GoogleMobileAds
-      - package: GoogleUMP
-        product: GoogleUserMessagingPlatform
       - target: RamazanWidget
         embed: true
   RamazanRehberiTests:
@@ -70,6 +56,15 @@ targets:
       - path: RamazanRehberi/Core/Calendars.swift
       - path: RamazanRehberi/Core/Content.swift
       - path: RamazanRehberi/Core/L10n.swift
+      - path: RamazanRehberi/Core/PrayerLog.swift
+      - path: RamazanRehberi/Core/DayPlanner.swift
+      - path: RamazanRehberi/Core/PlanStore.swift
+      - path: RamazanRehberi/Core/PrayerRing.swift
+      - path: RamazanRehberi/Core/PrayerActivity.swift
+      - path: RamazanRehberi/Core/PrayerIntents.swift
+      - path: RamazanRehberi/Core/HeroTime.swift
+      - path: RamazanRehberi/Resources/Hero
+        buildPhase: resources
       - path: RamazanRehberi/Resources/Data/content.json
         buildPhase: resources
       - path: RamazanRehberi/Resources/Fonts

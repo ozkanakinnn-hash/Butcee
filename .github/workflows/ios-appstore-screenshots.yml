@@ -3,6 +3,11 @@ name: iOS App Store ekran görüntüleri
 
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: 'Yalnız bu görüntüler (ör. "tr/02_takip en/05_tarif"); boş = hepsi'
+        required: false
+        default: ''
   push:
     paths: [ "ios/scripts/appstore_shots.sh", ".github/workflows/ios-appstore-screenshots.yml" ]
 
@@ -35,7 +40,7 @@ jobs:
       - name: Ekran görüntüleri
         run: |
           APP=$(find ios/simbuild/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
-          bash ios/scripts/appstore_shots.sh "$APP" docs/appstore/raw
+          ONLY="${{ github.event.inputs.only }}" bash ios/scripts/appstore_shots.sh "$APP" docs/appstore/raw
       - name: Görüntüleri kaydet
         if: always()
         run: |

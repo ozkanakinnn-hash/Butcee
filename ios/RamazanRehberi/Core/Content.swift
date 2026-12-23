@@ -8,36 +8,10 @@ struct Bi: Codable, Hashable {
   var text: String { L10n.isEnglish ? en : tr }
 }
 
-struct EsmaName: Codable, Hashable, Identifiable {
-  let number: Int
-  let arabic: String
-  let name: String
-  let meaningTr: String
-  let meaningEn: String
-  var id: Int { number }
-  var meaning: String { L10n.isEnglish ? meaningEn : meaningTr }
-}
-
 struct Benefit: Codable, Hashable {
   let title: Bi
   let body: Bi
   let source: String
-}
-
-struct Dua: Codable, Hashable {
-  let title: Bi
-  let arabic: String
-  let okunus: String
-  let meaning: Bi?
-  let source: String?
-}
-
-struct KandilInfo: Codable, Hashable, Identifiable {
-  let key: String
-  let name: Bi
-  let about: Bi
-  let duas: [Dua]
-  var id: String { key }
 }
 
 struct Country: Codable, Hashable {
@@ -116,16 +90,12 @@ struct EnglishSpiritual: Codable, Hashable {
 }
 
 private struct RawContent: Decodable {
-  struct Daily: Decodable { let messages: [[String]] }
   struct English: Decodable {
     let dishes: [String: String]
     let spiritual: [String: EnglishSpiritual]
     let nameMeanings: [String: String]
     let surahMeanings: [String]
-    let BISMILLAH_T: String
-    let surahTexts: [String: String]
   }
-  struct Esma: Decodable { let names: [EsmaName] }
   struct Fasting: Decodable {
     let religiousBenefits: [Benefit]
     let medicalBenefits: [Benefit]
@@ -133,12 +103,6 @@ private struct RawContent: Decodable {
     let iftarTips: [Bi]
     let sahurTips: [Bi]
     let dailyTips: [Bi]
-  }
-  struct Kandil: Decodable {
-    let general: [Dua]
-    let worship: [Bi]
-    let note: Bi
-    let kandiller: [KandilInfo]
   }
   struct Locations: Decodable { let countries: [Country] }
   struct Names: Decodable { let girls: [NameSuggestion]; let boys: [NameSuggestion] }
@@ -151,11 +115,8 @@ private struct RawContent: Decodable {
   struct I18n: Decodable { let dictionary: [String: String] }
   struct Motivation: Decodable { let sahur: [String]; let iftar: [String] }
 
-  let DailyMessages: Daily
   let EnglishContent: English
-  let EsmaulHusna: Esma
   let FastingKnowledge: Fasting
-  let KandilDualari: Kandil
   let LocationsData: Locations
   let NameSuggestions: Names
   let QuranData: Quran
@@ -173,27 +134,19 @@ struct EnglishContentData {
   let spiritual: [Int: EnglishSpiritual]
   let nameMeanings: [String: String]
   let surahMeanings: [String]
-  let bismillah: String
-  let surahTexts: [Int: String]
   func dish(_ tr: String) -> String { dishes[tr] ?? tr }
 }
 
 final class AppContent {
   static let shared = AppContent()
 
-  let dailyMessages: [(String, String)]
   let english: EnglishContentData
-  let esma: [EsmaName]
   let religiousBenefits: [Benefit]
   let medicalBenefits: [Benefit]
   let medicalNote: Bi
   let iftarTips: [Bi]
   let sahurTips: [Bi]
   let dailyTips: [Bi]
-  let generalDuas: [Dua]
-  let kandilWorship: [Bi]
-  let kandilNote: Bi
-  let kandiller: [KandilInfo]
   let countries: [Country]
   let girls: [NameSuggestion]
   let boys: [NameSuggestion]
@@ -212,27 +165,19 @@ final class AppContent {
   private init() {
     let url = Bundle.main.url(forResource: "content", withExtension: "json")!
     let raw = try! JSONDecoder().decode(RawContent.self, from: Data(contentsOf: url))
-    dailyMessages = raw.DailyMessages.messages.map { ($0[0], $0[1]) }
     let e = raw.EnglishContent
     english = EnglishContentData(
       dishes: e.dishes,
       spiritual: Dictionary(uniqueKeysWithValues: e.spiritual.compactMap { k, v in Int(k).map { ($0, v) } }),
       nameMeanings: e.nameMeanings,
-      surahMeanings: e.surahMeanings,
-      bismillah: e.BISMILLAH_T,
-      surahTexts: Dictionary(uniqueKeysWithValues: e.surahTexts.compactMap { k, v in Int(k).map { ($0, v) } })
+      surahMeanings: e.surahMeanings
     )
-    esma = raw.EsmaulHusna.names
     religiousBenefits = raw.FastingKnowledge.religiousBenefits
     medicalBenefits = raw.FastingKnowledge.medicalBenefits
     medicalNote = raw.FastingKnowledge.medicalNote
     iftarTips = raw.FastingKnowledge.iftarTips
     sahurTips = raw.FastingKnowledge.sahurTips
     dailyTips = raw.FastingKnowledge.dailyTips
-    generalDuas = raw.KandilDualari.general
-    kandilWorship = raw.KandilDualari.worship
-    kandilNote = raw.KandilDualari.note
-    kandiller = raw.KandilDualari.kandiller
     countries = raw.LocationsData.countries
     girls = raw.NameSuggestions.girls
     boys = raw.NameSuggestions.boys
@@ -251,19 +196,22 @@ final class AppContent {
 
   // MARK: - Günlük seçimler (Android ile aynı kurallar)
 
-  func dailyMessage(_ date: Date = Date()) -> String {
-    let m = dailyMessages[DateUtil.dayOfYear(date) % dailyMessages.count]
-    return L10n.isEnglish ? m.1 : m.0
-  }
-
-  func spiritualToday(_ date: Date = Date()) -> SpiritualItem {
+  func spiritualToday(_ date: Date = AppClock.now()) -> SpiritualItem {
     if let d = RamadanCalendar.dayOfRamadan(date) { return spiritualForDay(d) }
     return localized(spiritualGeneral[DateUtil.dayOfYear(date) % spiritualGeneral.count])
   }
 
+  /// Ramazan'ın `day`. günü: önce o güne yazılmış içerik (1-10, 15, 27 Kadir, 30), yoksa genel listeden sırayla.
+  /// Yeni içerik üretilmez; yalnız mevcut, kaynaklı metinler gün gün dağıtılır.
   func spiritualForDay(_ day: Int) -> SpiritualItem {
-    let n = spiritualRamadan.count
-    return localized(spiritualRamadan[((day - 1) % n + n) % n])
+    if let i = spiritualRamadan.first(where: { $0.day == day }) { return localized(i) }
+    guard !spiritualGeneral.isEmpty else {
+      let n = spiritualRamadan.count
+      return localized(spiritualRamadan[((day - 1) % n + n) % n])
+    }
+    let missing = (1...max(30, day)).filter { d in !spiritualRamadan.contains { $0.day == d } }
+    let idx = missing.firstIndex(of: day) ?? max(0, day)
+    return localized(spiritualGeneral[idx % spiritualGeneral.count])
   }
 
   private func localized(_ item: SpiritualItem) -> SpiritualItem {
@@ -276,7 +224,7 @@ final class AppContent {
     return i
   }
 
-  func namesToday(_ date: Date = Date()) -> ([NameSuggestion], [NameSuggestion]) {
+  func namesToday(_ date: Date = AppClock.now()) -> ([NameSuggestion], [NameSuggestion]) {
     let d = DateUtil.dayOfYear(date)
     func pick(_ list: [NameSuggestion]) -> [NameSuggestion] {
       (0..<3).map { list[(d * 3 + $0) % list.count] }.map { n in
@@ -301,15 +249,6 @@ final class AppContent {
   func tipForDay(_ day: Int) -> Bi {
     let n = dailyTips.count
     return dailyTips[((day - 1) % n + n) % n]
-  }
-
-  func kandilKey(for title: String) -> String? {
-    if title.contains("Regaip") { return "regaib" }
-    if title.contains("Miraç") { return "mirac" }
-    if title.contains("Berat") { return "berat" }
-    if title.contains("Kadir") { return "kadir" }
-    if title.contains("Mevlid Kandili") { return "mevlid" }
-    return nil
   }
 }
 

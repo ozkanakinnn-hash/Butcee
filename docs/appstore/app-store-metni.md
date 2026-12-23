@@ -29,65 +29,83 @@ Apple, uygulamada olmayan bir özelliği anlatan metni reddeder (Kural 2.3.1).
 
 **Alt başlık (Subtitle, en fazla 30):**
 ```
-Namaz vakti, ezan ve kıble
+Namaz takibi, vakit ve kaza
 ```
 
 **Tanıtım metni (Promotional Text, en fazla 170)** — sürüm göndermeden istediğiniz an değiştirilebilir:
 ```
-Ezan vakitleri ilçenizin resmî takvimiyle dakikası dakikasına. İftar–sahur sayacı, sade kıble pusulası, Kur'an-ı Kerim ve ana ekran widget'ları tek uygulamada.
+Ramazan Rehberi geldi: 30 günlük takvim, günlük hedefler ve 41 iftar tarifi. Namaz takibi, kilit ekranında geri sayım, otomatik kaza. Vakitler Diyanet ilçe takvimiyle.
 ```
 
 **Anahtar kelimeler (Keywords, en fazla 100, virgülle, boşluksuz):**
 ```
-namaz,kıble,iftar,sahur,oruç,kuran,imsak,zikirmatik,cami,dua,hatim,kandil,esma,cuma,namazvakti
+namaz,takip,kaza,kıble,iftar,sahur,oruç,kuran,imsak,ezan,hatim,zikirmatik,ramazan,tarif,seri,widget
 ```
 
 **Açıklama (Description, en fazla 4000):**
 ```
-Ezan & Vakit; namaz vakitlerini dakikası dakikasına gösteren, ezan vaktinde haber veren ve Ramazan'ı kolaylaştıran sade bir yardımcıdır.
+Ezan & Vakit, namazlarınızı takip etmenize yardım eden bir yardımcıdır: vakti girince haber verir, kıldığınız vakti tek dokunuşla işaretlersiniz, kaçırdıklarınız kaza listenize eklenir.
+
+NAMAZ TAKİBİ
+- Ana sayfada bugünün halkası: kılınan vakitler tek bakışta
+- Kıldığınız vakte dokunun; widget'tan, ezan bildiriminden ya da Siri'den de işaretleyin
+- Takip sekmesi: haftalık ve aylık görünüm, seri, vakit bazında oranlar
+- Otomatik kaza: işaretlediğiniz günlerde eksik kalan vakitler kaza listenize eklenir
+
+KİLİT EKRANI VE DYNAMIC ISLAND
+- Sıradaki vakte canlı geri sayım kilit ekranında ve Dynamic Island'da
+- Kıldım widget'ı: vakit girince ana ekrandan tek dokunuşla işaretleyin
+- Siri: "Ezan & Vakit sıradaki vakit", "Ezan & Vakit kıldım"
 
 NAMAZ VAKİTLERİ VE EZAN
-- Türkiye'deki tüm il ve ilçeler için resmî ilçe takvimiyle aynı vakitler
-- İmsak, Güneş, Öğle, İkindi, Akşam ve Yatsı için ezan sesli bildirim
-- Konumunuzla otomatik il/ilçe seçimi, dünya şehirleri için de vakitler
-- İnternet olmadan 30 gün doğru vakit
+- Türkiye'deki tüm il ve ilçeler için Diyanet ilçe takvimiyle aynı vakitler, bütün yıl telefonda
+- Ezan sesli bildirim; bildirimde "Kıldım" ve "20 dk sonra hatırlat"
+- Konumunuzla otomatik il ve ilçe seçimi, dünya şehirleri için de vakitler
 
-RAMAZAN VE ORUÇ
-- İftar ve sahur geri sayımı
-- Sahur davulu ve iftar hatırlatıcısı
+RAMAZAN REHBERİ
+- 30 günlük Ramazan takvimi: her gün namaz, Kur'an ve zikir ilerlemeniz
+- Gün detayı: imsak ve iftar saati, günlük hedefler, günün ayeti, hadisi ve duası (kaynaklarıyla)
+- İftar ve sahur geri sayımı, sahur ve iftar hatırlatıcısı
 - Oruç takibi, kaza ve nafile oruç sayacı
-- Her gün farklı oruç bilgisi, iftar ve sahur menüleri
 
-SADE KIBLE PUSULASI
-- Büyük, anlaşılır pusula: kaç derece döneceğiniz tek bakışta
-- Açılışta 8 çizme kalibrasyon anlatımı
-- Kıble Saati: güneşe bakarak pusulasız kontrol
+İFTAR TARİFLERİ VE MENÜ
+- 41 geleneksel tarif: çorba, ana yemek, yan lezzet ve tatlı
+- Kişi sayısına göre malzeme ayarı, adım adım işaretlenebilir tarif
+- Her güne iftar menüsü; yemeği değiştirin, beslenme tercihinize uyarlayın
+- Favoriler, pişirme geçmişi ve kendi notlarınız
 
-KUR'AN-I KERİM
-- Sayfa sayfa okuyucu; Arapça metin ve okunuş
-- Hatim takibi
+KUR'AN, KIBLE VE ARAÇLAR
+- Kur'an-ı Kerim okuyucu ve hatim takibi
+- Sade kıble pusulası ve Kıble Saati (Dahası menüsünde)
+- Zikirmatik, takvim, günün ayeti ve duası
 
-İBADET ARAÇLARI
-- Zikirmatik, Esmâü'l-Hüsnâ, kaza namazı takibi
-- Kandil duaları ve mübarek gün hatırlatmaları
-- Yakındaki camiler
-- Cuma, kandil ve bayram tebrik kartları
-
-DAHA FAZLASI
-- 4 ana ekran widget'ı: sıradaki vakit, günün vakitleri, oruç sayacı, günün ayeti
-- Karanlık tema, 3 renk teması, Türkçe ve İngilizce
-
+TASARIM
+- Gece mavisi koyu tema ve gündüz rahat okunan açık tema
 
 GİZLİLİK
-Hesap gerekmez. Kayıtlarınız yalnızca telefonunuzda saklanır.
+Hesap gerekmez. Takip kayıtlarınız yalnızca telefonunuzda saklanır.
 
-Not: Vakitler, Diyanet İşleri Başkanlığı'nın yayımladığı tablolar esas alınarak gösterilir. Bu uygulama Diyanet İşleri Başkanlığı ile bağlantılı değildir.
+Not: Vakitler, Diyanet İşleri Başkanlığı'nın yayımladığı ilçe tabloları esas alınarak gösterilir. Bu uygulama Diyanet İşleri Başkanlığı ile bağlantılı değildir.
 ```
 
 **Bu sürümdeki yenilikler (What's New)** — ilk sürümde istenmez; sonraki sürümler için örnek:
 ```
-- Sadeleştirilmiş kıble pusulası ve açılışta kalibrasyon anlatımı
-- Hata düzeltmeleri ve iyileştirmeler
+- Yeni Ramazan Rehberi: 30 günlük takvim, gün detayı ve günlük hedefler
+- Günün ayeti, hadisi ve duası kaynaklarıyla
+- 41 iftar tarifi: porsiyon ayarı, favoriler, pişirme geçmişi
+- İftar menünüzü düzenleyin, beslenme tercihinize uyarlayın
+- Yenilenen gece mavisi tasarım, açık ve koyu tema
+- Hata düzeltmeleri ve performans iyileştirmeleri
+```
+
+**İngilizce What's New:**
+```
+- New Ramadan Guide: 30-day calendar, day details and daily goals
+- Verse, hadith and dua of the day with sources
+- 41 iftar recipes with adjustable servings, favorites and cooking history
+- Edit your iftar menu and adapt it to your diet
+- Refreshed midnight blue design with light and dark mode
+- Bug fixes and performance improvements
 ```
 
 ---
@@ -97,48 +115,53 @@ Not: Vakitler, Diyanet İşleri Başkanlığı'nın yayımladığı tablolar esa
 App Store Connect → Uygulama Bilgileri → sağ üstteki dil menüsünden **English (U.S.)** ekleyin.
 
 **Name:** `Ezan & Vakit: Prayer Times` (26)
-**Subtitle:** `Adhan, qibla, Ramadan & Quran` (29)
+**Subtitle:** `Prayer tracker & qada log` (24)
 **Promotional Text:**
 ```
-Accurate prayer times with the adhan, an iftar & suhoor countdown, a simple qibla compass, the Quran and home-screen widgets — all in one app.
+New Ramadan Guide: a 30-day calendar, daily goals and 41 iftar recipes. Prayer tracking, a Lock Screen countdown and automatic qada. Official Diyanet district times.
 ```
 **Keywords:**
 ```
-salah,adhan,azan,qibla,ramadan,iftar,suhoor,quran,muslim,islam,mosque,dhikr,fasting,namaz,kaaba
+salah,tracker,qada,adhan,qibla,ramadan,iftar,suhoor,quran,muslim,streak,widget,fasting,namaz,dhikr
 ```
 **Description:**
 ```
-Ezan & Vakit shows accurate prayer times, plays the adhan on time and makes Ramadan easier.
+Ezan & Vakit helps you keep your daily prayers: it tells you when a prayer time begins, you mark the prayers you have performed with one tap, and missed ones go to your qada list.
 
-PRAYER TIMES & ADHAN
-- Official district times for every city and district in Türkiye, plus cities worldwide
-- Adhan notifications for Fajr, Sunrise, Dhuhr, Asr, Maghrib and Isha
-- Automatic location; 30 days of accurate times offline
+PRAYER TRACKING
+- Today's ring on the home screen shows your prayers at a glance
+- Tap a prayer to mark it; or mark it from the widget, the adhan notification or Siri
+- Tracking tab: weekly and monthly view, streak and per-prayer rates
+- Automatic qada: on days you track, unmarked prayers are added to your qada list
 
-RAMADAN & FASTING
-- Iftar and suhoor countdown, suhoor drum and iftar reminder
-- Fasting tracker with missed and voluntary fasts
-- A daily fasting tip and iftar & suhoor menus
+LOCK SCREEN AND DYNAMIC ISLAND
+- Live countdown to the next prayer on the Lock Screen and in the Dynamic Island
+- "Prayed" widget: mark from the Home Screen with one tap
+- Siri: "Next prayer in Ezan & Vakit", "Mark prayed in Ezan & Vakit"
 
-SIMPLE QIBLA COMPASS
-- A large, clear compass that tells you how many degrees to turn
-- Figure-8 calibration guide on start
-- Qibla time: check the direction with the sun, no compass needed
+PRAYER TIMES AND ADHAN
+- Official Diyanet district times for every city and district in Türkiye, the whole year on your phone
+- Adhan notifications with "Prayed" and "Remind me in 20 min" actions
+- Automatic location; cities worldwide
 
-THE QURAN
-- Page-by-page reader with Arabic text and transliteration
-- Khatm tracker
+RAMADAN GUIDE
+- 30-day Ramadan calendar with your daily prayer, Quran and dhikr progress
+- Day details: imsak and iftar times, daily goals, verse, hadith and dua of the day with sources
+- Iftar and suhoor countdown and reminders, fasting tracker
 
-WORSHIP TOOLS
-- Dhikr counter, the 99 Names, missed-prayer tracker
-- Kandil prayers and blessed-day reminders, nearby mosques
-- Friday, Kandil and Eid greeting cards
+IFTAR RECIPES AND MENUS
+- 41 traditional Turkish recipes (recipe text in Turkish): soups, mains, sides and desserts
+- Adjustable servings and step-by-step checklists
+- A daily iftar menu you can swap and adapt to your diet
+- Favorites, cooking history and personal notes
 
-MORE
-- 4 home-screen widgets, dark mode, 3 color themes, Turkish & English
+QURAN, QIBLA AND TOOLS
+- Quran reader with khatm tracker, simple qibla compass and Qibla time, dhikr counter, calendar
 
+DESIGN
+- Midnight blue dark theme and an easy-to-read light theme
 
-Prayer times are based on the tables published by Türkiye's Presidency of Religious Affairs (Diyanet). This app is not affiliated with Diyanet.
+Prayer times are based on the district tables published by Türkiye's Presidency of Religious Affairs (Diyanet). This app is not affiliated with Diyanet.
 ```
 
 ---
@@ -146,8 +169,9 @@ Prayer times are based on the tables published by Türkiye's Presidency of Relig
 ## 4. Ekran görüntüleri
 
 - Gerekli boyut: **6,9" iPhone — 1320 × 2868** (Apple daha küçük ekranlar için bunu otomatik küçültür). iPad sürümü yok, iPad görüntüsü gerekmez.
-- Hazır görüntüler: `docs/appstore/raw/tr/` (Türkçe) ve `docs/appstore/raw/en/` (İngilizce). GitHub'daki *iOS App Store ekran görüntüleri* iş akışı bunları simülatörde çeker.
-- Önerilen sıra: 01 ana sayfa → 02 oruç → 03 kıble → 04 Kur'an → 05 takvim → 06 zikirmatik → 07 aydınlık tema → 08 dahası. En az 3, en fazla 10.
+- **Yüklenecek (başlıklı) görüntüler:** `docs/appstore/framed/tr/` (Türkçe) ve `docs/appstore/framed/en/` (İngilizce), 10'ar adet, 1320 × 2868.
+- Ham simülatör görüntüleri `docs/appstore/raw/` içinde (GitHub'daki *iOS App Store ekran görüntüleri* iş akışı çeker); başlıkları `python3 tools/appstore_frames.py docs/appstore/raw docs/appstore/framed` ekler.
+- Sıra dosya numarasıyla aynı: 01 ana sayfa → 02 takip → 03 Ramazan takvimi → 04 Ramazan günü → 05 tarif → 06 kıble → 07 Kur'an → 08 kaza → 09 açık tema → 10 rehber.
 
 ---
 
@@ -158,13 +182,35 @@ Prayer times are based on the tables published by Türkiye's Presidency of Relig
 - **Notlar (Notes)** — İngilizce yazın:
 ```
 No account or login is required.
-Location (When In Use) is used only to pick the user's city for prayer times, to compute the qibla direction and to show nearby mosques; the user can also choose a city manually.
+Location (When In Use) is used only to pick the user's city for prayer times, and to compute the qibla direction; the user can also choose a city manually.
 The qibla compass needs a real device with a magnetometer; on the simulator it shows "Starting compass…".
-Notifications are scheduled locally on the device for prayer times; no push server is used.
-Ads are served by Google AdMob; consent is collected with Google's UMP form where required, and the IDFA is used only after App Tracking Transparency permission.
+Notifications are scheduled locally on the device for prayer times; no push server is used. Long-press a prayer notification to mark it as prayed.
+The Live Activity (Lock Screen / Dynamic Island countdown) starts when the app is opened; it can be turned off in the Tracking tab.
+This version shows no ads and has no in-app purchases.
+Ramadan Guide: open "Ramazan Rehberi" from the home screen card or from the "Dahası" (More) tab; tap any day in the 30-day calendar to see its details, goals and iftar menu. Recipes are under Dahası > Tarifler.
 ```
 
 ---
+
+### 5b. App Review mesajına yanıt (App Review → Reply) — İngilizce
+```
+Hello,
+
+Thank you for your review. We have substantially expanded Ezan & Vakit in this build (1.0.1) so that it offers a distinct, useful experience rather than a template prayer-times app:
+
+1. Prayer tracking: users mark each of the five daily prayers (home screen ring). A Tracking tab shows weekly and monthly views, streaks and per-prayer rates.
+2. Automatic qada (missed prayer) log: on tracked days, unmarked prayers are added to the user's qada list, which they work down over time.
+3. Ramadan Guide (new): a 30-day Ramadan calendar showing the user's daily prayer, Quran and dhikr progress; a detail page for every day with imsak/iftar times, daily goals and the verse, hadith and dua of the day with their sources.
+4. Iftar recipes and menus (new): 41 traditional recipes with adjustable servings and step-by-step checklists; a daily iftar menu the user can swap and adapt to dietary preferences; favorites, cooking history and notes.
+5. Live Activity: a live countdown to the next prayer on the Lock Screen and in the Dynamic Island.
+6. Interactive widget and App Shortcuts / Siri: mark a prayer without opening the app.
+7. Actionable adhan notifications: "Prayed" and "Remind me in 20 min".
+8. Prayer times are read from the official yearly district tables of Türkiye's Presidency of Religious Affairs, so they match to the minute.
+
+This build contains no ads and no in-app purchases. Updated screenshots showing these features are attached to the version.
+
+Thank you.
+```
 
 ## 6. Uygulama Gizliliği (App Privacy) yanıtları
 

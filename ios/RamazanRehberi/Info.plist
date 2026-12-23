@@ -19,23 +19,16 @@
   <key>UIAppFonts</key>
   <array>
     <string>amiri_bold.ttf</string><string>amiri_regular.ttf</string>
-    <string>inter_extrabold.ttf</string><string>inter_regular.ttf</string>
     <string>playfair_display_bold.ttf</string><string>playfair_display_italic.ttf</string>
   </array>
   <key>NSLocationWhenInUseUsageDescription</key>
-  <string>Kıble yönünü ve yakınızdaki camileri bulmak için konumunuz kullanılır. / Your location is used to find the qibla direction and nearby mosques.</string>
-  <key>NSPhotoLibraryAddUsageDescription</key>
-  <string>Özel gün kartlarını fotoğraflarınıza kaydetmek için. / To save special day cards to your photos.</string>
-  <key>NSUserTrackingUsageDescription</key>
-  <string>Reklamların size daha uygun olması için. / To show you more relevant ads.</string>
-  <key>GADApplicationIdentifier</key><string>$(GAD_APP_ID)</string>
-  <key>AdMobBannerId</key><string>$(GAD_BANNER_ID)</string>
-  <key>SKAdNetworkItems</key>
-  <array>
-    <dict><key>SKAdNetworkIdentifier</key><string>cstr6suwn9.skadnetwork</string></dict>
-  </array>
+  <string>Bulunduğunuz ilçenin namaz vakitlerini seçmek ve kıble yönünü göstermek için. / To pick the prayer times of your district and show the qibla direction.</string>
+  <key>NSCalendarsUsageDescription</key>
+  <string>Namazları toplantı ve etkinliklerinizin arasındaki boşluklara yerleştirmek için. Takviminiz yalnızca bu telefonda okunur. / To place prayers in the gaps between your events. Your calendar is read only on this iPhone.</string>
+  <key>NSCalendarsFullAccessUsageDescription</key>
+  <string>Namazları toplantı ve etkinliklerinizin arasındaki boşluklara yerleştirmek için. Takviminiz yalnızca bu telefonda okunur. / To place prayers in the gaps between your events. Your calendar is read only on this iPhone.</string>
+  <key>NSSupportsLiveActivities</key><true/>
   <key>UIBackgroundModes</key><array><string>fetch</string></array>
   <key>BGTaskSchedulerPermittedIdentifiers</key><array><string>akin.ai2.refresh</string></array>
-  <key>LSApplicationQueriesSchemes</key><array><string>instagram-stories</string><string>whatsapp</string></array>
 </dict>
 </plist>

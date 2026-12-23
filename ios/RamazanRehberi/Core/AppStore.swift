@@ -62,11 +62,29 @@ final class AppData: ObservableObject {
   @Published var readerFontStep: Int { didSet { d.set(readerFontStep, forKey: "hatim_font_step") } }
 
   // Kaza
-  @Published var kazaRemainingMap: [String: Int] { didSet { d.set(kazaRemainingMap, forKey: "kaza_kalan") } }
+  @Published var kazaRemainingMap: [String: Int] { didSet { d.set(kazaRemainingMap, forKey: "kaza_kalan"); PlanStore.qadaLeft = kazaTotalRemaining; planChanged() } }
   @Published var kazaPrayedMap: [String: Int] { didSet { d.set(kazaPrayedMap, forKey: "kaza_kilinan") } }
 
-  // Premium
-  @Published var isPremium: Bool { didSet { d.set(isPremium, forKey: "key_premium") } }
+  // Namaz takibi: kılınmayan vakitler otomatik kazaya eklensin mi (widget/Siri ile ortak depo)
+  @Published var autoKaza: Bool { didSet { s.set(autoKaza, forKey: PrayerLog.autoKazaKey) } }
+  /// Kilit ekranında sıradaki vakte canlı geri sayım (Canlı Etkinlik)
+  @Published var liveActivityEnabled: Bool { didSet { d.set(liveActivityEnabled, forKey: "key_live_activity"); LiveActivityManager.refresh() } }
+  /// Kıldım işaretleri değişince arayüzü tazelemek için sayaç
+  @Published var prayerLogVersion = 0
+  /// Günlük Kur'an / zikir kayıtları değişince artar (DailyLog).
+  @Published var dailyLogVersion = 0
+
+  // Gün planı (veri PlanStore'da, App Group'ta durur)
+  @Published var planBlocks: [PlanBlock] { didSet { PlanStore.blocks = planBlocks; planChanged() } }
+  @Published var planDuration: Int { didSet { PlanStore.duration = planDuration; planChanged() } }
+  @Published var planFriday: Bool { didSet { PlanStore.fridayMosque = planFriday; planChanged() } }
+  @Published var planQadaPace: Int { didSet { PlanStore.qadaPace = planQadaPace; planChanged() } }
+  /// Önerilen saat gelince hatırlat
+  @Published var planReminders: Bool { didSet { d.set(planReminders, forKey: "key_plan_reminders"); reschedule() } }
+  /// Sabah 08:00'de günün planını özetle
+  @Published var planMorning: Bool { didSet { d.set(planMorning, forKey: "key_plan_morning"); reschedule() } }
+  /// Plan verisi değişince ekranları tazelemek için sayaç
+  @Published var planVersion = 0
 
   private init() {
     let d = UserDefaults.standard, s = Shared.defaults
@@ -111,8 +129,29 @@ final class AppData: ObservableObject {
     readerFontStep = i("hatim_font_step", 1)
     kazaRemainingMap = (d.dictionary(forKey: "kaza_kalan") as? [String: Int]) ?? [:]
     kazaPrayedMap = (d.dictionary(forKey: "kaza_kilinan") as? [String: Int]) ?? [:]
-    isPremium = d.bool(forKey: "key_premium")
+    planBlocks = PlanStore.blocks
+    planDuration = PlanStore.duration
+    planFriday = PlanStore.fridayMosque
+    planQadaPace = PlanStore.qadaPace
+    planReminders = b("key_plan_reminders", true)
+    planMorning = b("key_plan_morning", true)
+    autoKaza = s.object(forKey: PrayerLog.autoKazaKey) == nil ? true : s.bool(forKey: PrayerLog.autoKazaKey)
+    liveActivityEnabled = b("key_live_activity", true)
+    NotificationCenter.default.addObserver(forName: PrayerLog.changedNotification, object: nil, queue: .main) { [weak self] _ in
+      self?.prayerLogVersion += 1
+      WidgetCenter.shared.reloadAllTimelines()
+      LiveActivityManager.refresh()
+      self?.reschedule()  // kılınan vakit için hatırlatma gelmesin
+    }
+    PlanStore.qadaLeft = kazaTotalRemaining
     if s.string(forKey: "key_language") == nil { s.set(lang, forKey: "key_language") }
+  }
+
+  /// Plan yeniden hesaplanmalı: ekranlar, widget ve hatırlatmalar tazelenir.
+  func planChanged() {
+    planVersion += 1
+    WidgetCenter.shared.reloadAllTimelines()
+    reschedule()
   }
 
   var locationLabel: String { "\(province) / \(district)" }
@@ -194,6 +233,22 @@ final class AppData: ObservableObject {
   func kazaAddDays(_ days: Int, includeVitir: Bool) {
     for v in KazaVakit.allCases where v != .vitir || includeVitir { kazaRemainingMap[v.rawValue] = kazaRemaining(v) + days }
   }
+  /// Takipte işaretlenmeyen geçmiş vakitleri kaza borcuna ekler (her gün yalnız bir kez).
+  @discardableResult
+  func applyAutoKaza(today: Date = Date()) -> Int {
+    // İmsaktan önce dünün yatsısı hâlâ kılınabilir: dün henüz kazaya işlenmez
+    let beforeImsak = PrayerLog.currentVakit(PrayerCache.timesFor(date: today), now: today) == nil
+    let missed = PrayerLog.reconcileMissed(today: today, includeYesterday: !beforeImsak)
+    var n = 0
+    for (v, c) in missed { if let k = KazaVakit(rawValue: v.kazaKey) { kazaAdd(k, c); n += c } }
+    return n
+  }
+
+  /// Bugünün bir vaktini işaretle / kaldır.
+  func togglePrayed(_ v: FarzVakit, on date: Date = Date()) {
+    PrayerLog.toggle(v, on: DateUtil.dateKey(date))
+  }
+
   func kazaReset() { kazaRemainingMap = [:]; kazaPrayedMap = [:] }
 }
 

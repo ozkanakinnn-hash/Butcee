@@ -1,5 +1,6 @@
 import WidgetKit
 import SwiftUI
+import ImageIO
 
 // MARK: - Veri
 
@@ -48,26 +49,13 @@ struct PrayerProvider: TimelineProvider {
 struct WPalette {
   let top: Color, bottom: Color, accent: Color, accentLight: Color, ink: Color, muted: Color, line: Color, dark: Bool
 
+  /// Uygulama ile aynı MIDNIGHT BLUE paleti. Eski tema/mod tercihleri artık görünümü değiştirmez.
   static func current(_ scheme: ColorScheme) -> WPalette {
-    let s = Shared.defaults
-    let mode = s.string(forKey: "key_theme_mode") ?? "SYSTEM"
-    let dark = mode == "DARK" || (mode == "SYSTEM" && scheme == .dark)
-    let theme = s.string(forKey: "key_color_theme") ?? "SARAY"
     func c(_ h: UInt32, _ a: Double = 1) -> Color {
       Color(.sRGB, red: Double((h >> 16) & 0xFF) / 255, green: Double((h >> 8) & 0xFF) / 255, blue: Double(h & 0xFF) / 255, opacity: a)
     }
-    if !dark {
-      switch theme {
-      case "IZNIK": return WPalette(top: c(0xFAFBFE), bottom: c(0xE3EAF2), accent: c(0x1A3F7A), accentLight: c(0x2A8C9C), ink: c(0x1B2230), muted: c(0x1B2230, 0.62), line: c(0x1A3F7A, 0.4), dark: false)
-      case "ZUMRUT": return WPalette(top: c(0xF7FBF7), bottom: c(0xDFEAE2), accent: c(0x1E6B4F), accentLight: c(0xA9831B), ink: c(0x1A241F), muted: c(0x1A241F, 0.62), line: c(0x1E6B4F, 0.4), dark: false)
-      default: return WPalette(top: c(0xFFFCF6), bottom: c(0xF3EAD8), accent: c(0x9E6B20), accentLight: c(0xC98A2C), ink: c(0x2B2823), muted: c(0x2B2823, 0.62), line: c(0x9E6B20, 0.4), dark: false)
-      }
-    }
-    switch theme {
-    case "IZNIK": return WPalette(top: c(0x0F1A33), bottom: c(0x04070F), accent: c(0x8DB1EA), accentLight: c(0xC9DBFA), ink: c(0xEEF3FB), muted: c(0xEEF3FB, 0.62), line: c(0x8DB1EA, 0.45), dark: true)
-    case "ZUMRUT": return WPalette(top: c(0x0C2219), bottom: c(0x030806), accent: c(0x6FD3A2), accentLight: c(0xE5C55A), ink: c(0xEEF6F0), muted: c(0xEEF6F0, 0.62), line: c(0x6FD3A2, 0.45), dark: true)
-    default: return WPalette(top: c(0x1D170E), bottom: c(0x060504), accent: c(0xE5B869), accentLight: c(0xF8DEA0), ink: c(0xF5EEDD), muted: c(0xF5EEDD, 0.62), line: c(0xE5B869, 0.45), dark: true)
-    }
+    return WPalette(top: c(0x102D55), bottom: c(0x06152F), accent: c(0x16B9FF), accentLight: c(0x55C8FF),
+                    ink: c(0xF4F8FF), muted: c(0xA9C4E5), line: c(0x1B5792, 0.7), dark: true)
   }
 }
 
@@ -93,9 +81,23 @@ struct StarShape: Shape {
 struct WidgetBackdrop: View {
   let p: WPalette
   var glow: UnitPoint = .topTrailing
+  var hero: Date? = nil
   var body: some View {
     ZStack {
       LinearGradient(colors: [p.top, p.bottom], startPoint: .topLeading, endPoint: .bottomTrailing)
+      if let hero, let img = WidgetHero.image(at: hero) {
+        // Uygulamadaki gibi vakte göre gökyüzü görseli; yazılar okunsun diye koyu katman.
+        Image(uiImage: img).resizable().scaledToFill()
+        LinearGradient(colors: [p.bottom.opacity(0.55), p.bottom.opacity(0.35), p.bottom.opacity(0.85)],
+                       startPoint: .top, endPoint: .bottom)
+      } else {
+        stars
+      }
+    }
+  }
+
+  private var stars: some View {
+    ZStack {
       RadialGradient(colors: [p.accent.opacity(p.dark ? 0.22 : 0.14), .clear], center: glow, startRadius: 0, endRadius: 220)
       Canvas { ctx, size in
         let step: CGFloat = 52
@@ -110,6 +112,25 @@ struct WidgetBackdrop: View {
         }
       }
     }
+  }
+}
+
+/// Widget zemin görseli: vakte göre (HeroTime) 12 görselden biri; bellek sınırı için küçültülerek yüklenir.
+enum WidgetHero {
+  private static var cache: [String: UIImage] = [:]
+  static func image(at date: Date) -> UIImage? {
+    let times = PrayerCache.timesFor(date: date)
+    let name = HeroTime.imageName(times, now: HeroTime.nowMinutes(date))
+    if let c = cache[name] { return c }
+    guard let url = Bundle.main.url(forResource: name, withExtension: "webp"),
+          let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+    let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                 kCGImageSourceThumbnailMaxPixelSize: 700,
+                                 kCGImageSourceCreateThumbnailWithTransform: true]
+    guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+    let img = UIImage(cgImage: cg)
+    cache = [name: img]
+    return img
   }
 }
 
@@ -141,9 +162,9 @@ struct CrescentMark: View {
 }
 
 extension View {
-  @ViewBuilder func widgetBackground(_ p: WPalette, glow: UnitPoint = .topTrailing) -> some View {
-    if #available(iOS 17.0, *) { containerBackground(for: .widget) { WidgetBackdrop(p: p, glow: glow) } }
-    else { background(WidgetBackdrop(p: p, glow: glow)) }
+  @ViewBuilder func widgetBackground(_ p: WPalette, glow: UnitPoint = .topTrailing, hero: Date? = nil) -> some View {
+    if #available(iOS 17.0, *) { containerBackground(for: .widget) { WidgetBackdrop(p: p, glow: glow, hero: hero) } }
+    else { padding(16).background(WidgetBackdrop(p: p, glow: glow, hero: hero)) }   // iOS 16: sistem kenar boşluğu eklemez (17+ ekler)
   }
 }
 
@@ -193,7 +214,7 @@ struct NextPrayerView: View {
         }
         .frame(width: g.size.width, height: g.size.height)
       }
-      .widgetBackground(p)
+      .widgetBackground(p, hero: e.date)
     }
   }
 }
@@ -271,7 +292,7 @@ struct FiveTimesView: View {
       }
     }
     .padding(2)
-    .widgetBackground(p, glow: .top)
+    .widgetBackground(p, glow: .top, hero: e.date)
   }
 }
 
@@ -380,7 +401,7 @@ struct FastingView: View {
       }
     }
     .padding(2)
-    .widgetBackground(p, glow: .topLeading)
+    .widgetBackground(p, glow: .topLeading, hero: e.date)
   }
 
   /// Sıradaki kandil / bayram: (ad, "N gün kaldı")
@@ -479,9 +500,12 @@ struct FastingWidget: Widget {
 @main
 struct RamazanWidgetBundle: WidgetBundle {
   var body: some Widget {
+    PlanWidget()
     NextPrayerWidget()
     FiveTimesWidget()
     SpiritualWidget()
     FastingWidget()
+    MarkPrayedWidget()
+    PrayerLiveActivityWidget()
   }
 }
