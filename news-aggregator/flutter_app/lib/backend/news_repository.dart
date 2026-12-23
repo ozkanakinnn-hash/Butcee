@@ -48,6 +48,20 @@ class NewsRepository {
   }
 
   /// Son depremler (quakes/latest; sunucu 2 dakikada bir yeniler).
+/// Son Dakika zaman çizelgesi: son 24 saatte son dakikaya girmiş olaylar (`sd_at`, sunucunun son dakika masası
+  /// yazar; kalıcı), en yeni önce, canlı dinleme. Tek alanlı aralık sorgusu → ek dizin gerekmez. Şu an süren son
+  /// dakikalar [ArticlesRecord.isLiveBreaking] ile işaretlenir.
+  Stream<List<ArticlesRecord>> watchBreakingTimeline({DateTime? now, int limit = 40}) {
+    final since = (now ?? DateTime.now()).subtract(const Duration(hours: 24));
+    return _db
+        .collection('articles')
+        .where('sd_at', isGreaterThanOrEqualTo: Timestamp.fromDate(since))
+        .orderBy('sd_at', descending: true)
+        .limit(limit)
+        .snapshots()
+        .map((qs) => sortBreakingTimeline(qs.docs.map(ArticlesRecord.fromSnapshot).where((a) => a.verified).toList()));
+  }
+
   Stream<Map<String, dynamic>?> watchQuakes() => _db.doc('quakes/latest').snapshots().map((d) => d.data());
 
   /// Dolu kategoriler (sunucu bakım turunda yazar: son 3 günde doğrulanmış olayı olanlar). Belge yoksa null →
@@ -397,4 +411,17 @@ List<VerifiedPick> rankVerifiedPicks(List<ArticlesRecord> stories, Map<String, (
     return (y.article.publishedAt ?? DateTime(0)).compareTo(x.article.publishedAt ?? DateTime(0));
   });
   return picks;
+}
+
+
+/// Zaman çizelgesi sırası: şu an süren son dakikalar üstte, sonra en yeni son dakika önce.
+List<ArticlesRecord> sortBreakingTimeline(List<ArticlesRecord> items) {
+  final list = [...items];
+  list.sort((a, b) {
+    if (a.isLiveBreaking != b.isLiveBreaking) return a.isLiveBreaking ? -1 : 1;
+    final ta = a.sdAt ?? a.breakingAt ?? a.verifiedAt ?? a.publishedAt ?? DateTime(2000);
+    final tb = b.sdAt ?? b.breakingAt ?? b.verifiedAt ?? b.publishedAt ?? DateTime(2000);
+    return tb.compareTo(ta);
+  });
+  return list;
 }

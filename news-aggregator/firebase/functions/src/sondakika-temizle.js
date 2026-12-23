@@ -97,6 +97,9 @@ function guncelleme(a = {}, k, { now = Date.now(), FieldValue, Timestamp, db } =
     }
     if (!a.breaking_at) u.breaking_at = Timestamp.fromMillis(Math.max(ms(a.brief && a.brief.at), ms(a.verified_at)) || now);
     if (a.sd_seviye !== k.seviye) u.sd_seviye = k.seviye;
+    // Kalıcı geçmiş (uygulamadaki "son 24 saat" zaman çizelgesi): ilk son dakika anı ve en yüksek kademe; silinmez
+    if (!a.sd_at) u.sd_at = Timestamp.fromMillis(ms(a.breaking_at) || Math.max(ms(a.brief && a.brief.at), ms(a.verified_at)) || now);
+    if (a.sd_kademe !== 'flas' && a.sd_kademe !== k.seviye) u.sd_kademe = k.seviye;
   } else {
     if (cat === 'son-dakika') {
       const once = catId(a.kategori_once);

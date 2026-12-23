@@ -14,6 +14,10 @@ class ArticlesRecord {
       publishedAt = (data['published_at'] as Timestamp?)?.toDate(),
       contentHash = data['content_hash'] as String? ?? '',
       breakingAt = (data['breaking_at'] as Timestamp?)?.toDate(),
+      verifiedAt = (data['verified_at'] as Timestamp?)?.toDate(),
+      sdAt = (data['sd_at'] as Timestamp?)?.toDate(),
+      sdKademe = data['sd_kademe'] as String? ?? '',
+      sdSeviye = data['sd_seviye'] as String? ?? '',
       topicOnly = data['topic_only'] as bool? ?? false,
       alsoBy = ((data['also_by'] as List?) ?? const []).whereType<String>().toList(),
       storyId = data['story_id'] as String? ?? '',
@@ -77,6 +81,22 @@ class ArticlesRecord {
 
   /// Son Dakika olarak işaretlendiyse zamanı.
   final DateTime? breakingAt;
+
+  /// Doğrulanma (yayına girme) zamanı.
+  final DateTime? verifiedAt;
+
+  /// Son dakika masası (sunucu): ilk son dakika anı ve kademesi ('flas' | 'son_dakika'); kalıcı geçmiş.
+  final DateTime? sdAt;
+  final String sdKademe;
+
+  /// Şu an süren son dakikanın kademesi (son dakika bitince boşalır).
+  final String sdSeviye;
+
+  /// Şu an son dakikada mı (Son Dakika kategorisinde)?
+  bool get isLiveBreaking => categoryId?.id == 'son-dakika';
+
+  /// Gösterilecek kademe: FLAŞ mı?
+  bool get isFlash => (sdSeviye.isNotEmpty ? sdSeviye : sdKademe) == 'flas';
   bool get isBreaking => breakingAt != null;
 
   /// Arayüzde "Son Dakika" etiketi yalnız taze haberde (3 saat). Eski son dakika haberi kendi kategorisiyle

@@ -310,6 +310,7 @@ test('Son dakika masası: tek karar — sekme ve etiket aynı; kademe, 2 saat ku
   assert.equal(u.category_id.id, 'son-dakika');
   assert.equal(u.kategori_once, 'ekonomi');
   assert.ok(u.breaking_at, 'etiket için breaking_at yazılır (sekme = etiket)');
+  assert.ok(u.sd_at && u.sd_kademe === 'son_dakika', 'kalıcı geçmiş alanları');
   // 2 saat sonra gelişme yoksa: Ekonomi'ye döner, etiket kalkar
   const sonra = { ...bolat, category_id: { id: 'son-dakika' }, kategori_once: 'ekonomi', breaking_at: u.breaking_at, sd_seviye: 'son_dakika' };
   const k2 = karar(sonra, now + 2.5 * 3_600_000);
@@ -317,6 +318,7 @@ test('Son dakika masası: tek karar — sekme ve etiket aynı; kademe, 2 saat ku
   const u2 = guncelleme(sonra, k2, { ...env, now: now + 2.5 * 3_600_000 });
   assert.equal(u2.category_id.id, 'ekonomi');
   assert.ok(u2.breaking_at && u2.breaking_kaynak, 'etiket kaldırılır, kaynak işareti saklanır');
+  assert.ok(!('sd_at' in u2) && !('sd_kademe' in u2), 'geçmiş alanları silinmez');
   // Yeni gelişme (özet güncellendi) → 2 saat daha son dakikada; ama ilk doğrulamadan 4 saat sonra kesin çıkar
   assert.equal(karar({ ...sonra, brief: { n: 9, at: now + 2.4 * 3_600_000 } }, now + 2.5 * 3_600_000).sd, true);
   assert.equal(karar({ ...sonra, brief: { n: 9, at: now + 4.4 * 3_600_000 } }, now + 4.5 * 3_600_000).sd, false);
@@ -329,7 +331,7 @@ test('Son dakika masası: tek karar — sekme ve etiket aynı; kademe, 2 saat ku
   assert.equal(karar({ ...sira, sd_elle: true, sd_elle_at: now - 60_000 }, now).sd, true);
   assert.equal(karar({ ...bolat, sd_elle: false }, now).sd, false);
   // Değişiklik yoksa yazma yok
-  assert.equal(guncelleme({ ...bolat, category_id: { id: 'son-dakika' }, breaking_at: 1, sd_seviye: 'son_dakika' }, k, env), null);
+  assert.equal(guncelleme({ ...bolat, category_id: { id: 'son-dakika' }, breaking_at: 1, sd_seviye: 'son_dakika', sd_at: 1, sd_kademe: 'son_dakika' }, k, env), null);
 });
 
 test('Son dakika masası: aynı konunun ikinci kopyası son dakikada görünmez', () => {

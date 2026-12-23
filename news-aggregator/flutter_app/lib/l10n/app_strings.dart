@@ -474,6 +474,12 @@ class S {
   String get representativeImage => _t('Temsili görsel', 'Representative image');
   String get representativeShort => _t('Temsili', 'Illustrative');
   String get breakingShort => _t('Son Dakika', 'Breaking');
+  String get flashLabel => _t('FLAŞ', 'FLASH');
+  String get liveLabel => _t('CANLI', 'LIVE');
+  String get breakingNoneNow => _t('Şu an süren son dakika yok. Olduğunda burada ve bildirimde ilk siz görürsünüz.', 'No breaking news right now. You will see it here and in a notification first.');
+  String get breakingLast24h => _t('Son 24 saat', 'Last 24 hours');
+  String get breakingEmpty24h => _t('Son 24 saatte son dakika haberi olmadı.', 'No breaking news in the last 24 hours.');
+  String get breakingError => _t('Son dakika haberleri yüklenemedi.', 'Could not load breaking news.');
   String get archivePhoto => _t('Arşiv fotoğrafı', 'Archive photo');
   String photoCredit(String c) => _t('Fotoğraf: $c', 'Photo: $c');
   String get sourcesSection => _t('Kaynaklar', 'Sources');
