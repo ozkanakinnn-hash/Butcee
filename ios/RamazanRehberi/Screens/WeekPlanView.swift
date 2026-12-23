@@ -35,7 +35,7 @@ struct WeekPlanView: View {
     .onChange(of: store.planVersion) { _ in rebuild() }
     .onChange(of: store.prayerLogVersion) { _ in rebuild() }
     .onChange(of: prayers.today) { _ in rebuild() }
-    .sheet(item: $open) { d in DayPlanSheet(day: d) }
+    .sheet(item: $open) { d in WeekDayPlanSheet(day: d) }
     .sheet(item: $editing) { BlockEditor(block: $0.block, isNew: $0.isNew) }
   }
 
@@ -221,7 +221,7 @@ struct WeekPlanView: View {
 }
 
 /// Haftadan seçilen günün planı.
-struct DayPlanSheet: View {
+struct WeekDayPlanSheet: View {
   @Environment(\.dismiss) private var dismiss
   @EnvironmentObject var store: AppData
   let day: WeekPlanView.PlanDay

@@ -20,6 +20,22 @@ enum L10n {
 
   /// iOS sürümüne özgü ek metinler (Android sözlüğünde olmayanlar).
   static let extra: [String: String] = [
+    "Başlayalım": "Let's start",
+    "Devam": "Continue",
+    "Daha sonra": "Later",
+    "Size nasıl hitap edelim?": "What should we call you?",
+    "Namaz vakitleri için konumunuzu seçin": "Choose your location for prayer times",
+    "İmsaktan önce": "Before imsak",
+    "İftardan önce": "Before iftar",
+    "İftar hatırlatıcısı": "Iftar reminder",
+    "Sahur hatırlatıcısı": "Suhoor reminder",
+    "Orucunuzu hurma veya suyla açın • Afiyet olsun": "Break your fast with dates or water • Enjoy",
+    "İftar vakti! Allah kabul etsin 🤲": "Iftar time! May Allah accept your fast 🤲",
+    "Bildirim Sihirbazı • Ezan gelmiyor mu?": "Notification wizard • No adhan?",
+    "İznik Çinisi": "Iznik Tile",
+    "Zümrüt": "Emerald",
+    "Saray": "Palace",
+    "🔒 Planınız, takviminiz ve kayıtlarınız cihazınızda kalır. Hesap, reklam ve izleme yok.": "🔒 Your plan, calendar and records stay on your device. No account, no ads, no tracking.",
     // Midnight Blue tasarımı
     "Kıldım": "Prayed",
     "Kılındı": "Prayed ✓",

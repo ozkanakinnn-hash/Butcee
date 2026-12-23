@@ -190,4 +190,12 @@ final class PlannerTests: XCTestCase {
     XCTAssertEqual(DayPlanner.date(1470, on: d), date(2030, 1, 10, 0, 30))
     XCTAssertEqual(DayPlanner.minute(date(2030, 1, 10, 0, 30), on: d), 1470)
   }
+
+  /// İlk açılış ekranındaki düğmeler İngilizcede Türkçe kalmasın.
+  func testOnboardingIsTranslated() {
+    L10n.current = "en"
+    for k in ["Başlayalım", "Devam", "Daha sonra", "Bildirim izni ver", "Size nasıl hitap edelim?", "Hitap Edilecek İsim", "Namaz vakitleri için konumunuzu seçin", "Kaydet", "Kapat"] {
+      XCTAssertNotEqual(L10n.t(k), k, k)
+    }
+  }
 }

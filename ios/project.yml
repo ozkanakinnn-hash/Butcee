@@ -21,6 +21,7 @@ targets:
     scheme:
       testTargets:
         - RamazanRehberiTests
+        - RamazanRehberiUITests
     sources:
       - path: RamazanRehberi
     settings:
@@ -45,6 +46,17 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: akin.ai2.tests
+        GENERATE_INFOPLIST_FILE: YES
+  RamazanRehberiUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: RamazanRehberiUITests
+    dependencies:
+      - target: RamazanRehberi
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: akin.ai2.uitests
         GENERATE_INFOPLIST_FILE: YES
   RamazanWidget:
     type: app-extension
