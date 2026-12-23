@@ -30,14 +30,35 @@ const catId = (c) => (!c ? '' : typeof c === 'string' ? c.split('/').pop() : c.i
 const kaynakSayisi = (a = {}) => Number((a.brief && a.brief.n) || a.source_count) || (Array.isArray(a.sources) ? a.sources.length : 0) || 1;
 
 /** Kademe: 'flas' | 'son_dakika' | '' (yalnız içerik ve yayıncı sayısına göre; zaman bakmaz). */
+/**
+ * Rutin/servis başlığı: piyasa "son durum", fiyat listesi, analiz ("mercek altında") — haber değeri olsa da son dakika
+ * değildir ve bülteni doldurmamalıdır (23 Aralık sabahı: "Dolar, euro ve akaryakıt fiyatlarında son durum" SON DAKİKA'ydı).
+ */
+const RUTIN = /son durum|fiyatlar[ıi]nda|fiyatlar[ıi] (ne kadar|bug[uü]n)|mercek alt[ıi]nda|piyasalarda|g[uü]ne (nas[ıi]l )?ba[sş]lad[ıi]|canl[ıi] (takip|izle|anlat)|kapan[ıi][sş] (fiyat|seviye)|a[cç][ıi]l[ıi][sş] (fiyat|seviye)|[ıi]n son hali|g[uü]ncel (fiyat|liste)/i;
+const rutinBaslik = (t = '') => RUTIN.test(String(t));
+
+/** Deprem başlığı ve büyüklüğü: 4,5'ten küçük (ya da büyüklüğü yazmayan) deprem son dakika değildir. */
+function depremBuyuklugu(t = '') {
+  const s = String(t);
+  if (!/deprem|sars[ıi]nt[ıi]/i.test(s)) return null;
+  const m = /(\d{1,2})(?:[,.](\d))?\s*(?:b[uü]y[uü]kl[uü][gğ]|ml\b|mw\b|şiddet)/i.exec(s);
+  if (m) return Number(`${m[1]}.${m[2] || 0}`);
+  const d = /\b([1-9])[,.](\d)\b/.exec(s); // "Van'da 5,4" gibi yalın büyüklük
+  return d ? Number(`${d[1]}.${d[2]}`) : 0;
+}
+const kucukDeprem = (t = '') => { const b = depremBuyuklugu(t); return b !== null && b < 4.5; };
+
+/** Kademe: 'flas' | 'son_dakika' | '' (yalnız içerik ve yayıncı sayısına göre; zaman bakmaz). */
 function seviye(a = {}) {
   const mk = require('./make');
   // Yalnız kendi (yapay zekâ) başlığımız: yayıncı başlığındaki "saldırı/ölü" gibi geçen kelimeler (anma mesajı,
   // dava haberi) yanlışlıkla FLAŞ yapıyordu. Kendi başlığı yoksa yayıncı başlığı.
   const baslik = a.ai_title || a.title || '';
   const n = kaynakSayisi(a);
+  if (rutinBaslik(baslik) || kucukDeprem(baslik)) return '';
   if (n >= 2 && (mk.isOlaganustu(baslik) || require('./gorsel').hassasOlay(baslik))) return 'flas';
-  if (n >= 6 || (n >= 2 && mk.genisKitle(baslik))) return 'son_dakika';
+  // Geniş kitle (asgari ücret, zam, faiz…) en az 3 yayıncı; konu ne olursa olsun 6+ yayıncı
+  if (n >= 6 || (n >= 3 && mk.genisKitle(baslik))) return 'son_dakika';
   return '';
 }
 
@@ -217,4 +238,4 @@ async function elleKomut(db, arg = '', { kaldir = false, now = Date.now() } = {}
   return a.verified ? `🔴 Son dakika yapıldı (2 saat): ${baslik}` : `🔴 İşaretlendi ama haber henüz doğrulanmamış (özeti yok); özet yazılınca sekmede görünür: ${baslik}`;
 }
 
-module.exports = { tekrarBul, benzer, runSonDakikaTemizle, tasinmali, gercekSonDakika, seviye, karar, guncelleme, elleKomut, kacanAlarm, TAZE_MS, PENCERE_MS, AZAMI_MS };
+module.exports = { rutinBaslik, kucukDeprem, depremBuyuklugu, tekrarBul, benzer, runSonDakikaTemizle, tasinmali, gercekSonDakika, seviye, karar, guncelleme, elleKomut, kacanAlarm, TAZE_MS, PENCERE_MS, AZAMI_MS };

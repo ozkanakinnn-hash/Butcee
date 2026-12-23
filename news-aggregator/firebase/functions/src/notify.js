@@ -372,7 +372,20 @@ function pickBriefingStories(stories, now) {
   // Sıralama yayıncı sayısı × tazelik: Gece bülteninin manşeti sabahki (10 saatlik) haber olmasın.
   // ilk görülme ≤3 sa: tam puan, ≤8 sa: yarım, daha eski: çeyrek.
   const agirlik = (x) => { const yas = now - (x.first_ms || x.last_ms); return x.srcs.length * (yas <= 3 * 3_600_000 ? 1 : yas <= 8 * 3_600_000 ? 0.5 : 0.25); };
-  const picks = [...fresh].sort((a, b) => agirlik(b) - agirlik(a) || b.last_ms - a.last_ms).slice(0, BRIEFING_ITEMS);
+  // 23 Aralık: rutin "son durum" haberleri bültene girmez; aynı olay (iki deprem haberi, benzer başlıklar) bir kez girer.
+  const sd = require('./sondakika-temizle');
+  const picks = [];
+  let depremVar = false;
+  for (const x of [...fresh].sort((a, b) => agirlik(b) - agirlik(a) || b.last_ms - a.last_ms)) {
+    if (picks.length >= BRIEFING_ITEMS) break;
+    const t = String(x.title || '');
+    if (sd.rutinBaslik(t)) continue;
+    const deprem = sd.depremBuyuklugu(t) !== null;
+    if (deprem && depremVar) continue;
+    if (picks.some((p) => sd.benzer(t, p.title))) continue;
+    if (deprem) depremVar = true;
+    picks.push(x);
+  }
   return { picks, fresh };
 }
 

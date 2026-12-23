@@ -261,7 +261,7 @@ test('Son Dakika sekmesi: 3 saatten eski ve sıradan haber Gündem\'e taşınır
   const now = Date.parse('2026-12-22T18:40:00Z');
   assert.equal(tasinmali({ breaking_at: now - 4 * 3_600_000, source_count: 9, ai_title: 'Asgari ücret belli oldu' }, now), 'eski');
   assert.equal(tasinmali({ breaking_at: now - 600_000, source_count: 2, ai_title: 'Meddahlık geleneği kütüphanede anlatıldı' }, now), 'sıradan');
-  assert.equal(tasinmali({ breaking_at: now - 600_000, source_count: 2, ai_title: '2027 asgari ücret 36 bin 521 TL oldu' }, now), '', 'geniş kitle haberi kalır');
+  assert.equal(tasinmali({ breaking_at: now - 600_000, source_count: 3, ai_title: '2027 asgari ücret 36 bin 521 TL oldu' }, now), '', 'geniş kitle haberi kalır');
   assert.equal(tasinmali({ breaking_at: now - 600_000, source_count: 6, ai_title: 'Valilik açıklama yaptı' }, now), '', '6+ yayıncı');
   assert.equal(tasinmali({ breaking_at: now - 600_000, source_count: 3, ai_title: "Bakan Göktaş'tan sosyal medya düzenlemesi açıklaması" }, now), 'sıradan', 'son dakika akışından gelmesi yetmez');
   assert.equal(tasinmali({ breaking_at: now - 600_000, source_count: 2, ai_title: "Gaziantep'te fizyoterapi merkezinde yangın: 3 ölü" }, now), '', 'olağanüstü olay');
@@ -293,7 +293,13 @@ test('Son dakika masası: tek karar — sekme ve etiket aynı; kademe, 2 saat ku
   const db = { doc: (p) => ({ id: p.split('/')[1] }) };
   const env = { now, FieldValue, Timestamp, db };
   assert.equal(seviye({ ai_title: 'Konya’da bina çöktü: 3 ölü', brief: { n: 2 } }), 'flas');
-  assert.equal(seviye({ ai_title: '2027 asgari ücret açıklandı', brief: { n: 2 } }), 'son_dakika');
+  assert.equal(seviye({ ai_title: '2027 asgari ücret açıklandı', brief: { n: 3 } }), 'son_dakika');
+  assert.equal(seviye({ ai_title: '2027 asgari ücret açıklandı', brief: { n: 2 } }), '', 'geniş kitle en az 3 yayıncı');
+  assert.equal(seviye({ ai_title: 'Dolar, euro ve akaryakıt fiyatlarında son durum', brief: { n: 4 } }), '', 'rutin');
+  assert.equal(seviye({ ai_title: 'Dolar 21 ayın zirvesine yaklaşırken ABD enflasyon verisi mercek altında', brief: { n: 3 } }), '');
+  assert.equal(seviye({ ai_title: 'Midilli merkezli deprem İzmir’de hissedildi', brief: { n: 3 } }), '', 'büyüklüğü yazmayan deprem');
+  assert.equal(seviye({ ai_title: 'Ege Denizi\'nde 4 büyüklüğünde sarsıntı', brief: { n: 3 } }), '');
+  assert.equal(seviye({ ai_title: 'Malatya’da 5,2 büyüklüğünde deprem', brief: { n: 2 } }), 'flas');
   assert.equal(seviye({ ai_title: 'Bakan açıklama yaptı', brief: { n: 9 } }), 'son_dakika');
   assert.equal(seviye({ ai_title: 'İyilik Treni yola çıktı', brief: { n: 3 } }), '');
   // Bolat örneği: Ekonomi kategorisinde, 7 yayıncı, 35 dk önce → son dakikaya yükselir, eski kategorisi saklanır
@@ -334,8 +340,8 @@ test('Son dakika masası: aynı konunun ikinci kopyası son dakikada görünmez'
   const a = (id, t, n, dk) => ({ id, a: { ai_title: t, brief: { n }, verified_at: now - dk * 60_000 } });
   const t = tekrarBul([
     a('x', '2027 asgari ücreti net 36.521 TL oldu', 7, 30),
-    a('y', 'Asgari ücret artışı bazı ödemeleri de değiştirdi', 2, 80),
-    a('z', 'Asgari ücret artışıyla birçok ödeme tutarı güncellendi', 2, 90),
+    a('y', 'Asgari ücret artışı bazı ödemeleri de değiştirdi', 3, 80),
+    a('z', 'Asgari ücret artışıyla birçok ödeme tutarı güncellendi', 3, 90),
   ], now);
   assert.deepEqual(t, ['z']);
 });

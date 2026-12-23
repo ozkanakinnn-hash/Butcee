@@ -557,3 +557,16 @@ test('Bülten: eski süreç başlığı girmez, manşet tazelikle ağırlıkland
   assert.ok(!picks.some((p) => p.id === 'a'), 'geçmiş süreç başlığı yok');
   assert.equal(picks[0].id, 'c', 'taze haber manşet');
 });
+
+test('Bülten: aynı deprem iki kez ve rutin "son durum" haberi girmez', () => {
+  const { pickBriefingStories } = require('../src/notify');
+  const now = Date.parse('2026-12-23T05:30:00Z');
+  const st = (id, title, n) => ({ id, title, srcs: Array.from({ length: n }, (_, i) => `k${i}`), first_ms: now - 3_600_000, last_ms: now - 600_000 });
+  const { picks } = pickBriefingStories([
+    st('a', 'Midilli merkezli deprem İzmir’de hissedildi', 4),
+    st('b', 'Ege Denizi\'nde 4 büyüklüğünde sarsıntı', 3),
+    st('c', 'Dolar, euro ve akaryakıt fiyatlarında son durum', 5),
+    st('d', 'Paribu’da fon işlemleri askıya alındı', 2),
+  ], now);
+  assert.deepEqual(picks.map((p) => p.id), ['a', 'd']);
+});
