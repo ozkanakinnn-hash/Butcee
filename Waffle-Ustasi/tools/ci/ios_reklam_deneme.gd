@@ -31,12 +31,17 @@ func _process(_delta:float)->void:
 				print("REKLAM hazir ",game.ads.available()," kare/sn ",Engine.get_frames_per_second())
 		return
 	if clock<14.0:return
+	if kind=="rewarded":
+		# Simülatör saniyede 1-3 kare çizer; Google isteği zaman aşımına uğrayabilir. Süreyi uzat, olmazsa yeniden iste.
+		if game.ads.phase=="loading":game.ads.deadline_ms=Time.get_ticks_msec()+30000
+		if asked and not game.ads.busy():
+			asked=false;print("REKLAM yeniden denenecek: ",game.ads.last_error," ",game.ads.bridge.detail)
 	if not asked:
 		if kind=="rewarded":
 			if game.ads.can_request():asked=true;print("REKLAM istek ",game.ads.request())
 		elif game.auto_ads.ready(kind):asked=true;print("REKLAM istek ",game.auto_ads.show(kind))
 	# Örnek uygulama kimliğinde izin formu yoksa izin adımı hata verir; yalnız bu denemede atlanır.
-	if not forced and clock>30.0 and not game.ads.busy() and not game.ads.bridge.sdk_ready:
+	if not forced and clock>90.0 and game.ads.phase=="idle" and not game.ads.bridge.sdk_ready:
 		forced=true
 		print("REKLAM izin adımı geçilemedi: ",game.ads.last_error," ",game.ads.bridge.detail)
 		var ads:RefCounted=game.ads

@@ -102,7 +102,7 @@ jobs:
     needs: proje
     if: inputs.simulator
     runs-on: macos-15-intel   # macos-15 kuyruğu 30+ dk sunucu vermedi
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/download-artifact@v4
         with: { name: xcode-proje }
@@ -132,11 +132,14 @@ jobs:
             # Oyunun yazdıkları konsola değil, kendi günlük dosyasına düşer.
             LOG="$(xcrun simctl get_app_container $ID akin.ai4 data)/Documents/logs/godot.log"
             oku(){ cp "$LOG" "../shots/godot-$1.log" || ls -R "$(dirname "$(dirname "$LOG")")" | head -40; grep -aE "REKLAM|SCRIPT ERROR" "../shots/godot-$1.log" | head -40 || true; }
+            gor=(x "asama showing" "ad interstitial showing" "ad open showing")
+            bekle(){ for n in $(seq 1 24); do grep -aq "REKLAM ${gor[$1]}" "$LOG" && return; sleep 10; done; }
+            bekle 1; sleep 3; xcrun simctl io $ID screenshot ../shots/sim-6b.png || true
             oku 1
             for t in 7 8; do
               xcrun simctl terminate $ID akin.ai4 || true; sleep 2
               xcrun simctl launch $ID akin.ai4
-              for n in 1 2 3 4 5 6 7 8; do sleep 12; grep -aqE "REKLAM ad (interstitial|open) (showing|failed)" "$LOG" && break; done
+              sleep 20; bekle $((t-5))
               sleep 3; xcrun simctl io $ID screenshot ../shots/sim-$t.png || true
               oku $t
             done
