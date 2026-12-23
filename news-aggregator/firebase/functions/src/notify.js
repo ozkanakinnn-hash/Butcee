@@ -379,7 +379,7 @@ function pickBriefingStories(stories, now) {
   for (const x of [...fresh].sort((a, b) => agirlik(b) - agirlik(a) || b.last_ms - a.last_ms)) {
     if (picks.length >= BRIEFING_ITEMS) break;
     const t = String(x.title || '');
-    if (sd.rutinBaslik(t)) continue;
+    if (sd.rutinBaslik(t) || /\?/.test(t)) continue; // soru başlığı ("hangi ürünler takıldı?") bültene girmez
     const deprem = sd.depremBuyuklugu(t) !== null;
     if (deprem && depremVar) continue;
     if (picks.some((p) => sd.benzer(t, p.title))) continue;
@@ -699,7 +699,7 @@ async function aiBriefing(db, briefing) {
     const out = { ...i, image: '' };
     try {
       const a = (await db.doc(`articles/${i.id}`).get()).data() || {};
-      if (a.ai_title) out.title = a.ai_title;
+      out.title = a.ai_title || temizBaslik(i.title); // yayıncı başlığı kalırsa "Son dakika:" öneki ve ünlem atılır
       if (a.visual && a.visual.url) out.image = a.visual.url;
       if (a.verified === true) out.verified = true;
     } catch { /* madde korunur */ }

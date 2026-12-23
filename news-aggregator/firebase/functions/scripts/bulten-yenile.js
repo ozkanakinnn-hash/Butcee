@@ -21,7 +21,8 @@ async function main() {
   const stories = ((await db.doc('notify_state/news').get()).data() || {}).stories || [];
   const { picks, fresh } = n.pickBriefingStories(stories, now);
   const slot = { key: latest.slot, name: latest.title };
-  const b = n.buildBriefing(slot, latest.day, picks, latest.created_ms || now, fresh);
+  // Canlı akışla aynı: yapay zekâ başlığı ve lisanslı görsel (yayıncı başlığı/fotoğrafı yazılmaz)
+  const b = await n.aiBriefing(db, n.buildBriefing(slot, latest.day, picks, latest.created_ms || now, fresh));
   const eski = (latest.items || []).map((x) => x.title);
   const yeni = b.items.map((x) => x.title);
   console.log(`Bülten ${latest.id}: ${eski.length} madde → ${yeni.length} madde`);
