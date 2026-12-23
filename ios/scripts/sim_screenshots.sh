@@ -4,7 +4,7 @@ set -x
 APP="$1"; OUT="$2"; BID=akin.ai2
 mkdir -p "$OUT"
 : > "$OUT/crash_log.txt"  # her çalıştırma temiz günlükle başlar
-DEV=$(xcrun simctl list devices available | grep -E "${SIM_DEVICE:-iPhone 16 \(|iPhone 16 Pro \(|iPhone 15 \(}" | head -1 | grep -oE "[0-9A-F-]{36}")
+DEV=$(xcrun simctl list devices available | grep -E "${SIM_DEVICE:-iPhone 16 \(|iPhone 17 \(|iPhone 16 Pro \(|iPhone 15 \(}" | head -1 | grep -oE "[0-9A-F-]{36}")
 xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
 xcrun simctl status_bar "$DEV" override --time "14:00" --batteryState charged --batteryLevel 100 --cellularBars 4 || true
 xcrun simctl install "$DEV" "$APP"

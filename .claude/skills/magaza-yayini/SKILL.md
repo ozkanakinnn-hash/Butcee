@@ -134,3 +134,23 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Reklam kimliği yoksa reklam düğmesi hiç görünmesin (`ads.offered`): ölü düğme Apple 2.1 riski.
 - `asc_kimlik.py` bundle kimliğini kaydeder; uygulama kaydını (New App) ve **App Privacy** anketini yalnız kullanıcı yapabilir. `asc_magaza.py` gerisini doldurur, inceleme iletişimini hesaptaki başka uygulamadan alır (herkese açık günlüğe yazmadan), incelemeye göndermez.
 - Yatay oyun görselleri: 2868×1320, `appstore_cerceve.py`.
+
+## Apple 4.3(a) "Spam / benzer uygulama" reddi (Ezan & Vakit dersi, Aralık 2026)
+- Anlamı: hata değil, **kavram** reddi. "Doymuş" türlerde (ezan vakti, kıble, fal, el feneri, basit not…) 1.0.0 reddedildikten sonra
+  aynı kavramın üstüne özellik eklemek (takip, tarif, Canlı Etkinlik) ve uzun yanıt yazmak **yetmedi**; 1.0.1 de aynı maddeden reddedildi.
+- Yapılacak: uygulamanın **cevapladığı soruyu** değiştir. Ezan & Vakit'te "vakit kaçta?" yerine "bugün ne zaman boşum?" → Gün Planı.
+  Yeni işlev ilk ekran, ikinci sekme, ilk açılış adımı, ilk widget, Siri, ilk üç mağaza görseli, alt başlık ve açıklamanın ilk cümlesi olmalı.
+- Ana ekrandan türün klişelerini çıkar (günün sözü, geri sayım kutuları, isim önerileri, sayaçlar); araçlar "Dahası"nda kalabilir.
+- Kullanılmayan SDK/izin metni bırakma (reklam, IDFA, fotoğraf…). Gizlilik sayfası, App Privacy formu ve uygulama aynı şeyi söylemeli.
+- İnceleme notu ≤ 4000 karakter: önce 1 dakikalık deneme adımları, sonra izinlerin nedeni, sonra redde kısa ve dürüst yanıt (haklı noktayı kabul et,
+  kavram değişikliğini anlat, telefon görüşmesi öner). "Şablon değil" gibi doğrulanamayacak iddia yazma.
+- Kategori de sinyal verir: kavram değiştiyse birincil kategoriyi değiştir (`appInfos` → `primaryCategory`, `asc_metadata.py` yapıyor).
+- Yine reddedilirse: App Review Board itirazı (developer.apple.com/contact/app-store/?topic=appeal), yeni özellik ekleyip hemen yeniden göndermekten önce.
+- İtiraz/yanıt metni Resolution Center'a API ile yazılamaz; inceleme notuna konur.
+
+## Mac'siz hızlı Swift denemesi (bu bulut ortamında çalışır)
+- `download.swift.org` kapalı ama Docker Hub açık: `library/swift:6.1-noble` katmanı curl ile indirilip açılır (0,9 GB, 1 dk) → `swiftc`, `swift test`.
+- Saf mantık dosyaları (yalnız Foundation) geçici bir pakete sembolik bağla konur, XCTest dosyası aynen çalışır (~10 sn). SwiftUI dosyaları için
+  `swiftc -frontend -parse` yalnız yazım hatasını yakalar; tür hatası için CI şart.
+- Bu yüzden yeni özelliğin hesabını UI'dan ayrı, saf bir dosyada yaz (örnek: `ios/RamazanRehberi/Core/DayPlanner.swift`).
+

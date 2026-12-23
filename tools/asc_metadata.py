@@ -191,16 +191,28 @@ def review_notes(ver, notes):
     print("  inceleme notu güncellendi")
 
 
+def categories(app, meta):
+    infos = call("GET", f"/apps/{app}/appInfos")["data"]
+    live = {"READY_FOR_DISTRIBUTION", "READY_FOR_SALE", "REPLACED_WITH_NEW_INFO"}
+    info = next((i for i in infos if (i["attributes"].get("state") or i["attributes"].get("appStoreState")) not in live), infos[0])
+    rel = {k: {"data": {"type": "appCategories", "id": meta[k]}} for k in ("primaryCategory", "secondaryCategory") if meta.get(k)}
+    if rel:
+        call("PATCH", f"/appInfos/{info['id']}", {"data": {"type": "appInfos", "id": info["id"], "relationships": rel}})
+        print("  kategori:", meta.get("primaryCategory"), "/", meta.get("secondaryCategory"))
+
+
 def main():
     meta = json.loads(Path("docs/appstore/metadata.json").read_text())
     app = find_app(os.environ.get("BUNDLE_ID", "akin.ai2"))
     print("Uygulama:", app)
+    print("Hesaptaki uygulamalar:", [a["attributes"]["name"] for a in call("GET", "/apps", params={"limit": 50})["data"]])
     ver = find_version(app, os.environ.get("VERSION", "1.0.1"))
     print("Sürüm:", ver)
     vlocs = texts(app, ver, meta)
+    categories(app, meta)
     if os.environ.get("SKIP_SHOTS") != "1":
         screenshots(vlocs, Path(os.environ.get("SHOTS", "docs/appstore/framed")))
-    review_notes(ver, meta["reviewNotes"])
+    review_notes(ver, meta["reviewNotesWithReply"])
     attach_build(app, ver, os.environ.get("BUILD", ""))
     print("Bitti. İncelemeye GÖNDERİLMEDİ.")
 

@@ -58,9 +58,10 @@ final class CalendarSource: ObservableObject {
     var out: [String: [BusyBlock]] = [:]
     for (i, e) in events.enumerated() where Self.isBusy(e) {
       guard let s = e.startDate, let f = e.endDate else { continue }
+      let title: String = e.title ?? ""
       let start = DayPlanner.minute(s, on: s), end = DayPlanner.minute(f, on: s)
       out[DateUtil.dateKey(s), default: []].append(
-        BusyBlock(id: "cal\(i)", title: e.title?.isEmpty == false ? e.title : (L10n.isEnglish ? "Event" : "Etkinlik"), start: start, end: end, source: .calendar))
+        BusyBlock(id: "cal\(i)", title: title.isEmpty ? (L10n.isEnglish ? "Event" : "Etkinlik") : title, start: start, end: end, source: .calendar))
     }
     if out != PlanStore.calendarBusy {
       PlanStore.calendarBusy = out
