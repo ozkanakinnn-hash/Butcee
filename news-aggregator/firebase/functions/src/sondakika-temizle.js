@@ -100,7 +100,8 @@ function guncelleme(a = {}, k, { now = Date.now(), FieldValue, Timestamp, db } =
     if (!a.breaking_at) u.breaking_at = Timestamp.fromMillis(Math.max(ms(a.brief && a.brief.at), ms(a.verified_at)) || now);
     if (a.sd_seviye !== k.seviye) u.sd_seviye = k.seviye;
     // Kalıcı geçmiş (uygulamadaki "son 24 saat" zaman çizelgesi): ilk son dakika anı ve en yüksek kademe; silinmez
-    if (!a.sd_at) u.sd_at = Timestamp.fromMillis(ms(a.breaking_at) || Math.max(ms(a.brief && a.brief.at), ms(a.verified_at)) || now);
+    // sd_at = bizde son dakikaya girdiği an (kalite raporundaki gecikme ölçümü bununla yapılır)
+    if (!a.sd_at) u.sd_at = Timestamp.fromMillis(now);
     if (a.sd_kademe !== 'flas' && a.sd_kademe !== k.seviye) u.sd_kademe = k.seviye;
   } else {
     if (cat === 'son-dakika') {
@@ -222,6 +223,28 @@ async function runSonDakikaTemizle(db, { now = Date.now(), limit = 150, token = 
 }
 
 /** Telegram editör komutu: /sondakika [id|bağlantı] — boşsa şu anki son dakikaları listeler. */
+/**
+ * Son dakika ADAYI mı? (hikâye düzeyinde, özet yazılmadan önce) — editör özetinin hızlı şeridi bununla aynı kuralı
+ * kullanır: son dakika olacak haber saatlik özet payını beklemez (23 Aralık: ortanca gecikme 194 dk'ydı).
+ */
+function sdAdayi(story = {}) {
+  return Boolean(seviye({ title: story.title || '', brief: { n: (story.srcs || []).length } }));
+}
+
+/** Tek haberi hemen karara bağla (özet yazılıp yayına girdiği anda; bir sonraki turu beklemeden). */
+async function tekHaber(db, id, { now = Date.now() } = {}) {
+  const { FieldValue, Timestamp } = require('firebase-admin/firestore');
+  const ref = db.doc(`articles/${id}`);
+  const snap = await ref.get();
+  if (!snap.exists) return null;
+  const a = snap.data() || {};
+  if (a.verified !== true) return null;
+  const k = karar(a, now);
+  const u = guncelleme(a, k, { now, FieldValue, Timestamp, db });
+  if (u) await ref.update(u);
+  return k.sd ? k.seviye : '';
+}
+
 async function elleKomut(db, arg = '', { kaldir = false, now = Date.now() } = {}) {
   const id = String(arg || '').trim().split(/[\s/]+/).filter(Boolean).pop() || '';
   if (!id) {
@@ -243,4 +266,4 @@ async function elleKomut(db, arg = '', { kaldir = false, now = Date.now() } = {}
   return a.verified ? `🔴 Son dakika yapıldı (2 saat): ${baslik}` : `🔴 İşaretlendi ama haber henüz doğrulanmamış (özeti yok); özet yazılınca sekmede görünür: ${baslik}`;
 }
 
-module.exports = { rutinBaslik, kucukDeprem, depremBuyuklugu, tekrarBul, benzer, runSonDakikaTemizle, tasinmali, gercekSonDakika, seviye, karar, guncelleme, elleKomut, kacanAlarm, TAZE_MS, PENCERE_MS, AZAMI_MS };
+module.exports = { sdAdayi, tekHaber, rutinBaslik, kucukDeprem, depremBuyuklugu, tekrarBul, benzer, runSonDakikaTemizle, tasinmali, gercekSonDakika, seviye, karar, guncelleme, elleKomut, kacanAlarm, TAZE_MS, PENCERE_MS, AZAMI_MS };

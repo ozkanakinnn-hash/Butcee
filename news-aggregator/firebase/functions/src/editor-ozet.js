@@ -44,7 +44,9 @@ const dayOf = (ms) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 10);
 function acilHaber(s = {}) {
   const mk = require('./make');
   const t = s.title || '';
-  return (s.srcs || []).length >= 3 && (mk.genisKitle(t) || mk.isOlaganustu(t) || require('./gorsel').hassasOlay(t));
+  if ((s.srcs || []).length >= 3 && (mk.genisKitle(t) || mk.isOlaganustu(t) || require('./gorsel').hassasOlay(t))) return true;
+  // Son dakika adayı (son dakika masasıyla aynı kural: FLAŞ 2+, geniş kitle 3+, her konu 6+ yayıncı) da hızlı şeritte
+  return require('./sondakika-temizle').sdAdayi(s);
 }
 
 function pickStories(stories = [], done = {}, { now = Date.now(), n = PER_TICK, min = 0 } = {}) {
@@ -213,7 +215,8 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   const trDk = Math.floor(((now + 3 * 3_600_000) % 86_400_000) / 60_000);
   const pay = cfg.brief_pacing === false ? limit : Math.min(limit, Math.ceil(limit * (trDk + 180) / 1440));
   // Hızlı şerit: acil/geniş kitle haberi saatlik payı beklemez (günlük sınırın 20 üstüne kadar)
-  const acilAday = count < limit + 20 ? pickStories(stories, done, { now, n: 2, min: siteMin }).filter(acilHaber) : [];
+  // Turda en çok 3 acil; günlük sınırın 40 üstüne kadar (son dakika adayı kotaya takılıp saatlerce beklemesin)
+  const acilAday = count < limit + 40 ? pickStories(stories, done, { now, n: 3, min: siteMin }).filter(acilHaber) : [];
   const normal = count >= pay ? [] : pickStories(stories, done, { now, n: Math.min(max || PER_TICK, pay - count), min: siteMin });
   const picks = [...acilAday, ...normal.filter((x) => !acilAday.some((a) => a.id === x.id))].slice(0, Math.max(acilAday.length, max || PER_TICK));
   const gem = require('./gemini');
@@ -301,6 +304,8 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     await Promise.allSettled(ids.map((id) => db.doc(`articles/${id}`).update(id === story.id
       ? { ...common, verified: published, site_listed: siteda, verified_at: Timestamp.fromMillis(vat) }
       : common)));
+    // Yayına giren son dakika adayı aynı turda son dakikaya alınır (masa bir sonraki turu beklemez)
+    if (published && acilHaber(story)) { try { await require('./sondakika-temizle').tekHaber(db, story.id, { now }); } catch { /* masa sonraki turda yapar */ } }
     done[story.id] = { ...done[story.id], ok: true, title: Boolean(v.title), visual: vis ? { ...vis, file: visual.file || '', ...(visual.pf ? { pf: visual.pf } : {}), ...(visual.stored ? { stored: true } : {}) } : null, score: verify.score, vat, pub: published, hints: v.hints, hassas, hk1: true };
     out.push({ id: story.id, status: published ? 'yayında' : 'yazıldı', ids: ids.length, gorsel: visual ? `${visual.kind}${visual.step ? `/${visual.step}` : ''}` : 'yok', dropped: v.dropped });
   }

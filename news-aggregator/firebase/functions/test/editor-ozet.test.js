@@ -83,8 +83,8 @@ test('tur: özet olaydaki tüm haber belgelerine yazılır, durum kaydedilir; g�
   // Aynı tur tekrar: özetlendiği için yok
   assert.equal((await eo.runBriefs(db, { now: NOW + 60_000, findVisual: VIS, generate: async () => { throw new Error('çağrılmamalı'); } })).status, 'yok');
 
-  // Acil haber (deprem) günlük sınırın 20 üstüne kadar yazılır (hızlı şerit); ondan sonra durur
-  const db2 = fakeDb({ 'app_meta/ai': { brief_daily: 1 }, 'notify_state/news': { stories: [STORY] }, 'notify_state/brief': { day: '2026-12-08', count: 21 } });
+  // Acil haber (deprem) günlük sınırın 40 üstüne kadar yazılır (hızlı şerit); ondan sonra durur
+  const db2 = fakeDb({ 'app_meta/ai': { brief_daily: 1 }, 'notify_state/news': { stories: [STORY] }, 'notify_state/brief': { day: '2026-12-08', count: 41 } });
   assert.equal((await eo.runBriefs(db2, { now: NOW })).status, 'günlük sınır');
 
   const db3 = fakeDb({ 'app_meta/ai': { verify_min: 50 }, 'notify_state/news': { stories: [STORY, { ...STORY, id: 'z9' }] } });
@@ -295,4 +295,11 @@ test('hızlı şerit: acil/geniş kitle haberi saatlik payı beklemez ve sırada
   assert.equal(eo.acilHaber({ title: '2027 asgari ücret belli oldu', srcs: ['A', 'B', 'C'] }), true);
   assert.equal(eo.acilHaber({ title: '2027 asgari ücret belli oldu', srcs: ['A', 'B'] }), false, '3+ yayıncı');
   assert.equal(eo.acilHaber({ title: 'Belediye yeni otopark düzenlemesini açıkladı', srcs: ['A', 'B', 'C'] }), false);
+});
+
+test('hızlı şerit: son dakika adayı (6+ yayıncı ya da 2 yayıncılı FLAŞ) saatlik payı beklemez', () => {
+  const mk = (title, n) => ({ id: title, title, srcs: Array.from({ length: n }, (_, i) => `y${i}`) });
+  assert.equal(eo.acilHaber(mk('Bakan yeni düzenlemeyi açıkladı', 6)), true, '6+ yayıncı');
+  assert.equal(eo.acilHaber(mk('Edirne’de işçi minibüsü devrildi: 2 ölü', 2)), true, '2 yayıncılı FLAŞ');
+  assert.equal(eo.acilHaber(mk('Fuar kapılarını açtı', 3)), false);
 });
