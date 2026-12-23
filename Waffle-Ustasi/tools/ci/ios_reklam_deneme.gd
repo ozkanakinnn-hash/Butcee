@@ -7,16 +7,19 @@ var kind:=""
 var asked:=false
 var forced:=false
 var clock:=0.0
+var started:=0
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
+	started=Time.get_ticks_msec()
 	var turn:=0
 	if FileAccess.file_exists("user://deneme.txt"):turn=int(FileAccess.get_file_as_string("user://deneme.txt"))
 	kind=KINDS[turn%3]
 	var file:=FileAccess.open("user://deneme.txt",FileAccess.WRITE)
 	file.store_string(str(turn+1));file.close()
 	print("REKLAM tur ",kind)
-func _process(delta:float)->void:
-	clock+=delta
+func _process(_delta:float)->void:
+	# Gerçek saat: yavaş simülatörde Godot delta değerini kısar, oyun saati geri kalır.
+	clock=(Time.get_ticks_msec()-started)/1000.0
 	if game==null:
 		var scene:=get_tree().current_scene
 		var found:Array=[scene]+scene.find_children("*","",true,false) if scene!=null else []
@@ -25,7 +28,7 @@ func _process(delta:float)->void:
 				game=node
 				game.auto_ads.log_line=func(line):print("REKLAM ",line)
 				game.ads.changed.connect(func():print("REKLAM asama ",game.ads.phase," ",game.ads.last_error))
-				print("REKLAM hazir ",game.ads.available())
+				print("REKLAM hazir ",game.ads.available()," kare/sn ",Engine.get_frames_per_second())
 		return
 	if clock<14.0:return
 	if not asked:
