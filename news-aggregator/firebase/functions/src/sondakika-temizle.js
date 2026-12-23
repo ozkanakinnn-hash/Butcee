@@ -57,7 +57,7 @@ function seviye(a = {}) {
   const n = kaynakSayisi(a);
   if (rutinBaslik(baslik) || kucukDeprem(baslik)) return '';
   // FLAŞ yalnız olayın kendisi: açıklama/tepki ("saldırılara tolerans göstermeyecek", "kınadı") ve siber saldırı FLAŞ değil
-  const beyan = /siber|a[cç][ıi]klama|tepki|k[ıi]nad|k[ıi]n[ıi]yor|uyard[ıi]|uyar[ıi]s[ıi]|tolerans|g[oö]stermeyecek|de[gğ]erlendir|mesaj[ıi]?\b|[sş]art[ıi]yla|tahliye|tutuklu(luktan)?|dava|duru[sş]ma/i.test(baslik);
+  const beyan = /(^|\s)and[ıi](?=$|[\s.,:;])|(^|\s)anma|an[ıi]ld|siber|a[cç][ıi]klama|tepki|k[ıi]nad|k[ıi]n[ıi]yor|uyard[ıi]|uyar[ıi]s[ıi]|tolerans|g[oö]stermeyecek|de[gğ]erlendir|mesaj[ıi]?\b|[sş]art[ıi]yla|tahliye|tutuklu|tutukland|g[oö]zalt|dava|duru[sş]ma/i.test(baslik);
   if (n >= 2 && !beyan && (mk.isOlaganustu(baslik) || require('./gorsel').hassasOlay(baslik))) return 'flas';
   // Geniş kitle (asgari ücret, zam, faiz…) en az 3 yayıncı; konu ne olursa olsun 6+ yayıncı
   if (n >= 6 || (n >= 3 && mk.genisKitle(baslik))) return 'son_dakika';

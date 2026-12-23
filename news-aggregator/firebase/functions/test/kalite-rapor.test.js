@@ -20,6 +20,9 @@ test('kalite: kusurlu başlık türleri', () => {
   assert.equal(baslikKusuru('Hayatımın en iyi doğum günüydü!'), 'ünlem');
   assert.equal(baslikKusuru('Asgari ücrette üçüncü toplantı bugün yapılıyor'), 'süreç başlığı');
   assert.equal(baslikKusuru('2027 asgari ücreti net 36.521 TL oldu'), '');
+  assert.equal(baslikKusuru('Lisanslı Yediemin Depoları Ücret Tarifesi'), '', 'tarife tık tuzağı değil');
+  assert.equal(require('../src/importance').isClickbait('Fırında mantı tarifi'), true);
+  assert.equal(require('../src/sondakika-temizle').seviye({ ai_title: 'RTÜK Başkanı Gazze’de ölen gazetecileri andı', brief: { n: 3 } }), '');
   assert.equal(ortanca([10, 30, 20]), 20);
   assert.equal(ortanca([]), null);
 });

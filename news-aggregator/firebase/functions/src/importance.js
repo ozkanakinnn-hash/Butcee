@@ -49,7 +49,8 @@ const CLICKBAIT = [
   /\biste o\b|iste o an|iste detaylar|iste nedeni|iste cevabi/,
   /\bburc|\bfal\b|ruya tabiri|gunluk burc/,
   /\bmagazin|\bunlu (oyuncu|sarkici|isim)|sevgilisi|ask yasiyor|tatil pozu|bikinili|dekolte/,
-  /\btarif|\bhangi gun\b.*\btatil/,
+  // yemek tarifi (tarif, tarifi, tarifleri) — "ücret tarifesi" (Resmî Gazete) tık tuzağı değildir
+  /\btarif(i|leri)?\b|\bhangi gun\b.*\btatil/,
   // 23 Aralık: SEO/arama tuzağı başlıklar ("Son dakika deprem mi oldu? Az önce deprem nerede oldu? İl il AFAD son
   // depremler 23 Aralık 2026") haber değildir; hiçbir yerde (X, bildirim, bülten) kullanılmaz.
   /\b(mi|mu) (oldu|var|yok|acik|kapali|tatil)\b.*\?|nerede oldu|nerede mi|\bil il\b|son depremler|deprem listesi|kandilli son|ne zaman (yatacak|aciklanacak|odenecek)\b.*\?/,
