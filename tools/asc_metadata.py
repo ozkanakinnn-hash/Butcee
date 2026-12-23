@@ -205,7 +205,9 @@ def main():
     meta = json.loads(Path("docs/appstore/metadata.json").read_text())
     app = find_app(os.environ.get("BUNDLE_ID", "akin.ai2"))
     print("Uygulama:", app)
-    print("Hesaptaki uygulamalar:", [a["attributes"]["name"] for a in call("GET", "/apps", params={"limit": 50})["data"]])
+    # Günlük herkese açık: ad yazma, yalnız benzer konulu başka uygulama var mı bak (4.3 yanıtındaki cümle doğru kalsın)
+    others = [a["attributes"]["name"].lower() for a in call("GET", "/apps", params={"limit": 50})["data"] if a["id"] != app]
+    print("Aynı konuda başka uygulama:", sum(any(w in n for w in ("ezan", "namaz", "vakit", "kıble", "ramazan", "prayer", "quran", "kur")) for n in others))
     ver = find_version(app, os.environ.get("VERSION", "1.0.1"))
     print("Sürüm:", ver)
     vlocs = texts(app, ver, meta)
