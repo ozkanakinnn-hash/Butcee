@@ -153,4 +153,10 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Saf mantık dosyaları (yalnız Foundation) geçici bir pakete sembolik bağla konur, XCTest dosyası aynen çalışır (~10 sn). SwiftUI dosyaları için
   `swiftc -frontend -parse` yalnız yazım hatasını yakalar; tür hatası için CI şart.
 - Bu yüzden yeni özelliğin hesabını UI'dan ayrı, saf bir dosyada yaz (örnek: `ios/RamazanRehberi/Core/DayPlanner.swift`).
-
+- GitHub Mac sunucuları: ARM (`macos-15`, `macos-26`) yoğunlukta 15 dk sonra işi hiç başlatmadan iptal edebilir ("not acquired by Runner"); Intel de
+  kuyrukta kalabilir. iOS iş akışlarına `runner` girdisi koy, ikisinde birden başlat, ilk biten sonucu kullan.
+- "Failed to get background assertion for target app" (XCUITest açılışı) simülatör sorunudur; yine de aynı kodla yeniden çalıştırıp geçtiğini gör.
+- İnceleme notundaki deneme adımlarını bire bir izleyen bir XCUITest yaz (`ReviewPathTests`): not ile uygulama ayrışmaz, İngilizce ekranda Türkçe kalan düğme de yakalanır.
+- Mağaza görsellerini büyütüp oku: tekil/çoğul ("1 prayers"), İngilizcede "%0", deneme tarihiyle çelişen tarih, saatin altına giren yazı burada yakalandı.
+- App Privacy formu API ile değişmez. Reklam kodu kaldırıldıysa göndermeden önce kullanıcıya formu düzelttir (izleme işaretli + ATT izni yok = ayrı red nedeni).
+- İlk yayından önce `whatsNew` alanı 409 verir; normaldir.
