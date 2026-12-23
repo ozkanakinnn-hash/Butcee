@@ -8,9 +8,9 @@ const dk = 60_000;
 
 test('kalite: rapor zamanı 09:00 TSİ sonrası günde bir; elle bayrakla her an; kapatılabilir', () => {
   assert.equal(raporZamani({ now, state: {} }), true);
-  assert.equal(raporZamani({ now, state: { last_day: '2026-12-24' } }), false);
+  assert.equal(raporZamani({ now, state: { gunluk_gun: '2026-12-24' } }), false);
   assert.equal(raporZamani({ now: Date.parse('2026-12-24T05:00:00Z'), state: {} }), false, '08:00 TSİ');
-  assert.equal(raporZamani({ now, state: { last_day: '2026-12-24' }, config: { kalite_simdi: true } }), true);
+  assert.equal(raporZamani({ now, state: { gunluk_gun: '2026-12-24' }, config: { kalite_simdi: true } }), true);
   assert.equal(raporZamani({ now, state: {}, config: { kalite_rapor: false } }), false);
 });
 
