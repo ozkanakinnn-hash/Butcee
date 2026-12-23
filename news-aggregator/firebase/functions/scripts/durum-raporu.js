@@ -134,6 +134,13 @@ async function main() {
   }
   line(`  toplam: ${bad.length}`);
 
+  line('\n══ Günlük kalite raporu (notify_state/kalite + şimdiki önizleme) ══');
+  try {
+    const kst = (await db.doc('notify_state/kalite').get()).data() || {};
+    line(`  son gönderim: ${kst.last_at ? new Date(kst.last_at).toISOString().slice(0, 16) : '-'} UTC | puan: ${kst.puan ?? '-'} | geçmiş: ${(kst.gecmis || []).map((g) => `${g.gun.slice(5)}=${g.puan}`).join(' ')}`);
+    const kr = require('../src/kalite-rapor');
+    for (const l of kr.raporMetni(kr.ozetle(await kr.topla(db, Date.now()), Date.now()), Date.now()).split('\n')) line(`  ${l}`);
+  } catch (err) { line(`  okunamadı: ${err.message}`); }
   line('\n══ Hibrit editör (OpenAI gölge testi) ══');
   try {
     const h = ((await db.doc('app_meta/ai').get()).data() || {}).hibrit_editor || {};
