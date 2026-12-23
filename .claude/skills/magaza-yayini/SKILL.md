@@ -145,3 +145,12 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Otomatik reklam kuralları: iş/oyun ortasında değil doğal geçişte; aralarında en az 1 dk; kendi açtığımız bağlantıdan dönüşte açılış reklamı gösterme; süreyi `unix time` ile ölç (monotonik saat uykuda durur); açılış reklamı 4 saatte, geçiş 1 saatte bayatlar.
 - Değerlendirme düğmesi: mağaza yıldız sayfasını aç (`itms-apps://apps.apple.com/app/id<NO>?action=write-review`). Düğmeye `requestReview` bağlama, ödül verme, "beğendin mi" diye eleme yapma. Mağaza numarası = App Store Connect uygulama kimliği.
 - İlk gönderim 22 Aralık 2026'da yapıldı, ertesi gün onaylandı.
+
+## Yayındaki iPhone oyununa reklamlı güncelleme (Waffle Ustası 1.1.1, Aralık 2026 — ÇALIŞTI)
+- Sıra: AdMob kimlikleri → simülatörde Google örnek reklamı → gerçek kimlikle yükleme → mağaza bilgisi + yapı bağlama → gönderme (`asc_gonder.py`, yalnız açık onayla) → onaydan sonra kullanıcı **Release This Version**.
+- Yayındaki uygulamada düzenlenebilir `appInfos` kaydı yoktur: API'de **önce yeni appStoreVersions kaydını aç**, sonra ad/kategori/yaş yaz. `whatsNew` güncellemede zorunlu, ilk sürümde yasak.
+- Kullanıcının elle yaptığı üç iş (API yok): App Privacy, AdMob birimleri, AdMob → Gizlilik ve mesajlaşma → Avrupa tüzükleri mesajı ("İzin vermeyin" seçilmeden **Yayınla** gri kalır).
+- App Privacy, ATT istemeyen ve yalnız `npa=1` isteyen uygulama: konum/cihaz kimliği/etkileşim/reklam verisi = üç amaç, linked Yes; performans/diğer tanılama = üç amaç, linked No; çökme = Analytics, linked No; tracking hep No.
+- Simülatör reklam denemesi: Godot `print` çıktısı `simctl launch --console-pty`'ye düşmez → uygulama kabındaki `Documents/logs/godot.log` okunur. Sunucu 1–3 kare/sn çizer: gerçek saatle bekle, "request timeout" (kod 5) olursa yeniden iste, ekran görüntüsüyle doğrula.
+- Poing AdMob 5.1.0 iPhone'da açılış reklamının "showed" olayını hiç göndermez (impression ve dismissed gelir): akışı "showed"a bağlama.
+- "The job was not acquired by Runner": Mac sunucusu bulunamadı, hata değil → `rerun-failed-jobs`.
