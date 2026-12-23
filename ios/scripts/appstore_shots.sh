@@ -19,7 +19,7 @@ shot () { # dil, ad, argümanlar...
   if [ -n "$ONLY" ] && [[ " $ONLY " != *" $lang/$name "* ]]; then return; fi
   mkdir -p "$OUT/$lang"
   xcrun simctl terminate "$DEV" $BID 2>/dev/null
-  xcrun simctl launch "$DEV" $BID -qiblaCalibrationIntro NO -key_auto_location NO -key_language "$lang" -debug_seed_log YES \
+  xcrun simctl launch "$DEV" $BID -qiblaCalibrationIntro NO -key_auto_location NO -key_language "$lang" -AppleLanguages "($lang)" -debug_seed_log YES \
     -key_onboarding_completed YES -key_province Manisa -key_district Saruhanlı "$@"
   sleep 14
   xcrun simctl io "$DEV" screenshot "$OUT/$lang/$name.png"
@@ -31,7 +31,7 @@ shot () { # dil, ad, argümanlar...
   # Hâlâ boşsa uygulamayı yeniden açıp bir kez daha dene
   [ "$(stat -f%z "$OUT/$lang/$name.png")" -gt 200000 ] && return
   xcrun simctl terminate "$DEV" $BID 2>/dev/null; sleep 3
-  xcrun simctl launch "$DEV" $BID -qiblaCalibrationIntro NO -key_auto_location NO -key_language "$lang" -debug_seed_log YES \
+  xcrun simctl launch "$DEV" $BID -qiblaCalibrationIntro NO -key_auto_location NO -key_language "$lang" -AppleLanguages "($lang)" -debug_seed_log YES \
     -key_onboarding_completed YES -key_province Manisa -key_district Saruhanlı "$@"
   sleep 25; xcrun simctl io "$DEV" screenshot "$OUT/$lang/$name.png"
 }

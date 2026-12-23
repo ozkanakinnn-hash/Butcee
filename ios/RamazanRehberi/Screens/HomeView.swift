@@ -138,7 +138,7 @@ struct HomeView: View {
     let left = planModel.plan.slots.filter { !planModel.prayed.contains($0.vakit) && $0.state != .passed }
     if left.isEmpty { return en ? "Today's prayers are done." : "Bugünün vakitleri tamam." }
     let breaks = left.filter { $0.state == .conflict }
-    if breaks.isEmpty { return en ? "There is room in your day for \(left.count) more prayers." : "Gününde kalan \(left.count) vakit için yer var." }
+    if breaks.isEmpty { return en ? "There is room in your day for \(left.count) more \(left.count == 1 ? "prayer" : "prayers")." : "Gününde kalan \(left.count) vakit için yer var." }
     let names = breaks.map { PlanText.name($0) }.joined(separator: ", ")
     return en ? "\(names): you need a short break today." : "\(names) için bugün kısa bir ara gerekiyor."
   }
