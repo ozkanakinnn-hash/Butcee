@@ -29,8 +29,20 @@ app = app_record()
 if not app: sys.exit("UYGULAMA_KAYDI_YOK")
 aid = app["id"]; print("Uygulama:", app["attributes"]["name"], app["attributes"]["primaryLocale"])
 
+# 0) Sürüm kaydı en önce: yayındaki uygulamada düzenlenebilir uygulama bilgisi ancak yeni sürümle oluşur
+ver = next((v for v in call("GET", f"/apps/{aid}/appStoreVersions?filter[platform]=IOS&limit=10")["data"] if v["attributes"]["appStoreState"] in EDITABLE), None)
+va = {"versionString": VERSION, "copyright": META["copyright"], "releaseType": "MANUAL"}
+if ver: call("PATCH", f"/appStoreVersions/{ver['id']}", body("appStoreVersions", va, ver["id"]))
+else: ver = call("POST", "/appStoreVersions", body("appStoreVersions", dict(va, platform="IOS"), app=("apps", aid)))["data"]
+print("Sürüm:", VERSION, ver["attributes"]["appStoreState"])
+
 # 1) Uygulama bilgisi
-info = next(i for i in call("GET", f"/apps/{aid}/appInfos")["data"] if i["attributes"].get("appStoreState") in EDITABLE + (None,))
+info = None
+for _ in range(12):
+    info = next((i for i in call("GET", f"/apps/{aid}/appInfos")["data"] if i["attributes"].get("appStoreState") in EDITABLE + (None,)), None)
+    if info: break
+    time.sleep(5)
+if not info: sys.exit("DUZENLENEBILIR_BILGI_YOK")
 have = {l["attributes"]["locale"]: l["id"] for l in call("GET", f"/appInfos/{info['id']}/appInfoLocalizations")["data"]}
 for loc in ("tr", "en-US"):
     m = META[loc]; a = {k: m[k] for k in ("name", "subtitle", "privacyPolicyUrl")}
@@ -69,11 +81,7 @@ if not (call("GET", f"/apps/{aid}/appAvailabilityV2", soft=True) or {}).get("dat
                       "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in ts]
     print("Ülkeler:", len(ts), bool(soft("ülkeler", "POST", "https://api.appstoreconnect.apple.com/v2/appAvailabilities", b)))
 
-# 4) Sürüm: elle yayın, metinler, görseller
-ver = next((v for v in call("GET", f"/apps/{aid}/appStoreVersions?filter[platform]=IOS&limit=10")["data"] if v["attributes"]["appStoreState"] in EDITABLE), None)
-va = {"versionString": VERSION, "copyright": META["copyright"], "releaseType": "MANUAL"}
-if ver: call("PATCH", f"/appStoreVersions/{ver['id']}", body("appStoreVersions", va, ver["id"]))
-else: ver = call("POST", "/appStoreVersions", body("appStoreVersions", dict(va, platform="IOS"), app=("apps", aid)))["data"]
+# 4) Sürüm metinleri ve görseller
 vid = ver["id"]
 # "Yenilikler" ilk sürümde yazılamaz, güncellemede zorunludur
 UPDATE = any(v["id"] != vid for v in call("GET", f"/apps/{aid}/appStoreVersions?filter[platform]=IOS&limit=10")["data"])
