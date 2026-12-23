@@ -1124,11 +1124,6 @@ func build_pause_menu(parent:Node)->void:
 
 func build_settings(parent: Node) -> void:
 	var body:=scroll_body(parent)
-	if game.qa_available():
-		var qa:=panel(body,Color("285a58"))
-		label(qa,trn("TEST SÜRÜMÜ • ayrı kayıt","TEST BUILD • separate save"),30)
-		button(qa,trn("WAFFLE-TEST-122 • +20.000 token","WAFFLE-TEST-122 • +20,000 tokens") if not game.state.qa_coupon_used else trn("Test kuponu kullanıldı","Test coupon redeemed"),func():tx(game.claim_test_coupon()),not game.state.qa_coupon_used and not ads.busy(),Color("47774f"))
-		button(qa,trn("100. gün test senaryosu","Day 100 test scenario"),func():tx(game.qa_day_100()),int(game.state.day)<100 and not ads.busy(),Color("8d642a"))
 	label(body,trn("Dil","Language"),26)
 	var selector:=OptionButton.new();selector.custom_minimum_size.y=84
 	CafeTheme.apply_button(selector,Color("75432e"))

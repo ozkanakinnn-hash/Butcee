@@ -10,12 +10,12 @@ func check(ok:bool,what:String)->void:
 func _initialize()->void:
 	var g:=Model.new(122)
 	var date:="2026-12-21"
-	check(not g.claim_test_coupon() and not g.qa_day_100(),"production/normal desktop cannot use QA tools")
+	check(not g.has_method("claim_test_coupon") and not g.has_method("qa_day_100"),"test coupon is gone")
 	check(g.state.tokens==0,"no normal free coupon")
 	g.state.day=100;g.state.tokens=20000
 	var total:=0
 	for item in g.catalog.upgrades:total+=int(item.tokens)
-	check(total<=20000,"QA coupon covers entire catalog")
+	check(total<=20000,"20,000 tokens cover the entire catalog")
 	for n in range(8):
 		for item in g.catalog.upgrades:
 			if not g.owned(item.id):g.buy(item.id,"tokens")

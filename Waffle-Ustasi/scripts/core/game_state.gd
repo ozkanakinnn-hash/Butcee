@@ -1335,18 +1335,3 @@ func reward_ad(receipt: String, date: String, completed: bool, kind:String="toke
 		if kind=="sales":state.ad_bonus_day=int(state.day)
 		elif kind=="login":state.engagement.login_bonus_date=date
 	return true
-
-func qa_available()->bool:
-	return OS.is_debug_build() and OS.has_feature("waffle_qa") and run_mode=="campaign" and state.phase=="shop"
-
-func claim_test_coupon()->bool:
-	if not qa_available() or state.qa_coupon_used:return false
-	state.tokens+=20000
-	state.qa_coupon_used=true
-	return true
-
-func qa_day_100()->bool:
-	if not qa_available() or int(state.day)>=100:return false
-	state.day=100
-	state.counter_menu=[]
-	return true
