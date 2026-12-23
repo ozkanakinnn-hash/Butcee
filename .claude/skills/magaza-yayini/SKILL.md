@@ -134,3 +134,14 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Reklam kimliği yoksa reklam düğmesi hiç görünmesin (`ads.offered`): ölü düğme Apple 2.1 riski.
 - `asc_kimlik.py` bundle kimliğini kaydeder; uygulama kaydını (New App) ve **App Privacy** anketini yalnız kullanıcı yapabilir. `asc_magaza.py` gerisini doldurur, inceleme iletişimini hesaptaki başka uygulamadan alır (herkese açık günlüğe yazmadan), incelemeye göndermez.
 - Yatay oyun görselleri: 2868×1320, `appstore_cerceve.py`.
+
+## AdMob'lu Godot oyunu iPhone'da (Waffle Ustası 1.1.1, Aralık 2026)
+- Hat: `Waffle-Ustasi/tools/ci/ios_reklam.py gercek|deneme|kapali SÜRÜM` geçici kopyayı hazırlar; `waffle-ustasi-ios-release.yml` girdisi `reklam`. `deneme` paketi (Google örnek birimleri) asla yüklenmez.
+- Poing eklentisi 5.1.0, Godot 4.7: Swift paketi yaması `call_deferred` ile yapıldığı için `--headless` dışa aktarmada **hiç uygulanmaz**, hata da vermez. Dışa aktarmadan sonra `pbxproj_service.gd.patch(...)` ayrıca çalıştırılır (`ios_spm_yama.gd`) ve pbxproj'da `PoingGodotAdMobDeps in Frameworks` aranır.
+- Swift paketi varken imza ayarlarını `xcodebuild` komut satırından verme; yalnız uygulama hedefine, pbxproj içine yaz.
+- iOS için AdMob'da **ayrı uygulama ve ayrı birimler** gerekir (Android kimlikleri kullanılamaz). Otomatik reklam için birim türleri: Geçiş (Interstitial), Uygulama açılışı (App open), Ödüllü (Rewarded).
+- İzleme izni (ATT) istenmiyorsa reklam isteğine `npa=1` ekle. App Privacy: yaklaşık konum, cihaz kimliği, ürün etkileşimi, reklam verisi, çökme, performans, diğer tanılama; amaç üçüncü taraf reklam + geliştirici reklamı + analiz. Google bildirimi ilk dördünü "kimliğe bağlı" sayar.
+- App Privacy yanıtı API ile değiştirilemez; reklamlı sürüm yayına çıkmadan kullanıcı günceller. Güncellemede `whatsNew` zorunlu (ilk sürümde yazılamaz), yaş beyanında `advertising` = true.
+- Otomatik reklam kuralları: iş/oyun ortasında değil doğal geçişte; aralarında en az 1 dk; kendi açtığımız bağlantıdan dönüşte açılış reklamı gösterme; süreyi `unix time` ile ölç (monotonik saat uykuda durur); açılış reklamı 4 saatte, geçiş 1 saatte bayatlar.
+- Değerlendirme düğmesi: mağaza yıldız sayfasını aç (`itms-apps://apps.apple.com/app/id<NO>?action=write-review`). Düğmeye `requestReview` bağlama, ödül verme, "beğendin mi" diye eleme yapma. Mağaza numarası = App Store Connect uygulama kimliği.
+- İlk gönderim 22 Aralık 2026'da yapıldı, ertesi gün onaylandı.
