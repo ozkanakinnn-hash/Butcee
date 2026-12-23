@@ -37,6 +37,9 @@ Bu klasör kendi kendine yeter. Yeni depoda: `bash .claude/skills/magaza-yayini/
 7. Mağaza metni değiştiyse `docs/store/magaza-metni.md`'yi güncelle ve hangi satırı değiştireceğini söyle.
 
 Flutter AAB (Haber Akışı): `flutter build appbundle --release --build-name/--build-number` + AdMob dart-define'ları (docs/play-store/admob.md).
+**Dart-define'sız derleme reklamsız paket üretir ve hata vermez** (Aralık 2026, 208 önce böyle derlendi, yüklemeden önce fark edildi).
+Her Haber Akışı AAB'sinde üç `--dart-define=ADMOB_*_ID=…` olduğunu derleme komutunda kontrol et. Haber Akışı Play API ile yüklendi:
+`PKG="akinai.app1"`, kanallar alpha + internal, `status: completed`, sürüm notu `tr-TR`; commit doğrudan 200 döndü.
 Flutter SDK güncellenince "AGP sürümü Flutter'ın asgarisinden düşük" hatası → önceki sürümü derleyen AGP ile `--android-skip-build-dependency-validation` (Aralık 2026, 1.1.0/202 böyle derlendi; AGP yükseltmesini ayrı ve test ederek yap).
 
 Play'e Claude yükler (Aralık 2026): servis hesabı `play-yukleme@ezan-vakit-10190.iam.gserviceaccount.com`, JSON'u Drive'da
