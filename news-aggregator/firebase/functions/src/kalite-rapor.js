@@ -179,7 +179,9 @@ async function runKaliteRapor(db, { now = Date.now(), token = '', fetchImpl = fe
   const o = ozetle(await topla(db, now), now);
   const text = raporMetni(o, now);
   await require('./social').telegramSend(fetchImpl, token, config.owner_chat_id, text.slice(0, 4000), { html: false });
-  await stateRef.set({ last_day: gunAnahtari(now), last_at: now, puan: o.puan, gecmis: [...(state.gecmis || []), { gun: gunAnahtari(now), puan: o.puan }].slice(-30) }, { merge: true });
+  // Elle (/kalite) gönderim günlük 09:00 raporunu engellemez
+  const elle = config.kalite_simdi === true;
+  await stateRef.set({ ...(elle ? {} : { last_day: gunAnahtari(now) }), last_at: now, puan: o.puan, gecmis: [...(state.gecmis || []), { gun: gunAnahtari(now), puan: o.puan }].slice(-30) }, { merge: true });
   if (config.kalite_simdi === true) await cfgRef.set({ kalite_simdi: false }, { merge: true });
   return { status: 'gönderildi', puan: o.puan };
 }
