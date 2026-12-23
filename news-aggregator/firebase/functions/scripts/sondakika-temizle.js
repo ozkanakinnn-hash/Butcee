@@ -26,13 +26,20 @@ async function kaynaklariDuzelt(db) {
 
 /** Geçmiş: son 24 saatte yaşı dolduğu için Gündem'e dönen (gerçek) son dakikalara sd_at yazılır. */
 async function gecmisDoldur(db, now = Date.now()) {
-  const { Timestamp } = require('firebase-admin/firestore');
+  const { Timestamp, FieldValue } = require('firebase-admin/firestore');
   const sd = require('../src/sondakika-temizle');
   const snap = await db.collection('articles').where('verified', '==', true)
     .where('verified_at', '>=', Timestamp.fromMillis(now - 86_400_000)).orderBy('verified_at', 'desc').limit(400).get();
   let n = 0;
   for (const d of snap.docs) {
     const a = d.data() || {};
+    // Kural sıkılaştıysa geçmiş de düzeltilir: artık son dakika sayılmayan kayıt geçmişten çıkar, kademe yeniden hesaplanır
+    if (a.sd_at && !a.sd_elle) {
+      const yeni = sd.seviye(a);
+      if (!yeni) { await d.ref.update({ sd_at: FieldValue.delete(), sd_kademe: FieldValue.delete() }); n += 1; continue; }
+      if (yeni !== a.sd_kademe) { await d.ref.update({ sd_kademe: yeni }); n += 1; }
+      continue;
+    }
     if (a.sd_at || a.kategori_neden !== 'eski') continue;
     const kademe = sd.seviye(a);
     if (!kademe) continue;

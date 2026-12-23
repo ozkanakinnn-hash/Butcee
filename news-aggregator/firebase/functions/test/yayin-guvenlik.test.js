@@ -300,6 +300,10 @@ test('Son dakika masası: tek karar — sekme ve etiket aynı; kademe, 2 saat ku
   assert.equal(seviye({ ai_title: 'Midilli merkezli deprem İzmir’de hissedildi', brief: { n: 3 } }), '', 'büyüklüğü yazmayan deprem');
   assert.equal(seviye({ ai_title: 'Ege Denizi\'nde 4 büyüklüğünde sarsıntı', brief: { n: 3 } }), '');
   assert.equal(seviye({ ai_title: 'Malatya’da 5,2 büyüklüğünde deprem', brief: { n: 2 } }), 'flas');
+  assert.equal(seviye({ ai_title: 'Kelag’da 240 bin müşterinin verileri siber saldırıda ele geçirildi', brief: { n: 3 } }), '');
+  assert.equal(seviye({ ai_title: 'Irak Başbakanı Zeydi, egemenlik saldırılarına tolerans göstermeyecek', brief: { n: 3 } }), '');
+  assert.equal(seviye({ ai_title: 'Peru’da heyelanlar can kaybına yol açtı', brief: { n: 2 } }), 'flas');
+  assert.equal(seviye({ ai_title: 'Dolar yirmi bir ayın zirvesine yaklaşırken gözler enflasyon verisinde', brief: { n: 4 } }), '');
   assert.equal(seviye({ ai_title: 'Bakan açıklama yaptı', brief: { n: 9 } }), 'son_dakika');
   assert.equal(seviye({ ai_title: 'İyilik Treni yola çıktı', brief: { n: 3 } }), '');
   // Bolat örneği: Ekonomi kategorisinde, 7 yayıncı, 35 dk önce → son dakikaya yükselir, eski kategorisi saklanır

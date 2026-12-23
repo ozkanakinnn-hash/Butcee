@@ -34,7 +34,7 @@ const kaynakSayisi = (a = {}) => Number((a.brief && a.brief.n) || a.source_count
  * Rutin/servis başlığı: piyasa "son durum", fiyat listesi, analiz ("mercek altında") — haber değeri olsa da son dakika
  * değildir ve bülteni doldurmamalıdır (23 Aralık sabahı: "Dolar, euro ve akaryakıt fiyatlarında son durum" SON DAKİKA'ydı).
  */
-const RUTIN = /son durum|fiyatlar[ıi]nda|fiyatlar[ıi] (ne kadar|bug[uü]n)|mercek alt[ıi]nda|piyasalarda|g[uü]ne (nas[ıi]l )?ba[sş]lad[ıi]|canl[ıi] (takip|izle|anlat)|kapan[ıi][sş] (fiyat|seviye)|a[cç][ıi]l[ıi][sş] (fiyat|seviye)|[ıi]n son hali|g[uü]ncel (fiyat|liste)/i;
+const RUTIN = /son durum|g[oö]zler .{0,40}(verisi|karar)|fiyatlar[ıi]nda|fiyatlar[ıi] (ne kadar|bug[uü]n)|mercek alt[ıi]nda|piyasalarda|g[uü]ne (nas[ıi]l )?ba[sş]lad[ıi]|canl[ıi] (takip|izle|anlat)|kapan[ıi][sş] (fiyat|seviye)|a[cç][ıi]l[ıi][sş] (fiyat|seviye)|[ıi]n son hali|g[uü]ncel (fiyat|liste)/i;
 const rutinBaslik = (t = '') => RUTIN.test(String(t));
 
 /** Deprem başlığı ve büyüklüğü: 4,5'ten küçük (ya da büyüklüğü yazmayan) deprem son dakika değildir. */
@@ -56,7 +56,9 @@ function seviye(a = {}) {
   const baslik = a.ai_title || a.title || '';
   const n = kaynakSayisi(a);
   if (rutinBaslik(baslik) || kucukDeprem(baslik)) return '';
-  if (n >= 2 && (mk.isOlaganustu(baslik) || require('./gorsel').hassasOlay(baslik))) return 'flas';
+  // FLAŞ yalnız olayın kendisi: açıklama/tepki ("saldırılara tolerans göstermeyecek", "kınadı") ve siber saldırı FLAŞ değil
+  const beyan = /siber|a[cç][ıi]klama|tepki|k[ıi]nad|k[ıi]n[ıi]yor|uyard[ıi]|uyar[ıi]s[ıi]|tolerans|g[oö]stermeyecek|de[gğ]erlendir|mesaj[ıi]?\b|[sş]art[ıi]yla|tahliye|tutuklu(luktan)?|dava|duru[sş]ma/i.test(baslik);
+  if (n >= 2 && !beyan && (mk.isOlaganustu(baslik) || require('./gorsel').hassasOlay(baslik))) return 'flas';
   // Geniş kitle (asgari ücret, zam, faiz…) en az 3 yayıncı; konu ne olursa olsun 6+ yayıncı
   if (n >= 6 || (n >= 3 && mk.genisKitle(baslik))) return 'son_dakika';
   return '';
