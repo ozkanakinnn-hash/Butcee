@@ -8,6 +8,10 @@ on:
         description: 'Yalnız bu görüntüler (ör. "tr/02_takip en/05_tarif"); boş = hepsi'
         required: false
         default: ''
+      runner:
+        description: 'Sunucu (macos-15-intel | macos-15)'
+        required: false
+        default: 'macos-15-intel'
   push:
     paths: [ "ios/scripts/appstore_shots.sh", ".github/workflows/ios-appstore-screenshots.yml" ]
 
@@ -15,12 +19,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: ios-appstore-shots-${{ github.ref }}
+  group: ios-appstore-shots-${{ github.ref }}-${{ github.event.inputs.runner || 'push' }}
   cancel-in-progress: true
 
 jobs:
   shots:
-    runs-on: macos-15-intel
+    runs-on: ${{ github.event.inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5

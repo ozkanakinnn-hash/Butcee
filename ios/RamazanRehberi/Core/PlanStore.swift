@@ -207,6 +207,10 @@ enum PlanText {
       if let f = s.follows { return tr("“\(f.title)” \(DayPlanner.clock(f.end)) bitince.", "Right after “\(f.title)” ends at \(DayPlanner.clock(f.end)).") }
       if let b = s.before { return tr("“\(b.title)” \(DayPlanner.clock(b.start)) başlamadan önce.", "Before “\(b.title)” starts at \(DayPlanner.clock(b.start)).") }
       if s.busy.isEmpty { return tr("Bu vakitte başka işin yok.", "Nothing else in this time.") }
+      if s.freeMinutes >= 120 {
+        let h = s.freeMinutes / 60
+        return tr("Bu vakitte \(h) saatten uzun boşluğun var.", "You have more than \(h) free hours in this time.")
+      }
       return tr("Bu vakitte \(s.freeMinutes) dakika boşluğun var.", "You have \(s.freeMinutes) free minutes in this time.")
     }
   }

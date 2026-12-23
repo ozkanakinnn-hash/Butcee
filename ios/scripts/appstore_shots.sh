@@ -6,7 +6,7 @@ APP="$1"; OUT="$2"; BID=akin.ai2
 DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[6-9] Pro Max \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
 [ -n "$DEV" ] || { echo "Pro Max simülatörü yok"; xcrun simctl list devices available; exit 1; }
 xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
-xcrun simctl status_bar "$DEV" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+xcrun simctl status_bar "$DEV" override --time "10:20" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
 xcrun simctl install "$DEV" "$APP"
 xcrun simctl privacy "$DEV" grant location "$BID" || true
 TODAY=$(date +%Y-%m-%d)

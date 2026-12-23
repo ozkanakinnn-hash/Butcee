@@ -38,7 +38,7 @@ enum L10n {
     "🔒 Planınız, takviminiz ve kayıtlarınız cihazınızda kalır. Hesap, reklam ve izleme yok.": "🔒 Your plan, calendar and records stay on your device. No account, no ads, no tracking.",
     // Midnight Blue tasarımı
     "Kıldım": "Prayed",
-    "Kılındı": "Prayed ✓",
+    "Kılındı": "Prayed",
     "Sağlıklı, huzurlu ve bereketli bir gün geçirmeniz dileğiyle…": "Wishing you a healthy, peaceful and blessed day…",
     "Diyanet İşleri Başkanlığı": "Presidency of Religious Affairs (Diyanet)",
     "Gece mavisi tema tüm ekranlarda kullanılır": "The midnight blue theme is used on every screen",

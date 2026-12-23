@@ -278,7 +278,7 @@ struct PlanTimelineCard: View {
   private func timeColumn(_ m: Int, strong: Bool) -> some View {
     Text(DayPlanner.clock(m)).font(.system(size: strong ? 15 : 13, weight: strong ? .heavy : .medium).monospacedDigit())
       .foregroundStyle(strong ? p.onBackground : p.onSurfaceVariant)
-      .frame(width: 46, alignment: .leading)
+      .lineLimit(1).minimumScaleFactor(0.8).frame(width: 52, alignment: .leading)
   }
 
   private func slotRow(_ s: PlanSlot) -> some View {
