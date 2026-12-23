@@ -99,9 +99,9 @@ jobs:
         with:
           name: waffle-ustasi-v125-mobile-offline-debug
           path: |
-            Waffle-Ustasi/build/Waffle-Ustasi-v1.1.0-offline-test.apk
-            Waffle-Ustasi/build/Waffle-Ustasi-v1.1.0-offline-test.sha256
-            Waffle-Ustasi/build/Waffle-Ustasi-v1.1.0-offline-test-validation.txt
+            Waffle-Ustasi/build/Waffle-Ustasi-v1.1.1-offline-test.apk
+            Waffle-Ustasi/build/Waffle-Ustasi-v1.1.1-offline-test.sha256
+            Waffle-Ustasi/build/Waffle-Ustasi-v1.1.1-offline-test-validation.txt
           if-no-files-found: error
           retention-days: 7
 
