@@ -39,7 +39,11 @@ func _process(_delta:float)->void:
 	if not asked:
 		if kind=="rewarded":
 			if game.ads.can_request():asked=true;print("REKLAM istek ",game.ads.request())
-		elif game.auto_ads.ready(kind):asked=true;print("REKLAM istek ",game.auto_ads.show(kind))
+		elif game.auto_ads.ready(kind):
+			asked=true
+			# Eklenti 5.1.0 iPhone'da açılış reklamı için "gösterildi" olayını hiç göndermez; gösterim (impression) gelir.
+			if kind=="open":game.auto_ads.slots[kind].ad.full_screen_content_callback.on_ad_impression=func():print("REKLAM ad open showing")
+			print("REKLAM istek ",game.auto_ads.show(kind))
 	# Örnek uygulama kimliğinde izin formu yoksa izin adımı hata verir; yalnız bu denemede atlanır.
 	if not forced and clock>90.0 and game.ads.phase=="idle" and not game.ads.bridge.sdk_ready:
 		forced=true
