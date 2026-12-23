@@ -188,6 +188,14 @@ exports.fetchRssFeeds = onSchedule(
       logger.warn('Günlük rapor hatası', { error: err.message });
     }
     try {
+      // Aşama 3: günlük kalite raporu (09:00 TSİ sonrası ilk tur, sahibe; elle /kalite)
+      const token = TELEGRAM_BOT_TOKEN.value();
+      const k = await require('./src/kalite-rapor').runKaliteRapor(db, { token: usable(token) ? token.trim() : '' });
+      if (k.status !== 'bekle') logger.info('Kalite raporu', k);
+    } catch (err) {
+      logger.warn('Kalite raporu hatası', { error: err.message });
+    }
+    try {
       // Aşama 6: günlük gündem raporu (19:00 TSİ sonrası, sahibe) + uygulama için editör seçimi (app_config/gundem)
       const token = TELEGRAM_BOT_TOKEN.value();
       const g = await require('./src/gundem-rapor').runGundemRapor(db, { token: usable(token) ? token.trim() : '' });

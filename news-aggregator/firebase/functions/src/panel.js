@@ -23,6 +23,7 @@ const COMMANDS = [
   ['kaynaklar', 'Hata veren / çekilmeyen RSS kaynakları'],
   ['kuyruk', 'Doğrulama bekleyen haberler (24 saat)'],
   ['rapor', 'Patron raporunu şimdi gönder (≤20 dk)'],
+  ['kalite', 'Günlük kalite raporunu şimdi gönder (≤5 dk)'],
   ['performans', 'Haftalık X performansını şimdi gönder (≤20 dk)'],
   ['onaylar', 'Onay bekleyen X taslakları'],
   ['hata', 'Editör hatasını deftere yaz: /hata başlık | ne yanlıştı'],
@@ -186,6 +187,7 @@ async function handleUpdate(db, update, opts = {}) {
       case 'kaynaklar': reply = await cmdKaynaklar(db); break;
       case 'kuyruk': reply = await cmdKuyruk(db, now); break;
       case 'dizi_son': reply = await require('./dizi-onay').resendLast(db, { token: opts.token, chatId, fetchImpl: opts.fetchImpl, now }); break;
+      case 'kalite': reply = await setFlag(db, { kalite_simdi: true }, '📋 Kalite raporu bir sonraki turda (en geç 5 dk) gelecek.'); break;
       case 'rapor': reply = await setFlag(db, { rapor_simdi: true }, '📊 Patron raporu bir sonraki turda (en geç 20 dk) gelecek.'); break;
       case 'kanal_kapat': reply = (await require('./kanal').setChannel(db, false)).text; break;
       case 'kanal_ac': reply = (await require('./kanal').setChannel(db, true)).text; break;
