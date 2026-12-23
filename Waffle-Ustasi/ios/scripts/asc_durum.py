@@ -9,6 +9,7 @@ app = app_record()
 if not app:
     print("DURUM uygulama kaydı YOK")
     raise SystemExit
+print("DURUM App Store numarası:", app["id"])
 print("DURUM uygulama:", app["attributes"]["name"], app["attributes"]["primaryLocale"])
 for v in call("GET", f"/apps/{app['id']}/appStoreVersions?filter[platform]=IOS&limit=5")["data"]:
     print("DURUM sürüm", v["attributes"]["versionString"], v["attributes"]["appStoreState"])
