@@ -14,6 +14,7 @@ crash_count () { ls "$HOME/Library/Logs/DiagnosticReports" 2>/dev/null | grep -c
 CRASHES=$(crash_count)
 shot () { # ad, argümanlar...
   local name=$1; shift
+  if [ -n "$ONLY" ] && ! echo "$name" | grep -qE "$ONLY"; then return; fi
   xcrun simctl terminate "$DEV" $BID 2>/dev/null
   xcrun simctl launch "$DEV" $BID -qiblaCalibrationIntro NO -key_auto_location NO -key_language "${SHOT_LANG:-tr}" -key_onboarding_completed YES -key_user_name "Özkan" -key_province Manisa -key_district Saruhanlı -debug_seed_log YES "$@"
   sleep 14

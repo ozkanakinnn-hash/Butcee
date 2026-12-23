@@ -5,6 +5,11 @@ on:
     branches: [ "**" ]
     paths: [ "ios/**", ".github/workflows/ios-build.yml" ]
   workflow_dispatch:
+    inputs:
+      only:
+        description: 'Yalnız adı bu desene uyan ekranlar (ör. "^4"); boş = hepsi'
+        required: false
+        default: ''
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -75,7 +80,7 @@ jobs:
           set -o pipefail
           xcodebuild -project RamazanRehberi.xcodeproj -scheme RamazanRehberi -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath simbuild \
-            -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -5
+            -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|\*\* BUILD" | sort -u | tail -60
       - name: Birim testleri (simülatör)
         run: |
           cd ios
@@ -86,13 +91,14 @@ jobs:
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case .*(passed|failed)|error:|\*\* TEST" || true
           mkdir -p ../docs/screenshots-ios
           grep -E "Test Case .*(passed|failed)|error:|XCTAssert|\*\* TEST" test.log > ../docs/screenshots-ios/test_results.txt || true
+          grep -E "error:|Test Case .*failed" test.log | sort -u | head -40 || true
           grep -q "TEST SUCCEEDED" test.log
 
       - name: Ekran görüntüleri
         if: always()
         run: |
           APP=$(find ios/simbuild/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
-          bash ios/scripts/sim_screenshots.sh "$APP" docs/screenshots-ios
+          ONLY="${{ github.event.inputs.only }}" bash ios/scripts/sim_screenshots.sh "$APP" docs/screenshots-ios
       - name: Görüntüleri kaydet
         if: always()
         run: |
