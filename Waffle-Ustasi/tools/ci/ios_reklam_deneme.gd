@@ -5,6 +5,7 @@ const KINDS:=["rewarded","interstitial","open"]
 var game:Node
 var kind:=""
 var asked:=false
+var forced:=false
 var clock:=0.0
 func _ready()->void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
@@ -26,7 +27,22 @@ func _process(delta:float)->void:
 				game.ads.changed.connect(func():print("REKLAM asama ",game.ads.phase," ",game.ads.last_error))
 				print("REKLAM hazir ",game.ads.available())
 		return
-	if asked or clock<14.0:return
-	if kind=="rewarded":
-		if game.ads.can_request():asked=true;print("REKLAM istek ",game.ads.request())
-	elif game.auto_ads.ready(kind):asked=true;print("REKLAM istek ",game.auto_ads.show(kind))
+	if clock<14.0:return
+	if not asked:
+		if kind=="rewarded":
+			if game.ads.can_request():asked=true;print("REKLAM istek ",game.ads.request())
+		elif game.auto_ads.ready(kind):asked=true;print("REKLAM istek ",game.auto_ads.show(kind))
+	# Örnek uygulama kimliğinde izin formu yoksa izin adımı hata verir; yalnız bu denemede atlanır.
+	if not forced and clock>30.0 and not game.ads.busy() and not game.ads.bridge.sdk_ready:
+		forced=true
+		print("REKLAM izin adımı geçilemedi: ",game.ads.last_error," ",game.ads.bridge.detail)
+		var ads:RefCounted=game.ads
+		var bridge:RefCounted=ads.bridge
+		bridge.mobile=load(bridge.SRC+"api/MobileAds.gd")
+		if kind=="rewarded":
+			asked=true;ads._begin("admob");bridge.callback=ads._native_event
+		else:
+			ads.serial+=1;ads.phase="prepare";ads.deadline_ms=Time.get_ticks_msec()+30000;bridge.callback=ads._prepare_event
+		bridge.only_prepare=kind!="rewarded"
+		bridge.active=ads.serial
+		bridge._start(ads.serial)

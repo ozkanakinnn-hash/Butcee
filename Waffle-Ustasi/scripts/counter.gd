@@ -1249,8 +1249,12 @@ func _update_ad_offer() -> void:
 		ad_button.disabled=disabled
 		if ad_button.get_parent() is BackRoom:ad_button.get_parent().queue_redraw()
 
+var traced_ad_error:=""
 func _ad_changed() -> void:
 	_sync_audio_suspend()
+	if ads.last_error!=traced_ad_error:
+		traced_ad_error=ads.last_error
+		if not traced_ad_error.is_empty():trace_stage("ad error "+traced_ad_error+" "+ads.bridge.detail)
 	if not ads.busy() and ads.last_error=="timeout" and not reward_save_pending:
 		status=trn("Reklam yanıt vermedi. Oyun devam eder; yeniden açarak tekrar deneyebilirsin.","Ad timed out. Keep playing; restart to try again.")
 	if not is_instance_valid(root):

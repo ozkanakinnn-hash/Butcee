@@ -79,6 +79,7 @@ func _load(kind: String) -> void:
 				return
 			accept(kind,loaded),
 		func():
+			_log(kind+" failed "+ads.bridge.detail)
 			if is_same(slots[kind],slot):_drop(kind,Time.get_ticks_msec()+RETRY_MS))
 
 func accept(kind: String, loaded: RefCounted) -> void:

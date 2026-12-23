@@ -79,6 +79,7 @@ func _prepare_event(request_id: int, event: String) -> void:
 		_:
 			phase = "idle"
 			deadline_ms = 0
+			if event!="prepared":last_error = event
 			changed.emit()
 
 func set_auto(on: bool) -> void:

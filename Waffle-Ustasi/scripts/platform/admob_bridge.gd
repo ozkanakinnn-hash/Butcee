@@ -105,7 +105,9 @@ func load_auto(kind: String, loaded: Callable, failed: Callable) -> RefCounted:
 	var interstitial := kind=="interstitial"
 	var cb: RefCounted = _script("api/listeners/%sAdLoadCallback.gd" % ("Interstitial" if interstitial else "AppOpen")).new()
 	cb.on_ad_loaded = func(result):loaded.call(result)
-	cb.on_ad_failed_to_load = func(_err):failed.call()
+	cb.on_ad_failed_to_load = func(err):
+		detail = describe(err)
+		failed.call()
 	var auto_loader: RefCounted = _script("api/%sAdLoader.gd" % ("Interstitial" if interstitial else "AppOpen")).new()
 	auto_loader.load(current_unit(kind),_ad_request(OS.get_name()),cb)
 	return auto_loader
@@ -115,7 +117,7 @@ func _request_consent(id: int) -> void:
 	mobile = _script("api/MobileAds.gd")
 	var params: RefCounted = _script("ump/core/ConsentRequestParameters.gd").new()
 	# Request fresh consent state before advertising. Fail closed on any error.
-	ump.consent_information.update(params,func(): _consent_updated(id),func(_err): _fail(id,"consent_error"))
+	ump.consent_information.update(params,func(): _consent_updated(id),func(err): _fail(id,"consent_error",err))
 
 func _consent_updated(id: int) -> void:
 	if id != active:
@@ -125,7 +127,7 @@ func _consent_updated(id: int) -> void:
 	# v5.1.0 exposes UMP consent status, not canRequestAds: allow only
 	# NOT_REQUIRED (1) or OBTAINED (3), after successful update/form.
 	if consent.get_consent_status() == 2 and consent.get_is_consent_form_available():
-		ump.load_consent_form(func(loaded): _show_consent(id,loaded),func(_err): _fail(id,"consent_error"))
+		ump.load_consent_form(func(loaded): _show_consent(id,loaded),func(err): _fail(id,"consent_error",err))
 	else:
 		_after_consent(id)
 
@@ -137,7 +139,7 @@ func _show_consent(id: int, loaded: RefCounted) -> void:
 	form.show(func(err):
 		form = null
 		if err != null:
-			_fail(id,"consent_error")
+			_fail(id,"consent_error",err)
 		else:
 			_after_consent(id))
 
@@ -148,6 +150,9 @@ func _after_consent(id: int) -> void:
 	if not consent_status in [1,3]:
 		_fail(id,"consent_required")
 		return
+	_start(id)
+
+func _start(id: int) -> void:
 	callback.call(id,"loading")
 	if sdk_ready:
 		_load_ad(id)
@@ -178,7 +183,7 @@ func _load_ad(id: int) -> void:
 	loader = _script("api/RewardedAdLoader.gd").new()
 	var cb: RefCounted = _script("api/listeners/RewardedAdLoadCallback.gd").new()
 	cb.on_ad_loaded = func(loaded): _show(id,loaded)
-	cb.on_ad_failed_to_load = func(_err): _fail(id,"no_fill")
+	cb.on_ad_failed_to_load = func(err): _fail(id,"no_fill",err)
 	loader.load(current_unit(),_ad_request(OS.get_name()),cb)
 
 func _show(id: int, loaded: RefCounted) -> void:
@@ -191,7 +196,7 @@ func _show(id: int, loaded: RefCounted) -> void:
 		return
 	ad = loaded
 	var full = ad.full_screen_content_callback
-	full.on_ad_failed_to_show_full_screen_content = func(_err): _fail(id,"show_error")
+	full.on_ad_failed_to_show_full_screen_content = func(err): _fail(id,"show_error",err)
 	full.on_ad_dismissed_full_screen_content = func(): _dismiss(id)
 	full.on_ad_showed_full_screen_content = func():
 		if id == active:callback.call(id,"showing")
@@ -209,9 +214,17 @@ func _dismiss(id: int) -> void:
 	cancel(id)
 	notify.call(id,"dismissed")
 
-func _fail(id: int, message: String) -> void:
+## SDK reason of the last failure, for the diagnostic log only.
+var detail := ""
+static func describe(err: Variant) -> String:
+	if not err is Object:return ""
+	var code: Variant = err.get("error_code") if err.get("error_code")!=null else err.get("code")
+	return ("%s: %s" % [code,err.get("message")]).left(200)
+
+func _fail(id: int, message: String, err: Variant=null) -> void:
 	if id != active:
 		return
+	detail = describe(err)
 	var notify := callback
 	cancel(id)
 	notify.call(id,message)
