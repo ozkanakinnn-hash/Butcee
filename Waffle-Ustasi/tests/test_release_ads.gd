@@ -21,6 +21,9 @@ func run()->void:
 		check(config.has("app_id") and config.has("rewarded"),platform+" config fields present")
 		check(str(config.get("rewarded","")).is_empty() or Bridge.valid_unit(str(config.rewarded)),platform+" unit empty or valid")
 	check(Bridge.read_config("android","res://data/none.json").is_empty(),"missing file is safe")
+	if ResourceLoader.exists(Bridge.SRC+"api/core/AdRequest.gd"):
+		check(Bridge.new()._ad_request("iOS").extras.get("npa")=="1","iPhone asks for non-personalized ads only")
+		check(Bridge.new()._ad_request("Android").extras.is_empty(),"Android follows the consent choice")
 	check(not Bridge.new().available(),"no native plugin: unavailable")
 	var c:=Counter.instantiate()
 	c.store=preload("res://scripts/core/save_store.gd").new("user://release-ads-"+str(Time.get_ticks_usec())+".json")

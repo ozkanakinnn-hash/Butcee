@@ -6,6 +6,7 @@ from asc_api import app_record, call
 
 HERE = os.path.dirname(os.path.abspath(__file__)); SHOP = os.path.join(HERE, "..", "magaza")
 META = json.load(open(os.path.join(SHOP, "metin.json"))); VERSION = os.environ["VERSION"]
+ADS = bool(json.load(open(os.path.join(HERE, "..", "..", "data", "ads.json")))["ios"]["rewarded"])
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED")
 problems = []
 
@@ -46,6 +47,7 @@ ENUMS = {"alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated",
          "violenceCartoonOrFantasy", "violenceRealistic", "violenceRealisticProlongedGraphicOrSadistic"}
 SKIP = ("kidsAgeBand", "developerAgeRatingInfoUrl", "seventeenPlus", "gracRatingClassificationNumber")
 ages = {k: "NONE" if k in ENUMS else False for k in decl["attributes"] if k not in SKIP and "Override" not in k}
+if "advertising" in ages: ages["advertising"] = ADS
 soft("yaş", "PATCH", f"/ageRatingDeclarations/{decl['id']}", body("ageRatingDeclarations", ages, decl["id"]))
 left = [k for k, v in call("GET", f"/appInfos/{info['id']}/ageRatingDeclaration")["data"]["attributes"].items() if v is None and k in ages]
 print("Yaş beyanı, boş kalan:", left)
@@ -73,10 +75,13 @@ va = {"versionString": VERSION, "copyright": META["copyright"], "releaseType": "
 if ver: call("PATCH", f"/appStoreVersions/{ver['id']}", body("appStoreVersions", va, ver["id"]))
 else: ver = call("POST", "/appStoreVersions", body("appStoreVersions", dict(va, platform="IOS"), app=("apps", aid)))["data"]
 vid = ver["id"]
+# "Yenilikler" ilk sürümde yazılamaz, güncellemede zorunludur
+UPDATE = any(v["id"] != vid for v in call("GET", f"/apps/{aid}/appStoreVersions?filter[platform]=IOS&limit=10")["data"])
 have = {l["attributes"]["locale"]: l["id"] for l in call("GET", f"/appStoreVersions/{vid}/appStoreVersionLocalizations")["data"]}
 shots = []
 for loc in ("tr", "en-US"):
     a = {k: META[loc][k] for k in ("description", "keywords", "promotionalText", "supportUrl", "marketingUrl")}
+    if UPDATE: a["whatsNew"] = META[loc]["whatsNew"]
     if loc in have: call("PATCH", f"/appStoreVersionLocalizations/{have[loc]}", body("appStoreVersionLocalizations", a, have[loc])); lid = have[loc]
     else: lid = call("POST", "/appStoreVersionLocalizations", body("appStoreVersionLocalizations", dict(a, locale=loc), appStoreVersion=("appStoreVersions", vid)))["data"]["id"]
     s = next((x["id"] for x in call("GET", f"/appStoreVersionLocalizations/{lid}/appScreenshotSets")["data"] if x["attributes"]["screenshotDisplayType"] == "APP_IPHONE_67"), None)
@@ -114,7 +119,7 @@ if not all(contact.get(k) for k in KEYS):
         break
 ok = all(contact.get(k) for k in KEYS); print("İnceleme iletişim bilgisi:", "tamam" if ok else "EKSİK")
 if not ok: problems.append("iletişim bilgisi"); contact = {}
-ra = dict(contact, demoAccountRequired=False, notes=META["reviewNotes"])
+ra = dict(contact, demoAccountRequired=False, notes=META["reviewNotesAds" if ADS else "reviewNotes"])
 if det: call("PATCH", f"/appStoreReviewDetails/{det['id']}", body("appStoreReviewDetails", ra, det["id"]))
 else: call("POST", "/appStoreReviewDetails", body("appStoreReviewDetails", ra, appStoreVersion=("appStoreVersions", vid)))
 

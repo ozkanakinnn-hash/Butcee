@@ -136,6 +136,13 @@ func _after_consent(id: int) -> void:
 		mobile.set_request_configuration(limits)
 		mobile.initialize(listener)
 
+## iPhone: the game never asks for tracking permission, so it requests only
+## non-personalized ads. Android follows the player's consent choice.
+func _ad_request(platform: String) -> RefCounted:
+	var request: RefCounted = _script("api/core/AdRequest.gd").new()
+	if platform=="iOS":request.extras = {"npa":"1"}
+	return request
+
 func _load_ad(id: int) -> void:
 	if id != active:
 		return
@@ -143,7 +150,7 @@ func _load_ad(id: int) -> void:
 	var cb: RefCounted = _script("api/listeners/RewardedAdLoadCallback.gd").new()
 	cb.on_ad_loaded = func(loaded): _show(id,loaded)
 	cb.on_ad_failed_to_load = func(_err): _fail(id,"no_fill")
-	loader.load(current_unit(),_script("api/core/AdRequest.gd").new(),cb)
+	loader.load(current_unit(),_ad_request(OS.get_name()),cb)
 
 func _show(id: int, loaded: RefCounted) -> void:
 	if id != active:

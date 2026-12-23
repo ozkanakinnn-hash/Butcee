@@ -19,6 +19,11 @@ on:
         description: "İmzalı arşiv (yükleme için şart)"
         type: boolean
         default: true
+      reklam:
+        description: "gercek: data/ads.json iOS kimlikleri | deneme: Google örnek reklamı, yüklenemez | kapali"
+        type: choice
+        options: [ gercek, deneme, kapali ]
+        default: gercek
 
 permissions:
   contents: read
@@ -47,20 +52,32 @@ jobs:
           unzip -q $E; mv Godot_v4.7.2-stable_linux.x86_64 godot; chmod +x godot
           D=~/.local/share/godot/export_templates/4.7.2.stable; mkdir -p $D
           unzip -qoj $T templates/ios.zip templates/version.txt -d $D
-      - name: Xcode projesini üret (reklamsız)
+      - name: Xcode projesini üret
+        env:
+          REKLAM: ${{ inputs.reklam }}
+          YUKLE: ${{ inputs.yukle }}
         run: |
+          [ "$REKLAM" = deneme ] && [ "$YUKLE" = true ] && { echo "::error::Deneme reklamlı paket yüklenemez"; exit 1; }
           cp -r Waffle-Ustasi "$RUNNER_TEMP/src"; cd "$RUNNER_TEMP/src"
-          rm -rf addons/admob ios/.gdignore
           V="$(tr -d ' \n\r' < ios/RELEASE_VERSION)"
           grep -q "application/short_version=\"$V\"" export_presets.cfg || { echo "::error::Sürüm export_presets.cfg ile aynı değil"; exit 1; }
+          python3 tools/ci/ios_reklam.py "$REKLAM" "$V"
+          rm -f ios/.gdignore
           # Takım kimliği gizli kalsın diye burada yer tutucu var; gerçek değer arşiv adımında verilir.
           sed -i 's/application\/app_store_team_id=""/application\/app_store_team_id="ABCDE12345"/' export_presets.cfg
+          TUR=release; [ "$REKLAM" = deneme ] && TUR=debug
           mkdir -p "$RUNNER_TEMP/out"
           G="$RUNNER_TEMP/g/godot"
           timeout 600 $G --headless --path . --import > import.log 2>&1 || { tail -40 import.log; exit 1; }
-          timeout 900 $G --headless --path . --export-release "iOS" "$RUNNER_TEMP/out/waffle.ipa" > export.log 2>&1 || { tail -60 export.log; exit 1; }
+          timeout 900 $G --headless --path . --export-$TUR "iOS" "$RUNNER_TEMP/out/waffle.ipa" > export.log 2>&1 || { tail -60 export.log; exit 1; }
           cd "$RUNNER_TEMP/out"; rm -rf *visionos*
           test -s waffle.pck && test -d waffle.xcodeproj
+          if [ "$REKLAM" != kapali ]; then
+            # Eklenti bu yamayı erteliyor, komut satırında Godot önce kapanıyor: burada ayrıca uygulanır.
+            (cd "$RUNNER_TEMP/src" && timeout 120 $G --headless --path . --script tools/ci/ios_spm_yama.gd -- "$RUNNER_TEMP/out/waffle.xcodeproj/project.pbxproj")
+            grep -q 'PoingGodotAdMobDeps in Frameworks' waffle.xcodeproj/project.pbxproj || { echo "::error::Google reklam kitaplığı projeye eklenmedi"; exit 1; }
+            grep -q SKAdNetworkItems waffle/waffle-Info.plist
+          fi
           python3 - <<'PY'
           import plistlib, re
           p = "waffle/waffle-Info.plist"
@@ -70,6 +87,7 @@ jobs:
           if not d.get("UIRequiredDeviceCapabilities"): d.pop("UIRequiredDeviceCapabilities", None)
           d["CFBundleDevelopmentRegion"] = "tr"
           assert d["NSMicrophoneUsageDescription"] and d["ITSAppUsesNonExemptEncryption"] is False, d
+          print("DURUM reklam uygulama kimliği:", d.get("GADApplicationIdentifier", "yok"))
           plistlib.dump(d, open(p, "wb"))
           PY
           tar -czf "$RUNNER_TEMP/proje.tgz" .
@@ -105,9 +123,11 @@ jobs:
           xcrun simctl launch --console-pty $ID akin.ai4 > console.log 2>&1 &
           for t in 1 2 3 4 5 6; do sleep 12; xcrun simctl io $ID screenshot ../shots/sim-$t.png || true; done
           xcrun simctl spawn $ID launchctl list | grep akin.ai4 && echo "DURUM oyun çalışıyor" || echo "::error::Oyun kapandı"
+          grep -a "REKLAM" console.log || true
           grep -aE "ERROR|SCRIPT|error" console.log | head -30 || true
           cp console.log ../shots/; cp ~/Library/Logs/DiagnosticReports/*waffle* ../shots/ 2>/dev/null || true
           xcrun simctl spawn $ID launchctl list | grep -q akin.ai4
+          if [ "${{ inputs.reklam }}" = deneme ]; then grep -aq "REKLAM asama showing" console.log || { echo "::error::Örnek reklam açılmadı"; exit 1; }; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -153,15 +173,24 @@ jobs:
       - name: Arşivle
         run: |
           mkdir p; tar -xzf proje.tgz -C p; cd p
+          # İmza yalnız uygulama hedefine yazılır: komut satırından verilirse Google paketleri profil hatası verir.
+          python3 - <<'PY'
+          import os, re
+          p = "waffle.xcodeproj/project.pbxproj"; s = open(p).read(); e = os.environ
+          s = s.replace("ABCDE12345", e["APPLE_TEAM_ID"]).replace("ProvisioningStyle = Automatic", "ProvisioningStyle = Manual")
+          s = s.replace('CODE_SIGN_STYLE = "Automatic"', 'CODE_SIGN_STYLE = "Manual"').replace('CODE_SIGN_IDENTITY = "Apple Development"', 'CODE_SIGN_IDENTITY = "Apple Distribution"')
+          s, n = re.subn(r'PROVISIONING_PROFILE_SPECIFIER = "";', lambda m: 'PROVISIONING_PROFILE_SPECIFIER = "%s";' % e["APP_PROFILE"], s)
+          assert n == 2, n
+          open(p, "w").write(s)
+          PY
           xcodebuild -project waffle.xcodeproj -scheme waffle -configuration Release -destination 'generic/platform=iOS' \
-            -archivePath waffle.xcarchive DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="Apple Distribution" PROVISIONING_PROFILE_SPECIFIER="$APP_PROFILE" \
+            -archivePath waffle.xcarchive \
             OTHER_CODE_SIGN_FLAGS="--keychain $SIGN_KEYCHAIN" MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             archive > archive.log 2>&1 || { grep -E "error:|ld:|Undefined|Provisioning" archive.log | sort -u | head -40; exit 1; }
           A="$(ls -d waffle.xcarchive/Products/Applications/*.app)"
           codesign --verify --deep --strict "$A" && echo "DURUM imza geçerli"
           for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion CFBundleDisplayName MinimumOSVersion; do echo "DURUM $k $(/usr/libexec/PlistBuddy -c "Print $k" "$A/Info.plist")"; done
-          test -f "$A/PrivacyInfo.xcprivacy" && echo "DURUM gizlilik bildirimi var"; du -sh "$A"
+          test -f "$A/PrivacyInfo.xcprivacy" && echo "DURUM gizlilik bildirimi var"; echo "DURUM reklam kimliği $(/usr/libexec/PlistBuddy -c "Print GADApplicationIdentifier" "$A/Info.plist" 2>/dev/null || echo yok)"; du -sh "$A"
       - name: Yükle
         run: |
           cd p
