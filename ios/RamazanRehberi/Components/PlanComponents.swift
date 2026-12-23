@@ -426,8 +426,8 @@ struct QadaPlanCard: View {
       return tr("Günde kaç kaza kılmak istediğini seç; günün geniş boşluklarına yerleştirelim.",
                 "Choose how many to pray a day and we'll place them in the wide gaps of your day.")
     }
-    let end = DateUtil.trDate(DateUtil.addDays(days, to: Date()))
-    return tr("Bu tempoyla \(days) günde, \(end) tarihinde biter.", "At this pace you finish in \(days) days, on \(end).")
+    let end = DateUtil.trDate(DateUtil.addDays(days, to: AppClock.now()))
+    return tr("Bu tempoyla \(days) günde, \(end) tarihinde biter.", "At this pace you finish in \(days) \(days == 1 ? "day" : "days"), on \(end).")
   }
 }
 
@@ -490,7 +490,7 @@ struct BlockEditor: View {
             }.pickerStyle(.segmented)
             if block.date == nil { weekdayRow } else {
               DatePicker(tr("Gün", "Day"), selection: Binding(
-                get: { block.date.flatMap(DateUtil.date(fromKey:)) ?? Date() }, set: { block.date = DateUtil.dateKey($0) }), displayedComponents: .date)
+                get: { block.date.flatMap(DateUtil.date(fromKey:)) ?? AppClock.now() }, set: { block.date = DateUtil.dateKey($0) }), displayedComponents: .date)
             }
             timePicker(tr("Başlangıç", "Starts"), $block.start)
             timePicker(tr("Bitiş", "Ends"), $block.end)

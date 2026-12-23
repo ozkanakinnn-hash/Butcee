@@ -266,7 +266,7 @@ struct KazaView: View {
           .stroke(LinearGradient(colors: [Midnight.accent, Midnight.bright], startPoint: .top, endPoint: .bottom), style: StrokeStyle(lineWidth: 10, lineCap: .round))
           .rotationEffect(.degrees(-90))
           .shadow(color: Midnight.bright.opacity(0.4), radius: 5)
-        Text("%\(Int((ratio * 100).rounded()))").font(.system(size: 18, weight: .heavy))
+        Text(L10n.percent(Int((ratio * 100).rounded()))).font(.system(size: 18, weight: .heavy))
       }
       .frame(width: 84, height: 84)
       VStack(alignment: .leading, spacing: 10) {

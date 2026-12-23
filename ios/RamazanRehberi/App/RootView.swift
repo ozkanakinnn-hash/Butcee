@@ -186,4 +186,14 @@ struct ScreenBackground: ViewModifier {
 
 extension View {
   func screen() -> some View { modifier(ScreenBackground()) }
+
+  /// Gezinme çubuğu olmayan ekranlarda kaydırılan içerik saatin ve pilin altına girmesin.
+  func statusBarScrim() -> some View {
+    overlay(alignment: .top) {
+      Color.clear.frame(height: 0).background(
+        LinearGradient(stops: [.init(color: Midnight.bg2.opacity(0.94), location: 0), .init(color: Midnight.bg2.opacity(0.94), location: 0.8), .init(color: Midnight.bg2.opacity(0), location: 1)],
+                       startPoint: .top, endPoint: .bottom).ignoresSafeArea(edges: .top))
+        .allowsHitTesting(false)
+    }
+  }
 }

@@ -29,6 +29,7 @@ struct WeekPlanView: View {
     }
     .debugScroll(proxy)
     }
+    .statusBarScrim()
     .screen()
     .toolbar(.hidden, for: .navigationBar)
     .onAppear(perform: rebuild)
@@ -51,7 +52,7 @@ struct WeekPlanView: View {
     let n = days.reduce(0) { $0 + $1.plan.conflicts.count }
     if !PlanStore.isSetUp { return tr("Dolu saatlerini ekle, haftanı görelim", "Add your busy hours to see your week") }
     return n == 0 ? tr("Bu hafta her vakte yer var", "There is room for every prayer this week")
-                  : tr("Bu hafta \(n) vakit için ara gerekiyor", "\(n) prayers need a break this week")
+                  : tr("Bu hafta \(n) vakit için ara gerekiyor", n == 1 ? "1 prayer needs a break this week" : "\(n) prayers need a break this week")
   }
 
   // MARK: Hafta tablosu

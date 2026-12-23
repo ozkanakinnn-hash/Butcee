@@ -99,7 +99,7 @@ struct HatimPanel: View {
           EightPointStar().stroke(p.primary, lineWidth: 1.5).frame(width: 70, height: 70)
           Circle().trim(from: 0, to: Double(pct) / 100).stroke(p.primary, style: StrokeStyle(lineWidth: 4, lineCap: .round))
             .rotationEffect(.degrees(-90)).frame(width: 86, height: 86)
-          Text("%\(pct)").font(.system(size: 17, weight: .bold))
+          Text(L10n.percent(pct)).font(.system(size: 17, weight: .bold))
         }
         VStack(alignment: .leading, spacing: 6) {
           Text(L10n.isEnglish ? "Khatm #\(store.hatimCompleted + 1)" : "\(store.hatimCompleted + 1). Hatim").font(.system(size: 19, weight: .bold))

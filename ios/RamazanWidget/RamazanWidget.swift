@@ -414,7 +414,7 @@ struct FastingView: View {
     let n = DateUtil.cal.dateComponents([.day], from: DateUtil.startOfDay(d), to: DateUtil.startOfDay(date)).day ?? 0
     let name = t(next.title.components(separatedBy: " • ").first?.replacingOccurrences(of: " 1. Gün", with: "") ?? next.title)
     if n == 0 { return (name, L10n.isEnglish ? "Tonight" : "Bu gece") }
-    return (name, L10n.isEnglish ? "in \(n) days" : "\(n) gün kaldı")
+    return (name, L10n.isEnglish ? (n == 1 ? "tomorrow" : "in \(n) days") : "\(n) gün kaldı")
   }
 }
 

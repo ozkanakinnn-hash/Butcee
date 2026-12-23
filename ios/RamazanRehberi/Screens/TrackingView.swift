@@ -165,7 +165,7 @@ struct TrackingView: View {
     let pct = st.total == 0 ? 0 : Int((Double(st.prayed) / Double(st.total) * 100).rounded())
     return HStack(spacing: 10) {
       kpi(tr("Seri", "Streak"), "\(PrayerLog.streak(today: now))", tr("En uzun \(PrayerLog.longestStreak())", "Best \(PrayerLog.longestStreak())"), accent: true)
-      kpi(mode == 0 ? tr("Bu hafta", "This week") : tr("Bu ay", "This month"), "%\(pct)", "\(st.prayed)/\(st.total) \(tr("vakit", "prayers"))")
+      kpi(mode == 0 ? tr("Bu hafta", "This week") : tr("Bu ay", "This month"), L10n.percent(pct), "\(st.prayed)/\(st.total) \(tr("vakit", "prayers"))")
       NavigationLink(value: Route.kaza) {
         kpi(tr("Kaza", "Missed"), "\(store.kazaTotalRemaining)", tr("kalan", "remaining"))
       }.buttonStyle(.plain)
@@ -205,7 +205,7 @@ struct TrackingView: View {
             }
           }
           .frame(height: 8)
-          Text("%\(Int((r * 100).rounded()))").font(.system(size: 13, weight: .bold).monospacedDigit()).frame(width: 44, alignment: .trailing)
+          Text(L10n.percent(Int((r * 100).rounded()))).font(.system(size: 13, weight: .bold).monospacedDigit()).frame(width: 44, alignment: .trailing)
         }
       }
       if tracked, let w = weakest, w.1 < 0.9 {

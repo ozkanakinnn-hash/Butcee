@@ -6,6 +6,9 @@ enum L10n {
   static var isEnglish: Bool { current == "en" }
   private static let prayerWords = ["İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı"]
 
+  /// Türkçede %91, İngilizcede 91%.
+  static func percent(_ n: Int) -> String { isEnglish ? "\(n)%" : "%\(n)" }
+
   static func t(_ tr: String) -> String {
     guard isEnglish else { return tr }
     if let v = AppContent.shared.dictionary[tr] ?? extra[tr] { return v }

@@ -99,7 +99,7 @@ struct RamadanCalendarView: View {
             Text(shortDate(d.date)).font(.system(size: 9, weight: .semibold)).opacity(0.8)
             if kadir { Text("✨").font(.system(size: 9)) }
             else if !future && !score.isEmpty {
-              Text("%\(Int((score.fraction * 100).rounded()))").font(.system(size: 9, weight: .bold))
+              Text(L10n.percent(Int((score.fraction * 100).rounded()))).font(.system(size: 9, weight: .bold))
             } else { Text(" ").font(.system(size: 9)) }
           }
           .foregroundStyle(cellText(score: score, future: future))
@@ -110,7 +110,7 @@ struct RamadanCalendarView: View {
           .opacity(future ? 0.55 : 1)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(tr("\(d.day). gün", "Day \(d.day)") + (future ? "" : ", %\(Int(score.fraction * 100))")))
+        .accessibilityLabel(Text(tr("\(d.day). gün", "Day \(d.day)") + (future ? "" : ", " + L10n.percent(Int(score.fraction * 100)))))
       }
     }
     .padding(12).card(radius: 22)
@@ -163,9 +163,9 @@ struct RamadanCalendarView: View {
       Text(tr("İSTATİSTİKLER", "STATISTICS")).font(.system(size: 12, weight: .bold)).tracking(1.2).foregroundStyle(p.onSurfaceVariant)
       LazyVGrid(columns: cols, spacing: 10) {
         kpi(tr("Tamamlanan gün", "Complete days"), "\(complete)/\(days.count)")
-        kpi(tr("Ortalama günlük", "Daily average"), "%\(Int((avg * 100).rounded()))")
-        kpi(tr("En uzun seri", "Longest streak"), tr("\(best) gün", "\(best) days"))
-        kpi(tr("Genel ilerleme", "Overall"), "%\(Int((overall * 100).rounded()))")
+        kpi(tr("Ortalama günlük", "Daily average"), L10n.percent(Int((avg * 100).rounded())))
+        kpi(tr("En uzun seri", "Longest streak"), tr("\(best) gün", "\(best) \(best == 1 ? "day" : "days")"))
+        kpi(tr("Genel ilerleme", "Overall"), L10n.percent(Int((overall * 100).rounded())))
         kpi(tr("Kılınan vakit", "Prayers"), "\(namaz)")
         kpi(tr("Okunan sayfa", "Pages read"), "\(pages)")
       }
