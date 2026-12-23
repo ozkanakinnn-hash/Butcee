@@ -6,6 +6,7 @@ const Store = preload("res://scripts/core/save_store.gd")
 const Trace=preload("res://scripts/core/stability_trace.gd")
 const ExitInfo=preload("res://scripts/platform/android_exit_info.gd")
 const Ads = preload("res://scripts/platform/ads_adapter.gd")
+const AutoAds = preload("res://scripts/platform/auto_ads.gd")
 const Playfield = preload("res://scripts/ui/playfield.gd")
 const Engagement = preload("res://scripts/core/engagement.gd")
 const SoundBank = preload("res://scripts/ui/sound_bank.gd")
@@ -27,6 +28,10 @@ var game := Model.new()
 var store := Store.new()
 var diagnostic_trace:RefCounted
 var ads := Ads.new()
+var auto_ads := AutoAds.new(ads)
+var away_since := 0.0
+var skip_return_ad := false
+var suggest_buttons: Array[Button] = []
 var paused := false
 var selected_plate := 0
 var selected_order := -1
@@ -103,6 +108,7 @@ func _ready() -> void:
 	game.state.engagement.quality="high"
 	if diagnostic_trace.previous_crashed():show_crash_report.call_deferred()
 	ads.finished.connect(_ad_finished)
+	auto_ads.log_line=trace_stage
 	ads.changed.connect(_ad_changed)
 	sound_bank=SoundBank.new()
 	sound_bank.sound_enabled=game.state.engagement.sound
@@ -119,7 +125,11 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	match what:
-		NOTIFICATION_APPLICATION_PAUSED:app_resumed=false
+		NOTIFICATION_APPLICATION_PAUSED:
+			app_resumed=false
+			# Only a real trip to another app counts: not an ad, share sheet or link we opened.
+			away_since=0.0 if ads.busy() or skip_return_ad else Time.get_unix_time_from_system()
+			skip_return_ad=false
 		NOTIFICATION_APPLICATION_FOCUS_OUT:app_focused=false
 		NOTIFICATION_APPLICATION_RESUMED:app_resumed=true
 		NOTIFICATION_APPLICATION_FOCUS_IN:app_focused=true
@@ -158,6 +168,15 @@ func _notification(what: int) -> void:
 		if OS.has_feature("android"):DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		_apply_safe_area()
 		_update_ad_offer()
+		var away:=Time.get_unix_time_from_system()-away_since if away_since>0.0 else 0.0
+		away_since=0.0
+		if away>=AutoAds.AWAY_SECONDS:get_tree().create_timer(0.4).timeout.connect(_return_ad)
+
+func _return_ad()->void:
+	if foreground and not corrupt_save and not _dialog_open():auto_ads.show("open")
+
+func _dialog_open()->bool:
+	return get_children().any(func(child):return child is AcceptDialog and child.visible)
 
 var checkpoint_clock:=0.0
 ## Mid-service journal entries (every 5 s, plus incidents) so a crash during a day
@@ -179,6 +198,7 @@ func _sync_audio_suspend()->void:
 		sound_bank.suspend(not foreground or ads.busy() or (paused and game.active()))
 
 func _exit_tree()->void:
+	auto_ads.shutdown()
 	ads.shutdown()
 	if is_instance_valid(sound_bank):sound_bank.shutdown()
 
@@ -642,6 +662,7 @@ func buy_upgrade(item:Dictionary,currency:String) -> void:
 	tx(ok)
 
 func build_shop() -> void:
+	suggest_buttons.clear()
 	if shop_tab=="home":
 		var room:=BackRoom.new()
 		root.add_child(room)
@@ -744,7 +765,10 @@ func build_shop() -> void:
 				var requirement:=label(details,trn("Önce satın al: ","Buy first: ")+", ".join(prerequisites),23)
 				requirement.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 			elif not game.upgrade_day_locked(item):
-				label(details,trn("Satın alınabilir","Available to buy") if game.can_buy(item.id,"gold") or game.can_buy(item.id,"tokens") or game.can_buy(item.id,"mixed") else trn("Altın / token yetersiz","Not enough gold / tokens"),23)
+				var affordable:bool=["gold","tokens","mixed"].any(func(c):return game.can_buy(item.id,c))
+				label(details,trn("Satın alınabilir","Available to buy") if affordable else trn("Altın / token yetersiz","Not enough gold / tokens"),23)
+				if not affordable and ads.offered:
+					suggest_buttons.append(button(details,trn("Yetmiyor mu? Reklam izle • ","Not enough? Watch ad • ")+trn("+3 token","+3 tokens"),_request_ad,false,Color("62538c")))
 			var buttons := row(details)
 			var gold_button:=button(buttons,"%s %s" % [int(item.gold),trn("altın","gold")],func(): buy_upgrade(item,"gold"),game.can_buy(item.id,"gold"),Color("d39732"))
 			var token_button:=button(buttons,"%s token" % int(item.tokens),func(): buy_upgrade(item,"tokens"),game.can_buy(item.id,"tokens"),Color("d39732"))
@@ -1148,8 +1172,11 @@ func build_settings(parent: Node) -> void:
 			if is_instance_valid(message):message.text=status;message.show())
 	if ads.privacy_available():
 		button(body,trn("Reklam gizliliği","Ad privacy"),ads.open_privacy,not ads.busy())
-	button(body,trn("Gizlilik politikası","Privacy policy"),func():OS.shell_open(Brand.privacy_url(str(game.state.language))))
-	label(body,trn("Reklamlar yalnızca isteğe bağlıdır; oyunda gerçek parayla satış yoktur.","Ads are optional; nothing in the game is sold for real money.") if ads.offered else trn("Oyunda reklam ve gerçek parayla satış yoktur.","The game has no ads and nothing is sold for real money."),24)
+	button(body,trn("Gizlilik politikası","Privacy policy"),func():
+		skip_return_ad=true
+		OS.shell_open(Brand.privacy_url(str(game.state.language))))
+	if can_rate():button(body,trn("★ Bizi değerlendir","★ Rate us"),open_rating,not ads.busy(),Color("a8701f"))
+	label(body,trn("Ödüllü videolar isteğe bağlıdır; oyunda gerçek parayla satış yoktur.","Rewarded videos are optional; nothing in the game is sold for real money.") if ads.offered else trn("Oyunda reklam ve gerçek parayla satış yoktur.","The game has no ads and nothing is sold for real money."),24)
 	label(body,"Waffle Ustası "+str(ProjectSettings.get_setting("application/config/version","")),20)
 
 func upgrade_icon(item: Dictionary) -> AtlasTexture:
@@ -1195,6 +1222,10 @@ func _build_ad_offer(parent: Node,kind:String="tokens") -> void:
 	_update_ad_offer()
 
 func _update_ad_offer() -> void:
+	for offer in suggest_buttons:
+		if is_instance_valid(offer):
+			offer.visible=ads.available() and game.can_ad_reward("tokens",Time.get_date_string_from_system())
+			offer.disabled=not ads.can_request() or not game.can_ad_reward("tokens",Time.get_date_string_from_system()) or corrupt_save or reward_save_pending
 	if not is_instance_valid(ad_button) or not game.state.phase in ["shop","summary"]:
 		return
 	var remaining := game.ad_remaining(Time.get_date_string_from_system())
@@ -1357,6 +1388,8 @@ func build_summary() -> void:
 	report_line(service,trn("Kapasite dolu","Capacity blocked"),str(report.blocked))
 	report_line(service,trn("Dükkân itibarı","Shop reputation"),str(report.reputation)+" / 100")
 	report_line(service,trn("Tahsil edilemeyen sipariş (gelire dahil değil)","Unpaid orders (excluded from income)"),str(report.unpaid)+" G")
+	if int(game.state.day)>=RATE_DAY and not game.state.rate_opened and can_rate():
+		button(root,trn("★★★★★  Oyunu sevdin mi? Bizi değerlendir","★★★★★  Enjoying the game? Rate us"),open_rating,not ads.busy(),Color("a8701f"))
 	var buttons:=row(root)
 	button(buttons,trn("Skor kartı","Score card"),func():export_poster("score",report,trn("Gün sonu","Day summary")))
 	button(buttons,trn("Ödüller ve görevler","Rewards and quests"),func():summary_rewards=true;build(),not ads.busy(),Color("8e6540"))
@@ -1365,7 +1398,22 @@ func build_summary() -> void:
 		if not ads.busy():
 			summary_rewards=false
 			shop_tab="upgrades"
-			tx(game.next_day()),not ads.busy(),Color("41754b"))
+			var finished:=int(game.state.day)
+			tx(game.next_day())
+			if AutoAds.day_due(finished):auto_ads.show("interstitial"),not ads.busy(),Color("41754b"))
+
+const RATE_DAY:=3
+func can_rate()->bool:
+	return not is_instance_valid(campaign) and not Brand.review_url(OS.get_name()).is_empty()
+
+## Opens the store's own rating page. No reward and no "happy?" filter: store rules.
+func open_rating()->void:
+	if ads.busy():return
+	skip_return_ad=true
+	game.state.rate_opened=true
+	commit_save()
+	OS.shell_open(Brand.review_url(OS.get_name()))
+	request_build()
 
 func shape_key() -> String:
 	return str(game.state.phase)
@@ -1400,6 +1448,7 @@ func _process(delta: float) -> void:
 	if ad_ui_clock>=0.25:
 		ad_ui_clock=0.0
 		_update_ad_offer()
+		auto_ads.tick(game.state.phase in ["shop","summary"] and not corrupt_save)
 		if OS.has_feature("mobile") and foreground:_apply_safe_area()
 	if paused or not foreground or corrupt_save or ads.busy() or not game.active():
 		sim_accumulator=0.0

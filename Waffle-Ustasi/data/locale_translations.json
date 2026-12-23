@@ -3764,5 +3764,33 @@
     "pt_BR": "App Arquivos → Waffle Ustası → shares",
     "fr": "App Fichiers → Waffle Ustası → shares",
     "ar": "تطبيق الملفات ← Waffle Ustası ← shares"
+  },
+  "Not enough? Watch ad • ": {
+    "es": "¿No alcanza? Ver anuncio • ",
+    "de": "Reicht nicht? Werbung ansehen • ",
+    "pt_BR": "Não basta? Ver anúncio • ",
+    "fr": "Pas assez ? Voir la pub • ",
+    "ar": "لا يكفي؟ شاهد إعلانًا • "
+  },
+  "★ Rate us": {
+    "es": "★ Valóranos",
+    "de": "★ Bewerte uns",
+    "pt_BR": "★ Avalie-nos",
+    "fr": "★ Notez-nous",
+    "ar": "★ قيّمنا"
+  },
+  "★★★★★  Enjoying the game? Rate us": {
+    "es": "★★★★★  ¿Te gusta el juego? Valóranos",
+    "de": "★★★★★  Gefällt dir das Spiel? Bewerte uns",
+    "pt_BR": "★★★★★  Gostando do jogo? Avalie-nos",
+    "fr": "★★★★★  Vous aimez le jeu ? Notez-nous",
+    "ar": "★★★★★  هل تعجبك اللعبة؟ قيّمنا"
+  },
+  "Rewarded videos are optional; nothing in the game is sold for real money.": {
+    "es": "Los videos con recompensa son opcionales; nada se vende con dinero real.",
+    "de": "Belohnungsvideos sind freiwillig; nichts wird für echtes Geld verkauft.",
+    "pt_BR": "Os vídeos com recompensa são opcionais; nada é vendido por dinheiro real.",
+    "fr": "Les vidéos récompensées sont facultatives ; rien n'est vendu en argent réel.",
+    "ar": "مقاطع المكافآت اختيارية؛ لا يُباع شيء بأموال حقيقية."
   }
 }

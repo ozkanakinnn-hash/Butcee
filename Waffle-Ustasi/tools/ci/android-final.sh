@@ -83,14 +83,14 @@ for test in test_variety_traffic test_first_day_guide test_release_ads test_rewa
   grep 'RESULT:' "$log"
 done
 python3 -m unittest discover -s tests -p test_android_preflight.py
-output="$project/build/Waffle-Ustasi-v1.1.0-offline-test.apk"
+output="$project/build/Waffle-Ustasi-v1.1.1-offline-test.apk"
 python3 tools/build_android_alpha4.py --godot "$godot" --sdk "$sdk" --java-home "$java" --templates "$template_path" --preset "Android Waffle Full Test Offline Debug" --build --output "$output"
 # Verify release labels and offline settings in the actual APK, not just the preset.
 aapt="$(find "$sdk/build-tools" -mindepth 2 -maxdepth 2 -type f -name aapt -print | sort -V | tail -n 1)"
 [[ -x "$aapt" ]]
 badging="$("$aapt" dump badging "$output")"
 permissions="$("$aapt" dump permissions "$output")"
-grep -F "package: name='com.waffleustasi.game.qa.v123' versionCode='45' versionName='1.1.0-test'" <<< "$badging"
+grep -F "package: name='com.waffleustasi.game.qa.v123' versionCode='46' versionName='1.1.1-test'" <<< "$badging"
 grep -F "'arm64-v8a'" <<< "$badging"
 grep -F "'armeabi-v7a'" <<< "$badging"
 if grep -Fq "android.permission.INTERNET" <<< "$permissions"; then
@@ -103,8 +103,8 @@ fi
   echo "$permissions"
   echo "APK signature and ZIP alignment verified by build_android_alpha4.py."
   echo "Physical installation, audio, touch, FPS and gameplay NOT tested."
-} > "$project/build/Waffle-Ustasi-v1.1.0-offline-test-validation.txt"
-(cd "$project/build" && sha256sum "$(basename "$output")" > Waffle-Ustasi-v1.1.0-offline-test.sha256)
+} > "$project/build/Waffle-Ustasi-v1.1.1-offline-test-validation.txt"
+(cd "$project/build" && sha256sum "$(basename "$output")" > Waffle-Ustasi-v1.1.1-offline-test.sha256)
 echo "Offline QA APK built and verified; simulated ads and coupon are QA-only."
 
 

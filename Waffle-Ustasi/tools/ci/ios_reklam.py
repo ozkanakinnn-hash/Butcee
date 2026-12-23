@@ -15,6 +15,12 @@ if mode == "gercek":
         sys.exit("::error::iOS uygulama ve reklam birimi farklı yayıncıya ait")
     if app == ads["android"]["app_id"] or unit == ads["android"]["rewarded"]:
         sys.exit("::error::iOS için Android kimliği girilmiş; AdMob'da ayrı iOS uygulaması gerekir")
+    for kind in ("interstitial", "open"):
+        other = ads["ios"].get(kind, "")
+        if not other:
+            print(f"::warning::iOS {kind} kimliği boş; o reklam gösterilmez")
+        elif not re.fullmatch(r"ca-app-pub-\d{16}/\d{8,12}", other) or other.split("/")[0] != app.split("~")[0]:
+            sys.exit(f"::error::iOS {kind} kimliği hatalı")
 if mode != "kapali":
     subprocess.run([sys.executable, "tools/install_admob.py", "--native", "--platform", "ios", "--enable"], check=True)
 else:

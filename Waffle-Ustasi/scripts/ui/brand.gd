@@ -12,6 +12,12 @@ static func default_language(locale:String)->String:
 	if base=="pt":return "pt_BR"
 	return base if base in ["tr","en","es","de","fr","ar"] else "en"
 
+## App Store number (public). The page opens straight on the star rating sheet.
+const APP_STORE_ID:="6850641240"
+static func review_url(platform:String)->String:
+	if platform=="iOS":return "" if APP_STORE_ID.is_empty() else "itms-apps://apps.apple.com/app/id"+APP_STORE_ID+"?action=write-review"
+	return "https://play.google.com/store/apps/details?id=akin.ai4"
+
 const SITE:="https://ozkanakinnn-hash.github.io/Butcee/waffle-ustasi/"
 static func privacy_url(lang:String)->String:
 	return SITE+("gizlilik.html" if lang=="tr" else "privacy.html")

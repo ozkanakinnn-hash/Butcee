@@ -33,6 +33,11 @@ elif mode=="yayin":
         sys.exit("data/ads.json: Android reklam kimlikleri eksik ya da hatalı (app_id '~', rewarded '/' içerir).")
     if ads["app_id"].split("~")[0]!=ads["rewarded"].split("/")[0]:
         sys.exit("Uygulama ve reklam birimi kimliği farklı AdMob hesaplarına ait.")
+    for kind in ("interstitial","open"):
+        unit=ads.get(kind,"")
+        if not unit: print("UYARI: Android",kind,"kimliği boş; o reklam gösterilmez.")
+        elif not re.fullmatch(r"ca-app-pub-\d{16}/\d{8,12}",unit) or unit.split("/")[0]!=ads["app_id"].split("~")[0]:
+            sys.exit(f"data/ads.json: Android {kind} kimliği hatalı.")
     cfg=re.sub(r'(general/android/app_id=)"[^"]*"',lambda m:m.group(1)+'"'+ads["app_id"]+'"',cfg)
     open("project.godot","w",encoding="utf-8").write(cfg)
 PY

@@ -6,6 +6,10 @@ extends RefCounted
 const SRC := "res://addons/admob/gdscript/src/"
 const ANDROID_REWARDED := "ca-app-pub-3940256099942544/5224354917"
 const IOS_REWARDED := "ca-app-pub-3940256099942544/1712485313"
+const DEMO := {
+	"android":{"rewarded":ANDROID_REWARDED,"interstitial":"ca-app-pub-3940256099942544/1033173712","open":"ca-app-pub-3940256099942544/9257395921"},
+	"ios":{"rewarded":IOS_REWARDED,"interstitial":"ca-app-pub-3940256099942544/4411468910","open":"ca-app-pub-3940256099942544/5575463023"},
+}
 const CONFIG := "res://data/ads.json"
 const DEMO_PUBLISHER := "ca-app-pub-3940256099942544"
 const REQUIRED := ["PoingGodotAdMob","PoingGodotAdMobRewardedAd","PoingGodotAdMobConsentInformation","PoingGodotAdMobUserMessagingPlatform"]
@@ -34,15 +38,21 @@ static func valid_unit(unit: String) -> bool:
 	return pattern.search(unit)!=null and not unit.begins_with(DEMO_PUBLISHER)
 
 ## Demo unit in every debug build, the owner's own unit in release, else "".
-static func rewarded_unit(platform: String, debug: bool, config: Dictionary) -> String:
+static func unit_for(kind: String, platform: String, debug: bool, config: Dictionary) -> String:
 	if debug:
-		return ANDROID_REWARDED if platform=="android" else IOS_REWARDED
-	var unit := str(config.get("rewarded","")).strip_edges()
+		return DEMO["android" if platform=="android" else "ios"][kind]
+	var unit := str(config.get(kind,"")).strip_edges()
 	return unit if valid_unit(unit) else ""
 
-func current_unit() -> String:
-	var platform := OS.get_name().to_lower()
-	return rewarded_unit(platform,OS.is_debug_build(),read_config(platform))
+static func rewarded_unit(platform: String, debug: bool, config: Dictionary) -> String:
+	return unit_for("rewarded",platform,debug,config)
+
+var units := {}
+func current_unit(kind: String="rewarded") -> String:
+	if not units.has(kind):
+		var platform := OS.get_name().to_lower()
+		units[kind] = unit_for(kind,platform,OS.is_debug_build(),read_config(platform))
+	return units[kind]
 
 func available() -> bool:
 	if suspended or not OS.get_name() in ["Android","iOS"] or current_unit().is_empty():
@@ -55,7 +65,9 @@ func available() -> bool:
 func _script(path: String) -> Script:
 	return load(SRC+path) as Script
 
-func begin(id: int, notify: Callable) -> void:
+var only_prepare := false
+func begin(id: int, notify: Callable, preparing: bool=false) -> void:
+	only_prepare = preparing
 	active = id
 	callback = notify
 	if not available():
@@ -83,6 +95,20 @@ func refresh_consent(done: Callable) -> void:
 		queued = Callable()
 		if next.is_valid():next.call()
 	ump.consent_information.update(_script("ump/core/ConsentRequestParameters.gd").new(),func():finish.call(true),func(_err):finish.call(false))
+
+## Consent and SDK start only; no ad is requested. Reports "prepared".
+func prepare(id: int, notify: Callable) -> void:
+	begin(id,notify,true)
+
+## One automatic ad in the background. The caller keeps the returned loader alive.
+func load_auto(kind: String, loaded: Callable, failed: Callable) -> RefCounted:
+	var interstitial := kind=="interstitial"
+	var cb: RefCounted = _script("api/listeners/%sAdLoadCallback.gd" % ("Interstitial" if interstitial else "AppOpen")).new()
+	cb.on_ad_loaded = func(result):loaded.call(result)
+	cb.on_ad_failed_to_load = func(_err):failed.call()
+	var auto_loader: RefCounted = _script("api/%sAdLoader.gd" % ("Interstitial" if interstitial else "AppOpen")).new()
+	auto_loader.load(current_unit(kind),_ad_request(OS.get_name()),cb)
+	return auto_loader
 
 func _request_consent(id: int) -> void:
 	ump = _script("ump/api/UserMessagingPlatform.gd")
@@ -145,6 +171,9 @@ func _ad_request(platform: String) -> RefCounted:
 
 func _load_ad(id: int) -> void:
 	if id != active:
+		return
+	if only_prepare:
+		_fail(id,"prepared")
 		return
 	loader = _script("api/RewardedAdLoader.gd").new()
 	var cb: RefCounted = _script("api/listeners/RewardedAdLoadCallback.gd").new()

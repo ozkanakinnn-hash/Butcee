@@ -17,6 +17,8 @@ var earned := false
 var foreground := true
 var privacy_serial := 0
 var bridge := Bridge.new()
+## End of the latest full-screen ad of any kind, for the gap before automatic ones.
+var last_full_ms := -1
 var mock_enabled := OS.is_debug_build() and ((OS.has_feature("waffle_qa") and OS.has_feature("waffle_qa_mock")) or (not OS.has_feature("mobile") and "--waffle-mock-ads" in OS.get_cmdline_user_args()))
 
 ## A store build without an ad unit shows no ad buttons at all.
@@ -26,10 +28,10 @@ func available() -> bool:
 	return mock_enabled or bridge.available()
 
 func busy() -> bool:
-	return not pending.is_empty() or phase == "privacy"
+	return not pending.is_empty() or phase in ["privacy","auto","auto_form"]
 
 func can_request() -> bool:
-	return foreground and available() and not busy() and Time.get_ticks_msec() >= next_request_ms
+	return foreground and available() and not busy() and phase!="prepare" and Time.get_ticks_msec() >= next_request_ms
 
 func cooldown_seconds() -> int:
 	return maxi(0,ceili(float(next_request_ms-Time.get_ticks_msec())/1000.0))
@@ -51,6 +53,38 @@ func request() -> bool:
 	changed.emit()
 	bridge.begin(serial,_native_event)
 	return true
+
+## Consent + SDK start for automatic ads. Only a consent form blocks the game.
+func prepare() -> bool:
+	if mock_enabled or phase!="idle" or busy() or not foreground:return false
+	serial += 1
+	phase = "prepare"
+	deadline_ms = Time.get_ticks_msec()+LOAD_TIMEOUT_MS
+	bridge.prepare(serial,_prepare_event)
+	return true
+
+func _prepare_event(request_id: int, event: String) -> void:
+	if request_id!=serial or not phase in ["prepare","auto_form"]:return
+	match event:
+		"form":
+			phase = "auto_form"
+			deadline_ms = Time.get_ticks_msec()+FULLSCREEN_TIMEOUT_MS
+			changed.emit()
+		"loading":
+			# Form closed; the SDK starts without blocking the menu.
+			var had_form := phase=="auto_form"
+			phase = "prepare"
+			deadline_ms = Time.get_ticks_msec()+LOAD_TIMEOUT_MS
+			if had_form:changed.emit()
+		_:
+			phase = "idle"
+			deadline_ms = 0
+			changed.emit()
+
+func set_auto(on: bool) -> void:
+	phase = "auto" if on else "idle"
+	deadline_ms = Time.get_ticks_msec()+FULLSCREEN_TIMEOUT_MS+RETURN_GRACE_MS if on else 0
+	changed.emit()
 
 func request_test() -> bool:
 	# Direct use is only for debug desktop tests; never a mobile/release reward path.
@@ -102,6 +136,7 @@ func _settle(completed: bool) -> void:
 	if pending.is_empty():
 		return
 	var receipt := pending
+	if phase=="showing":last_full_ms = Time.get_ticks_msec()
 	pending = ""
 	phase = "idle"
 	deadline_ms = 0
@@ -120,8 +155,15 @@ func set_foreground(value: bool) -> void:
 		deadline_ms=maxi(deadline_ms,Time.get_ticks_msec()+RETURN_GRACE_MS)
 
 func poll() -> void:
-	if not foreground or not busy() or Time.get_ticks_msec()<deadline_ms:return
+	if phase=="auto" or not foreground or (not busy() and phase!="prepare") or Time.get_ticks_msec()<deadline_ms:return
 	if pending.begins_with("mock-"):return
+	if phase in ["prepare","auto_form"]:
+		bridge.timeout(serial)
+		serial += 1
+		phase = "idle"
+		deadline_ms = 0
+		changed.emit()
+		return
 	last_error="timeout"
 	if phase=="privacy":
 		privacy_serial+=1

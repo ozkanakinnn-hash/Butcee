@@ -127,7 +127,18 @@ jobs:
           grep -aE "ERROR|SCRIPT|error" console.log | head -30 || true
           cp console.log ../shots/; cp ~/Library/Logs/DiagnosticReports/*waffle* ../shots/ 2>/dev/null || true
           xcrun simctl spawn $ID launchctl list | grep -q akin.ai4
-          if [ "${{ inputs.reklam }}" = deneme ]; then grep -aq "REKLAM asama showing" console.log || { echo "::error::Örnek reklam açılmadı"; exit 1; }; fi
+          if [ "${{ inputs.reklam }}" = deneme ]; then
+            # Her açılış sıradaki örnek reklamı gösterir: ödüllü (yukarıda), geçiş, açılış.
+            for t in 7 8; do
+              xcrun simctl terminate $ID akin.ai4 || true; sleep 2
+              xcrun simctl launch --console-pty $ID akin.ai4 > console-$t.log 2>&1 &
+              sleep 50; xcrun simctl io $ID screenshot ../shots/sim-$t.png || true
+              grep -a "REKLAM" console-$t.log || true
+            done
+            cat console*.log > hepsi.log; cp console-*.log ../shots/
+            grep -aq "REKLAM asama showing" hepsi.log && grep -aq "REKLAM ad interstitial showing" hepsi.log && grep -aq "REKLAM ad open showing" hepsi.log \
+              || { echo "::error::Örnek reklamlardan biri açılmadı"; exit 1; }
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

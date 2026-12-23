@@ -60,7 +60,7 @@ func _decode(candidate: String) -> Dictionary:
 	if historical_menu:
 		parsed.counter_menu=[]
 		parsed.legacy_counter=parsed.get("phase","") in ["day","closing"]
-	for key in ["cash_due","legacy_counter","fruit_board","day_ledger","meal_payments","melt","reputation","traffic","service_history","customer_history","expansion","day_duration","ad_bonus_day","qa_coupon_used"]:
+	for key in ["cash_due","legacy_counter","fruit_board","day_ledger","meal_payments","melt","reputation","traffic","service_history","customer_history","expansion","day_duration","ad_bonus_day","qa_coupon_used","rate_opened"]:
 		if not parsed.has(key):parsed[key]=defaults_copy[key]
 	if not parsed.get("customer_history",{}) is Dictionary:parsed.customer_history={}
 	validator.migrate_retired(parsed)
