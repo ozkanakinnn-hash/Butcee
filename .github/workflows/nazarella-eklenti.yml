@@ -1,0 +1,56 @@
+# Nazarella 1.1: iPhone satın alma eklentisini (StoreKit 2, MIT) Godot 4.7.2 için kaynaktan derler.
+# Neden kaynaktan: "önce teslim et, sonra kapat" (setAutoFinish) yalnız 0.5.0'da var, onun hazır paketi Godot 4.8 için.
+# Apple anahtarı kullanmaz, hiçbir şey yüklemez; sonucu artifact olarak bırakır.
+name: Nazarella eklenti
+on:
+  workflow_dispatch:
+  push:
+    branches: [ claude/keen-gates-2xh1fb ]
+    paths: [ .github/workflows/nazarella-eklenti.yml ]
+permissions:
+  contents: read
+concurrency:
+  group: nazarella-eklenti
+  cancel-in-progress: true
+jobs:
+  derle:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    env:
+      EKLENTI: ce7c83759824a160afd61463c3718e8c138c46c0 # 0.5.0
+      GODOT: 4.7.2-stable
+    steps:
+      - name: Kaynaklar
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -v beta | sort -V | tail -1)"; xcodebuild -version
+          git init -q e && cd e
+          git fetch -q --depth 1 https://github.com/hrk4649/godot_ios_plugin_iap "$EKLENTI" && git checkout -q FETCH_HEAD
+          git log -1 --format='DURUM eklenti %H %s'
+          cd godot_ios_plugin_iap
+          git clone -q --depth 1 --branch "$GODOT" https://github.com/godotengine/godot godot
+          git -C godot log -1 --format='DURUM godot %H'
+          python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" -q install scons
+      - name: Godot başlıklarını üret
+        run: | # tam derleme gerekmez: üretilen başlıklar oluşunca durdurulur
+          cd e/godot_ios_plugin_iap/godot
+          "$RUNNER_TEMP/v/bin/scons" platform=ios target=template_release arch=arm64 -j4 > ../scons.log 2>&1 & P=$!
+          son=0; ayni=0
+          for k in $(seq 1 60); do
+            sleep 15; n=$(find . -name "*.gen.h" -o -name "*.gen.inc" | wc -l | tr -d ' ')
+            [ "$n" = "$son" ] && [ "$n" -gt 50 ] && ayni=$((ayni+1)) || ayni=0; son=$n
+            kill -0 $P 2>/dev/null || break; [ $ayni -ge 12 ] && break
+          done
+          echo "DURUM üretilen başlık $son, $((k*15)) sn"; kill $P 2>/dev/null || true; wait $P 2>/dev/null || true; tail -3 ../scons.log
+      - name: Eklentiyi derle
+        run: |
+          cd e/godot_ios_plugin_iap; chmod +x *.sh script/*.sh
+          ./generate_static_library.sh > derle.log 2>&1 || true
+          grep -E "error:|ARCHIVE|xcframework successfully" derle.log | sort | uniq -c | head -40
+          for t in release debug; do test -d "bin/ios-in-app-purchase.$t.xcframework" || { echo "::error::$t paketi oluşmadı"; exit 1; }; done
+          mkdir -p "$RUNNER_TEMP/o/ios/plugins/ios-in-app-purchase"
+          cp -R bin/*.xcframework ios-in-app-purchase.gdip ../LICENSE "$RUNNER_TEMP/o/ios/plugins/ios-in-app-purchase/"
+          cd "$RUNNER_TEMP/o"; find . -name "*.a" | while read a; do echo "DURUM $a $(lipo -archs "$a") $(du -h "$a" | cut -f1)"; done
+          A=$(find . -path "*release*" -path "*ios-arm64/*" -name "*.a"); nm "$A" 2>/dev/null | grep -c "ios_in_app_purchase_init"
+          zip -qr ../eklenti.zip ios; shasum -a 256 ../eklenti.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: nazarella-iap-eklentisi, path: "${{ runner.temp }}/eklenti.zip", retention-days: 90, compression-level: 0 }
