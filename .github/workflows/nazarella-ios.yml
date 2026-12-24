@@ -1,0 +1,231 @@
+# Nazarella iPhone hattı. Kod herkese açık ozkanakinnn-hash/nazarella deposunda; Apple anahtarları burada olduğu için hat burada.
+# islem: durum (yalnız okur) | kimlik (akin.ai7'yi kaydeder) | dene (simülatör + imzalı paket, yüklemez)
+#        | yukle (imzalı paketi App Store Connect'e yükler, TestFlight iç testini açar) | testflight (yalnız iç test)
+# Hiçbiri incelemeye göndermez. Uygulama kaydını (New App) yalnız kullanıcı açabilir.
+name: Nazarella iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      islem:
+        type: choice
+        options: [ durum, kimlik, dene, yukle, testflight ]
+        default: durum
+      dal:
+        description: "nazarella deposundaki dal"
+        default: claude/keen-gates-2xh1fb
+  push: # iş akışını kaydettirmek için: yalnız "durum" çalışır
+    branches: [ claude/keen-gates-2xh1fb ]
+    paths: [ .github/workflows/nazarella-ios.yml ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nazarella-ios-${{ inputs.islem || 'durum' }}
+  cancel-in-progress: false
+
+env:
+  GODOT_URL: https://github.com/godotengine/godot/releases/download/4.7.2-stable
+  ISLEM: ${{ inputs.islem || 'durum' }}
+  BUNDLE_ID: akin.ai7
+  BUNDLE_IDS: akin.ai7
+  BUNDLE_NAME: Nazarella
+
+jobs:
+  asc:
+    if: contains(fromJSON('["durum","kimlik","testflight"]'), inputs.islem || 'durum')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      TEST_NOTU: &notu "İlk 10 bölüm. Bakılacaklar: kaydırma rahat mı, bölümler kolay mı zor mu, yazılar okunuyor mu, ses çok mu açık?"
+    steps:
+      - uses: actions/checkout@v5
+        with: { sparse-checkout: Waffle-Ustasi/ios/scripts }
+      - run: |
+          python3 - "$RUNNER_TEMP/AuthKey.p8" <<'PY'
+          import os, re, sys, textwrap
+          body = re.sub(r"-----(BEGIN|END)[A-Z ]*-----", "", os.environ["ASC_PRIVATE_KEY"])
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", body)
+          open(sys.argv[1], "w").write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(body, 64)) + "\n-----END PRIVATE KEY-----\n")
+          PY
+          pip install -q "PyJWT[crypto]"
+          KEY_PATH="$RUNNER_TEMP/AuthKey.p8" PYTHONUNBUFFERED=1 python3 "Waffle-Ustasi/ios/scripts/asc_$ISLEM.py"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+
+  proje:
+    if: contains(fromJSON('["dene","yukle"]'), inputs.islem)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      surum: ${{ steps.uret.outputs.surum }}
+    steps:
+      - name: Kodu al
+        env: { DAL: "${{ inputs.dal }}", GIT_TERMINAL_PROMPT: "0" }
+        run: git clone -q --depth 1 --branch "$DAL" https://github.com/ozkanakinnn-hash/nazarella "$RUNNER_TEMP/src" || { echo "::error::DEPO_GIZLI nazarella deposu herkese açık değil"; exit 1; }
+      - name: Godot ve iOS şablonu
+        run: |
+          mkdir -p "$RUNNER_TEMP/g" && cd "$RUNNER_TEMP/g"
+          E=Godot_v4.7.2-stable_linux.x86_64.zip; T=Godot_v4.7.2-stable_export_templates.tpz
+          for f in $E $T SHA512-SUMS.txt; do curl -sSfL --retry 4 -o $f "$GODOT_URL/$f" & done; wait
+          grep -E " ($E|$T)$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q $E; mv Godot_v4.7.2-stable_linux.x86_64 godot; chmod +x godot
+          D=~/.local/share/godot/export_templates/4.7.2.stable; mkdir -p $D
+          unzip -qoj $T templates/ios.zip templates/version.txt -d $D
+      - name: Kurallar, sonra Xcode projesi
+        id: uret
+        run: |
+          G="$RUNNER_TEMP/g/godot"; cd "$RUNNER_TEMP/src"
+          V="$(tr -d ' \n\r' < ios/RELEASE_VERSION)"; echo "surum=$V" >> "$GITHUB_OUTPUT"
+          grep -q "application/short_version=\"$V\"" export_presets.cfg || { echo "::error::Sürüm export_presets.cfg ile aynı değil"; exit 1; }
+          rm -f ios/.gdignore
+          sed -i 's/application\/app_store_team_id=""/application\/app_store_team_id="ABCDE12345"/' export_presets.cfg
+          timeout 600 $G --headless --path . --import > import.log 2>&1 || { tail -40 import.log; exit 1; }
+          timeout 300 $G --headless --path . -s tests/run.gd 2>&1 | tee t.log; grep -q ", 0 hata" t.log
+          mkdir -p "$RUNNER_TEMP/out"
+          timeout 900 $G --headless --path . --export-release "iOS" "$RUNNER_TEMP/out/nazarella.ipa" > export.log 2>&1 || { tail -60 export.log; exit 1; }
+          cd "$RUNNER_TEMP/out"; rm -rf *visionos*; test -s nazarella.pck && test -d nazarella.xcodeproj
+          python3 - <<'PY'
+          import plistlib, re
+          p = "nazarella/nazarella-Info.plist"
+          d = plistlib.loads(open(p, "rb").read())
+          for k in ("NSCameraUsageDescription", "NSPhotoLibraryUsageDescription"):
+              if not d.get(k): d.pop(k, None)
+          if not d.get("UIRequiredDeviceCapabilities"): d.pop("UIRequiredDeviceCapabilities", None)
+          d["CFBundleDevelopmentRegion"] = "tr"
+          assert d["NSMicrophoneUsageDescription"] and d["ITSAppUsesNonExemptEncryption"] is False, d
+          assert d["UISupportedInterfaceOrientations"] == ["UIInterfaceOrientationPortrait"], d["UISupportedInterfaceOrientations"]
+          plistlib.dump(d, open(p, "wb"))
+          PY
+          tar -czf "$RUNNER_TEMP/proje.tgz" .
+      - uses: actions/upload-artifact@v4
+        with: { name: nazarella-xcode, path: "${{ runner.temp }}/proje.tgz", retention-days: 3, compression-level: 0 }
+
+  simulator:
+    needs: proje
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: nazarella-xcode }
+      - name: Simülatörde oyunu kendi kendine oynat
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -v beta | sort -V | tail -1)"; xcodebuild -version
+          mkdir p shots; tar -xzf proje.tgz -C p; cd p
+          xcodebuild -project nazarella.xcodeproj -scheme nazarella -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath dd ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO build > sim.log 2>&1 || { grep -E "error:|ld:|Undefined" sim.log | head -40; exit 1; }
+          APP="$(find dd/Build/Products -name '*.app' -maxdepth 3 | head -1)"
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=[x for r,l in json.load(sys.stdin)['devices'].items() if 'iOS-26' in r for x in l if 'Pro Max' in x['name']]
+          print(d[-1]['udid'])")
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b >/dev/null
+          xcrun simctl install $ID "$APP"
+          SIMCTL_CHILD_NAZARELLA_DENEME=3 xcrun simctl launch $ID $BUNDLE_ID -AppleLanguages "(tr)" -AppleLocale tr_TR
+          LOG="$(xcrun simctl get_app_container $ID $BUNDLE_ID data)/Documents/logs/godot.log"
+          sleep 6; xcrun simctl io $ID screenshot ../shots/0.png
+          n=0
+          for a in "DENEME hikaye" "DENEME harita" "DENEME bolum" "DENEME hamle 14" "DENEME sonuc"; do
+            for k in $(seq 1 150); do grep -aq "$a" "$LOG" 2>/dev/null && break; sleep 5; done
+            n=$((n+1)); sleep 5; xcrun simctl io $ID screenshot ../shots/$n.png || true
+          done
+          grep -aE "NAZARELLA|DENEME|ERROR|SCRIPT" "$LOG" | head -60
+          python3 -m venv v && v/bin/pip -q install pillow && v/bin/python - <<'PY'
+          import base64, glob, io, textwrap
+          from PIL import Image
+          f = sorted(glob.glob("../shots/*.png")); im = [Image.open(x).convert("RGB") for x in f]; print("BOYUT", im[0].size)
+          t = Image.new("RGB", (300 * len(im), 652))
+          for i, x in enumerate(im): t.paste(x.resize((296, 644)), (i * 300, 4))
+          b = io.BytesIO(); t.save(b, "JPEG", quality=74)
+          for l in textwrap.wrap(base64.b64encode(b.getvalue()).decode(), 400): print("IMG:" + l)
+          PY
+          xcrun simctl spawn $ID launchctl list | grep -q $BUNDLE_ID || { echo "::error::Oyun kapandı"; exit 1; }
+          grep -aq "DENEME sonuc" "$LOG" && ! grep -aqE "FARKLI|SCRIPT ERROR" "$LOG"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: nazarella-simulator, path: shots, retention-days: 7 }
+
+  imzali:
+    needs: proje
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    env:
+      REQUIRE_APP_RECORD: ${{ inputs.islem == 'yukle' && '1' || '0' }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUILD_NUMBER: ${{ github.run_number }}
+      VERSION: ${{ needs.proje.outputs.surum }}
+      TEST_NOTU: *notu
+    steps:
+      - uses: actions/checkout@v5
+        with: { sparse-checkout: Waffle-Ustasi/ios/scripts }
+      - uses: actions/download-artifact@v4
+        with: { name: nazarella-xcode }
+      - name: Anahtar ve Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -v beta | sort -V | tail -1)"; xcodebuild -version
+          mkdir -p "$RUNNER_TEMP/keys"; KEY="$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          python3 - "$KEY" <<'PY'
+          import os, re, sys, textwrap
+          body = re.sub(r"-----(BEGIN|END)[A-Z ]*-----", "", os.environ["ASC_PRIVATE_KEY"])
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", body)
+          open(sys.argv[1], "w").write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(body, 64)) + "\n-----END PRIVATE KEY-----\n")
+          PY
+          chmod 600 "$KEY"; echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
+          python3 -m venv "$RUNNER_TEMP/venv"; "$RUNNER_TEMP/venv/bin/pip" install -q "PyJWT[crypto]"
+      - name: Geçici sertifika ve profil
+        run: '"$RUNNER_TEMP/venv/bin/python" Waffle-Ustasi/ios/scripts/asc_signing.py setup "$RUNNER_TEMP/signing"'
+      - name: Arşivle
+        run: |
+          mkdir p; tar -xzf proje.tgz -C p; cd p
+          python3 - <<'PY'
+          import os, re
+          p = "nazarella.xcodeproj/project.pbxproj"; s = open(p).read(); e = os.environ
+          s = s.replace("ABCDE12345", e["APPLE_TEAM_ID"]).replace("ProvisioningStyle = Automatic", "ProvisioningStyle = Manual")
+          s = s.replace('CODE_SIGN_STYLE = "Automatic"', 'CODE_SIGN_STYLE = "Manual"').replace('CODE_SIGN_IDENTITY = "Apple Development"', 'CODE_SIGN_IDENTITY = "Apple Distribution"')
+          s, n = re.subn(r'PROVISIONING_PROFILE_SPECIFIER = "";', lambda m: 'PROVISIONING_PROFILE_SPECIFIER = "%s";' % e["APP_PROFILE"], s)
+          assert n == 2, n
+          open(p, "w").write(s)
+          PY
+          xcodebuild -project nazarella.xcodeproj -scheme nazarella -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath nazarella.xcarchive OTHER_CODE_SIGN_FLAGS="--keychain $SIGN_KEYCHAIN" \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            archive > archive.log 2>&1 || { grep -E "error:|ld:|Undefined|Provisioning" archive.log | sort -u | head -40; exit 1; }
+          A="$(ls -d nazarella.xcarchive/Products/Applications/*.app)"
+          codesign --verify --deep --strict "$A" && echo "DURUM imza geçerli"
+          for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion CFBundleDisplayName MinimumOSVersion; do echo "DURUM $k $(/usr/libexec/PlistBuddy -c "Print $k" "$A/Info.plist")"; done
+          test -f "$A/PrivacyInfo.xcprivacy" && echo "DURUM gizlilik bildirimi var"; du -sh "$A"
+      - name: Paketle / yükle
+        run: |
+          cd p; D=${{ inputs.islem == 'yukle' && 'upload' || 'export' }}
+          cat > e.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string><key>destination</key><string>$D</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string><key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>$BUNDLE_ID</key><string>${APP_PROFILE}</string></dict>
+            <key>uploadSymbols</key><true/><key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath nazarella.xcarchive -exportOptionsPlist e.plist -exportPath export \
+            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            > export.log 2>&1 || { grep -iE "error|ITMS" export.log | head -30; exit 1; }
+          grep -E "EXPORT SUCCEEDED|Upload succeeded" export.log; grep -i "warning.*ITMS" export.log || true
+          echo "DURUM $D tamam: $VERSION ($BUILD_NUMBER)"
+      - name: TestFlight iç testi
+        if: inputs.islem == 'yukle'
+        run: sleep 90; PYTHONUNBUFFERED=1 "$RUNNER_TEMP/venv/bin/python" Waffle-Ustasi/ios/scripts/asc_testflight.py
+      - name: Temizlik
+        if: always()
+        run: |
+          [ -x "$RUNNER_TEMP/venv/bin/python" ] && "$RUNNER_TEMP/venv/bin/python" Waffle-Ustasi/ios/scripts/asc_signing.py cleanup "$RUNNER_TEMP/signing" || true
+          rm -rf "$RUNNER_TEMP/keys" "$RUNNER_TEMP/signing"
