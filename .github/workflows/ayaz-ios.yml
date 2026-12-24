@@ -1,0 +1,215 @@
+# Ayaz (akin.ai7): kaynak özel depodadır, buraya yalnız şifreli paketi gelir (ayaz/paket.enc). İncelemeye GÖNDERMEZ.
+# Başlatma: ayaz/ISLEM dosyasının ilk sözcüğünü değiştirip gönder:
+#   anahtar  açık anahtarı günlüğe yazar        durum    App Store Connect durumunu okur
+#   kimlik   akin.ai7 kimliğini kaydeder        webkit   bütün bölümleri iPhone motorunda oynatır (Linux)
+#   simulator iPhone simülatöründe dener        yukle    imzalı yapıyı TestFlight'a yükler
+name: Ayaz iOS
+on:
+  push:
+    paths: ["ayaz/ISLEM"]
+permissions:
+  contents: read
+concurrency:
+  group: ayaz-ios-${{ github.sha }}
+jobs:
+  sec:
+    runs-on: ubuntu-latest
+    outputs: { islem: "${{ steps.s.outputs.islem }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - id: s
+        run: |
+          I="$(head -1 ayaz/ISLEM | cut -d' ' -f1)"
+          case "$I" in anahtar|durum|kimlik|webkit|simulator|yukle) echo "islem=$I" >> "$GITHUB_OUTPUT";; *) echo "Bilinmeyen işlem"; exit 1;; esac
+
+  asc:
+    needs: sec
+    if: contains(fromJSON('["anahtar","durum","kimlik"]'), needs.sec.outputs.islem)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ISLEM: ${{ needs.sec.outputs.islem }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUNDLE_ID: akin.ai7
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install -q "PyJWT[crypto]"
+      - if: env.ISLEM == 'anahtar'
+        run: python3 ayaz/kilit.py acik
+      - if: env.ISLEM != 'anahtar'
+        run: |
+          export KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          python3 ayaz/anahtar.py "$KEY_PATH"
+          [ "$ISLEM" = kimlik ] && python3 ayaz/asc_kimlik.py
+          python3 ayaz/asc_durum.py
+          rm -f "$KEY_PATH"
+
+  webkit:
+    needs: sec
+    if: needs.sec.outputs.islem == 'webkit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Paketi aç
+        env: { ASC_PRIVATE_KEY: "${{ secrets.ASC_PRIVATE_KEY }}" }
+        run: pip install -q cryptography pillow && python3 ayaz/kilit.py ac ayaz/paket.enc "$RUNNER_TEMP/p.tgz" && mkdir kaynak && tar xzf "$RUNNER_TEMP/p.tgz" -C kaynak
+      - working-directory: kaynak
+        run: npm i --no-save --silent playwright && npx playwright install --with-deps webkit chromium > /tmp/kur.log 2>&1 || { tail -20 /tmp/kur.log; exit 1; }
+      - name: Bölümler ve kurallar
+        working-directory: kaynak
+        run: |
+          mkdir -p /tmp/s
+          dene() { a=$(basename "$1" .js); s=$SECONDS; timeout 600 node -r ./test/webkit.js "$1" > "/tmp/s/$a.txt" 2>&1; k=$?; echo "$a çıkış $k ($((SECONDS-s)) sn) $(grep -c '"mode":"bitti"' "/tmp/s/$a.txt") bitti"; [ $k = 0 ] || { echo "$a" >> /tmp/s/kalan; grep -vE '^tamam' "/tmp/s/$a.txt" | cut -c1-400 | head -12; }; }
+          export -f dene
+          ls test/*.js | grep -vE "/(ortak|webkit|netlik|gol-dikkatsiz)\.js" | xargs -P 4 -I{} bash -c 'dene {}'
+          [ ! -f /tmp/s/kalan ] || { echo "KALANLAR:"; cat /tmp/s/kalan; exit 1; }
+
+  simulator:
+    needs: sec
+    if: needs.sec.outputs.islem == 'simulator'
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Paketi aç
+        env: { ASC_PRIVATE_KEY: "${{ secrets.ASC_PRIVATE_KEY }}" }
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install -q cryptography
+          "$RUNNER_TEMP/venv/bin/python" ayaz/kilit.py ac ayaz/paket.enc "$RUNNER_TEMP/p.tgz" && mkdir kaynak && tar xzf "$RUNNER_TEMP/p.tgz" -C kaynak
+      - name: Xcode, XcodeGen, simülatör
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -v beta | sort -V | tail -1)"
+          xcodebuild -version
+          brew install xcodegen > /dev/null
+          python3 kaynak/paket/hazirla.py kaynak/ios/Ayaz/web
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro Max" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b | tail -1
+      - name: Derle ve dene
+        working-directory: kaynak/ios
+        run: |
+          xcodegen generate
+          set -o pipefail
+          xcodebuild test -project Ayaz.xcodeproj -scheme Ayaz -destination "id=$UDID" ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee /tmp/test.log | grep -E "error:|warning: .*swift|Test Case|\*\* " || true
+          grep -q "TEST SUCCEEDED" /tmp/test.log
+      - name: Mağaza türü (Release) derleniyor
+        if: always()
+        working-directory: kaynak/ios
+        run: |
+          xcodebuild build -project Ayaz.xcodeproj -scheme Ayaz -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath build > /tmp/rel.log 2>&1 || { grep -E "error:" /tmp/rel.log; exit 1; }
+          A=build/Build/Products/Release-iphoneos/Ayaz.app; du -sh "$A"; ls "$A" | head -20
+      - name: Görüntüleri günlüğe yaz
+        if: always()
+        run: |
+          cd /tmp/ayaz-ios 2>/dev/null || exit 0
+          cat hata.txt 2>/dev/null || true
+          for f in *.png; do sips -Z 900 -s format jpeg -s formatOptions 55 "$f" --out "${f%.png}.jpg" >/dev/null; echo "IMG_BEGIN ${f%.png}"; base64 -b 400 -i "${f%.png}.jpg" | sed 's/^/IMG:/'; done
+
+  yukle:
+    needs: sec
+    if: needs.sec.outputs.islem == 'yukle'
+    runs-on: macos-15-intel        # macos-latest/macos-26 Kasım 2026'da sunucu alamadı
+    timeout-minutes: 45
+    env:
+      BUNDLE_IDS: akin.ai7
+      BUNDLE_NAME: Ayaz
+      REQUIRE_APP_RECORD: "1"
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: API anahtarı ve Python
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          KEY="$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          python3 - "$KEY" <<'PY'
+          import os, re, sys, textwrap
+          body = re.sub(r"-----(BEGIN|END)[A-Z ]*-----", "", os.environ["ASC_PRIVATE_KEY"])
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", body)
+          if len(body) < 100:
+              sys.exit("ASC_PRIVATE_KEY çok kısa görünüyor.")
+          open(sys.argv[1], "w").write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(body, 64)) + "\n-----END PRIVATE KEY-----\n")
+          PY
+          chmod 600 "$KEY"
+          openssl pkey -in "$KEY" -noout 2>/dev/null || { echo "::error::ASC_PRIVATE_KEY geçerli bir özel anahtar değil."; exit 1; }
+          echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q "PyJWT[crypto]"
+
+      - name: Paketi aç
+        run: '"$RUNNER_TEMP/venv/bin/python" ayaz/kilit.py ac ayaz/paket.enc "$RUNNER_TEMP/p.tgz" && mkdir kaynak && tar xzf "$RUNNER_TEMP/p.tgz" -C kaynak'
+
+      - name: Sürüm ve sırlar
+        run: |
+          V="$(tr -d ' \r\n' < kaynak/ios/SURUM)"
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          echo "Sürüm: $V, yapı: $BUILD_NUMBER"
+          missing=0
+          for v in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY; do
+            if [ -z "${!v}" ]; then echo "::error::$v sırrı tanımlı değil"; missing=1; fi
+          done
+          [[ "$V" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "::error::Sürüm biçimi hatalı: $V"; missing=1; }
+          exit $missing
+
+      - name: En yeni Xcode 26
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -v beta | sort -V | tail -1)"
+          xcodebuild -version
+
+      - name: Bundle kimliği, geçici dağıtım sertifikası ve App Store profili
+        run: '"$RUNNER_TEMP/venv/bin/python" ayaz/asc_signing.py setup "$RUNNER_TEMP/signing"'
+
+      - name: Oyun dosyaları ve proje (XcodeGen)
+        run: |
+          brew install xcodegen
+          python3 kaynak/paket/hazirla.py kaynak/ios/Ayaz/web
+          cd kaynak/ios && xcodegen generate
+
+      - name: Arşivle (imzalı)
+        working-directory: kaynak/ios
+        run: |
+          set -o pipefail
+          xcodebuild -project Ayaz.xcodeproj -scheme Ayaz -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/Ayaz.xcarchive \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$APP_PROFILE" OTHER_CODE_SIGN_FLAGS="--keychain $SIGN_KEYCHAIN" \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            archive 2>&1 | tee archive.log | grep -E "error:|\*\* ARCHIVE|BUILD FAILED" || true
+          grep -q "ARCHIVE SUCCEEDED" archive.log
+
+      - name: Arşiv hataları
+        if: failure()
+        run: |
+          grep -E "error:|Provisioning|signing" -A3 kaynak/ios/archive.log | head -80 || true
+
+      - name: App Store Connect'e yükle
+        working-directory: kaynak/ios
+        run: |
+          python3 - "$RUNNER_TEMP/signing/profiles.json" <<'PY'
+          import json, os, plistlib, sys
+          plistlib.dump({"method": "app-store-connect", "destination": "upload", "teamID": os.environ["APPLE_TEAM_ID"],
+                         "signingStyle": "manual", "signingCertificate": "Apple Distribution",
+                         "provisioningProfiles": json.load(open(sys.argv[1])), "uploadSymbols": True,
+                         "manageAppVersionAndBuildNumber": False}, open("ExportOptions.plist", "wb"))
+          PY
+          set -o pipefail
+          xcodebuild -exportArchive -archivePath build/Ayaz.xcarchive -exportOptionsPlist ExportOptions.plist \
+            -exportPath build/export -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee export.log | tail -30
+          grep -qE "EXPORT SUCCEEDED|Upload succeeded|Uploaded" export.log
+          echo "### ✅ Ayaz $VERSION (yapı $BUILD_NUMBER) App Store Connect'e yüklendi" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Geçici sertifika ve profili sil
+        if: always()
+        run: |
+          [ -x "$RUNNER_TEMP/venv/bin/python" ] && "$RUNNER_TEMP/venv/bin/python" ayaz/asc_signing.py cleanup "$RUNNER_TEMP/signing" || true
+          rm -rf "$RUNNER_TEMP/keys" "$RUNNER_TEMP/signing"
