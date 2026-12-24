@@ -1,0 +1,37 @@
+package akin.buka
+
+/** Ekrandaki bütün metinler. Oyun konuşmaz; yalnızca kısa ses efektleri vardır. Yeni metin iki dilde yazılır. */
+class Strings(val tr: Boolean) {
+  private fun s(t: String, e: String) = if (tr) t else e
+  val play = s("Oyna", "Play")
+  val album = s("Resimler", "Pictures")
+  val home = s("Ana sayfa", "Home")
+  val back = s("Geri", "Back")
+  val soundOn = s("Sesi aç", "Turn sound on")
+  val soundOff = s("Sesi kapat", "Turn sound off")
+  val again = s("Baştan boya", "Color again")
+  val next = s("Sıradaki resim", "Next picture")
+  val sheet = s("Boyama alanı", "Coloring area")
+  val locked = s("Kilitli", "Locked")
+  val more = s("Daha çok resim var!", "More pictures await!")
+  val callGrownUp = s("Bir büyüğünü çağır", "Ask a grown-up")
+  val grownUps = s("Büyükler için", "For grown-ups")
+  val myPictures = s("Resimlerim", "My pictures")
+  val gateHelp = s("Devam etmek için sonucu yaz", "Enter the answer to continue")
+  val gateWrong = s("Olmadı, yeni soru geldi", "Not quite. Here is a new one")
+  val delete = s("Sil", "Delete")
+  val full = s("Tam Sürüm", "Full Version")
+  fun fullList(n: Int) = if (tr) listOf("$n resmin hepsi açılır", "Bir kez ödenir, abonelik yok", "Reklam yok, internetsiz oynanır")
+    else listOf("Unlocks all $n pictures", "Pay once, no subscription", "No ads, plays offline")
+  fun freeStays(n: Int) = s("İlk $n resim her zaman ücretsiz.", "The first $n pictures are always free.")
+  fun buy(price: String) = s("$price ile aç", "Unlock for $price")
+  val loading = s("Fiyat alınıyor…", "Getting the price…")
+  val retry = s("Tekrar dene", "Try again")
+  val wait = s("Bekle…", "Please wait…")
+  val restore = s("Satın almayı geri yükle", "Restore purchase")
+  val noteWaiting = s("Onay bekleniyor. Onaylanınca kendiliğinden açılır.", "Waiting for approval. It unlocks on its own once approved.")
+  val noteNothing = s("Bu hesapta satın alma bulunamadı.", "No purchase found on this account.")
+  val noteFailed = s("Mağazaya ulaşılamadı. İnterneti kontrol edip tekrar dene.", "Couldn't reach the store. Check your connection and try again.")
+  val thanks = s("Teşekkürler! Bütün resimler açıldı.", "Thank you! All pictures are unlocked.")
+  val keepColoring = s("Boyamaya devam", "Keep coloring")
+}

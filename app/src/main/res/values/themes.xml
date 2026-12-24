@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="bg">#8FE3CB</color>
+  <color name="icon_bg">#FFD95C</color>
+  <style name="Theme.Buka" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/bg</item></style>
+</resources>

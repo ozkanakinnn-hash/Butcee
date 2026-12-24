@@ -1,0 +1,15 @@
+.gradle/
+build/
+.idea/
+*.iml
+.DS_Store
+local.properties
+debug.keystore
+keystore.properties
+*.jks
+*.p8
+*.keystore
+.kotlin/
+iosApp/*.xcodeproj/
+iosApp/iosApp/Info.plist
+__pycache__/
