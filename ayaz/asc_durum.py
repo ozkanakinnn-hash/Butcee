@@ -21,3 +21,6 @@ for v in call("GET", f"/apps/{app['id']}/appStoreVersions?filter[platform]=IOS&l
                   [(x["attributes"].get("assetDeliveryState") or {}).get("state") for x in shots])
 for b in call("GET", f"/builds?filter[app]={app['id']}&sort=-uploadedDate&limit=5")["data"]:
     print("DURUM yapı", b["attributes"]["version"], b["attributes"]["processingState"])
+for p in call("GET", f"/apps/{app['id']}/inAppPurchasesV2?limit=20")["data"]:
+    g = (call("GET", f"https://api.appstoreconnect.apple.com/v2/inAppPurchases/{p['id']}/appStoreReviewScreenshot", soft=True) or {}).get("data")
+    print("DURUM ürün", p["attributes"]["productId"], p["attributes"]["state"], "inceleme görüntüsü:", g and (g["attributes"].get("assetDeliveryState") or {}).get("state"))
