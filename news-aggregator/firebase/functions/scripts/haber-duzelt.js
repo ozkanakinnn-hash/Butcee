@@ -23,7 +23,13 @@ async function duzelt(db, d, { now = Date.now(), kartFn } = {}) {
   if (kw.length) u.search_keywords = FieldValue.arrayUnion(...kw);
   if (a.visual && a.visual.kind === 'kart') {
     const cat = a.category_id ? (a.kategori_once || a.category_id.id || '') : '';
-    const kc = await (kartFn || require('../src/gorsel').baslikKarti)({ id: d.id, cat, title: d.baslik }, { baslik: d.baslik, now });
+    // Betik ortamında varsayılan depolama alanı tanımlı değil: projenin alanı açıkça verilir
+    const upload = kartFn ? undefined : (png, o) => {
+      const { getApp } = require('firebase-admin/app');
+      const bucket = require('firebase-admin/storage').getStorage().bucket(`${getApp().options.projectId || process.env.GCLOUD_PROJECT}.firebasestorage.app`);
+      return require('../src/kart').uploadPng(png, { ...o, bucket });
+    };
+    const kc = await (kartFn || require('../src/gorsel').baslikKarti)({ id: d.id, cat, title: d.baslik }, { baslik: d.baslik, now, upload });
     if (kc && kc.url) u.visual = { ...a.visual, url: kc.url };
   }
   const ids = [...new Set([d.id, ...((a.story_items || []).map((i) => i && i.id).filter(Boolean))])];
