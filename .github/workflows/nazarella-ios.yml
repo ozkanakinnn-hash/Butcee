@@ -185,13 +185,15 @@ jobs:
           PY
           cek() { xcrun simctl io $ID screenshot ../shots/$1.png >/dev/null 2>&1 && v/bin/python cek.py $1 || true; }
           acik() { xcrun simctl spawn $ID launchctl list | grep -q $BUNDLE_ID; }
-          cek 0; n=0
+          # yukle paketi günlüğü bellekte tutar (flush yalnız dene'de): işaret beklenmez, dakikada bir bakılır ve oyunun açık kaldığı denetlenir
+          SINIR=${{ inputs.islem == 'dene' && 96 || 12 }}; cek 0; n=0
           for a in "DENEME hikaye" "DENEME harita" "DENEME bolum" "DENEME hamle 10" "DENEME sonuc"; do
-            for k in $(seq 1 96); do grep -aqE "$a|DENEME sonuc" "$LOG" 2>/dev/null && break; acik || break; sleep 5; done
+            for k in $(seq 1 $SINIR); do grep -aqE "$a|DENEME sonuc" "$LOG" 2>/dev/null && break; acik || break; sleep 5; done
             n=$((n+1)); echo "SAAT $(date -u +%H:%M:%S) $a"; sleep 4; cek $n
           done
           grep -aE "NAZARELLA|DENEME|DUKKAN|REKLAM|ERROR|SCRIPT" "$LOG" | head -60
           xcrun simctl spawn $ID launchctl list | grep -q $BUNDLE_ID || { echo "::error::Oyun kapandı"; exit 1; }
+          [ "$ISLEM" = dene ] || { echo "DURUM oyun açık kaldı; oynama denetimi aynı kodun dene çalışmasında"; exit 0; }
           if [ "${{ needs.proje.outputs.iap }}" = 1 ]; then grep -aq "DUKKAN baglandi" "$LOG" || { echo "::error::Satın alma eklentisi oyuna bağlanmadı"; exit 1; }; fi
           grep -aq "DENEME sonuc" "$LOG" && ! grep -aqE "FARKLI|SCRIPT ERROR" "$LOG"
       - uses: actions/upload-artifact@v4
