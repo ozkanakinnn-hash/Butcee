@@ -161,3 +161,13 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - `asc_testflight.py`: yapının işlenmesini bekler, iç test grubunu kurar, hesap sahibini testçi yapar, deneme notunu yazar.
 - Deponun görünürlüğü (gizli/açık) buradan değiştirilemez (403): kullanıcı GitHub → Settings → General → Danger Zone → Change visibility.
 - Kullanıcıya kalan iki iş: görünürlük ve App Store Connect'te New App. Bundle ID listede çıksın diye önce `kimlik` çalıştır.
+
+## Godot oyununda iPhone satın alma (Nazarella 1.1, Aralık 2026 — oyun tarafı bitti, gerçek ödeme henüz denenmedi)
+- Eklenti: `hrk4649/godot_ios_plugin_iap` **0.5.0** (MIT, StoreKit 2, iOS 15+). 0.4.0 işlemi jeton verilmeden kapatır; kullanma. 0.5.0 paketi Godot 4.8 içindir → 4.7.2 için kaynaktan derle (`nazarella-eklenti.yml`). `GodotApplePlugins` iOS 17 ister.
+- Sıra: `setAutoFinish=false` → `startUpdateTask` → `proceedUnfinishedTransactions`; ödeme gelince ürünü ver → diske yaz → `finishTransaction`. Yanıt arka iş parçacığından gelir: `CONNECT_DEFERRED`.
+- İşlem numarasını **metin** olarak sakla (JSON sayısı 19 haneyi bozar); aynı numara ikinci kez ürün vermez. Disk yazılamazsa geri al, işlemi açık bırak.
+- Fiyatı koda yazma, `displayPrice` göster. Ürün listesi gelmezse dükkânı gizle.
+- Jeton = tüketilir ürün: geri yükleme gerekmez. Reklamsız = kalıcı ürün: "geri yükle" düğmesi şart. İlk ürünler bir uygulama sürümüyle birlikte incelemeye gider.
+- Aynı arayüzlü sahte dükkân + sahte video ile vazgeçme, veli onayı, çift gelen işlem, yarıda kapanma ve disk hatası telefon olmadan denenir (`nazarella/tests/shop.gd`).
+- App Store hattı: `yukle` ve `magaza` aynı anda başlatılır; ~20 dakikada yapı bağlanır. Bitince ayrı bir `durum` çalıştırıp Apple'dan doğrula.
+- Simülatörde `print` işaretleri yayın derlemesinde bellekte bekler: deneme projesine `run/flush_stdout_on_print=true` ekle.
