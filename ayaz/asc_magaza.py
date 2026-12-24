@@ -104,12 +104,13 @@ if det: call("PATCH", f"/appStoreReviewDetails/{det['id']}", body("appStoreRevie
 else: call("POST", "/appStoreReviewDetails", body("appStoreReviewDetails", ra, appStoreVersion=("appStoreVersions", vid)))
 
 # 6) İşlenmiş yapıyı sürüme bağla
-build = None
+build = None; EN_AZ = int(open(os.path.join(HERE, "EN_AZ_YAPI")).read())  # daha eski yapıyı bağlama
 for _ in range(45):
     b = call("GET", f"/builds?filter[app]={aid}&filter[preReleaseVersion.version]={VERSION}&sort=-uploadedDate&limit=1")["data"]
     st = b[0]["attributes"]["processingState"] if b else "YOK"; print("Yapı:", b and b[0]["attributes"]["version"], st)
-    if st == "VALID": build = b[0]; break
-    if st in ("FAILED", "INVALID"): break
+    yeni = b and int(b[0]["attributes"]["version"]) >= EN_AZ
+    if yeni and st == "VALID": build = b[0]; break
+    if yeni and st in ("FAILED", "INVALID"): break
     time.sleep(60)
 if build:
     call("PATCH", f"/appStoreVersions/{vid}/relationships/build", {"data": {"type": "builds", "id": build["id"]}}); print("Sürüme bağlanan yapı:", build["attributes"]["version"])
