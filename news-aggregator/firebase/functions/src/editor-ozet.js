@@ -86,6 +86,8 @@ function buildPrompt(story) {
     '   İYİ: "Politika faizinde değişiklik olmadı; oran yüzde 40\'ta kaldı. Karar, Merkez Bankası\'nın toplantısında alındı."',
     '6) Emoji, ünlem, bağlantı, etiket yok. "İddia" ise iddia olduğunu belirt.',
     '7) baslik: olayın KENDİ cümlenle yazılmış başlığı, en fazla 80 karakter; yayıncı başlığının aynısı olmasın.',
+    '   Açıklama, uyarı, karar ya da iddia haberinde açıklamayı YAPAN kişi ya da kurumu başlıkta ve özetin ilk cümlesinde',
+    '   adıyla yaz (ör. "Sağlık Bakanlığı: …", "Bakan Bolat …"); "yetkililer", "yetkili makamlar" gibi belirsiz ifade kullanma.',
     '   Dilbilgisi kusursuz, doğal Türkçe bir haber başlığı olsun (eksik ek, yanlış kelime, anlamsız kısaltma yok). Cümle düzeni:',
     '   yalnız ilk kelime ve özel adlar büyük harfle ("Merkez Bankası faizi sabit tuttu"), Her Kelime Büyük DEĞİL.',
     '8) gorsel_varlik: olaydaki ana yer, kurum ya da kamu kişisinin TÜRKÇE VİKİPEDİ madde adı (ör. "Türkiye Cumhuriyet Merkez Bankası",',
@@ -152,7 +154,7 @@ function validate(ai, story) {
     if (/\b(ozkan|patron|taslak|json)\b/.test(fold(t))) return 'iç yazışma';
     return label ? '' : '';
   };
-  const ozet = clean(ai.ozet, 480);
+  let ozet = clean(ai.ozet, 480);
   const why = bad(ozet, 'ozet');
   if (why || ozet.length < 60) return { brief: null, dropped: [`özet: ${why || 'çok kısa'}`] };
   const points = [];
@@ -171,12 +173,44 @@ function validate(ai, story) {
   const tuzak = /[!?]/.test(baslik) || /\b(iste|flas|merak edilen|kalem kalem|son dakika|sok eden|bomba)\b/.test(fold(baslik)) ? 'tık tuzağı' : '';
   const wb = baslik.length < 15 ? 'kısa' : tuzak || bad(baslik, 'baslik');
   if (wb) { if (ai.baslik) dropped.push(`başlık: ${wb}`); baslik = ''; }
+  // Açıklama haberinde açıklamayı kimin yaptığı başlıkta ve özette olmalı (24 Aralık: "Sağlık Bakanlığı: …" haberi
+  // "Solunum yolu artışı mevsimsel: Salgın durumu yok" başlığıyla, özette "yetkili makamlar" diye çıktı)
+  const sahip = beyanSahibi(sources);
+  if (sahip) {
+    const kok = fold(sahip).split(/\s+/).filter((w) => w.length >= 3).map((w) => w.slice(0, 5));
+    const var_ = (t) => kok.some((k) => fold(t).includes(k));
+    if (baslik && !var_(baslik)) {
+      const yeni = `${sahip}: ${baslik.replace(/:\s*/g, ', ')}`;
+      if (yeni.length <= 100) baslik = yeni;
+    }
+    if (ozet && !var_(ozet)) ozet = ozet.replace(/\b(yetkili makamlar|ilgili makamlar|yetkililer|resmi kaynaklar)\b/i, sahip);
+  }
   const hints = {
     entity: clean(ai.gorsel_varlik, 80).replace(/["“”]/g, ''),
     keywords: clean(ai.gorsel_anahtar, 60).replace(/[^\p{L}\p{N} -]/gu, ' ').trim(),
   };
   if (/\b(blood|corpse|dead|body|weapon|gun|injured|victim)\b/i.test(hints.keywords)) hints.keywords = '';
   return { brief: { text: ozet, points, why: neden }, title: baslik, hints, dropped };
+}
+
+/**
+ * Açıklamayı yapan kişi/kurum: yayıncı başlıklarındaki "Sağlık Bakanlığı: …", "Bakan Bolat: …" kalıbı (en sık geçen).
+ * "SON DAKİKA:", "VİDEO:" gibi önekler sayılmaz. Saf fonksiyon.
+ */
+function beyanSahibi(basliklar = []) {
+  const say = new Map();
+  for (const t of basliklar) {
+    const m = /^\s*([A-ZÇĞİÖŞÜ][^:]{2,40}?)\s*:\s+\S/.exec(String(t || ''));
+    if (!m) continue;
+    const ad = m[1].trim();
+    const f = fold(ad);
+    if (/son dakika|flas|video|foto|canli|ozel|galeri|guncel|sicak|gelisme|haber|aciklama/.test(f) || ad.split(/\s+/).length > 5 || /\d{3,}/.test(ad)) continue;
+    const e = say.get(f) || { ad, n: 0 };
+    e.n += 1;
+    say.set(f, e);
+  }
+  const en = [...say.values()].sort((a, b) => b.n - a.n)[0];
+  return en ? en.ad : '';
 }
 
 /** Bir tur: en fazla 3 hikâyeye özet yazar. */
@@ -458,4 +492,4 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   return { status: 'tamam', out, refreshed };
 }
 
-module.exports = { acilHaber, SITE_MIN_DEFAULT, pickStories, buildPrompt, rewritePrompt, copiedPhrase, validate, verifyOf, runBriefs, SCHEMA, PER_TICK, DAILY_DEFAULT, VERIFY_DEFAULT, CATEGORY_KEYWORDS };
+module.exports = { beyanSahibi, acilHaber, SITE_MIN_DEFAULT, pickStories, buildPrompt, rewritePrompt, copiedPhrase, validate, verifyOf, runBriefs, SCHEMA, PER_TICK, DAILY_DEFAULT, VERIFY_DEFAULT, CATEGORY_KEYWORDS };

@@ -160,12 +160,15 @@ const QUERY_STOP = new Set(['and', 'the', 'with', 'for', 'from', 'news', 'city',
 function staleVisual(v) {
   if (!v) return false;
   if (v.step === 'secili') return true; // kategori seçkisi (alakasız manzara) → başlık kartıyla değişir
+  if (v.kind === 'pixabay' && PIXABAY_SIMGE.test(String(v.source_url || '').replace(/[-_/]/g, ' '))) return true; // simge yapı fotoğrafı → yeniden seçilir
   if (v.kind === 'pixabay') return (v.pf || 0) < 5; // 5: yazı/harf/eski görünümlü görseller elenir (Aralık 2026)
   if (v.kind === 'wikimedia' && v.rep !== false) return PIXABAY_FOREIGN.test(String(v.file || v.source_url || '').replace(/[_-]/g, ' '));
   return false;
 }
 
 /** Etiketler aranan konuyla gerçekten örtüşüyor mu? (anlamlı arama kelimelerinin en az yarısı etiketlerde) */
+const PIXABAY_SIMGE = /maiden|istanbul|bosphorus|bosporus|galata|mosque|hagia|sophia|turkey|türkiye|ankara|izmir|cappadocia|skyline|cityscape|panorama|sunset|sunrise|landmark|tower|minaret/i;
+
 function pixabayRelevant(tags, q) {
   const words = q.toLowerCase().split(/\s+/).filter((w) => w.length >= 3 && !QUERY_STOP.has(w));
   if (!words.length) return false;
@@ -186,7 +189,9 @@ async function pixabayImage(fetchImpl, keywords, { storyId, avoid = new Set(), n
   const hits = ((await res.json()).hits || []).filter((h) => h && h.largeImageURL && !avoid.has(`pixabay:${h.id}`));
   // Tanınabilir kişi, siyasetçi, parti, sporcu, asker ya da marka içeren stok fotoğraf başka bir olayı/kişiyi
   // gösterir ve yanıltıcıdır (ör. CHP haberine Alman parti kongresi). Yalnız kişisiz nesne/mekân fotoğrafı alınır.
-  const pick = hits.find((h) => !PIXABAY_BAD_TAGS.test(h.tags || '') && !PIXABAY_FOREIGN.test(h.tags || '') && pixabayRelevant(h.tags, q)) || null;
+  // Şehir/simge yapı fotoğrafı (Kız Kulesi, Boğaz, cami silüeti…) haberi temsil etmez: alınmaz (24 Aralık: sağlık
+  // haberine Kız Kulesi gün batımı geldi). Böyle bir fotoğraf yoksa başlık kartı kullanılır.
+  const pick = hits.find((h) => !PIXABAY_BAD_TAGS.test(h.tags || '') && !PIXABAY_FOREIGN.test(h.tags || '') && !PIXABAY_SIMGE.test(h.tags || '') && pixabayRelevant(h.tags, q)) || null;
   if (!pick) return null;
   const img = await fetchImpl(pick.largeImageURL, { signal: AbortSignal.timeout(TIMEOUT * 2) });
   if (!img.ok) throw new Error(`Pixabay görsel HTTP ${img.status}`);
@@ -343,4 +348,4 @@ async function findVisual(story, { entity = '', keywords = '', avoid = [], fetch
   return null; // sahte görsel üretilmez; bir sonraki turda yeniden denenir
 }
 
-module.exports = { findVisual, baslikKarti, hassasOlay, pickImage, entityImage, searchImage, pixabayImage, pixabayRelevant, staleVisual, curatedCat, storeWikimedia, persistVisual, curatedImage, ownDrawing, CURATED, ALLOWED, UA };
+module.exports = { PIXABAY_SIMGE, findVisual, baslikKarti, hassasOlay, pickImage, entityImage, searchImage, pixabayImage, pixabayRelevant, staleVisual, curatedCat, storeWikimedia, persistVisual, curatedImage, ownDrawing, CURATED, ALLOWED, UA };

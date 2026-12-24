@@ -303,3 +303,13 @@ test('hızlı şerit: son dakika adayı (6+ yayıncı ya da 2 yayıncılı FLAŞ
   assert.equal(eo.acilHaber(mk('Edirne’de işçi minibüsü devrildi: 2 ölü', 2)), true, '2 yayıncılı FLAŞ');
   assert.equal(eo.acilHaber(mk('Fuar kapılarını açtı', 3)), false);
 });
+
+test('açıklama haberi: açıklamayı yapan kurum başlıkta ve özette olur', () => {
+  assert.equal(eo.beyanSahibi(['Sağlık Bakanlığı: Şu an için bir salgından bahsetmek mümkün değil', 'Sağlık Bakanlığı: Salgın yok', 'SON DAKİKA: Salgın yok']), 'Sağlık Bakanlığı');
+  assert.equal(eo.beyanSahibi(['SON DAKİKA: Deprem', 'VİDEO: Kaza anı']), '');
+  const story = { id: 's1', title: 'Sağlık Bakanlığı: Şu an için bir salgından bahsetmek mümkün değil', srcs: ['AA', 'CNN Türk', 'Sözcü'],
+    items: [{ s: 'AA', t: 'Sağlık Bakanlığı: Şu an için bir salgından bahsetmek mümkün değil' }, { s: 'Sözcü', t: 'Sağlık Bakanlığı: Solunum yolu enfeksiyonları mevsimsel' }] };
+  const v = eo.validate({ ozet: 'Kış döneminde solunum yolu rahatsızlıklarındaki çoğalma mevsimsel hareketlilikten kaynaklanıyor. Konuya ilişkin değerlendirmede bulunan yetkili makamlar, halihazırda bir salgın tablosunun bulunmadığını bildirdi.', noktalar: [], neden: 'Kışın hastalık artışı kamuoyunda endişe yaratıyor.', baslik: 'Solunum yolu artışı mevsimsel: Salgın durumu yok', gorsel_varlik: '', gorsel_anahtar: '' }, story);
+  assert.match(v.title, /^Sağlık Bakanlığı: Solunum yolu artışı mevsimsel, /);
+  assert.match(v.brief.text, /Sağlık Bakanlığı, halihazırda/);
+});

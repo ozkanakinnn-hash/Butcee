@@ -614,7 +614,8 @@ function toWire(m) {
     kind: 'news_alert',
     n_title: n.title,
     n_body: n.body || '',
-    n_image: n.imageUrl || '',
+    // 24 Aralık: bildirimde görsel gösterilmez (alakasız stok fotoğraf haberi yanlış temsil ediyordu); yalnız metin
+    n_image: '',
     n_channel: an.channelId || 'news',
     n_tag: an.tag || '',
   });

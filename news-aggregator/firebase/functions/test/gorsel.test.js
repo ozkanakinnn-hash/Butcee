@@ -173,3 +173,12 @@ test('findVisual: hassas olayda Pixabay/arama/kategori fotoğrafı denenmez; var
   assert.strictEqual(await findVisual({ id: 'h3' }, { entity: 'Çorlu tren kazası', hassas: true, fetchImpl }), null);
   assert.strictEqual(calls.length, 0, 'hassas madde adı (geçmiş kaza) kullanılmaz');
 });
+
+test('Pixabay: şehir/simge yapı fotoğrafı (Kız Kulesi, Boğaz) haberi temsil etmez', () => {
+  const { PIXABAY_SIMGE } = require('../src/gorsel');
+  assert.equal(PIXABAY_SIMGE.test('river, sunset, maidens tower, views'), true);
+  assert.equal(PIXABAY_SIMGE.test('stethoscope, doctor, medical'), false);
+  const { staleVisual } = require('../src/gorsel');
+  assert.equal(staleVisual({ kind: 'pixabay', pf: 5, source_url: 'https://pixabay.com/photos/river-sunset-maidens-tower-views-4873198/' }), true);
+  assert.equal(staleVisual({ kind: 'pixabay', pf: 5, source_url: 'https://pixabay.com/photos/doctor-stethoscope-123/' }), false);
+});
