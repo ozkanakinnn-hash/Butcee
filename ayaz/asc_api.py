@@ -3,7 +3,7 @@ import json, os, sys, time, urllib.error, urllib.request
 import jwt
 
 API = "https://api.appstoreconnect.apple.com/v1"
-BUNDLE = os.environ.get("BUNDLE_ID", "akin.ai7")
+BUNDLE = os.environ.get("BUNDLE_ID", "akin.ai8")
 
 
 def token():

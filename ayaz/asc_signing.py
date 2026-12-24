@@ -52,6 +52,8 @@ def setup(work):
         if not [b for b in call("GET", f"/bundleIds?filter[identifier]={bid0}&limit=200")["data"]
                 if b["attributes"]["identifier"] == bid0]:
             pass  # kimlik 3. adımda kaydedilecek; kayıt denetimi orada
+        elif any(not a["attributes"]["name"].startswith(os.environ["BUNDLE_NAME"]) for a in call("GET", f"/apps?filter[bundleId]={bid0}")["data"]):
+            raise SystemExit(f"DURDU: '{bid0}' başka bir uygulamanın kimliği, yükleme yapılmadı.")
         elif not call("GET", f"/apps?filter[bundleId]={bid0}")["data"]:
             raise SystemExit(f"UYGULAMA_KAYDI_YOK: App Store Connect'te '{bid0}' için uygulama kaydı yok. "
                              "Apps → + → New App ile oluşturup yüklemeyi yeniden başlatın.")

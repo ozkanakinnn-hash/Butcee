@@ -1,7 +1,7 @@
-# Ayaz (akin.ai7): kaynak özel depodadır, buraya yalnız şifreli paketi gelir (ayaz/paket.enc). İncelemeye GÖNDERMEZ.
+# Ayaz (akin.ai8): kaynak özel depodadır, buraya yalnız şifreli paketi gelir (ayaz/paket.enc). İncelemeye GÖNDERMEZ.
 # Başlatma: ayaz/ISLEM dosyasının ilk sözcüğünü değiştirip gönder:
 #   anahtar  açık anahtarı günlüğe yazar        durum    App Store Connect durumunu okur
-#   kimlik   akin.ai7 kimliğini kaydeder        webkit   bütün bölümleri iPhone motorunda oynatır (Linux)
+#   kimlik   akin.ai8 kimliğini kaydeder        webkit   bütün bölümleri iPhone motorunda oynatır (Linux)
 #   simulator iPhone simülatöründe dener        yukle    imzalı yapıyı TestFlight'a yükler
 name: Ayaz iOS
 on:
@@ -32,7 +32,7 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-      BUNDLE_ID: akin.ai7
+      BUNDLE_ID: akin.ai8
     steps:
       - uses: actions/checkout@v5
       - run: pip install -q "PyJWT[crypto]"
@@ -115,7 +115,7 @@ jobs:
     runs-on: macos-15-intel        # macos-latest/macos-26 Kasım 2026'da sunucu alamadı
     timeout-minutes: 45
     env:
-      BUNDLE_IDS: akin.ai7
+      BUNDLE_IDS: akin.ai8
       BUNDLE_NAME: Ayaz
       REQUIRE_APP_RECORD: "1"
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
