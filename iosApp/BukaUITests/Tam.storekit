@@ -1,0 +1,30 @@
+{
+  "identifier": "B0CA0001",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "199.00",
+      "familyShareable": false,
+      "internalID": "6700000001",
+      "localizations": [
+        {
+          "description": "100 resmin hepsini tek ödemeyle açar",
+          "displayName": "Tam Sürüm",
+          "locale": "tr"
+        }
+      ],
+      "productID": "akin.ai6.tam",
+      "referenceName": "Tam Surum",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_locale": "tr",
+    "_storefront": "TUR"
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

@@ -4,8 +4,10 @@ import akin.buka.platform.Platform
 import akin.buka.platform.Sfx
 import akin.buka.platform.Shop
 import android.content.Context
+import android.content.Intent
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.net.Uri
 import android.provider.Settings
 import java.io.File
 import java.util.Locale
@@ -28,4 +30,5 @@ class AndroidPlatform(private val context: Context, override val shop: Shop? = n
     if (on) ids[sfx]?.let { looping = pool.play(it, .55f, .55f, 1, -1, 1f) }
   }
   override fun stopAll() = loop(Sfx.MARKER, false)
+  override fun openUrl(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
 }

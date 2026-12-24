@@ -111,8 +111,8 @@ class GameTest {
   }
 
   @Test fun `ebeveyn kapisi yanlis cevapta acilmaz`() {
-    val f = FakePlatform(); val g = Game(f, art); g.openMore()
-    repeat(20) { assertFalse(g.answer(g.gate.first * g.gate.second + 1)); assertEquals(Screen.More, g.screen) }
+    val f = FakePlatform(); val g = Game(f, art); g.openGate()
+    repeat(20) { assertFalse(g.answer(g.gate.first * g.gate.second + 1)); assertEquals(Screen.Gate, g.screen) }
     assertTrue(g.answer(g.gate.first * g.gate.second)); assertEquals(Screen.Offer, g.screen)
   }
 

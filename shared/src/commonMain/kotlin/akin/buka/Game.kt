@@ -28,6 +28,8 @@ sealed interface Screen {
   data object Album : Screen
   /** Çocuğun gördüğü ara ekran: fiyat ve satın alma yok, yalnızca "bir büyüğünü çağır". */
   data object More : Screen
+  /** Albümün sonundaki "Büyükler için": doğrudan ebeveyn kapısı (satın alana da açık). */
+  data object Gate : Screen
   /** Ebeveyn kapısından geçince: Tam Sürüm. */
   data object Offer : Screen
   data class Play(val index: Int, val round: Int = 0) : Screen
@@ -67,7 +69,7 @@ class Game(val platform: Platform, val art: Art) {
   /** Ebeveyn kapısının sorusu; küçük çocuk çarpma bilmez. */
   var gate by mutableStateOf(question()); private set
   private fun question() = (6..9).random() to (3..9).random()
-  fun openMore() { gate = question(); screen = Screen.More }
+  fun openGate() { gate = question(); screen = Screen.Gate }
   /** Doğruysa Tam Sürüm ekranı açılır, yanlışsa soru değişir. */
   fun answer(n: Int): Boolean { val ok = n == gate.first * gate.second; gate = question(); if (ok) { note = null; screen = Screen.Offer; if (price == null) platform.shop?.refresh() }; return ok }
   fun buy() { val shop = platform.shop; if (busy) return; if (shop == null) { note = ShopNote.FAILED; return }; note = null; if (price == null) shop.refresh() else { busy = true; shop.buy() } }

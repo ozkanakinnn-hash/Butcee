@@ -155,10 +155,11 @@ class ShopTest : PlayBase() {
     reach("grown_ups"); rule.onNodeWithTag("grown_ups").assertHeightIsAtLeast(60.dp); tap("grown_ups"); shot("$p-2-kapi")
     tap("key_1", 200); tap("key_1"); rule.onNodeWithTag("more_screen").assertIsDisplayed() // yanlış cevap
     solve(); rule.onNodeWithTag("offer_screen").assertIsDisplayed()
-    rule.runOnUiThread { platform.shop.listener.onPrice(if (platform.language == "tr") "₺129,99" else "$3.99") }; pass(300); shot("$p-3-tam")
+    rule.runOnUiThread { platform.shop.listener.onPrice(if (platform.language == "tr") "₺199,00" else "$4.99") }; pass(300); shot("$p-3-tam")
     reach("restore"); tap("restore"); rule.runOnUiThread { platform.shop.listener.onEnded(akin.buka.platform.ShopNote.NOTHING) }; pass(300); assertTrue(shown("shop_note")); shot("$p-4-not")
     reach("buy"); tap("buy"); assertTrue("buy" in platform.shop.calls)
     rule.runOnUiThread { platform.shop.listener.onOwned() }; pass(900); shot("$p-5-tesekkur")
+    reach("privacy"); tap("privacy"); assertEquals(listOf(game.text.privacyUrl), platform.opened)
     reach("keep_coloring"); tap("keep_coloring", 900); assertTrue(game.screen is Screen.Play)
   }
   @Test fun `onuncu resimden satin almaya`() = walk("k")
@@ -168,6 +169,18 @@ class ShopTest : PlayBase() {
     start(Screen.Album, full = false); rule.onNodeWithTag("album_list").performScrollToIndex(12); pass(200); shot("k-album")
     tap("level_${game.levels[12].id}", 900); assertEquals(Screen.More, game.screen); tap("more_album", 900); assertEquals(Screen.Album, game.screen)
   }
+}
+
+class GrownUpsTest : PlayBase() {
+  private fun walk(full: Boolean) {
+    start(Screen.Album, full = full); rule.onNodeWithTag("album_list").performScrollToIndex(100); pass(300); shot("b-album-son"); tap("grown_ups_album", 900)
+    assertEquals(Screen.Gate, game.screen); assertTrue(shown("gate_question") && !shown("privacy")); tap("gate_back", 900); assertEquals(Screen.Album, game.screen)
+    rule.onNodeWithTag("album_list").performScrollToIndex(100); pass(300); tap("grown_ups_album", 900)
+    val n = game.gate.first * game.gate.second; tap("key_${n / 10}", 300); tap("key_${n % 10}", 900)
+    assertEquals(Screen.Offer, game.screen); shot("b-buyukler-$full"); tap("privacy"); assertEquals(listOf(game.text.privacyUrl), platform.opened)
+  }
+  @Test fun `buyukler icin ucretsiz surumde`() = walk(false)
+  @Test fun `buyukler icin tam surumde`() = walk(true)
 }
 
 class ScreensTest : PlayBase() {

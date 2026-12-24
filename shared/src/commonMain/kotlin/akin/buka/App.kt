@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
       Screen.Home -> HomeScreen(game)
       Screen.Album -> AlbumScreen(game)
       Screen.More -> MoreScreen(game)
+      Screen.Gate -> MoreScreen(game, gateOnly = true)
       Screen.Offer -> OfferScreen(game)
       is Screen.Play -> PlayScreen(game, s)
     }

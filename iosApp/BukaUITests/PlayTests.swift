@@ -1,3 +1,4 @@
+import StoreKitTest
 import XCTest
 
 /// Gerçek iOS derlemesinde ilk seviyeyi parmakla oynar: iz sürme, boyama, kutlama, albüm.
@@ -42,5 +43,32 @@ final class PlayTests: XCTestCase {
     _ = find("next"); Thread.sleep(forTimeInterval: 1); shot("5-bitti")
     find("album").tap(); _ = find("level_elma"); Thread.sleep(forTimeInterval: 1); shot("6-album")
     XCTAssertEqual(app.state, .runningForeground)
+  }
+
+  /// 11. resim kilitli, çocuk fiyat görmez; ebeveyn sorusu, satın alma, açılma ve yeniden açılışta kalıcılık.
+  func testFullVersion() throws {
+    continueAfterFailure = false
+    let session = try SKTestSession(configurationFileNamed: "Tam")
+    session.resetToDefaultState(); session.clearTransactions(); session.disableDialogs = true
+    app.launchArguments = ["-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR"]
+    app.launch()
+    _ = find("play", 120); find("home_album").tap(); _ = find("level_elma")
+    let locked = app.descendants(matching: .any).matching(identifier: "level_cicek").firstMatch
+    for _ in 0..<8 where !(locked.exists && locked.isHittable) { app.swipeUp(velocity: .slow); Thread.sleep(forTimeInterval: 1) }
+    XCTAssertTrue(locked.exists && locked.isHittable, "11. resim görünmedi"); shot("7-kilit"); locked.tap()
+    _ = find("grown_ups"); XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "buy").firstMatch.exists, "çocuk fiyat görmemeli")
+    find("grown_ups").tap()
+    let q = find("gate_question"); let text = q.label.isEmpty ? (q.value as? String ?? "") : q.label
+    let n = text.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+    XCTAssertGreaterThanOrEqual(n.count, 2, "soru okunamadı: \(text)"); let answer = n[0] * n[1]
+    find("key_\(answer / 10)").tap(); find("key_\(answer % 10)").tap()
+    let buy = find("buy"); let priced = expectation(for: NSPredicate(format: "label CONTAINS '199'"), evaluatedWith: buy)
+    if XCTWaiter.wait(for: [priced], timeout: 60) != .completed { shot("8-hata"); XCTFail("fiyat gelmedi: \(buy.label)") }
+    shot("8-tam"); buy.tap()
+    _ = find("thanks", 60); shot("9-tesekkur")
+    XCTAssertEqual(session.allTransactions().count, 1)
+    app.terminate(); app.launch(); _ = find("play", 120); find("home_album").tap(); _ = find("level_elma")
+    for _ in 0..<8 where !(locked.exists && locked.isHittable) { app.swipeUp(velocity: .slow); Thread.sleep(forTimeInterval: 1) }
+    locked.tap(); _ = find("sheet"); Thread.sleep(forTimeInterval: 2); shot("10-onbir")
   }
 }

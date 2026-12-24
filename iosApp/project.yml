@@ -6,7 +6,7 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "0.4.0"
+    MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
     VERSIONING_SYSTEM: apple-generic
 targets:
@@ -47,7 +47,11 @@ targets:
   BukaUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [BukaUITests]
+    sources:
+      - path: BukaUITests
+        excludes: ["*.storekit"]
+      - path: BukaUITests/Tam.storekit
+        buildPhase: resources
     dependencies: [{ target: Buka }]
     settings:
       base:

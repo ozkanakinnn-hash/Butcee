@@ -1,5 +1,5 @@
 # Buka: App Store Connect işlemleri. İşlem adı iosApp/ISLEM dosyasındadır; dosya değişip tools/acik.sh ile gönderilince çalışır.
-# durum = yalnız okur, kimlik = akin.ai6 kimliğini kaydeder. İncelemeye GÖNDERMEZ. Günlük herkese açıktır.
+# durum = yalnız okur, kimlik = akin.ai6 kimliğini kaydeder, tam = Tam Sürüm ürünü ve 199 TL, magaza = metin, görsel, yaş, ülke. İncelemeye GÖNDERMEZ. Günlük herkese açıktır.
 name: Buka iOS mağaza
 on:
   push:
@@ -13,7 +13,7 @@ jobs:
   asc:
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -33,8 +33,11 @@ jobs:
           case "$(tr -d ' \r\n' < iosApp/ISLEM)" in
             durum) echo "ISLEMLER=durum" ;;
             kimlik) echo "ISLEMLER=kimlik durum" ;;
+            tam) echo "ISLEMLER=tam durum" ;;
+            magaza) echo "ISLEMLER=tam magaza durum" ;;
             *) echo "::error::Bilinmeyen işlem"; exit 1 ;;
           esac >> "$GITHUB_ENV"
+          echo "VERSION=$(grep '^APP_VERSION_NAME=' gradle.properties | cut -d= -f2 | tr -d ' \r')" >> "$GITHUB_ENV"
           pip install -q "PyJWT[crypto]"
       - name: İşlem
         run: for i in $ISLEMLER; do PYTHONUNBUFFERED=1 python3 "iosApp/scripts/asc_$i.py"; done

@@ -17,14 +17,17 @@ import platform.AVFAudio.setActive
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSHomeDirectory
+import platform.Foundation.NSLog
 import platform.Foundation.NSLocale
 import platform.Foundation.NSString
+import platform.Foundation.NSURL
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
 import platform.Foundation.preferredLanguages
 import platform.Foundation.stringWithContentsOfFile
 import platform.Foundation.writeToFile
 import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
+import platform.UIKit.UIApplication
 import platform.UIKit.UIViewController
 
 class IosPlatform(override val shop: Shop) : Platform {
@@ -42,11 +45,12 @@ class IosPlatform(override val shop: Shop) : Platform {
   private val players = HashMap<Sfx, AVAudioPlayer>()
   override fun loadSound(sfx: Sfx, wav: ByteArray) {
     val data = wav.usePinned { NSData.create(bytes = it.addressOf(0), length = wav.size.toULong()) }
-    AVAudioPlayer(data = data, error = null).let { it.prepareToPlay(); players[sfx] = it }
+    AVAudioPlayer(data = data, error = null).let { it.prepareToPlay(); players[sfx] = it; if (it.duration <= 0.0) NSLog("BUKA_SES yüklenemedi") }
   }
-  override fun play(sfx: Sfx) { players[sfx]?.run { currentTime = 0.0; numberOfLoops = 0; play() } }
+  override fun play(sfx: Sfx) { players[sfx]?.run { currentTime = 0.0; numberOfLoops = 0; if (!play()) NSLog("BUKA_SES çalmadı") } }
   override fun loop(sfx: Sfx, on: Boolean) { players[sfx]?.run { if (on) { numberOfLoops = -1; volume = .6f; play() } else pause() } }
   override fun stopAll() = loop(Sfx.MARKER, false)
+  override fun openUrl(url: String) { NSURL.URLWithString(url)?.let { UIApplication.sharedApplication.openURL(it, emptyMap<Any?, Any>(), null) } }
 }
 
 /** [shop] Swift tarafındaki StoreKit köprüsüdür (iosApp/iosApp/Store.swift). */

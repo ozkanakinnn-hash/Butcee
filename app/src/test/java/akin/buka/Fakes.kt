@@ -25,6 +25,8 @@ class FakePlatform(override val language: String = "tr", override val reduceMoti
   override fun play(sfx: Sfx) { played += sfx }
   override fun loop(sfx: Sfx, on: Boolean) { looping = on }
   override fun stopAll() { looping = false }
+  val opened = ArrayList<String>()
+  override fun openUrl(url: String) { opened += url }
 }
 
 private val dir = File("../shared/src/commonMain/composeResources/files")

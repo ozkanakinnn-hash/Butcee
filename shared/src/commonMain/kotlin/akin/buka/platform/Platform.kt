@@ -16,4 +16,6 @@ interface Platform {
   /** Kalem sesi: parmak hareket ettikçe döner. */
   fun loop(sfx: Sfx, on: Boolean)
   fun stopAll()
+  /** Web sayfasını tarayıcıda açar. Yalnızca ebeveyn kapısının arkasından çağrılır (App Store 1.3). */
+  fun openUrl(url: String)
 }

@@ -19,6 +19,8 @@ class Strings(val tr: Boolean) {
   val myPictures = s("Resimlerim", "My pictures")
   val gateHelp = s("Devam etmek için sonucu yaz", "Enter the answer to continue")
   val gateWrong = s("Olmadı, yeni soru geldi", "Not quite. Here is a new one")
+  val privacy = s("Gizlilik politikası", "Privacy policy")
+  val privacyUrl = "https://ozkanakinnn-hash.github.io/Butcee/buka/" + s("gizlilik.html", "privacy-policy.html")
   val delete = s("Sil", "Delete")
   val full = s("Tam Sürüm", "Full Version")
   fun fullList(n: Int) = if (tr) listOf("$n resmin hepsi açılır", "Bir kez ödenir, abonelik yok", "Reklam yok, internetsiz oynanır")

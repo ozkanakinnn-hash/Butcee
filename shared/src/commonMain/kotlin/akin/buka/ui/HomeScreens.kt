@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -93,6 +94,7 @@ private val SKINS = listOf("yesil", "mavi", "mor", "pembe", "kirmizi", "turuncu"
     }
     LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize().testTag("album_list"), rememberLazyGridState(remember { game.albumStart }), contentPadding = PaddingValues(18.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
       itemsIndexed(game.levels, key = { _, l -> l.id }) { i, l -> Card(game, l, i, palette) }
+      item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.fillMaxWidth().padding(vertical = 14.dp), Alignment.Center) { TextButton(game.text.grownUps, "grown_ups_album", color = Paper, size = 17.sp) { game.sfx(Sfx.TAP); game.openGate() } } }
     }
   }
 }

@@ -4,7 +4,7 @@ name: Buka iOS derleme ve deneme
 on:
   workflow_dispatch:
   push:
-    paths: ["iosApp/**", "!iosApp/scripts/**", "!iosApp/ISLEM", "shared/**", "gradle/**", "gradle.properties", ".github/workflows/ios-build.yml"]
+    paths: ["iosApp/**", "!iosApp/scripts/**", "!iosApp/ISLEM", "!iosApp/YAYIN", "!iosApp/magaza/**", "shared/**", "gradle/**", "gradle.properties", ".github/workflows/ios-build.yml"]
 permissions:
   contents: read
 concurrency:
@@ -14,7 +14,7 @@ jobs:
   simulator:
     if: ${{ !github.event.repository.private }}
     runs-on: macos-15-intel
-    timeout-minutes: 75
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v4
@@ -43,6 +43,12 @@ jobs:
         run: |
           cd /tmp/buka-ios 2>/dev/null || exit 0
           for f in *.png; do sips -Z 900 -s format jpeg -s formatOptions 60 "$f" --out "${f%.png}.jpg" >/dev/null; echo "IMG_BEGIN ${f%.png}"; base64 -b 400 -i "${f%.png}.jpg" | sed 's/^/IMG:/'; done
+      - name: Ses ve çökme kaydı
+        if: always()
+        run: |
+          xcrun simctl spawn "$UDID" log show --last 40m --style compact --predicate 'process == "Buka" AND eventMessage CONTAINS "BUKA_SES"' 2>/dev/null | grep "BUKA_SES" | sort | uniq -c | head || true
+          echo "Ses denetimi bitti"
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i buka || echo "Çökme kaydı yok"
       - name: Hata ayrıntısı
         if: failure()
         run: |

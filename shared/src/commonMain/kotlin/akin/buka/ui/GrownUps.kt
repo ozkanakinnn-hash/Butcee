@@ -59,13 +59,13 @@ private val panel = RoundedCornerShape(30.dp)
 }
 
 /** Çocuk ekranı + ebeveyn kapısı. Fiyat ve satın alma burada görünmez (App Store 1.3). */
-@Composable fun MoreScreen(game: Game) = BoxWithConstraints(Modifier.fillMaxSize().testTag("more_screen")) {
+@Composable fun MoreScreen(game: Game, gateOnly: Boolean = false) = BoxWithConstraints(Modifier.fillMaxSize().testTag("more_screen")) {
   val small = maxHeight < 700.dp // küçük telefonda düğmeler kaydırmadan görünsün
   Jungle(Modifier.fillMaxSize(), .84f)
-  var asking by remember { mutableStateOf(false) }
+  var asking by remember { mutableStateOf(gateOnly) }
   Column(Modifier.fillMaxSize().safeDrawingPadding().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-      if (asking) ToyButton(Icon.BACK, game.text.back, "gate_back") { game.sfx(Sfx.TAP); asking = false }
+      if (asking) ToyButton(Icon.BACK, game.text.back, "gate_back") { game.sfx(Sfx.TAP); if (gateOnly) game.screen = Screen.Album else asking = false }
       else ToyButton(Icon.HOME, game.text.home, "home") { game.sfx(Sfx.TAP); game.screen = Screen.Home }
     }
     if (asking) Gate(game, Modifier.weight(1f)) else Column(Modifier.weight(1f).widthIn(max = 440.dp).testTag("scroll").verticalScroll(rememberScrollState()), Arrangement.spacedBy(if (small) 9.dp else 16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
@@ -109,6 +109,7 @@ private val panel = RoundedCornerShape(30.dp)
         if (note != null) Label(note, 16.sp, Modifier.testTag("shop_note").fillMaxWidth().clip(panel).background(Paper).padding(horizontal = 16.dp, vertical = 10.dp))
         TextButton(t.restore, "restore", color = Paper, size = 17.sp) { game.restore() }
       }
+      TextButton(t.privacy, "privacy", color = Paper, size = 17.sp) { game.platform.openUrl(t.privacyUrl) }
     }
   }
   if (full) Confetti(remember { game.art.book.colors.values.map { it.hex.hex() } }, Modifier.fillMaxSize())
