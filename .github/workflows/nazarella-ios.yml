@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nazarella-ios-${{ inputs.islem || 'durum' }}
+  group: nazarella-ios-${{ inputs.islem || 'durum' }}${{ inputs.islem == 'dene' && inputs.dal || '' }}
   cancel-in-progress: false
 
 env:
@@ -139,22 +139,22 @@ jobs:
           xcrun simctl install $ID "$APP"
           SIMCTL_CHILD_NAZARELLA_DENEME=91 xcrun simctl launch $ID $BUNDLE_ID -AppleLanguages "(tr)" -AppleLocale tr_TR
           LOG="$(xcrun simctl get_app_container $ID $BUNDLE_ID data)/Documents/logs/godot.log"
-          sleep 6; xcrun simctl io $ID screenshot ../shots/0.png
-          n=0
+          python3 -m venv v && v/bin/pip -q install pillow
+          cat > cek.py <<'PY'
+          import base64, io, sys, textwrap
+          from PIL import Image
+          n = sys.argv[1]; im = Image.open(f"../shots/{n}.png").convert("RGB"); print("BOYUT", n, im.size)
+          b = io.BytesIO(); im.resize((440, round(440 * im.height / im.width)), Image.LANCZOS).save(b, "JPEG", quality=78)
+          for l in textwrap.wrap(base64.b64encode(b.getvalue()).decode(), 400): print(f"IMG{n}:" + l)
+          PY
+          cek() { xcrun simctl io $ID screenshot ../shots/$1.png >/dev/null 2>&1 && v/bin/python cek.py $1 || true; }
+          acik() { xcrun simctl spawn $ID launchctl list | grep -q $BUNDLE_ID; }
+          cek 0; n=0
           for a in "DENEME hikaye" "DENEME harita" "DENEME bolum" "DENEME hamle 10" "DENEME sonuc"; do
-            for k in $(seq 1 150); do grep -aqE "$a|DENEME sonuc" "$LOG" 2>/dev/null && break; sleep 5; done
-            n=$((n+1)); sleep 5; xcrun simctl io $ID screenshot ../shots/$n.png || true
+            for k in $(seq 1 96); do grep -aqE "$a|DENEME sonuc" "$LOG" 2>/dev/null && break; acik || break; sleep 5; done
+            n=$((n+1)); echo "SAAT $(date -u +%H:%M:%S) $a"; sleep 4; cek $n
           done
           grep -aE "NAZARELLA|DENEME|ERROR|SCRIPT" "$LOG" | head -60
-          python3 -m venv v && v/bin/pip -q install pillow && v/bin/python - <<'PY'
-          import base64, glob, io, textwrap
-          from PIL import Image
-          f = sorted(glob.glob("../shots/*.png")); im = [Image.open(x).convert("RGB") for x in f]; print("BOYUT", im[0].size)
-          t = Image.new("RGB", (300 * len(im), 652))
-          for i, x in enumerate(im): t.paste(x.resize((296, 644)), (i * 300, 4))
-          b = io.BytesIO(); t.save(b, "JPEG", quality=74)
-          for l in textwrap.wrap(base64.b64encode(b.getvalue()).decode(), 400): print("IMG:" + l)
-          PY
           xcrun simctl spawn $ID launchctl list | grep -q $BUNDLE_ID || { echo "::error::Oyun kapandı"; exit 1; }
           grep -aq "DENEME sonuc" "$LOG" && ! grep -aqE "FARKLI|SCRIPT ERROR" "$LOG"
       - uses: actions/upload-artifact@v4
