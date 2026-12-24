@@ -1,6 +1,7 @@
-# Ayaz (akin.ai8): kaynak özel depodadır, buraya yalnız şifreli paketi gelir (ayaz/paket.enc). İncelemeye GÖNDERMEZ.
+# Ayaz (akin.ai8): kaynak özel depodadır, buraya yalnız şifreli paketi gelir (ayaz/paket.enc). `gonder` dışında hiçbir işlem incelemeye göndermez.
 # Başlatma: ayaz/ISLEM dosyasının ilk sözcüğünü değiştirip gönder:
 #   magaza   metin, görsel, yaş ve yapıyı yazar (fiyat hariç)
+#   gonder   sürümü ve ürünü App Review'a GÖNDERİR (yalnız kullanıcının açık onayıyla)
 #   urun     satın alma ürününü, ücretsiz uygulama fiyatını ve ülkeleri yazar
 #   anahtar  açık anahtarı günlüğe yazar        durum    App Store Connect durumunu okur
 #   kimlik   akin.ai8 kimliğini kaydeder        webkit   bütün bölümleri iPhone motorunda oynatır (Linux)
@@ -22,11 +23,11 @@ jobs:
       - id: s
         run: |
           I="$(head -1 ayaz/ISLEM | cut -d' ' -f1)"
-          case "$I" in anahtar|durum|kimlik|magaza|urun|webkit|simulator|yukle) echo "islem=$I" >> "$GITHUB_OUTPUT";; *) echo "Bilinmeyen işlem"; exit 1;; esac
+          case "$I" in anahtar|durum|kimlik|magaza|urun|gonder|webkit|simulator|yukle) echo "islem=$I" >> "$GITHUB_OUTPUT";; *) echo "Bilinmeyen işlem"; exit 1;; esac
 
   asc:
     needs: sec
-    if: contains(fromJSON('["anahtar","durum","kimlik","magaza","urun"]'), needs.sec.outputs.islem)
+    if: contains(fromJSON('["anahtar","durum","kimlik","magaza","urun","gonder"]'), needs.sec.outputs.islem)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -45,7 +46,7 @@ jobs:
           export KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
           python3 ayaz/anahtar.py "$KEY_PATH"
           if [ "$ISLEM" = kimlik ]; then python3 ayaz/asc_kimlik.py; fi
-          if [ "$ISLEM" = magaza ] || [ "$ISLEM" = urun ]; then
+          if [ "$ISLEM" = magaza ] || [ "$ISLEM" = urun ] || [ "$ISLEM" = gonder ]; then
             python3 ayaz/kilit.py ac ayaz/paket.enc "$RUNNER_TEMP/p.tgz"; mkdir -p "$RUNNER_TEMP/k"; tar xzf "$RUNNER_TEMP/p.tgz" -C "$RUNNER_TEMP/k"
             SHOP="$RUNNER_TEMP/k/magaza" VERSION="$(tr -d ' \r\n' < "$RUNNER_TEMP/k/ios/SURUM")" PYTHONUNBUFFERED=1 python3 "ayaz/asc_$ISLEM.py"; exit
           fi
