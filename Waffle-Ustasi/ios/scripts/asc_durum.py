@@ -16,6 +16,8 @@ for v in call("GET", f"/apps/{app['id']}/appStoreVersions?filter[platform]=IOS&l
     b = call("GET", f"/appStoreVersions/{v['id']}/build", soft=True)
     print("  bağlı yapı:", (b or {}).get("data") and b["data"]["attributes"]["version"])
     for l in call("GET", f"/appStoreVersions/{v['id']}/appStoreVersionLocalizations")["data"]:
+        # AdMob app-ads.txt dosyasını bu adresin alan adında arar (App Store'da "Geliştirici Web Sitesi")
+        print("DURUM tanıtım adresi", v["attributes"]["versionString"], l["attributes"]["locale"], l["attributes"].get("marketingUrl"))
         for s in call("GET", f"/appStoreVersionLocalizations/{l['id']}/appScreenshotSets")["data"]:
             shots = call("GET", f"/appScreenshotSets/{s['id']}/appScreenshots")["data"]
             print("  ", l["attributes"]["locale"], s["attributes"]["screenshotDisplayType"],
