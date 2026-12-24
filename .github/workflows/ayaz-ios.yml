@@ -1,5 +1,7 @@
 # Ayaz (akin.ai8): kaynak özel depodadır, buraya yalnız şifreli paketi gelir (ayaz/paket.enc). İncelemeye GÖNDERMEZ.
 # Başlatma: ayaz/ISLEM dosyasının ilk sözcüğünü değiştirip gönder:
+#   magaza   metin, görsel, yaş ve yapıyı yazar (fiyat hariç)
+#   urun     satın alma ürününü, ücretsiz uygulama fiyatını ve ülkeleri yazar
 #   anahtar  açık anahtarı günlüğe yazar        durum    App Store Connect durumunu okur
 #   kimlik   akin.ai8 kimliğini kaydeder        webkit   bütün bölümleri iPhone motorunda oynatır (Linux)
 #   simulator iPhone simülatöründe dener        yukle    imzalı yapıyı TestFlight'a yükler
@@ -20,13 +22,13 @@ jobs:
       - id: s
         run: |
           I="$(head -1 ayaz/ISLEM | cut -d' ' -f1)"
-          case "$I" in anahtar|durum|kimlik|webkit|simulator|yukle) echo "islem=$I" >> "$GITHUB_OUTPUT";; *) echo "Bilinmeyen işlem"; exit 1;; esac
+          case "$I" in anahtar|durum|kimlik|magaza|urun|webkit|simulator|yukle) echo "islem=$I" >> "$GITHUB_OUTPUT";; *) echo "Bilinmeyen işlem"; exit 1;; esac
 
   asc:
     needs: sec
-    if: contains(fromJSON('["anahtar","durum","kimlik"]'), needs.sec.outputs.islem)
+    if: contains(fromJSON('["anahtar","durum","kimlik","magaza","urun"]'), needs.sec.outputs.islem)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     env:
       ISLEM: ${{ needs.sec.outputs.islem }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -42,7 +44,11 @@ jobs:
         run: |
           export KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
           python3 ayaz/anahtar.py "$KEY_PATH"
-          [ "$ISLEM" = kimlik ] && python3 ayaz/asc_kimlik.py
+          if [ "$ISLEM" = kimlik ]; then python3 ayaz/asc_kimlik.py; fi
+          if [ "$ISLEM" = magaza ] || [ "$ISLEM" = urun ]; then
+            python3 ayaz/kilit.py ac ayaz/paket.enc "$RUNNER_TEMP/p.tgz"; mkdir -p "$RUNNER_TEMP/k"; tar xzf "$RUNNER_TEMP/p.tgz" -C "$RUNNER_TEMP/k"
+            SHOP="$RUNNER_TEMP/k/magaza" VERSION="$(tr -d ' \r\n' < "$RUNNER_TEMP/k/ios/SURUM")" PYTHONUNBUFFERED=1 python3 "ayaz/asc_$ISLEM.py"; exit
+          fi
           python3 ayaz/asc_durum.py
           rm -f "$KEY_PATH"
 
