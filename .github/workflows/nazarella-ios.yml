@@ -18,6 +18,11 @@ on:
       dal:
         description: "nazarella deposundaki dal ya da tam kayıt numarası"
         default: claude/keen-gates-2xh1fb
+      reklam:
+        description: "gercek: data/ads.json | deneme: Google örnek reklamı, yalnız dene | kapali. 1.0'da etkisiz"
+        type: choice
+        options: [ gercek, deneme, kapali ]
+        default: gercek
   push: # iş akışını kaydettirmek için: yalnız "durum" çalışır
     branches: [ claude/keen-gates-2xh1fb ]
     paths: [ .github/workflows/nazarella-ios.yml ]
@@ -27,12 +32,13 @@ permissions:
   actions: read
 
 concurrency:
-  group: nazarella-ios-${{ inputs.islem || 'durum' }}${{ inputs.islem == 'dene' && inputs.dal || '' }}
+  group: nazarella-ios-${{ inputs.islem || 'durum' }}${{ inputs.islem == 'dene' && inputs.dal || '' }}${{ inputs.islem == 'dene' && inputs.reklam || '' }}
   cancel-in-progress: false
 
 env:
   GODOT_URL: https://github.com/godotengine/godot/releases/download/4.7.2-stable
   ISLEM: ${{ inputs.islem || 'durum' }}
+  REKLAM: ${{ inputs.reklam || 'gercek' }}
   BUNDLE_ID: akin.ai7
   BUNDLE_IDS: akin.ai7
   BUNDLE_NAME: Nazarella
@@ -122,7 +128,11 @@ jobs:
       - name: Kurallar, sonra Xcode projesi
         id: uret
         run: |
-          G="$RUNNER_TEMP/g/godot"; cd "$RUNNER_TEMP/src"
+          G="$RUNNER_TEMP/g/godot"; cd "$RUNNER_TEMP/src"; TUR=release; ADM=0
+          [ "$REKLAM" = deneme ] && [ "$ISLEM" != dene ] && { echo "::error::Deneme reklamlı paket yüklenemez"; exit 1; }
+          if [ -f tools/ci/ios_reklam.py ]; then # 1.1 ve sonrası
+            python3 tools/ci/ios_reklam.py "$REKLAM"; [ "$REKLAM" = kapali ] || ADM=1; [ "$REKLAM" = deneme ] && TUR=debug
+          fi
           V="$(tr -d ' \n\r' < ios/RELEASE_VERSION)"; echo "surum=$V" >> "$GITHUB_OUTPUT"
           grep -q "application/short_version=\"$V\"" export_presets.cfg || { echo "::error::Sürüm export_presets.cfg ile aynı değil"; exit 1; }
           rm -f ios/.gdignore
@@ -133,9 +143,14 @@ jobs:
           for k in 0 1 2 3; do timeout 300 $G --headless --path . -s tests/run.gd -- $k/4 > t$k.log 2>&1 & done; wait
           grep -hE "HATA|kontrol|SCRIPT ERROR" t?.log; test "$(grep -l ", 0 hata" t?.log | wc -l)" = 4
           mkdir -p "$RUNNER_TEMP/out"
-          timeout 900 $G --headless --path . --export-release "iOS" "$RUNNER_TEMP/out/nazarella.ipa" > export.log 2>&1 || { tail -60 export.log; exit 1; }
+          timeout 900 $G --headless --path . --export-$TUR "iOS" "$RUNNER_TEMP/out/nazarella.ipa" > export.log 2>&1 || { tail -60 export.log; exit 1; }
           cd "$RUNNER_TEMP/out"; rm -rf *visionos*; test -s nazarella.pck && test -d nazarella.xcodeproj
           if [ "${{ steps.iap.outputs.var }}" = 1 ]; then grep -q "ios-in-app-purchase" nazarella.xcodeproj/project.pbxproj && echo "DURUM satın alma eklentisi projede" || { echo "::error::Eklenti projeye girmedi"; exit 1; }; fi
+          if [ $ADM = 1 ]; then # eklenti bu yamayı erteler, komut satırında Godot önce kapanır: ayrıca uygulanır
+            (cd "$RUNNER_TEMP/src" && timeout 120 $G --headless --path . --script tools/ci/ios_spm_yama.gd -- "$RUNNER_TEMP/out/nazarella.xcodeproj/project.pbxproj")
+            grep -q 'PoingGodotAdMobDeps in Frameworks' nazarella.xcodeproj/project.pbxproj || { echo "::error::Google reklam kitaplığı projeye eklenmedi"; exit 1; }
+            grep -q SKAdNetworkItems nazarella/nazarella-Info.plist
+          fi
           python3 - <<'PY'
           import plistlib, re
           p = "nazarella/nazarella-Info.plist"
@@ -144,6 +159,8 @@ jobs:
               if not d.get(k): d.pop(k, None)
           if not d.get("UIRequiredDeviceCapabilities"): d.pop("UIRequiredDeviceCapabilities", None)
           d["CFBundleDevelopmentRegion"] = "tr"
+          print("DURUM reklam uygulama kimliği:", d.get("GADApplicationIdentifier", "yok"))
+          d.pop("NSUserTrackingUsageDescription", None) # izleme izni hiç istenmez (npa=1)
           assert d["NSMicrophoneUsageDescription"] and d["ITSAppUsesNonExemptEncryption"] is False, d
           assert d["UISupportedInterfaceOrientations"] == ["UIInterfaceOrientationPortrait"], d["UISupportedInterfaceOrientations"]
           plistlib.dump(d, open(p, "wb"))
@@ -173,7 +190,7 @@ jobs:
           print(d[-1]['udid'])")
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b >/dev/null
           xcrun simctl install $ID "$APP"
-          SIMCTL_CHILD_NAZARELLA_DENEME=91 xcrun simctl launch $ID $BUNDLE_ID -AppleLanguages "(tr)" -AppleLocale tr_TR
+          SIMCTL_CHILD_NAZARELLA_DENEME=${{ inputs.reklam == 'deneme' && 'reklam' || '91' }} xcrun simctl launch $ID $BUNDLE_ID -AppleLanguages "(tr)" -AppleLocale tr_TR
           LOG="$(xcrun simctl get_app_container $ID $BUNDLE_ID data)/Documents/logs/godot.log"
           python3 -m venv v && v/bin/pip -q install pillow
           cat > cek.py <<'PY'
@@ -185,6 +202,12 @@ jobs:
           PY
           cek() { xcrun simctl io $ID screenshot ../shots/$1.png >/dev/null 2>&1 && v/bin/python cek.py $1 || true; }
           acik() { xcrun simctl spawn $ID launchctl list | grep -q $BUNDLE_ID; }
+          if [ "$REKLAM" = deneme ]; then
+            for k in $(seq 1 90); do grep -aqE "REKLAM (showing|presenting)" "$LOG" 2>/dev/null && break; acik || break; sleep 10; done
+            sleep 5; cek 1; sleep 25; cek 2; grep -aE "NAZARELLA|REKLAM|DUKKAN|SCRIPT ERROR" "$LOG" | head -60
+            acik || { echo "::error::Oyun kapandı"; exit 1; }
+            grep -aqE "REKLAM (showing|presenting)" "$LOG" && ! grep -aq "SCRIPT ERROR" "$LOG" && echo "DURUM örnek reklam açıldı"; exit $?
+          fi
           # yukle paketi günlüğü bellekte tutar (flush yalnız dene'de): işaret beklenmez, dakikada bir bakılır ve oyunun açık kaldığı denetlenir
           SINIR=${{ inputs.islem == 'dene' && 96 || 12 }}; cek 0; n=0
           for a in "DENEME hikaye" "DENEME harita" "DENEME bolum" "DENEME hamle 10" "DENEME sonuc"; do
@@ -202,6 +225,7 @@ jobs:
 
   imzali:
     needs: proje
+    if: inputs.reklam != 'deneme'
     runs-on: macos-15-intel
     timeout-minutes: 90
     env:
@@ -251,7 +275,7 @@ jobs:
           A="$(ls -d nazarella.xcarchive/Products/Applications/*.app)"
           codesign --verify --deep --strict "$A" && echo "DURUM imza geçerli"
           for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion CFBundleDisplayName MinimumOSVersion; do echo "DURUM $k $(/usr/libexec/PlistBuddy -c "Print $k" "$A/Info.plist")"; done
-          test -f "$A/PrivacyInfo.xcprivacy" && echo "DURUM gizlilik bildirimi var"; du -sh "$A"
+          test -f "$A/PrivacyInfo.xcprivacy" && echo "DURUM gizlilik bildirimi var"; echo "DURUM reklam kimliği $(/usr/libexec/PlistBuddy -c "Print GADApplicationIdentifier" "$A/Info.plist" 2>/dev/null || echo yok)"; du -sh "$A"
       - name: Paketle / yükle
         run: |
           cd p; D=${{ inputs.islem == 'yukle' && 'upload' || 'export' }}
