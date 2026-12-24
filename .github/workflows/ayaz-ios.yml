@@ -17,13 +17,14 @@ concurrency:
 jobs:
   sec:
     runs-on: ubuntu-latest
-    outputs: { islem: "${{ steps.s.outputs.islem }}" }
+    outputs: { islem: "${{ steps.s.outputs.islem }}", deneme: "${{ steps.s.outputs.deneme }}" }
     steps:
       - uses: actions/checkout@v5
       - id: s
         run: |
           I="$(head -1 ayaz/ISLEM | cut -d' ' -f1)"
           case "$I" in anahtar|durum|kimlik|magaza|urun|gonder|webkit|simulator|yukle) echo "islem=$I" >> "$GITHUB_OUTPUT";; *) echo "Bilinmeyen işlem"; exit 1;; esac
+          echo "deneme=$(cat ayaz/DENEME)" >> "$GITHUB_OUTPUT"
 
   asc:
     needs: sec
@@ -79,7 +80,7 @@ jobs:
     if: needs.sec.outputs.islem == 'simulator'
     strategy:
       fail-fast: false
-      matrix: { deneme: [testSonKart, testBolumler, testOynanisVeKayit, testSatinAlma] }   # her biri ayrı sunucuda, aynı anda
+      matrix: { deneme: "${{ fromJSON(needs.sec.outputs.deneme) }}" }   # her biri ayrı sunucuda, aynı anda
     runs-on: macos-15-intel
     timeout-minutes: 75
     steps:
@@ -104,7 +105,7 @@ jobs:
           xcodegen generate
           set -o pipefail
           xcodebuild test -project Ayaz.xcodeproj -scheme Ayaz -only-testing:AyazUITests/AkisTests/${{ matrix.deneme }} -destination "id=$UDID" ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 \
-            | tee /tmp/test.log | grep -E "error:|warning: .*swift|Test Case|\*\* " || true
+            | tee /tmp/test.log | grep -E "error:|warning: .*swift|Test Case|YENİDEN|\*\* " || true
           grep -q "TEST SUCCEEDED" /tmp/test.log
       - name: Mağaza türü (Release) derleniyor
         if: always() && matrix.deneme == 'testSatinAlma'
