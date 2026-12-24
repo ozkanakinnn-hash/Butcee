@@ -48,3 +48,10 @@ description: Godot 4 ile telefon oyunu (özellikle üçlü eşleştirme / bulmac
 
 ## Gelir
 Önce oyunu sevdir: 1–30. bölümlerde para yok. Sonra ödüllü video (+5 hamle, günlük hediye), jeton paketi, reklamsız. Rastgele kutu yok (Apple 3.1.1), can ile kilitleme yok. "Candy", "Crush", "Saga" kelimeleri ve şeker görseli kullanılmaz (Apple 4.1, 5.2.1).
+
+## Ara sıra çıkan hatayı yakalama (Nazarella, Aralık 2026)
+- Oynama testi bir kez hata verip ikincide geçiyorsa "geçti" sayma. Çizimsiz hızlı kip yaz: `--headless --fixed-fps 60` ile aynı dokunuşlar 45 sn'de ~200 bölüm oynar, hata çıkan tohumu yazar.
+- Sabit kare hızında çıkmayan hata için kare süresini rastgele uzat (`OS.delay_msec`, `Engine.time_scale = 4`): takılan telefonun aynısı. Hata böyle bulundu: 31 bölümde 37 "yer kaymış".
+- Sebep: animasyon süresini ayrı saatle (`create_timer`) beklemek. Tween'in bitişini bekle; aynı taşa yeni tween kurarken eskisini `kill()` et; ölçeği o anki değerden değil taban değerden al (ezilme efekti kalıcı olmasın).
+- Günlüğü süzerken hata satırını da bastır; yalnız "SON hata=1" görünürse neden kaybolur.
+- iOS simülatöründe parmak olmadığından oyun kendini oynar: `SIMCTL_CHILD_AD=...` ortam değişkeni + `scripts/ui/demo.gd`.

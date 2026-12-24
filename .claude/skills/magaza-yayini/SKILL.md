@@ -14,7 +14,7 @@ Bu klasör kendi kendine yeter. Yeni depoda: `bash .claude/skills/magaza-yayini/
 
 ## Kalıcı kurallar
 - Paket adı: `akin.ai<N>` (Android applicationId = iOS bundle id; widget `akin.ai<N>.widget`, App Group `group.akin.ai<N>`).
-  1) Haber Akışı (`akinai.app1` — eski düzen; Flutter, kodu `claude/haber-akisi-2026-11` dalında `news-aggregator/`) 2) Ezan & Vakit (`akin.ai2`) 3) İşimBu (`akin.ai3`) 4) Waffle Ustası (`akin.ai4`, kullanıcı teyidi bekliyor) → yeni uygulama `akin.ai5`. Yayından sonra değişmez: kullanıcıya teyit ettir.
+  1) Haber Akışı (`akinai.app1` — eski düzen; Flutter, kodu `claude/haber-akisi-2026-11` dalında `news-aggregator/`) 2) Ezan & Vakit (`akin.ai2`) 3) İşimBu (`akin.ai3`) 4) Waffle Ustası (`akin.ai4`, kullanıcı teyidi bekliyor) 5) Makara (`akin.ai5`) 6) Buka (`akin.ai6`) 7) Nazarella (`akin.ai7`) → yeni uygulama `akin.ai8`. **Numarayı vermeden önce Apple'a sor**: herhangi bir `asc_durum.py` çalışması kayıtlı bütün `akin.ai` kimliklerini yazar (başka oturum aynı numarayı almış olabilir; Aralık 2026'da oldu). Yayından sonra değişmez: kullanıcıya teyit ettir.
 - Gizli dosyalar ASLA depoya girmez, şifre sohbete/loga yazılmaz: `*.jks`, şifre dosyası, `google-services.json`, `.p8`. Kullanıcıya "değerleri sohbete yazma, yalnızca GitHub sırlarına gir" de.
 - Gizlilik/destek sayfaları: `ozkanakinnn-hash/Butcee` deposu `gh-pages` dalı, uygulama başına klasör → `https://ozkanakinnn-hash.github.io/Butcee/<uygulama>/privacy-policy.html` ve `support.html`. gh-pages'e göndermek için kullanıcıdan açık izin al.
 - Açıklamada yalnız o platformda olan özellikleri yaz (Apple 2.3.1). Başka markanın adını anahtar kelimeye koyma.
@@ -154,3 +154,10 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Simülatör reklam denemesi: Godot `print` çıktısı `simctl launch --console-pty`'ye düşmez → uygulama kabındaki `Documents/logs/godot.log` okunur. Sunucu 1–3 kare/sn çizer: gerçek saatle bekle, "request timeout" (kod 5) olursa yeniden iste, ekran görüntüsüyle doğrula.
 - Poing AdMob 5.1.0 iPhone'da açılış reklamının "showed" olayını hiç göndermez (impression ve dismissed gelir): akışı "showed"a bağlama.
 - "The job was not acquired by Runner": Mac sunucusu bulunamadı, hata değil → `rerun-failed-jobs`.
+
+## Yeni depoda sır istemeden iPhone hattı (Nazarella, Aralık 2026)
+- Apple sırları Butcee deposunda var, yeni depoya yeniden girdirme: hat Butcee'de durur (`.github/workflows/nazarella-ios.yml`), oyunun **herkese açık** deposunu `git clone` ile indirir. Girdi `islem`: durum | kimlik | dene | yukle | testflight.
+- İş akışı `push` + `paths` ile kendini kaydettirir (yalnız `durum` çalışır), sonra sayısal kimliğiyle başlatılır.
+- `asc_testflight.py`: yapının işlenmesini bekler, iç test grubunu kurar, hesap sahibini testçi yapar, deneme notunu yazar.
+- Deponun görünürlüğü (gizli/açık) buradan değiştirilemez (403): kullanıcı GitHub → Settings → General → Danger Zone → Change visibility.
+- Kullanıcıya kalan iki iş: görünürlük ve App Store Connect'te New App. Bundle ID listede çıksın diye önce `kimlik` çalıştır.
