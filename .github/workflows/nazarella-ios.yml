@@ -3,7 +3,8 @@
 #        | ekran (dal = çalışma numarası: simülatör görüntülerini günlüğe yazar)
 #        | magaza (metin, görsel, yaş, fiyat, ülkeler; yapıyı sürüme bağlar)
 #        | yukle (imzalı paketi App Store Connect'e yükler, TestFlight iç testini açar) | testflight (yalnız iç test)
-# Hiçbiri incelemeye göndermez. Uygulama kaydını (New App) yalnız kullanıcı açabilir.
+#        | gonder (App Review'a gönderir; YALNIZ kullanıcı açıkça "gönder" dediğinde. Yayın elle kalır)
+# Diğerleri incelemeye göndermez. Uygulama kaydını (New App) yalnız kullanıcı açabilir.
 name: Nazarella iOS
 
 on:
@@ -11,7 +12,7 @@ on:
     inputs:
       islem:
         type: choice
-        options: [ durum, kimlik, dene, yukle, testflight, magaza, ekran ]
+        options: [ durum, kimlik, dene, yukle, testflight, magaza, ekran, gonder ]
         default: durum
       dal:
         description: "nazarella deposundaki dal ya da tam kayıt numarası"
@@ -55,7 +56,7 @@ jobs:
           PY
 
   asc:
-    if: contains(fromJSON('["durum","kimlik","testflight","magaza"]'), inputs.islem || 'durum')
+    if: contains(fromJSON('["durum","kimlik","testflight","magaza","gonder"]'), inputs.islem || 'durum')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -75,7 +76,7 @@ jobs:
           open(sys.argv[1], "w").write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(body, 64)) + "\n-----END PRIVATE KEY-----\n")
           PY
           pip install -q "PyJWT[crypto]"
-          if [ "$ISLEM" = magaza ]; then
+          if [ "$ISLEM" = magaza ] || [ "$ISLEM" = gonder ]; then
             git init -q "$RUNNER_TEMP/src"; git -C "$RUNNER_TEMP/src" fetch -q --depth 1 https://github.com/ozkanakinnn-hash/nazarella "$DAL"
             git -C "$RUNNER_TEMP/src" checkout -q FETCH_HEAD
             export MAGAZA="$RUNNER_TEMP/src/ios/magaza" VERSION="$(tr -d ' \n\r' < "$RUNNER_TEMP/src/ios/RELEASE_VERSION")"
