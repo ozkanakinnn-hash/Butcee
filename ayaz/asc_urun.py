@@ -37,15 +37,31 @@ if not call("GET", f"{V2}/inAppPurchases/{pid}/inAppPurchaseLocalizations")["dat
 if not (call("GET", f"{V2}/inAppPurchases/{pid}/inAppPurchaseAvailability", soft=True) or {}).get("data"):
     call("POST", "/inAppPurchaseAvailabilities", {"data": {"type": "inAppPurchaseAvailabilities", "attributes": {"availableInNewTerritories": True},
          "relationships": {"inAppPurchase": rel("inAppPurchases", pid), "availableTerritories": {"data": [{"type": "territories", "id": t} for t in ulkeler()]}}}})
-if not (call("GET", f"{V2}/inAppPurchases/{pid}/iapPriceSchedule?include=manualPrices", soft=True) or {}).get("included"):
-    n, pt = f"{V2}/inAppPurchases/{pid}/pricePoints?filter[territory]=USA&limit=200", None
-    while n and not pt:
-        r = call("GET", n); pt = next((p for p in r["data"] if float(p["attributes"]["customerPrice"]) == float(U["usd"])), None); n = r.get("links", {}).get("next")
-    if not pt: sys.exit("Fiyat basamağı bulunamadı")
+# Fiyat: taban ABD doları; "ozel" ülkeler kendi fiyatını alır, kalanını Apple tabandan hesaplar
+ISTENEN = {"USA": U["usd"], **U.get("ozel", {})}
+
+def basamak(ulke, fiyat):
+    n = f"{V2}/inAppPurchases/{pid}/pricePoints?filter[territory]={ulke}&limit=200"
+    while n:
+        r = call("GET", n)
+        for p in r["data"]:
+            if float(p["attributes"]["customerPrice"]) == float(fiyat): return p["id"]
+        n = r.get("links", {}).get("next")
+    sys.exit(f"DURDU: {ulke} için {fiyat} basamağı yok")
+
+def elle():
+    r = call("GET", f"{V2}/inAppPurchases/{pid}/iapPriceSchedule", soft=True) or {}
+    if not r.get("data"): return {}
+    r = call("GET", f"/inAppPurchasePriceSchedules/{r['data']['id']}/manualPrices?include=inAppPurchasePricePoint,territory&limit=50", soft=True) or {}
+    pp = {x["id"]: x["attributes"]["customerPrice"] for x in r.get("included", []) if x["type"] == "inAppPurchasePricePoints"}
+    return {x["relationships"]["territory"]["data"]["id"]: pp[x["relationships"]["inAppPurchasePricePoint"]["data"]["id"]] for x in r.get("data", []) if not x["attributes"].get("endDate")}
+
+if {k: float(v) for k, v in elle().items()} != {k: float(v) for k, v in ISTENEN.items()}:
+    B = {k: basamak(k, v) for k, v in ISTENEN.items()}
     call("POST", "/inAppPurchasePriceSchedules", {"data": {"type": "inAppPurchasePriceSchedules", "relationships": {"inAppPurchase": rel("inAppPurchases", pid),
-         "baseTerritory": rel("territories", "USA"), "manualPrices": {"data": [{"type": "inAppPurchasePrices", "id": "${p}"}]}}},
-         "included": [{"type": "inAppPurchasePrices", "id": "${p}", "attributes": {"startDate": None}, "relationships": {
-             "inAppPurchaseV2": rel("inAppPurchases", pid), "inAppPurchasePricePoint": rel("inAppPurchasePricePoints", pt["id"])}}]})
+         "baseTerritory": rel("territories", "USA"), "manualPrices": {"data": [{"type": "inAppPurchasePrices", "id": "${%s}" % k} for k in B]}}},
+         "included": [{"type": "inAppPurchasePrices", "id": "${%s}" % k, "attributes": {"startDate": None}, "relationships": {
+             "inAppPurchaseV2": rel("inAppPurchases", pid), "inAppPurchasePricePoint": rel("inAppPurchasePricePoints", b)}} for k, b in B.items()]})
 # inceleme görüntüsü (kilit ekranı)
 f = os.path.join(SHOP, "kilit.jpg"); veri = open(f, "rb").read()
 if not (call("GET", f"{V2}/inAppPurchases/{pid}/appStoreReviewScreenshot", soft=True) or {}).get("data"):
@@ -55,9 +71,21 @@ if not (call("GET", f"{V2}/inAppPurchases/{pid}/appStoreReviewScreenshot", soft=
         urllib.request.urlopen(urllib.request.Request(op["url"], method=op["method"], data=veri[op["offset"]:op["offset"] + op["length"]], headers={h["name"]: h["value"] for h in op.get("requestHeaders", [])})).read()
     call("PATCH", f"/inAppPurchaseAppStoreReviewScreenshots/{r['id']}", {"data": {"type": "inAppPurchaseAppStoreReviewScreenshots", "id": r["id"], "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(veri).hexdigest()}}})
 print("DURUM ürün:", U["kimlik"], call("GET", f"{V2}/inAppPurchases/{pid}")["data"]["attributes"]["state"])
-for q in ("manualPrices", "automaticPrices"):
-    s = call("GET", f"{V2}/inAppPurchases/{pid}/iapPriceSchedule")["data"]["id"]
-    r = call("GET", f"/inAppPurchasePriceSchedules/{s}/{q}?include=inAppPurchasePricePoint,territory&filter[territory]=USA,TUR,DEU&limit=50", soft=True) or {}
-    pp = {x["id"]: x["attributes"] for x in r.get("included", []) if x["type"] == "inAppPurchasePricePoints"}; tt = {x["id"]: x["attributes"]["currency"] for x in r.get("included", []) if x["type"] == "territories"}
-    for x in r.get("data", []):
-        R = x["relationships"]; t = R["territory"]["data"]["id"]; a = pp[R["inAppPurchasePricePoint"]["data"]["id"]]; print("DURUM fiyat", t, a["customerPrice"], tt.get(t), "sana kalan", a["proceeds"])
+def hepsi():
+    """Bütün ülkelerin geçerli fiyatı: {ülke: (fiyat, para, kalan)}"""
+    s, o = call("GET", f"{V2}/inAppPurchases/{pid}/iapPriceSchedule")["data"]["id"], {}
+    for q in ("automaticPrices", "manualPrices"):
+        n = f"/inAppPurchasePriceSchedules/{s}/{q}?include=inAppPurchasePricePoint,territory&limit=200"
+        while n:
+            r = call("GET", n); inc = {(x["type"], x["id"]): x["attributes"] for x in r.get("included", [])}
+            for x in r["data"]:
+                if x["attributes"].get("endDate"): continue
+                t = x["relationships"]["territory"]["data"]["id"]; a = inc["inAppPurchasePricePoints", x["relationships"]["inAppPurchasePricePoint"]["data"]["id"]]
+                o[t] = (float(a["customerPrice"]), inc["territories", t]["currency"], a["proceeds"])
+            n = r.get("links", {}).get("next")
+    return o
+
+H = hepsi()
+for t in ("TUR", "USA", "DEU", "FRA", "GBR"): print("DURUM fiyat", t, *H.get(t, ("yok",)))
+avro = {t: v[0] for t, v in H.items() if v[1] == "EUR"}
+print("DURUM avro ülkeleri:", len(avro), "farklı olanlar:", {t: f for t, f in avro.items() if f != float(U["avro"])} or "yok", "| toplam ülke", len(H))
