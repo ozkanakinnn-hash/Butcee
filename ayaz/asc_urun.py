@@ -64,12 +64,15 @@ if {k: float(v) for k, v in elle().items()} != {k: float(v) for k, v in ISTENEN.
              "inAppPurchaseV2": rel("inAppPurchases", pid), "inAppPurchasePricePoint": rel("inAppPurchasePricePoints", b)}} for k, b in B.items()]})
 # inceleme görüntüsü (kilit ekranı)
 f = os.path.join(SHOP, "kilit.jpg"); veri = open(f, "rb").read()
-if not (call("GET", f"{V2}/inAppPurchases/{pid}/appStoreReviewScreenshot", soft=True) or {}).get("data"):
+ozet = hashlib.md5(veri).hexdigest(); eski = (call("GET", f"{V2}/inAppPurchases/{pid}/appStoreReviewScreenshot", soft=True) or {}).get("data")
+if eski and eski["attributes"].get("sourceFileChecksum") != ozet: call("DELETE", f"/inAppPurchaseAppStoreReviewScreenshots/{eski['id']}"); eski = None
+if P["attributes"].get("reviewNote") != U["not"]: call("PATCH", f"{V2}/inAppPurchases/{pid}", {"data": {"type": "inAppPurchases", "id": pid, "attributes": {"reviewNote": U["not"]}}})
+if not eski:
     r = call("POST", "/inAppPurchaseAppStoreReviewScreenshots", {"data": {"type": "inAppPurchaseAppStoreReviewScreenshots", "attributes": {"fileName": "kilit.jpg", "fileSize": len(veri)},
              "relationships": {"inAppPurchaseV2": rel("inAppPurchases", pid)}}})["data"]
     for op in r["attributes"]["uploadOperations"]:
         urllib.request.urlopen(urllib.request.Request(op["url"], method=op["method"], data=veri[op["offset"]:op["offset"] + op["length"]], headers={h["name"]: h["value"] for h in op.get("requestHeaders", [])})).read()
-    call("PATCH", f"/inAppPurchaseAppStoreReviewScreenshots/{r['id']}", {"data": {"type": "inAppPurchaseAppStoreReviewScreenshots", "id": r["id"], "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(veri).hexdigest()}}})
+    call("PATCH", f"/inAppPurchaseAppStoreReviewScreenshots/{r['id']}", {"data": {"type": "inAppPurchaseAppStoreReviewScreenshots", "id": r["id"], "attributes": {"uploaded": True, "sourceFileChecksum": ozet}}})
 print("DURUM ürün:", U["kimlik"], call("GET", f"{V2}/inAppPurchases/{pid}")["data"]["attributes"]["state"])
 def hepsi():
     """Bütün ülkelerin geçerli fiyatı: {ülke: (fiyat, para, kalan)}"""
