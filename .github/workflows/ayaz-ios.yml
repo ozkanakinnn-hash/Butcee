@@ -76,8 +76,11 @@ jobs:
   simulator:
     needs: sec
     if: needs.sec.outputs.islem == 'simulator'
+    strategy:
+      fail-fast: false
+      matrix: { deneme: [testSonKart, testBolumler, testOynanisVeKayit, testSatinAlma] }   # her biri ayrı sunucuda, aynı anda
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
       - name: Paketi aç
@@ -99,11 +102,11 @@ jobs:
         run: |
           xcodegen generate
           set -o pipefail
-          xcodebuild test -project Ayaz.xcodeproj -scheme Ayaz -destination "id=$UDID" ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 \
+          xcodebuild test -project Ayaz.xcodeproj -scheme Ayaz -only-testing:AyazUITests/AkisTests/${{ matrix.deneme }} -destination "id=$UDID" ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 \
             | tee /tmp/test.log | grep -E "error:|warning: .*swift|Test Case|\*\* " || true
           grep -q "TEST SUCCEEDED" /tmp/test.log
       - name: Mağaza türü (Release) derleniyor
-        if: always()
+        if: always() && matrix.deneme == 'testSatinAlma'
         working-directory: kaynak/ios
         run: |
           xcodebuild build -project Ayaz.xcodeproj -scheme Ayaz -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath build > /tmp/rel.log 2>&1 || { grep -E "error:" /tmp/rel.log; exit 1; }
