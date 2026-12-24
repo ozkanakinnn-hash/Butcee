@@ -55,3 +55,17 @@ description: Godot 4 ile telefon oyunu (özellikle üçlü eşleştirme / bulmac
 - Sebep: animasyon süresini ayrı saatle (`create_timer`) beklemek. Tween'in bitişini bekle; aynı taşa yeni tween kurarken eskisini `kill()` et; ölçeği o anki değerden değil taban değerden al (ezilme efekti kalıcı olmasın).
 - Günlüğü süzerken hata satırını da bastır; yalnız "SON hata=1" görünürse neden kaybolur.
 - iOS simülatöründe parmak olmadığından oyun kendini oynar: `SIMCTL_CHILD_AD=...` ortam değişkeni + `scripts/ui/demo.gd`.
+
+## 10 bölümden 100 bölüme (Nazarella, Aralık 2026 — ~1,5 saatte bitti)
+- **Önce bütün engellerin kuralı, sonra ekran, sonra bölümler.** On engel üç türe iner: yuvayı kaplayan (mermer, kireç, sandık, patron: içinde boncuk yok, düşen taş arkasından geçer), yolcu (balon, kedi, anahtar: kimliği var, eşleşmez), üste konan (kafes, sis, kül, soluk). Her tür tek kod yolu; `movable(i)` tek karar yeri. "Hepsi bir arada" rastgele oyun testi türlerin birbirini bozmasını yakalar.
+- **Hamle ayarı tek geçişte:** otomatik oyuncu sınırsız hamleyle oynar, kaçıncı hamlede kazandığı yazılır, hamle sayısı = hedef kazanma oranının yüzdelik dilimi. 100 bölüm × 60 oyun, 3 işlemle ~1 dk. Kazanınca şenliği atla (`party=false`), ölçüm 3 kat hızlanır.
+- Boncuk hedefini de ölçekle: istenen hamle / ölçülen hamle oranıyla 3–5 tur. 4 renkli tahtada zincir çok olur, hedef 60'a fırlar; rahat bölümlerde 5 renk kullan.
+- Haritalar elle tasarlanır (`tools/levels/yap.py`, bölüm başına tek satır), hamle ve hedefi araç yazar. Kartta en çok 3 hedef; test bunu denetler.
+- Diyar = veri (`journey.gd`: yer adı, tanıtım, bitiş, şaka, bölüm başına kedi sözü). Diyar sonundaki şaka on ayrı küçük animasyon; oyunun en sevilecek kısmı, atlama.
+- Arka planlar: aynı zemin ve ışıkla diyarın maketini (diorama) ufka koyup 951×1266, 16 örnek → diyar başına ~75 sn, webp ~70 KB.
+- Hata: toplanan son boncuk güç taşına dönüşünce karta uçmuyor, sayaç 1'de kalıyordu. Ekrandaki sayacı da tahtayla karşılaştır, yalnız taşları değil.
+- Hata: hazır güç taşı tahtadaki tek hamlenin üstüne konabilir; başlangıç denetimini güçler yerleştikten **sonra** yap.
+- `Control` ağaca girmeden `get_viewport_rect()` boş döner: açılışta kart göstereceksen `ready` sinyaline bağla. Yeni `class_name` ekleyince `--import` çalıştır, yoksa "Identifier not declared".
+- İngilizce başlıklar daha uzun: `Ui.fit(label, genişlik)` ile küçült, her diyar ekranını İngilizce de gör.
+- Uzun testleri böl (`run.gd -- 0/3`), yalnız bakmak için "3 hamle + görüntü" kipi yaz (`play.gd bak 21,45 3`).
+- iPhone hattı kodu dal ucundan değil **kayıt numarasından** alsın: yarım iş varken sağlam sürüm denenebilir.

@@ -129,12 +129,12 @@ jobs:
           print(d[-1]['udid'])")
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b >/dev/null
           xcrun simctl install $ID "$APP"
-          SIMCTL_CHILD_NAZARELLA_DENEME=3 xcrun simctl launch $ID $BUNDLE_ID -AppleLanguages "(tr)" -AppleLocale tr_TR
+          SIMCTL_CHILD_NAZARELLA_DENEME=91 xcrun simctl launch $ID $BUNDLE_ID -AppleLanguages "(tr)" -AppleLocale tr_TR
           LOG="$(xcrun simctl get_app_container $ID $BUNDLE_ID data)/Documents/logs/godot.log"
           sleep 6; xcrun simctl io $ID screenshot ../shots/0.png
           n=0
-          for a in "DENEME hikaye" "DENEME harita" "DENEME bolum" "DENEME hamle 14" "DENEME sonuc"; do
-            for k in $(seq 1 150); do grep -aq "$a" "$LOG" 2>/dev/null && break; sleep 5; done
+          for a in "DENEME hikaye" "DENEME harita" "DENEME bolum" "DENEME hamle 10" "DENEME sonuc"; do
+            for k in $(seq 1 150); do grep -aqE "$a|DENEME sonuc" "$LOG" 2>/dev/null && break; sleep 5; done
             n=$((n+1)); sleep 5; xcrun simctl io $ID screenshot ../shots/$n.png || true
           done
           grep -aE "NAZARELLA|DENEME|ERROR|SCRIPT" "$LOG" | head -60
