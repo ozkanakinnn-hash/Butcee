@@ -92,6 +92,7 @@ jobs:
     timeout-minutes: 25
     outputs:
       surum: ${{ steps.uret.outputs.surum }}
+      iap: ${{ steps.iap.outputs.var }}
     steps:
       - name: Kodu al
         env: { DAL: "${{ inputs.dal }}", GIT_TERMINAL_PROMPT: "0" }
@@ -108,6 +109,16 @@ jobs:
           unzip -q $E; mv Godot_v4.7.2-stable_linux.x86_64 godot; chmod +x godot
           D=~/.local/share/godot/export_templates/4.7.2.stable; mkdir -p $D
           unzip -qoj $T templates/ios.zip templates/version.txt -d $D
+      - name: Satın alma eklentisi (1.1 ve sonrası)
+        id: iap
+        env: { GH_TOKEN: "${{ github.token }}", CALISMA: "51666474535", OZET: 7ca5e577017a7232538790e4e662a9b9c0b0825930bbc49152b35f26898bf8ad }
+        run: | # nazarella-eklenti.yml çıktısı; 90 gün saklanır, bitince yeniden derleyip numara ve özeti yenile
+          cd "$RUNNER_TEMP/src"; test -f scripts/core/ios_store.gd || { echo "DURUM eklenti gerekmiyor"; exit 0; }
+          gh run download "$CALISMA" -R "$GITHUB_REPOSITORY" -n nazarella-iap-eklentisi -D "$RUNNER_TEMP/iap"
+          echo "$OZET  $RUNNER_TEMP/iap/eklenti.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/iap/eklenti.zip" -d .
+          sed -i '/^application\/bundle_identifier="akin.ai7"/i plugins/IOSInAppPurchase=true' export_presets.cfg
+          grep -c '^plugins/IOSInAppPurchase=true' export_presets.cfg; echo "var=1" >> "$GITHUB_OUTPUT"
       - name: Kurallar, sonra Xcode projesi
         id: uret
         run: |
@@ -124,6 +135,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/out"
           timeout 900 $G --headless --path . --export-release "iOS" "$RUNNER_TEMP/out/nazarella.ipa" > export.log 2>&1 || { tail -60 export.log; exit 1; }
           cd "$RUNNER_TEMP/out"; rm -rf *visionos*; test -s nazarella.pck && test -d nazarella.xcodeproj
+          if [ "${{ steps.iap.outputs.var }}" = 1 ]; then grep -q "ios-in-app-purchase" nazarella.xcodeproj/project.pbxproj && echo "DURUM satın alma eklentisi projede" || { echo "::error::Eklenti projeye girmedi"; exit 1; }; fi
           python3 - <<'PY'
           import plistlib, re
           p = "nazarella/nazarella-Info.plist"
@@ -178,8 +190,9 @@ jobs:
             for k in $(seq 1 96); do grep -aqE "$a|DENEME sonuc" "$LOG" 2>/dev/null && break; acik || break; sleep 5; done
             n=$((n+1)); echo "SAAT $(date -u +%H:%M:%S) $a"; sleep 4; cek $n
           done
-          grep -aE "NAZARELLA|DENEME|ERROR|SCRIPT" "$LOG" | head -60
+          grep -aE "NAZARELLA|DENEME|DUKKAN|REKLAM|ERROR|SCRIPT" "$LOG" | head -60
           xcrun simctl spawn $ID launchctl list | grep -q $BUNDLE_ID || { echo "::error::Oyun kapandı"; exit 1; }
+          if [ "${{ needs.proje.outputs.iap }}" = 1 ]; then grep -aq "DUKKAN baglandi" "$LOG" || { echo "::error::Satın alma eklentisi oyuna bağlanmadı"; exit 1; }; fi
           grep -aq "DENEME sonuc" "$LOG" && ! grep -aqE "FARKLI|SCRIPT ERROR" "$LOG"
       - uses: actions/upload-artifact@v4
         if: always()

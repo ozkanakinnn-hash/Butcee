@@ -171,3 +171,5 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Aynı arayüzlü sahte dükkân + sahte video ile vazgeçme, veli onayı, çift gelen işlem, yarıda kapanma ve disk hatası telefon olmadan denenir (`nazarella/tests/shop.gd`).
 - App Store hattı: `yukle` ve `magaza` aynı anda başlatılır; ~20 dakikada yapı bağlanır. Bitince ayrı bir `durum` çalıştırıp Apple'dan doğrula.
 - Simülatörde `print` işaretleri yayın derlemesinde bellekte bekler: deneme projesine `run/flush_stdout_on_print=true` ekle.
+- Ürünler API ile açılır: `asc_urunler.py` + `ios/magaza/urunler.json` (ÇALIŞTI 24 Aralık 2026). Sıra: `POST /v2/inAppPurchases` → `/v1/inAppPurchaseVersions` → `/v2/inAppPurchaseLocalizations` (ilişki `version`) → `inAppPurchaseAvailabilities` → `inAppPurchasePriceSchedules` (taban USA, `manualPrices`) → inceleme görseli. Sonuç `READY_TO_SUBMIT` olmalı. Kimlik kalıcı: önce kullanıcı onayı.
+- İncelemeye gönderme: `islem=gonder` (`asc_gonder.py`), yalnız kullanıcı "gönder" deyince; Nazarella 1.0 böyle gönderildi, ilk sürümde de çalışıyor.
