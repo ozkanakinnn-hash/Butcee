@@ -1,5 +1,6 @@
 # Nazarella iPhone hattı. Kod herkese açık ozkanakinnn-hash/nazarella deposunda; Apple anahtarları burada olduğu için hat burada.
 # islem: durum (yalnız okur) | kimlik (akin.ai7'yi kaydeder) | dene (simülatör + imzalı paket, yüklemez)
+#        | ekran (dal = çalışma numarası: simülatör görüntülerini günlüğe yazar)
 #        | magaza (metin, görsel, yaş, fiyat, ülkeler; yapıyı sürüme bağlar)
 #        | yukle (imzalı paketi App Store Connect'e yükler, TestFlight iç testini açar) | testflight (yalnız iç test)
 # Hiçbiri incelemeye göndermez. Uygulama kaydını (New App) yalnız kullanıcı açabilir.
@@ -10,7 +11,7 @@ on:
     inputs:
       islem:
         type: choice
-        options: [ durum, kimlik, dene, yukle, testflight, magaza ]
+        options: [ durum, kimlik, dene, yukle, testflight, magaza, ekran ]
         default: durum
       dal:
         description: "nazarella deposundaki dal ya da tam kayıt numarası"
@@ -21,6 +22,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: nazarella-ios-${{ inputs.islem || 'durum' }}${{ inputs.islem == 'dene' && inputs.dal || '' }}
@@ -34,6 +36,24 @@ env:
   BUNDLE_NAME: Nazarella
 
 jobs:
+  ekran:
+    if: inputs.islem == 'ekran'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: nazarella-simulator, run-id: "${{ inputs.dal }}", github-token: "${{ github.token }}" }
+      - run: |
+          pip install -q pillow
+          python3 - <<'PY'
+          import base64, glob, io, textwrap
+          from PIL import Image
+          for f in sorted(glob.glob("*.png")):
+              n = f[:-4]; im = Image.open(f).convert("RGB"); print("BOYUT", n, im.size)
+              b = io.BytesIO(); im.resize((440, round(440 * im.height / im.width)), Image.LANCZOS).save(b, "JPEG", quality=78)
+              for l in textwrap.wrap(base64.b64encode(b.getvalue()).decode(), 400): print(f"IMG{n}:" + l)
+          PY
+
   asc:
     if: contains(fromJSON('["durum","kimlik","testflight","magaza"]'), inputs.islem || 'durum')
     runs-on: ubuntu-latest
@@ -93,6 +113,8 @@ jobs:
           V="$(tr -d ' \n\r' < ios/RELEASE_VERSION)"; echo "surum=$V" >> "$GITHUB_OUTPUT"
           grep -q "application/short_version=\"$V\"" export_presets.cfg || { echo "::error::Sürüm export_presets.cfg ile aynı değil"; exit 1; }
           rm -f ios/.gdignore
+          # yayın derlemesi günlüğü bellekte biriktirir; simülatör işaretleri anında okunsun
+          [ "$ISLEM" = dene ] && sed -i 's/^\[application\]$/[application]\n\nrun\/flush_stdout_on_print=true/' project.godot && grep -c "^run/flush_stdout" project.godot
           sed -i 's/application\/app_store_team_id=""/application\/app_store_team_id="ABCDE12345"/' export_presets.cfg
           timeout 600 $G --headless --path . --import > import.log 2>&1 || { tail -40 import.log; exit 1; }
           for k in 0 1 2 3; do timeout 300 $G --headless --path . -s tests/run.gd -- $k/4 > t$k.log 2>&1 & done; wait
