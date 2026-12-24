@@ -41,7 +41,8 @@ import java.io.File
 abstract class PlayBase {
   @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
   private val shots = System.getenv("SHOTS")
-  protected val platform = FakePlatform(System.getenv("SHOT_LANG") ?: "tr")
+  protected open val lang: String get() = System.getenv("SHOT_LANG") ?: "tr"
+  protected val platform by lazy { FakePlatform(lang) }
   protected lateinit var game: Game
 
   protected fun start(screen: Screen = Screen.Home, full: Boolean = true) {

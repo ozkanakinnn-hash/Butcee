@@ -4,7 +4,7 @@ name: Buka iOS derleme ve deneme
 on:
   workflow_dispatch:
   push:
-    paths: ["iosApp/**", "shared/**", "gradle/**", "gradle.properties", ".github/workflows/ios-build.yml"]
+    paths: ["iosApp/**", "!iosApp/scripts/**", "!iosApp/ISLEM", "shared/**", "gradle/**", "gradle.properties", ".github/workflows/ios-build.yml"]
 permissions:
   contents: read
 concurrency:
