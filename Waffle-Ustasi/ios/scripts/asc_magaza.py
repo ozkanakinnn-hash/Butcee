@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Mağaza metinleri, görseller, kategori, yaş, fiyat, ülkeler, inceleme notu, yapı bağlama. İncelemeye GÖNDERMEZ.
-Günlük herkese açık: iletişim bilgileri yazdırılmaz. Ortam: BUNDLE_ID, VERSION + asc_api."""
+Günlük herkese açık: iletişim bilgileri yazdırılmaz. Ortam: BUNDLE_ID, VERSION + asc_api.
+MAGAZA: metin.json ve tr/ en-US/ görsel klasörü (başka oyunlar için; reklam yok sayılır)."""
 import glob, hashlib, json, os, sys, time, urllib.request
 from asc_api import app_record, call
 
-HERE = os.path.dirname(os.path.abspath(__file__)); SHOP = os.path.join(HERE, "..", "magaza")
+HERE = os.path.dirname(os.path.abspath(__file__)); SHOP = os.environ.get("MAGAZA") or os.path.join(HERE, "..", "magaza")
 META = json.load(open(os.path.join(SHOP, "metin.json"))); VERSION = os.environ["VERSION"]
-ADS = bool(json.load(open(os.path.join(HERE, "..", "..", "data", "ads.json")))["ios"]["rewarded"])
+ADS = not os.environ.get("MAGAZA") and bool(json.load(open(os.path.join(HERE, "..", "..", "data", "ads.json")))["ios"]["rewarded"])
+CAT = META.get("categories", ["GAMES", "GAMES_SIMULATION", "GAMES_CASUAL"])
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED")
 problems = []
 
@@ -48,8 +50,8 @@ for loc in ("tr", "en-US"):
     m = META[loc]; a = {k: m[k] for k in ("name", "subtitle", "privacyPolicyUrl")}
     if loc in have: soft(f"{loc} ad", "PATCH", f"/appInfoLocalizations/{have[loc]}", body("appInfoLocalizations", a, have[loc]))
     else: soft(f"{loc} ad", "POST", "/appInfoLocalizations", body("appInfoLocalizations", dict(a, locale=loc), appInfo=("appInfos", info["id"])))
-soft("kategori", "PATCH", f"/appInfos/{info['id']}", body("appInfos", None, info["id"], primaryCategory=("appCategories", "GAMES"),
-     primarySubcategoryOne=("appCategories", "GAMES_SIMULATION"), primarySubcategoryTwo=("appCategories", "GAMES_CASUAL")))
+soft("kategori", "PATCH", f"/appInfos/{info['id']}", body("appInfos", None, info["id"], primaryCategory=("appCategories", CAT[0]),
+     primarySubcategoryOne=("appCategories", CAT[1]), primarySubcategoryTwo=("appCategories", CAT[2])))
 soft("içerik hakları", "PATCH", f"/apps/{aid}", body("apps", {"contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT"}, aid))
 
 # 2) Yaş: şiddet, kumar, sohbet, web erişimi, kullanıcı içeriği yok
@@ -94,7 +96,7 @@ for loc in ("tr", "en-US"):
     else: lid = call("POST", "/appStoreVersionLocalizations", body("appStoreVersionLocalizations", dict(a, locale=loc), appStoreVersion=("appStoreVersions", vid)))["data"]["id"]
     s = next((x["id"] for x in call("GET", f"/appStoreVersionLocalizations/{lid}/appScreenshotSets")["data"] if x["attributes"]["screenshotDisplayType"] == "APP_IPHONE_67"), None)
     s = s or call("POST", "/appScreenshotSets", body("appScreenshotSets", {"screenshotDisplayType": "APP_IPHONE_67"}, appStoreVersionLocalization=("appStoreVersionLocalizations", lid)))["data"]["id"]
-    files = sorted(glob.glob(os.path.join(SHOP, loc, "*.png"))); assert files
+    files = sorted(glob.glob(os.path.join(SHOP, loc, "*.png")) + glob.glob(os.path.join(SHOP, loc, "*.jpg"))); assert files
     sums = [hashlib.md5(open(f, "rb").read()).hexdigest() for f in files]
     old = call("GET", f"/appScreenshotSets/{s}/appScreenshots")["data"]
     if [o["attributes"].get("sourceFileChecksum") for o in old] == sums: print(loc, "görselleri güncel"); shots += [o["id"] for o in old]; continue

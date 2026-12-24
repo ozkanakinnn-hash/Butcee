@@ -1,5 +1,6 @@
 # Nazarella iPhone hattı. Kod herkese açık ozkanakinnn-hash/nazarella deposunda; Apple anahtarları burada olduğu için hat burada.
 # islem: durum (yalnız okur) | kimlik (akin.ai7'yi kaydeder) | dene (simülatör + imzalı paket, yüklemez)
+#        | magaza (metin, görsel, yaş, fiyat, ülkeler; yapıyı sürüme bağlar)
 #        | yukle (imzalı paketi App Store Connect'e yükler, TestFlight iç testini açar) | testflight (yalnız iç test)
 # Hiçbiri incelemeye göndermez. Uygulama kaydını (New App) yalnız kullanıcı açabilir.
 name: Nazarella iOS
@@ -9,7 +10,7 @@ on:
     inputs:
       islem:
         type: choice
-        options: [ durum, kimlik, dene, yukle, testflight ]
+        options: [ durum, kimlik, dene, yukle, testflight, magaza ]
         default: durum
       dal:
         description: "nazarella deposundaki dal ya da tam kayıt numarası"
@@ -34,14 +35,15 @@ env:
 
 jobs:
   asc:
-    if: contains(fromJSON('["durum","kimlik","testflight"]'), inputs.islem || 'durum')
+    if: contains(fromJSON('["durum","kimlik","testflight","magaza"]'), inputs.islem || 'durum')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-      TEST_NOTU: &notu "İlk 10 bölüm. Bakılacaklar: kaydırma rahat mı, bölümler kolay mı zor mu, yazılar okunuyor mu, ses çok mu açık?"
+      TEST_NOTU: &notu "100 bölümün tamamı. Bakılacaklar: kaydırma rahat mı, hangi bölümde takıldın, hangi diyar sıktı, yazılar okunuyor mu, ses çok mu açık?"
+      DAL: ${{ inputs.dal }}
     steps:
       - uses: actions/checkout@v5
         with: { sparse-checkout: Waffle-Ustasi/ios/scripts }
@@ -53,6 +55,11 @@ jobs:
           open(sys.argv[1], "w").write("-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(body, 64)) + "\n-----END PRIVATE KEY-----\n")
           PY
           pip install -q "PyJWT[crypto]"
+          if [ "$ISLEM" = magaza ]; then
+            git init -q "$RUNNER_TEMP/src"; git -C "$RUNNER_TEMP/src" fetch -q --depth 1 https://github.com/ozkanakinnn-hash/nazarella "$DAL"
+            git -C "$RUNNER_TEMP/src" checkout -q FETCH_HEAD
+            export MAGAZA="$RUNNER_TEMP/src/ios/magaza" VERSION="$(tr -d ' \n\r' < "$RUNNER_TEMP/src/ios/RELEASE_VERSION")"
+          fi
           KEY_PATH="$RUNNER_TEMP/AuthKey.p8" PYTHONUNBUFFERED=1 python3 "Waffle-Ustasi/ios/scripts/asc_$ISLEM.py"
       - if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
@@ -88,7 +95,8 @@ jobs:
           rm -f ios/.gdignore
           sed -i 's/application\/app_store_team_id=""/application\/app_store_team_id="ABCDE12345"/' export_presets.cfg
           timeout 600 $G --headless --path . --import > import.log 2>&1 || { tail -40 import.log; exit 1; }
-          timeout 300 $G --headless --path . -s tests/run.gd 2>&1 | tee t.log; grep -q ", 0 hata" t.log
+          for k in 0 1 2 3; do timeout 300 $G --headless --path . -s tests/run.gd -- $k/4 > t$k.log 2>&1 & done; wait
+          grep -hE "HATA|kontrol|SCRIPT ERROR" t?.log; test "$(grep -l ", 0 hata" t?.log | wc -l)" = 4
           mkdir -p "$RUNNER_TEMP/out"
           timeout 900 $G --headless --path . --export-release "iOS" "$RUNNER_TEMP/out/nazarella.ipa" > export.log 2>&1 || { tail -60 export.log; exit 1; }
           cd "$RUNNER_TEMP/out"; rm -rf *visionos*; test -s nazarella.pck && test -d nazarella.xcodeproj
