@@ -69,5 +69,6 @@ for _ in range(10):
     st = ((sh or {}).get("attributes", {}).get("assetDeliveryState") or {}).get("state")
     if st in ("COMPLETE", "FAILED"): break
     time.sleep(5)
+if st != "COMPLETE": print("HATA", json.dumps(((sh or {}).get("attributes", {}).get("assetDeliveryState") or {})))
 print("DURUM inceleme görseli:", st, "| diller:", sorted(l["attributes"]["locale"] for l in call("GET", f"{V2}/inAppPurchases/{iid}/inAppPurchaseLocalizations")["data"]))
 print("DURUM ürün:", call("GET", f"{V2}/inAppPurchases/{iid}")["data"]["attributes"]["state"], "| İncelemeye GÖNDERİLMEDİ")
