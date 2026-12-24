@@ -12,7 +12,7 @@ on:
         options: [ durum, kimlik, dene, yukle, testflight ]
         default: durum
       dal:
-        description: "nazarella deposundaki dal"
+        description: "nazarella deposundaki dal ya da tam kayıt numarası"
         default: claude/keen-gates-2xh1fb
   push: # iş akışını kaydettirmek için: yalnız "durum" çalışır
     branches: [ claude/keen-gates-2xh1fb ]
@@ -66,7 +66,10 @@ jobs:
     steps:
       - name: Kodu al
         env: { DAL: "${{ inputs.dal }}", GIT_TERMINAL_PROMPT: "0" }
-        run: git clone -q --depth 1 --branch "$DAL" https://github.com/ozkanakinnn-hash/nazarella "$RUNNER_TEMP/src" || { echo "::error::DEPO_GIZLI nazarella deposu herkese açık değil"; exit 1; }
+        run: | # dal adı, etiket ya da tam kayıt numarası olabilir
+          git init -q "$RUNNER_TEMP/src" && cd "$RUNNER_TEMP/src"
+          git fetch -q --depth 1 https://github.com/ozkanakinnn-hash/nazarella "$DAL" || { echo "::error::Kod indirilemedi: depo gizli ya da '$DAL' yok"; exit 1; }
+          git checkout -q FETCH_HEAD && git log -1 --format='DURUM kod %H %s'
       - name: Godot ve iOS şablonu
         run: |
           mkdir -p "$RUNNER_TEMP/g" && cd "$RUNNER_TEMP/g"
