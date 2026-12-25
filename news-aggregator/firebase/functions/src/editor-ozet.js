@@ -23,6 +23,30 @@ const VERIFY_DEFAULT = 80;
 const SITE_MIN_DEFAULT = 30; // app_meta/ai.site_min: web sitesinde listelenecek en düşük doğruluk puanı // app_meta/ai.verify_min: akışa girecek en düşük doğruluk puanı
 const MAX_AGE_MS = 12 * 3_600_000;
 const REBRIEF_MS = 3 * 3_600_000;
+// Kural dışı/boş çıktı yüzünden yazılamayan haber: önceden 3 saat VE 2 yeni yayıncı bekliyordu (son dakika saatlerce kayıptı)
+const TEKRAR = { acil: { azami: 3, bekle: 10 * 60_000 }, normal: { azami: 2, bekle: 60 * 60_000 } };
+const ACIL_PAY = 60; // acil haberin kendi günlük payı (normal kotadan düşmez)
+
+/**
+ * Normal özet kotasının güne dağılımı (TSİ saat → o saate kadar açılan pay). Önceden kota 21.00'de tamamen açılıyor,
+ * akşam bitiyor ve 21.00–24.00 arası hiç haber çıkmıyordu (23–24 Aralık). Artık her saat diliminin kendi payı var.
+ */
+const PAY_EGRISI = [[0, 0.02], [6, 0.10], [9, 0.25], [12, 0.43], [15, 0.58], [18, 0.73], [21, 0.88], [24, 1]];
+function payOrani(trDk = 0) {
+  const h = Math.max(0, Math.min(24, trDk / 60));
+  for (let i = 1; i < PAY_EGRISI.length; i += 1) {
+    const [x0, y0] = PAY_EGRISI[i - 1];
+    const [x1, y1] = PAY_EGRISI[i];
+    if (h <= x1) return y0 + ((y1 - y0) * (h - x0)) / (x1 - x0);
+  }
+  return 1;
+}
+/** Saf: şu an açık haklar. `acil`: bugün acil haberlere harcanan çağrı. */
+function kotaDurumu({ count = 0, acil = 0, limit = DAILY_DEFAULT, trDk = 0, pacing = true } = {}) {
+  const pay = pacing ? Math.min(limit, Math.ceil(limit * payOrani(trDk))) : limit;
+  const normal = Math.max(0, count - Math.min(acil, ACIL_PAY)); // acil payını aşan acil haber normal paydan sayılır
+  return { pay, normalKalan: Math.max(0, pay - normal), acilKalan: Math.max(0, ACIL_PAY - acil) + Math.max(0, pay - normal) };
+}
 
 const SCHEMA = {
   type: 'OBJECT',
@@ -33,6 +57,7 @@ const SCHEMA = {
     baslik: { type: 'STRING' },
     gorsel_varlik: { type: 'STRING' },
     gorsel_anahtar: { type: 'STRING' },
+    acil: { type: 'BOOLEAN' },
   },
   required: ['ozet', 'noktalar', 'neden', 'baslik', 'gorsel_varlik', 'gorsel_anahtar'],
 };
@@ -49,6 +74,14 @@ function acilHaber(s = {}) {
   return require('./sondakika-temizle').sdAdayi(s);
 }
 
+/** Sıra puanı (saf): önem + tazelik. Yaş, haberin 2. yayıncıya ulaştığı andan sayılır; güncelleme yeni haberin ardında. */
+function siraPuani(s = {}, d = null, now = Date.now()) {
+  const an = (Array.isArray(s.seen) && s.seen[1]) || s.first_ms || s.last_ms || now;
+  const dk = Math.max(0, now - an) / 60_000;
+  const taze = dk <= 60 ? 20 : dk <= 180 ? 10 : dk <= 360 ? 0 : -15;
+  return (s.onem || 0) + taze + (d && d.ok ? -10 : 0);
+}
+
 function pickStories(stories = [], done = {}, { now = Date.now(), n = PER_TICK, min = 0 } = {}) {
   const guard = require('./guard');
   const { dogrulukPuani } = require('./puan');
@@ -59,11 +92,15 @@ function pickStories(stories = [], done = {}, { now = Date.now(), n = PER_TICK, 
     .filter((s) => {
       const d = done[s.id];
       if (!d) return true;
+      if (!d.ok && d.tries) { // yazılamamış haber: kısa arayla, sınırlı sayıda yeniden denenir
+        const t = acilHaber(s) ? TEKRAR.acil : TEKRAR.normal;
+        if (d.tries < t.azami) return now - (d.at || 0) >= t.bekle;
+      }
       if (min && d.ok && !d.title && !d.v2) return true; // eski (başlıksız) özet: doğrulanınca başlık + görsel için bir kez daha
       // Yeniden özet: en az 2 yeni yayıncı ve son özetten 3 saat sonra (gelişme)
       return (s.srcs.length - (d.n || 0) >= 2) && now - (d.at || 0) >= REBRIEF_MS;
     })
-    .sort((a, b) => Number(acilHaber(b)) - Number(acilHaber(a)) || (b.onem || 0) - (a.onem || 0) || b.srcs.length - a.srcs.length || (b.last_ms || 0) - (a.last_ms || 0))
+    .sort((a, b) => Number(acilHaber(b)) - Number(acilHaber(a)) || siraPuani(b, done[b.id], now) - siraPuani(a, done[a.id], now) || b.srcs.length - a.srcs.length || (b.last_ms || 0) - (a.last_ms || 0))
     .slice(0, n);
 }
 
@@ -95,13 +132,15 @@ function buildPrompt(story) {
     '9) gorsel_anahtar: olayı TEMSİL eden genel bir fotoğraf için 2-4 İNGİLİZCE arama kelimesi (ör. "gold bars", "snowy street",',
     '   "football stadium", "parliament building"). Kişi adı, kan, yaralı, ceset, silah gibi sert öğeler YAZMA.',
     '   Ölüm, yaralanma, çökme, yangın, patlama, kaza, saldırı ya da afet haberinde BOŞ bırak (stok fotoğraf o olayı göstermez, yanıltır).',
+    '10) acil: YALNIZ şu anda gerçekleşen ya da son saatlerde olmuş can güvenliği olayıysa true (deprem, yangın, patlama, çökme,',
+    '   büyük kaza, saldırı, afet). Açıklama, kınama, anma, dava, operasyon, sergi, tören, eski olayın haberi, mecaz ise false.',
     '',
     `Olay: ${story.title}`,
     story.sum ? `Kısa açıklama (${story.source || (story.srcs || [])[0] || 'yayıncı'}): ${story.sum}` : '',
     'Başlıklar:',
     ...lines,
     '',
-    'Yalnızca JSON döndür: {"ozet":"...","noktalar":["..."],"neden":"...","baslik":"...","gorsel_varlik":"...","gorsel_anahtar":"..."}',
+    'Yalnızca JSON döndür: {"ozet":"...","noktalar":["..."],"neden":"...","baslik":"...","gorsel_varlik":"...","gorsel_anahtar":"...","acil":false}',
   ].filter((x) => x !== '').join('\n');
 }
 
@@ -119,13 +158,16 @@ function copiedPhrase(text, sources = []) {
 }
 
 /** Kopyaya takılan özet için tek seferlik yeniden yazma istemi (saf fonksiyon). */
-function rewritePrompt(story, ai, phrases = []) {
+function rewritePrompt(story, ai, phrases = [], nedenler = []) {
+  if (!ai) return buildPrompt(story);
   return [
     buildPrompt(story),
     '',
-    'ÖNCEKİ YANITIN REDDEDİLDİ: yayıncı başlığından kelimesi kelimesine alınmış ifade(ler) içeriyordu:',
-    ...phrases.map((p) => `- "${p}"`),
-    'Aynı bilgiyi TAMAMEN farklı cümle yapısıyla yeniden yaz. Bu ifadeleri ve başlıkların kelime sırasını kullanma.',
+    ...(phrases.length ? [
+      'ÖNCEKİ YANITIN REDDEDİLDİ: yayıncı başlığından kelimesi kelimesine alınmış ifade(ler) içeriyordu:',
+      ...phrases.map((p) => `- "${p}"`),
+      'Aynı bilgiyi TAMAMEN farklı cümle yapısıyla yeniden yaz. Bu ifadeleri ve başlıkların kelime sırasını kullanma.',
+    ] : [`ÖNCEKİ YANITIN REDDEDİLDİ: ${nedenler.join('; ') || 'kurallara uymuyor'}. Kurallara uyarak yeniden yaz.`]),
     `Önceki özetin: ${String((ai && ai.ozet) || '').slice(0, 500)}`,
   ].join('\n');
 }
@@ -133,17 +175,30 @@ function rewritePrompt(story, ai, phrases = []) {
 const numbers = (t) => (String(t || '').match(/\d+(?:[.,]\d+)?/g) || []).map((x) => x.replace(',', '.'));
 
 /**
+ * Madde başındaki LİSTE işaretini siler (saf). Önceden bütün rakamlar siliniyordu: "5G" → "G", "860 bin" → "bin",
+ * "3. Lig" → "Lig". Artık yalnız "•", "- " ve (bütün maddeler sırayla numaralıysa) "1) / 1." silinir.
+ */
+function listeIsaretiSil(noktalar = []) {
+  const l = noktalar.map((p) => String(p || '').trim().replace(/^(?:[•*·▪]+\s*|[-–—]+(?=\s|\p{L})\s*)/u, ''));
+  const parantez = l.map((p) => /^\(?\d{1,2}\)\s*/.test(p));
+  const sirali = l.length >= 2 && l.every((p, i) => new RegExp(`^${i + 1}\\.\\s+`).test(p));
+  return l.map((p, i) => (sirali ? p.replace(/^\d{1,2}\.\s+/, '') : parantez[i] ? p.replace(/^\(?\d{1,2}\)\s*/, '') : p));
+}
+
+/**
  * Yapay zekâ çıktısını doğrular (saf fonksiyon). Kopya / girdide olmayan rakam / emoji / bağlantı içeren alan atılır.
  * @returns {{brief: object|null, dropped: string[]}}
  */
-function validate(ai, story) {
+function validate(ai, story, { ekKaynak = [] } = {}) {
   const dropped = [];
   if (!ai || typeof ai !== 'object') return { brief: null, dropped: ['JSON yok'] };
   const { copied } = require('./flood');
   const items = require('./importance').storyItems(story);
   const sources = [story.title, story.sum, ...items.map((i) => i.t)].filter(Boolean);
+  // Yedek yazar/denetçi haber belgelerinin özetini de görür: oradaki rakam uydurma sayılmaz, oradan kopya da kabul edilmez
+  for (const k of ekKaynak) for (const t of [k && k.title, k && (k.summary || k.sum)]) if (t) sources.push(String(t));
   const inputNums = new Set(numbers(sources.join(' ')));
-  const clean = (t, max) => String(t || '').replace(/\s+/g, ' ').replace(/[!]+/g, '.').trim().slice(0, max);
+  const clean = (t, max) => String(t || '').replace(/\s+/g, ' ').replace(/(^|[\s(])(\d+(?:[.,]\d+)?)\s*%(?!\d)/g, '$1%$2').replace(/[!]+/g, '.').trim().slice(0, max);
   const bad = (t, label) => {
     if (!t) return 'boş';
     if (/\p{Extended_Pictographic}/u.test(t)) return 'emoji';
@@ -156,10 +211,12 @@ function validate(ai, story) {
   };
   let ozet = clean(ai.ozet, 480);
   const why = bad(ozet, 'ozet');
+  // Türkçe harfsiz ("Turkiye'de cok sayida…") uzun metin yayına girmez
+  if (!why && ozet.length >= 120 && !/[çğışöüÇĞİŞÖÜ]/.test(ozet)) return { brief: null, dropped: ['özet: Türkçe karakter yok'] };
   if (why || ozet.length < 60) return { brief: null, dropped: [`özet: ${why || 'çok kısa'}`] };
   const points = [];
-  for (const p of (Array.isArray(ai.noktalar) ? ai.noktalar : []).slice(0, 3)) {
-    const c = clean(p, 140).replace(/^[-•*\d.)\s]+/, '');
+  for (const p of listeIsaretiSil((Array.isArray(ai.noktalar) ? ai.noktalar : []).slice(0, 3))) {
+    const c = clean(p, 140);
     const w = bad(c, 'nokta');
     if (w) { dropped.push(`nokta: ${w}`); continue; }
     if (fold(ozet).includes(fold(c))) continue; // özetin aynısı
@@ -190,7 +247,7 @@ function validate(ai, story) {
     keywords: clean(ai.gorsel_anahtar, 60).replace(/[^\p{L}\p{N} -]/gu, ' ').trim(),
   };
   if (/\b(blood|corpse|dead|body|weapon|gun|injured|victim)\b/i.test(hints.keywords)) hints.keywords = '';
-  return { brief: { text: ozet, points, why: neden }, title: baslik, hints, dropped };
+  return { brief: { text: ozet, points, why: neden }, title: baslik, hints, dropped, acil: typeof ai.acil === 'boolean' ? ai.acil : null };
 }
 
 /**
@@ -239,22 +296,21 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   const st = (await stRef.get()).data() || {};
   const day = dayOf(now);
   const count = st.day === day ? st.count || 0 : 0;
+  const acilSayi = st.day === day ? st.acil || 0 : 0;
   const limit = Number(cfg.brief_daily) || DAILY_DEFAULT;
   const news = (await db.doc('notify_state/news').get()).data() || {};
   const stories = news.stories || [];
   const done = { ...(st.done || {}) };
   const recentFiles = Array.isArray(st.recent_files) ? st.recent_files.slice(-60) : [];
-  // Saatlik pay: günlük sınır güne yayılır (TSİ gece yarısında %12,5 ile başlar, doğrusal artar). Önceden 150 çağrı
-  // sabah 11'de bitiyor, akşama kadar yeni doğrulanmış haber çıkmıyordu.
+  // Kota: normal haber güne yayılan paydan (akşama ayrılmış dilimlerle), acil haber önce kendi payından (kotaDurumu)
   const trDk = Math.floor(((now + 3 * 3_600_000) % 86_400_000) / 60_000);
-  const pay = cfg.brief_pacing === false ? limit : Math.min(limit, Math.ceil(limit * (trDk + 180) / 1440));
-  // Hızlı şerit: acil/geniş kitle haberi saatlik payı beklemez (günlük sınırın 20 üstüne kadar)
-  // Turda en çok 3 acil; günlük sınırın 40 üstüne kadar (son dakika adayı kotaya takılıp saatlerce beklemesin)
-  const acilAday = count < limit + 40 ? pickStories(stories, done, { now, n: 3, min: siteMin }).filter(acilHaber) : [];
-  const normal = count >= pay ? [] : pickStories(stories, done, { now, n: Math.min(max || PER_TICK, pay - count), min: siteMin });
+  const { pay, normalKalan, acilKalan } = kotaDurumu({ count, acil: acilSayi, limit, trDk, pacing: cfg.brief_pacing !== false });
+  // Hızlı şerit: turda en çok 3 acil/geniş kitle haberi saatlik payı beklemez
+  const acilAday = acilKalan > 0 ? pickStories(stories, done, { now, n: Math.min(3, acilKalan), min: siteMin }).filter(acilHaber) : [];
+  const normal = normalKalan <= 0 ? [] : pickStories(stories, done, { now, n: Math.min(max || PER_TICK, normalKalan), min: siteMin });
   const picks = [...acilAday, ...normal.filter((x) => !acilAday.some((a) => a.id === x.id))].slice(0, Math.max(acilAday.length, max || PER_TICK));
   const gem = require('./gemini');
-  const gen = generate || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 2048, timeoutMs: 25_000, json: true, schema: SCHEMA, temperature: 0.3, db, role: 'dosya', now }));
+  const gen = generate || (async (p, ek = {}) => gem.generate(p, { ...ek, config: await gem.loadAiConfig(db), maxOutputTokens: 2048, timeoutMs: 25_000, json: true, schema: SCHEMA, temperature: 0.3, db, role: 'dosya', now }));
   const visualFn = findVisual || ((story, o) => require('./gorsel').findVisual(story, { ...o, fetchImpl, now }));
   const { Timestamp } = require('firebase-admin/firestore');
   const parse = (r) => {
@@ -265,34 +321,45 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   };
   const out = [];
   let used = 0;
+  let acilUsed = 0;
+  const kaynakCache = new Map(); // aynı olayın kaynak metinleri turda bir kez okunur
   for (const story of picks) {
-    const r = await gen(buildPrompt(story));
+    const acil = acilHaber(story);
+    const r = (await gen(buildPrompt(story))) || {};
     used += 1;
+    if (acil) acilUsed += 1;
     // Hibrit editör kaynağı (yalnız mode != off iken kullanılır)
-    const hbKaynak = () => require('./hibrit-editor').kaynakMetinleri(db, story); // ilgili haberlerin RSS metinleri (yalnız mod açıkken)
-    const hbDogrula = (val) => Boolean(val && validate(val, story).brief);
-    if (!r || !r.text) {
+    const hbKaynak = async () => { // ilgili haberlerin RSS metinleri (yalnız ücretli ajan gerektiğinde)
+      if (!kaynakCache.has(story.id)) kaynakCache.set(story.id, await require('./hibrit-editor').kaynakMetinleri(db, story));
+      return kaynakCache.get(story.id);
+    };
+    const ekKaynak = () => kaynakCache.get(story.id) || [];
+    const hbDogrula = (val) => Boolean(val && validate(val, story, { ekKaynak: ekKaynak() }).brief);
+    // Denetçi ajan yalnız öne çıkan haberde: son dakika adayı ya da bildirime gidebilecek (doğruluk 75+, önem 85+) haber
+    const onemli = acil || ((story.onem || 0) >= 85 && require('./puan').dogrulukPuani(story, { now }).puan >= 75);
+    if (!r.text) {
       // Ücretsiz ajan yazamadı: hibrit editör açık ve enforce ise yedek yazar (yoksa eskisi gibi atlanır)
       const hb = await require('./hibrit-editor').hibritUygula({ db, aiCfg: cfg, role: 'ozet', jobKey: `ozet:${story.id}:${story.srcs.length}`,
         sources: hbKaynak, freeValue: null, validate: hbDogrula, now });
       if (!(hb && hb.uygula && hb.status === 'ready')) {
-        out.push({ id: story.id, status: `yapay zekâ yok: ${String((r && r.error) || '').slice(0, 120)}` });
-        if (/kota koruması|devre kesici|tüm modeller/.test(String(r && r.error))) break; // bu tur yeniden deneme yok
+        out.push({ id: story.id, status: `yapay zekâ yok: ${String(r.error || '').slice(0, 120)}` });
+        if (/kota koruması|devre kesici|tüm modeller/.test(String(r.error))) break; // bu tur yeniden deneme yok
         continue;
       }
       r.text = JSON.stringify(hb.value);
       r.model = 'openai-yedek'; // ücretsiz ajan yazamadı → yedek ajan (OpenAI) yazdı; yerel doğrulayıcıdan geçer
     }
     const ai = parse(r);
-    let v = validate(ai, story);
+    let v = validate(ai, story, r.model === 'openai-yedek' ? { ekKaynak: ekKaynak() } : {});
     let hbHam = v.brief ? ai : null;
-    // Kopyaya takıldıysa bir kez "daha özgün yaz" denenir (aynı turda; günlük sayaca eklenir)
-    if (!v.brief && ai && v.dropped.some((d) => /kopya/.test(d)) && count + used < limit) {
+    // Kurala uymayan metin (kopya, uydurma rakam, bozuk JSON): bir kez de DİĞER ücretsiz modelden istenir; ücretli ajan en son
+    if (!v.brief && r.model !== 'openai-yedek' && (acil || count + used < limit)) {
       const items0 = require('./importance').storyItems(story);
       const srcs = [story.title, story.sum, ...items0.map((i) => i.t)].filter(Boolean);
-      const phrases = [ai.ozet, ...(Array.isArray(ai.noktalar) ? ai.noktalar : []), ai.neden].map((t) => copiedPhrase(t, srcs)).filter(Boolean);
-      const r2 = await gen(rewritePrompt(story, ai, [...new Set(phrases)]));
+      const phrases = ai ? [ai.ozet, ...(Array.isArray(ai.noktalar) ? ai.noktalar : []), ai.neden].map((t) => copiedPhrase(t, srcs)).filter(Boolean) : [];
+      const r2 = await gen(rewritePrompt(story, ai, [...new Set(phrases)], v.dropped), { sona: /^groq:/.test(String(r.model || '')) ? 'groq' : 'gemini' });
       used += 1;
+      if (acil) acilUsed += 1;
       const ai2 = parse(r2);
       const v2 = validate(ai2, story);
       if (v2.brief) { v = { ...v2, dropped: [...v.dropped.map((d) => `ilk: ${d}`), 'yeniden yazıldı', ...v2.dropped] }; hbHam = ai2; if (r2 && r2.model) r.model = r2.model; }
@@ -301,15 +368,16 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     // Hibrit editör denetimi (varsayılan off). Ücretli aday da AYNI yerel doğrulayıcıdan (kopya/rakam/iç yazışma) geçer.
     if (r.model !== 'openai-yedek') {
       const hb = await require('./hibrit-editor').hibritUygula({ db, aiCfg: cfg, role: 'ozet', jobKey: `ozet:${story.id}:${story.srcs.length}`,
-        sources: hbKaynak, freeValue: hbHam, validate: hbDogrula, now });
+        sources: hbKaynak, freeValue: hbHam, validate: hbDogrula, onemli, now });
       if (hb && hb.uygula) {
-        if (hb.status === 'ready' && hb.source === 'openai') { v = { ...validate(hb.value, story), dropped: [...v.dropped, `editör düzeltti (${hb.reason})`] }; r.model = 'openai-editor'; }
+        if (hb.status === 'ready' && hb.source === 'openai') { const vo = validate(hb.value, story, { ekKaynak: ekKaynak() }); v = { ...vo, acil: vo.acil == null ? v.acil : vo.acil, dropped: [...v.dropped, `editör düzeltti (${hb.reason})`] }; r.model = 'openai-editor'; }
+        else if (hb.status === 'ready' && hb.reason === 'review_pass') r.denetim = 'gecti';
         else if (hb.status !== 'ready') v = { ...v, brief: null, dropped: [...v.dropped, `editör bekletti (${hb.reason})`] };
       }
     }
     const prev = done[story.id] || {};
-    // Başarısız da olsa kayıt: aynı hikâye 3 saat boyunca yeniden denenmez (kota israfı yok)
-    done[story.id] = { ...prev, n: story.srcs.length, at: now, ok: Boolean(v.brief) || Boolean(prev.ok), v2: true };
+    // Başarısız da olsa kayıt: yeniden deneme TEKRAR kuralına göre (kota israfı yok, haber de kaybolmaz)
+    done[story.id] = { ...prev, n: story.srcs.length, at: now, ok: Boolean(v.brief) || Boolean(prev.ok), v2: true, tries: v.brief ? 0 : (prev.tries || 0) + 1 };
     if (!v.brief) { out.push({ id: story.id, status: 'atıldı', dropped: v.dropped }); continue; }
 
     const verify = verifyOf(story, now);
@@ -325,7 +393,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     }
     const items = require('./importance').storyItems(story).filter((i) => !i.w);
     const ids = [...new Set([story.id, ...items.map((i) => i.id)])];
-    const brief = { ...v.brief, n: story.srcs.length, srcs: story.srcs.slice(0, 8), at: Timestamp.fromMillis(now), model: r.model || '', ai: true };
+    const brief = { ...v.brief, n: story.srcs.length, srcs: story.srcs.slice(0, 8), at: Timestamp.fromMillis(now), model: r.model || '', ai: true, ...(v.acil == null ? {} : { acil: v.acil }), ...(r.denetim ? { denetim: r.denetim } : {}) };
     const vis = visual ? { url: visual.url, kind: visual.kind, credit: visual.credit || '', license: visual.license || '', source_url: visual.source_url || '', rep: visual.step !== 'varlik', ...(visual.step ? { step: visual.step } : {}) } : null;
     const { FieldValue } = require('firebase-admin/firestore');
     const aiKw = v.title ? require('./text').searchKeywords(v.title) : [];
@@ -482,9 +550,9 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   const entries = Object.entries(done).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 400);
   const written = out.filter((o) => o.status === 'yayında' || o.status === 'yazıldı').length;
   const published = out.filter((o) => o.status === 'yayında').length;
-  if (!picks.length && !refreshed && !retried) return { status: count >= limit ? 'günlük sınır' : count >= pay ? 'saatlik pay' : 'yok', count };
+  if (!picks.length && !refreshed && !retried) return { status: normalKalan > 0 ? 'yok' : pay >= limit ? 'günlük sınır' : 'saatlik pay', count };
   await stRef.set({
-    day, count: count + used, written: (st.day === day ? st.written || 0 : 0) + written,
+    day, count: count + used, acil: acilSayi + acilUsed, written: (st.day === day ? st.written || 0 : 0) + written,
     published: (st.day === day ? st.published || 0 : 0) + published, refreshed, verify_min: min,
     done: Object.fromEntries(entries), recent_files: recentFiles.slice(-60),
     last_at: now, last: out.map((o) => `${o.status}${o.gorsel ? ` [${o.gorsel}]` : ''}${o.dropped && o.dropped.length ? ` (${o.dropped.join('; ')})` : ''}`).join(' | ').slice(0, 400),
@@ -492,4 +560,4 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   return { status: 'tamam', out, refreshed };
 }
 
-module.exports = { beyanSahibi, acilHaber, SITE_MIN_DEFAULT, pickStories, buildPrompt, rewritePrompt, copiedPhrase, validate, verifyOf, runBriefs, SCHEMA, PER_TICK, DAILY_DEFAULT, VERIFY_DEFAULT, CATEGORY_KEYWORDS };
+module.exports = { listeIsaretiSil, payOrani, kotaDurumu, siraPuani, ACIL_PAY, beyanSahibi, acilHaber, SITE_MIN_DEFAULT, pickStories, buildPrompt, rewritePrompt, copiedPhrase, validate, verifyOf, runBriefs, SCHEMA, PER_TICK, DAILY_DEFAULT, VERIFY_DEFAULT, CATEGORY_KEYWORDS };

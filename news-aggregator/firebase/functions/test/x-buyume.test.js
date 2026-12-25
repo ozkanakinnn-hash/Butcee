@@ -52,7 +52,7 @@ test('paylaşım sayfası: yalnız doğrulanmış olay, kaçışlı HTML, OG eti
   const h = renderPage('a1', { verified: true, ai_title: 'Başlık <b>', brief: { text: 'Özet metni.', points: ['Nokta'], why: 'Neden', n: 4, srcs: ['AA', 'TRT'] }, visual: { url: 'https://img/x.jpg', credit: 'Foto', license: 'CC BY', rep: true } });
   assert.match(h, /<h1>Başlık &lt;b&gt;<\/h1>/);
   assert.match(h, /og:image" content="https:\/\/img\/x\.jpg"/);
-  assert.match(h, /4 bağımsız kaynakta doğrulandı/);
+  assert.match(h, /4 yayıncıda yer aldı/);
   assert.match(h, /Temsili görsel/);
   assert.match(h, /href="\/indir"/);
   assert.ok(!/<script/i.test(h));

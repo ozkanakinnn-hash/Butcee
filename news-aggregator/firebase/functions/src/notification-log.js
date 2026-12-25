@@ -41,6 +41,7 @@ function logEntryFromMessage(message, { now = Date.now(), extra = {} } = {}) {
       fixture_id: (message.data && message.data.fixture_id) || '',
       channel: (message.android && message.android.notification && message.android.notification.channelId) || '',
       sent_at: Timestamp.fromMillis(now),
+      ...((message.condition || message.topic === 'bulletin') ? { kime: require('./gonderilen').kimeOf(message) } : {}), // kitle (kalite raporu)
       ...extra,
     },
   };
@@ -50,9 +51,14 @@ function logEntryFromMessage(message, { now = Date.now(), extra = {} } = {}) {
 async function logSentMessages(db, messages, responses, { now = Date.now() } = {}) {
   const batch = db.batch();
   let n = 0;
+  const yazilan = new Map(); // "Tümü" ve "Dengeli"ye giden aynı özet uygulamadaki listede bir kez görünür
   messages.forEach((m, i) => {
     if (responses && responses[i] && !responses[i].success) return;
     const { id, data } = logEntryFromMessage(m, { now: now + i });
+    const ayni = `${data.type}|${data.title}|${data.body}|${[...data.topics].sort().join()}`;
+    const once = data.kime && yazilan.get(ayni);
+    if (once) { once.data.kime = [...new Set([...once.data.kime, ...data.kime])]; batch.set(once.ref, once.data); return; }
+    if (data.kime) { const kref = db.collection('notifications').doc(id); yazilan.set(ayni, { ref: kref, data }); }
     batch.set(db.collection('notifications').doc(id), data);
     n += 1;
   });

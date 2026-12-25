@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Haber Akışı — Hızlı. Doğru. Sade.</title>
-<meta name="description" content="Birden çok güvenilir kaynağın doğruladığı gündem: son dakika, ekonomi, Resmî Gazete, deprem ve piyasalar. Kısa ve sade özetler.">
+<meta name="description" content="Birden çok yayıncıda yer alan gündem: son dakika, ekonomi, Resmî Gazete, deprem ve piyasalar. Kısa ve sade özetler.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://haberakisi.web.app/">
 <meta property="og:title" content="Haber Akışı — Hızlı. Doğru. Sade.">
-<meta property="og:description" content="Birden çok güvenilir kaynağın doğruladığı gündem, kısa ve sade.">
+<meta property="og:description" content="Birden çok yayıncıda yer alan gündem, kısa ve sade.">
 <meta property="og:url" content="https://haberakisi.web.app/">
 <meta name="theme-color" content="#16181D">
 <style>
@@ -81,7 +81,7 @@ footer a{margin-right:14px}
     </section>
     <aside>
       <div class="box"><h4>PİYASA</h4><div id="piyasa"><div class="meta">Yükleniyor…</div></div><div class="meta">Döviz: TCMB gösterge kuru · Altın: Truncgil</div></div>
-      <div class="box"><h4>YAYIN İLKELERİMİZ</h4><ul class="ilke"><li>Yalnızca birden çok güvenilir kaynağın doğruladığı haberler</li><li>Özetler kendi cümlelerimizle; haberin tamamı kaynağında</li><li>Hata yaparsak açıkça düzeltiriz</li></ul></div>
+      <div class="box"><h4>YAYIN İLKELERİMİZ</h4><ul class="ilke"><li>En az iki yayıncıda yer alan haberler; her haberde kaynak sayısı yazar</li><li>Özetler kendi cümlelerimizle; haberin tamamı kaynağında</li><li>Hata yaparsak açıkça düzeltiriz</li></ul></div>
     </aside>
   </div>
   <footer><a href="/hakkinda">Hakkında</a><a href="/kunye">Künye ve İletişim</a><a href="/gizlilik">Gizlilik</a><a href="/kvkk">KVKK</a><a href="/kullanim-kosullari">Kullanım Koşulları</a><br>© Haber Akışı</footer>
@@ -122,7 +122,7 @@ async function yukle(tekrar) {
     }
     const rows = (Array.isArray(ham) ? ham : []).filter((x) => x.document).map((x) => ({ id: x.document.name.split('/').pop(), ...Object.fromEntries(Object.entries(x.document.fields).map(([k, v]) => [k, val(v)])) }));
     if (!secili) navCiz(new Set(rows.map((a) => String(a.category_id || '').split('/').pop())));
-    if (!rows.length) { hero.innerHTML = ''; liste.innerHTML = '<div class="bos">Bu kategoride şu an doğrulanmış haber yok.</div>'; return; }
+    if (!rows.length) { hero.innerHTML = ''; liste.innerHTML = '<div class="bos">Bu kategoride şu an haber yok.</div>'; return; }
     const kart = (a) => {
       const kat = String(a.category_id || '').split('/').pop();
       const img = a.visual && a.visual.url ? a.visual.url : '';

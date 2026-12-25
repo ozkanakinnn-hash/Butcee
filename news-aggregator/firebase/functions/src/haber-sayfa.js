@@ -50,7 +50,7 @@ footer{color:var(--mut);font-size:12px;margin:24px 0}
 <header><img src="/favicon.svg" width="32" height="32" alt=""><b>Haber Akışı</b></header>
 ${img ? `<img class="v" src="${esc(img)}" alt="">${credit ? `<div class="cr">${esc(a.visual && a.visual.rep !== false ? 'Temsili görsel · ' : '')}${esc(credit)}</div>` : ''}` : ''}
 <h1>${esc(title)}</h1>
-<span class="ok">${n >= 2 ? `${n} bağımsız kaynakta doğrulandı` : 'Doğrulanmış olay'}</span>
+<span class="ok">${n >= 2 ? `${n} yayıncıda yer aldı` : 'Tek yayıncıda yer aldı'}</span>
 <p>${esc(text)}</p>
 ${points.length ? `<div class="box"><h2>Öne çıkanlar</h2><ul>${points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}
 ${why ? `<div class="box"><h2>Neden önemli?</h2>${esc(why)}</div>` : ''}

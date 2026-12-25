@@ -83,8 +83,8 @@ test('tur: özet olaydaki tüm haber belgelerine yazılır, durum kaydedilir; g�
   // Aynı tur tekrar: özetlendiği için yok
   assert.equal((await eo.runBriefs(db, { now: NOW + 60_000, findVisual: VIS, generate: async () => { throw new Error('çağrılmamalı'); } })).status, 'yok');
 
-  // Acil haber (deprem) günlük sınırın 40 üstüne kadar yazılır (hızlı şerit); ondan sonra durur
-  const db2 = fakeDb({ 'app_meta/ai': { brief_daily: 1 }, 'notify_state/news': { stories: [STORY] }, 'notify_state/brief': { day: '2026-12-08', count: 41 } });
+  // Acil haber (deprem) kendi payından (60) yazılır; o da normal pay da bitince durur
+  const db2 = fakeDb({ 'app_meta/ai': { brief_daily: 1 }, 'notify_state/news': { stories: [STORY] }, 'notify_state/brief': { day: '2026-12-08', count: 61, acil: 60 } });
   assert.equal((await eo.runBriefs(db2, { now: NOW })).status, 'günlük sınır');
 
   const db3 = fakeDb({ 'app_meta/ai': { verify_min: 50 }, 'notify_state/news': { stories: [STORY, { ...STORY, id: 'z9' }] } });
@@ -312,4 +312,50 @@ test('açıklama haberi: açıklamayı yapan kurum başlıkta ve özette olur', 
   const v = eo.validate({ ozet: 'Kış döneminde solunum yolu rahatsızlıklarındaki çoğalma mevsimsel hareketlilikten kaynaklanıyor. Konuya ilişkin değerlendirmede bulunan yetkili makamlar, halihazırda bir salgın tablosunun bulunmadığını bildirdi.', noktalar: [], neden: 'Kışın hastalık artışı kamuoyunda endişe yaratıyor.', baslik: 'Solunum yolu artışı mevsimsel: Salgın durumu yok', gorsel_varlik: '', gorsel_anahtar: '' }, story);
   assert.match(v.title, /^Sağlık Bakanlığı: Solunum yolu artışı mevsimsel, /);
   assert.match(v.brief.text, /Sağlık Bakanlığı, halihazırda/);
+});
+
+test('25 Aralık: madde başındaki sayılar silinmez, yalnız liste işareti silinir', () => {
+  const f = eo.listeIsaretiSil;
+  assert.deepEqual(f(['5G ihalesi yapıldı', '860 bin aile yararlanacak', '3. Lig ekibi kazandı']), ['5G ihalesi yapıldı', '860 bin aile yararlanacak', '3. Lig ekibi kazandı']);
+  assert.deepEqual(f(['85-56 skorla kazandı', '2 bin 7 kişi başvurdu', '-5 derece ölçüldü']), ['85-56 skorla kazandı', '2 bin 7 kişi başvurdu', '-5 derece ölçüldü']);
+  assert.deepEqual(f(['• 5G geldi', '- Karar yayımlandı', '* Ankara’da']), ['5G geldi', 'Karar yayımlandı', 'Ankara’da']);
+  assert.deepEqual(f(['1. Karar alındı', '2. 5G geldi', '3. Lig başladı']), ['Karar alındı', '5G geldi', 'Lig başladı'], 'bütün maddeler sıralı numaralı');
+  assert.deepEqual(f(['1) Karar alındı']), ['Karar alındı']);
+  assert.deepEqual(f(['1. Lig’de haftanın maçı']), ['1. Lig’de haftanın maçı']);
+});
+
+test('25 Aralık: "1,5%" → "%1,5"; Türkçe harfsiz uzun özet yayına girmez; kaynak belgedeki rakam uydurma sayılmaz', () => {
+  const s = { id: 'p', title: 'Faiz oranı 1,5 puan indi', sum: '', source: 'AA', srcs: ['AA', 'NTV'], first_ms: NOW };
+  const ok = { ...GOOD, ozet: 'Merkez Bankası politika faizini 1,5% indirdi; karar piyasalarda olumlu karşılandı ve borsa yükseldi.', noktalar: [], neden: '', baslik: 'Politika faizi yeniden geriledi' };
+  assert.match(eo.validate(ok, s).brief.text, /faizini %1,5 indirdi/);
+  const ascii = { ...ok, ozet: 'Merkez Bankasi politika faizini indirdi; karar piyasalarda olumlu bulundu ve borsada alimlar artti. Uzmanlar kararin devam edecegini belirtti.' };
+  assert.deepEqual(eo.validate(ascii, s).dropped, ['özet: Türkçe karakter yok']);
+  const ek = { ...ok, ozet: 'Kararın ardından 42 banka kredi faizlerini aşağı çekti; tüketiciler için maliyetler geriledi.' };
+  assert.equal(eo.validate(ek, s).brief, null);
+  assert.ok(eo.validate(ek, s, { ekKaynak: [{ title: 'x', summary: 'Toplam 42 banka faiz indirdi' }] }).brief);
+});
+
+test('25 Aralık: kota güne yayılır (akşama pay kalır), acil haberin ayrı payı var', () => {
+  assert.equal(eo.payOrani(0), 0.02);
+  assert.equal(eo.payOrani(21 * 60), 0.88, '21.00–24.00 arasına %12 ayrılır');
+  assert.equal(eo.payOrani(24 * 60), 1);
+  let onceki = 0;
+  for (let m = 0; m <= 1440; m += 30) { const x = eo.payOrani(m); assert.ok(x >= onceki); onceki = x; }
+  const k = eo.kotaDurumu({ count: 264, acil: 0, limit: 300, trDk: 21 * 60 });
+  assert.equal(k.normalKalan, 0);
+  assert.equal(k.acilKalan, eo.ACIL_PAY);
+  assert.equal(eo.kotaDurumu({ count: 264, acil: 40, limit: 300, trDk: 21 * 60 }).normalKalan, 40, 'acil haber normal paydan düşmez');
+  assert.equal(eo.kotaDurumu({ count: 360, acil: 60, limit: 300, trDk: 1440 }).acilKalan, 0);
+});
+
+test('25 Aralık: sırada tazelik sayılır; yazılamayan acil haber 10 dk sonra yeniden denenir (en çok 3)', () => {
+  const s = (id, onem, dk) => ({ ...STORY, id, title: `Kültür fuarı ${id} açıldı`, onem, first_ms: NOW - dk * 60_000, last_ms: NOW, seen: [NOW - dk * 60_000, NOW - dk * 60_000] });
+  assert.deepEqual(eo.pickStories([s('eski', 62, 500), s('yeni', 55, 20)], {}, { now: NOW }).map((x) => x.id), ['yeni', 'eski']);
+  const d = (tries, dk) => ({ a1: { n: STORY.srcs.length, ok: false, tries, at: NOW - dk * 60_000 } });
+  assert.equal(eo.pickStories([STORY], d(1, 5), { now: NOW }).length, 0);
+  assert.equal(eo.pickStories([STORY], d(1, 11), { now: NOW }).length, 1);
+  assert.equal(eo.pickStories([STORY], d(3, 60), { now: NOW }).length, 0);
+  const sira = s('sira', 60, 20);
+  assert.equal(eo.pickStories([sira], { sira: { n: 3, ok: false, tries: 1, at: NOW - 30 * 60_000 } }, { now: NOW }).length, 0);
+  assert.equal(eo.pickStories([sira], { sira: { n: 3, ok: false, tries: 1, at: NOW - 61 * 60_000 } }, { now: NOW }).length, 1);
 });

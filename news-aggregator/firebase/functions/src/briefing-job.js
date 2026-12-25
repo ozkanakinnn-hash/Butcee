@@ -85,14 +85,21 @@ async function ensureBriefing(db, { messaging, now = Date.now(), fromArticles = 
   });
   if (!claimed || !messaging) return { status: 'oluşturuldu', id };
 
-  const msg = withAiSummary(buildBulletinMessage(slot, picks.slice(0, BULLETIN_ITEMS), now, id), aiSummary);
+  const gh = require('./gonderilen');
+  const manset = require('./notify').mansetSec(picks.slice(0, BULLETIN_ITEMS), await gh.oku(db, now), now);
+  const msg = withAiSummary(buildBulletinMessage(slot, manset, now, id), aiSummary);
   // Bildirim gitti → Make'e de iletilsin (social.js briefings/latest.notified'a bakar)
   await db.doc(`briefings/${id}`).set({ notified: true }, { merge: true });
   const latest = await db.doc('briefings/latest').get();
   if (latest.exists && latest.data().id === id) await db.doc('briefings/latest').set({ notified: true }, { merge: true });
   try {
     const [polished] = await require('./notify').polishWithAi(db, [msg]);
-    const res = await messaging.sendEach([toWire(polished)]);
+    // Ortak hafıza: haber turu aynı bülteni şu anda gönderiyorsa ikinci kez gitmez
+    const k = gh.kayit(polished, { now, tur: 'bulten', ham: msg.data.title, anahtar: `bulten:${key}` });
+    const [neden] = await gh.sahiplen(db, [k], now);
+    if (neden) return { status: 'güncel', id };
+    let res;
+    try { res = await messaging.sendEach([toWire(polished)]); } catch (err) { await gh.birak(db, [k]).catch(() => {}); throw err; }
     await require('./notification-log').logSentMessages(db, [polished], res.responses, { now });
     logger.info('Bülten bildirimi yedek işle gönderildi', { id, sent: res.successCount });
     return { status: 'gönderildi', id, sent: res.successCount };

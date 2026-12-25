@@ -69,3 +69,25 @@ test('kalite: temiz gün yüksek puan', () => {
   assert.equal(o.puan, 100);
   assert.match(raporMetni(o, now), /Düzeltilecek bir şey görünmüyor/);
 });
+
+test('kalite 25 Aralık: tekrar bildirim, boş saat, yanlış FLAŞ, başı kesik madde', () => {
+  const kr = require('../src/kalite-rapor');
+  assert.equal(kr.kesikMadde('bin 7 kişi başvurdu'), true);
+  assert.equal(kr.kesikMadde('skorla kazandı'), true);
+  assert.equal(kr.kesikMadde('5G ihalesi yapıldı'), false);
+  assert.equal(kr.kesikMadde('iPhone satışları arttı'), false);
+  const b = (dkOnce, body, kime) => ({ type: 'article', sent_at: now - dkOnce * dk, body: `${body}\nKaynak: AA`, title: 'X', kime });
+  const t = kr.tekrarBildirim([b(10, 'Solunum yolu artışı mevsimsel', ['onemli', 'dengeli']), b(100, 'Solunum yolu artışı mevsimsel', ['onemli', 'dengeli']), b(70, 'Solunum yolu artışı mevsimsel', ['tumu']), b(60, 'Eski kayıt', undefined)]);
+  assert.equal(t.length, 1, '"Tümü" ayrı kitledir, tekrar sayılmaz');
+  // 24 Aralık'taki gibi 21–24 arası haber yok
+  const saatler = Array.from({ length: 24 }, (_, i) => now - (i + 1) * 3_600_000);
+  const yerel = (m) => new Date(m + 3 * 3_600_000).getUTCHours();
+  const dog = saatler.filter((m) => yerel(m) < 21).map((m) => ({ verified_at: m, visual: { url: 'u', kind: 'kart' } }));
+  dog[0].brief = { points: ['bin 7 kişi başvurdu'] };
+  assert.deepEqual(kr.bosSaatler(dog, now), ['21.00', '22.00', '23.00']);
+  const o = ozetle({ dogrulanan: dog, sd: [{ sd_at: now - 60 * dk, published_at: now - 65 * dk, sd_kademe: 'flas', ai_title: 'İdlib’de savaşta zarar gören mozaik onarıldı', brief: { n: 2 } }] }, now);
+  assert.equal(o.sd.yanlisFlas.length, 1);
+  assert.equal(o.yayin.kesikMadde, 1);
+  assert.match(raporMetni(o, now), /Haber çıkmayan saatler: 21\.00, 22\.00, 23\.00/);
+  assert.match(raporMetni(o, now), /yanlış FLAŞ: İdlib/);
+});

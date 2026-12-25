@@ -12,7 +12,8 @@
  * Kural (ajans modeli): karar AKIŞA göre değil OLAYA göre verilir ve iki alan birlikte yazılır:
  *   son dakika ⇔ category_id = son-dakika VE breaking_at var (uygulama ikisine de bakar → sekme = etiket).
  * Kademeler (sd_seviye):
- *   flas       — olağanüstü/can güvenliği olayı (deprem, yangın, patlama, çökme, saldırı, can kaybı) ve 2+ yayıncı
+ *   flas       — olağanüstü/can güvenliği olayı (deprem, yangın, patlama, çökme, saldırı, can kaybı) ve 3+ yayıncı
+ *                (4,5+ deprem 2+); özeti yazan yapay zekâ "şu an süren acil olay değil" dediyse FLAŞ olmaz (brief.acil)
  *   son_dakika — geniş kitle haberi (asgari ücret, zam, faiz, emekli…) 2+ yayıncı, ya da konu ne olursa olsun 6+ yayıncı
  *   (Telegram /sondakika <id> ile editör elle son dakika yapar, /sondakika_kaldir <id> ile kaldırır.)
  * Yaşam döngüsü: son gelişmeden (özetin son güncellenmesi) 2 saat sonra, en geç ilk doğrulamadan 4 saat sonra haber
@@ -27,7 +28,9 @@ const ALARM_KAYNAK = 8; // bu kadar yayıncının verdiği haber bizde yoksa edi
 
 const ms = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : v instanceof Date ? v.getTime() : Number(v) || 0);
 const catId = (c) => (!c ? '' : typeof c === 'string' ? c.split('/').pop() : c.id || '');
-const kaynakSayisi = (a = {}) => Number((a.brief && a.brief.n) || a.source_count) || (Array.isArray(a.sources) ? a.sources.length : 0) || 1;
+// En yüksek değer: özet 2 yayıncıdayken yazılıp haber 3'e çıkınca kademe eski sayıda (brief.n) kalıyordu
+const kaynakSayisi = (a = {}) => Math.max(Number(a.brief && a.brief.n) || 0, Number(a.source_count) || 0, Array.isArray(a.sources) ? a.sources.length : 0) || 1;
+const FLAS_KAYNAK = 3; // 25 Aralık: 2 → 3 (iki yayıncılı FLAŞ'ların çoğu yanlıştı); büyüklüğü yazan deprem 2 yayıncıyla
 
 /** Kademe: 'flas' | 'son_dakika' | '' (yalnız içerik ve yayıncı sayısına göre; zaman bakmaz). */
 /**
@@ -49,7 +52,7 @@ function depremBuyuklugu(t = '') {
 const kucukDeprem = (t = '') => { const b = depremBuyuklugu(t); return b !== null && b < 4.5; };
 
 /** Kademe: 'flas' | 'son_dakika' | '' (yalnız içerik ve yayıncı sayısına göre; zaman bakmaz). */
-function seviye(a = {}) {
+function seviye(a = {}, { flasKaynak = FLAS_KAYNAK } = {}) {
   const mk = require('./make');
   // Yalnız kendi (yapay zekâ) başlığımız: yayıncı başlığındaki "saldırı/ölü" gibi geçen kelimeler (anma mesajı,
   // dava haberi) yanlışlıkla FLAŞ yapıyordu. Kendi başlığı yoksa yayıncı başlığı.
@@ -58,7 +61,10 @@ function seviye(a = {}) {
   if (rutinBaslik(baslik) || kucukDeprem(baslik)) return '';
   // FLAŞ yalnız olayın kendisi: açıklama/tepki ("saldırılara tolerans göstermeyecek", "kınadı") ve siber saldırı FLAŞ değil
   const beyan = /(^|\s)and[ıi](?=$|[\s.,:;])|(^|\s)anma|an[ıi]ld|siber|a[cç][ıi]klama|tepki|k[ıi]nad|k[ıi]n[ıi]yor|uyard[ıi]|uyar[ıi]s[ıi]|tolerans|g[oö]stermeyecek|de[gğ]erlendir|mesaj[ıi]?\b|[sş]art[ıi]yla|tahliye|tutuklu|tutukland|g[oö]zalt|dava|duru[sş]ma/i.test(baslik);
-  if (n >= 2 && !beyan && (mk.isOlaganustu(baslik) || require('./gorsel').hassasOlay(baslik))) return 'flas';
+  // Yapay zekâ denetimi: özeti yazan model (brief.acil) ya da FLAŞ hakemi (sd_hakem) "acil değil" dediyse FLAŞ yok
+  const aiRet = (a.brief && a.brief.acil === false) || a.sd_hakem === false;
+  const yeter = n >= flasKaynak || (n >= 2 && depremBuyuklugu(baslik) >= 4.5);
+  if (yeter && !beyan && !aiRet && (mk.isOlaganustu(baslik) || require('./gorsel').hassasOlay(baslik))) return 'flas';
   // Geniş kitle (asgari ücret, zam, faiz…) en az 3 yayıncı; konu ne olursa olsun 6+ yayıncı
   if (n >= 6 || (n >= 3 && mk.genisKitle(baslik))) return 'son_dakika';
   return '';
@@ -228,7 +234,8 @@ async function runSonDakikaTemizle(db, { now = Date.now(), limit = 150, token = 
  * kullanır: son dakika olacak haber saatlik özet payını beklemez (23 Aralık: ortanca gecikme 194 dk'ydı).
  */
 function sdAdayi(story = {}) {
-  return Boolean(seviye({ title: story.title || '', brief: { n: (story.srcs || []).length } }));
+  // Özet 2 yayıncıda hazırlanmaya başlar (3. yayıncı gelince FLAŞ bekletilmesin); FLAŞ etiketi yine 3 yayıncıyla
+  return Boolean(seviye({ title: story.title || '', brief: { n: (story.srcs || []).length } }, { flasKaynak: 2 }));
 }
 
 /** Tek haberi hemen karara bağla (özet yazılıp yayına girdiği anda; bir sonraki turu beklemeden). */
@@ -266,4 +273,4 @@ async function elleKomut(db, arg = '', { kaldir = false, now = Date.now() } = {}
   return a.verified ? `🔴 Son dakika yapıldı (2 saat): ${baslik}` : `🔴 İşaretlendi ama haber henüz doğrulanmamış (özeti yok); özet yazılınca sekmede görünür: ${baslik}`;
 }
 
-module.exports = { sdAdayi, tekHaber, rutinBaslik, kucukDeprem, depremBuyuklugu, tekrarBul, benzer, runSonDakikaTemizle, tasinmali, gercekSonDakika, seviye, karar, guncelleme, elleKomut, kacanAlarm, TAZE_MS, PENCERE_MS, AZAMI_MS };
+module.exports = { FLAS_KAYNAK, sdAdayi, tekHaber, rutinBaslik, kucukDeprem, depremBuyuklugu, tekrarBul, benzer, runSonDakikaTemizle, tasinmali, gercekSonDakika, seviye, karar, guncelleme, elleKomut, kacanAlarm, TAZE_MS, PENCERE_MS, AZAMI_MS };
