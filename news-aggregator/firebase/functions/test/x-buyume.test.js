@@ -55,7 +55,11 @@ test('paylaşım sayfası: yalnız doğrulanmış olay, kaçışlı HTML, OG eti
   assert.match(h, /4 yayıncıda yer aldı/);
   assert.match(h, /Temsili görsel/);
   assert.match(h, /href="\/indir"/);
+  assert.match(h, /href="\/tema\.css"/); // uygulama renkleri ortak dosyadan
   assert.ok(!/<script/i.test(h));
+  const k = renderPage('a2', { verified: true, ai_title: 'Başlık', brief: { text: 'Özet.' }, visual: { url: 'https://img/k.png', kind: 'kart' } });
+  assert.match(k, /og:image" content="https:\/\/img\/k\.png"/); // paylaşım önizlemesinde kalır
+  assert.ok(!/<img class="v"/.test(k)); // sayfada başlığı tekrar etmez
 });
 
 test('ölçüm: metinden tür; varsayılan 4 hafta üst üste zayıf tür öneri listesine girer; yorum listesi', () => {

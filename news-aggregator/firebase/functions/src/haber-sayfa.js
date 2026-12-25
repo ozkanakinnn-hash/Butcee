@@ -20,6 +20,8 @@ function renderPage(id, a = {}) {
   const srcs = Array.isArray(a.brief.srcs) ? a.brief.srcs.slice(0, 6) : [];
   const n = Number(a.brief.n) || srcs.length;
   const img = a.visual && a.visual.url ? String(a.visual.url) : '';
+  // Yazılı marka kartı yalnız paylaşım önizlemesinde (og:image) kullanılır; sayfada başlığı tekrar ederdi
+  const foto = a.visual && a.visual.kind === 'kart' ? '' : img;
   const credit = a.visual ? [a.visual.credit, a.visual.license].filter(Boolean).join(' · ') : '';
   const url = `${SITE}/h/${encodeURIComponent(id)}`;
   const desc = text.length > 180 ? `${text.slice(0, 177)}…` : text;
@@ -33,27 +35,24 @@ function renderPage(id, a = {}) {
 <meta property="og:url" content="${esc(url)}">${img ? `<meta property="og:image" content="${esc(img)}">` : ''}
 <meta name="twitter:card" content="${img ? 'summary_large_image' : 'summary'}">
 <link rel="icon" href="/favicon.svg">
+<meta name="theme-color" content="#0F1D31">
+<link rel="stylesheet" href="/tema.css">
 <style>
-:root{--bg:#070B12;--card:#101925;--tx:#F5F7FA;--mut:#AAB5C5;--ac:#2196F3;--bd:#263A52}
-@media (prefers-color-scheme:light){:root{--bg:#F6F7F9;--card:#fff;--tx:#0F172A;--mut:#526077;--bd:#E2E8F0}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:680px;margin:0 auto;padding:16px}header{display:flex;align-items:center;gap:10px;padding:8px 0 16px}
-header b{font-size:20px}img.v{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;display:block}
-.cr{color:var(--mut);font-size:12px;margin:6px 0 14px}h1{font-size:26px;line-height:1.25;margin:8px 0 10px}
-.ok{display:inline-block;background:rgba(33,150,243,.15);color:var(--ac);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600}
-.box{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px 16px;margin:16px 0}
-.box h2{font-size:14px;margin:0 0 6px;color:var(--ac);text-transform:uppercase;letter-spacing:.04em}
-ul{margin:0;padding-left:20px}.mut{color:var(--mut);font-size:14px}
-a.btn{display:block;text-align:center;background:var(--ac);color:#fff;text-decoration:none;font-weight:700;border-radius:14px;padding:14px;margin:20px 0 8px}
-footer{color:var(--mut);font-size:12px;margin:24px 0}
-</style></head><body><main>
-<header><img src="/favicon.svg" width="32" height="32" alt=""><b>Haber Akışı</b></header>
-${img ? `<img class="v" src="${esc(img)}" alt="">${credit ? `<div class="cr">${esc(a.visual && a.visual.rep !== false ? 'Temsili görsel · ' : '')}${esc(credit)}</div>` : ''}` : ''}
+body{font-size:17px;line-height:1.6}.ust{background:var(--hdr)}
+.ust a{display:flex;align-items:center;gap:10px;height:64px;max-width:680px;margin:0 auto;padding:0 16px;color:#fff;text-decoration:none;font-weight:700;font-size:20px}.ust img{border-radius:9px}
+main{max-width:680px;margin:0 auto;padding:16px}img.v{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;display:block}
+.cr{color:var(--muted);font-size:12px;margin:6px 0 14px}h1{font-size:27px;line-height:1.22;letter-spacing:-.01em;margin:8px 0 10px;text-wrap:balance}
+.box{padding:13px 16px;margin:16px 0}.box h2{font-size:14px;margin:0 0 6px;color:var(--link);letter-spacing:.02em}
+ul{margin:0;padding-left:20px}li{margin:4px 0}.mut{color:var(--muted);font-size:14px}
+a.btn{display:block;text-align:center;background:var(--accent);color:#fff;text-decoration:none;font-weight:700;border-radius:14px;padding:14px;margin:20px 0 8px}
+footer{color:var(--muted);font-size:12px;margin:24px 0}
+</style></head><body><header class="ust"><a href="/"><img src="/favicon.svg" width="34" height="34" alt="">Haber Akışı</a></header><main>
+${foto ? `<img class="v" src="${esc(foto)}" alt="">${credit ? `<div class="cr">${esc(a.visual && a.visual.rep !== false ? 'Temsili görsel · ' : '')}${esc(credit)}</div>` : ''}` : ''}
 <h1>${esc(title)}</h1>
-<span class="ok">${n >= 2 ? `${n} yayıncıda yer aldı` : 'Tek yayıncıda yer aldı'}</span>
+<span class="etiket">${n >= 2 ? `${n} yayıncıda yer aldı` : 'Tek yayıncıda yer aldı'}</span>
 <p>${esc(text)}</p>
-${points.length ? `<div class="box"><h2>Öne çıkanlar</h2><ul>${points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}
-${why ? `<div class="box"><h2>Neden önemli?</h2>${esc(why)}</div>` : ''}
+${points.length ? `<div class="box kart"><h2>ÖNE ÇIKANLAR</h2><ul>${points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}
+${why ? `<div class="box kart"><h2>NEDEN ÖNEMLİ?</h2>${esc(why)}</div>` : ''}
 ${srcs.length ? `<p class="mut">Kaynaklar: ${srcs.map(esc).join(', ')}</p>` : ''}
 <a class="btn" href="/indir">Haber Akışı uygulamasını indir</a>
 <p class="mut" style="text-align:center">Deprem uyarıları, son dakika bildirimleri, piyasalar ve canlı skor</p>
