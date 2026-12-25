@@ -364,3 +364,28 @@ test('Kaynaklar: genel akışlar son dakika kaynağı sayılmaz; hiçbir akış 
   assert.equal(sonDakikaKaynagi({ id: 'ntv-son-dakika', is_breaking: true }), true);
   assert.equal(taramaDakika({ id: 'ntv-son-dakika', is_breaking: true }), 5);
 });
+
+test('son dakika masası: güncel yayıncı sayısı her turda hikâyeden okunur (özetin 3 saat sonra yenilenmesi beklenmez)', async () => {
+  const { runSonDakikaTemizle } = require('../src/sondakika-temizle');
+  const now = Date.parse('2026-12-25T12:00:00Z');
+  const v = (t, n, ek = {}) => ({ category_id: { id: 'gundem' }, verified: true, verified_at: now - 20 * 60_000, brief: { n, at: now - 20 * 60_000 }, source_count: n, ai_title: t, ...ek });
+  const docs = new Map([
+    ['articles/yangin', v('İzmir’de fabrikada yangın çıktı', 2)],
+    ['articles/istifa', v('Galatasaray yönetiminde istifa kararı', 2)],
+    ['articles/az', v('Bursa’da fabrikada patlama', 2)],
+    ['articles/hakem', v('Ankara’da depoda yangın çıktı', 2, { sd_hakem: false })],
+  ]);
+  const stories = [{ id: 'yangin', srcs: ['a', 'b', 'c'] }, { id: 'istifa', srcs: ['a', 'b', 'c', 'd', 'e', 'f'] }, { id: 'az', srcs: ['a', 'b'] }, { id: 'hakem', srcs: ['a', 'b', 'c'] }];
+  const ref = (p) => ({ path: p, id: p.split('/')[1], update: async (x) => docs.set(p, { ...docs.get(p), ...x }) });
+  const liste = () => ({ docs: [...docs].map(([p, x]) => ({ id: p.split('/')[1], ref: ref(p), data: () => x })) });
+  const zincir = (alan) => { const q = { where: () => q, orderBy: () => q, limit: () => q, get: async () => (alan === 'verified' ? liste() : { docs: [] }) }; return q; };
+  const db = { doc: (p) => (p.startsWith('categories/') ? { id: p.split('/')[1] } : { ...ref(p), get: async () => ({ data: () => (p === 'notify_state/news' ? { stories } : {}) }), set: async () => {} }), collection: () => ({ where: (f) => zincir(f) }) };
+  await runSonDakikaTemizle(db, { now });
+  assert.equal(docs.get('articles/yangin').sd_kademe, 'flas');
+  assert.equal(docs.get('articles/yangin').source_count, 3);
+  assert.equal(docs.get('articles/istifa').sd_kademe, 'son_dakika');
+  assert.equal(docs.get('articles/istifa').category_id.id, 'son-dakika');
+  assert.equal(docs.get('articles/az').sd_kademe, undefined, '2 yayıncı FLAŞ değil');
+  assert.equal(docs.get('articles/hakem').sd_kademe, undefined, 'hakem "acil değil" dedi');
+  assert.equal(docs.get('articles/hakem').source_count, 3, 'sayı yine güncellenir');
+});

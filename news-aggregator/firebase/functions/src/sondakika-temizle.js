@@ -184,16 +184,28 @@ async function runSonDakikaTemizle(db, { now = Date.now(), limit = 150, token = 
   const sonuc = { incelenen: 0, tasinan: 0, yukselen: 0, neden: {}, isaretKalkan: 0 };
   const gorulen = new Set();
   const tekrarlar = new Set();
+  // 25 Aralık: belgedeki yayıncı sayısı yalnız özet yazılınca (en erken 3 saatte bir) güncelleniyordu; 20 dakikada 6
+  // yayıncıya çıkan haber 3 saat sonra son dakika oluyordu. Güncel sayı her turda hikâye listesinden alınır.
+  const guncelN = new Map();
+  try {
+    for (const s of ((await db.doc('notify_state/news').get()).data() || {}).stories || []) if (s && s.id && Array.isArray(s.srcs)) guncelN.set(s.id, s.srcs.length);
+  } catch { /* liste okunamazsa belgedeki sayı kullanılır */ }
+  const oku = (d) => {
+    const a = d.data() || {};
+    const n = guncelN.get(d.id || d.ref.id) || 0;
+    return n > kaynakSayisi(a) ? { ...a, source_count: n, sayi_yeni: n } : a;
+  };
   const uygula = async (d) => {
     if (gorulen.has(d.id || d.ref.id)) return;
     gorulen.add(d.id || d.ref.id);
-    const a = d.data() || {};
+    const a = oku(d);
     sonuc.incelenen += 1;
     let k = karar(a, now);
     if (k.sd && tekrarlar.has(d.id || d.ref.id)) k = { sd: false, seviye: k.seviye, neden: 'tekrar' };
     const u = guncelleme(a, k, env);
+    if (!u && !a.sayi_yeni) return;
+    await d.ref.update({ ...(u || {}), ...(a.sayi_yeni ? { source_count: a.sayi_yeni } : {}) });
     if (!u) return;
-    await d.ref.update(u);
     if (u.category_id && k.sd) sonuc.yukselen += 1;
     else if (u.category_id) { sonuc.tasinan += 1; sonuc.neden[k.neden] = (sonuc.neden[k.neden] || 0) + 1; }
     else if (u.breaking_at && !k.sd) sonuc.isaretKalkan += 1;
@@ -202,7 +214,7 @@ async function runSonDakikaTemizle(db, { now = Date.now(), limit = 150, token = 
   try {
     const son = await db.collection('articles').where('verified', '==', true)
       .where('verified_at', '>=', Timestamp.fromMillis(now - AZAMI_MS)).orderBy('verified_at', 'desc').limit(300).get();
-    for (const id of tekrarBul(son.docs.map((d) => ({ id: d.id || d.ref.id, a: d.data() || {} })), now)) tekrarlar.add(id);
+    for (const id of tekrarBul(son.docs.map((d) => ({ id: d.id || d.ref.id, a: oku(d) })), now)) tekrarlar.add(id);
     for (const d of son.docs) await uygula(d);
   } catch (err) { sonuc.hata = err.message.slice(0, 160); /* dizin yoksa 2. adım yine çalışır */ }
   // 2) Sekmede kalmış eski haberler (4 saatten eski doğrulanmış son-dakika kayıtları)
