@@ -175,3 +175,11 @@ test('Türkçe harfleri düşen ya da kopya metin öteki sağlayıcıya bir kez 
   assert.equal(kotu.ok, null);
   assert.equal(istekler.length, 2, 'en çok bir kez yeniden denenir');
 });
+
+test('yazım: düşen kesme işareti geri konur, her kelimesi büyük başlık cümle düzenine çevrilir', () => {
+  assert.equal(D.kesmeOnar('Konyada çöken binada can kaybı arttı', ["Konya'da kısmen çöken bina"]), "Konya'da çöken binada can kaybı arttı");
+  assert.equal(D.kesmeOnar("Konya'da Bakanlar toplandı", ["Konya'da Bakan'lar"]).startsWith("Konya'da"), true);
+  const [o] = D.olaylar([kayit()], NOW);
+  const s = D.denetle({ ...GELISME, baslik: 'Konyada Çöken Binada Can Kaybı 3 Oldu' }, o, YENI);
+  assert.equal(s.ok && s.ok.baslik, "Konya'da çöken binada can kaybı 3 oldu", s.neden);
+});

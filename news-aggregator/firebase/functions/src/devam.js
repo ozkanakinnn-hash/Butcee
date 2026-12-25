@@ -195,6 +195,12 @@ const harfsiz = (t, kaynak = []) => {
   // Büyük I ile başlayan "Istanbul" Türkçe küçültmede "ıstanbul" olur; ikisi de düz hâliyle aranır
   return kelimeler(t).some((k) => !bilinen.has(k) && k.replace(/^ı/, 'i') === duzHarf(k) && dogrusu.has(duzHarf(k)));
 };
+/** Düşen kesme işareti kaynaktaki yazımla geri konur ("Konyada" → "Konya'da"). */
+function kesmeOnar(t, kaynak) {
+  const dogru = new Map();
+  for (const m of kaynak.join(' ').matchAll(/(?<!\p{L})(\p{Lu}[\p{L}\d]+)[’'](\p{Ll}+)/gu)) dogru.set(m[1] + m[2], `${m[1]}'${m[2]}`);
+  return String(t).replace(/(?<![\p{L}’'])\p{Lu}[\p{L}\d]+(?![\p{L}’'])/gu, (k) => dogru.get(k) || k);
+}
 const rakamlar = (t) => (String(t).match(/\d+(?:[.,]\d+)*/g) || []);
 const temiz = (t, n) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -212,11 +218,14 @@ function denetle(ai, o, items) {
   if (!kanit.length) return red('kanıt yok');
   const gruplar = new Set(kanit.map((i) => groupOf(i.s))).size;
   const v = { tur: ai.tur, baslik: temiz(ai.baslik, 120).replace(/[.!]+$/, ''), ozet: temiz(ai.ozet, 400), yanlis: temiz(ai.yanlis, 120).replace(/[.!]+$/, ''), dogru: temiz(ai.dogru, 180).replace(/[.!]+$/, '') };
+  const yazim = [...kanit.map(metinOf), o.eski, o.t];
+  for (const a of ['baslik', 'ozet', 'yanlis', 'dogru']) v[a] = kesmeOnar(v[a], yazim);
+  v.baslik = require('./text').sentenceCaseTr(v.baslik, [v.ozet, ...kanit.map((i) => i.o || '')]); // "Her Kelimesi Büyük" başlık
   if (v.baslik.length < 15 || v.baslik.length > 90) return red('başlık boyu');
   if (v.ozet.length < 30 || v.ozet.length > 260) return red('özet boyu');
   const hepsi = [v.baslik, v.ozet, v.yanlis, v.dogru].join(' ');
   if (EMOJI.test(hepsi) || /[!?<>{}]|https?:/.test(hepsi)) return red('yasak karakter');
-  const kaynak = [...kanit.map(metinOf), o.eski, o.t];
+  const kaynak = yazim;
   if (harfsiz([v.baslik, v.ozet, v.yanlis, v.dogru].filter(Boolean).join('. '), kaynak)) return red('Türkçe harfler eksik');
   const izinli = new Set(rakamlar(kaynak.join(' ')));
   const uydurma = rakamlar(hepsi).find((n) => !izinli.has(n));
@@ -401,4 +410,4 @@ async function runDevam(db, { haberler = [], stories = [], gonderilen = [], now 
   return out;
 }
 
-module.exports = { haberOf, devamDene, ornekOlay, BELGE, GELISME_BASLIK, DUZELTME_BASLIK, YALAN, RESMI, SORU, olaylar, ait, topla, sayilar, harfsiz, onEleme, adaylar, istem, denetle, sor, hedefKosul, mesaj, haberGuncelle, runDevam };
+module.exports = { haberOf, devamDene, ornekOlay, BELGE, GELISME_BASLIK, DUZELTME_BASLIK, YALAN, RESMI, SORU, olaylar, ait, topla, sayilar, harfsiz, kesmeOnar, onEleme, adaylar, istem, denetle, sor, hedefKosul, mesaj, haberGuncelle, runDevam };
