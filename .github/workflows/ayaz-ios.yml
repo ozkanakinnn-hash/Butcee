@@ -92,12 +92,14 @@ jobs:
           "$RUNNER_TEMP/venv/bin/python" ayaz/kilit.py ac ayaz/paket.enc "$RUNNER_TEMP/p.tgz" && mkdir kaynak && tar xzf "$RUNNER_TEMP/p.tgz" -C kaynak
       - name: Xcode, XcodeGen, simülatör
         run: |
+          # DENEME öğesi: ad[:aygitsiz][:tekrar]
+          D="${{ matrix.deneme }}"; echo "DAD=${D%%:*}" >> "$GITHUB_ENV"; T="${D##*:}"; case "$T" in ''|*[!0-9]*) T=1;; esac; echo "TEKRAR=$T" >> "$GITHUB_ENV"
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -v beta | sort -V | tail -1)"
           xcodebuild -version
           brew install xcodegen > /dev/null
           python3 kaynak/paket/hazirla.py kaynak/ios/Ayaz/web
           # sunucuda ses donanımı yok: sanal aygıt kurulmazsa WebKit sesi açarken donuyor
-          brew install --cask blackhole-2ch > /tmp/ses.log 2>&1 || tail -5 /tmp/ses.log
+          case "$D" in *aygitsiz*) echo "sanal ses aygıtı KURULMADI";; *) brew install --cask blackhole-2ch > /tmp/ses.log 2>&1 || tail -5 /tmp/ses.log;; esac
           sudo killall coreaudiod || true; sleep 5; system_profiler SPAudioDataType | head -20
           UDID=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro Max" | tail -1 | grep -oE "[0-9A-F-]{36}")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
@@ -108,7 +110,7 @@ jobs:
           xcodegen generate
           set -o pipefail
           for tur in 1 2 3; do   # yalnız deneme aracı hiç açılamadıysa (oyun başlamadan) yinelenir; düşen deneme yinelenmez
-            xcodebuild test -project Ayaz.xcodeproj -scheme Ayaz -only-testing:AyazUITests/AkisTests/${{ matrix.deneme }} -destination "id=$UDID" ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 \
+            xcodebuild test -project Ayaz.xcodeproj -scheme Ayaz -only-testing:AyazUITests/AkisTests/$DAD -test-iterations $TEKRAR -destination "id=$UDID" ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 \
               | tee /tmp/test.log | grep -E "error:|warning: .*swift|Test Case|SES_KONTROL|\*\* " || true
             grep -q "failed to initialize for UI testing" /tmp/test.log && ! grep -q "Test Case .*started" /tmp/test.log || break
             echo "Deneme aracı açılamadı, tur $tur"; sleep 20
