@@ -116,7 +116,7 @@ jobs:
           # donma olursa sayfanın nerede takıldığı görülsün: ana iş parçacığından düzenli örnek
           mkdir -p /tmp/ornek; ( while sleep 25; do for P in $(pgrep -f 'WebContent'); do sudo sample $P 1 -file /tmp/ornek/$(date +%H%M%S)-$P.txt > /dev/null 2>> /tmp/ornek/hata.log; done; done ) & ORN=$!
           for tur in 1 2 3; do   # yalnız deneme aracı hiç açılamadıysa (oyun başlamadan) yinelenir; düşen deneme yinelenmez
-            xcodebuild test -project Ayaz.xcodeproj -scheme Ayaz -only-testing:AyazUITests/AkisTests/$DAD -test-iterations $TEKRAR -destination "id=$UDID" ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 \
+            xcodebuild test -project Ayaz.xcodeproj -scheme Ayaz -only-testing:AyazUITests/AkisTests/$DAD $([ "$TEKRAR" -gt 1 ] && echo "-test-iterations $TEKRAR") -destination "id=$UDID" ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 \
               | tee /tmp/test.log | grep -E "error:|warning: .*swift|Test Case|SES_KONTROL|\*\* " || true
             grep -q "failed to initialize for UI testing" /tmp/test.log && ! grep -q "Test Case .*started" /tmp/test.log || break
             echo "Deneme aracı açılamadı, tur $tur"; sleep 20
