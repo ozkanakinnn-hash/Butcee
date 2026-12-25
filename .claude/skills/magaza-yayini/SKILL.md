@@ -154,3 +154,8 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Simülatör reklam denemesi: Godot `print` çıktısı `simctl launch --console-pty`'ye düşmez → uygulama kabındaki `Documents/logs/godot.log` okunur. Sunucu 1–3 kare/sn çizer: gerçek saatle bekle, "request timeout" (kod 5) olursa yeniden iste, ekran görüntüsüyle doğrula.
 - Poing AdMob 5.1.0 iPhone'da açılış reklamının "showed" olayını hiç göndermez (impression ve dismissed gelir): akışı "showed"a bağlama.
 - "The job was not acquired by Runner": Mac sunucusu bulunamadı, hata değil → `rerun-failed-jobs`.
+
+## İlk sürüm + tek seferlik satın alma, API'den gönderim (Ayaz 1.0.0, 25 Aralık 2026: WAITING_FOR_REVIEW'a alındı)
+- İlk satın alma ürünü uygulama sürümüyle AYNI `reviewSubmission` içinde olmalı: `GET /v2/inAppPurchases/{id}/versions` → `POST /reviewSubmissions` → `POST /reviewSubmissionItems` iki kez (`appStoreVersion`, sonra `inAppPurchaseVersion`) → `PATCH submitted:true`. Sonra ikisinin de `WAITING_FOR_REVIEW` olduğunu oku. Örnek: `ayaz/asc_gonder.py`.
+- Göndermeden önce betik denetler: beklenen yapı bağlı ve VALID, yayın MANUAL, gönderimde tam iki öğe. Biri tutmazsa durur.
+- Yüklemeden önce hiç kaydı olmayan ilk açılışı ve her düğmeyi dene: inceleyen kişi tam bu durumdadır. Ayaz'da iki gerçek hata (ölü satın alma düğmesi, ses verilmeyince ölü "Başla") bu aşamada çıktı.
