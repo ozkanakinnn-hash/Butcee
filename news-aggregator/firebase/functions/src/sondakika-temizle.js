@@ -72,6 +72,8 @@ function seviye(a = {}, { flasKaynak = FLAS_KAYNAK } = {}) {
   const aiRet = (a.brief && a.brief.acil === false) || a.sd_hakem === false;
   const yeter = n >= flasKaynak || (n >= 2 && depremBuyuklugu(baslik) >= 4.5);
   if (yeter && !beyan && !aiRet && (mk.isOlaganustu(baslik) || require('./gorsel').hassasOlay(baslik))) return 'flas';
+  // İlk bilgi olarak hakem onayıyla çıkmış haber ikinci yayıncıyla son dakikada kalır (FLAŞ yine 3 yayıncı ister)
+  if (a.ilk_onay === true && n >= 2 && !beyan && !aiRet) return 'son_dakika';
   // Geniş kitle (asgari ücret, zam, faiz…) en az 3 yayıncı; konu ne olursa olsun 6+ yayıncı
   if (n >= 6 || (n >= 3 && mk.genisKitle(baslik))) return 'son_dakika';
   return '';
@@ -89,6 +91,7 @@ function karar(a = {}, now = Date.now()) {
   const son = Math.max(ilk, ms(a.brief && a.brief.at), ms(a.sd_elle_at));
   if (a.sd_elle === false) return { sd: false, seviye: '', neden: 'editör kaldırdı' };
   if (a.sd_elle === true && now - ms(a.sd_elle_at) <= PENCERE_MS) return { sd: true, seviye: a.sd_seviye || 'son_dakika', neden: 'editör' };
+  if (a.ilk_bilgi === true) return { sd: true, seviye: 'ilk', neden: 'ilk bilgi' }; // süresini src/ilk-bilgi.js izler
   const sv = seviye(a);
   if (!sv) return { sd: false, seviye: '', neden: 'sıradan' };
   if (!ilk || now - son > PENCERE_MS || now - ilk > AZAMI_MS) return { sd: false, seviye: sv, neden: 'eski' };
@@ -103,6 +106,7 @@ function tasinmali(a = {}, now = Date.now()) {
 
 /** Kararı belgeye uygulamak için gereken alan değişiklikleri (değişiklik yoksa null). */
 function guncelleme(a = {}, k, { now = Date.now(), FieldValue, Timestamp, db } = {}) {
+  if (k.seviye === 'ilk') return null; // alanlarını ilk-bilgi.js yazar
   const cat = catId(a.category_id);
   const u = {};
   if (k.sd) {

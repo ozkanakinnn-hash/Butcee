@@ -412,7 +412,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     const published = verify.score >= min && Boolean(v.title);
     const siteda = verify.score >= siteMin && Boolean(v.title);
     await Promise.allSettled(ids.map((id) => db.doc(`articles/${id}`).update(id === story.id
-      ? { ...common, verified: published, site_listed: siteda, verified_at: Timestamp.fromMillis(vat) }
+      ? { ...common, ilk_bilgi: FieldValue.delete(), verified: published, site_listed: siteda, verified_at: Timestamp.fromMillis(vat) }
       : common)));
     // Yayına giren son dakika adayı aynı turda son dakikaya alınır (masa bir sonraki turu beklemez)
     if (published && acilHaber(story)) { try { await require('./sondakika-temizle').tekHaber(db, story.id, { now }); } catch { /* masa sonraki turda yapar */ } }

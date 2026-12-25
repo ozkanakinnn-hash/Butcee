@@ -75,7 +75,7 @@ async function acilYayin(db, { now, gecen, runBriefs, tekHaber }) {
 
 /** Bir nöbet dakikası. `xGonder(db)`: X adımı (index.js verir; anahtarlar orada). */
 async function runNobet(db, { now = Date.now(), m = bellek, fetchImpl, notifyOptions, xGonder, saat = Date.now,
-  runBriefs = require('./editor-ozet').runBriefs, tekHaber = require('./sondakika-temizle').tekHaber } = {}) {
+  runBriefs = require('./editor-ozet').runBriefs, tekHaber = require('./sondakika-temizle').tekHaber, ilkBilgi = require('./ilk-bilgi').runIlkBilgi } = {}) {
   const bas = saat();
   const gecen = () => saat() - bas;
   await ayarlariYukle(db, m, now);
@@ -100,6 +100,8 @@ async function runNobet(db, { now = Date.now(), m = bellek, fetchImpl, notifyOpt
     const bildirim = await sendNewsNotifications(db, results, m.kategoriler, { now, ...(notifyOptions || {}) });
     const out = { status: 'tamam', added, bildirim: (bildirim && bildirim.sent) || 0 };
     try { Object.assign(out, await acilYayin(db, { now, gecen, runBriefs, tekHaber })); } catch (err) { out.ozetHata = err.message.slice(0, 160); }
+    // Tek büyük yayıncıdan acil haber: yalnız uygulamada "İlk bilgi" (hakem onayıyla)
+    if (gecen() < X_SINIR_MS) try { const i = await ilkBilgi(db, { now }); if (i.yayinlanan) out.ilkBilgi = i.yayinlanan; } catch (err) { out.ilkHata = err.message.slice(0, 160); }
     if (xGonder && out.acil && gecen() < X_SINIR_MS && await kilit.acquire(db, 'x_yayin', { owner, ttlMs: NOBET_TTL })) {
       try { out.x = await xGonder(db); } catch (err) { out.xHata = err.message.slice(0, 160); } finally { await kilit.release(db, 'x_yayin', { owner }).catch(() => {}); }
     }

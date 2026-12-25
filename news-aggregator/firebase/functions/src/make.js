@@ -122,7 +122,7 @@ function gercekSonDakika(story = {}, { now = Date.now(), sonDakikaKaynak = 6 } =
 
 /** Doğrulanmış haberin yapay zekâ başlığı ve özetinin ilk cümlesi (yoksa boş). */
 function aiFields(a = {}) {
-  if (a.verified !== true || !String(a.ai_title || '').trim()) return { title: '', ozet1: '', photoUrl: '', credit: '' };
+  if (a.verified !== true || a.ilk_bilgi === true || !String(a.ai_title || '').trim()) return { title: '', ozet1: '', photoUrl: '', credit: '' };
   const text = String((a.brief && a.brief.text) || '').trim();
   const m = /^(.{40,220}?[.!?])(\s|$)/.exec(text);
   const v = a.visual || {};
@@ -805,7 +805,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     // Site bağlantısı: olayın doğrulanmış sayfası varsa (haberakisi.web.app/h/<id>). Kapatmak: x_site_link=false;
     // ana gönderi yerine altına yanıt olarak: x_site_link_yanit=true
     const artData = artSnap.data() || {};
-    const sayfaVar = artData.verified === true && artData.ai_title && artData.brief && artData.brief.text;
+    const sayfaVar = artData.verified === true && artData.ilk_bilgi !== true && artData.ai_title && artData.brief && artData.brief.text;
     const siteUrl = config.x_site_link !== false && sayfaVar ? `${require('./haber-sayfa').SITE}/h/${story.id}` : '';
     const shown = { ...base0, ozet1: ozetMetni, ...(siteUrl && config.x_site_link_yanit !== true ? { siteUrl } : {}) };
     // Faz 3: telifsiz görsel kart (kendi tasarımımız) → Make'e `gorsel_kart`; hata olursa kartsız gider

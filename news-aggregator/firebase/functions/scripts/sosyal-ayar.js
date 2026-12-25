@@ -13,7 +13,7 @@ const ALLOWED = {
   x_resmi_gazete: 'boolean', x_piyasa_alarm: 'boolean', x_gundem_soz: 'boolean', x_yazili_kart: 'boolean', x_kart_foto_ara: 'boolean', flood_enabled: 'boolean', x_yorum_listesi: 'boolean', x_yorum_saat: 'number', x_otomatik_azalt: 'boolean', x_hizli_serit: 'boolean', x_gelisme: 'boolean', x_gelisme_gunluk: 'number', full_feed: 'boolean', bulletin_paper: 'boolean', share_links: 'boolean', x_olaganustu: 'boolean', make_daily_cap: 'number', make_gap_min: 'number', make_gap_peak_min: 'number', ai_gap_min: 'number', breaking_instant_sources: 'number', breaking_gap_min: 'number', gundem_min_sources: 'number',
   send_akis: 'boolean', akis_dry_run: 'boolean', akis_bulten_birlikte: 'boolean',
   send_breaking: 'boolean', send_gundem: 'boolean', send_bulletin: 'boolean', test_ping: 'boolean',
-  rapor_enabled: 'boolean', rapor_simdi: 'boolean', kalite_rapor: 'boolean', kalite_simdi: 'boolean', kacan_alarm: 'boolean', nobet: 'boolean', x_flas_hakem: 'boolean', rapor_saat: 'number', patron_rapor_test: 'boolean', uyari_enabled: 'boolean',
+  rapor_enabled: 'boolean', rapor_simdi: 'boolean', kalite_rapor: 'boolean', kalite_simdi: 'boolean', kacan_alarm: 'boolean', nobet: 'boolean', ilk_bilgi: 'boolean', x_flas_hakem: 'boolean', rapor_saat: 'number', patron_rapor_test: 'boolean', uyari_enabled: 'boolean',
   performans_enabled: 'boolean', panel_kur: 'boolean', buffer_kesif: 'boolean', performans_test: 'boolean', ogrenme: 'boolean', x_kart: 'boolean',
   kanal_kapat: 'boolean', kanal_ac: 'boolean',
   flood_enabled: 'boolean', flood_saat: 'number', flood_simdi: 'boolean', flood_onizle: 'boolean', app_link: 'boolean',

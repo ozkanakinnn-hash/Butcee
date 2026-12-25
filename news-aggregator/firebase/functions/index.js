@@ -107,6 +107,7 @@ async function haberTuru() {
     } catch (err) {
       logger.warn('Son Dakika sekmesi hatası', { error: err.message });
     }
+    try { await require('./src/ilk-bilgi').runIlkBilgi(db); } catch (err) { logger.warn('İlk bilgi hatası', { error: err.message }); }
     // Ek işler: hata verirlerse haber çekimi başarısız sayılmasın.
     // Uygulamada boş kategori sekmesi gösterilmesin: son 3 günde doğrulanmış olayı olan kategoriler (app_config/kategoriler)
     if (yavasTur) try { const kd = await require('./src/kategori-durum').runKategoriDurum(db); logger.info('Dolu kategoriler', kd); } catch (err) { logger.warn('Dolu kategoriler', { error: err.message }); }
