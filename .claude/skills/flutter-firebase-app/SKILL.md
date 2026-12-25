@@ -273,3 +273,13 @@ description: Flutter/FlutterFlow + Firebase (Firestore, Cloud Functions) uygulam
 - Yayın süresinin alt sınırı yayıncının kendi RSS gecikmesidir (çoğu 5–10 dk); tarama sıklığı bunu düşürmez.
 - FlutterFire: `firebase_*` paketlerini birlikte yükselt; biri eski kalırsa iOS'ta SwiftPM "firebase-ios-sdk" sürüm çakışması verir.
 - Açık depodan gizli depoya taşıma: `git filter-repo --path …` ile geçmişi ayır; push tetikli mağaza işlerini önce yalnız elle başlatılır yap; gizli depoda Actions dakikası sınırlı (macOS 10 kat sayılır); sırlar taşınmaz, yeniden girilir.
+
+## GitHub Actions dakikası (gizli depo)
+- Gizli depolarda hesap başına ayda 2.000 dakika ücretsizdir ve BÜTÜN gizli depolar aynı kotayı paylaşır; açık depolarda ücretsizdir.
+  Harcanan dakika depo silinince geri gelmez.
+- Her iş (job) en az 1 dakika sayılır, macOS 10 kattır. Kısa denetimleri ayrı işlere bölme: tek işte adım yap
+  (`if: ${{ !cancelled() }}` ile biri düşse de sonrakiler çalışır).
+- Gizli depoda testler `workflow_dispatch` ile elle; push + PR birlikte tetiklenirse aynı değişiklik iki kez sayılır. Zamanlanmış iş seyrek olmalı.
+- Belirti: iş hiç adım çalıştırmadan birkaç saniyede düşer; neden `check-runs/{iş}/annotations` içindedir
+  ("recent account payments have failed or your spending limit…"). Bu ileti kota bitince de çıkar.
+- "The job was not acquired by Runner" (macOS): GitHub'da boş makine yok; kod hatası değildir, yeniden dene.
