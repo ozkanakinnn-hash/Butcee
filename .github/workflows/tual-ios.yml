@@ -55,7 +55,7 @@ jobs:
   yukle:
     needs: sec
     if: needs.sec.outputs.islem == 'yukle'
-    runs-on: macos-15-intel        # macos-latest/macos-26 Kasım 2026'da sunucu alamadı
+    runs-on: macos-15   # Apple işlemcili: derleme Intel sunucudan 2-3 kat hızlı
     timeout-minutes: 120
     env:
       BUNDLE_IDS: akin.ai9
