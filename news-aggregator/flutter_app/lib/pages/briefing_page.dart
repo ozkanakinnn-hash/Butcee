@@ -166,7 +166,7 @@ String _upper(BuildContext c, String text) =>
     S.of(c).isEnglish ? text.toUpperCase() : text.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
 
 /// Gazete renkleri (uygulama temasından): çizgiler açıkta lacivert, koyuda açık lacivert.
-Color _ink(BuildContext c) => Theme.of(c).brightness == Brightness.dark ? AppTheme.accentDark : AppTheme.navy;
+Color _ink(BuildContext c) => HaberPalette.of(c).text;
 Color _accent(BuildContext c) => Theme.of(c).colorScheme.primary;
 Color _muted(BuildContext c) => Theme.of(c).colorScheme.onSurfaceVariant;
 Color _hair(BuildContext c) => Theme.of(c).colorScheme.outlineVariant;

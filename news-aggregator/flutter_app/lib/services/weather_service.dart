@@ -7,7 +7,10 @@ import 'package:http/http.dart' as http;
 
 /// Anlık hava durumu.
 class Weather {
-  const Weather({required this.place, required this.temperature, required this.symbol});
+  const Weather({required this.place, required this.temperature, required this.symbol, this.hours = const []});
+
+  /// Önümüzdeki saatler ve günler (sunucunun verdiği zaman noktaları).
+  final List<WeatherPoint> hours;
 
   final String place;
   final double temperature;
@@ -16,6 +19,15 @@ class Weather {
   final String symbol;
 
   String get baseSymbol => symbol.split('_').first;
+}
+
+/// Tek tahmin noktası.
+class WeatherPoint {
+  const WeatherPoint(this.at, this.temperature, this.symbol);
+
+  final DateTime at;
+  final double temperature;
+  final String symbol;
 }
 
 /// Konum (kaba, il düzeyi) + MET Norway (api.met.no) hava durumu.
@@ -77,19 +89,33 @@ class WeatherService {
       }
     } catch (_) {}
 
+    final w = await _fetch(pos.latitude, pos.longitude, place);
+    if (w == null) return _cache;
+    _cache = w;
+    _cachedAt = DateTime.now();
+    return w;
+  }
+
+  final _cityCache = <String, (DateTime, Weather)>{};
+
+  /// Seçilen ilin merkezine göre hava durumu (konum izni gerekmez; 30 dk önbellek).
+  Future<Weather?> forCity(String id, String name, (double, double) center) async {
+    final hit = _cityCache[id];
+    if (hit != null && DateTime.now().difference(hit.$1) < const Duration(minutes: 30)) return hit.$2;
+    final w = await _fetch(center.$1, center.$2, name);
+    if (w != null) _cityCache[id] = (DateTime.now(), w);
+    return w ?? hit?.$2;
+  }
+
+  Future<Weather?> _fetch(double lat, double lon, String place) async {
     // MET Norway en fazla 4 ondalık ister; gizlilik için 2 ondalık (≈1 km) gönderilir.
     final uri = Uri.https('api.met.no', '/weatherapi/locationforecast/2.0/compact', {
-      'lat': pos.latitude.toStringAsFixed(2),
-      'lon': pos.longitude.toStringAsFixed(2),
+      'lat': lat.toStringAsFixed(2),
+      'lon': lon.toStringAsFixed(2),
     });
     final res = await _client.get(uri, headers: {'User-Agent': _userAgent});
-    if (res.statusCode != 200) return _cache;
-    final w = parseMetNorway(jsonDecode(res.body) as Map<String, dynamic>, place);
-    if (w != null) {
-      _cache = w;
-      _cachedAt = DateTime.now();
-    }
-    return w;
+    if (res.statusCode != 200) return null;
+    return parseMetNorway(jsonDecode(res.body) as Map<String, dynamic>, place);
   }
 
   /// MET Norway "compact" yanıtından anlık değerleri çıkarır (test edilir).
@@ -100,7 +126,15 @@ class WeatherService {
     final temp = (data['instant']?['details']?['air_temperature'] as num?)?.toDouble();
     final symbol = (data['next_1_hours'] ?? data['next_6_hours'])?['summary']?['symbol_code'] as String? ?? 'cloudy';
     if (temp == null) return null;
-    return Weather(place: place, temperature: temp, symbol: symbol);
+    final hours = <WeatherPoint>[];
+    for (final e in series) {
+      final at = DateTime.tryParse('${e['time'] ?? ''}');
+      final d = e['data'] as Map<String, dynamic>? ?? const {};
+      final v = (d['instant']?['details']?['air_temperature'] as num?)?.toDouble();
+      final sym = (d['next_1_hours'] ?? d['next_6_hours'])?['summary']?['symbol_code'] as String?;
+      if (at != null && v != null && sym != null) hours.add(WeatherPoint(at, v, sym));
+    }
+    return Weather(place: place, temperature: temp, symbol: symbol, hours: hours);
   }
 }
 

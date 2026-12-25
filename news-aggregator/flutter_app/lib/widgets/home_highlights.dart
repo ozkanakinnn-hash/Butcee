@@ -9,7 +9,6 @@ import '../pages/article_detail_page.dart';
 import '../pages/briefing_page.dart';
 import '../pages/library_page.dart';
 import '../pages/quakes_page.dart';
-import 'info_strip.dart';
 import 'responsive.dart';
 
 /// "Tümü" sekmesinin en üstü — uygulamanın kendi özellikleri öne çıkar:
@@ -100,11 +99,6 @@ class HomeHighlights extends StatelessWidget {
                       ),
               ],
               EditorPicksSection(repository: repository, interests: interests, max: wide ? 5 : 3),
-              if (showWeather)
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: Padding(padding: EdgeInsets.only(top: 8), child: WeatherChip()),
-                ),
             ],
           ),
         );

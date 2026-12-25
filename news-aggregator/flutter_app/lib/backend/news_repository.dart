@@ -48,11 +48,11 @@ class NewsRepository {
   }
 
   /// Son depremler (quakes/latest; sunucu 2 dakikada bir yeniler).
-/// Son Dakika zaman çizelgesi: son 24 saatte son dakikaya girmiş olaylar (`sd_at`, sunucunun son dakika masası
+  /// Son Dakika zaman çizelgesi: son 7 günde (sessiz günde sayfa boş kalmasın) son dakikaya girmiş olaylar (`sd_at`, sunucunun son dakika masası
   /// yazar; kalıcı), en yeni önce, canlı dinleme. Tek alanlı aralık sorgusu → ek dizin gerekmez. Şu an süren son
   /// dakikalar [ArticlesRecord.isLiveBreaking] ile işaretlenir.
   Stream<List<ArticlesRecord>> watchBreakingTimeline({DateTime? now, int limit = 40}) {
-    final since = (now ?? DateTime.now()).subtract(const Duration(hours: 24));
+    final since = (now ?? DateTime.now()).subtract(const Duration(days: 7));
     return _db
         .collection('articles')
         .where('sd_at', isGreaterThanOrEqualTo: Timestamp.fromDate(since))

@@ -6,38 +6,47 @@ import '../backend/remote_config.dart';
 import '../backend/schema/articles_record.dart';
 import '../data/cities.dart';
 import '../l10n/app_strings.dart';
-import '../services/library_store.dart';
+import '../services/live_signals.dart';
+import '../services/speech.dart' show briefingSpeechText;
 import '../theme.dart';
 import '../utils/time_ago.dart';
-import '../widgets/article_actions.dart';
-import '../widgets/home_highlights.dart';
-import '../widgets/bulletin_paper.dart';
-import '../widgets/premium.dart';
+import '../widgets/info_strip.dart';
+import '../widgets/listen_button.dart';
+import '../widgets/news_row.dart';
+import '../widgets/observance_banner.dart';
+import '../widgets/premium.dart' show heroSceneFor;
+import '../widgets/remote_banner.dart';
 import '../widgets/responsive.dart';
+import '../widgets/shell.dart';
+import 'briefing_page.dart' show BriefingPage;
 import 'city_picker_page.dart';
 import 'home_layout_page.dart';
-import 'library_page.dart';
-import 'quakes_page.dart';
 import 'story_page.dart';
 
-/// "Bugün": kişisel haber panosu — yalnızca başka bir liste değil, kullanıcının gündemini takip edip
-/// yönettiği merkez. Bölümler (sıra ve görünürlük) kullanıcı tarafından düzenlenir (Ayarlar → Ana sayfa düzeni);
-/// varsayılan sıra uzaktan ayardan (`app_config/main.home_sections`) gelebilir.
+/// "Bugün": günün manşeti ve haberleri. Üstten alta: duyuru, süren büyük deprem / canlı maç uyarısı, veri şeridi,
+/// manşet, bülten bandı, günün haberleri, yerel haberler, olay dosyaları. Son üç bölümün sırası ve görünürlüğü
+/// kullanıcıya ait (Bugün sayfasını düzenle); her parça uzaktan da kapatılabilir (`app_config/main`).
 class TodayPage extends StatefulWidget {
   const TodayPage({
     super.key,
     required this.settings,
     required this.repository,
-    this.onOpenMarkets,
+    this.signals,
+    this.onOpenLive,
     this.onSeeAll,
     this.now,
   });
 
   final AppSettings settings;
   final NewsRepository repository;
-  final VoidCallback? onOpenMarkets;
 
-  /// "Senin İçin → Tümü": doğrulanmış olayların tam akışı (Gündem sekmesi).
+  /// Süren büyük deprem ve canlı maç (kabuktan gelir; yoksa uyarı gösterilmez).
+  final LiveSignals? signals;
+
+  /// Canlı Takip'te bir bölümü açar: quakes, scores, markets, weather.
+  final void Function(String section)? onOpenLive;
+
+  /// "Tümü": doğrulanmış olayların tam akışı (Gündem sekmesi).
   final VoidCallback? onSeeAll;
   final DateTime? now;
 
@@ -47,26 +56,54 @@ class TodayPage extends StatefulWidget {
 
 class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixin {
   late Future<_TodayData> _data = _load();
+  late String _city = widget.settings.city;
+  late String _interests = widget.settings.interests.join(',');
 
   @override
   bool get wantKeepAlive => true;
 
+  @override
+  void initState() {
+    super.initState();
+    widget.settings.addListener(_onSettings);
+  }
+
+  @override
+  void dispose() {
+    widget.settings.removeListener(_onSettings);
+    super.dispose();
+  }
+
+  /// İl ya da ilgi alanı değişince pano kendini yeniler (elle çekmeye gerek kalmaz).
+  void _onSettings() {
+    final interests = widget.settings.interests.join(',');
+    if (_city == widget.settings.city && _interests == interests) return;
+    _city = widget.settings.city;
+    _interests = interests;
+    if (mounted) _refresh();
+  }
+
   Future<_TodayData> _load() async {
     final repo = widget.repository;
     final settings = widget.settings;
-    // 1.1.1: panodaki her şey doğrulanmış olaylardan (yapay zekâ başlığı + lisanslı görsel); yayıncı başlığı yok.
+    // Panodaki her şey doğrulanmış olaylardan (yapay zekâ başlığı); yayıncı başlığı yok.
     List<VerifiedPick> picks = const [];
+    var failed = false;
     try {
       picks = await repo.fetchVerifiedPicks();
-    } catch (_) {}
-    // Editörün seçimi manşeti kaldırıldı (1.1.1): tüm doğrulanmış olaylar "Senin İçin"de, ilgi alanına uyanlar önce,
-    // her grupta yapay zekâ editörünün sırası korunur.
+    } catch (_) {
+      failed = true;
+    }
+    final now = widget.now ?? DateTime.now();
+    // Manşet: şu an süren son dakika; yoksa editör sıralamasının ilki. Kalanlar: ilgi alanına uyanlar önce,
+    // her grupta editörün sırası korunur.
     final interests = settings.interests.toSet();
     bool mine(VerifiedPick p) =>
         interests.contains(p.article.categoryId?.id) || (p.article.isBreaking && interests.contains('son-dakika'));
-    // Yalnız yapay zekânın hazırladığı ve lisanslı görseli seçilmiş olaylar (görselsiz olay bu bölüme girmez)
-    final withVisual = picks.where((p) => p.article.visual != null);
-    final forYou = [...withVisual.where(mine), ...withVisual.where((p) => !mine(p))].take(8).toList();
+    final live = picks.where((p) => p.article.isLiveBreaking && p.article.isFreshBreakingAt(now));
+    final lead = live.isNotEmpty ? live.first : picks.firstOrNull;
+    final others = picks.where((p) => p != lead);
+    final list = [...others.where(mine), ...others.where((p) => !mine(p))].map((p) => p.article).toList();
     final stories = picks
         .map((p) => p.article)
         .where((a) => a.storyItems.where((i) => !i.weak).length >= 2)
@@ -78,33 +115,25 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
         local = await repo.fetchCityArticles(settings.city, limit: 4);
       } catch (_) {}
     }
-    // Günün bülteni (sabah/öğle/akşam/gece): sunucunun yapay zekâyla hazırladığı son bülten (14 saatten eski değilse);
-    // maddeler doğrulanmış olayın AI başlığı + özetinin ilk bölümü + lisanslı görseliyle. Yoksa yukarıdaki seçki.
-    var bulletin = const <ArticlesRecord>[];
-    var lead = '';
-    var slot = '';
+    // Günün bülteni (sabah/öğle/akşam/gece): 14 saatten eskiyse gösterilmez.
+    Map<String, dynamic>? briefing;
     try {
       final b = await repo.fetchBriefing();
       final created = (b?['created_ms'] as num?)?.toInt() ?? 0;
-      final now = (widget.now ?? DateTime.now()).millisecondsSinceEpoch;
-      if (b != null && now - created < const Duration(hours: 14).inMilliseconds) {
-        final ids = [
-          for (final i in (b['items'] as List? ?? const []))
-            if (i is Map) '${i['id'] ?? ''}',
-        ];
-        final arts = await repo.fetchArticlesByIds(ids);
-        bulletin = arts.where((a) => a.verified && a.hasVerifiedContent).toList();
-        lead = '${b['ai_summary'] ?? ''}'.trim();
-        slot = bulletinSlotName('${b['slot'] ?? ''}');
+      final count = ((b?['items'] as List?) ?? const []).whereType<Map>().length;
+      if (b != null &&
+          count >= 3 &&
+          now.millisecondsSinceEpoch - created < const Duration(hours: 14).inMilliseconds) {
+        briefing = b;
       }
     } catch (_) {}
     return _TodayData(
-      forYou: forYou,
+      lead: lead?.article,
+      articles: list,
       stories: stories,
       local: local,
-      bulletin: bulletin.length >= 3 ? bulletin : const [],
-      bulletinLead: bulletin.length >= 3 ? lead : '',
-      bulletinSlot: slot,
+      briefing: briefing,
+      failed: failed,
     );
   }
 
@@ -118,9 +147,10 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
   Widget build(BuildContext context) {
     super.build(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([widget.settings, LibraryStore.instance, RemoteConfigService.instance]),
+      listenable: Listenable.merge([widget.settings, RemoteConfigService.instance, ?widget.signals]),
       builder: (context, _) {
         final config = RemoteConfigService.instance.value;
+        final now = widget.now ?? DateTime.now();
         final sections = resolveHomeSections(
           userOrder: widget.settings.homeSectionOrder,
           userHidden: widget.settings.hiddenHomeSections,
@@ -139,15 +169,29 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
                 padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 24),
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
-                  GreetingHero(
-                    now: widget.now,
-                    showWeather: widget.settings.weatherEnabled,
-                    onWeatherTap: widget.onOpenMarkets,
-                  ),
-                  for (final id in sections) ?_section(context, id, data, loading: !snap.hasData),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: Center(
+                  const RemoteBanner(),
+                  const ObservanceBanner(),
+                  if (widget.signals != null) LiveAlertBar(signals: widget.signals!, onOpen: widget.onOpenLive),
+                  if (config.showDataStrip)
+                    DataStrip(settings: widget.settings, repository: widget.repository, onOpen: widget.onOpenLive),
+                  if (data == null)
+                    const _Skeleton()
+                  else ...[
+                    if (config.showLead && data.lead != null)
+                      LeadStory(
+                        key: const ValueKey('today-lead'),
+                        article: data.lead!,
+                        repository: widget.repository,
+                        now: now,
+                        allowPhoto: config.leadPhoto,
+                      ),
+                    if (config.showBriefing && data.briefing != null) _BulletinBand(briefing: data.briefing!, now: now),
+                    if (data.lead == null) _Empty(failed: data.failed, onRetry: _refresh),
+                    for (final (i, id) in sections.indexed) ?_section(context, id, data, config, now, first: i == 0),
+                  ],
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 12),
                       child: TextButton.icon(
                         key: const ValueKey('edit-home'),
                         icon: const Icon(Icons.tune_rounded),
@@ -165,147 +209,88 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
     );
   }
 
-  Widget? _section(BuildContext context, String id, _TodayData? data, {required bool loading}) {
+  Widget? _section(
+    BuildContext context,
+    String id,
+    _TodayData data,
+    RemoteConfig config,
+    DateTime now, {
+    required bool first,
+  }) {
     final s = S.of(context);
     final settings = widget.settings;
-    final now = widget.now ?? DateTime.now();
+    Widget rows(List<ArticlesRecord> list, {bool firstDivider = false}) => Column(
+      children: [
+        for (final (i, a) in list.indexed)
+          NewsRow(
+            article: a,
+            repository: widget.repository,
+            now: now,
+            divider: i > 0 || firstDivider,
+            compact: settings.feedLayout == FeedLayout.compact,
+          ),
+      ],
+    );
     switch (id) {
       case 'interests':
-        final bulletin = data?.bulletin ?? const <ArticlesRecord>[];
-        if (bulletin.isNotEmpty && RemoteConfigService.instance.value.bulletinPaper) {
-          // Günün bülteni tek bir gazete sayfası gibi: künye, AI özeti, tüm haberler alt alta (özetin tamamı + kaynak)
-          return BulletinPaper(
-            key: const ValueKey('today-bulletin'),
-            articles: bulletin,
-            repository: widget.repository,
-            lead: data!.bulletinLead,
-            slot: data.bulletinSlot,
-            now: widget.now,
-          );
-        }
-        final list = data?.forYou ?? const [];
-        if (list.isEmpty) {
-          if (loading) return const _CardSkeleton(height: 116);
-          return null;
-        }
+        final all = [if (!config.showLead) ?data.lead, ...data.articles];
+        final list = all.take(config.todayCount).toList();
+        if (list.isEmpty) return null;
         return Column(
           key: const ValueKey('today-for-you'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Günün bülteni: başlık saat dilimine göre (Sabah/Öğle/Akşam/Gece Bülteni) + yapay zekâ editörü açıklaması
-            BulletinHeader(now: widget.now, onSeeAll: widget.onSeeAll),
-            // Sırayla yer değiştirir: ilk kartta görsel sağda, sonra solda…
-            for (final (i, p) in list.indexed)
-              ForYouCard(
-                article: p.article,
-                repository: widget.repository,
-                onem: p.onem,
-                now: now,
-                imageRight: i.isOdd,
+            // Başta: manşetin devamı, ayrı başlık gerekmez. Kullanıcı alta taşıdıysa bölüm başlığıyla.
+            if (first)
+              rows(list, firstDivider: data.briefing == null)
+            else
+              SectionBlock(title: s.sectionName('interests'), padded: false, child: rows(list)),
+            if (widget.onSeeAll != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
+                child: OutlinedButton(
+                  key: const ValueKey('today-see-all'),
+                  onPressed: widget.onSeeAll,
+                  child: Text(s.allNews),
+                ),
               ),
           ],
         );
       case 'stories':
-        final list = data?.stories ?? const [];
-        if (list.isEmpty) return null;
-        return _Card(
+        if (data.stories.isEmpty) return null;
+        return SectionBlock(
           key: const ValueKey('today-stories'),
           title: s.storyFiles,
-          subtitle: s.storyFilesDesc,
           child: Column(
-            children: [for (final a in list) _StoryRow(article: a, repository: widget.repository)],
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(s.storyFilesDesc, style: TextStyle(color: HaberPalette.of(context).text2, fontSize: 14)),
+              for (final (i, a) in data.stories.indexed)
+                _StoryRow(article: a, repository: widget.repository, divider: i > 0),
+            ],
           ),
         );
       case 'local':
+        void pick() => Navigator.of(context).push(CityPickerPage.route(settings));
         final city = settings.city;
         if (city.isEmpty) {
-          return _Card(
+          return SectionBlock(
             key: const ValueKey('today-local'),
             title: s.localNews,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.location_city_rounded),
-              title: Text(s.chooseCityTitle),
-              subtitle: Text(s.chooseCityDesc),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => Navigator.of(context).push(CityPickerPage.route(settings)).then((_) => _refresh()),
-            ),
+            action: s.chooseCityTitle,
+            onAction: pick,
+            child: Text(s.chooseCityDesc, style: TextStyle(color: HaberPalette.of(context).text2, fontSize: 14.5)),
           );
         }
-        final list = data?.local ?? const [];
-        if (list.isEmpty && loading) return const _CardSkeleton();
-        return _Card(
+        return SectionBlock(
           key: const ValueKey('today-local'),
-          title: s.upper(s.fromCity(cityName(city))),
-          action: TextButton(
-            onPressed: () => Navigator.of(context).push(CityPickerPage.route(settings)).then((_) => _refresh()),
-            child: Text(s.change),
-          ),
-          child: list.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(s.noLocalNews, style: Theme.of(context).textTheme.bodySmall),
-                )
-              : Column(
-                  children: [for (final a in list) _MiniRow(article: a, now: now)],
-                ),
-        );
-      case 'continue':
-        final history = LibraryStore.instance.history.take(3).toList();
-        if (history.isEmpty) return null;
-        return _Card(
-          key: const ValueKey('today-continue'),
-          title: s.continueReading,
-          child: Column(
-            children: [for (final e in history) _MiniRow(article: e.toRecord(), now: now)],
-          ),
-        );
-      case 'saved':
-        final saved = LibraryStore.instance.saved;
-        if (saved.isEmpty) return null;
-        return _Card(
-          key: const ValueKey('today-saved'),
-          title: '${s.savedArticles} (${saved.length})',
-          action: TextButton(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LibraryPage())),
-            child: Text(s.seeAll),
-          ),
-          child: Column(
-            children: [for (final e in saved.take(3)) _MiniRow(article: e.toRecord(), now: now)],
-          ),
-        );
-      case 'shortcuts':
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 64,
-                  child: ShortcutTile(
-                    key: const ValueKey('tile-quakes'),
-                    icon: Icons.crisis_alert_outlined,
-                    title: s.recentQuakes,
-                    subtitle: s.quakesTileDesc,
-                    onTap: () => Navigator.of(context).push(QuakesPage.route()),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: SizedBox(
-                  height: 64,
-                  child: ShortcutTile(
-                    key: const ValueKey('tile-markets'),
-                    icon: Icons.currency_exchange_rounded,
-                    title: s.markets,
-                    subtitle: s.marketsTileDesc,
-                    onTap: widget.onOpenMarkets ?? () {},
-                  ),
-                ),
-              ),
-            ],
-          ),
+          title: s.fromCity(cityName(city)),
+          action: s.change,
+          onAction: pick,
+          padded: data.local.isEmpty,
+          child: data.local.isEmpty
+              ? Text(s.noLocalNews, style: TextStyle(color: HaberPalette.of(context).text2, fontSize: 14.5))
+              : rows(data.local),
         );
     }
     return null;
@@ -314,181 +299,248 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
 
 class _TodayData {
   const _TodayData({
-    required this.forYou,
+    required this.lead,
+    required this.articles,
     required this.stories,
     required this.local,
-    this.bulletin = const [],
-    this.bulletinLead = '',
-    this.bulletinSlot = '',
+    required this.briefing,
+    required this.failed,
   });
 
-  /// Bültenin dilimi (sabah/ogle/aksam/gece); başlık buna göre.
-  final String bulletinSlot;
+  final ArticlesRecord? lead;
 
-  /// Saat diliminin bülteni (sunucunun yapay zekâ bülteni; doğrulanmış maddeler, sunucu sırası).
-  final List<ArticlesRecord> bulletin;
-  final String bulletinLead;
-
-  /// Doğrulanmış olaylar: ilgi alanlarına uyanlar önce (yapay zekâ editörünün sırası korunur).
-  final List<VerifiedPick> forYou;
+  /// Manşet dışındaki doğrulanmış olaylar, gösterim sırasıyla.
+  final List<ArticlesRecord> articles;
   final List<ArticlesRecord> stories;
   final List<ArticlesRecord> local;
+
+  /// Güncel bülten (`briefings/latest`).
+  final Map<String, dynamic>? briefing;
+  final bool failed;
 }
 
-/// Pano kartı: beyaz yüzey, yuvarlak köşe; başlık küçük büyük harf (gazete) + sağda eylem.
-class _Card extends StatelessWidget {
-  const _Card({super.key, this.title, this.subtitle, this.action, required this.child});
+/// Süren önemli olay: büyük deprem ya da takip edilen takımın canlı maçı. Dokununca Canlı Takip açılır.
+class LiveAlertBar extends StatelessWidget {
+  const LiveAlertBar({super.key, required this.signals, this.onOpen});
 
-  final String? title;
-  final String? subtitle;
-  final Widget? action;
-  final Widget child;
+  final LiveSignals signals;
+  final void Function(String section)? onOpen;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final s = S.of(context);
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-      decoration: BoxDecoration(
-        color: AppTheme.card(context),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: theme.dividerColor),
+    final q = signals.bigQuake;
+    final m = signals.myLiveMatch;
+    Widget bar(String section, String strong, String text) => Material(
+      color: AppTheme.breaking,
+      child: InkWell(
+        key: ValueKey('live-alert-$section'),
+        onTap: onOpen == null ? null : () => onOpen!(section),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
+          child: Row(
+            children: [
+              Text(
+                strong,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  text,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.3),
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white),
+            ],
+          ),
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (title != null)
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    s.upper(title!),
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.0,
-                      color: theme.colorScheme.primary,
+    );
+    return Column(
+      children: [
+        if (q != null)
+          bar(
+            'quakes',
+            q.mag.toStringAsFixed(1).replaceAll('.', s.isEnglish ? '.' : ','),
+            '${s.quakeAlertTitle}: ${q.placeOrDefault}, ${timeAgo(q.at, s, now: signals.now)}',
+          ),
+        if (m != null)
+          bar(
+            'scores',
+            '${m.homeGoals}–${m.awayGoals}',
+            '${m.home.name} – ${m.away.name}, ${m.status == 'HT' ? s.halfTimeLong : "${m.elapsed ?? ''}'"}',
+          ),
+      ],
+    );
+  }
+}
+
+/// Bülten bandı: "Öğle Bülteni / Günün 5 haberi" + Dinle, Oku.
+class _BulletinBand extends StatelessWidget {
+  const _BulletinBand({required this.briefing, required this.now});
+
+  final Map<String, dynamic> briefing;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final p = HaberPalette.of(context);
+    final b = briefing;
+    final id = '${b['id'] ?? ''}';
+    final items = ((b['items'] as List?) ?? const []).whereType<Map>().toList();
+    final slot = bulletinSlotName('${b['slot'] ?? ''}');
+    void open() => Navigator.of(context).push(BriefingPage.route(id: id.isEmpty ? null : id));
+    return Material(
+      key: const ValueKey('today-bulletin'),
+      color: p.card,
+      child: InkWell(
+        onTap: open,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
+          // Büyük yazıda düğmeler alta geçer, metin sıkışmaz
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 6,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.bulletinTitle(slot.isEmpty ? heroSceneFor(now) : slot),
+                    style: TextStyle(color: p.text, fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                  Text(s.todaysStories(items.length), style: TextStyle(color: p.text2, fontSize: 13.5, height: 1.35)),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListenButton(
+                    id: 'briefing-$id',
+                    outlined: true,
+                    text: briefingSpeechText(
+                      intro: '',
+                      summary: '${b['ai_summary'] ?? ''}'.trim(),
+                      titles: [for (final e in items.take(7)) '${e['title'] ?? ''}'],
                     ),
                   ),
-                ),
-                ?action,
-              ],
-            ),
-          if (subtitle != null)
-            Text(subtitle!, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-          child,
+                  const SizedBox(width: 8),
+                  OutlinedButton(key: const ValueKey('bulletin-read'), onPressed: open, child: Text(s.read)),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Yüklenirken manşet ve satırların yeri (sayfa zıplamasın).
+class _Skeleton extends StatelessWidget {
+  const _Skeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = HaberPalette.of(context);
+    Widget line(double w, double h) => Align(
+      alignment: Alignment.centerLeft,
+      child: FractionallySizedBox(
+        widthFactor: w,
+        child: Container(
+          height: h,
+          margin: const EdgeInsets.only(bottom: 8),
+          decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(4)),
+        ),
+      ),
+    );
+    return Column(
+      children: [
+        Container(height: 186, color: p.card),
+        for (var i = 0; i < 4; i++)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 4),
+            child: Column(children: [line(0.4, 12), line(1, 18), line(0.7, 18)]),
+          ),
+      ],
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty({required this.failed, required this.onRetry});
+
+  final bool failed;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 48, 32, 32),
+      child: Column(
+        children: [
+          Text(failed ? s.loadError : s.noVerifiedInCategory, textAlign: TextAlign.center),
+          TextButton(onPressed: onRetry, child: Text(s.retry)),
         ],
       ),
     );
   }
 }
 
-class _CardSkeleton extends StatelessWidget {
-  const _CardSkeleton({this.height = 96});
-
-  final double height;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: height,
-    margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
-      borderRadius: BorderRadius.circular(18),
-    ),
-  );
-}
-
-/// Kısa haber satırı: serif başlık + kaynak · zaman.
-class _MiniRow extends StatelessWidget {
-  const _MiniRow({required this.article, required this.now});
-
-  final ArticlesRecord article;
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final theme = Theme.of(context);
-    final read = LibraryStore.instance.isRead(article);
-    return InkWell(
-      onTap: () => openArticle(context, article),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              article.displayTitle,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: read ? theme.colorScheme.onSurfaceVariant : null,
-              ),
-            ),
-            Text(
-              [article.sourceName, timeAgo(article.publishedAt, s, now: now)].where((e) => e.isNotEmpty).join(' · '),
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Olay dosyası kartı satırı: başlık, yayıncılar, rakam farkı.
+/// Olay dosyası satırı: başlık, yayıncılar, varsa rakam farkı.
 class _StoryRow extends StatelessWidget {
-  const _StoryRow({required this.article, required this.repository});
+  const _StoryRow({required this.article, required this.repository, required this.divider});
 
   final ArticlesRecord article;
   final NewsRepository repository;
+  final bool divider;
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final theme = Theme.of(context);
-    final items = article.storyItems.where((i) => !i.weak).toList();
+    final p = HaberPalette.of(context);
+    final sources = {for (final i in article.storyItems) if (!i.weak) i.source}.toList();
     return InkWell(
       onTap: () => Navigator.of(context).push(StoryPage.route(article, repository: repository)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        decoration: divider ? BoxDecoration(border: Border(top: BorderSide(color: p.border))) : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               article.displayTitle,
-              style: theme.textTheme.titleMedium?.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                fontFamily: AppTheme.serif,
+                color: p.text,
+                fontSize: 18.5,
+                fontWeight: FontWeight.w600,
+                height: 1.2,
+              ),
             ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final i in items.take(4))
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: theme.dividerColor),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(i.source, style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600)),
-                  ),
-                if (items.length > 4) Text('+${items.length - 4}', style: theme.textTheme.labelSmall),
-              ],
+            const SizedBox(height: 4),
+            Text(
+              [sources.take(4).join(', '), if (sources.length > 4) '+${sources.length - 4}'].join(' '),
+              style: TextStyle(color: p.text2, fontSize: 13.5),
             ),
             if (article.storyConflict.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 6),
+                padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  '${s.conflictTitle} · ${s.compare} ›',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: const Color(0xFFC2410C),
-                    fontWeight: FontWeight.w600,
-                  ),
+                  s.conflictTitle,
+                  style: TextStyle(color: p.accentLight, fontSize: 13.5, fontWeight: FontWeight.w500),
                 ),
               ),
           ],
@@ -496,15 +548,6 @@ class _StoryRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Bülten kartı için özetin ilk bir-iki cümlesi (en çok ~180 karakter).
-String bulletinSnippet(String text) {
-  final t = text.trim();
-  if (t.length <= 180) return t;
-  final cut = t.substring(0, 180);
-  final dot = cut.lastIndexOf(RegExp(r'[.!?]\s'));
-  return dot >= 60 ? cut.substring(0, dot + 1) : '${cut.substring(0, cut.lastIndexOf(' '))}…';
 }
 
 /// Sunucu dilim anahtarı → başlık dilimi (am → sabah, noon → ogle, pm → aksam, night → gece).

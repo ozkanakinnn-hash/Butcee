@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 /// categories.icon_name → Material ikon eşlemesi. Yeni kategori eklerken buraya da ekleyin.
 const Map<String, IconData> categoryIcons = {
-  'bolt': Icons.bolt_rounded,
+  'bolt': Icons.campaign_outlined,
   'newspaper': Icons.newspaper_rounded,
   'show_chart': Icons.show_chart_rounded,
   'trending_up': Icons.show_chart_rounded,

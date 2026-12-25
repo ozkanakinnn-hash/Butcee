@@ -12,31 +12,35 @@ import '../backend/schema/articles_record.dart';
 import '../backend/schema/categories_record.dart';
 import '../backend/schema/football_records.dart';
 import '../services/library_store.dart';
-import '../services/weather_service.dart';
+import '../services/live_signals.dart';
 import '../widgets/live_matches.dart';
-import '../widgets/observance_banner.dart';
-import '../widgets/market_panel.dart';
-import '../widgets/info_strip.dart';
+import '../widgets/news_row.dart';
+import '../widgets/shell.dart';
 import '../widgets/responsive.dart';
-import '../widgets/remote_banner.dart';
 import '../l10n/app_strings.dart';
 import '../widgets/article_card.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/category_icons.dart';
-import '../widgets/premium.dart';
-import '../theme.dart';
 import 'match_detail_page.dart';
-import 'notifications_page.dart';
-import 'search_page.dart';
 import 'today_page.dart';
 import 'team_picker_page.dart';
 
 /// Ana ekran: üstte "Tümü" + kullanıcının ilgi alanları (seçtiği sırayla), altında haber akışı.
 class HomePage extends StatelessWidget {
-  const HomePage({super.key, required this.settings, this.repository = const NewsRepository()});
+  const HomePage({
+    super.key,
+    required this.settings,
+    this.repository = const NewsRepository(),
+    this.signals,
+    this.onOpenLive,
+  });
 
   final AppSettings settings;
   final NewsRepository repository;
+  final LiveSignals? signals;
+
+  /// Canlı Takip'te bir bölümü açar.
+  final void Function(String section)? onOpenLive;
 
   @override
   Widget build(BuildContext context) {
@@ -60,24 +64,21 @@ class HomePage extends StatelessWidget {
               key: ValueKey(tabs.map((c) => c.id).join(',')),
               length: tabs.length + 1,
               child: Scaffold(
-                endDrawer: MarketPanel(settings: settings, repository: repository, weather: WeatherService.shared),
-                body: SafeArea(
-                  bottom: false,
-                  child: Column(
+                body: Column(
                     children: [
-                      _TopBar(settings: settings, repository: repository),
-                      CategoryChipBar(
-                        items: [
-                          (key: const ValueKey('tab-today'), label: s.todayTab, icon: Icons.calendar_today_outlined),
-                          for (final c in tabs)
-                            (
-                              key: ValueKey('tab-${c.id}'),
-                              label: c.localizedName(s.isEnglish),
-                              icon: c.isBreaking
-                                  ? Icons.bolt_rounded
-                                  : (c.id == 'gundem' ? null : iconForCategory(c.iconName)),
-                            ),
-                        ],
+                      HaberHeader(
+                        title: s.appName,
+                        actions: headerActions(context, settings: settings, repository: repository),
+                        tabs: TabBar(
+                          isScrollable: true,
+                          tabAlignment: TabAlignment.start,
+                          padding: const EdgeInsets.symmetric(horizontal: 7),
+                          tabs: [
+                            Tab(key: const ValueKey('tab-today'), height: 42, text: s.todayTab),
+                            for (final c in tabs)
+                              Tab(key: ValueKey('tab-${c.id}'), height: 42, text: c.localizedName(s.isEnglish)),
+                          ],
+                        ),
                       ),
                       Expanded(
                         child: TabBarView(
@@ -87,7 +88,8 @@ class HomePage extends StatelessWidget {
                                 key: const PageStorageKey('today'),
                                 settings: settings,
                                 repository: repository,
-                                onOpenMarkets: () => Scaffold.of(context).openEndDrawer(),
+                                signals: signals,
+                                onOpenLive: onOpenLive,
                                 // "Tümü": doğrulanmış olayların tam akışı (Gündem sekmesi)
                                 onSeeAll: () =>
                                     DefaultTabController.of(context).animateTo(gundemIndex >= 0 ? gundemIndex + 1 : 1),
@@ -105,9 +107,7 @@ class HomePage extends StatelessWidget {
                                       : () => DefaultTabController.of(context).animateTo(gundemIndex + 1),
                                   header: c.id == AppSettings.footballCategoryId
                                       ? _FootballHeader(settings: settings, repository: repository)
-                                      : (c.id == 'gundem'
-                                            ? _AllHeader(settings: settings, repository: repository)
-                                            : null),
+                                      : null,
                                 ),
                               ),
                           ],
@@ -115,7 +115,6 @@ class HomePage extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
               ),
             );
           },
@@ -132,77 +131,6 @@ List<CategoriesRecord> filledTabs(List<CategoriesRecord> tabs, Set<String>? fill
   return tabs.where((c) => c.id == 'gundem' || c.id == AppSettings.footballCategoryId || filled.contains(c.id)).toList();
 }
 
-/// Üst çubuk: solda logo (serif "Haber Akışı"), sağda dairesel Ara ve Bildirim (okunmamış noktası) + Menü.
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.settings, required this.repository});
-
-  final AppSettings settings;
-  final NewsRepository repository;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final p = HaberPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 6, 6, 2),
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              // Büyük yazı/küçük ekranda "Haber Ak…" diye kesilmesin: sığmazsa küçülür
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  s.appName,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontFamily: AppTheme.serif,
-                    fontSize: 27,
-                    fontWeight: FontWeight.w700,
-                    color: p.text,
-                    letterSpacing: -0.4,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          PremiumIconButton(
-            key: const ValueKey('home-search'),
-            icon: Icons.search_rounded,
-            tooltip: s.search,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => SearchPage(settings: settings, repository: repository),
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          NotificationBell(
-            settings: settings,
-            repository: repository,
-            tooltip: s.notifications,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => NotificationsPage(settings: settings, repository: repository),
-              ),
-            ),
-          ),
-          Builder(
-            builder: (context) => PremiumIconButton(
-              icon: Icons.menu_rounded,
-              tooltip: s.menu,
-              filled: false,
-              onTap: () => Scaffold.of(context).openEndDrawer(),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Sekme sırası: Son Dakika, Gündem, sonra kullanıcının seçtiği ilgi alanları (seçtiği sırayla). "Tümü" en sonda eklenir.
 List<CategoriesRecord> orderTabs(List<CategoriesRecord> all, List<String> interests) {
   final byId = {for (final c in all) c.id: c};
@@ -217,36 +145,6 @@ List<CategoriesRecord> orderTabs(List<CategoriesRecord> all, List<String> intere
       return r != 0 ? r : a.$1.compareTo(b.$1);
     });
   return [for (final e in indexed) e.$2];
-}
-
-/// Öne çıkanlar (ilk sekmenin üstü) ya da "Tümü" sekmesinin üstü: duyurular + takip edilen takımların canlı maçları.
-class _AllHeader extends StatelessWidget {
-  const _AllHeader({required this.settings, required this.repository});
-
-  final AppSettings settings;
-  final NewsRepository repository;
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<RemoteConfig>(
-    // Paneller ve duyuru `app_config/main` belgesinden yönetilir (uygulama güncellemesi gerekmez).
-    valueListenable: RemoteConfigService.instance,
-    builder: (context, config, _) => Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const RemoteBanner(),
-        const ObservanceBanner(),
-        InfoStrip(showWeather: settings.weatherEnabled, showBriefing: config.showBriefing),
-        // Canlı maçlar yalnızca "Tümü" ve Futbol sekmesinde (ön planda haberler kalsın).
-        if (config.showLiveScores && settings.followsFootball && settings.followedTeams.isNotEmpty)
-          _MatchesStream(
-            settings: settings,
-            repository: repository,
-            // Tümü sekmesinde yalnızca canlı veya bugünkü maçlar
-            filter: (m) => m.isLive || DateUtils.isSameDay(m.kickoff.toLocal(), DateTime.now()),
-          ),
-      ],
-    ),
-  );
 }
 
 /// "Futbol" sekmesinin üstü: takım seçimi + maçlar.
@@ -346,12 +244,7 @@ class ArticleFeed extends StatefulWidget {
     this.header,
     this.layout = FeedLayout.standard,
     this.onGoAgenda,
-    this.briefCards = true,
   });
-
-  /// Tüm akışlar (Gündem, kategoriler, Son Dakika): görsel hep solda, sağda başlık + yapay zekâ özetinden kısa bölüm.
-  /// false → eski düzen (görsel sırayla sağda/solda, özetsiz).
-  final bool briefCards;
 
   /// Haber dizilimi (Ayarlar → Haber dizilimi).
   final FeedLayout layout;
@@ -542,16 +435,12 @@ class _ArticleFeedState extends State<ArticleFeed> with AutomaticKeepAliveClient
           final i = index - 1;
           if (i == items.length) return _footer(s);
           final a = items[i];
-          // Doğrulanmış olay: görselli, yapay zekâ başlıklı kart (görsel sırayla solda / sağda). Tüm haberler akışında
-          // (Android) diğer güncel haberler: yayıncı başlığı + kaynak + saat (fotoğrafsız), dokununca kaynağında açılır.
-          final Widget card = a.verified && a.hasVerifiedContent
-              ? ForYouCard(
-                  article: a,
-                  repository: widget.repository,
-                  imageRight: !widget.briefCards && i.isOdd,
-                  summary: widget.briefCards ? bulletinSnippet(a.brief?.text ?? '') : '',
-                )
-              : HeadlineCard(article: a);
+          // Doğrulanmış olay uygulamada açılır; Android'deki "tüm haberler" akışında diğer haberler yayıncı adıyla,
+          // fotoğrafsız gelir ve yayıncının sayfasında açılır. İlk doğrulanmış haber fotoğrafıyla manşet olur.
+          final compact = widget.layout == FeedLayout.compact;
+          final Widget card = i == 0 && !compact && a.verified && a.hasVerifiedContent
+              ? LeadStory(article: a, repository: widget.repository, allowPhoto: RemoteConfigService.instance.value.leadPhoto)
+              : NewsRow(article: a, repository: widget.repository, compact: compact, divider: i > 0);
           // Her N haberden sonra akış içi doğal reklam (yüklenemezse yer kaplamaz).
           if ((i + 1) % AdsConfig.nativeEvery != 0) return card;
           return Column(

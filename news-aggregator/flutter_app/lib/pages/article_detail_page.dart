@@ -1,8 +1,8 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app_settings.dart';
 import '../backend/news_repository.dart';
 import '../backend/schema/articles_record.dart';
 import '../backend/schema/categories_record.dart';
@@ -13,8 +13,8 @@ import '../services/library_store.dart';
 import '../services/speech.dart';
 import '../theme.dart';
 import '../widgets/listen_button.dart';
-import '../widgets/verified_card.dart';
-import '../utils/storage.dart';
+import '../widgets/news_row.dart';
+import '../widgets/shell.dart';
 import '../utils/time_ago.dart';
 import '../widgets/article_actions.dart';
 import '../widgets/responsive.dart';
@@ -22,9 +22,9 @@ import 'article_webview_page.dart';
 import 'story_page.dart';
 
 /// Uygulama içi haber detayı (uygulamanın kendi içeriği; ilk dokunuşta web sayfası açılmaz):
-/// kategori + başlık (görsel sağda, kaynak adıyla), kaynak ve saat, **Editör özeti** (yapay zekâ editörünün kendi
-/// cümleleriyle: özet, öne çıkanlar, neden önemli), "Bu haberi kimler verdi?" / kaynak karşılaştırması, aynı konudaki
-/// diğer haberler. "Haberin tamamını oku" yayıncının sayfasını uygulama içinde açar (iPhone: Safari görünümü).
+/// fotoğraf, kategori ve tarih, başlık, özet, kaç kaynağın doğruladığı ("Kaynakları aç" yayıncıların kendi
+/// başlıklarını listeler), öne çıkanlar, neden önemli, benzer haberler. Kaynağa dokununca yayıncının sayfası uygulama
+/// içinde açılır (iPhone: Safari görünümü).
 ///
 /// Telif ve Apple 4.2.2: yayıncı metni ve fotoğrafı gösterilmez. Editör özeti olmayan (doğrulanmamış) haberde yalnız
 /// başlık, kaynak ve "haberin tamamını oku" yönlendirmesi vardır.
@@ -33,7 +33,7 @@ class ArticleDetailPage extends StatefulWidget {
 
   final ArticlesRecord article;
 
-  /// Yapay zekâ editörünün seçiminden açıldıysa puanları ("Editör değerlendirmesi" kutusu).
+  /// Yapay zekâ editörünün seçiminden açıldıysa seçim kaydı (tam haber bununla bulunur).
   final EditorPick? pick;
 
   /// Verilirse eksik bilgiler (bildirimden açılan haberin özeti) ve benzer haberler sunucudan okunur.
@@ -52,10 +52,6 @@ class ArticleDetailPage extends StatefulWidget {
 }
 
 class _ArticleDetailPageState extends State<ArticleDetailPage> {
-  /// Oturum boyunca hatırlanan yazı boyutu çarpanı.
-  static double _textScale = 1.0;
-  static const _scales = [1.0, 1.15, 1.3];
-
   late ArticlesRecord _a = widget.article;
   List<ArticlesRecord> _related = const [];
 
@@ -95,30 +91,25 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
   Future<void> _openFull() =>
       openPublisherPage(context, _a.originalUrl, sourceName: _a.sourceName, title: _a.title, article: _a);
 
-  void _cycleTextSize() {
-    final i = _scales.indexOf(_textScale);
-    setState(() => _textScale = _scales[(i + 1) % _scales.length]);
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final muted = scheme.onSurfaceVariant;
+    final p = HaberPalette.of(context);
     final a = _a;
     final now = widget.now ?? DateTime.now();
-    final category = CategoriesRecord.known[a.labelCategoryIdAt(now)];
-
-    final kicker = <String>{
-      if (a.isFreshBreakingAt(now)) s.breakingLabel,
-      if (category != null) category.localizedName(s.isEnglish).toLocaleUpperCase(s),
-    }.toList(); // "SON DAKİKA · SON DAKİKA" tekrarı olmasın
+    final photo = a.visual?.photoUrl;
+    final sources = a.storyItems.where((i) => !i.weak).toList();
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.only(top: 20, bottom: 6),
+      child: Semantics(
+        header: true,
+        child: Text(text, style: TextStyle(color: p.text, fontSize: 16, fontWeight: FontWeight.w700)),
+      ),
+    );
+    final body = TextStyle(color: p.text, fontSize: 17, height: 1.55);
 
     return Scaffold(
       appBar: AppBar(
-        // 1.1.2: kaynak adı gövdede yazıyor; üst çubuk düğmelere yer bıraksın (küçük ekranda "An…" olmasın)
-        title: null,
         actions: [
           ListenButton(
             id: 'article-${a.id}',
@@ -132,12 +123,6 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
               source: a.sourceName,
             ),
           ),
-          IconButton(
-            key: const ValueKey('detail-text-size'),
-            icon: const Icon(Icons.format_size_rounded),
-            tooltip: s.textSize,
-            onPressed: _cycleTextSize,
-          ),
           ListenableBuilder(
             listenable: LibraryStore.instance,
             builder: (context, _) {
@@ -150,138 +135,156 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
               );
             },
           ),
-          // Favori ⋮ menüsünde (üst çubukta yer kalsın)
           Builder(
             builder: (context) => IconButton(
-              icon: const Icon(Icons.ios_share_rounded),
+              icon: const Icon(Icons.share_outlined),
               tooltip: s.share,
               onPressed: () => shareArticle(context, a),
             ),
           ),
-          IconButton(
-            icon: const Icon(Icons.more_vert_rounded),
-            tooltip: s.moreOptions,
-            onPressed: () => showArticleOptions(context, a),
-          ),
+          const SizedBox(width: 4),
         ],
       ),
-      body: MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(MediaQuery.textScalerOf(context).scale(1) * _textScale)),
+      // Yazı boyu: Sana Özel → Yazı boyu (kalıcı ayar)
+      body: ValueListenableBuilder<double>(
+        valueListenable: AppSettings.readingScale,
+        builder: (context, scale, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(MediaQuery.textScalerOf(context).scale(1) * scale)),
+          child: child!,
+        ),
         child: ListView(
           key: const ValueKey('article-detail'),
           padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
           children: [
             ReadableWidth(
               maxWidth: 720,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (a.visual != null) ...[
-                      StoryVisualImage(key: const ValueKey('detail-visual'), visual: a.visual!, creditInside: false),
-                      const SizedBox(height: 16),
-                    ],
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (photo != null) ...[
+                    NewsPhoto(
+                      key: const ValueKey('detail-visual'),
+                      url: photo,
+                      height: MediaQuery.sizeOf(context).width >= 600 ? 360 : 220,
+                    ),
+                    if (_credit(a.visual!, s).isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),
+                        child: Text(
+                          _credit(a.visual!, s),
+                          key: const ValueKey('visual-credit'),
+                          style: TextStyle(color: p.text2, fontSize: 12),
+                        ),
+                      ),
+                  ],
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (kicker.isNotEmpty) ...[
-                                Text(
-                                  kicker.join('  ·  '),
-                                  style: theme.textTheme.labelMedium?.copyWith(
-                                    color: a.isFreshBreakingAt(now) ? AppTheme.breaking : scheme.primary,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.8,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                              ],
-                              Text(
-                                a.displayTitle,
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  height: 1.22,
-                                  letterSpacing: -0.2,
+                        _DateLine(article: a, now: now),
+                        const SizedBox(height: 5),
+                        Text(
+                          a.displayTitle,
+                          style: TextStyle(
+                            fontFamily: AppTheme.serif,
+                            color: p.text,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w600,
+                            height: 1.12,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        // Yayıncının özeti/fotoğrafı gösterilmez; doğrulanmamış haberde yalnız kaynağa yönlendirme.
+                        if (a.brief != null) ...[
+                          Text(a.brief!.text, key: const ValueKey('detail-summary'), style: body),
+                          const SizedBox(height: 16),
+                          _SourceBar(
+                            count: a.brief!.sourceCount,
+                            names: a.brief!.sources.isNotEmpty
+                                ? a.brief!.sources
+                                : {for (final i in sources) i.source}.toList(),
+                            onOpen: sources.isEmpty ? _openFull : () => _showSources(context),
+                          ),
+                          if (a.storyConflict.isNotEmpty) ...[
+                            const SizedBox(height: 14),
+                            ConflictNote(conflict: a.storyConflict),
+                          ],
+                          if (a.brief!.points.isNotEmpty) ...[
+                            heading(s.keyPoints),
+                            for (final x in a.brief!.points)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 7),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 9, right: 11),
+                                      child: Container(
+                                        width: 6,
+                                        height: 6,
+                                        decoration: BoxDecoration(color: p.accentLight, shape: BoxShape.circle),
+                                      ),
+                                    ),
+                                    Expanded(child: Text(x, style: body.copyWith(fontSize: 16, height: 1.45))),
+                                  ],
                                 ),
                               ),
-                            ],
+                          ],
+                          if (a.brief!.why.isNotEmpty) ...[
+                            heading(s.whyItMatters),
+                            Text(
+                              a.brief!.why,
+                              key: const ValueKey('detail-why'),
+                              style: body.copyWith(fontSize: 16, height: 1.5),
+                            ),
+                          ],
+                        ] else ...[
+                          Text(
+                            s.notVerifiedYet,
+                            key: const ValueKey('detail-summary'),
+                            style: body.copyWith(color: p.text2, fontSize: 16),
                           ),
-                        ),
+                          const SizedBox(height: 18),
+                          _ReadFullButton(source: a.sourceName, onTap: _openFull),
+                          const SizedBox(height: 22),
+                          if (sources.length >= 2)
+                            StoryPreview(article: a, repository: widget.repository)
+                          else
+                            _WhoReported(article: a),
+                        ],
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    _SourceLine(article: a, now: now),
-                    if (a.verify != null) ...[
-                      const SizedBox(height: 12),
-                      Row(
+                  ),
+                  if (_related.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    SectionBlock(
+                      title: s.relatedNews,
+                      padded: false,
+                      child: Column(
                         children: [
-                          VerifyBadge(score: a.verify!.score),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              s.verifyDetail(a.verify!.groups, a.verify!.agencies),
-                              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                          for (final (i, r) in _related.indexed)
+                            NewsRow(
+                              article: r,
+                              repository: widget.repository ?? const NewsRepository(),
+                              now: now,
+                              divider: i > 0,
                             ),
-                          ),
                         ],
                       ),
-                    ],
-                    if (widget.pick != null) ...[const SizedBox(height: 16), _EditorScore(pick: widget.pick!)],
-                    const SizedBox(height: 16),
-                    const Divider(height: 1),
-                    const SizedBox(height: 16),
-                    // 1.1.1: yayıncının özeti/fotoğrafı gösterilmez; doğrulanmamış haberde yalnız kaynağa yönlendirme.
-                    if (a.brief != null)
-                      BriefCard(brief: a.brief!)
-                    else
-                      Text(
-                        s.notVerifiedYet,
-                        key: const ValueKey('detail-summary'),
-                        style: theme.textTheme.bodyLarge?.copyWith(height: 1.55, color: muted),
-                      ),
-                    const SizedBox(height: 20),
-                    _ReadFullButton(source: a.sourceName, onTap: _openFull),
-                    const SizedBox(height: 28),
-                    if (a.verify != null && a.storyItems.where((i) => !i.weak).isNotEmpty)
-                      SourcesList(article: a, repository: widget.repository)
-                    else if (a.storyItems.where((i) => !i.weak).length >= 2)
-                      StoryPreview(article: a, repository: widget.repository)
-                    else
-                      _WhoReported(article: a),
-                    if (_related.isNotEmpty) ...[
-                      const SizedBox(height: 28),
-                      Text(s.relatedNews, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 4),
-                      for (final r in _related)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            r.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                          ),
-                          subtitle: Text(
-                            [r.sourceName, timeAgo(r.publishedAt, s, now: now)].where((e) => e.isNotEmpty).join(' · '),
-                          ),
-                          trailing: const Icon(Icons.chevron_right_rounded),
-                          onTap: () =>
-                              Navigator.of(context)
-                                  .pushReplacement(ArticleDetailPage.route(r, repository: widget.repository)),
-                        ),
-                    ],
-                    const SizedBox(height: 24),
-                    Text(
-                      a.verify != null ? s.contentNoticeVerified : s.contentNotice,
-                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
                     ),
                   ],
-                ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 22, 18, 0),
+                    child: Text(
+                      a.brief != null ? s.contentNoticeShort : s.contentNotice,
+                      key: const ValueKey('content-notice'),
+                      style: TextStyle(color: p.text2, fontSize: 12.5, height: 1.45),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -289,11 +292,32 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
       ),
     );
   }
+
+  static String _credit(StoryVisual v, S s) => [
+    if (v.credit.isNotEmpty) s.photoCredit(v.credit),
+    if (v.license.isNotEmpty) v.license,
+  ].join(', ');
+
+  Future<void> _showSources(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (sheet) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.6,
+      maxChildSize: 0.92,
+      builder: (_, scroll) => SingleChildScrollView(
+        controller: scroll,
+        padding: EdgeInsets.fromLTRB(18, 0, 18, 20 + MediaQuery.paddingOf(context).bottom),
+        child: SourcesList(article: _a, repository: widget.repository),
+      ),
+    ),
+  );
 }
 
-/// Kaynak logosu + adı, yayın saati (tam tarih ve göreli).
-class _SourceLine extends StatelessWidget {
-  const _SourceLine({required this.article, required this.now});
+/// "Dünya, 25 Aralık, 12.09" (doğrulanmamış haberde yayıncı adıyla).
+class _DateLine extends StatelessWidget {
+  const _DateLine({required this.article, required this.now});
 
   final ArticlesRecord article;
   final DateTime now;
@@ -301,124 +325,80 @@ class _SourceLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    final date = article.publishedAt?.toLocal();
-    String two(int v) => v.toString().padLeft(2, '0');
-    final when = date == null
+    final p = HaberPalette.of(context);
+    final a = article;
+    final breaking = a.isFreshBreakingAt(now);
+    final cat = CategoriesRecord.known[a.labelCategoryIdAt(now)]?.localizedName(s.isEnglish) ?? '';
+    final label = breaking
+        ? s.breakingInline
+        : a.brief != null && cat.isNotEmpty
+        ? cat
+        : a.sourceName;
+    final at = (a.breakingAt ?? a.publishedAt)?.toLocal();
+    final day = at == null
         ? ''
-        : '${two(date.day)}.${two(date.month)}.${date.year} ${two(date.hour)}:${two(date.minute)} · ${timeAgo(date, s, now: now)}';
-    // 1.1.2: doğrulanmış olayın metni Haber Akışı editörünündür; yayıncı adı altta "Daha fazlası için" bölümünde.
-    final own = article.verified && article.hasVerifiedContent;
-    if (own) {
-      return Row(
+        : DateUtils.isSameDay(at, now.toLocal())
+        ? s.today
+        : at.year == now.year
+        ? s.dayMonth(at)
+        : '${s.dayMonth(at)} ${at.year}';
+    final rest = [day, clockOf(at, s)].where((e) => e.isNotEmpty).join(', ');
+    return Text.rich(
+      TextSpan(
         children: [
-          CircleAvatar(
-            radius: 16,
-            backgroundColor: theme.colorScheme.surfaceContainerHighest,
-            backgroundImage: const AssetImage('assets/brand/logo.png'),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(s.editorByline, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                if (when.isNotEmpty) Text(when, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
-              ],
+          if (label.isNotEmpty)
+            TextSpan(
+              text: label,
+              style: TextStyle(color: breaking ? p.liveText : p.accentLight, fontWeight: FontWeight.w600),
             ),
-          ),
+          if (rest.isNotEmpty) TextSpan(text: label.isEmpty ? rest : ', $rest'),
         ],
-      );
-    }
-    return Row(
-      children: [
-        CircleAvatar(
-          radius: 16,
-          backgroundColor: theme.colorScheme.surfaceContainerHighest,
-          child: article.sourceLogoUrl.isEmpty
-              ? Icon(Icons.newspaper_rounded, size: 18, color: muted)
-              : ClipOval(
-                  child: CachedNetworkImage(
-                    cacheManager: AppStorage.images,
-                    imageUrl: article.sourceLogoUrl,
-                    width: 32,
-                    height: 32,
-                    memCacheWidth: 96,
-                    fit: BoxFit.cover,
-                    errorWidget: (_, _, _) => Icon(Icons.newspaper_rounded, size: 18, color: muted),
-                  ),
-                ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (article.sourceName.isNotEmpty)
-                Text(article.sourceName, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-              if (when.isNotEmpty) Text(s.publishedOn(when), style: theme.textTheme.bodySmall?.copyWith(color: muted)),
-            ],
-          ),
-        ),
-      ],
+      ),
+      style: TextStyle(color: p.text2, fontSize: 14),
     );
   }
 }
 
-/// Yapay zekâ editörünün puanları: önem, doğruluk (kaynaklar arası teyit), yayıncı sayısı.
-class _EditorScore extends StatelessWidget {
-  const _EditorScore({required this.pick});
+/// "2 kaynak doğruladı / TRT Haber, NTV" + "Kaynakları aç".
+class _SourceBar extends StatelessWidget {
+  const _SourceBar({required this.count, required this.names, required this.onOpen});
 
-  final EditorPick pick;
+  final int count;
+  final List<String> names;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    Widget meter(String label, int v) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('$label  $v/100', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(value: v.clamp(0, 100) / 100, minHeight: 6),
-          ),
-        ],
-      ),
-    );
+    final p = HaberPalette.of(context);
+    final shown = names.take(4).join(', ');
     return Container(
-      key: const ValueKey('detail-editor-score'),
-      padding: const EdgeInsets.all(14),
+      key: const ValueKey('detail-source-bar'),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        border: Border.all(color: scheme.primary.withValues(alpha: 0.35)),
-        borderRadius: BorderRadius.circular(14),
+        border: Border(top: BorderSide(color: p.border), bottom: BorderSide(color: p.border)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Icon(Icons.auto_awesome_rounded, size: 18, color: scheme.primary),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  s.editorAssessment,
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-                ),
-              ),
-              if (pick.sources > 0) Text(s.inSources(pick.sources), style: theme.textTheme.labelMedium),
-            ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (count >= 2)
+                  Text(
+                    s.sourcesConfirmed(count),
+                    style: TextStyle(color: p.text, fontSize: 15, fontWeight: FontWeight.w500),
+                  ),
+                if (shown.isNotEmpty)
+                  Text(
+                    names.length > 4 ? '$shown +${names.length - 4}' : shown,
+                    style: TextStyle(color: p.text2, fontSize: 13.5, height: 1.4),
+                  ),
+              ],
+            ),
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [meter(s.importance, pick.onem), const SizedBox(width: 16), meter(s.reliability, pick.dogruluk)],
-          ),
-          const SizedBox(height: 8),
-          Text(s.editorAssessmentHint, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+          const SizedBox(width: 12),
+          OutlinedButton(key: const ValueKey('detail-open-sources'), onPressed: onOpen, child: Text(s.openSources)),
         ],
       ),
     );
@@ -481,100 +461,6 @@ class _WhoReported extends StatelessWidget {
             Text(s.singleSource, style: theme.textTheme.bodySmall),
         ],
       ),
-    );
-  }
-}
-
-/// Editör özeti kutusu: kendi cümleleriyle özet, öne çıkanlar, neden önemli; derlendiği yayıncı sayısı.
-class BriefCard extends StatelessWidget {
-  const BriefCard({super.key, required this.brief});
-
-  final ArticleBrief brief;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final muted = scheme.onSurfaceVariant;
-    return Column(
-      key: const ValueKey('detail-brief'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Icon(Icons.auto_awesome_rounded, size: 18, color: scheme.primary),
-            const SizedBox(width: 6),
-            Text(
-              s.upper(s.editorBrief),
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: scheme.primary,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.0,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Text(
-          brief.text,
-          key: const ValueKey('detail-summary'),
-          style: theme.textTheme.bodyLarge?.copyWith(height: 1.55, fontSize: 17),
-        ),
-        if (brief.points.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text(s.keyPoints, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          for (final p in brief.points)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8, right: 10),
-                    child: Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(color: scheme.primary, shape: BoxShape.circle),
-                    ),
-                  ),
-                  Expanded(child: Text(p, style: theme.textTheme.bodyMedium?.copyWith(height: 1.45))),
-                ],
-              ),
-            ),
-        ],
-        if (brief.why.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Container(
-            key: const ValueKey('detail-why'),
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            decoration: BoxDecoration(
-              color: scheme.primaryContainer.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s.whyItMatters,
-                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: scheme.primary),
-                ),
-                const SizedBox(height: 4),
-                Text(brief.why, style: theme.textTheme.bodyMedium?.copyWith(height: 1.45)),
-              ],
-            ),
-          ),
-        ],
-        const SizedBox(height: 12),
-        Text(
-          [
-            s.briefCompiled(brief.sourceCount),
-            if (brief.sources.isNotEmpty) brief.sources.take(5).join(', '),
-          ].join('\n'),
-          style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.4),
-        ),
-      ],
     );
   }
 }
@@ -671,25 +557,15 @@ class SourcesList extends StatelessWidget {
     final items = article.storyItems.where((i) => !i.weak).toList();
     String hm(DateTime? t) => t == null
         ? ''
-        : '${t.toLocal().hour.toString().padLeft(2, '0')}:${t.toLocal().minute.toString().padLeft(2, '0')}';
+        : '${t.toLocal().hour.toString().padLeft(2, '0')}.${t.toLocal().minute.toString().padLeft(2, '0')}';
     return Container(
       key: const ValueKey('detail-sources'),
-      padding: const EdgeInsets.fromLTRB(16, 14, 8, 6),
-      decoration: BoxDecoration(
-        color: AppTheme.card(context),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: theme.dividerColor),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            '${s.upper(s.sourcesSection)} · ${items.length}',
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.primary,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1,
-            ),
+            s.sourcesSection,
+            style: TextStyle(color: theme.colorScheme.onSurface, fontSize: 18, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 2),
           Text(s.sourcesSectionDesc, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
@@ -715,7 +591,7 @@ class SourcesList extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            [it.source, hm(it.at)].where((e) => e.isNotEmpty).join(' · '),
+                            [it.source, hm(it.at)].where((e) => e.isNotEmpty).join(', '),
                             style: theme.textTheme.labelLarge?.copyWith(
                               fontWeight: FontWeight.w800,
                               color: theme.colorScheme.primary,
@@ -738,9 +614,4 @@ class SourcesList extends StatelessWidget {
       ),
     );
   }
-}
-
-extension on String {
-  /// Türkçe büyük harf (i → İ) — dil İngilizceyse normal büyük harf.
-  String toLocaleUpperCase(S s) => s.isEnglish ? toUpperCase() : replaceAll('i', 'İ').toUpperCase();
 }

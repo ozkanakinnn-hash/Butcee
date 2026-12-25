@@ -24,6 +24,58 @@ class S {
   String get close => _t('Kapat', 'Close');
   String get settings => _t('Ayarlar', 'Settings');
 
+  // 1.2 arayüzü
+  String get liveTab => _t('Canlı Takip', 'Live');
+  String get meTab => _t('Sana Özel', 'For You');
+  String get everything => _t('Hepsi', 'All');
+  String get breakingInline => _t('Son dakika', 'Breaking');
+  String sourcesConfirmed(int n) => _t('$n kaynak doğruladı', 'confirmed by $n sources');
+  String get openSources => _t('Kaynakları aç', 'Open sources');
+  String todaysStories(int n) => _t('Günün $n haberi', "$n stories of the day");
+  String get read => _t('Oku', 'Read');
+  String get allNews => _t('Tüm haberler', 'All news');
+  String rightNow(String clock) => _t('Şu an, $clock', 'Now, $clock');
+  String weekday(DateTime d) => isEnglish
+      ? const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][d.weekday - 1]
+      : const ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'][d.weekday - 1];
+  String dayMonth(DateTime d) => isEnglish
+      ? '${const ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.month - 1]} ${d.day}'
+      : '${d.day} ${const ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'][d.month - 1]}';
+  String get market => _t('Piyasa', 'Markets');
+  String get weatherShort => _t('Hava', 'Weather');
+  String get setAlarm => _t('Alarm kur', 'Set alert');
+  String get pickTeam => _t('Takım seç', 'Pick a team');
+  String get allMatches => _t('Tüm maçlar', 'All matches');
+  String get noTeamMatchToday => _t('Takip ettiğin takımın bugün maçı yok.', 'Your team has no match today.');
+  String get noMatchToday => _t('Bugün maç yok. Takımını seçersen maçları burada görünür.', 'No matches today. Pick a team to see its matches here.');
+  String depthKm(int km) => _t('$km km derinlik', '$km km deep');
+  String get noQuakesNow => _t('Son 24 saatte 3 ve üzeri deprem kaydı yok.', 'No magnitude 3+ earthquakes in the last 24 hours.');
+  String get quakeAlertTitle => _t('Deprem', 'Earthquake');
+  String get halfTimeLong => _t('Devre arası', 'Half-time');
+  String get finished => _t('Bitti', 'Finished');
+  String get penaltyGoal => _t('penaltı', 'pen.');
+  String get ownGoal => _t('kendi kalesine', 'own goal');
+  String get nextHours => _t('Saatlik', 'Hourly');
+  String get nextDays => _t('Önümüzdeki günler', 'Next days');
+  String get chooseCityForWeather => _t('İlini seç, hava durumu burada görünsün.', 'Choose your province to see the weather.');
+  String get followingMine => _t('Takip ettiklerim', 'Following');
+  String get myInterests => _t('İlgi alanlarım', 'My interests');
+  String topicsCount(int n) => _t('$n konu', '$n topics');
+  String get myTeamsRow => _t('Takımlarım', 'My teams');
+  String get myCity => _t('Şehrim', 'My city');
+  String get choose => _t('Seç', 'Choose');
+  String get application => _t('Uygulama', 'App');
+  String get generalSettings => _t('Genel ayarlar', 'General settings');
+  String get textSizeRow => _t('Yazı boyu', 'Text size');
+  String get sizeNormal => _t('Normal', 'Normal');
+  String get sizeLarge => _t('Büyük', 'Large');
+  String get sizeLargest => _t('Çok büyük', 'Largest');
+  String get levelImportant => _t('Yalnız önemli', 'Important only');
+  String get levelBalanced => _t('Dengeli', 'Balanced');
+  String get levelAll => _t('Tümü', 'Everything');
+  String get off => _t('Kapalı', 'Off');
+  String get breakingQuiet => _t('Son bir haftada son dakika haberi olmadı.', 'No breaking news in the last week.');
+
   // Akış
   String get noArticles => _t('Bu kategoride henüz haber yok.', 'No news in this category yet.');
   String get loadError => _t(
@@ -35,7 +87,7 @@ class S {
   // Zaman
   String get justNow => _t('az önce', 'just now');
   String minutesAgo(int n) => _t('$n dk önce', '${n}m ago');
-  String hoursAgo(int n) => _t('$n sa önce', '${n}h ago');
+  String hoursAgo(int n) => _t('$n saat önce', '${n}h ago');
   String get yesterday => _t('dün', 'yesterday');
   String daysAgo(int n) => _t('$n gün önce', '${n}d ago');
 
@@ -426,14 +478,18 @@ class S {
       _t('Bu haberi şimdilik tek yayıncı verdi.', 'Only one publisher has reported this so far.');
   String get relatedNews => _t('Aynı konuda diğer haberler', 'More on this story');
   String get textSize => _t('Yazı boyutu', 'Text size');
+  String get contentNoticeShort => _t(
+    'Özeti, yayıncıların haberlerinden Haber Akışı\'nın yapay zekâ editörü yazdı. Fotoğraf konuyu gösterir, olay anına ait olmayabilir.',
+    'The summary was written by Haber Akışı\'s AI editor from publishers\' reports. The photo illustrates the topic and may not show the event itself.',
+  );
   String get contentNotice => _t(
     'Editör özeti, Haber Akışı\'nın yapay zekâ editörü tarafından yayıncıların başlıklarından kendi cümleleriyle derlenir; yayıncı metni kopyalanmaz. Haberin tamamı ve görselin hakları yayıncıya aittir.',
     'The editor\'s brief is written in its own words by Haber Akışı\'s AI editor from publishers\' headlines; publisher text is not copied. The full story and image belong to the publisher.',
   );
   String get editorBrief => _t('Editör özeti', 'Editor\'s brief');
   String get contentNoticeVerified => _t(
-    'Başlık ve özet, Haber Akışı\'nın yapay zekâ editörü tarafından yayıncıların başlıklarından kendi cümleleriyle yazılır; yayıncı metni ve fotoğrafı kullanılmaz. Fotoğraflar gerçektir ve özgür lisanslıdır (Wikimedia Commons, Pixabay); olayın kendisini değil konuyu gösterenler "Temsili görsel" diye işaretlenir, atıfları altındadır. Haberin tamamı yayıncıya aittir.',
-    'Headline and summary are written by Haber Akışı\'s AI editor in its own words from publishers\' headlines; publisher text and photos are not used. Photos are real and freely licensed (Wikimedia Commons, Pixabay); photos showing the topic rather than the event itself are marked "Representative image", with credits below. The full story belongs to the publisher.',
+    'Başlık ve özet, Haber Akışı\'nın yapay zekâ editörü tarafından yayıncıların başlıklarından kendi cümleleriyle yazılır; yayıncı metni ve fotoğrafı kullanılmaz. Fotoğraflar gerçektir ve özgür lisanslıdır (Wikimedia Commons, Pixabay); çoğu olay anını değil konuyu gösterir, atıfları altındadır. Haberin tamamı yayıncıya aittir.',
+    'Headline and summary are written by Haber Akışı\'s AI editor in its own words from publishers\' headlines; publisher text and photos are not used. Photos are real and freely licensed (Wikimedia Commons, Pixabay); most show the topic rather than the event itself, with credits below. The full story belongs to the publisher.',
   );
   String get notVerifiedYet => _t(
     'Bu haber henüz birden çok bağımsız kaynakla doğrulanmış olaylar arasında değil. Haberin tamamını yayıncının sayfasında okuyabilirsin.',
@@ -666,7 +722,7 @@ class S {
   String get noLocalNews => _t('Bu ilde son günlerde haber yok.', 'No recent news from this province.');
   String get change => _t('Değiştir', 'Change');
   String get continueReading => _t('Kaldığın yer', 'Continue reading');
-  String get editHome => _t('Panoyu düzenle', 'Edit dashboard');
+  String get editHome => _t('Bugün sayfasını düzenle', 'Edit the Today page');
   String get editHomeDesc => _t(
     'Bölümleri açıp kapatın, tutup sürükleyerek sıralayın. Tercihler yalnızca bu cihazda saklanır.',
     'Turn sections on or off and drag to reorder. Preferences stay on this device.',
@@ -674,7 +730,7 @@ class S {
   String get reset => _t('Sıfırla', 'Reset');
   String get sectionPaused => _t('Şu an geçici olarak kapalı', 'Temporarily unavailable');
   String sectionName(String id) => switch (id) {
-    'interests' => _t('Takip ettiğin alanlar', 'Your interests'),
+    'interests' => _t('Günün haberleri', 'Stories of the day'),
     'stories' => _t('Olay dosyaları', 'Story files'),
     'local' => _t('Yerel haberler', 'Local news'),
     'continue' => _t('Kaldığın yer', 'Continue reading'),
@@ -684,7 +740,7 @@ class S {
   };
   String get searchCity => _t('İl ara', 'Search province');
   String get cityPrivacy =>
-      _t('Seçtiğiniz il yalnızca bu cihazda saklanır.', 'Your province is stored on this device only.');
+      _t('Seçtiğiniz il bu cihazda saklanır. Hava durumu için hava servisine yalnız il merkezinin koordinatı sorulur.', 'Your province is stored on this device. For the weather, only the coordinates of the provincial centre are sent to the weather service.');
   String get fromYourLocation => _t('Konumunuza göre', 'From your location');
   String get clearCity => _t('İl seçimini kaldır', 'Clear province');
 }

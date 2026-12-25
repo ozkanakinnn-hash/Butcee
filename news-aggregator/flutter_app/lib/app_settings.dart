@@ -43,7 +43,8 @@ class AppSettings extends ChangeNotifier {
   static const _hiddenSectionsKey = 'home_hidden_sections';
 
   /// "Bugün" panosunun bölümleri (varsayılan sıra). Uzaktan ayar (`app_config/main.home_sections`) değiştirebilir.
-  static const homeSectionIds = ['interests', 'shortcuts', 'stories', 'local', 'continue', 'saved'];
+  /// 1.2: kaydedilenler ve geçmiş Sana Özel'de, deprem ve piyasa Canlı Takip'te; burada tekrar edilmez.
+  static const homeSectionIds = ['interests', 'local', 'stories'];
 
   /// Futbol takım seçimi bu ilgi alanına bağlıdır.
   static const footballCategoryId = 'futbol';
@@ -57,7 +58,24 @@ class AppSettings extends ChangeNotifier {
 
   final SharedPreferences _prefs;
 
-  static Future<AppSettings> load() async => AppSettings._(await SharedPreferences.getInstance());
+  static Future<AppSettings> load() async {
+    final s = AppSettings._(await SharedPreferences.getInstance());
+    readingScale.value = s._prefs.getDouble(_readingScaleKey) ?? 1.0;
+    return s;
+  }
+
+  // ── Yazı boyu (haber sayfası) ────────────────────────────────────────────
+  static const _readingScaleKey = 'reading_scale';
+  static const readingScales = [1.0, 1.15, 1.3];
+
+  /// Haber sayfasının yazı boyu çarpanı; sayfa ayar nesnesi olmadan da dinleyebilsin diye ortak.
+  static final readingScale = ValueNotifier<double>(1.0);
+
+  Future<void> setReadingScale(double v) async {
+    readingScale.value = v;
+    await _prefs.setDouble(_readingScaleKey, v);
+    notifyListeners();
+  }
 
   // ── Dil ──────────────────────────────────────────────────────────────────
   Locale? get locale {

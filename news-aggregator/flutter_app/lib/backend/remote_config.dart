@@ -24,6 +24,15 @@ import 'package:flutter/foundation.dart';
 ///   full_feed: false,           // Android "Tüm haberler" akışı (yayıncı başlıkları); varsayılan kapalı: yalnız doğrulanmış olaylar
 ///   bulletin_paper: true,       // Bugün'de gazete düzeninde bülten (false → eski kartlı seçki)
 ///   share_links: true,          // paylaşımda Haber Akışı sayfası bağlantısı (false → yayıncı bağlantısı)
+///   // 1.2 arayüzü:
+///   tabs: [...],                // alt bar sırası (news, breaking, live, me); listede olmayan gizlenir, news ve me kalır
+///   tab_labels: {live: "…"},    // sekme adını değiştirmek için
+///   live_sections: [...],       // Canlı Takip bölümleri ve sırası (quakes, scores, markets, weather)
+///   show_lead: true,            // Bugün'ün üstündeki günün manşeti
+///   lead_photo: true,           // manşette fotoğraf (false → yazılı manşet)
+///   show_data_strip: true,      // hava · dolar · altın şeridi
+///   quake_alert_min: 5,         // bu büyüklükten itibaren ana sayfada uyarı, Canlı Takip'te üst sıra
+///   today_count: 15,            // Bugün'deki haber sayısı
 /// }
 /// ```
 @immutable
@@ -45,6 +54,14 @@ class RemoteConfig {
     this.fullFeed = false,
     this.bulletinPaper = true,
     this.shareLinks = true,
+    this.tabs = const [],
+    this.tabLabels = const {},
+    this.liveSections = const [],
+    this.showLead = true,
+    this.leadPhoto = true,
+    this.showDataStrip = true,
+    this.quakeAlertMin = 5,
+    this.todayCount = 15,
   });
 
   factory RemoteConfig.fromMap(Map<String, dynamic>? d) {
@@ -52,6 +69,11 @@ class RemoteConfig {
     bool flag(String k, bool def) => d[k] is bool ? d[k] as bool : def;
     String text(String k) => (d[k] is String ? d[k] as String : '').trim();
     int number(String k, int def) => d[k] is num ? (d[k] as num).toInt() : def;
+    List<String> list(String k) => [
+      if (d[k] is List)
+        for (final e in d[k] as List)
+          if (e is String) e,
+    ];
     return RemoteConfig(
       showLiveScores: flag('show_live_scores', true),
       showMarket: flag('show_market', true),
@@ -75,6 +97,18 @@ class RemoteConfig {
       fullFeed: flag('full_feed', false),
       bulletinPaper: flag('bulletin_paper', true),
       shareLinks: flag('share_links', true),
+      tabs: list('tabs'),
+      tabLabels: {
+        if (d['tab_labels'] is Map)
+          for (final e in (d['tab_labels'] as Map).entries)
+            if (e.value is String && (e.value as String).trim().isNotEmpty) '${e.key}': (e.value as String).trim(),
+      },
+      liveSections: list('live_sections'),
+      showLead: flag('show_lead', true),
+      leadPhoto: flag('lead_photo', true),
+      showDataStrip: flag('show_data_strip', true),
+      quakeAlertMin: d['quake_alert_min'] is num ? (d['quake_alert_min'] as num).toDouble().clamp(3, 9) : 5,
+      todayCount: number('today_count', 15).clamp(5, 30),
     );
   }
 
@@ -98,6 +132,41 @@ class RemoteConfig {
   final int liveStaleMinutes;
   final List<String> homeSections;
   final Set<String> hiddenSections;
+
+  // ── 1.2 arayüzü (alan açıklamaları yukarıda) ──
+  final List<String> tabs;
+  final Map<String, String> tabLabels;
+  final List<String> liveSections;
+  final bool showLead;
+  final bool leadPhoto;
+  final bool showDataStrip;
+  final double quakeAlertMin;
+  final int todayCount;
+
+  /// Alt bar sekmeleri: uzaktan verilen sıra; bilinmeyen kimlik atılır. Gündem ve Sana Özel her zaman bulunur
+  /// (ayarlara ulaşılamayan bir uygulama kalmasın).
+  static const defaultTabs = ['news', 'breaking', 'live', 'me'];
+  List<String> get visibleTabs {
+    final out = <String>[];
+    for (final t in tabs.isEmpty ? defaultTabs : tabs) {
+      if (defaultTabs.contains(t) && !out.contains(t)) out.add(t);
+    }
+    if (!out.contains('news')) out.insert(0, 'news');
+    if (!out.contains('me')) out.add('me');
+    return out;
+  }
+
+  /// Canlı Takip bölümleri; Piyasa ve Skorlar eski düğmelerle de (show_market, show_live_scores) kapatılabilir.
+  static const defaultLiveSections = ['quakes', 'markets', 'weather', 'scores'];
+  List<String> get visibleLiveSections {
+    final out = <String>[];
+    for (final t in liveSections.isEmpty ? defaultLiveSections : liveSections) {
+      if (!defaultLiveSections.contains(t) || out.contains(t)) continue;
+      if (t == 'markets' && !showMarket || t == 'scores' && !showLiveScores) continue;
+      out.add(t);
+    }
+    return out;
+  }
 
   /// Bu derleme güncellenmeli mi?
   bool needsUpdate(int build) => minBuild > 0 && build > 0 && build < minBuild;

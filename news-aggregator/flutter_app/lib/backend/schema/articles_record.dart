@@ -214,7 +214,7 @@ class StoryVerification {
 
 /// `articles.visual`: telifsiz görsel. [kind]: wikimedia (özgür lisans, atıf zorunlu) · pexels (temsili) · cizim (kendi).
 class StoryVisual {
-  const StoryVisual({required this.url, required this.kind, this.credit = '', this.license = '', this.sourceUrl = '', this.rep});
+  const StoryVisual({required this.url, required this.kind, this.credit = '', this.license = '', this.sourceUrl = '', this.rep, this.leadOk = true});
 
   static StoryVisual? tryParse(Object? v) {
     if (v is! Map || '${v['url'] ?? ''}'.isEmpty) return null;
@@ -225,6 +225,7 @@ class StoryVisual {
       license: '${v['license'] ?? ''}',
       sourceUrl: '${v['source_url'] ?? ''}',
       rep: v['rep'] is bool ? v['rep'] as bool : null,
+      leadOk: v['lead'] != false,
     );
   }
 
@@ -236,6 +237,12 @@ class StoryVisual {
 
   /// Sunucu: konuyu temsil eden fotoğraf (true) ya da olaydaki kurum / yer / kişinin kendi arşiv fotoğrafı (false).
   final bool? rep;
+
+  /// Sunucu "manşete uygun değil" derse false (alan yoksa uygun sayılır).
+  final bool leadOk;
+
+  /// Gösterilecek fotoğraf; marka başlık kartı ('kart') fotoğraf değildir, başlığı ikinci kez yazar → null.
+  String? get photoUrl => kind == 'kart' ? null : url;
 
   /// Olayın kendisini göstermeyen fotoğraf: "Temsili görsel"; kurum / yer / kişinin kendisi: "Arşiv fotoğrafı".
   bool get representative => rep ?? kind != 'wikimedia';

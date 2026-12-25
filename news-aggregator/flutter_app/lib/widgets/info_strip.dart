@@ -1,100 +1,127 @@
 import 'package:flutter/material.dart';
 
+import '../app_settings.dart';
+import '../backend/news_repository.dart';
+import '../backend/remote_config.dart';
+import '../backend/schema/extra_records.dart';
+import '../data/cities.dart';
 import '../l10n/app_strings.dart';
-import '../pages/briefing_page.dart';
-import '../pages/quakes_page.dart';
 import '../services/weather_service.dart';
+import '../theme.dart';
+import 'market_panel.dart' show formatTr;
 
-/// Ana akışın üstünde TEK satır bilgi şeridi (eskiden büyük hava kartı haberleri aşağı itiyordu):
-/// [☀️ Sabah gündemi] [🔴 Son depremler] [hava °C]. Her çip dokununca ilgili ekranı açar.
-class InfoStrip extends StatelessWidget {
-  const InfoStrip({super.key, required this.showWeather, this.showBriefing = true, this.now});
+/// Kullanıcının havası: konum izni varsa bulunduğu yer, yoksa seçtiği ilin merkezi. İkisi de yoksa null.
+Future<Weather?> homeWeather(AppSettings settings, Locale locale) async {
+  if (!settings.weatherEnabled) return null;
+  final city = settings.city;
+  final center = cityCenters[city];
+  try {
+    final here = await WeatherService.shared.current(locale: locale);
+    if (here != null) return here;
+  } catch (_) {} // konum alınamadı → seçilen il
+  if (center == null) return null;
+  try {
+    return await WeatherService.shared.forCity(city, cityName(city), center);
+  } catch (_) {
+    return null;
+  }
+}
 
-  final bool showWeather;
+/// Bugün'ün üstünde tek satır veri şeridi: "İstanbul 19°   Dolar 51,55 %0,08   Gram altın 6.029 −%0,11".
+/// Dokununca Canlı Takip'te ilgili bölüm açılır. Verisi olmayan parça yer kaplamaz.
+class DataStrip extends StatefulWidget {
+  const DataStrip({super.key, required this.settings, required this.repository, this.onOpen});
 
-  /// Uzaktan ayar (`app_config/main.show_briefing`).
-  final bool showBriefing;
-  final DateTime? now;
+  final AppSettings settings;
+  final NewsRepository repository;
+
+  /// 'weather' ya da 'markets'.
+  final void Function(String section)? onOpen;
+
+  @override
+  State<DataStrip> createState() => _DataStripState();
+}
+
+class _DataStripState extends State<DataStrip> {
+  late final Stream<MarketSnapshot?> _market = widget.repository.watchMarket();
+  Future<Weather?>? _weather;
+  String _key = '';
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final evening = isEveningSlot(now ?? DateTime.now()); // 19:00–08:30 akşam gündemi (sunucuyla aynı)
-    return SizedBox(
-      height: 44,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
-        children: [
-          if (showBriefing)
-            _Chip(
-              icon: evening ? Icons.nights_stay_outlined : Icons.wb_twilight_outlined,
-              label: evening ? s.briefingEvening : s.briefingMorning,
-              onTap: () => Navigator.of(context).push(BriefingPage.route()),
+    final p = HaberPalette.of(context);
+    final key = '${widget.settings.weatherEnabled}/${widget.settings.city}';
+    if (_weather == null || key != _key) {
+      _key = key;
+      _weather = homeWeather(widget.settings, Localizations.localeOf(context));
+    }
+    Widget part(String section, List<InlineSpan> spans) => InkWell(
+      onTap: widget.onOpen == null ? null : () => widget.onOpen!(section),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 9),
+        child: Text.rich(
+          TextSpan(children: spans),
+          maxLines: 1,
+          style: TextStyle(color: p.text2, fontSize: 13.5),
+        ),
+      ),
+    );
+    TextSpan strong(String v) => TextSpan(
+      text: v,
+      style: TextStyle(color: p.text, fontWeight: FontWeight.w500),
+    );
+    return StreamBuilder<MarketSnapshot?>(
+      stream: RemoteConfigService.instance.value.showMarket ? _market : null,
+      builder: (context, ms) => FutureBuilder<Weather?>(
+        future: _weather,
+        builder: (context, ws) {
+          final w = ws.data;
+          final parts = [
+            if (w != null) part('weather', [TextSpan(text: w.place.isEmpty ? s.weatherShort : w.place), const TextSpan(text: ' '), strong('${w.temperature.round()}°')]),
+            for (final id in const ['usdtry', 'gram_gold'])
+              for (final it in ms.data?.items ?? const <MarketItem>[])
+                if (it.id == id)
+                  part('markets', [
+                    TextSpan(text: '${it.label} '),
+                    strong(marketValue(it)),
+                    if (it.changePct != null)
+                      TextSpan(
+                        text: ' ${marketChange(it.changePct!)}',
+                        style: TextStyle(color: changeColor(p, it.changePct!)),
+                      ),
+                  ]),
+          ];
+          if (parts.isEmpty) return const SizedBox.shrink();
+          return ColoredBox(
+            key: const ValueKey('data-strip'),
+            color: p.card,
+            child: LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: box.maxWidth),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 9),
+                    child: Row(
+                      mainAxisAlignment: parts.length > 1 ? MainAxisAlignment.spaceBetween : MainAxisAlignment.start,
+                      children: parts,
+                    ),
+                  ),
+                ),
+              ),
             ),
-          _Chip(
-            icon: Icons.crisis_alert_outlined,
-            label: s.recentQuakes,
-            onTap: () => Navigator.of(context).push(QuakesPage.route()),
-          ),
-          if (showWeather) const WeatherChip(),
-        ],
+          );
+        },
       ),
     );
   }
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip({required this.icon, required this.label, this.onTap});
+/// "51,55" (döviz) / "6.029" (altın).
+String marketValue(MarketItem it) => formatTr(it.value, it.value >= 1000 ? 0 : 2);
 
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
+/// "%0,08" / "−%0,11".
+String marketChange(double pct) => '${pct < 0 ? '−' : ''}%${formatTr(pct.abs(), 2)}';
 
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 8),
-    child: ActionChip(
-      avatar: Icon(icon, size: 18),
-      label: Text(label),
-      visualDensity: VisualDensity.compact,
-      onPressed: onTap,
-    ),
-  );
-}
-
-class WeatherChip extends StatefulWidget {
-  const WeatherChip({super.key});
-
-  @override
-  State<WeatherChip> createState() => _WeatherChipState();
-}
-
-class _WeatherChipState extends State<WeatherChip> {
-  Future<Weather?>? _future;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _future ??= WeatherService.shared.current(locale: Localizations.localeOf(context)).catchError((_) => null);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    return FutureBuilder<Weather?>(
-      future: _future,
-      builder: (context, snap) {
-        final w = snap.data;
-        if (w == null) return const SizedBox.shrink();
-        final hour = DateTime.now().hour;
-        final d = describeWeather(w.baseSymbol, night: hour < 6 || hour >= 19);
-        final place = w.place.isEmpty ? (s.isEnglish ? d.en : d.tr) : w.place;
-        return Tooltip(
-          message: '${s.isEnglish ? d.en : d.tr} · ${s.weatherSource}',
-          child: _Chip(icon: d.icon, label: '$place ${w.temperature.round()}°'),
-        );
-      },
-    );
-  }
-}
+Color changeColor(HaberPalette p, double pct) => pct > 0 ? p.up : (pct < 0 ? p.down : p.text2);
