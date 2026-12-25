@@ -73,6 +73,7 @@ test('belge haber çekimiyle yazılmış ama bildirim gitmemişse yalnızca bild
     ],
   });
   await db.doc('notify_state/news').set({ stories: [], bulletin: { last: '2026-11-27#pm' } });
+  await db.doc('notify_state/gonderilen').delete(); // önceki test aynı bülteni gönderdi: ortak hafıza temiz başlasın
   const sent = [];
   const messaging = { sendEach: async (m) => { sent.push(...m); return { successCount: m.length, failureCount: 0, responses: m.map(() => ({ success: true })) }; } };
 
@@ -84,4 +85,9 @@ test('belge haber çekimiyle yazılmış ama bildirim gitmemişse yalnızca bild
   const r2 = await ensureBriefing(db, { messaging, now: NOON });
   assert.equal(r2.status, 'güncel', 'öğlen: belge var, pencere dışı');
   assert.equal(sent.length, 1);
+
+  // 25 Aralık: haber turu eski durumu geri yazıp bülten işaretini silse bile ortak hafıza ikinci gönderimi engeller
+  const r3 = await ensureBriefing(db, { messaging, now: MORNING + 10 * 60_000 });
+  assert.equal(r3.status, 'güncel');
+  assert.equal(sent.length, 1, 'aynı bülten ikinci kez gitmez');
 });

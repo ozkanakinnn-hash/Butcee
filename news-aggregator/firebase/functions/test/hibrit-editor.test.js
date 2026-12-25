@@ -143,7 +143,7 @@ test('geçit: aylık bütçe ve günlük çağrı sınırı aşılamaz; kesin 4x
 test('geçit: düzeltme value_json çözülür; bozuk yanıt ücretlenir ama yayımlanmaz', async () => {
   const db = fakeDb();
   const r = await oe.paidOnce(db, req, { aiCfg: ON, fetchImpl: async () => okResponse('revise', JSON.stringify({ baslik: 'Yeni başlık', ozet: 'Yeni özet' })), apiKey: 'k', now: NOW });
-  assert.deepEqual(r, { status: 'ok', decision: 'revise', value: { baslik: 'Yeni başlık', ozet: 'Yeni özet' } });
+  assert.deepEqual(r, { status: 'ok', decision: 'revise', value: { baslik: 'Yeni başlık', ozet: 'Yeni özet' }, gerekce: 'tamam' });
   const db2 = fakeDb();
   const bad = await oe.paidOnce(db2, req, { aiCfg: ON, fetchImpl: async () => okResponse('revise', '{bozuk'), apiKey: 'k', now: NOW });
   assert.equal(bad.status, 'invalid_output');
@@ -280,7 +280,8 @@ test('gölge kaydı: ücretsiz metin ile OpenAI önerisi yan yana yazılır (kal
 test('yedek ajan: sağlıklı ücretsiz taslakta çağrılmaz; ücretsiz yoksa yedek yazar ve UYGULANIR (mod off olsa da)', async () => {
   const aiCfg = { hibrit_editor: { mode: 'off', openai: true, yedek: true } };
   assert.equal(h.politika(aiCfg, 'ozet').yedek, true);
-  assert.equal(h.politika(aiCfg, 'x').yedek, false, 'varsayılan yalnız haber editörü (ozet)');
+  for (const r of h.ROLES) assert.equal(h.politika(aiCfg, r).yedek, true, 'varsayılan bütün roller');
+  assert.equal(h.politika({ hibrit_editor: { ...aiCfg.hibrit_editor, yedek_roller: ['ozet'] } }, 'x').yedek, false, 'ayarla daraltılabilir');
   assert.equal(h.politika({ hibrit_editor: { yedek: true } }, 'ozet').yedek, false, 'openai kapalıyken yedek yok');
   const iyi = 'Asgari ücret komisyonu bugün toplandı ve görüşmelerin önümüzdeki günlerde süreceği açıklandı.';
   const src = [{ title: 'Asgari ücret komisyonu toplandı' }];

@@ -149,7 +149,7 @@ async function main() {
     const kr = require('../src/kalite-rapor');
     for (const l of kr.raporMetni(kr.ozetle(await kr.topla(db, Date.now()), Date.now()), Date.now()).split('\n')) line(`  ${l}`);
   } catch (err) { line(`  okunamadı: ${err.message}`); }
-  line('\n══ Hibrit editör (OpenAI gölge testi) ══');
+  line('\n══ OpenAI ajanları ve bütçe ══');
   try {
     const h = ((await db.doc('app_meta/ai').get()).data() || {}).hibrit_editor || {};
     const kalan = h.shadow_until_ms ? Math.round((h.shadow_until_ms - Date.now()) / 3_600_000) : null;
@@ -161,6 +161,10 @@ async function main() {
     const isler = await db.collection('hibrit_isler').where('at', '>=', Date.now() - 96 * 3_600_000).limit(300).get();
     const say = {};
     for (const d of isler.docs) { const k = `${d.get('role')}/${d.get('purpose')}/${d.get('status')}${d.get('decision') ? `/${d.get('decision')}` : ''}`; say[k] = (say[k] || 0) + 1; }
+    line(`  Ajanlar: yazar ${h.yedek === true} · denetçi ${h.denetci === true} · hakem ${h.hakem === true}`);
+    { const d = (await db.doc(`hibrit_butce/${new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 7)}`).get()).data() || {};
+      line(`  Ajan harcaması: ${JSON.stringify(d.pay_spent || {})} · günlük: yazar ${JSON.stringify(d.calls_yedek || {})} denetçi ${JSON.stringify(d.calls_denetci || {})} hakem ${JSON.stringify(d.calls_hakem || {})}`); }
+    { const nb = require('../src/nobetci'); const st = await nb.oku(db); line(`  Nöbetçi: ${JSON.stringify(nb.durum(st))} · bugün ${JSON.stringify((st.gunler || {})[nb.gunOf(Date.now())] || {})}`); }
     line(`  Ücretli işler (96 sa): ${isler.size} → ${JSON.stringify(say)}`);
     for (const d of isler.docs.filter((x) => x.get('error')).slice(-5)) line(`   ! ${d.get('role')}/${d.get('status')}: ${String(d.get('error')).slice(0, 160)}`);
     const logs = await db.collection('hibrit_log').where('at', '>=', Date.now() - 96 * 3_600_000).limit(500).get();

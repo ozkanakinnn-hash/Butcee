@@ -11,6 +11,8 @@
  *  - piyasa: piyasa verisi 3 saattir güncellenmedi
  *  - x: Buffer'ın son sonucu hata
  *  - yz: bugün Groq/Gemini çağrılarının yarıdan fazlası hata (en az 10 çağrı)
+ *  - butce: OpenAI aylık sınırının %80'i doldu (denetim durdu) / sınır doldu (yalnız ücretsiz modeller) — seviye başına bir kez
+ *  - yazar: ücretsiz modeller son 1 saatte 3+ işi yazamadı (nöbetçi, src/nobetci.js)
  * Tekrar yok: aynı sorun 6 saatte bir hatırlatılır; düzelince "✅ düzeldi" gider. Durum: notify_state/saglik.
  * Kapatmak: app_meta/social.saglik_alarm = false.
  */
@@ -21,7 +23,7 @@ const ms = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : Number
 /** Saf: anlık görüntüden sorunlar. @returns {{key: string, text: string}[]} */
 function checkHealth(snap, now = Date.now()) {
   const out = [];
-  const add = (key, text) => out.push({ key, text });
+  const add = (key, text, ek = {}) => out.push({ key, text, ...ek });
   const { istanbulHourMinute } = require('./quiet-hours');
   const { hour } = istanbulHourMinute(new Date(now));
   if (snap.lastArticleMs && now - snap.lastArticleMs > 90 * MIN) {
@@ -35,6 +37,18 @@ function checkHealth(snap, now = Date.now()) {
   if (snap.marketMs && now - snap.marketMs > 3 * 60 * MIN) add('piyasa', 'Piyasa verisi 3 saattir güncellenmedi.');
   if (/^hata/i.test(String(snap.bufferStatus || ''))) add('x', `X gönderimi hata veriyor: ${String(snap.bufferStatus).slice(0, 160)}`);
   if (snap.aiCalls >= 10 && snap.aiErrors / snap.aiCalls > 0.5) add('yz', `Yapay zekâ çağrılarının çoğu hata veriyor (${snap.aiErrors}/${snap.aiCalls}).`);
+  const b = snap.butce;
+  if (b && b.limit > 0) {
+    const oran = b.harcanan / b.limit;
+    const usd = (m) => `${(m / 1e6).toFixed(2).replace('.', ',')} $`;
+    // Aynı ayda seviye değişmedikçe yeniden yazılmaz (tekrar: 40 gün)
+    if (b.limit - b.harcanan < 15_000) add('butce', `OpenAI aylık sınırı doldu (${usd(b.harcanan)} / ${usd(b.limit)}): ay sonuna kadar yalnız ücretsiz modeller çalışacak.`, { duzey: 2, tekrarMs: 40 * 86_400_000 });
+    else if (oran >= 0.8) add('butce', `OpenAI bütçesinin %${Math.floor(oran * 100)} kadarı harcandı (${usd(b.harcanan)} / ${usd(b.limit)}): denetim durdu, kalan yedek yazara ayrıldı.`, { duzey: 1, tekrarMs: 40 * 86_400_000 });
+  }
+  if ((snap.bosArt || 0) >= 3) {
+    const yedek = snap.yedekAcik && !(b && b.limit - b.harcanan < 15_000);
+    add('yazar', `Ücretsiz modeller son 1 saatte ${snap.bosArt} işi yazamadı${(snap.nobetKapali || []).length ? ` (${snap.nobetKapali.join('; ')})` : ''}. ${yedek ? 'Yedek yazar (OpenAI) devrede.' : 'Haberler sırada bekliyor; yazı uydurulmuyor.'}`);
+  }
   return out;
 }
 
@@ -44,8 +58,8 @@ function planAlerts(active = {}, problems = [], now = Date.now()) {
   const lines = [];
   for (const p of problems) {
     const prev = active[p.key];
-    const due = !prev || now - (prev.sent || 0) >= 6 * 60 * MIN;
-    next[p.key] = { since: prev ? prev.since : now, sent: due ? now : prev.sent, text: p.text };
+    const due = !prev || (p.duzey || 0) > (prev.duzey || 0) || now - (prev.sent || 0) >= (p.tekrarMs || 6 * 60 * MIN);
+    next[p.key] = { since: prev ? prev.since : now, sent: due ? now : prev.sent, text: p.text, ...(p.duzey ? { duzey: p.duzey } : {}) };
     if (due) lines.push(`⚠️ ${p.text}`);
   }
   for (const [k, v] of Object.entries(active)) {
@@ -76,11 +90,18 @@ async function snapshot(db, now) {
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date(now));
   const g = usage.groq || {};
   const today = g.day === day ? g : {};
+  const ai = await safe(async () => (await db.doc('app_meta/ai').get()).data() || {}, {});
+  const h = ai.hibrit_editor || {};
+  const defter = await safe(async () => (await db.doc(`hibrit_butce/${day.slice(0, 7)}`).get()).data() || {}, {});
+  const nb = require('./nobetci');
+  const nobet = nb.durum(await nb.oku(db), now);
   return {
     lastArticleMs: last, lastVerifiedMs: lastVerified, bulletinDue, bulletinExists, bulletinId: id,
     quakeCheckedMs: ms(quake.checked_at), marketMs: ms(market.updated_at), bufferStatus: social.buffer_status || '',
     aiCalls: Number(today.count || 0), aiErrors: Number(today.errors || 0), alarmOff: social.saglik_alarm === false,
     ownerChatId: social.owner_chat_id || '',
+    butce: h.openai === true ? { harcanan: (Number(defter.spent_micros) || 0) + (Number(defter.reserved_micros) || 0), limit: require('./openai-editor').limitMikro(h) } : null,
+    bosArt: nobet.bosArt, nobetKapali: nobet.kapali, yedekAcik: h.openai === true && h.yedek === true,
   };
 }
 

@@ -321,6 +321,11 @@ exports.saglikTick = onSchedule(
     const token = TELEGRAM_BOT_TOKEN.value();
     const r = await require('./src/saglik').runHealth(getFirestore(), { token: usable(token) ? token.trim() : '' });
     if (r.status !== 'iyi') logger.info('Sağlık', r);
+    try {
+      // Haftalık yapay zekâ karnesi (pazartesi 10.00 TSİ sonrası bir kez)
+      const k = await require('./src/karne').runKarne(getFirestore(), { token: usable(token) ? token.trim() : '' });
+      if (k.status !== 'bekle') logger.info('Haftalık karne', k);
+    } catch (err) { logger.warn('Haftalık karne hatası', { error: err.message }); }
   }
 );
 

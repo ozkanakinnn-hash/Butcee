@@ -59,9 +59,9 @@ function politika(aiCfg = {}, role) {
   const mode = MODES.includes(h.mode) ? h.mode : 'off';
   const roller = h.roller || {};
   // Yedek ajan: ücretsiz ajan yazamadığında (hata/kota/bozuk çıktı) OpenAI yazar ve SONUÇ UYGULANIR.
-  // Sağlıklı taslakta çağrılmaz. Varsayılan rol: haber editörü özeti (ozet).
-  const yedekRoller = Array.isArray(h.yedek_roller) ? h.yedek_roller : ['ozet'];
-  return { mode, enabled: roller[role] !== false, yedek: h.yedek === true && h.openai === true && yedekRoller.includes(role) };
+  // Sağlıklı taslakta çağrılmaz. 25 Aralık: varsayılan bütün roller (haber özeti, X metni, akış, bülten özeti).
+  const yedekRoller = Array.isArray(h.yedek_roller) ? h.yedek_roller : ROLES;
+  return { mode, enabled: roller[role] !== false, yedek: h.yedek === true && h.openai === true && yedekRoller.includes(role), denetci: h.denetci === true && h.openai === true };
 }
 
 // ── Yerel doğrulayıcılar (role özgü; ücretsiz ve ücretli aday AYNI kurala tabi) ──────────────
@@ -122,9 +122,11 @@ async function kaydet(db, { role, jobKey, mode, result, freeValue, now = Date.no
  * Üretim yardımcısı. mode 'off' (varsayılan) ya da rol kapalıysa `null` döner → çağıran mevcut yolunu aynen sürdürür.
  * Aksi hâlde yönlendirici çalışır, sonuç kaydedilir ve döner ({status, source, value, reason, shadow}).
  */
-async function hibritUygula({ db, aiCfg, role, jobKey, sources, freeValue, validate, paidOnce, context = null, now = Date.now() }) {
+async function hibritUygula({ db, aiCfg, role, jobKey, sources, freeValue, validate, paidOnce, context = null, onemli = false, now = Date.now() }) {
   const p = politika(aiCfg, role);
-  const anaAcik = p.mode !== 'off' && p.enabled;
+  // Denetçi ajan yalnız çağıranın "öne çıkan haber" dediği işte çalışır (son dakika, bildirim, X)
+  const denet = p.denetci && onemli;
+  const anaAcik = (p.mode !== 'off' && p.enabled) || denet;
   if (!anaAcik && !p.yedek) return null;
   const dogrula = validate || ((v, s) => VALIDATORS[role](v, s));
   const yukle = async () => {
@@ -149,6 +151,17 @@ async function hibritUygula({ db, aiCfg, role, jobKey, sources, freeValue, valid
     if (!anaAcik) return null; // sağlıklı ücretsiz taslak: yedek ajan çağrılmaz
   }
   try { await yukle(); } catch { return null; }
+  if (denet) {
+    const gateD = paidOnce || ((req) => require('./openai-editor').paidOnce(db, { ...req, context, ajan: 'denetci' }, { aiCfg, now }));
+    let r;
+    try {
+      r = await runHybridEditor({ role, jobKey, policy: { mode: 'enforce' }, sources, free: async () => freeValue, validate: dogrula, paidOnce: gateD });
+      // Denetçinin düzeltmesi kurallara uymuyorsa (kopya, uydurma rakam) sağlıklı ücretsiz taslak korunur, haber bekletilmez
+      if (r.reason === 'invalid_editor_result' && (await dogrula(freeValue, sources, role)) === true) r = safe('free', freeValue, 'review_invalid');
+    } catch { return null; }
+    if (!/^paid_/.test(r.reason)) await kaydet(db, { role, jobKey, mode: 'denetci', result: r, freeValue, now });
+    return { ...r, mode: 'denetci', uygula: true };
+  }
   const gate = paidOnce || ((req) => require('./openai-editor').paidOnce(db, { ...req, context }, { aiCfg, now }));
   let result;
   try {

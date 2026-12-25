@@ -18,7 +18,7 @@ const ALLOWED = {
   kanal_kapat: 'boolean', kanal_ac: 'boolean',
   flood_enabled: 'boolean', flood_saat: 'number', flood_simdi: 'boolean', flood_onizle: 'boolean', app_link: 'boolean',
   x_toplam_gunluk: 'number', x_site_link: 'boolean', x_site_link_yanit: 'boolean', x_gece_bas: 'number', x_gece_bit: 'number', x_teyit: 'boolean', x_azalt_hafta: 'number', x_ozet_zorunlu: 'boolean',
-  x_deprem: 'boolean', x_deprem_min: 'number', x_piyasa: 'boolean', x_haftalik: 'boolean', flood_otomatik: 'boolean', x_kart_hepsi: 'boolean', x_kaynak_yanit: 'boolean', saglik_alarm: 'boolean',
+  x_deprem: 'boolean', x_deprem_min: 'number', x_piyasa: 'boolean', x_haftalik: 'boolean', flood_otomatik: 'boolean', x_kart_hepsi: 'boolean', x_kaynak_yanit: 'boolean', saglik_alarm: 'boolean', karne: 'boolean',
   make_ops_sync: 'number', make_ops_limit: 'number', make_reset_day: 'number', make_ops_per_post: 'number',
 };
 
@@ -71,6 +71,12 @@ function parse(input) {
     if (k === 'hibrit_yedek') {
       if (!['true', 'false'].includes(v)) throw new Error('hibrit_yedek true/false olmalı');
       out.hibrit_yedek = v === 'true';
+      continue;
+    }
+    // Denetçi ve FLAŞ hakemi ajanları (ayrı ayrı açılır; toplam yine aylık sınırın içinde)
+    if (k === 'hibrit_denetci' || k === 'hibrit_hakem') {
+      if (!['true', 'false'].includes(v)) throw new Error(`${k} true/false olmalı`);
+      out[k] = v === 'true';
       continue;
     }
     if (k === 'hibrit_yedek_gunluk') {
@@ -137,13 +143,15 @@ if (require.main === module) {
     const hib = {};
     if (changes.hibrit_test_baslat === true) Object.assign(hib, { mode: 'shadow', openai: true, butce_usd_ay: 0.30, shadow_until_ms: Date.now() + 72 * 3_600_000, openai_ayar: { gunluk_cagri: 10 } });
     if ('hibrit_yedek' in changes) { hib.yedek = changes.hibrit_yedek; if (changes.hibrit_yedek) hib.openai = true; }
+    if ('hibrit_denetci' in changes) hib.denetci = changes.hibrit_denetci;
+    if ('hibrit_hakem' in changes) hib.hakem = changes.hibrit_hakem;
     if ('hibrit_yedek_gunluk' in changes) hib.yedek_gunluk = changes.hibrit_yedek_gunluk;
     if ('hibrit_mod' in changes) hib.mode = changes.hibrit_mod;
     if ('hibrit_openai' in changes) hib.openai = changes.hibrit_openai;
     if ('hibrit_butce_usd' in changes) hib.butce_usd_ay = changes.hibrit_butce_usd;
     if ('hibrit_gunluk' in changes) hib.openai_ayar = { gunluk_cagri: changes.hibrit_gunluk };
     if (Object.keys(hib).length) ai.hibrit_editor = hib; // merge: true → diğer alanlar korunur
-    for (const k of ['hibrit_mod', 'hibrit_openai', 'hibrit_butce_usd', 'hibrit_gunluk', 'hibrit_test_baslat', 'hibrit_yedek', 'hibrit_yedek_gunluk']) delete changes[k];
+    for (const k of ['hibrit_mod', 'hibrit_openai', 'hibrit_butce_usd', 'hibrit_gunluk', 'hibrit_test_baslat', 'hibrit_yedek', 'hibrit_yedek_gunluk', 'hibrit_denetci', 'hibrit_hakem']) delete changes[k];
     delete changes.verify_min;
     delete changes.notify_verify_min;
     delete changes.groq_models;

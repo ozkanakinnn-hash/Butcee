@@ -750,7 +750,8 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       if (hbAiCfg === undefined) hbAiCfg = await require('./gemini').loadAiConfig(db).catch(() => ({}));
       const adayBaslik = ai.title || (validXTitle(xb, story.title) ? xb : story.title);
       const hb = await require('./hibrit-editor').hibritUygula({ db, aiCfg: hbAiCfg, role: 'x', jobKey: `x:${tur}:${story.id}`, sources: () => require('./hibrit-editor').kaynakMetinleri(db, story),
-        freeValue: ozetMetni ? { baslik: adayBaslik, ozet: ozetMetni } : null, now });
+        freeValue: ozetMetni ? { baslik: adayBaslik, ozet: ozetMetni } : null,
+        onemli: !ai.ozet1, now }); // doğrulanmış haberin özeti zaten denetimden geçti; yalnız bu turda yazılan metin denetlenir
       if (hb && hb.uygula) {
         if (hb.status === 'ready') {
           ozetMetni = hb.value.ozet;

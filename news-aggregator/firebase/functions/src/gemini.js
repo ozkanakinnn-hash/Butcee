@@ -169,17 +169,29 @@ async function generate(prompt, opts = {}) {
   if (config.enabled === false) return generateGemini(prompt, opts);
   const hasGroq = opts.groq !== false && Boolean(String(opts.groqKey ?? process.env.GROQ_API_KEY ?? '').trim());
   const errors = [];
-  for (const p of providerOrder(config, hasGroq, opts.role || '')) {
+  // Nöbetçi: bozulan sağlayıcı geçici olarak sona alınır. `sona`: kurala uymayan metni yazan sağlayıcı (diğeri denensin).
+  const nb = require('./nobetci');
+  const now = opts.now || Date.now();
+  let sira = providerOrder(config, hasGroq, opts.role || '');
+  if (opts.db && sira.length > 1) sira = nb.sirala(sira, await nb.oku(opts.db), now);
+  if (opts.sona && sira.includes(opts.sona)) sira = [...sira.filter((x) => x !== opts.sona), opts.sona];
+  const denemeler = [];
+  let sonuc = null;
+  for (const p of sira) {
+    const t0 = Date.now();
     const r = p === 'groq'
       ? await require('./groq').generateGroq(prompt, {
         config, apiKey: opts.groqKey, fetchImpl: opts.fetchImpl, json: opts.json, maxOutputTokens: opts.maxOutputTokens,
         temperature: opts.temperature, db: opts.db || null, now: opts.now,
       })
       : await generateGemini(prompt, opts);
-    if (r.text) return r;
+    denemeler.push({ saglayici: p, model: p === 'gemini' && r.model ? `gemini:${r.model}` : r.model, ok: Boolean(r.text), ms: Date.now() - t0, hata: r.error,
+      hataliModeller: nb.hataliModeller([r.error, ...(r.denenen || [])].filter(Boolean).join(' | '), p) });
+    if (r.text) { sonuc = r; break; }
     if (r.error) errors.push(r.error);
   }
-  return { text: '', model: '', error: errors.join(' | ') };
+  await nb.kaydet(opts.db, denemeler, now);
+  return sonuc || { text: '', model: '', error: errors.join(' | ') };
 }
 
 async function generateGemini(prompt, opts = {}) {

@@ -104,7 +104,7 @@ async function generateGroq(prompt, {
       }
       const j = await res.json();
       const text = stripThink(j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content);
-      if (text) { out = { text, model: `groq:${model}`, error: '' }; break; }
+      if (text) { out = { text, model: `groq:${model}`, error: '', ...(errors.length ? { denenen: errors } : {}) }; break; }
       errors.push(`groq:${model}: boş yanıt`);
     } catch (err) {
       errors.push(`groq:${model}: ${err.name === 'TimeoutError' ? 'zaman aşımı' : err.message}`.slice(0, 140));

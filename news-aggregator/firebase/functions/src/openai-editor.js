@@ -36,6 +36,18 @@ const SHADOW_ROL_KOTA = Object.freeze({ akis: 3, x: 3, ozet: 3, bulten: 1 });
 // Yedek ajan (ücretsiz ajan yazamadığında): günlük en çok 20 çağrı (ayar yalnız düşürür, tavan 50); aylık 2 USD defterine işlenir.
 const YEDEK_GUNLUK = 20;
 const YEDEK_GUNLUK_TAVAN = 50;
+// AJANLAR (25 Aralık 2026, kullanıcı onaylı; toplam ayda en çok 2 USD): her ajan ayrı ayrı açılır (hibrit_editor.<bayrak>=true).
+//  - yazar  : ücretsiz modeller yazamadığında yazar. 1,00 USD ona ayrılıdır; diğerlerinin kullanmadığını da kullanabilir.
+//  - denetci: öne çıkan haberde özeti kaynakla karşılaştırır; tavan 0,70 USD.
+//  - hakem  : FLAŞ bildirimi kararı; tavan 0,30 USD.
+// Harcama aylık sınırın %80'ine gelince denetçi ve hakem durur, kalan yazara saklanır; sınırda hiçbiri çalışmaz.
+const AJANLAR = Object.freeze({
+  yazar: { oran: 0.50, bayrak: 'yedek', gorev: 'fallback', gunluk: YEDEK_GUNLUK, sayac: 'calls_yedek' },
+  denetci: { oran: 0.35, bayrak: 'denetci', gorev: 'review', gunluk: 10, sayac: 'calls_denetci' },
+  hakem: { oran: 0.15, bayrak: 'hakem', gorev: 'judge', gunluk: 10, sayac: 'calls_hakem' },
+});
+const DENETIM_DUR = 0.8;
+const HAKEM_CIKTI = 200;
 const MARKA = 'haber-akisi';
 const sha = (s) => crypto.createHash('sha1').update(String(s)).digest('hex');
 const ayOf = (ms) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 7);
@@ -50,7 +62,9 @@ const SOZLESME = {
   akis: 'value_json biçimi: {"maddeler":[{"metin":"en çok 90 karakter tek cümle","kategori":"Türkiye|Dünya|Ekonomi|Siyaset|Spor|Teknoloji|Bilim|Sağlık|Yaşam","konu_anahtari":"taslaktaki anahtar aynen","durum":"yeni|gelisme","son_durum":"tek cümle"}],"atlananlar":[]}. En çok 6 madde.',
   x: 'value_json biçimi: {"baslik":"15-100 karakter özgün haber başlığı","ozet":"20-200 karakter tek-iki cümle somut özet"}. En çok 2 etiket.',
   bulten: 'value_json: yalnız özet metninin kendisi (düz metin, JSON nesnesi DEĞİL): 2-3 cümle, en çok 450 karakter somut gündem özeti.',
-  ozet: 'value_json biçimi: {"ozet":"2-3 cümle","noktalar":["en çok 3 kısa madde"],"neden":"neden önemli, tek cümle","baslik":"en çok 80 karakter","gorsel_varlik":"","gorsel_anahtar":""}. Kaynak cümlelerini kopyalama.',
+  flas: `ACİL sayılan: şu anda gerçekleşen ya da son saatlerde olmuş deprem, büyük yangın, patlama, çökme, büyük kaza, saldırı, savaş, afet; ya da milyonları hemen ilgilendiren resmî karar (asgari ücret, faiz, zam, seçim, kabine). ACİL DEĞİL: açıklama, kınama, anma, tören, sergi, onarım, dava, rutin operasyon, tanıtım, test uçuşu, eski olayın yeni haberi, küçük trafik kazası, mecaz. Emin değilsen acil değil.`,
+  ozet: 'value_json biçimi: {"ozet":"2-3 cümle","noktalar":["en çok 3 kısa madde"],"neden":"neden önemli, tek cümle","baslik":"en çok 80 karakter","gorsel_varlik":"","gorsel_anahtar":""}. Kaynak cümlelerini kopyalama: hiçbir kaynaktan art arda 5 kelimeden fazlasını aynen alma. '
+    + 'Kaynakta aynen geçmeyen rakam yazma; belirsizleştirme de ("860 bin" yerine "binden fazla" deme). Ünlem, soru, emoji yok; ozet 60-420 karakter, baslik 15-80 karakter.',
 };
 
 const FORMAT = {
@@ -72,7 +86,9 @@ function kisaKaynak(sources, n = 40) {
 
 /** İstek gövdesi (saf; testte denetlenir). */
 function buildRequest({ role, purpose, sources, draft, context = null }, cfg = DEFAULTS) {
-  const gorev = purpose === 'review'
+  const gorev = purpose === 'judge'
+    ? 'GÖREV: Bu olay telefonlara "SON DAKİKA" bildirimi olarak gitmeli mi? Gitmeli: decision=accept. Gitmemeli: decision=reject. value_json="" ve gerekce en çok 12 kelime.'
+    : purpose === 'review'
     ? 'GÖREV: Ücretsiz editörün TASLAĞINI kaynaklara göre denetle. Doğru ve yayına uygunsa decision=accept (value_json=""). Düzeltilebilir hata/dolgu/kopya varsa decision=revise ve düzeltilmiş tam çıktıyı value_json\'a yaz. Kaynakla çelişen ya da yayına uygun olmayan taslakta decision=reject.'
     : 'GÖREV: Ücretsiz editör çıktı üretemedi. Yalnız kaynaklardan YEDEK çıktıyı yaz: decision=revise ve value_json. Yeterli/tutarlı bilgi yoksa decision=reject.';
   const hafizaNotu = context && Array.isArray(context.hafiza) && context.hafiza.length
@@ -140,36 +156,42 @@ function limitMikro(h = {}) {
   return Math.round(Math.max(0, Math.min(ayar, HABER_ALT_LIMIT_USD, ORTAK_LIMIT_USD)) * 1e6);
 }
 
-async function paidOnce(db, { role, jobKey, purpose, sources, draft, context = null, yedek = false }, { aiCfg = {}, now = Date.now(), fetchImpl = fetch, apiKey } = {}) {
+async function paidOnce(db, { role, jobKey, purpose, sources, draft, context = null, yedek = false, ajan = '' }, { aiCfg = {}, now = Date.now(), fetchImpl = fetch, apiKey } = {}) {
   const h = (aiCfg && aiCfg.hibrit_editor) || {};
   const cfg = { ...DEFAULTS, ...(h.openai_ayar || {}) };
   // Yedek ajan yolu: yalnız ücretsiz ajan yazamadığında (purpose=fallback), sonuç uygulanır. Gölge süresine bağlı değil;
   // yalnız aylık Haber Akışı defteri (2 USD) ve günlük yedek sınırı (varsayılan 20, tavan 50).
   const yedekYol = yedek === true && purpose === 'fallback' && h.yedek === true;
-  if (yedekYol) cfg.model = DEFAULTS.model;
+  // Denetçi/hakem ajanı: yalnız kendi bayrağı açıksa ve yalnız kendi görevinde çalışır (gölge/enforce modundan bağımsız)
+  const ek = !yedekYol && ajan ? AJANLAR[ajan] : null;
+  if (ajan && !yedekYol && (!ek || ajan === 'yazar' || h[ek.bayrak] !== true || purpose !== ek.gorev)) return { status: 'agent_disabled' };
+  const ad = yedekYol ? 'yazar' : ek ? ajan : '';
+  const ajanYol = Boolean(ad);
+  if (ajanYol) { cfg.model = DEFAULTS.model; if (ad === 'hakem') cfg.max_output = HAKEM_CIKTI; }
   if (h.mode === 'shadow') cfg.model = DEFAULTS.model; // tested tariff/model only in pilot
-  if (!yedekYol && !['shadow', 'enforce'].includes(h.mode)) return { status: 'paid_disabled' };
+  if (!ajanYol && !['shadow', 'enforce'].includes(h.mode)) return { status: 'paid_disabled' };
   if (h.openai !== true) return { status: 'openai_disabled' };
-  const limit = !yedekYol && h.mode === 'shadow' ? Math.min(SHADOW_TEST_MIKRO, limitMikro(h)) : limitMikro(h);
+  const limit = !ajanYol && h.mode === 'shadow' ? Math.min(SHADOW_TEST_MIKRO, limitMikro(h)) : limitMikro(h);
   if (limit <= 0) return { status: 'budget_denied' };
   const key = apiKey !== undefined ? apiKey : process.env.OPENAI_API_KEY;
   if (!key) return { status: 'key_unavailable' };
-  if (!yedekYol && h.mode === 'shadow' && (!Number.isSafeInteger(h.shadow_until_ms) || now >= h.shadow_until_ms || h.shadow_until_ms - now > SHADOW_SURE_MS)) return { status: 'shadow_expired_or_missing_deadline' };
+  if (!ajanYol && h.mode === 'shadow' && (!Number.isSafeInteger(h.shadow_until_ms) || now >= h.shadow_until_ms || h.shadow_until_ms - now > SHADOW_SURE_MS)) return { status: 'shadow_expired_or_missing_deadline' };
   if (!db) return { status: 'no_ledger' };
 
   const body = buildRequest({ role, purpose, sources, draft, context }, cfg);
   if (bodyBytes(body) > MAX_INPUT_BYTES) return { status: 'input_budget_limit' };
   const girdi = sha(JSON.stringify(body.input)).slice(0, 16);
   // İş anahtarı GİRDİDEN BAĞIMSIZ: aynı bülten/slot/haber işi taslak değişse de yalnız BİR ücretli çağrı alır
-  const id = sha(`${MARKA}|${role}|${jobKey}${yedekYol ? '|yedek' : ''}`).slice(0, 32);
+  const id = sha(`${MARKA}|${role}|${jobKey}${yedekYol ? '|yedek' : ek ? `|${ajan}` : ''}`).slice(0, 32);
   const jobRef = db.doc(`hibrit_isler/${id}`);
   const ay = ayOf(now);
   const gun = gunOf(now);
-  const golge = !yedekYol && h.mode === 'shadow';
+  const golge = !ajanYol && h.mode === 'shadow';
   // Defterler: aylık Haber Akışı defteri (2 USD) HER ZAMAN; gölge testinde ek olarak TEST BAŞINA defter (toplam 0,30 USD;
   // ay değişse de test toplamı aşılamaz). Rezerv ve harcama ikisine birden yazılır.
   const defterler = [yedekYol
     ? { ref: db.doc(`hibrit_butce/${ay}`), limit: limitMikro(h), gunluk: Math.min(Number(h.yedek_gunluk) || YEDEK_GUNLUK, YEDEK_GUNLUK_TAVAN), sayac: 'calls_yedek' }
+    : ek ? { ref: db.doc(`hibrit_butce/${ay}`), limit: limitMikro(h), gunluk: ek.gunluk, sayac: ek.sayac }
     : { ref: db.doc(`hibrit_butce/${ay}`), limit: limitMikro(h), gunluk: cfg.gunluk_cagri }];
   if (golge) defterler.push({ ref: db.doc(`hibrit_butce/test-${h.shadow_until_ms}`), limit: Math.min(SHADOW_TEST_MIKRO, limit), gunluk: Math.min(SHADOW_GUNLUK, cfg.gunluk_cagri), rolKota: true });
   const rezerv = rezervMikro(body, cfg);
@@ -181,7 +203,7 @@ async function paidOnce(db, { role, jobKey, purpose, sources, draft, context = n
     for (const d of defterler) bs.push(await tx.get(d.ref));
     if (j.exists) {
       const d = j.data() || {};
-      return d.status === 'ok' ? { cached: { status: 'ok', decision: d.decision, value: d.value == null ? null : JSON.parse(d.value), cached: true } } : { status: 'already_claimed' };
+      return d.status === 'ok' ? { cached: { status: 'ok', decision: d.decision, value: d.value == null ? null : JSON.parse(d.value), gerekce: d.gerekce || '', cached: true } } : { status: 'already_claimed' };
     }
     const yaz = [];
     for (let i = 0; i < defterler.length; i += 1) {
@@ -193,15 +215,22 @@ async function paidOnce(db, { role, jobKey, purpose, sources, draft, context = n
       const sayac = df.sayac || 'calls';
       const calls = (bd[sayac] && Number(bd[sayac][gun])) || 0;
       if (spent + reserved + rezerv > df.limit) return { status: 'budget_denied' };
+      const payS = { ...(bd.pay_spent || {}) };
+      const payR = { ...(bd.pay_reserved || {}) };
+      if (ek) {
+        if (spent + reserved + rezerv > df.limit * DENETIM_DUR) return { status: 'saved_for_writer' }; // %80: kalan yedek yazara
+        if ((Number(payS[ad]) || 0) + (Number(payR[ad]) || 0) + rezerv > df.limit * ek.oran) return { status: 'agent_budget' };
+      }
+      if (ajanYol) payR[ad] = (Number(payR[ad]) || 0) + rezerv;
       if (calls >= df.gunluk) return { status: 'daily_limit' };
       const rolCalls = (bd.calls_rol && bd.calls_rol[gun] && Number(bd.calls_rol[gun][role])) || 0;
       // Gölge testinde günlük 10 çağrı rollere paylaştırılır (yoğun özet işi diğer rolleri aç bırakmasın)
       if (df.rolKota && rolCalls >= (SHADOW_ROL_KOTA[role] || 0)) return { status: 'role_daily_limit' };
-      yaz.push([df.ref, { spent_micros: spent, reserved_micros: reserved + rezerv, [sayac]: { ...(bd[sayac] || {}), [gun]: calls + 1 },
+      yaz.push([df.ref, { spent_micros: spent, reserved_micros: reserved + rezerv, ...(ajanYol ? { pay_reserved: payR } : {}), [sayac]: { ...(bd[sayac] || {}), [gun]: calls + 1 },
         calls_rol: { ...(bd.calls_rol || {}), [gun]: { ...((bd.calls_rol || {})[gun] || {}), [role]: rolCalls + 1 } }, limit_micros: df.limit, updated_at: now,
         ...(df.rolKota ? { test_bitis_ms: h.shadow_until_ms } : {}) }]);
     }
-    tx.set(jobRef, { status: 'claimed', role, job: String(jobKey).slice(0, 120), purpose, input: girdi, at: now, reserved_micros: rezerv, model: cfg.model, mode: yedekYol ? 'yedek' : h.mode });
+    tx.set(jobRef, { status: 'claimed', role, job: String(jobKey).slice(0, 120), purpose, input: girdi, at: now, reserved_micros: rezerv, model: cfg.model, mode: yedekYol ? 'yedek' : ek ? ajan : h.mode, ...(ajanYol ? { ajan: ad } : {}) });
     for (const [ref, v] of yaz) tx.set(ref, v, { merge: true });
     return { status: 'claimed' };
   });
@@ -218,6 +247,8 @@ async function paidOnce(db, { role, jobKey, purpose, sources, draft, context = n
         if (charge != null && charge > rezerv) { upd.hold = true; upd.hold_reason = `gerçek maliyet ${charge} > rezerv ${rezerv}`; }
         if (release) upd.reserved_micros = Math.max(0, (Number(bd.reserved_micros) || 0) - rezerv);
         if (charge != null) upd.spent_micros = (Number(bd.spent_micros) || 0) + charge;
+        if (ajanYol && release) upd.pay_reserved = { ...(bd.pay_reserved || {}), [ad]: Math.max(0, (Number((bd.pay_reserved || {})[ad]) || 0) - rezerv) };
+        if (ajanYol && charge != null) upd.pay_spent = { ...(bd.pay_spent || {}), [ad]: (Number((bd.pay_spent || {})[ad]) || 0) + charge };
         tx.set(df.ref, upd, { merge: true });
       });
       tx.set(jobRef, { ...job, finished_at: now }, { merge: true });
@@ -254,7 +285,7 @@ async function paidOnce(db, { role, jobKey, purpose, sources, draft, context = n
   }
   await settle({ status: 'ok', decision: parsed.decision, value: parsed.value == null ? null : JSON.stringify(parsed.value), gerekce: parsed.gerekce,
     charged_micros: cost, usage: { in: Number(response.usage && response.usage.input_tokens) || 0, out: Number(response.usage && response.usage.output_tokens) || 0 } }, { charge: cost });
-  return { status: 'ok', decision: parsed.decision, value: parsed.value };
+  return { status: 'ok', decision: parsed.decision, value: parsed.value, gerekce: parsed.gerekce };
 }
 
-module.exports = { YEDEK_GUNLUK, YEDEK_GUNLUK_TAVAN, SHADOW_TEST_MIKRO, SHADOW_GUNLUK, SHADOW_SURE_MS, SHADOW_ROL_KOTA, paidOnce, buildRequest, rezervMikro, limitMikro, cevapCoz, bodyBytes, DEFAULTS, ORTAK_LIMIT_USD, HABER_ALT_LIMIT_USD, MAX_INPUT_BYTES, MAX_OUTPUT_TAVAN };
+module.exports = { AJANLAR, DENETIM_DUR, YEDEK_GUNLUK, YEDEK_GUNLUK_TAVAN, SHADOW_TEST_MIKRO, SHADOW_GUNLUK, SHADOW_SURE_MS, SHADOW_ROL_KOTA, paidOnce, buildRequest, rezervMikro, limitMikro, cevapCoz, bodyBytes, DEFAULTS, ORTAK_LIMIT_USD, HABER_ALT_LIMIT_USD, MAX_INPUT_BYTES, MAX_OUTPUT_TAVAN };
