@@ -92,7 +92,7 @@ jobs:
           set -o pipefail
           xcodebuild test -project RamazanRehberi.xcodeproj -scheme RamazanRehberi -configuration Debug \
             -destination "id=$DEV" -derivedDataPath simbuild -skipPackagePluginValidation -skipMacroValidation \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case .*(passed|failed)|error:|\*\* TEST" || true
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "EKRAN |UYARI:|Test Case .*(passed|failed)|error:|\*\* TEST" || true
           mkdir -p ../docs/screenshots-ios
           grep -E "Test Case .*(passed|failed)|error:|XCTAssert|\*\* TEST" test.log > ../docs/screenshots-ios/test_results.txt || true
           grep -E "error:|Test Case .*failed" test.log | sort -u | head -40 || true
