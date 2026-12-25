@@ -377,6 +377,11 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   let acilUsed = 0;
   const kaynakCache = new Map(); // aynı olayın kaynak metinleri turda bir kez okunur
   for (const story of picks) {
+    // Düzeltilmiş ya da yeni gelişmeyle güncellenmiş haberi eski başlıklardan yeniden yazıp geri çevirme (src/devam.js)
+    if (done[story.id] && done[story.id].ok) {
+      const a = (await db.doc(`articles/${story.id}`).get().catch(() => null))?.data?.() || {};
+      if (a.devam) { done[story.id] = { ...done[story.id], n: story.srcs.length, at: now }; out.push({ id: story.id, status: 'güncel (devam)' }); continue; }
+    }
     const acil = acilHaber(story);
     const r = (await gen(buildPrompt(story))) || {};
     used += 1;

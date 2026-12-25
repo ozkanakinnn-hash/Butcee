@@ -42,7 +42,7 @@ function logEntryFromMessage(message, { now = Date.now(), extra = {} } = {}) {
       fixture_id: (message.data && message.data.fixture_id) || '',
       channel: (message.android && message.android.notification && message.android.notification.channelId) || '',
       sent_at: Timestamp.fromMillis(now),
-      ...((message.condition || message.topic === 'bulletin') ? { kime: require('./gonderilen').kimeOf(message) } : {}), // kitle (kalite raporu)
+      ...((message.condition || message.topic === 'bulletin') ? { kime: message.kime || require('./gonderilen').kimeOf(message) } : {}), // kitle (kalite raporu)
       ...extra,
     },
   };

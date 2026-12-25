@@ -75,7 +75,7 @@ function bultenAdi(now = Date.now()) {
  */
 // İÇ ETİKET: telefona bu hâliyle gitmez. Göndermeden önce src/bildirim-metni.js başlığa haberi, altına özeti yazar.
 const BREAKING_TITLE = 'SON DAKİKA';
-const ONEMLI_TITLE = 'ÖNEMLİ GELİŞME';
+const ONEMLI_TITLE = 'ÖNEMLİ GELİŞME'; // yalnız ilk bildirimde; devamı "YENİ GELİŞME" (src/devam.js)
 const BRAND_COLOR = '#0B1F3A'; // lacivert (logo)
 
 /** Tek bir kategori bildirimi için FCM mesajı oluşturur (saf fonksiyon; test edilir). */
@@ -490,7 +490,8 @@ function bildirimTeshis(state = {}, { now = Date.now(), verifyMin = NOTIFY_VERIF
  */
 const NOTIFY_VERIFY_DEFAULT = 75;
 
-function planNotifications({ results, categories, state = {}, now = Date.now(), ai = null, verifyMin = 0, gonderilen = [], atla = new Set() }) {
+function planNotifications({ results, categories, state = {}, now = Date.now(), ai = null, verifyMin = 0, gonderilen = [], atla = new Set(), devam = false }) {
+  // `devam`: bildirilmiş olayın yeni gelişmesini src/devam.js kendi metniyle yollar; burada yeniden seçilmez.
   // `atla`: özeti henüz yok/içi boş haberler (src/bildirim-metni.js). Bildirime seçilmez, "gönderildi" de sayılmaz; özeti
   // düzelince sonraki turda yeniden aday olur.
   const gh = require('./gonderilen');
@@ -573,7 +574,7 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
     .filter(({ s }) => bildirimTaze(s, now)) // 22 Aralık: 4 saatlik "toplantı bugün yapılıyor" bildirimi gitti
     .filter(({ score }) => !night || score.night)
     .map((e) => ({ ...e, gate: shouldRenotify(e.s, e.score, { now }) }))
-    .filter((e) => e.gate.ok)
+    .filter((e) => e.gate.ok && !(devam && e.s.notified_ms))
     .sort((a, b) => a.score.level - b.score.level
       || Number(b.score.night) - Number(a.score.night)
       || b.s.srcs.length - a.s.srcs.length
@@ -611,6 +612,7 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
     if (!capOk() && kitleOk(s)) br.kitle_count = (br.kitle_count || 0) + 1; // sınır dışı geniş kitle hakkı
     const m = buildMajorMessage(s, now, score);
     const gelisme = Boolean(s.notified_ms);
+    if (gelisme) m.notification.title = require('./devam').GELISME_BASLIK;
     if (!gelisme && gh.gittiMi(hafiza, { id: s.id, basliklar: [s.title] }, ['dengeli'], now)) {
       m.condition = `'${topicFor(BREAKING_CATEGORY_ID)}' in topics && 'lvl_important' in topics`;
     }
@@ -869,7 +871,7 @@ async function aiNotifyEnabled(db) {
   }
 }
 
-async function sendNewsNotifications(db, results, categories, { messaging = getMessaging(), now = Date.now(), summarize, judge, hakem } = {}) {
+async function sendNewsNotifications(db, results, categories, { messaging = getMessaging(), now = Date.now(), summarize, judge, hakem, devamGen } = {}) {
   const gh = require('./gonderilen');
   const ref = db.doc('notify_state/news');
   try {
@@ -881,7 +883,9 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
     // bildirimler yalnız güçlü doğrulanmış olaylarda kalır. Ayar: app_meta/ai.notify_verify_min (vars. 75).
     const verifyMin = aiCfg.notify_verified === false ? 0 : Number(aiCfg.notify_verify_min) || NOTIFY_VERIFY_DEFAULT;
     const gonderilen = await gh.oku(db, now);
-    let planned = planNotifications({ results, categories, state, now, ai: { enabled: aiEnabled }, verifyMin, gonderilen });
+    const sosyal = (await db.doc('app_meta/social').get().catch(() => null))?.data?.() || {};
+    const devam = aiEnabled && sosyal.devam !== false; // "Yeni gelişme" / "Düzeltme" bildirimleri
+    let planned = planNotifications({ results, categories, state, now, ai: { enabled: aiEnabled }, verifyMin, gonderilen, devam });
     let kararlar;
     const pending = planned.nextState.aiPending || [];
     if (aiEnabled && pending.length) {
@@ -891,7 +895,7 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
       const { decisions, error } = await judgeCandidates(pending, sentToday, { db, now, generate: judge });
       if (error) logger.warn('AI bildirim editörü yanıt vermedi, kurallar kullanıldı', { error });
       kararlar = decisions;
-      planned = planNotifications({ results, categories, state, now, ai: { enabled: true, decisions }, verifyMin, gonderilen });
+      planned = planNotifications({ results, categories, state, now, ai: { enabled: true, decisions }, verifyMin, gonderilen, devam });
       logger.info('AI bildirim kararları', { decisions: Object.entries(decisions).map(([id, d]) => `${id.slice(0, 6)}:${d.ok ? 'GÖNDER' : 'hayır'}${d.kritik ? '/kritik' : ''} ${d.neden}`) });
     }
     // Özeti henüz yazılmamış ya da içi boş ("takımların rakipleri belirlendi") haber bildirilmez: o haber atlanıp plan
@@ -904,7 +908,7 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
       const yeni = (await bm.bosHaberler(db, planned.messages, { cache: okunan, sonDakika: BREAKING_TITLE })).filter((x) => !atla.has(x.id));
       if (!yeni.length) break;
       for (const x of yeni) { if (!atla.has(x.id)) bekleyen.push({ ...x, at: now }); atla.add(x.id); }
-      planned = planNotifications({ results, categories, state, now, ai: { enabled: aiEnabled, ...(kararlar ? { decisions: kararlar } : {}) }, verifyMin, gonderilen, atla });
+      planned = planNotifications({ results, categories, state, now, ai: { enabled: aiEnabled, ...(kararlar ? { decisions: kararlar } : {}) }, verifyMin, gonderilen, atla, devam });
     }
     if (bekleyen.length) logger.info('Bildirim bekletildi (özet yok/içi boş)', { haberler: bekleyen.map((x) => `${x.neden}: ${x.t}`) });
     planned.nextState.bekleyen = [...(state.bekleyen || []).filter((x) => !atla.has(x.id) && now - x.at < 24 * 3_600_000), ...bekleyen].slice(-20);
@@ -935,11 +939,21 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
       messages = messages.filter((m) => m.topic === BULLETIN_TOPIC || !bos.has((m.data || {}).article_id));
       messages = await Promise.all(messages.map(async (m) => bm.bicimle(m, await bm.haberOku(db, (m.data || {}).article_id || '-', okunan))));
     }
+    if (sosyal.devam_dene === true) await require('./devam').devamDene(db, { now, gen: devamGen }).catch((err) => logger.warn('Devam denemesi', { error: err.message }));
+    // Bildirdiğimiz haberin devamı: metni hazır gelir ("YENİ GELİŞME" / "DÜZELTME"). Hatası diğer bildirimleri bozmaz.
+    if (devam) {
+      try {
+        const { haberOf, runDevam } = require('./devam');
+        const haberler = results.flatMap((r) => [...(r.addedArticles || []), ...(r.breakingArticles || [])]).map((a) => haberOf(a, now));
+        messages.push(...await runDevam(db, { haberler, stories: nextState.stories, gonderilen, now, gece: isNightSilent(new Date(now)), sahip: sosyal.owner_chat_id, gen: devamGen }));
+      } catch (err) { logger.warn('Haberin devamı çalışmadı', { error: err.message }); }
+    }
     // Ortak hafıza: göndermeden hemen önce sahiplenilir (aynı anda çalışan bülten işi ya da aynı metin ikinci kez gidemez)
     const kayitlar = messages.map((m) => gh.kayit(m, { now, ...(m.plan || {}) }));
     const engeller = messages.length ? await gh.sahiplen(db, kayitlar, now) : [];
     if (engeller.some(Boolean)) logger.info('Tekrar bildirim engellendi', { engeller: engeller.map((e, i) => (e ? `${e}: ${kayitlar[i].a.slice(0, 60)}` : '')).filter(Boolean) });
     messages = messages.filter((_, i) => !engeller[i]);
+    await Promise.allSettled(messages.filter((m) => m.once).map((m) => m.once())); // uygulamadaki haber bildirimden önce düzelir
     const alinan = kayitlar.filter((_, i) => !engeller[i]);
     if (messages.length === 0) {
       await ref.set(nextState); // kuyruk ve hikâyeler her çalışmada güncellenir (birleştirme değil: silinenler gitsin)

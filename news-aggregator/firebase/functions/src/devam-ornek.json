@@ -1,0 +1,202 @@
+[
+ {
+  "b": "gelisme",
+  "a": "Rusya-Ukrayna hattında Noel ateşkesi başladı",
+  "o": "Rusya ile Ukrayna arasında Katolik Noel'i için ilan edilen ateşkes yürürlüğe girdi.",
+  "h": [
+   [
+    "Anadolu Ajansı",
+    "Rusya, Ukrayna’nın Noel ateşkesini 346 kez ihlal ettiğini bildirdi",
+    "Rusya Savunma Bakanlığı, Katolik Noel’i dolayısıyla ilan edilen ateşkesin Ukrayna ordusu tarafından 346 kez ihlal edildiğini bildirdi."
+   ]
+  ]
+ },
+ {
+  "b": "gelisme",
+  "a": "Konya'da çöken binada 2 kişi hayatını kaybetti",
+  "o": "Konya'da 5 katlı binada kısmi çökme meydana geldi. Enkazdan 11 kişi kurtarıldı, 2 kişi hayatını kaybetti.",
+  "h": [
+   [
+    "Anadolu Ajansı",
+    "Konya'da kısmen çöken binada can kaybı 3'e yükseldi",
+    "Sağlık Bakanı Kemal Memişoğlu, Konya'da kısmen çöken binada hayatını kaybeden kişi sayısının 3'e yükseldiğini açıkladı."
+   ],
+   [
+    "Hürriyet",
+    "Konya'da çöken binada can kaybı 3'e yükseldi: Bilirkişi heyeti inceleme başlattı",
+    "Çöken binada bilirkişi heyeti ve kriminal ekip inceleme başlattı."
+   ]
+  ]
+ },
+ {
+  "b": "yok",
+  "a": "Konya'da çöken binada can kaybı 3'e yükseldi",
+  "o": "Sağlık Bakanı Memişoğlu, Konya'daki çökmede hayatını kaybedenlerin sayısının 3 olduğunu açıkladı.",
+  "h": [
+   [
+    "Yeni Şafak",
+    "Konya'da çöken binada hayatını kaybeden Mehmet Ortabakır son yolculuğuna uğurlandı",
+    ""
+   ],
+   [
+    "Yeni Şafak",
+    "Konya'da çöken binadan çıkarılan genç kabus anlarını anlattı: Koridora çıktığımda karşı apartmanı görüyordum",
+    ""
+   ]
+  ]
+ },
+ {
+  "b": "yok",
+  "a": "Yeni asgari ücret belli oldu",
+  "o": "2027 asgari ücreti net 36 bin 521 lira olarak açıklandı.",
+  "h": [
+   [
+    "ShiftDelete.Net",
+    "2027 asgari ücret belli oldu: Net 36.521 TL",
+    ""
+   ],
+   [
+    "CNN Türk",
+    "2027 STAJYER ÜCRETİ NE KADAR? Asgari ücret ile belli oldu! Stajyer ücreti kaç TL oldu?",
+    ""
+   ],
+   [
+    "Habertürk",
+    "2027 noter ücretleri belli oldu",
+    ""
+   ]
+  ]
+ },
+ {
+  "b": "yok",
+  "a": "Milli Savunma Bakanlığı S-400 çıkış sürecini başlattı",
+  "o": "MSB, S-400 sistemlerinin mülkiyet değişikliği sürecinin başladığını duyurdu.",
+  "h": [
+   [
+    "Yeni Şafak",
+    "S-400’lerin devir süreci başladı",
+    ""
+   ],
+   [
+    "Hürriyet",
+    "Milli Savunma Bakanlığı'ndan KAAN paylaşımı",
+    ""
+   ]
+  ]
+ },
+ {
+  "b": "yok",
+  "a": "OpenAI CEO'su Altman, yapay zekâ denetimi için federal kurum önerdi",
+  "o": "Altman, ABD'de yapay zekâyı denetleyecek federal bir kurum kurulmasını istedi.",
+  "h": [
+   [
+    "Dünya",
+    "OpenAI CEO'sundan yapay zekaya federal denetim çağrısı",
+    ""
+   ],
+   [
+    "NTV",
+    "OpenAI CEO'su Altman: Yapay zeka bazı açılardan insanları geçti, federal kurum kurulsun",
+    ""
+   ]
+  ]
+ },
+ {
+  "b": "gelisme",
+  "kurgu": true,
+  "a": "İstanbul Boğazı'nda gemi trafiği geçici olarak durduruldu",
+  "o": "Karadeniz açıklarında saldırıya uğrayan BARRA adlı yük gemisinin geçişi sebebiyle İstanbul Boğazı'nda gemi trafiğine ara verildi.",
+  "h": [
+   [
+    "Anadolu Ajansı",
+    "İstanbul Boğazı'nda gemi trafiği yeniden başladı",
+    "BARRA isimli yük gemisinin geçişini tamamlamasının ardından İstanbul Boğazı'nda çift yönlü gemi trafiği saat 19.30'da yeniden açıldı."
+   ],
+   [
+    "Hürriyet",
+    "İstanbul Boğazı gemi trafiğine açıldı",
+    "İstanbul Boğazı saat 19.30 itibarıyla iki yönlü gemi geçişine açıldı."
+   ]
+  ]
+ },
+ {
+  "b": "gelisme",
+  "kurgu": true,
+  "a": "Edremit'te silahlı saldırıda 1 kişi hayatını kaybetti",
+  "o": "Balıkesir'in Edremit ilçesinde düzenlenen silahlı saldırıda 1 kişi hayatını kaybetti, şüpheli kaçtı.",
+  "h": [
+   [
+    "NTV",
+    "Edremit'teki silahlı saldırının şüphelisi Bursa'da yakalandı",
+    "Edremit'te 1 kişinin öldüğü saldırının şüphelisi, polis ekiplerince Bursa'da gözaltına alındı."
+   ],
+   [
+    "Sözcü",
+    "Edremit saldırganı Bursa'da yakalandı",
+    ""
+   ]
+  ]
+ },
+ {
+  "b": "duzeltme",
+  "kurgu": true,
+  "a": "Artvin'de iskele çöktü, 4 işçi hayatını kaybetti",
+  "o": "Artvin'in Hopa ilçesinde otel inşaatında iskelenin çökmesi sonucu 4 işçi hayatını kaybetti.",
+  "h": [
+   [
+    "Anadolu Ajansı",
+    "Artvin Valiliği: Hopa'daki kazada hayatını kaybeden işçi sayısı 2",
+    "Artvin Valiliği, iskele çökmesinde 4 işçinin öldüğü yönündeki bilginin doğru olmadığını, 2 işçinin hayatını kaybettiğini, 2 işçinin yaralandığını açıkladı."
+   ],
+   [
+    "TRT Haber",
+    "Valilik düzeltti: Artvin'deki iskele kazasında 2 işçi öldü, 2 işçi yaralandı",
+    ""
+   ]
+  ]
+ },
+ {
+  "b": "duzeltme",
+  "kurgu": true,
+  "a": "Van'da 6,1 büyüklüğünde deprem",
+  "o": "Van'ın Muradiye ilçesinde 6,1 büyüklüğünde deprem meydana geldi.",
+  "h": [
+   [
+    "NTV",
+    "AFAD, Van depreminin büyüklüğünü 5,7 olarak düzeltti",
+    "AFAD, Muradiye'de ilk olarak 6,1 açıklanan depremin büyüklüğünü 5,7 olarak revize etti."
+   ],
+   [
+    "Habertürk",
+    "Van depreminin büyüklüğü 5,7 olarak güncellendi",
+    "AFAD verileri revize etti."
+   ]
+  ]
+ },
+ {
+  "b": "duzeltme",
+  "kurgu": true,
+  "a": "Bakanlık okulların 2 gün tatil edildiğini duyurdu",
+  "o": "Yoğun kar nedeniyle Ankara'da okulların 2 gün tatil edildiği duyuruldu.",
+  "h": [
+   [
+    "TRT Haber",
+    "Ankara Valiliği: Okulların tatil edildiği iddiası asılsız",
+    "Ankara Valiliği, kentte okulların 2 gün tatil edildiğine ilişkin paylaşımların gerçeği yansıtmadığını, eğitimin süreceğini açıkladı."
+   ]
+  ]
+ },
+ {
+  "b": "yok",
+  "kurgu": true,
+  "a": "Erdoğan'dan savunma sanayisi ve KAAN açıklaması",
+  "o": "Cumhurbaşkanı Erdoğan, KAAN'ın ilk uçuşunu yaptığını söyledi.",
+  "h": [
+   [
+    "Anadolu Ajansı",
+    "MSB: S-400'lerle ilgili sosyal medyada yer alan iddialar asılsızdır",
+    "Milli Savunma Bakanlığı, S-400'lerin başka bir ülkeye satıldığı iddialarının gerçeği yansıtmadığını bildirdi."
+   ]
+  ]
+ }
+]

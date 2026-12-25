@@ -9,7 +9,8 @@
  *
  * Kural KİTLEYE göredir: "Tümü", "Dengeli" ve "Sadece önemli" ayrı kitledir; aynı kişiye aynı haber 24 saatte bir gider.
  * Gerçek gelişme (scoring.shouldRenotify) yeniden bildirilebilir ama aynı metinle asla.
- * Belge: notify_state/gonderilen { liste: [{ id, t, a, at, kime, tur, n, lvl, dev, anahtar }] }.
+ * Belge: notify_state/gonderilen { liste: [{ id, t, a, o, at, kime, tur, n, lvl, dev, anahtar, hedef, d }] }.
+ * hedef: FCM koşulu ("Yeni gelişme" ve "Düzeltme" aynı kitleye gider); d: metni src/devam.js denetledi.
  */
 
 const PENCERE_MS = 24 * 3_600_000;
@@ -59,14 +60,14 @@ function gittiMi(liste, { id = '', basliklar = [] } = {}, kime = [], now = Date.
 }
 
 /** Mesajdan hafıza kaydı. `ham`: yayıncı başlığı (metin yapay zekâ başlığıyla değişmiş olabilir). */
-function kayit(m, { now = Date.now(), tur = '', ham = '', story = null, anahtar = '' } = {}) {
+function kayit(m, { now = Date.now(), tur = '', ham = '', story = null, anahtar = '', denetli = false } = {}) {
   const d = m.data || {};
   return {
     id: d.article_id || '', t: String(ham || d.title || '').slice(0, 160),
     // Biçimlenmiş mesajda başlık üst satırdadır (src/bildirim-metni.js); özet `o` alanında, tekrar denetimi ona da bakar
     a: String((m.haber && m.haber.baslik) || (m.notification || {}).body || '').split('\n')[0].slice(0, 160),
     ...(m.haber && m.haber.ozet ? { o: m.haber.ozet.slice(0, 260) } : {}),
-    at: now, kime: kimeOf(m), tur, anahtar,
+    at: now, kime: m.kime || kimeOf(m), tur, anahtar, ...(anahtar ? {} : { hedef: m.condition || '' }), ...(denetli ? { d: 1 } : {}),
     n: story ? (story.srcs || []).length : 0, lvl: Number(d.level) || 0, dev: story ? (story.dev || []).slice(0, 12) : [],
   };
 }
@@ -77,6 +78,8 @@ function engel(liste, k, now = Date.now()) {
   if (k.anahtar) return l.some((e) => e.anahtar === k.anahtar) ? 'bu bülten gönderildi' : '';
   const ayni = l.filter((e) => (e.kime || []).some((x) => k.kime.includes(x)));
   if (ayni.some((e) => ayniMetin(e.a, k.a))) return 'aynı metin 24 saat içinde gitti';
+  // Denetlenmiş devam bildirimi (src/devam.js): sınırları orada; burada yalnız aynı metin ve ikinci düzeltme engellenir
+  if (k.d) return k.tur === 'duzeltme' && l.some((e) => e.tur === 'duzeltme' && e.id === k.id) ? 'düzeltme gönderildi' : '';
   const { yeniBilgi } = require('./bildirim-metni');
   const metin = (e) => `${e.a || ''}. ${e.o || ''}`;
   if (k.tur === 'gelisme') { // gerçek gelişme: yeni bir rakam ya da ad taşıyorsa gider (özeti saklanmamış eski kayıtta metin farkı yeter)
