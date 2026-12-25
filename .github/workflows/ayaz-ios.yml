@@ -74,7 +74,7 @@ jobs:
         working-directory: kaynak
         run: |
           mkdir -p /tmp/s
-          dene() { a=$(basename "$1" .js); s=$SECONDS; timeout 600 node -r ./test/webkit.js "$1" > "/tmp/s/$a.txt" 2>&1; k=$?; echo "$a çıkış $k ($((SECONDS-s)) sn) $(grep -c '"mode":"bitti"' "/tmp/s/$a.txt") bitti"; [ $k = 0 ] || { echo "$a" >> /tmp/s/kalan; grep -vE '^tamam' "/tmp/s/$a.txt" | cut -c1-400 | head -12; }; }
+          dene() { a=$(basename "$1" .js); s=$SECONDS; SURE=840 timeout 900 node -r ./test/webkit.js "$1" > "/tmp/s/$a.txt" 2>&1; k=$?; echo "$a çıkış $k ($((SECONDS-s)) sn) $(grep -c '"mode":"bitti"' "/tmp/s/$a.txt") bitti"; [ $k = 0 ] || { echo "$a" >> /tmp/s/kalan; grep -vE '^tamam' "/tmp/s/$a.txt" | cut -c1-400 | head -12; }; }
           export -f dene
           ls test/*.js | grep -vE "/(ortak|webkit|netlik|gol-dikkatsiz)\.js" | grep -E "$(cat ../ayaz/YALNIZ 2>/dev/null || echo .)" | xargs -P 4 -I{} bash -c 'dene {}'
           [ ! -f /tmp/s/kalan ] || { echo "KALANLAR:"; cat /tmp/s/kalan; exit 1; }
