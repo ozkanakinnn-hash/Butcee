@@ -28,3 +28,4 @@ button.ik{background:#fff4d622;color:var(--krem);box-shadow:none;border:2px soli
 @media(min-aspect-ratio:11/10){#ek.kap{place-items:center end;padding:0 7vw 0 0}#kapak h1{font-size:clamp(44px,8vw,92px)}#ek.kap .kart{width:min(460px,52vw)}}
 #yhud.dar{right:auto;max-width:min(330px,68vw);display:block}#yhud.dar #ygor{display:block;margin-top:3px}#gec{position:fixed;top:10px;right:10px;z-index:3;font-size:14px;padding:8px 12px;min-height:40px;background:#2a1c2cc9}
 .sehirler,.dukkan{display:grid;gap:8px;width:100%}.sehirler button,.dukkan button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left}.sehirler span,.dukkan span{font-size:14px;font-weight:700}.dukkan i{width:30px;height:30px;border-radius:50%;border:3px solid #2a1c2c;flex:none}.dukkan b{flex:1}button:disabled{opacity:.5;cursor:default;box-shadow:none;background:#8d808b}
+#cv.ust{z-index:1;pointer-events:none}#gozust{z-index:1}

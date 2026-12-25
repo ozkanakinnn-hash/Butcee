@@ -34,7 +34,7 @@ function yolGun(dt){const c=Y.c;Y.t+=dt;Y.shake=Math.max(0,Y.shake-dt);const y=Y
     Y.cam=lp(Y.cam,cl(c.x+90,V.w/2-240,Y.L+120-V.w/2),1-Math.exp(-dt*5));if(c.x>Y.L-70){Y.p+=Math.ceil(kal/6)+2;Y.bitti=.01;Y.yer=1;sx('win');yYaz('Cam kenarı kapıldı!',c.x,-170,'#ffd062')}}}
 const HEDEF={vapur:[0,10,20],tramvay:[0,20,42],metro:[0,6,12],metrobus:[0,8,12]};
 function noiseAyak(){sx('land')}
-function yolCiz(t){const g=G,c=Y.c,y=Y.y;g.setTransform(V.rs,0,0,V.rs,0,0);const sh=Y.shake>0?Math.sin(t*70)*Y.shake*18:0;gokCiz(g,Y.gok,Y.t*60,t);
+function yolCiz(t){const g=G,c=Y.c,y=Y.y;g.setTransform(V.rs,0,0,V.rs,0,0);const sh=Y.shake>0?Math.sin(t*70)*Y.shake*18:0;if(UCB){g.clearRect(0,0,V.w,V.h);Uc.yol(t,sh);yolUst(g,t);return}gokCiz(g,Y.gok,Y.t*60,t);
   if(Y.k==='vapur')vapurCiz(g,t,sh);else if(Y.k==='tramvay')tramCiz(g,t,sh);else if(Y.k==='metro')metroCiz(g,t,sh);else busCiz(g,t,sh);
   if(Y.gok.night>.8&&(Y.k==='vapur')){}}
 function yKedi(g,t,o={}){const c=Y.c;if(c.hurt>0&&t*20%2<1)return;const w=W;W=null;kediCiz(g,c,{t,...o});W=w}
@@ -84,3 +84,7 @@ function busCiz(g,t,sh){const gy=V.gy,c=Y.c,cx=Y.cam;const kp=Y.y.kopru;
   yKedi(g,t);if(Y.yer&&0);
   for(const a of Y.ay)if(a.x>L0&&a.x<R0){const u=a.up;E(g,a.x+8,3,46*(1-u/170),6,u>40&&u<93?'#e0402f66':'#00000044');R(g,a.x-24,-1000-u,50,980,a.c,16);R(g,a.x+10,-1000-u,12,970,dk(a.c,.14),6);F(g,`M${a.x-32} ${-u}L${a.x-32} ${-28-u}Q${a.x} ${-44-u} ${a.x+28} ${-28-u}L${a.x+60} ${-12-u}Q${a.x+64} ${-u} ${a.x+56} ${-u}Z`,a.s);R(g,a.x-32,-6-u,92,7,dk(a.s,.45),3)}
   yFl(g);g.restore();R(g,14,V.port?116:86,V.w-28,10,'#2a1c2c88',5);const pr=cl(c.x/Y.L,0,1);R(g,14,V.port?116:86,(V.w-28)*pr,10,'#ffd062',5)}
+
+/* 3B sahnenin üstüne gelen yazılar */
+function yolUst(g,t){const cx=Y.k==='metrobus'?Y.cam:0;g.save();g.translate(V.w/2-cx,V.gy);yFl(g);if(Y.k==='metro'){g.save();g.translate(0,-V.gy+(V.port?170:112));R(g,-150,-13,300,26,'#2a1c2ccc',13);R(g,-58,-8,116,16,'#5fc46a',8);E(g,cl(Y.a/1.05,-1,1)*138,0,13,13,'#ffd062');T(g,Y.duraklar[Math.min(Y.duraklar.length-1,Y.d||0)],0,36,'800 24px '+YB,'#fff4d6');if(Y.zs>0)T(g,Y.z>0?'Sağa savruluyor':'Sola savruluyor',0,66,'800 22px '+YB,'#ffd062');g.restore()}g.restore();
+  if(Y.k==='metrobus'){R(g,14,V.port?116:86,V.w-28,10,'#2a1c2c88',5);R(g,14,V.port?116:86,(V.w-28)*cl(Y.c.x/Y.L,0,1),10,'#ffd062',5)}}
