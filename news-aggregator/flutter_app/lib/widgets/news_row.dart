@@ -97,7 +97,8 @@ class NewsMeta extends StatelessWidget {
     final p = HaberPalette.of(context);
     final a = article;
     final breaking = a.isFreshBreakingAt(now);
-    final at = a.breakingAt ?? a.publishedAt;
+    // Son Dakika sayfasında, çizelgeye girdiği saat
+    final at = (clock ? a.sdAt : null) ?? a.breakingAt ?? a.publishedAt;
     final label = breaking && !clock
         ? s.upper(s.breakingInline)
         : a.verified

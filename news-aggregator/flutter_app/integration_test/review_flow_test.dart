@@ -7,7 +7,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haber_akisi/main.dart' as app;
-import 'package:haber_akisi/widgets/premium.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -63,7 +62,7 @@ void main() {
     });
 
     await step('doğrulanmış olay: yapay zekâ özeti ve kaynaklar', () async {
-      final cards = find.byType(ForYouCard);
+      final cards = find.byWidgetPredicate((w) => '${w.key}'.contains('for-you-'));
       for (var i = 0; i < 20 && cards.evaluate().isEmpty; i++) {
         await wait(t, 500);
       }
@@ -93,11 +92,21 @@ void main() {
       await wait(t, 2500);
     });
 
-    await step('Deprem', () async => nav(t, 'quakes'));
-    await step('Piyasalar', () async => nav(t, 'markets'));
+    await step('Canlı Takip: deprem, piyasa, hava, skorlar', () async {
+      await nav(t, 'live');
+      for (final id in ['quakes', 'markets', 'weather', 'scores']) {
+        final tab = find.byKey(ValueKey('live-$id'));
+        if (tab.evaluate().isEmpty) continue;
+        await t.tap(tab.first);
+        await wait(t, 2800);
+      }
+    });
 
-    await step('Kitaplığım', () async {
-      await nav(t, 'library');
+    await step('Sana Özel: kaydedilenler', () async {
+      await nav(t, 'me');
+      await t.tap(find.byKey(const ValueKey('me-saved')).first);
+      await wait(t, 2500);
+      await back(t);
       await nav(t, 'news');
     });
 
@@ -113,17 +122,6 @@ void main() {
       await t.tap(find.byKey(const ValueKey('home-notifications')).first);
       await wait(t, 4000);
       await back(t);
-    });
-
-    await step('menü: skorlar', () async {
-      await t.tap(find.byIcon(Icons.menu_rounded).first);
-      await wait(t, 2500);
-      final scores = find.byKey(const ValueKey('menu-scores'));
-      if (scores.evaluate().isNotEmpty) {
-        await t.tap(scores.first);
-        await wait(t, 3500);
-        await back(t);
-      }
     });
   }, timeout: const Timeout(Duration(minutes: 6)));
 }

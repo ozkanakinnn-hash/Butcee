@@ -68,8 +68,8 @@ void main() {
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(find.text('TAKIMLARIM'), findsOneWidget);
-    expect(find.text('SÜPER LİG'), findsOneWidget);
+    expect(find.text('Takımlarım'), findsOneWidget);
+    expect(find.text('Süper Lig'), findsOneWidget);
     final mine = tester.getTopLeft(find.byKey(const ValueKey('score-1')));
     final other = tester.getTopLeft(find.byKey(const ValueKey('score-2')));
     expect(mine.dy, lessThan(other.dy));

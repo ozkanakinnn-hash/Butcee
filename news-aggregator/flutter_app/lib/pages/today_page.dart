@@ -112,7 +112,7 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
     List<ArticlesRecord> local = const [];
     if (settings.city.isNotEmpty) {
       try {
-        local = await repo.fetchCityArticles(settings.city, limit: 4);
+        local = await repo.fetchCityArticles(settings.city, limit: 10);
       } catch (_) {}
     }
     // Günün bülteni (sabah/öğle/akşam/gece): 14 saatten eskiyse gösterilmez.
@@ -270,6 +270,13 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
           ),
         );
       case 'local':
+        // Manşette ya da listede duran haber yerelde ikinci kez gösterilmez
+        final above = {
+          data.lead?.id,
+          if (!settings.hiddenHomeSections.contains('interests')) ...data.articles.take(config.todayCount).map((a) => a.id),
+        };
+        final local = data.local.where((a) => !above.contains(a.id)).take(4).toList();
+        if (local.isEmpty && data.local.isNotEmpty) return null;
         void pick() => Navigator.of(context).push(CityPickerPage.route(settings));
         final city = settings.city;
         if (city.isEmpty) {
@@ -286,10 +293,10 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
           title: s.fromCity(cityName(city)),
           action: s.change,
           onAction: pick,
-          padded: data.local.isEmpty,
-          child: data.local.isEmpty
+          padded: local.isEmpty,
+          child: local.isEmpty
               ? Text(s.noLocalNews, style: TextStyle(color: HaberPalette.of(context).text2, fontSize: 14.5))
-              : rows(data.local),
+              : rows(local),
         );
     }
     return null;

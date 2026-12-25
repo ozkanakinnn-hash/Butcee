@@ -149,3 +149,22 @@ test('gönderim: bildirilmiş olay eski yoldan "ÖNEMLİ GELİŞME" diye ikinci 
   assert.deepEqual(son.kime, ['onemli', 'dengeli']);
   assert.equal(docs['articles/k1'].devam.tur, 'gelisme');
 });
+
+test('Türkçe harfleri düşen ya da kopya metin öteki sağlayıcıya bir kez yeniden yazdırılır; yine bozuksa gitmez', async () => {
+  assert.equal(D.harfsiz("Edremit'teki silahli saldirinin suphelisi yakalandi"), true);
+  assert.equal(D.harfsiz("Edremit'teki silahlı saldırının şüphelisi yakalandı"), false);
+  assert.equal(D.harfsiz('NATO'), false);
+  const bozuk = { ...GELISME, baslik: "Konya'da coken binada can kaybi 3 oldu", ozet: "Saglik Bakani Memisoglu, Konya'daki cokmede olenlerin sayisinin 3 oldugunu duyurdu." };
+  const [o] = D.olaylar([kayit()], NOW);
+  const istekler = [];
+  const sirayla = (...y) => async (p, ek) => { istekler.push([p, ek]); return { text: JSON.stringify(y[Math.min(istekler.length, y.length) - 1]), model: 'groq:x' }; };
+  const iyi = await D.sor(o, YENI, sirayla(bozuk, GELISME));
+  assert.equal(iyi.ok.baslik, GELISME.baslik);
+  assert.equal(istekler.length, 2);
+  assert.deepEqual(istekler[1][1], { sona: 'groq' });
+  assert.match(istekler[1][0], /Türkçe harfler eksik/);
+  istekler.length = 0;
+  const kotu = await D.sor(o, YENI, sirayla(bozuk, bozuk));
+  assert.equal(kotu.ok, null);
+  assert.equal(istekler.length, 2, 'en çok bir kez yeniden denenir');
+});

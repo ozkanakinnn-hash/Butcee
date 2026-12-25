@@ -117,17 +117,27 @@ void main() {
       await nav('breaking');
       await shot('07-son-dakika');
     });
-    await step('Deprem', () async {
-      await nav('quakes');
-      await shot('08-deprem');
+    await step('Canlı Takip', () async {
+      await nav('live');
+      await shot('08-canli');
+      for (final (i, id) in ['quakes', 'markets', 'weather', 'scores'].indexed) {
+        await t.tap(find.byKey(ValueKey('live-$id')).first);
+        await settle(2500);
+        await shot('09-${i + 1}-$id');
+      }
     });
-    await step('Piyasalar', () async {
-      await nav('markets');
-      await shot('09-piyasalar');
-    });
-    await step('Kitaplığım', () async {
-      await nav('library');
-      await shot('10-kitaplik');
+    await step('Sana Özel ve ayarlar', () async {
+      await nav('me');
+      await shot('10-sana-ozel');
+      for (final id in ['saved', 'notifications', 'appearance', 'general', 'about']) {
+        final row = find.byKey(ValueKey('me-$id'));
+        await t.ensureVisible(row.first);
+        await settle(500);
+        await t.tap(row.first);
+        await settle(2000);
+        await shot('10-$id');
+        await back();
+      }
       await nav('news');
     });
 
@@ -147,23 +157,6 @@ void main() {
       await t.tap(find.byKey(const ValueKey('home-notifications')).first);
       await settle(3000);
       await shot('12-bildirimler');
-      await back();
-    });
-
-    await step('Menü → Skorlar ve Ayarlar', () async {
-      final scaffold = t.firstState<ScaffoldState>(find.byType(Scaffold));
-      scaffold.openEndDrawer();
-      await settle(1500);
-      await shot('13-menu');
-      await t.tap(find.byKey(const ValueKey('menu-scores')).first);
-      await settle(3000);
-      await shot('14-skorlar');
-      await back();
-      t.firstState<ScaffoldState>(find.byType(Scaffold)).openEndDrawer();
-      await settle(1500);
-      await t.tap(find.byKey(const ValueKey('menu-settings')).first);
-      await settle(2500);
-      await shot('15-ayarlar');
       await back();
     });
 

@@ -70,7 +70,7 @@ void main() {
     expect(lib.isVisible(_article('a1', source: 'Kaynak X')), isTrue);
   });
 
-  testWidgets('kart menüsünden kaynak gizlenince akıştan kalkar; kaydet düğmesi Kaydedilenler\'e ekler', (
+  testWidgets('kart menüsünden kaynak gizlenince akıştan kalkar; menüden kaydet Kaydedilenler\'e ekler', (
     tester,
   ) async {
     final db = FakeFirebaseFirestore();
@@ -106,10 +106,11 @@ void main() {
     expect(find.text('Haber 3'), findsNothing);
     expect(find.text('Haber 0'), findsOneWidget);
 
-    // Kaydet (karttaki yer imi düğmesi); düğme dolu yer imine döner
-    await tester.tap(find.byKey(const ValueKey('save-a0')));
+    // Kaydet (uzun basınca açılan menüden)
+    await tester.longPress(find.byKey(const ValueKey('for-you-a0')));
     await tester.pumpAndSettle();
-    expect(find.descendant(of: find.byKey(const ValueKey('save-a0')), matching: find.byIcon(Icons.bookmark_rounded)), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('option-save')));
+    await tester.pumpAndSettle();
     expect(LibraryStore.instance.saved.single.id, 'a0');
     expect(find.text('Kaydedilenlere eklendi'), findsOneWidget);
   });

@@ -31,6 +31,7 @@ const TUR_SORU = 2; // turda en çok yapay zekâ sorusu (olay)
 const SORU_ARA_MS = 20 * 60_000; // aynı olay için iki soru arası
 const SORU_AZAMI = 6; // olay başına günlük soru
 const ITEM_AZAMI = 14;
+const DENEME_SURUM = 2;
 
 /** Yalanlama / düzeltme dili (katlanmış metinde). */
 const YALAN = /\byalanla(di|ndi|ma)|\basilsiz|gercegi yansitma|gercek disi|gercek (degil|olmadi)|dogru (degil|olmadi|olmayan)|dogruyu yansitma|\btekzip|\bdezenformasyon|\bduzeltme (yap|yayin|metni)|\bduzeltildi|\bduzeltti\b|\brevize (edildi|etti)|yanlis (bilgi|haber|aciklan|duyurul)|hayatta oldugu|\boldugu iddias\w+ .{0,40}(yalan|asilsiz)|\biddia\w* .{0,40}(yalan|asilsiz|dogru degil)|geri cekildi|dusuruldu/;
@@ -156,6 +157,7 @@ const BICIM = [
   'kanit: yeni bilgiyi AÇIKÇA yazan haberlerin numaraları.',
   'baslik: yeni durumu anlatan, 20-75 karakter, tarafsız başlık. ozet: 1-2 cümle, en fazla 200 karakter; yeni bilgiyi, olayın yerini ve öznesini yaz.',
   'yanlis ve dogru yalnız düzeltmede dolu: yanlis = bildirimimizdeki yanlış bilgi (en çok 70 karakter), dogru = doğrusu (en çok 110 karakter).',
+  'Türkçe harfleri eksiksiz yaz (ç, ğ, ı, İ, ö, ş, ü): "silahlı saldırının şüphelisi yakalandı".',
   'Kendi cümlelerinle yaz; haberlerden art arda 5 kelimeden fazla alma. Haberlerde olmayan ad ve sayı yazma. Emoji, ünlem, soru yok.',
 ].join('\n');
 
@@ -177,6 +179,11 @@ function json(r) {
   try { const t = String((r && r.text) || ''); return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch { return null; }
 }
 
+/** Türkçe harfleri düşmüş metin ("silahli saldirinin suphelisi yakalandi"): bazı modeller böyle yazıyor. */
+const harfsiz = (t) => {
+  const harf = (String(t).match(/\p{L}/gu) || []).length;
+  return harf >= 25 && (String(t).match(/[çğıöşüÇĞİÖŞÜ]/g) || []).length / harf < 0.04;
+};
 const rakamlar = (t) => (String(t).match(/\d+(?:[.,]\d+)*/g) || []);
 const temiz = (t, n) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -198,6 +205,7 @@ function denetle(ai, o, items) {
   if (v.ozet.length < 30 || v.ozet.length > 260) return red('özet boyu');
   const hepsi = [v.baslik, v.ozet, v.yanlis, v.dogru].join(' ');
   if (EMOJI.test(hepsi) || /[!?<>{}]|https?:/.test(hepsi)) return red('yasak karakter');
+  if ([v.baslik, v.ozet, v.yanlis, v.dogru].some(harfsiz)) return red('Türkçe harfler eksik');
   const kaynak = [...kanit.map(metinOf), o.eski, o.t];
   const izinli = new Set(rakamlar(kaynak.join(' ')));
   const uydurma = rakamlar(hepsi).find((n) => !izinli.has(n));
@@ -230,10 +238,17 @@ function denetle(ai, o, items) {
 
 /** Karar + denetim (+ düzeltmede ikinci model). @returns {Promise<{ok: object|null, neden: string, yanitsiz?: boolean}>} */
 async function sor(o, items, gen) {
-  const r = await gen(istem(o, items)).catch(() => null);
+  let r = await gen(istem(o, items)).catch(() => null);
   const ai = json(r);
   if (!ai) return { ok: null, neden: 'yanıt yok', yanitsiz: true };
-  const s = denetle(ai, o, items);
+  let s = denetle(ai, o, items);
+  // Karar doğru ama metin kurala uymuyor: bir kez, öteki sağlayıcıya, kusuru söyleyerek yeniden yazdırılır
+  const kusur = s.ok ? '' : (/^(kopya|Türkçe harfler|başlık boyu|özet|yasak karakter|yeni bilgi yok)/.exec(s.neden) || [''])[0];
+  if (kusur) {
+    const r2 = await gen(`${istem(o, items)}\n\nÖnceki yanıtın geçersizdi (${s.neden}). Aynı kurallarla, kusuru gidererek yeniden yaz.`, { sona: /^groq:/.test(String((r && r.model) || '')) ? 'groq' : 'gemini' }).catch(() => null);
+    const s2 = r2 && json(r2) ? denetle(json(r2), o, items) : null;
+    if (s2 && s2.ok) { s = s2; r = r2; }
+  }
   if (!s.ok || s.ok.tur !== 'duzeltme') return s;
   const kanit = items.filter((i) => s.ok.kanit.includes(i.id));
   const o2 = json(await gen(onayIstemi(o, s.ok, kanit), { sona: /^groq:/.test(String((r && r.model) || '')) ? 'groq' : 'gemini' }).catch(() => null));
@@ -310,7 +325,8 @@ function haberOf(a, now = Date.now()) {
 async function devamDene(db, { now = Date.now(), gen, adet = 3 } = {}) {
   const ornek = require('./devam-ornek.json');
   const ref = db.doc('notify_state/devam_deneme');
-  const k = { ...((await ref.get()).data() || {}).k };
+  const eski = (await ref.get()).data() || {};
+  const k = eski.surum === DENEME_SURUM ? { ...eski.k } : {}; // istem değişti: örnekler baştan sorulur
   const sira = ornek.map((h, i) => [String(i), h]).filter(([i]) => !k[i] || (k[i].yanitsiz && k[i].deneme < 3)).slice(0, adet);
   if (!sira.length) return 0;
   const uret = gen || await uretici(db, now);
@@ -319,7 +335,7 @@ async function devamDene(db, { now = Date.now(), gen, adet = 3 } = {}) {
     const s = await sor(o, items, uret).catch((e) => ({ ok: null, neden: e.message, yanitsiz: true }));
     k[i] = { b: h.b, a: h.a.slice(0, 90), tur: s.ok ? s.ok.tur : 'yok', metin: s.ok ? mesaj(o, s.ok, { now }).notification.body.slice(0, 400) : '', neden: s.neden || '', yanitsiz: Boolean(s.yanitsiz), deneme: ((k[i] || {}).deneme || 0) + 1 };
   }));
-  await ref.set({ k, at: now });
+  await ref.set({ k, surum: DENEME_SURUM, at: now });
   return sira.length;
 }
 function ornekOlay(h, i, now) {
@@ -374,4 +390,4 @@ async function runDevam(db, { haberler = [], stories = [], gonderilen = [], now 
   return out;
 }
 
-module.exports = { haberOf, devamDene, ornekOlay, BELGE, GELISME_BASLIK, DUZELTME_BASLIK, YALAN, RESMI, SORU, olaylar, ait, topla, sayilar, onEleme, adaylar, istem, denetle, sor, hedefKosul, mesaj, haberGuncelle, runDevam };
+module.exports = { haberOf, devamDene, ornekOlay, BELGE, GELISME_BASLIK, DUZELTME_BASLIK, YALAN, RESMI, SORU, olaylar, ait, topla, sayilar, harfsiz, onEleme, adaylar, istem, denetle, sor, hedefKosul, mesaj, haberGuncelle, runDevam };

@@ -28,7 +28,7 @@ void main() {
     final s = S.forLanguage('tr');
     expect(timeAgo(now.subtract(const Duration(seconds: 20)), s, now: now), 'az önce');
     expect(timeAgo(now.subtract(const Duration(minutes: 5)), s, now: now), '5 dk önce');
-    expect(timeAgo(now.subtract(const Duration(hours: 3)), s, now: now), '3 sa önce');
+    expect(timeAgo(now.subtract(const Duration(hours: 3)), s, now: now), '3 saat önce');
     expect(timeAgo(now.subtract(const Duration(hours: 30)), s, now: now), 'dün');
     expect(timeAgo(DateTime(2026, 10, 1), s, now: now), '01.10.2026');
   });

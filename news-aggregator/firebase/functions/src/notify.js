@@ -202,8 +202,11 @@ function pendingEntry(categoryId, categoryName, articles, prev) {
   };
 }
 
+/** Biriken haberler özetinin üst satırı (25 Aralık, sahibin onayı). */
+const OZET_BASLIK = 'Öne Çıkanlar';
+
 /**
- * Özet bildirimi: başlık o saatin bülteni ("Akşam Bülteni"), gövde TEK haber gibi (en öne çıkan haberin başlığı +
+ * Özet bildirimi (biriken haberler): başlık "Öne Çıkanlar"; "… Bülteni" yalnız asıl bültenin adıdır. Gövde TEK haber gibi (en öne çıkan haberin başlığı +
  * kaynak). Madde madde liste yok (22 Aralık, sahibin isteği). Diğer kategoriler uygulamadaki bültende görünür.
  */
 function buildDigestMessage(entries, now = new Date(), level = 'lvl_all') {
@@ -214,7 +217,7 @@ function buildDigestMessage(entries, now = new Date(), level = 'lvl_all') {
   const image = top.image || '';
   return {
     condition: levelCondition(entries.map((e) => e.category_id), level),
-    notification: { title: bultenAdi(now), body, ...(image ? { imageUrl: image } : {}) },
+    notification: { title: OZET_BASLIK, body, ...(image ? { imageUrl: image } : {}) },
     data: {
       type: 'article',
       category_id: entries[0].category_id,

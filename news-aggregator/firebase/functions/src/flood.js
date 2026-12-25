@@ -327,7 +327,6 @@ function finalizeThread(ai, topics) {
  */
 async function makeImage(topic, desc, { db = null, now = Date.now(), fetchImpl = fetch, photoFn, upload } = {}) {
   const k = require('./kart');
-  const tarih = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long' }).format(new Date(now));
   let title = topic.title;
   let found = null;
   let hata = '';

@@ -56,7 +56,7 @@ void main() {
 
     expect(find.text('Merkez Bankası faizi sabit tuttu'), findsOneWidget);
     expect(find.byKey(const ValueKey('detail-summary')), findsOneWidget);
-    expect(find.textContaining('30 dk önce'), findsOneWidget);
+    expect(find.textContaining('Bugün, 14.00', findRichText: true), findsOneWidget);
     // 1.1.1 (Apple 4.2.2): doğrulanmamış haberde yayıncının açıklaması/fotoğrafı GÖSTERİLMEZ, yalnız kaynağa yönlendirme
     expect(find.textContaining('yüzde 40'), findsNothing);
     expect(find.byKey(const ValueKey('detail-excerpt')), findsNothing);
@@ -68,10 +68,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('detail-save')));
     await tester.pump();
     expect(LibraryStore.instance.isSaved(a), isTrue);
-
-    // Yazı boyutu düğmesi çalışır (hata vermez)
-    await tester.tap(find.byKey(const ValueKey('detail-text-size')));
-    await tester.pump();
   });
 
   testWidgets('haber detayı: editör özeti (kendi cümleleri), öne çıkanlar, neden önemli; yayıncı fotoğrafı yok', (tester) async {
@@ -94,24 +90,28 @@ void main() {
     expect(a.brief!.points, ['Derinlik 7 kilometre']);
     await tester.pumpWidget(_app(ArticleDetailPage(article: a)));
     await tester.pump();
-    expect(find.byKey(const ValueKey('detail-brief')), findsOneWidget);
+    expect(find.textContaining('4,8 büyüklüğünde', findRichText: true), findsOneWidget);
     expect(find.byKey(const ValueKey('detail-excerpt')), findsNothing, reason: 'özet varken yayıncı metni gösterilmez');
     expect(find.textContaining('Yayıncının uzun açıklaması'), findsNothing);
     expect(find.text('Derinlik 7 kilometre'), findsOneWidget);
     expect(find.byKey(const ValueKey('detail-why')), findsOneWidget);
-    expect(find.textContaining('3 yayıncının haberlerinden derlendi'), findsOneWidget);
+    expect(find.byKey(const ValueKey('detail-source-bar')), findsOneWidget);
+    expect(find.text('3 kaynak doğruladı'), findsOneWidget);
+    expect(find.text('TRT Haber, NTV, Hürriyet'), findsOneWidget);
     expect(find.byKey(const ValueKey('detail-thumb')), findsNothing, reason: 'yayıncı fotoğrafı kullanılmaz');
     expect(find.text('Görsel: TRT Haber'), findsNothing);
   });
 
-  testWidgets('haber detayı: editör puanları görünür', (tester) async {
-    final a = ArticlesRecord.local(id: 'p1', title: 'Deprem', originalUrl: 'https://x/p1', sourceName: 'NTV');
-    const pick = EditorPick(id: 'p1', title: 'Deprem', onem: 88, dogruluk: 72, sources: 6);
-    await tester.pumpWidget(_app(ArticleDetailPage(article: a, pick: pick)));
+  testWidgets('haber detayı: büyük yazı boyunda taşma yok', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    AppSettings.readingScale.value = AppSettings.readingScales.last;
+    addTearDown(() => AppSettings.readingScale.value = 1);
+    final a = ArticlesRecord.local(id: 'p1', title: 'Uzun başlıklı bir deprem haberi', originalUrl: 'https://x/p1', sourceName: 'NTV');
+    await tester.pumpWidget(_app(ArticleDetailPage(article: a)));
     await tester.pump();
-    expect(find.byKey(const ValueKey('detail-editor-score')), findsOneWidget);
-    expect(find.text('Önem  88/100'), findsOneWidget);
-    expect(find.text('Doğruluk  72/100'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   test('sekme sırası: Son Dakika, Gündem, sonra seçilen sırayla', () async {

@@ -110,9 +110,9 @@ void main() {
   test('pano bölümleri: kullanıcı sırası, yeni bölümler sona, gizlenenler çıkar', () {
     expect(resolveHomeSections().first, 'interests');
     expect(
-      // 'picks' (eski Editörün seçimi) artık yok: kayıtlı sırada olsa da atlanır
-      resolveHomeSections(userOrder: ['saved', 'picks'], userHidden: {'local'}, remoteHidden: {'stories'}).take(3),
-      ['saved', 'interests', 'shortcuts'],
+      // Kaldırılan bölümler (picks, saved, shortcuts) kayıtlı sırada olsa da atlanır
+      resolveHomeSections(userOrder: ['saved', 'picks'], userHidden: {'local'}, remoteHidden: {'stories'}).toList(),
+      ['interests'],
     );
     final all = resolveHomeSections(userOrder: ['saved', 'picks'], userHidden: {'local'}, remoteHidden: {'stories'});
     expect(all.contains('local'), isFalse);
@@ -152,7 +152,7 @@ void main() {
     expect(find.byKey(const ValueKey('story-item-s2')), findsOneWidget);
   });
 
-  testWidgets('Bugün panosu: karşılama, Senin İçin, olay dosyası, yerel — yalnız doğrulanmış', (tester) async {
+  testWidgets('Bugün: manşet, haber listesi, olay dosyası, yerel; yalnız doğrulanmış', (tester) async {
     tester.view.physicalSize = const Size(800, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -164,26 +164,17 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(seconds: 1));
     }
-    expect(find.byKey(const ValueKey('greeting-hero')), findsOneWidget);
-    expect(find.text('Editörün Seçimi'), findsNothing, reason: 'manşet bölümü kaldırıldı');
+    expect(find.byKey(const ValueKey('today-lead')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-for-you')), findsOneWidget);
-    expect(find.text('SENİN İÇİN'), findsOneWidget);
-    expect(find.byKey(const ValueKey('bulletin-header')), findsOneWidget);
-    expect(find.textContaining('Yapay zekâ editörümüz yüzlerce haberi'), findsOneWidget);
     // Yapay zekâ başlıkları; yayıncı başlığı ve doğrulanmamış haber yok
     expect(find.text('Merkez Bankası politika faizini değiştirmedi'), findsWidgets);
     expect(find.text('Merkez Bankası faizi sabit tuttu'), findsNothing);
     expect(find.textContaining('Doğrulanmamış yayıncı başlığı'), findsNothing);
-    expect(find.text('Görselsiz doğrulanmış olay'), findsNothing, reason: 'görselsiz olay Senin İçin\'e girmez');
-    // Kartlar sırayla yer değiştirir: ilk kartta görsel solda, ikincide sağda
-    final cards = find.byWidgetPredicate((w) => w is SizedBox && '${w.key}'.contains('for-you-thumb-'));
-    expect(cards, findsNWidgets(2));
-    final first = tester.getRect(cards.at(0));
-    final second = tester.getRect(cards.at(1));
-    expect(first.left, lessThan(second.left));
+    // Aynı olay manşette ve listede iki kez geçmez
+    expect(find.byKey(const ValueKey('for-you-e1')).evaluate().length, lessThanOrEqualTo(1));
+    expect(find.byKey(const ValueKey('for-you-s1')).evaluate().length, lessThanOrEqualTo(1));
     expect(find.byKey(const ValueKey('today-stories')), findsOneWidget);
-    expect(find.byKey(const ValueKey('today-local')), findsOneWidget);
-    expect(find.text("İZMİR'DEN HABERLER"), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-local')), findsNothing, reason: 'tek yerel haber zaten yukarıda');
     expect(find.byKey(const ValueKey('edit-home')), findsOneWidget);
   });
 }

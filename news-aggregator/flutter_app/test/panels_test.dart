@@ -155,7 +155,7 @@ void main() {
     expect(yeni < eski, isTrue, reason: 'en yeni üstte');
     expect(find.text('SON DAKİKA'), findsOneWidget);
     expect(find.text('GÜNDEM'), findsOneWidget);
-    expect(find.text('3 sa önce'), findsNWidgets(2));
+    expect(find.text('3 saat önce'), findsNWidgets(2));
   });
 
   testWidgets('piyasa paneli değerleri ve değişim yönünü gösterir', (tester) async {

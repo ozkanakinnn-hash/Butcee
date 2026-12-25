@@ -38,7 +38,7 @@ class ArticleCard extends StatelessWidget {
       final a = article;
       final read = dimWhenRead && LibraryStore.instance.isRead(a);
       // Olayın lisanslı fotoğrafı; cihazdaki kayıtta (kitaplık) saklanan görsel. Yoksa boş kutu çizilmez.
-      final photo = a.visual?.photoUrl ?? (a.reference == null ? a.imageUrl : '');
+      final photo = a.visual != null ? a.visual!.photoUrl ?? '' : (a.reference == null ? a.imageUrl : '');
       final meta = _Meta(article: a, time: timeAgo(a.publishedAt, S.of(context)), color: p.text2);
       return StripeCard(
         onTap: onTap,

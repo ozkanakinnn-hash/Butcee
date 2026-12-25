@@ -73,7 +73,7 @@ function yeniBilgi(yeni, eski) {
 
 /**
  * Mesajı son biçimine getirir (saf). `a`: haberin articles belgesi (yoksa yalnız başlık ve kaynak kalır).
- * Üst satırdaki ad (SON DAKİKA / ÖNEMLİ GELİŞME / … Bülteni / kategori adı) aynen kalır: sahibi istiyor.
+ * Üst satırdaki ad (SON DAKİKA / ÖNEMLİ GELİŞME / … Bülteni / Öne Çıkanlar / kategori adı) aynen kalır: sahibi istiyor.
  * Kapalı bildirimde gövdenin yalnız ilk satırı görünür; özet varsa oraya sığan kısa başlık, yoksa tam başlık yazılır.
  */
 function bicimle(m, a) {

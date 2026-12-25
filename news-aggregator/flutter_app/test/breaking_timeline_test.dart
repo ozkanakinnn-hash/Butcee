@@ -5,8 +5,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haber_akisi/app_settings.dart';
 import 'package:haber_akisi/backend/news_repository.dart';
+import 'package:haber_akisi/l10n/app_strings.dart';
 import 'package:haber_akisi/pages/breaking_page.dart';
 import 'package:haber_akisi/theme.dart';
+import 'package:haber_akisi/utils/time_ago.dart';
 
 Widget _app(Widget home) => MaterialApp(
   theme: AppTheme.light(),
@@ -40,36 +42,36 @@ void main() {
     await add('canli', 'Konya’da bina çöktü', minAgo: 30, cat: 'son-dakika', kademe: 'flas', seviye: 'flas');
     await add('orta', 'Merkez Bankası faizi sabit tuttu', minAgo: 200);
     await add('cok-eski', 'Dünkü olay', minAgo: 26 * 60);
+    await add('gecen-hafta', 'Geçen haftaki olay', minAgo: 8 * 24 * 60);
     await add('dogrulanmamis', 'Teyitsiz iddia', minAgo: 10, verified: false);
     return db;
   }
 
-  test('zaman çizelgesi: son 24 saat, yalnız doğrulanmış; canlı üstte, sonra en yeni önce', () async {
+  test('zaman çizelgesi: son 7 gün, yalnız doğrulanmış; canlı üstte, sonra en yeni önce', () async {
     final db = await seed();
     final list = await NewsRepository(firestore: db).watchBreakingTimeline(now: now).first;
-    expect(list.map((a) => a.id).toList(), ['canli', 'orta', 'eski']);
+    expect(list.map((a) => a.id).toList(), ['canli', 'orta', 'eski', 'cok-eski']);
     expect(list.first.isLiveBreaking, isTrue);
     expect(list.first.isFlash, isTrue);
     expect(list[1].isFlash, isFalse);
   });
 
-  testWidgets('ekran: CANLI ve FLAŞ rozetleri, saat, son 24 saat bölümü', (tester) async {
+  testWidgets('ekran: süren haber kırmızı kutuda, öncekiler gün gün ve saatiyle', (tester) async {
     final db = await seed();
     await tester.pumpWidget(_app(BreakingTimeline(repository: NewsRepository(firestore: db), now: now)));
     await tester.pumpAndSettle();
-    expect(find.text('CANLI'), findsOneWidget);
-    expect(find.text('FLAŞ'), findsOneWidget);
-    expect(find.text('SON DAKİKA'), findsNWidgets(2));
-    expect(find.text('SON 24 SAAT'), findsOneWidget);
+    expect(find.byKey(const ValueKey('breaking-live-canli')), findsOneWidget);
+    expect(find.byKey(const ValueKey('breaking-orta')), findsOneWidget);
     expect(find.text('Konya’da bina çöktü'), findsOneWidget);
     expect(find.text('Teyitsiz iddia'), findsNothing);
-    expect(find.text(BreakingRow.clock(now.subtract(const Duration(minutes: 30)))), findsOneWidget);
+    final s = S.forLanguage('tr');
+    expect(find.textContaining(clockOf(now.subtract(const Duration(minutes: 30)), s)), findsOneWidget);
+    expect(find.textContaining(clockOf(now.subtract(const Duration(minutes: 200)), s), findRichText: true), findsOneWidget);
   });
 
-  testWidgets('ekran: süren son dakika yoksa bilgi notu, hiç yoksa boş durum', (tester) async {
+  testWidgets('ekran: hiç son dakika yoksa boş durum yazısı', (tester) async {
     await tester.pumpWidget(_app(BreakingTimeline(repository: const NewsRepository(), stream: Stream.value(const []), now: now)));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Şu an süren son dakika yok'), findsOneWidget);
-    expect(find.text('Son 24 saatte son dakika haberi olmadı.'), findsOneWidget);
+    expect(find.text('Son bir haftada son dakika haberi olmadı.'), findsOneWidget);
   });
 }

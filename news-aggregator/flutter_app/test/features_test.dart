@@ -150,12 +150,12 @@ void main() {
     final live = MatchRecord.fromMap(_match());
     expect(live.homeGoals, 2);
     expect(live.goals.single.minuteLabel, "67+2'");
-    expect(matchStatusLabel(live, s), "CANLI 67'");
-    expect(matchStatusLabel(MatchRecord.fromMap(_match(status: 'HT')), s), 'Devre');
-    expect(matchStatusLabel(MatchRecord.fromMap(_match(status: 'FT', live: false, finished: true)), s), 'MS');
+    expect(matchStatusLabel(live, s), "67'");
+    expect(matchStatusLabel(MatchRecord.fromMap(_match(status: 'HT')), s), 'Devre arası');
+    expect(matchStatusLabel(MatchRecord.fromMap(_match(status: 'FT', live: false, finished: true)), s), 'Bitti');
     final ns = MatchRecord.fromMap(_match(status: 'NS', elapsed: null, live: false));
-    expect(matchStatusLabel(ns, s, now: DateTime(2026, 11, 8, 9)), 'Bugün 20:00');
-    expect(matchStatusLabel(ns, s, now: DateTime(2026, 11, 7, 9)), 'Yarın 20:00');
+    expect(matchStatusLabel(ns, s, now: DateTime(2026, 11, 8, 9)), 'Bugün');
+    expect(matchStatusLabel(ns, s, now: DateTime(2026, 11, 7, 9)), 'Yarın');
   });
 
   testWidgets('takım seçimi kaydedilir; futbol takipteyse ilgi alanlarında takım satırı görünür', (tester) async {
@@ -214,12 +214,9 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text("CANLI 67'"), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
-    expect(find.text('1'), findsOneWidget);
-    // Kartta yalnızca takım kısaltmaları
-    expect(find.text('Galatasaray'), findsNothing);
-    await tester.tap(find.text('GS'));
+    expect(find.text("67'"), findsOneWidget);
+    expect(find.text('2–1'), findsOneWidget);
+    await tester.tap(find.text('Galatasaray'));
     expect(tapped?.fixtureId, 77);
   });
 
@@ -233,11 +230,11 @@ void main() {
     });
     await tester.pumpWidget(_app(Scaffold(body: LiveMatchesStrip(matches: [m], onTap: (_) {}))));
     await tester.pump();
-    expect(find.text("21'"), findsOneWidget);
-    expect(find.text('A. Oyuncu'), findsOneWidget);
-    expect(find.text("45+2'"), findsOneWidget);
-    expect(find.text('B. Oyuncu (P)'), findsOneWidget);
+    final home = find.textContaining("A. Oyuncu 21'", findRichText: true);
+    final away = find.textContaining("B. Oyuncu 45+2', penaltı", findRichText: true);
+    expect(home, findsOneWidget);
+    expect(away, findsOneWidget);
     // Ev sahibinin golü solda, deplasmanınki sağda
-    expect(tester.getCenter(find.text('A. Oyuncu')).dx, lessThan(tester.getCenter(find.text('B. Oyuncu (P)')).dx));
+    expect(tester.getCenter(home).dx, lessThan(tester.getCenter(away).dx));
   });
 }

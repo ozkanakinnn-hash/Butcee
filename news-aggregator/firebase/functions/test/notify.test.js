@@ -63,7 +63,7 @@ test('çok kategori → TEK özet: başlık saatin bülteni, gövde tek haber; T
   ] }];
   const first = planNotifications({ results, categories: cats, state: OZET_YALNIZ, now: NOW });
   const [d] = byLevel(first.messages, 'lvl_all');
-  assert.equal(d.notification.title, 'Akşam Bülteni', '15:00 TSİ → akşam bülteni');
+  assert.equal(d.notification.title, 'Öne Çıkanlar', 'bülten adı yalnız asıl bültende');
   assert.ok(!/\d+ yeni haber/.test(d.notification.title));
   assert.match(d.notification.body, /^Merkez Bankası politika faizini sabit tuttu\nKaynak: /, 'tek haber: en çok kaynaklı');
   assert.ok(!/•|Gündem:/.test(d.notification.body), 'madde listesi yok');
