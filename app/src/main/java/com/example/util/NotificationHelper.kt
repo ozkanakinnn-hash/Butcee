@@ -226,7 +226,7 @@ object NotificationHelper {
   /** Günlük hatırlatma: ayrı kanal, telefonun normal bildirim sesi; istenirse sistem ayarından da tek başına kapatılır. */
   private const val DAILY_CHANNEL_ID = "ramazan_rehberi_gunluk_v1"
 
-  fun sendDailyReminder(context: Context, title: String, message: String, notificationId: Int) {
+  fun sendDailyReminder(context: Context, title: String, message: String, notificationId: Int, kissaId: String? = null) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(
         NotificationChannel(DAILY_CHANNEL_ID, com.example.i18n.tx("Günün Hatırlatması", "Daily reminder"), NotificationManager.IMPORTANCE_DEFAULT).apply {
@@ -237,6 +237,11 @@ object NotificationHelper {
     val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
       PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
+    // Kıssa bildirimi doğrudan o kıssayı açar
+    val content = if (kissaId == null) open else PendingIntent.getActivity(context, notificationId,
+      android.content.Intent(context, com.example.MainActivity::class.java).putExtra(com.example.MainActivity.EXTRA_KISSA, kissaId)
+        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP),
+      PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     val n = NotificationCompat.Builder(context, DAILY_CHANNEL_ID)
       .setSmallIcon(R.drawable.ic_stat_mosque)
       .setContentTitle(title).setContentText(message)
@@ -244,7 +249,7 @@ object NotificationHelper {
       .setPriority(NotificationCompat.PRIORITY_DEFAULT)
       .setCategory(NotificationCompat.CATEGORY_REMINDER)
       .setAutoCancel(true)
-      .setContentIntent(open)
+      .setContentIntent(content)
       .build()
     try { NotificationManagerCompat.from(context).notify(notificationId, n) } catch (_: SecurityException) { }
   }

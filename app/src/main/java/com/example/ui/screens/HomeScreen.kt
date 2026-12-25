@@ -91,6 +91,8 @@ fun HomeScreen(
   onOpenTracking: () -> Unit = {},
   onOpenGreetingCards: () -> Unit = {},
   zikirRefreshKey: Any? = null,
+  onOpenStory: (String) -> Unit = {},
+  onOpenTip: (com.example.ui.components.WelcomeTip) -> Unit = {},
   onFireCannon: () -> Unit,
   modifier: Modifier = Modifier
 ) {
@@ -177,6 +179,8 @@ fun HomeScreen(
 
     item { com.example.ui.components.NotificationStatusCard(prefs) }
 
+    item { com.example.ui.components.WelcomeTipCard(onOpen = onOpenTip) }
+
     // Kaza Namazı • (ortada büyük "Kıldım") • Zikirmatik
     item {
       HomeQuickActionsRow(
@@ -199,6 +203,9 @@ fun HomeScreen(
     }
 
     item { PrayerTimesCard(prayerTimes = prayerTimes) }
+
+    // Her gün yeni bir kıssa: vakte bakıp çıkmak yerine bir dakika daha kalmak için
+    item { com.example.ui.components.KissaCard(day = com.example.data.DayKey.today(), onOpen = onOpenStory) }
 
     // Oruçluysa (Ramazan ya da Takip'te "Bugün oruçluyum") iftar menüsü önerisi vakitlerin hemen altında
     if (showIftarMenu) item {

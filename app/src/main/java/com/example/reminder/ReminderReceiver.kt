@@ -65,8 +65,12 @@ class ReminderReceiver : BroadcastReceiver() {
 
       // Günde en çok bir kez ve yalnız uygulama o gün hiç açılmadıysa
       Type.DAILY -> if (prefs.lastOpenDay != DayKey.today()) {
-        val (title, message) = DailyReminderMessages.forDay(AppLanguage.isEnglish, targetDay)
-        NotificationHelper.sendDailyReminder(context, title, message, id)
+        val kissa = if (com.example.data.KissaStore.isStoryDay(targetDay)) com.example.data.KissaStore.today(context) else null
+        if (kissa != null) NotificationHelper.sendDailyReminder(context, kissa.text.title, kissa.text.hook, id, kissaId = kissa.id)
+        else {
+          val (title, message) = DailyReminderMessages.forDay(AppLanguage.isEnglish, targetDay)
+          NotificationHelper.sendDailyReminder(context, title, message, id)
+        }
       }
 
       Type.KAZA_FAST -> {
@@ -144,11 +148,14 @@ class ReminderReceiver : BroadcastReceiver() {
     internal fun refreshTableInBackground(context: Context, receiver: BroadcastReceiver) {
       val app = context.applicationContext
       val prefs = AppPreferences(app)
-      if (!prefs.notificationsEnabled || !PrayerTable.needsRefresh(app, prefs)) return
+      if (!prefs.notificationsEnabled) return
+      val stories = prefs.dailyReminder && com.example.data.KissaStore.refreshDue(app)
+      if (!stories && !PrayerTable.needsRefresh(app, prefs)) return
       val pending = runCatching { receiver.goAsync() }.getOrNull()
       Thread {
         try {
           if (PrayerTable.refreshIfNeeded(app, prefs)) ReminderScheduler.rescheduleAll(app)
+          if (stories) com.example.data.KissaStore.refresh(app)
         } catch (_: Exception) {
         } finally { runCatching { pending?.finish() } }
       }.start()

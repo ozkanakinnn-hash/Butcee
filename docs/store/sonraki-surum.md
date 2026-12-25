@@ -24,6 +24,15 @@ Kullanıcı isteği (21 Aralık 2026): yeni güncelleme şimdilik yayınlanmayac
    manyetik etkide sessizce yanlış gösteriyordu (artık uyarır).
 7. Günün Hatırlatması: günde en çok bir manevi bildirim (21:00, saati seçilir, kapatılır); o gün uygulama açıldıysa gelmez.
 
+8. Günün Kıssası: 60 kıssa (TR/EN), ana sayfada kart, okuma ekranı, paylaşma, Dahası → Kıssalar. Günlük hatırlatma salı/perşembe/pazar kıssa olur.
+   Uzak havuz `gh-pages/ezan-vakit/kissalar.json` (yoksa uygulamadaki 60 kıssa çalışır); gh-pages'e koymak için kullanıcı izni gerekir.
+9. Video: görüntü gelene kadar kapak görseli, kendiliğinden başlama, yedek yayınlar (`kabe_live_video_id` = "kimlik1, kimlik2"), "Tekrar dene".
+10. İlk 7 gün kartı (günde bir özellik) + widget önerisi; Play puan penceresi iyi bir andan sonra, en erken 60 günde bir; Ayarlar'da "puanla".
+11. Kur'an sekmesinden "Kur'an Dinle" kartı kaldırıldı (Dahası'nda duruyor).
+
+**8–11 henüz DERLENMEDİ ve denenmedi** (kullanıcı "ben bitirmeden derleme" dedi). Derlemeden önce onayını bekle; ilk iş bütün testler,
+sonra emülatörde Kâbe Canlı ve Kur'an Dinle'de görüntünün gerçekten geldiğini doğrula.
+
 ## Yayın öncesi (magaza-yayini → ÇÖKME KAPISI)
 - Önce dahili test → ön lansman raporu + kullanıcı telefonunda Kur'an Dinle ve Kâbe Canlı'da video gerçekten görünüyor mu.
 - Sürüm notu taslağı:

@@ -289,3 +289,10 @@ gradle/actions/setup-gradle@v5 → `./gradlew assembleDebug` → upload-artifact
 ## Günlük geri çağırma bildirimi
 - Günde en çok bir; kullanıcı o gün uygulamayı açtıysa gönderme (`lastOpenDay`); ayrı kanal, sessiz önem; Ayarlar'da anahtar + saat; başka bildirimle çakışırsa kaydır; metinler dönüşümlü ve iki dilde.
 
+
+## Her gün geri gelme kalıbı (Ezan & Vakit; cihazda henüz denenmedi)
+- Günlük içerik havuzu: uygulamayla gelen JSON + internetteki aynı biçimli dosya, kimliğe göre birleşir. Sıra kişiye özel: girilmeyen gün içerik harcanmaz, bitince en eskiden başlar (`KissaStore`).
+- Bildirim içeriğin merak cümlesidir ve doğrudan o içeriği açar (`MainActivity` extra + `onNewIntent`).
+- İlk hafta günde tek özellik kartı; widget önerisi 2. gün, widget varsa hiç çıkmaz. Eski kullanıcıya tanıtım kartı gösterme.
+- Puan: Play In-App Review yalnız iyi bir andan sonra, düğmeye bağlama, önünde soru sorma; Ayarlar'daki satır mağaza sayfasını açar.
+- Gömülü video: "hazır" olayı görüntü demek değildir; kapağı ancak PLAYING/PAUSED/CUED gelince kaldır, yoksa siyah pencere kalır.

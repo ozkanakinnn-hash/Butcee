@@ -314,6 +314,12 @@ object WidgetUpdater {
     alarm.set(AlarmManager.RTC, at, pi)
   }
 
+  /** Ana ekranda bu uygulamanın herhangi bir widget'ı var mı. */
+  fun anyInstalled(context: Context): Boolean {
+    val m = AppWidgetManager.getInstance(context)
+    return PROVIDERS.any { m.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }
+  }
+
   enum class Kind { NEXT_PRAYER, PRAYER_TIMES, SPIRITUAL, FASTING }
 
   /** Android 8+ : widget'ı doğrudan ana ekrana ekleme isteği. Desteklenmiyorsa yönlendirme gösterir. */

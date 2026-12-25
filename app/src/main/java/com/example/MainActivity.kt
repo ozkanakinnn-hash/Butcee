@@ -122,6 +122,8 @@ sealed class ActiveSubScreen {
   data object Names : ActiveSubScreen()
   data object QuranAudio : ActiveSubScreen()
   data object KabeLive : ActiveSubScreen()
+  /** Kıssa okuma; null: bugünkü. */
+  data class Story(val id: String? = null) : ActiveSubScreen()
 }
 
 data class NavTabItem(
@@ -146,28 +148,31 @@ class MainActivity : ComponentActivity() {
   override fun onResume() {
     super.onResume()
     // Günlük hatırlatma, uygulama bugün açıldıysa gönderilmez
-    AppPreferences(this).lastOpenDay = com.example.data.DayKey.today()
+    AppPreferences(this).let {
+      it.lastOpenDay = com.example.data.DayKey.today()
+      com.example.data.UsageStats.touch(this, existingUser = it.isOnboardingCompleted)
+    }
     // Abonelik iptal/yenileme durumunu her dönüşte Google Play'den doğrula
     com.example.billing.PremiumManager.refresh()
   }
 
-  /** 7 günlük namaz serisine ulaşınca, sürüm başına en fazla bir kez Play puanlama penceresi. */
+  companion object {
+    /** Kıssa bildiriminden gelen kıssa kimliği. */
+    const val EXTRA_KISSA = "kissa"
+    internal val pendingKissa = mutableStateOf<String?>(null)
+  }
+
+  override fun onNewIntent(intent: android.content.Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    intent.getStringExtra(EXTRA_KISSA)?.let { pendingKissa.value = it }
+  }
+
+  /** Google'ın puan penceresi: yalnız düzenli kullanan kişiye, ana sayfada biraz vakit geçirince. */
   private fun maybeAskForReview() {
-    val sp = getSharedPreferences("review_prompt", MODE_PRIVATE)
-    val version = BuildConfig.VERSION_CODE
-    if (sp.getInt("asked_version", 0) == version) return
-    if (com.example.data.PrayerLog.streak(this) < 7) return
     lifecycleScope.launch {
-      kotlinx.coroutines.delay(5000)
-      runCatching {
-        val manager = com.google.android.play.core.review.ReviewManagerFactory.create(this@MainActivity)
-        manager.requestReviewFlow().addOnSuccessListener { info ->
-          if (!isFinishing) {
-            sp.edit().putInt("asked_version", version).apply()
-            manager.launchReviewFlow(this@MainActivity, info)
-          }
-        }
-      }
+      kotlinx.coroutines.delay(20_000)
+      if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) com.example.util.ReviewPrompt.maybeAsk(this@MainActivity)
     }
   }
 
@@ -212,7 +217,10 @@ class MainActivity : ComponentActivity() {
     prefs.initLanguageFromPhone(resources.configuration.locales[0].language)
     com.example.i18n.AppLanguage.current = prefs.language
     val prayerRepo = PrayerRepository(this)
-    maybeAskForReview()
+    // Önceki açılışta çökme olduysa puan istenmez
+    if (lastCrash == null) maybeAskForReview()
+    if (savedInstanceState == null) intent?.getStringExtra(EXTRA_KISSA)?.let { pendingKissa.value = it }
+    Thread { com.example.data.KissaStore.refresh(applicationContext) }.start()
 
     setContent {
       var currentThemeMode by remember { mutableStateOf(prefs.themeMode) }
@@ -290,6 +298,10 @@ fun RamazanRehberiApp(
   val coroutineScope = rememberCoroutineScope()
   var currentTab by remember { mutableIntStateOf(0) }
   var activeSubScreen by remember { mutableStateOf<ActiveSubScreen?>(null) }
+  // Kıssa bildirimine dokunuldu
+  LaunchedEffect(MainActivity.pendingKissa.value) {
+    MainActivity.pendingKissa.value?.let { activeSubScreen = ActiveSubScreen.Story(it); MainActivity.pendingKissa.value = null }
+  }
   // Geçiş reklamı yalnız alt ekrandan ana ekrana dönüşte (Remote Config ile açıksa)
   run {
     val act = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
@@ -437,6 +449,19 @@ fun RamazanRehberiApp(
             onOpenTracking = { currentTab = 2 },
             onOpenGreetingCards = { activeSubScreen = ActiveSubScreen.GreetingCards },
             zikirRefreshKey = activeSubScreen,
+            onOpenStory = { activeSubScreen = ActiveSubScreen.Story(it) },
+            onOpenTip = { tip ->
+              when (tip) {
+                com.example.ui.components.WelcomeTip.QIBLA -> activeSubScreen = ActiveSubScreen.Qibla
+                com.example.ui.components.WelcomeTip.WIDGET -> com.example.widget.WidgetUpdater.requestPin(AppHolder.context, com.example.widget.WidgetUpdater.Kind.NEXT_PRAYER)
+                com.example.ui.components.WelcomeTip.STORY -> activeSubScreen = ActiveSubScreen.Story()
+                com.example.ui.components.WelcomeTip.DHIKR -> activeSubScreen = ActiveSubScreen.Zikirmatik
+                com.example.ui.components.WelcomeTip.QURAN ->
+                  activeSubScreen = ActiveSubScreen.QuranReader(maxOf(1, com.example.data.HatimStore(AppHolder.context).lastPage), fromTab = true)
+                com.example.ui.components.WelcomeTip.TRACKING -> currentTab = 2
+                com.example.ui.components.WelcomeTip.CARDS -> activeSubScreen = ActiveSubScreen.GreetingCards
+              }
+            },
             onFireCannon = {
               showCannonCelebration = true
               NotificationHelper.triggerCannonHaptics(AppHolder.context)
@@ -454,7 +479,6 @@ fun RamazanRehberiApp(
             onOpenPage = { p -> activeSubScreen = ActiveSubScreen.QuranReader(p, fromTab = true) },
             onNavigateBack = { currentTab = 0 },
             showBack = false,
-            onOpenQuranAudio = { activeSubScreen = ActiveSubScreen.QuranAudio }
           )
           2 -> com.example.ui.screens.TrackingScreen(
             todayTimes = prayerTimes,
@@ -491,6 +515,7 @@ fun RamazanRehberiApp(
             onOpenNames = { activeSubScreen = ActiveSubScreen.Names },
             onOpenQuranAudio = { activeSubScreen = ActiveSubScreen.QuranAudio },
             onOpenKabeLive = { activeSubScreen = ActiveSubScreen.KabeLive },
+            onOpenStory = { activeSubScreen = ActiveSubScreen.Story() },
             onOpenSpiritual = { activeSubScreen = ActiveSubScreen.Spiritual }
           )
         }
@@ -625,11 +650,15 @@ fun RamazanRehberiApp(
               t("Listeden bir cüz ya da sure seçip dinleyebilirsiniz. Liste YouTube'daki resmi oynatma listesinden gelir."),
               "videoseries?list=$id", "https://www.youtube.com/playlist?list=$id", onBack = { activeSubScreen = null }, tag = "quran_audio")
           }
+          is ActiveSubScreen.Story -> com.example.ui.screens.KissaScreen(
+            id = subScreen.id, onBack = { activeSubScreen = null }, onOpen = { activeSubScreen = ActiveSubScreen.Story(it) }
+          )
           is ActiveSubScreen.KabeLive -> {
-            val id = remember { com.example.util.VideoLinks.kabeVideoId }
+            val ids = remember { com.example.util.VideoLinks.kabeVideoIds }
+            val id = ids.first()
             com.example.ui.screens.YouTubeScreen(t("Kâbe Canlı"),
               t("Mescid-i Haram'dan canlı yayın. Yayın kesilirse kısa süre sonra tekrar deneyin."),
-              id, "https://www.youtube.com/watch?v=$id", onBack = { activeSubScreen = null }, tag = "kabe_live")
+              id, "https://www.youtube.com/watch?v=$id", onBack = { activeSubScreen = null }, tag = "kabe_live", alternatives = ids.drop(1))
           }
           is ActiveSubScreen.Names -> com.example.ui.components.MidnightSubScreen(t("İsim Önerileri"), onBack = { activeSubScreen = null }) {
             androidx.compose.foundation.lazy.LazyColumn { item { com.example.ui.components.NameSuggestionsCard() } }

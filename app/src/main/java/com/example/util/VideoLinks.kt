@@ -36,7 +36,10 @@ object VideoLinks {
   private fun rc(key: String): String? = try { FirebaseRemoteConfig.getInstance().getString(key) } catch (_: Exception) { null }
 
   val playlistId: String get() = parsePlaylist(rc("quran_playlist_id")) ?: DEFAULT_PLAYLIST
-  val kabeVideoId: String get() = parseVideo(rc("kabe_live_video_id")) ?: DEFAULT_KABE
+
+  /** Yayın kapanırsa sırayla denenecek kimlikler; uzaktan "kimlik1, kimlik2" biçiminde verilebilir. En az bir tane döner. */
+  val kabeVideoIds: List<String> get() = parseVideos(rc("kabe_live_video_id"))
+  internal fun parseVideos(v: String?): List<String> = (v.orEmpty().split(',', ' ', '\n').mapNotNull { parseVideo(it) } + DEFAULT_KABE).distinct()
 
   /** Uzaktan anahtar; değer henüz yoksa (STATIC) uygulama içi oynatıcı. */
   val inAppPlayer: Boolean get() = try {

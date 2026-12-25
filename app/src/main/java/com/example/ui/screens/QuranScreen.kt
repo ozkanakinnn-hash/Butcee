@@ -61,7 +61,6 @@ fun QuranScreen(
   onOpenPage: (Int) -> Unit = {},
   initialTab: Int = 0,
   showBack: Boolean = true,
-  onOpenQuranAudio: (() -> Unit)? = null,
   modifier: Modifier = Modifier
 ) {
   var tab by remember { androidx.compose.runtime.mutableIntStateOf(initialTab) }
@@ -160,22 +159,6 @@ fun QuranScreen(
         }
       }
     }
-    if (onOpenQuranAudio != null) item {
-      Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).glassCard(20.dp)
-          .clickable(onClick = onOpenQuranAudio).padding(horizontal = 16.dp, vertical = 14.dp).testTag("quran_listen_card"),
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        Icon(painterResource(R.drawable.ic_hub_quran), null, tint = gold, modifier = Modifier.size(26.dp))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-          Text(t("Kur'an Dinle"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = com.example.ui.theme.Midnight.text)
-          Text(t("Hatim tilaveti, uygulama içinde"), fontSize = 12.sp, color = com.example.ui.theme.Midnight.text2)
-        }
-        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = com.example.ui.theme.Midnight.light)
-      }
-    }
-
     // Search bar
     item {
       OutlinedTextField(

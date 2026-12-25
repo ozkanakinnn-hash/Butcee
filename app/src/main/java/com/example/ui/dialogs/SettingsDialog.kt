@@ -517,8 +517,8 @@ fun SettingsDialog(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                   Column(Modifier.weight(1f)) {
                     Text(tx("Günün Hatırlatması", "Daily Reminder"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text(tx("\"Bugün ahiretin için ne yaptın?\" gibi günde tek mesaj. O gün uygulamayı açtıysanız gelmez.",
-                      "One message a day, like \"What did you do for your hereafter today?\" Skipped if you already opened the app."),
+                    Text(tx("\"Bugün ahiretin için ne yaptın?\" gibi günde tek mesaj; salı, perşembe ve pazar günleri bir kıssa. O gün uygulamayı açtıysanız gelmez.",
+                      "One message a day, like \"What did you do for your hereafter today?\", or a story on Tuesday, Thursday and Sunday. Skipped if you already opened the app."),
                       fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                   }
                   Switch(checked = daily, onCheckedChange = { daily = it; prefs.dailyReminder = it }, modifier = Modifier.testTag("settings_daily_reminder"))
@@ -719,6 +719,12 @@ fun SettingsDialog(
             ) { Text(t("Reklam gizlilik seçenekleri")) }
             Spacer(modifier = Modifier.height(10.dp))
           }
+
+          // Mağaza sayfasını açar (uygulama içi puan penceresi Google kuralı gereği düğmeye bağlanmaz)
+          androidx.compose.material3.OutlinedButton(
+            onClick = { com.example.util.ReviewPrompt.openStorePage(context) },
+            modifier = Modifier.fillMaxWidth().testTag("settings_rate")
+          ) { Text(tx("Bizi Google Play'de puanla", "Rate us on Google Play")) }
 
           // Gizlilik politikası
           androidx.compose.material3.TextButton(
