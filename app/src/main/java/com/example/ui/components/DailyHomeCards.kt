@@ -67,16 +67,18 @@ fun KissaCard(day: String, onOpen: (String) -> Unit, modifier: Modifier = Modifi
 }
 
 /** İlk haftada tanıtılan özellikler. [day]: kartın çıkmaya başladığı gün (ilk gün 0). */
-enum class WelcomeTip(val day: Int) { QIBLA(0), WIDGET(1), STORY(2), DHIKR(3), QURAN(4), TRACKING(5), CARDS(6) }
+enum class WelcomeTip(val day: Int) { QIBLA(0), WIDGET(1), STORY(2), DHIKR(3), QURAN(4), TRACKING(5), CARDS(6), MERCY(7) }
 
 /**
- * Bugün gösterilecek tek kart. Widget önerisi, widget eklenmemişse ilk haftadan sonra da (eski kullanıcılarda da) kapatılana kadar durur;
+ * Bugün gösterilecek tek kart. Widget önerisi (widget eklenmemişse) ve ardından Rahmet Defteri tanıtımı, eski kullanıcılarda da kapatılana kadar durur;
  * ötekiler yalnız kendi gününde çıkar, birikmez.
  */
 internal fun welcomeTip(dayNumber: Int, widgetPossible: Boolean, dismissed: (WelcomeTip) -> Boolean): WelcomeTip? {
-  val own = WelcomeTip.entries.firstOrNull { it.day == dayNumber && it != WelcomeTip.WIDGET }
+  val lasting = setOf(WelcomeTip.WIDGET, WelcomeTip.MERCY)
+  val own = WelcomeTip.entries.firstOrNull { it.day == dayNumber && it !in lasting }
   if (own != null && !dismissed(own)) return own
-  return WelcomeTip.WIDGET.takeIf { dayNumber >= it.day && widgetPossible && !dismissed(it) }
+  WelcomeTip.WIDGET.takeIf { dayNumber >= it.day && widgetPossible && !dismissed(it) }?.let { return it }
+  return WelcomeTip.MERCY.takeIf { dayNumber >= it.day && !dismissed(it) }
 }
 
 private fun widgetPossible(c: Context): Boolean = runCatching {
@@ -88,7 +90,7 @@ fun WelcomeTipCard(onOpen: (WelcomeTip) -> Unit, modifier: Modifier = Modifier) 
   val ctx = LocalContext.current
   var tick by remember { mutableIntStateOf(0) }
   val day = DayKey.today()
-  val tip = remember(tick, day) { welcomeTip(UsageStats.dayNumber(ctx), widgetPossible(ctx)) { UsageStats.isDismissed(ctx, it.name) } } ?: return
+  val tip = remember(tick, day) { welcomeTip(UsageStats.dayNumber(ctx), widgetPossible(ctx)) { UsageStats.isDismissed(ctx, it.name) || (it == WelcomeTip.MERCY && com.example.data.MercyBook.all(ctx).isNotEmpty()) } } ?: return
   val (title, body, action) = when (tip) {
     WelcomeTip.QIBLA -> Triple(tx("Kıble ne tarafta?", "Which way is the qibla?"), tx("Telefonunu çevir, ok sana Kâbe'yi göstersin.", "Turn your phone and let the arrow show you the Kaaba."), tx("Göster", "Show"))
     WelcomeTip.WIDGET -> Triple(tx("Vakitler ana ekranında dursun", "Prayer times on your home screen"), tx("Uygulamayı açmadan sıradaki vakti ve kalan süreyi gör.", "See the next prayer and the time left without opening the app."), tx("Ekle", "Add"))
@@ -97,6 +99,7 @@ fun WelcomeTipCard(onOpen: (WelcomeTip) -> Unit, modifier: Modifier = Modifier) 
     WelcomeTip.QURAN -> Triple(tx("Günde bir sayfa Kur'an", "One page of Quran a day"), tx("Kaldığın sayfa kaydedilir, yarın oradan devam edersin.", "Your page is saved, so you continue from there tomorrow."), tx("Başla", "Start"))
     WelcomeTip.TRACKING -> Triple(tx("Bugün kaç vakit kıldın?", "How many prayers today?"), tx("Kıldıklarını işaretle, haftanı tek bakışta gör.", "Mark the ones you prayed and see your week at a glance."), tx("İşaretle", "Mark"))
     WelcomeTip.CARDS -> Triple(tx("Cuman mübarek olsun de", "Send a Friday greeting"), tx("Hazır kartlardan birini seç, sevdiklerine gönder.", "Pick a ready-made card and send it to the people you love."), tx("Kartlar", "Cards"))
+    WelcomeTip.MERCY -> Triple(tx("Kaybettiklerini unutma", "Remember those you have lost"), tx("Yakınlarını Rahmet Defteri'ne ekle, özel günlerde birlikte analım.", "Add them to the Book of Mercy and we will remember them together on special days."), tx("Ekle", "Add"))
   }
   Column(modifier.fillMaxWidth().padding(horizontal = 16.dp).glassCard(18.dp).padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 14.dp).testTag("welcome_tip")) {
     Row(verticalAlignment = Alignment.CenterVertically) {

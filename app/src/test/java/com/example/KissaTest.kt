@@ -78,7 +78,8 @@ class KissaTest {
     val none = { _: WelcomeTip -> false }
     assertEquals(WelcomeTip.QIBLA, welcomeTip(0, true, none)); assertEquals(WelcomeTip.WIDGET, welcomeTip(1, true, none))
     assertEquals(WelcomeTip.STORY, welcomeTip(2, true, none)); assertEquals(WelcomeTip.WIDGET, welcomeTip(30, true, none))
-    assertNull(welcomeTip(1, false, none)); assertNull(welcomeTip(30, true) { it == WelcomeTip.WIDGET })
+    assertNull(welcomeTip(1, false, none)); assertEquals(WelcomeTip.MERCY, welcomeTip(30, true) { it == WelcomeTip.WIDGET })
+    assertNull(welcomeTip(30, true) { it == WelcomeTip.WIDGET || it == WelcomeTip.MERCY })
   }
 
   @Test fun usage_countsDaysInARow() {

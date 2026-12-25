@@ -63,8 +63,20 @@ class ReminderReceiver : BroadcastReceiver() {
         title = tx("İftara kalan süre", "Time until iftar"),
         message = "${prefs.province} • ${tx("İftar", "Iftar")} $time", targetMillis = targetMillis, notificationId = id)
 
-      // Günde en çok bir kez ve yalnız uygulama o gün hiç açılmadıysa
-      Type.DAILY -> if (prefs.lastOpenDay != DayKey.today()) {
+      // Kıldıysa hiç gelmez; telefon uyuyup vakit çıktıktan sonra gelirse de gösterilmez
+      Type.LAST_SABAH, Type.LAST_OGLE, Type.LAST_IKINDI, Type.LAST_AKSAM, Type.LAST_YATSI -> ReminderScheduler.companionVakit(type)?.let { v ->
+        val key = DayKey.of(targetDay)
+        if ((v == FarzVakit.YATSI || !late()) && !com.example.data.PrayerLog.isPrayed(context, v, key))
+          SoftNotifications.companion(context, v, key, minutesLeft(targetMillis, now), id)
+      }
+
+      Type.MERCY -> com.example.data.MercyBook.eventFor(context, targetDay, prefs.mercyThursday)?.let { e ->
+        val (title, message) = com.example.data.MercyBook.text(e, targetDay)
+        SoftNotifications.mercy(context, title, message, id)
+      }
+
+      // Günde en çok bir kez, yalnız uygulama o gün hiç açılmadıysa ve o akşam Rahmet Defteri bildirimi gelmediyse
+      Type.DAILY -> if (prefs.lastOpenDay != DayKey.today() && !(prefs.mercyReminder && com.example.data.MercyBook.eventFor(context, targetDay, prefs.mercyThursday) != null)) {
         val kissa = if (com.example.data.KissaStore.isStoryDay(targetDay)) com.example.data.KissaStore.today(context) else null
         if (kissa != null) NotificationHelper.sendDailyReminder(context, kissa.text.title, kissa.text.hook, id, kissaId = kissa.id)
         else {

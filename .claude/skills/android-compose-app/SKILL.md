@@ -296,3 +296,6 @@ gradle/actions/setup-gradle@v5 → `./gradlew assembleDebug` → upload-artifact
 - İlk hafta günde tek özellik kartı; widget önerisi 2. gün, widget varsa hiç çıkmaz. Eski kullanıcıya tanıtım kartı gösterme.
 - Puan: Play In-App Review yalnız iyi bir andan sonra, düğmeye bağlama, önünde soru sorma; Ayarlar'daki satır mağaza sayfasını açar.
 - Gömülü video: "hazır" olayı görüntü demek değildir; kapağı ancak PLAYING/PAUSED/CUED gelince kaldır, yoksa siyah pencere kalır.
+- Kişisel birikim silinmeyi zorlaştırır: kullanıcının kendi verisiyle dolan defter (Rahmet Defteri), yedeğe dahil, yalnız telefonda.
+- "Yapmadıysan hatırlat" bildirimi (Vakit Yoldaşı): alarm çaldığında kayda bak, yapıldıysa hiç gösterme; öneriyi veriden çıkar (en az 5 gün), reddedilince 2 hafta sus.
+- Tarih seçici (M3 DatePicker) UTC gece yarısı verir; yerel saatle çevirme, bir gün kayar.

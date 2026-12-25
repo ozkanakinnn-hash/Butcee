@@ -77,6 +77,8 @@ fun MoreHubScreen(
   onOpenQuranAudio: () -> Unit = {},
   onOpenKabeLive: () -> Unit = {},
   onOpenStory: () -> Unit = {},
+  onOpenMercy: () -> Unit = {},
+  onOpenAfterPrayer: () -> Unit = {},
   modifier: Modifier = Modifier
 ) {
   val isPremium by com.example.billing.PremiumManager.isPremium.collectAsState()
@@ -99,6 +101,8 @@ fun MoreHubScreen(
       HubItem(t("Kur'an Dinle"), t("Hatim tilaveti, uygulama içinde"), R.drawable.ic_hub_quran, onOpenQuranAudio, "kuran_dinle"),
       HubItem(t("Kâbe Canlı"), t("Mekke'den canlı yayın"), R.drawable.ic_hub_kaaba, onOpenKabeLive, "kabe_canli"),
       HubItem(t("Zikirmatik"), t("Serbest • 33 • 99"), R.drawable.ic_hub_tasbih, onOpenZikirmatik, "zikirmatik"),
+      HubItem(com.example.i18n.tx("Namazdan Sonra", "After Prayer"), com.example.i18n.tx("Tesbihat ve kısa dua", "Tasbihat and a short prayer"), R.drawable.ic_hub_tasbih, onOpenAfterPrayer, "namazdan_sonra"),
+      HubItem(com.example.i18n.tx("Rahmet Defteri", "Book of Mercy"), com.example.i18n.tx("Vefat eden yakınlarını an", "Remember those you have lost"), R.drawable.ic_hub_kandil, onOpenMercy, "rahmet_defteri"),
       HubItem(t("Kaza Namazı"), t("Borcu hesapla, kıldıkça işaretle"), R.drawable.ic_hub_kaza, onOpenKaza, "kaza"),
       HubItem(t("Esmaü'l-Hüsna"), t("Allah'ın 99 ismi"), R.drawable.ic_hub_esma, onOpenEsma, "esma"),
       HubItem(t("Manevi Notlar"), t("Dua, niyet ve notlarınız"), R.drawable.ic_hub_notes, onOpenNotes, "notlar")

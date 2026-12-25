@@ -99,7 +99,8 @@ sealed class ActiveSubScreen {
   data object FastingTracker : ActiveSubScreen()
   data class QuranList(val tab: Int = 0) : ActiveSubScreen()
   /** Sayfa sayfa Kur'an okuyucu (1-604). */
-  data class QuranReader(val page: Int, val fromTab: Boolean = false) : ActiveSubScreen()
+  /** [back]: okuyucudan geri dönülecek ekran (yoksa sekme ya da sure listesi). */
+  data class QuranReader(val page: Int, val fromTab: Boolean = false, val back: ActiveSubScreen? = null) : ActiveSubScreen()
   data class SurahDetail(val surah: SurahInfo, val fromTab: Boolean = false) : ActiveSubScreen()
   data object FastingGuide : ActiveSubScreen()
   data object GreetingCards : ActiveSubScreen()
@@ -124,6 +125,8 @@ sealed class ActiveSubScreen {
   data object KabeLive : ActiveSubScreen()
   /** Kıssa okuma; null: bugünkü. */
   data class Story(val id: String? = null) : ActiveSubScreen()
+  data object Mercy : ActiveSubScreen()
+  data object AfterPrayer : ActiveSubScreen()
 }
 
 data class NavTabItem(
@@ -159,13 +162,19 @@ class MainActivity : ComponentActivity() {
   companion object {
     /** Kıssa bildiriminden gelen kıssa kimliği. */
     const val EXTRA_KISSA = "kissa"
-    internal val pendingKissa = mutableStateOf<String?>(null)
+    /** Bildirimden açılacak ekran. */
+    const val EXTRA_OPEN = "ekran"
+    const val OPEN_MERCY = "rahmet"
+    internal val pendingScreen = mutableStateOf<ActiveSubScreen?>(null)
+
+    private fun screenOf(i: android.content.Intent?): ActiveSubScreen? =
+      i?.getStringExtra(EXTRA_KISSA)?.let { ActiveSubScreen.Story(it) } ?: ActiveSubScreen.Mercy.takeIf { i?.getStringExtra(EXTRA_OPEN) == OPEN_MERCY }
   }
 
   override fun onNewIntent(intent: android.content.Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
-    intent.getStringExtra(EXTRA_KISSA)?.let { pendingKissa.value = it }
+    screenOf(intent)?.let { pendingScreen.value = it }
   }
 
   /** Google'ın puan penceresi: yalnız düzenli kullanan kişiye, ana sayfada biraz vakit geçirince. */
@@ -219,7 +228,7 @@ class MainActivity : ComponentActivity() {
     val prayerRepo = PrayerRepository(this)
     // Önceki açılışta çökme olduysa puan istenmez
     if (lastCrash == null) maybeAskForReview()
-    if (savedInstanceState == null) intent?.getStringExtra(EXTRA_KISSA)?.let { pendingKissa.value = it }
+    if (savedInstanceState == null) screenOf(intent)?.let { pendingScreen.value = it }
     Thread { com.example.data.KissaStore.refresh(applicationContext) }.start()
 
     setContent {
@@ -298,17 +307,21 @@ fun RamazanRehberiApp(
   val coroutineScope = rememberCoroutineScope()
   var currentTab by remember { mutableIntStateOf(0) }
   var activeSubScreen by remember { mutableStateOf<ActiveSubScreen?>(null) }
-  // Kıssa bildirimine dokunuldu
-  LaunchedEffect(MainActivity.pendingKissa.value) {
-    MainActivity.pendingKissa.value?.let { activeSubScreen = ActiveSubScreen.Story(it); MainActivity.pendingKissa.value = null }
+  // Kıssa ya da Rahmet Defteri bildirimine dokunuldu
+  LaunchedEffect(MainActivity.pendingScreen.value) {
+    MainActivity.pendingScreen.value?.let { activeSubScreen = it; MainActivity.pendingScreen.value = null }
   }
   // Geçiş reklamı yalnız alt ekrandan ana ekrana dönüşte (Remote Config ile açıksa)
   run {
     val act = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
-    var hadSub by remember { mutableStateOf(false) }
-    LaunchedEffect(activeSubScreen == null) {
-      if (activeSubScreen == null && hadSub && act != null) com.example.util.FullScreenAds.onLeftSubScreen(act)
-      if (activeSubScreen != null) { hadSub = true; act?.let { com.example.util.FullScreenAds.preloadInterstitial(it) } }
+    var last by remember { mutableStateOf<ActiveSubScreen?>(null) }
+    LaunchedEffect(activeSubScreen) {
+      val now = activeSubScreen; val left = last
+      // Tesbihatın ve yakınlarını anmanın ardından reklam gösterilmez
+      val quiet = left == ActiveSubScreen.Mercy || left == ActiveSubScreen.AfterPrayer
+      if (now == null && left != null && !quiet && act != null) com.example.util.FullScreenAds.onLeftSubScreen(act)
+      if (now != null) act?.let { com.example.util.FullScreenAds.preloadInterstitial(it) }
+      last = now
     }
   }
 
@@ -450,6 +463,8 @@ fun RamazanRehberiApp(
             onOpenGreetingCards = { activeSubScreen = ActiveSubScreen.GreetingCards },
             zikirRefreshKey = activeSubScreen,
             onOpenStory = { activeSubScreen = ActiveSubScreen.Story(it) },
+            onOpenMercy = { activeSubScreen = ActiveSubScreen.Mercy },
+            onPrayed = { if (prefs.afterPrayerAuto) activeSubScreen = ActiveSubScreen.AfterPrayer },
             onOpenTip = { tip ->
               when (tip) {
                 com.example.ui.components.WelcomeTip.QIBLA -> activeSubScreen = ActiveSubScreen.Qibla
@@ -459,6 +474,7 @@ fun RamazanRehberiApp(
                 com.example.ui.components.WelcomeTip.QURAN ->
                   activeSubScreen = ActiveSubScreen.QuranReader(maxOf(1, com.example.data.HatimStore(AppHolder.context).lastPage), fromTab = true)
                 com.example.ui.components.WelcomeTip.TRACKING -> currentTab = 2
+                com.example.ui.components.WelcomeTip.MERCY -> activeSubScreen = ActiveSubScreen.Mercy
                 com.example.ui.components.WelcomeTip.CARDS -> activeSubScreen = ActiveSubScreen.GreetingCards
               }
             },
@@ -516,6 +532,8 @@ fun RamazanRehberiApp(
             onOpenQuranAudio = { activeSubScreen = ActiveSubScreen.QuranAudio },
             onOpenKabeLive = { activeSubScreen = ActiveSubScreen.KabeLive },
             onOpenStory = { activeSubScreen = ActiveSubScreen.Story() },
+            onOpenMercy = { activeSubScreen = ActiveSubScreen.Mercy },
+            onOpenAfterPrayer = { activeSubScreen = ActiveSubScreen.AfterPrayer },
             onOpenSpiritual = { activeSubScreen = ActiveSubScreen.Spiritual }
           )
         }
@@ -568,7 +586,7 @@ fun RamazanRehberiApp(
           )
           is ActiveSubScreen.QuranReader -> com.example.ui.screens.QuranReaderScreen(
             startPage = subScreen.page,
-            onNavigateBack = { activeSubScreen = if (subScreen.fromTab) null else ActiveSubScreen.QuranList() }
+            onNavigateBack = { activeSubScreen = subScreen.back ?: if (subScreen.fromTab) null else ActiveSubScreen.QuranList() }
           )
           is ActiveSubScreen.SurahDetail -> SurahDetailScreen(
             surah = subScreen.surah,
@@ -653,6 +671,9 @@ fun RamazanRehberiApp(
           is ActiveSubScreen.Story -> com.example.ui.screens.KissaScreen(
             id = subScreen.id, onBack = { activeSubScreen = null }, onOpen = { activeSubScreen = ActiveSubScreen.Story(it) }
           )
+          is ActiveSubScreen.Mercy -> com.example.ui.screens.MercyScreen(prefs, onBack = { activeSubScreen = null },
+            onReadSurah = { n -> activeSubScreen = ActiveSubScreen.QuranReader(com.example.data.QuranText.firstPageOfSurah(n), back = ActiveSubScreen.Mercy) })
+          is ActiveSubScreen.AfterPrayer -> com.example.ui.screens.AfterPrayerScreen(prefs, onBack = { activeSubScreen = null })
           is ActiveSubScreen.KabeLive -> {
             val ids = remember { com.example.util.VideoLinks.kabeVideoIds }
             val id = ids.first()

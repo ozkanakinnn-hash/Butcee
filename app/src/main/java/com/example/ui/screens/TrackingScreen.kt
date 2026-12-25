@@ -148,6 +148,7 @@ fun TrackingScreen(
 
     FastingTodayCard(onOpenFastingTracker)
     PerVakitCard(todayTimes, now, onOpenWizard)
+    com.example.ui.components.CompanionCard()
     SettingsCard()
     AdBannerComponent()
     Spacer(Modifier.height(8.dp))

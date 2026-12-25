@@ -92,6 +92,8 @@ fun HomeScreen(
   onOpenGreetingCards: () -> Unit = {},
   zikirRefreshKey: Any? = null,
   onOpenStory: (String) -> Unit = {},
+  onOpenMercy: () -> Unit = {},
+  onPrayed: () -> Unit = {},
   onOpenTip: (com.example.ui.components.WelcomeTip) -> Unit = {},
   onFireCannon: () -> Unit,
   modifier: Modifier = Modifier
@@ -173,13 +175,18 @@ fun HomeScreen(
         countdown = countdown(),
         ramadanWatermark = ramadanDay != null,
         onOpenTracking = onOpenTracking,
-        onFireCannon = onFireCannon
+        onFireCannon = onFireCannon,
+        onPrayed = onPrayed
       )
     }
+
+    item { com.example.ui.components.MercyCard(prefs, onOpen = onOpenMercy) }
 
     item { com.example.ui.components.NotificationStatusCard(prefs) }
 
     item { com.example.ui.components.WelcomeTipCard(onOpen = onOpenTip) }
+
+    item { com.example.ui.components.CompanionSuggestionCard(prefs) }
 
     // Kaza Namazı • (ortada büyük "Kıldım") • Zikirmatik
     item {

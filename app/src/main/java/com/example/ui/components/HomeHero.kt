@@ -282,7 +282,8 @@ fun PrayerHeroCard(
   ramadanWatermark: Boolean,
   onOpenTracking: () -> Unit,
   onFireCannon: () -> Unit,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
+  onPrayed: () -> Unit = {}
 ) {
   val ctx = LocalContext.current
   val version by PrayerLog.version.collectAsState()
@@ -320,7 +321,7 @@ fun PrayerHeroCard(
             Text(t("kılındı"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Midnight.text2)
           }
         }
-        KildimButton(prayerTimes)
+        KildimButton(prayerTimes, onPrayed)
         if (streak > 0) Row(
           Modifier.clip(CircleShape).clickable(onClick = onOpenTracking).padding(horizontal = 8.dp, vertical = 2.dp),
           verticalAlignment = Alignment.CenterVertically
@@ -464,7 +465,7 @@ fun HomeQuickActionsRow(
 
 /** Kartın sol sütununda, halkanın altında: o anki vakti "Kıldım" olarak işaretler (tekrar dokununca geri alır). */
 @Composable
-private fun KildimButton(prayerTimes: PrayerTimes) {
+private fun KildimButton(prayerTimes: PrayerTimes, onPrayed: () -> Unit) {
   val ctx = LocalContext.current
   val haptic = LocalHapticFeedback.current
   val version by PrayerLog.version.collectAsState()
@@ -486,6 +487,7 @@ private fun KildimButton(prayerTimes: PrayerTimes) {
         PrayerLog.set(ctx, target, day, !done)
         com.example.widget.WidgetUpdater.updateAll(ctx)
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (!done) onPrayed()
       }
       .semantics(mergeDescendants = true) { contentDescription = label }
       .testTag("btn_kildim"),

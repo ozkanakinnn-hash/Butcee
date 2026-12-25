@@ -6,6 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import com.example.data.AppPreferences
+import com.example.data.FarzVakit
+import com.example.data.MercyBook
+import com.example.data.MercyEvent
 import com.example.data.PrayerTable
 import com.example.data.PrayerTimeUtils
 import java.util.Calendar
@@ -26,6 +29,9 @@ object ReminderScheduler {
     BEFORE_OGLE(7211, "Öğle"), BEFORE_IKINDI(7212, "İkindi"), BEFORE_YATSI(7213, "Yatsı"),
     // Günde bir manevi hatırlatma ve Pazartesi/Perşembe kaza-nafile orucu hatırlatması
     DAILY(7304, "Günün Hatırlatması"), KAZA_FAST(7305, "Kaza Orucu"),
+    // Vakit Yoldaşı: kılınmadıysa vakit çıkmadan bir kez; Rahmet Defteri: yıl dönümü, kandil, arefe, perşembe akşamı
+    LAST_SABAH(7221, "Sabah"), LAST_OGLE(7222, "Öğle"), LAST_IKINDI(7223, "İkindi"), LAST_AKSAM(7224, "Akşam"), LAST_YATSI(7225, "Yatsı"),
+    MERCY(7306, "Rahmet Defteri"),
     // Bildirim sihirbazı: 1 dakika sonra arka plan testi
     TEST(7901, "Test")
   }
@@ -33,6 +39,20 @@ object ReminderScheduler {
   const val EXTRA_TYPE = "reminder_type"
   const val EXTRA_TARGET_MILLIS = "reminder_target_millis"
   private const val FASTING_TIP_TIME = "13:00"
+
+  /** Yıl dönümü sabah, kandil/arefe/perşembe akşam hatırlatılır. */
+  private const val MERCY_DAY_TIME = "10:00"
+  private const val MERCY_EVENING_TIME = "20:00"
+
+  /** Vakit Yoldaşı bildiriminin vakti; değilse null. */
+  fun companionVakit(type: Type): FarzVakit? = when (type) {
+    Type.LAST_SABAH -> FarzVakit.SABAH
+    Type.LAST_OGLE -> FarzVakit.OGLE
+    Type.LAST_IKINDI -> FarzVakit.IKINDI
+    Type.LAST_AKSAM -> FarzVakit.AKSAM
+    Type.LAST_YATSI -> FarzVakit.YATSI
+    else -> null
+  }
 
   /** Kaza/nafile orucu hatırlatması bir önceki akşam gelir (niyet ve sahur için). */
   private const val KAZA_FAST_TIME = "19:30"
@@ -64,6 +84,8 @@ object ReminderScheduler {
       Type.BEFORE_YATSI -> prefs.remindBeforeYatsi
       Type.DAILY -> prefs.dailyReminder
       Type.KAZA_FAST -> prefs.kazaReminderEnabled && prefs.kazaDebtCount > 0
+      Type.LAST_SABAH, Type.LAST_OGLE, Type.LAST_IKINDI, Type.LAST_AKSAM, Type.LAST_YATSI -> companionVakit(type) in prefs.companionVakits
+      Type.MERCY -> prefs.mercyReminder
       Type.TEST -> true
     }
   }
@@ -96,12 +118,20 @@ object ReminderScheduler {
   internal fun next(context: Context, p: AppPreferences, type: Type, now: Long = System.currentTimeMillis()): Next? {
     val day = Calendar.getInstance().apply { timeInMillis = now }
     val vakit = vakitTypes(p).firstOrNull { it.first == type }
+    val companion = companionVakit(type)
     repeat(9) {
+      if (companion != null) {
+        val n = companionAt(context, p, day, companion)
+        if (n != null && n.triggerAt > now) return n
+        day.add(Calendar.DAY_OF_MONTH, 1)
+        return@repeat
+      }
       val target: Long? = when {
         vakit != null -> vakitOf(context, p, day, vakit.second)?.let { at(day, it) }
         type == Type.CUMA -> if (day.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) vakitOf(context, p, day, 2)?.let { at(day, it) } else null
         type == Type.FASTING_TIP -> at(day, FASTING_TIP_TIME)
         type == Type.DAILY -> dailyAt(context, p, day)
+        type == Type.MERCY -> mercyAt(context, p, day)
         type == Type.KAZA_FAST -> if (day.get(Calendar.DAY_OF_WEEK) in setOf(Calendar.SUNDAY, Calendar.WEDNESDAY)) at(day, KAZA_FAST_TIME) else null
         else -> null
       }
@@ -120,6 +150,31 @@ object ReminderScheduler {
     val t = at(day, p.dailyReminderTime)
     val yatsi = vakitOf(context, p, day, 5)?.let { at(day, it) } ?: return t
     return if (kotlin.math.abs(t - yatsi) < 15 * 60_000L) yatsi + 30 * 60_000L else t
+  }
+
+  /** Vaktin çıkmasına az kala; [Next.target] vaktin sonu. Yatsı imsaka kadar sürer: iki saat sonra ama en geç 23:30. */
+  private fun companionAt(context: Context, p: AppPreferences, day: Calendar, v: FarzVakit): Next? {
+    fun t(i: Int) = vakitOf(context, p, day, i)?.let { at(day, it) }
+    fun before(end: Long?, minutes: Int) = end?.let { Next(it - minutes * 60_000L, it) }
+    return when (v) {
+      FarzVakit.SABAH -> before(t(1), 40)
+      FarzVakit.OGLE -> before(t(3), 45)
+      FarzVakit.IKINDI -> before(t(4), 45)
+      FarzVakit.AKSAM -> before(t(5), 30)
+      FarzVakit.YATSI -> t(5)?.let { s -> maxOf(s + 20 * 60_000L, minOf(s + 120 * 60_000L, at(day, "23:30"))).let { Next(it, it) } }
+    }
+  }
+
+  /** O gün anılacak biri varsa hatırlatma anı; akşam ya da yatsı ezanıyla üst üste gelirse yarım saat sonra. */
+  private fun mercyAt(context: Context, p: AppPreferences, day: Calendar): Long? {
+    val e = MercyBook.eventFor(context, day, p.mercyThursday) ?: return null
+    if (e.kind == MercyEvent.Kind.ANNIVERSARY) return at(day, MERCY_DAY_TIME)
+    var t = at(day, MERCY_EVENING_TIME)
+    for (i in 4..5) {
+      val ezan = vakitOf(context, p, day, i)?.let { at(day, it) } ?: continue
+      if (kotlin.math.abs(t - ezan) < 15 * 60_000L) t = ezan + 30 * 60_000L
+    }
+    return t
   }
 
   private fun vakitOf(context: Context, p: AppPreferences, day: Calendar, index: Int): String? {
@@ -144,7 +199,8 @@ object ReminderScheduler {
       val pi = pendingIntent(context, type, next.target)
       when (type) {
         // Saati kritik olmayanlar: uyku modunda da gelir, ezan alarmlarının önceliğini kullanmaz
-        Type.FASTING_TIP, Type.DAILY, Type.KAZA_FAST -> alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.triggerAt, pi)
+        Type.FASTING_TIP, Type.DAILY, Type.KAZA_FAST, Type.MERCY,
+        Type.LAST_SABAH, Type.LAST_OGLE, Type.LAST_IKINDI, Type.LAST_AKSAM, Type.LAST_YATSI -> alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.triggerAt, pi)
         else -> setPrecise(context, alarmManager, next.triggerAt, pi)
       }
     }

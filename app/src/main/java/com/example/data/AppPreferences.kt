@@ -167,6 +167,29 @@ class AppPreferences(context: Context) {
     get() = prefs.getString("key_daily_reminder_time", "21:00") ?: "21:00"
     set(value) = prefs.edit().putString("key_daily_reminder_time", value).apply()
 
+  /** Vakit Yoldaşı: vakit çıkmadan hatırlatılacak vakitler, ne zamandan beri ve öneri kartının sessiz olduğu gün. */
+  var companionVakits: Set<FarzVakit>
+    get() = (prefs.getStringSet("key_companion_vakits", null) ?: emptySet()).mapNotNull { n -> FarzVakit.entries.firstOrNull { it.name == n } }.toSet()
+    set(value) = prefs.edit().putStringSet("key_companion_vakits", value.map { it.name }.toSet()).apply()
+  fun companionSince(v: FarzVakit): String = prefs.getString("key_companion_since_${v.name}", "") ?: ""
+  fun setCompanionSince(v: FarzVakit, day: String) = prefs.edit().putString("key_companion_since_${v.name}", day).apply()
+  var companionQuietUntil: String
+    get() = prefs.getString("key_companion_quiet_until", "") ?: ""
+    set(value) = prefs.edit().putString("key_companion_quiet_until", value).apply()
+
+  /** Rahmet Defteri hatırlatmaları (yıl dönümü, kandil, arefe) ve ayrıca perşembe akşamları. */
+  var mercyReminder: Boolean
+    get() = prefs.getBoolean("key_mercy_reminder", true)
+    set(value) = prefs.edit().putBoolean("key_mercy_reminder", value).apply()
+  var mercyThursday: Boolean
+    get() = prefs.getBoolean("key_mercy_thursday", true)
+    set(value) = prefs.edit().putBoolean("key_mercy_thursday", value).apply()
+
+  /** Ana sayfada "Kıldım" deyince Namazdan Sonra ekranı açılsın mı. */
+  var afterPrayerAuto: Boolean
+    get() = prefs.getBoolean("key_after_prayer_auto", true)
+    set(value) = prefs.edit().putBoolean("key_after_prayer_auto", value).apply()
+
   /** Uygulamanın en son açıldığı gün ("yyyy-MM-dd"). */
   var lastOpenDay: String
     get() = prefs.getString("key_last_open_day", "") ?: ""
