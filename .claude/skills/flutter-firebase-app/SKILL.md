@@ -252,5 +252,13 @@ description: Flutter/FlutterFlow + Firebase (Firestore, Cloud Functions) uygulam
 - **Bildirim hafızası ortak olmalı:** son dakika, bülten ve kategori özeti aynı "gönderildi" kaydına bakmazsa aynı olay
   90 dakikada üç kez gider.
 - **Kalite raporu gerçek kusuru ölçmeli:** tekrar, yanlış FLAŞ, boş saat, başı kesik madde. Yoksa sorun varken "kusur yok" der.
+- **Ücretli yapay zekâyı ajan ajan bütçele.** Tek defterde (Firestore işlemi: rezerv → çağrı → uzlaştırma) her ajana pay ver:
+  yazar en çok paya sahip ve hiç aç kalmaz; denetçi ve hakem toplamın %80'inde durur. Bütün ayı en yoğun kullanımla
+  simüle eden test yaz (harcama + rezerv sınırı hiç geçmemeli). Uyarı seviye başına bir kez gider.
+- **Yedek modelin çıktısını doğrularken ona verdiğin bütün kaynağı kullan.** Doğrulayıcı yalnız başlığı bilirse özetten alınan
+  doğru sayı "uydurma" sayılıp iyi metin çöpe gider.
+- **Ücretsiz sağlayıcı izleme kural tabanlı olsun:** son 10 çağrının %60'ı hata ya da ortanca 20 sn üstüyse 20 dk sona al, silme.
+- **Bildirim yaşını olayın ilk haberinden değil, eşiğe ulaştığı andan say;** yoksa geç doğrulanan önemli haber hiç gitmez.
+- **Yayındaki bozuk veriyi onarırken** eski metni birebir eşleştir, sayıyı kaynaktan doğrula, doğrulanamayanı çıkar.
 - `schedule` tetikli iş akışı yalnız varsayılan daldan çalışır; başka daldaki denetim hiç koşmaz.
 - Paket adı değişince CI'daki `google-services.json` sırrı ve iş akışındaki paket argümanı birlikte değişmeli.
