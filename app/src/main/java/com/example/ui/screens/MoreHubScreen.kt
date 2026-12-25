@@ -54,18 +54,14 @@ fun MoreHubScreen(
   onOpenFastingGuide: () -> Unit = {},
   onOpenGreetingCards: () -> Unit = {},
   onOpenHatim: () -> Unit = {},
-  onOpenKaza: () -> Unit = {},
   onOpenKandil: () -> Unit = {},
   onOpenWizard: () -> Unit = {},
   onOpenPremium: () -> Unit = {},
   onAddWidget: () -> Unit = {},
-  onOpenQibla: () -> Unit,
   onOpenMosques: () -> Unit,
   onOpenFastingTracker: () -> Unit,
   onOpenNotes: () -> Unit,
   onOpenSettings: () -> Unit,
-  onOpenZikirmatik: () -> Unit = {},
-  onOpenEsma: () -> Unit = {},
   onOpenCalculators: () -> Unit = {},
   onOpenImsakiye: () -> Unit = {},
   onOpenBackup: () -> Unit = {},
@@ -74,8 +70,6 @@ fun MoreHubScreen(
   onOpenRamadanCalendar: () -> Unit = {},
   onOpenRecipes: () -> Unit = {},
   onOpenNames: () -> Unit = {},
-  onOpenQuranAudio: () -> Unit = {},
-  onOpenKabeLive: () -> Unit = {},
   onOpenStory: () -> Unit = {},
   onOpenMercy: () -> Unit = {},
   onOpenAfterPrayer: () -> Unit = {},
@@ -95,16 +89,10 @@ fun MoreHubScreen(
   )
   val sections = buildList {
     add(HubSection(t("İbadet"), listOf(
-      HubItem(t("Kıble Bulucu"), t("Pusula ile Kâbe yönü"), R.drawable.ic_hub_qibla, onOpenQibla, "kible"),
       HubItem(t("Ayet & Dua"), t("Günün ayeti, hadisi ve duası"), R.drawable.ic_quran_mushaf, onOpenSpiritual, "ayet_dua"),
       HubItem(com.example.i18n.tx("Kıssalar", "Stories"), com.example.i18n.tx("Her gün bir dakikalık kıssa", "A one-minute story every day"), R.drawable.ic_hub_notes, onOpenStory, "kissalar"),
-      HubItem(t("Kur'an Dinle"), t("Hatim tilaveti, uygulama içinde"), R.drawable.ic_hub_quran, onOpenQuranAudio, "kuran_dinle"),
-      HubItem(t("Kâbe Canlı"), t("Mekke'den canlı yayın"), R.drawable.ic_hub_kaaba, onOpenKabeLive, "kabe_canli"),
-      HubItem(t("Zikirmatik"), t("Serbest • 33 • 99"), R.drawable.ic_hub_tasbih, onOpenZikirmatik, "zikirmatik"),
       HubItem(com.example.i18n.tx("Namazdan Sonra", "After Prayer"), com.example.i18n.tx("Tesbihat ve kısa dua", "Tasbihat and a short prayer"), R.drawable.ic_hub_tasbih, onOpenAfterPrayer, "namazdan_sonra"),
       HubItem(com.example.i18n.tx("Rahmet Defteri", "Book of Mercy"), com.example.i18n.tx("Vefat eden yakınlarını an", "Remember those you have lost"), R.drawable.ic_hub_kandil, onOpenMercy, "rahmet_defteri"),
-      HubItem(t("Kaza Namazı"), t("Borcu hesapla, kıldıkça işaretle"), R.drawable.ic_hub_kaza, onOpenKaza, "kaza"),
-      HubItem(t("Esmaü'l-Hüsna"), t("Allah'ın 99 ismi"), R.drawable.ic_hub_esma, onOpenEsma, "esma"),
       HubItem(t("Manevi Notlar"), t("Dua, niyet ve notlarınız"), R.drawable.ic_hub_notes, onOpenNotes, "notlar")
     )))
     if (isRamadan) add(0, ramadan)

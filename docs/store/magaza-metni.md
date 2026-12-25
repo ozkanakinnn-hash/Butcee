@@ -61,7 +61,7 @@ Ezan & Vakit shows accurate prayer times, helps you track every prayer and plan 
 • 30-day Ramadan calendar with daily progress; day view with imsak and iftar, spiritual goals, verse, hadith and prayer with sources
 • 41 iftar recipes with adjustable servings, favorites and history; editable daily iftar menu (recipe text in Turkish)
 • Qibla compass with qibla time, Quran reader (604 pages) with khatm tracker
-• Dhikr counter, 99 Names, missed prayers, fitrah and zakat calculator, nearby mosques
+• Dhikr counter, missed prayers, fitrah and zakat calculator, nearby mosques
 • 4 home-screen widgets, Wear OS app, midnight blue design with light and dark themes, Turkish and English
 • No account needed; your data stays on your phone.
 

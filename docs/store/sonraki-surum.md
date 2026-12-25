@@ -28,7 +28,8 @@ Kullanıcı isteği (21 Aralık 2026): yeni güncelleme şimdilik yayınlanmayac
    Uzak havuz `gh-pages/ezan-vakit/kissalar.json` (yoksa uygulamadaki 60 kıssa çalışır); gh-pages'e koymak için kullanıcı izni gerekir.
 9. Video: görüntü gelene kadar kapak görseli, kendiliğinden başlama, yedek yayınlar (`kabe_live_video_id` = "kimlik1, kimlik2"), "Tekrar dene".
 10. İlk 7 gün kartı (günde bir özellik) + widget önerisi; Play puan penceresi iyi bir andan sonra, en erken 60 günde bir; Ayarlar'da "puanla".
-11. Kur'an sekmesinden "Kur'an Dinle" kartı kaldırıldı (Dahası'nda duruyor).
+11. Kur'an Dinle, Kâbe Canlı ve Esmaü'l-Hüsna menülerden kaldırıldı (ekran kodları duruyor, giriş yok; bu yüzden 1. ve 9. madde kullanıcıya görünmez).
+    Kıble, Zikirmatik ve Kaza Dahası'ndan kalktı; ana sayfadan açılır.
     "Reklamsız Premium" kartı Dahası ekranının en altına indi.
 12. Zekât: gram altın fiyatı sorulmaz, her gün internetten gelir (son fiyat saklanır). Gram, 22/14 ayar, çeyrek, yarım, tam, gümüş, dolar, euro
     miktarı yazılır, TL karşılığı görünür. Fitre/fidye: artı-eksi düğmeleri; sonuç üstte sabit.
@@ -38,10 +39,10 @@ Kullanıcı isteği (21 Aralık 2026): yeni güncelleme şimdilik yayınlanmayac
     13 ve 15'ten çıkarken geçiş reklamı gösterilmez.
 
 **8–15 henüz DERLENMEDİ ve denenmedi** (kullanıcı "ben bitirmeden derleme" dedi). Derlemeden önce onayını bekle; ilk iş bütün testler,
-sonra emülatörde Kâbe Canlı ve Kur'an Dinle'de görüntünün gerçekten geldiğini doğrula.
+sonra emülatörde yeni ekranları dene.
 
 ## Yayın öncesi (magaza-yayini → ÇÖKME KAPISI)
-- Önce dahili test → ön lansman raporu + kullanıcı telefonunda Kur'an Dinle ve Kâbe Canlı'da video gerçekten görünüyor mu.
+- Önce dahili test → ön lansman raporu.
 - Sürüm notu taslağı:
-  - tr: "Ezan bildirimleri daha güvenilir, vaktinden önce hatırlatma düzeltildi" / "İlk kurulum kısaldı" / "Kıble pusulası iyileştirildi" / "Günde bir manevi hatırlatma (Ayarlar'dan kapatılabilir)" / "Kur'an Dinle ve Kâbe Canlı uygulama içinde oynatılıyor" / "Saat uygulaması telefon olmadan da vakitleri gösteriyor"
-  - en: "More reliable adhan notifications; reminders before prayers fixed" / "Shorter first setup" / "Improved qibla compass" / "One daily spiritual reminder (can be turned off in Settings)" / "Quran audio and Kaaba live play inside the app" / "The watch app shows prayer times without the phone"
+  - tr: "Ezan bildirimleri daha güvenilir, vaktinden önce hatırlatma düzeltildi" / "İlk kurulum kısaldı" / "Kıble pusulası iyileştirildi" / "Günde bir manevi hatırlatma (Ayarlar'dan kapatılabilir)" / "Saat uygulaması telefon olmadan da vakitleri gösteriyor"
+  - en: "More reliable adhan notifications; reminders before prayers fixed" / "Shorter first setup" / "Improved qibla compass" / "One daily spiritual reminder (can be turned off in Settings)" / "The watch app shows prayer times without the phone"
