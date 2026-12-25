@@ -18,18 +18,20 @@ async function sor(h) {
       body: JSON.stringify({ model: process.env.MODEL || 'openai/gpt-4.1-mini', temperature: 0, messages: [{ role: 'user', content: prompt }] }),
     });
     if (res.ok) return cozumle((await res.json()).choices[0].message.content);
-    if (res.status !== 429) { console.log(`HTTP ${res.status}`); return null; }
+    if (res.status !== 429) { console.log(`HAKEM HTTP ${res.status} ${(await res.text()).slice(0, 200)}`); return null; }
     await bekle(Math.min(60, Number(res.headers.get('retry-after')) || 20) * 1000);
   }
   return null;
 }
 
 (async () => {
-  let dogru = 0; const l = require('./hakem-dene.json');
+  let dogru = 0; let bos = 0; const l = require('./hakem-dene.json');
   for (const h of l) {
-    const k = await sor(h).catch(() => null);
+    const k = await sor(h).catch((e) => { console.log(`HAKEM hata: ${e.name} ${e.message} ${e.cause ? e.cause.code || e.cause.message : ''}`); return null; });
     const ok = k && k.acil === h.b; if (ok) dogru += 1;
     console.log(`HAKEM ${ok ? '✓' : '✗'} beklenen ${h.b ? 'evet' : 'hayır'} | karar ${k ? (k.acil ? 'evet' : 'hayır') : 'yanıt yok'} | ${h.t.slice(0, 90)} — ${k ? k.neden : ''}`);
+    bos = k ? 0 : bos + 1;
+    if (bos >= 3) { console.log('HAKEM model yanıt vermiyor, deneme durduruldu'); process.exitCode = 1; return; }
     await bekle(4500);
   }
   console.log(`HAKEM SONUÇ ${dogru}/${l.length}`);
