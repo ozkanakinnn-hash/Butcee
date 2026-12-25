@@ -35,11 +35,22 @@ adb root >/dev/null 2>&1; sleep 4; adb wait-for-device
 for L in tr-TR en-US; do
   adb shell "setprop persist.sys.locale $L; setprop ctl.restart zygote"; sleep 25
   for i in $(seq 1 40); do adb shell pm path android >/dev/null 2>&1 && [ "$(adb shell getprop init.svc.bootanim | tr -d '\r')" = stopped ] && break; sleep 3; done
+  for i in $(seq 1 40); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && adb shell dumpsys activity activities 2>/dev/null | grep -qi "ResumedActivity.*launcher" && break; sleep 3; done
   sleep 8; adb shell input keyevent 82; adb uninstall $P >/dev/null 2>&1; adb logcat -b all -c
   adb install "$APK" | tail -1
   start; sleep 15; check ilk-acilis; img "$API-$L-1"
   tap "Devam|Continue|Next"; sleep 3; tap "Devam|Continue|Next"; sleep 3; img "$API-$L-2"; tap "Başla|Start"; sleep 20; check ana-sayfa; img "$API-$L-3"
-  adb shell am force-stop $P; start; sleep 12; check ikinci-acilis; img "$API-$L-4"
+  # İzin penceresi açıkken kapatılırsa pencere asılı kalır ve uygulama açılmaz: önce yanıtla, sonra yeniden aç
+  tap "^(İzin verme|Reddet|REDDET|DENY|Deny|Don.t allow)$"; sleep 4; check izin-sonrasi
+  for n in 1 2 3; do
+    adb shell am force-stop $P; sleep 2; start; sleep 12
+    adb shell dumpsys activity activities | grep -m1 -E "ResumedActivity" | cut -c1-160
+    tap "^(İzin verme|Reddet|REDDET|DENY|Deny|Don.t allow)$" >/dev/null; sleep 2; check yeniden-acilis-$n
+  done
+  img "$API-$L-4"
+  # Konum izni verilmiş kullanıcı
+  adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION
+  adb shell am force-stop $P; sleep 2; start; sleep 12; check izinli-acilis; img "$API-$L-6"
   adb shell monkey -p $P -s 42 --throttle 150 --pct-syskeys 0 --pct-appswitch 5 700 > monkey.txt 2>&1; tail -2 monkey.txt; check rastgele-kullanim; img "$API-$L-5"
   adb shell dumpsys gfxinfo $P 2>/dev/null | grep -E "Total frames|Janky frames:" | head -2
 done
