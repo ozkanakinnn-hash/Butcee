@@ -262,3 +262,14 @@ description: Flutter/FlutterFlow + Firebase (Firestore, Cloud Functions) uygulam
 - **Yayındaki bozuk veriyi onarırken** eski metni birebir eşleştir, sayıyı kaynaktan doğrula, doğrulanamayanı çıkar.
 - `schedule` tetikli iş akışı yalnız varsayılan daldan çalışır; başka daldaki denetim hiç koşmaz.
 - Paket adı değişince CI'daki `google-services.json` sırrı ve iş akışındaki paket argümanı birlikte değişmeli.
+
+### Son dakika hızı ve tur tasarımı (Aralık 2026 dersleri)
+- **Türetilmiş sayıyı tek yerden, canlı oku.** Belgeye kopyalanan "kaç yayıncı verdi" sayısı yalnız özet yenilenince tazeleniyordu → son dakika 3 saat gecikti. Karar anında asıl listeden oku.
+- **Kota eğrisi yayını durdurmamalı.** "Günün bu saatine kadar en çok %X" kuralı gün ortasında devreye girince akış saatlerce kapandı. Pay biterse kalan hakkı günün kalanına yay (kalan dakika / kalan hak aralığıyla birer birer).
+- **Dakikalık hızlı tur:** az sayıda kaynak + bellekte ETag ve görülmüş kimlikler; yeni haber yoksa Firestore'a yazma/sorgu yok. `cpu: 'gcf_gen1'`, `concurrency: 1`. Hata sayacı/kaynak kapatma kararı yalnız ana turda.
+- **Aynı durum belgesini `set()` ile yazan iki zamanlanmış iş asla birlikte çalışmamalı:** süreli Firestore kilidi; ana iş bekler, hızlı iş atlar, kilit `finally`de bırakılır.
+- `every 5 minutes` zamanlaması her deploy'da baştan sayar: art arda deploy, turları geciktirir. Değişiklikleri tek deploy'da topla.
+- **Kuralı canlıya almadan gerçek veriyle simüle et** (ortanca, p25/p75 ve yanlış sonuç listesi). Örneklem yalnız yayımlanmış haberse yanlış alarm oranı düşük görünür; bunu söyle.
+- Yayın süresinin alt sınırı yayıncının kendi RSS gecikmesidir (çoğu 5–10 dk); tarama sıklığı bunu düşürmez.
+- FlutterFire: `firebase_*` paketlerini birlikte yükselt; biri eski kalırsa iOS'ta SwiftPM "firebase-ios-sdk" sürüm çakışması verir.
+- Açık depodan gizli depoya taşıma: `git filter-repo --path …` ile geçmişi ayır; push tetikli mağaza işlerini önce yalnız elle başlatılır yap; gizli depoda Actions dakikası sınırlı (macOS 10 kat sayılır); sırlar taşınmaz, yeniden girilir.
