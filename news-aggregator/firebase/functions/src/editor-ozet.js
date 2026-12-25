@@ -41,10 +41,16 @@ function payOrani(trDk = 0) {
   }
   return 1;
 }
-/** Saf: şu an açık haklar. `acil`: bugün acil haberlere harcanan çağrı. */
-function kotaDurumu({ count = 0, acil = 0, limit = DAILY_DEFAULT, trDk = 0, pacing = true } = {}) {
+/**
+ * Saf: şu an açık haklar. `acil`: bugün acil haberlere harcanan çağrı.
+ * Pay erken tükendiyse yayın DURMAZ: kalan hak günün kalanına eşit yayılır (`sonDk`: son özetten beri geçen dakika).
+ * 25 Aralık: kural gün ortasında devreye girince 15.30–19.00 arası normal haber hiç yazılamıyordu.
+ */
+function kotaDurumu({ count = 0, acil = 0, limit = DAILY_DEFAULT, trDk = 0, pacing = true, sonDk = 0 } = {}) {
   const pay = pacing ? Math.min(limit, Math.ceil(limit * payOrani(trDk))) : limit;
   const normal = Math.max(0, count - Math.min(acil, ACIL_PAY)); // acil payını aşan acil haber normal paydan sayılır
+  const kalan = limit - normal;
+  if (pay - normal <= 0 && kalan > 0 && sonDk >= Math.max(0, 1440 - trDk) / kalan) return { pay, normalKalan: 1, acilKalan: Math.max(0, ACIL_PAY - acil) + 1 };
   return { pay, normalKalan: Math.max(0, pay - normal), acilKalan: Math.max(0, ACIL_PAY - acil) + Math.max(0, pay - normal) };
 }
 
@@ -304,7 +310,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   const recentFiles = Array.isArray(st.recent_files) ? st.recent_files.slice(-60) : [];
   // Kota: normal haber güne yayılan paydan (akşama ayrılmış dilimlerle), acil haber önce kendi payından (kotaDurumu)
   const trDk = Math.floor(((now + 3 * 3_600_000) % 86_400_000) / 60_000);
-  const { pay, normalKalan, acilKalan } = kotaDurumu({ count, acil: acilSayi, limit, trDk, pacing: cfg.brief_pacing !== false });
+  const { pay, normalKalan, acilKalan } = kotaDurumu({ count, acil: acilSayi, limit, trDk, pacing: cfg.brief_pacing !== false, sonDk: (now - (st.son_normal_at || st.last_at || now)) / 60_000 });
   // Hızlı şerit: turda en çok 3 acil/geniş kitle haberi saatlik payı beklemez
   const acilAday = acilKalan > 0 ? pickStories(stories, done, { now, n: Math.min(3, acilKalan), min: siteMin }).filter(acilHaber) : [];
   const normal = normalKalan <= 0 ? [] : pickStories(stories, done, { now, n: Math.min(max || PER_TICK, normalKalan), min: siteMin });
@@ -552,6 +558,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   const published = out.filter((o) => o.status === 'yayında').length;
   if (!picks.length && !refreshed && !retried) return { status: normalKalan > 0 ? 'yok' : pay >= limit ? 'günlük sınır' : 'saatlik pay', count };
   await stRef.set({
+    ...(used > acilUsed ? { son_normal_at: now } : st.son_normal_at ? { son_normal_at: st.son_normal_at } : {}),
     day, count: count + used, acil: acilSayi + acilUsed, written: (st.day === day ? st.written || 0 : 0) + written,
     published: (st.day === day ? st.published || 0 : 0) + published, refreshed, verify_min: min,
     done: Object.fromEntries(entries), recent_files: recentFiles.slice(-60),

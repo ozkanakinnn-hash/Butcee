@@ -359,3 +359,20 @@ test('25 Aralık: sırada tazelik sayılır; yazılamayan acil haber 10 dk sonra
   assert.equal(eo.pickStories([sira], { sira: { n: 3, ok: false, tries: 1, at: NOW - 30 * 60_000 } }, { now: NOW }).length, 0);
   assert.equal(eo.pickStories([sira], { sira: { n: 3, ok: false, tries: 1, at: NOW - 61 * 60_000 } }, { now: NOW }).length, 1);
 });
+
+test('kota: pay erken tükense de yayın durmaz; kalan hak günün kalanına yayılır ve sınır aşılmaz', () => {
+  const { kotaDurumu, ACIL_PAY } = require('../src/editor-ozet');
+  const dk = 15 * 60 + 45; // 25 Aralık 15.45: 231/300 kullanılmış, eğri 185'e izin veriyor
+  assert.equal(kotaDurumu({ count: 231, limit: 300, trDk: dk, sonDk: 3 }).normalKalan, 0);
+  assert.equal(kotaDurumu({ count: 231, limit: 300, trDk: dk, sonDk: 10 }).normalKalan, 1);
+  assert.equal(kotaDurumu({ count: 300, limit: 300, trDk: dk, sonDk: 999 }).normalKalan, 0, 'günlük sınır kesin');
+  assert.equal(kotaDurumu({ count: 231, limit: 300, trDk: dk, sonDk: 3 }).acilKalan, ACIL_PAY);
+  // Günün kalanını 5 dakikalık turlarla oyna: her saat en az bir hak açılır, toplam 300'ü geçmez
+  let count = 231; let son = dk; const saat = {};
+  for (let t = dk; t < 1440; t += 5) {
+    const n = Math.min(3, kotaDurumu({ count, limit: 300, trDk: t, sonDk: t - son }).normalKalan);
+    if (n) { count += n; son = t; saat[Math.floor(t / 60)] = (saat[Math.floor(t / 60)] || 0) + n; }
+  }
+  for (let h = 16; h < 24; h += 1) assert.ok(saat[h] >= 1, `${h}.00 boş kaldı`);
+  assert.ok(count <= 300);
+});
