@@ -98,7 +98,7 @@ jobs:
           xcodebuild -version
           brew install xcodegen > /dev/null
           python3 kaynak/paket/hazirla.py kaynak/ios/Ayaz/web
-          # sunucuda ses donanımı yok: sanal aygıt kurulmazsa WebKit sesi açarken donuyor
+          # sunucuda ses donanımı yok: sanal aygıtla oynanış 4/4 geçti; aygıtsız bir kez dondu, nedeni kesin değil
           case "$D" in *aygitsiz*) echo "sanal ses aygıtı KURULMADI";; *) brew install --cask blackhole-2ch > /tmp/ses.log 2>&1 || tail -5 /tmp/ses.log;; esac
           sudo killall coreaudiod || true; sleep 5; system_profiler SPAudioDataType | head -20
           UDID=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro Max" | tail -1 | grep -oE "[0-9A-F-]{36}")
@@ -109,13 +109,16 @@ jobs:
         run: |
           xcodegen generate
           set -o pipefail
+          # donma olursa sayfanın nerede takıldığı görülsün: ana iş parçacığından düzenli örnek
+          mkdir -p /tmp/ornek; ( while sleep 40; do for P in $(pgrep -f 'WebKit.WebContent' | head -3); do sample $P 1 -mayDie -file /tmp/ornek/$(date +%H%M%S)-$P.txt > /dev/null 2>&1; done; done ) & ORN=$!
           for tur in 1 2 3; do   # yalnız deneme aracı hiç açılamadıysa (oyun başlamadan) yinelenir; düşen deneme yinelenmez
             xcodebuild test -project Ayaz.xcodeproj -scheme Ayaz -only-testing:AyazUITests/AkisTests/$DAD -test-iterations $TEKRAR -destination "id=$UDID" ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 \
               | tee /tmp/test.log | grep -E "error:|warning: .*swift|Test Case|SES_KONTROL|\*\* " || true
             grep -q "failed to initialize for UI testing" /tmp/test.log && ! grep -q "Test Case .*started" /tmp/test.log || break
             echo "Deneme aracı açılamadı, tur $tur"; sleep 20
           done
-          grep -q "TEST SUCCEEDED" /tmp/test.log || { echo "--- günlüğün sonu"; tail -45 /tmp/test.log | cut -c1-400; exit 1; }
+          kill $ORN || true
+          grep -q "TEST SUCCEEDED" /tmp/test.log || { for f in $(ls /tmp/ornek/*.txt | tail -12); do echo "ORNEK $(basename $f)"; grep -A40 "Call graph" $f | cut -c1-170; done; echo "--- günlüğün sonu"; tail -45 /tmp/test.log | cut -c1-400; exit 1; }
       - name: Mağaza türü (Release) derleniyor
         if: always() && matrix.deneme == 'testSatinAlma'
         working-directory: kaynak/ios
