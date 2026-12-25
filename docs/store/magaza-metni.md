@@ -35,7 +35,7 @@ KIBLE VE KUR'AN
 • 604 sayfa Kur'an-ı Kerîm, okunuş, kaldığın yerden okuma ve hatim takibi
 
 DİĞER ARAÇLAR
-• Zikirmatik, Esmâü'l-Hüsnâ, kaza namazı takibi, kandil duaları
+• Zikirmatik, kaza namazı takibi, kandil duaları
 • Fitre, fidye ve zekât hesaplayıcı, yakındaki camiler, Cuma hatırlatıcısı
 • 4 ana ekran widget'ı ve Wear OS saat uygulaması
 • Gece mavisi tasarım, açık ve koyu tema, Türkçe ve İngilizce
