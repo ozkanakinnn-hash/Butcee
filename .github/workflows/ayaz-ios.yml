@@ -67,7 +67,9 @@ jobs:
         env: { ASC_PRIVATE_KEY: "${{ secrets.ASC_PRIVATE_KEY }}" }
         run: pip install -q cryptography pillow && python3 ayaz/kilit.py ac ayaz/paket.enc "$RUNNER_TEMP/p.tgz" && mkdir kaynak && tar xzf "$RUNNER_TEMP/p.tgz" -C kaynak
       - working-directory: kaynak
-        run: npm i --no-save --silent playwright && npx playwright install --with-deps webkit chromium > /tmp/kur.log 2>&1 || { tail -20 /tmp/kur.log; exit 1; }
+        run: |   # indirme bazen asılı kalıyor: süre sınırı ve yeniden deneme
+          npm i --no-save --silent playwright
+          for i in 1 2 3; do timeout 240 npx playwright install --with-deps webkit chromium > /tmp/kur.log 2>&1 && exit 0; echo "kurulum yeniden, $i"; done; tail -20 /tmp/kur.log; exit 1
       - name: Bölümler ve kurallar
         working-directory: kaynak
         run: |
