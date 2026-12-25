@@ -11,7 +11,6 @@
  */
 const crypto = require('node:crypto');
 const fs = require('node:fs');
-const { initializeApp, cert } = require('firebase-admin/app');
 
 /** Anahtar içeriğini sızdırmadan teşhis bilgisi üretir. */
 function describeKeyText(text) {
@@ -144,6 +143,7 @@ function readServiceAccount(keyFile) {
 }
 
 function initAdmin() {
+  const { initializeApp, cert } = require('firebase-admin/app'); // burada: dis-bekci.js paket kurmadan anahtarı okuyabilsin
   const keyFile = process.env.GOOGLE_APPLICATION_CREDENTIALS;
   if (keyFile && fs.existsSync(keyFile)) {
     const sa = readServiceAccount(keyFile);

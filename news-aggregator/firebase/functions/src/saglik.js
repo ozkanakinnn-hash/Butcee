@@ -13,6 +13,8 @@
  *  - yz: bugün Groq/Gemini çağrılarının yarıdan fazlası hata (en az 10 çağrı)
  *  - butce: OpenAI aylık sınırının %80'i doldu (denetim durdu) / sınır doldu (yalnız ücretsiz modeller) — seviye başına bir kez
  *  - yazar: ücretsiz modeller son 1 saatte 3+ işi yazamadı (nöbetçi, src/nobetci.js)
+ *  - alarm_sayisi: fiyat alarmı belgeleri tur başına okuma sınırının yarısını geçti
+ * Bu bekçinin de bekçisi: GitHub'daki scripts/dis-bekci.js (Firebase dururken de çalışır).
  * Tekrar yok: aynı sorun 6 saatte bir hatırlatılır; düzelince "✅ düzeldi" gider. Durum: notify_state/saglik.
  * Kapatmak: app_meta/social.saglik_alarm = false.
  */
@@ -45,6 +47,7 @@ function checkHealth(snap, now = Date.now()) {
     if (b.limit - b.harcanan < 15_000) add('butce', `OpenAI aylık sınırı doldu (${usd(b.harcanan)} / ${usd(b.limit)}): ay sonuna kadar yalnız ücretsiz modeller çalışacak.`, { duzey: 2, tekrarMs: 40 * 86_400_000 });
     else if (oran >= 0.8) add('butce', `OpenAI bütçesinin %${Math.floor(oran * 100)} kadarı harcandı (${usd(b.harcanan)} / ${usd(b.limit)}): denetim durdu, kalan yedek yazara ayrıldı.`, { duzey: 1, tekrarMs: 40 * 86_400_000 });
   }
+  if (snap.alarmBelge > 0) add('alarm_sayisi', `Fiyat alarmı kaydı ${snap.alarmBelge} oldu (tur başına sınır ${require('./fiyat-alarm').EN_COK_BELGE}). Olağan dışıysa kötüye kullanım olabilir.`, { tekrarMs: 24 * 60 * MIN });
   if ((snap.bosArt || 0) >= 3) {
     const yedek = snap.yedekAcik && !(b && b.limit - b.harcanan < 15_000);
     add('yazar', `Ücretsiz modeller son 1 saatte ${snap.bosArt} işi yazamadı${(snap.nobetKapali || []).length ? ` (${snap.nobetKapali.join('; ')})` : ''}. ${yedek ? 'Yedek yazar (OpenAI) devrede.' : 'Haberler sırada bekliyor; yazı uydurulmuyor.'}`);
@@ -93,6 +96,7 @@ async function snapshot(db, now) {
   const ai = await safe(async () => (await db.doc('app_meta/ai').get()).data() || {}, {});
   const h = ai.hibrit_editor || {};
   const defter = await safe(async () => (await db.doc(`hibrit_butce/${day.slice(0, 7)}`).get()).data() || {}, {});
+  const fa = await safe(async () => (await db.doc('notify_state/fiyat_alarm').get()).data() || {}, {});
   const nb = require('./nobetci');
   const nobet = nb.durum(await nb.oku(db), now);
   return {
@@ -101,6 +105,7 @@ async function snapshot(db, now) {
     aiCalls: Number(today.count || 0), aiErrors: Number(today.errors || 0), alarmOff: social.saglik_alarm === false,
     ownerChatId: social.owner_chat_id || '',
     butce: h.openai === true ? { harcanan: (Number(defter.spent_micros) || 0) + (Number(defter.reserved_micros) || 0), limit: require('./openai-editor').limitMikro(h) } : null,
+    alarmBelge: now - ms(fa.at) < 90 * MIN ? Number(fa.docs) || 0 : 0,
     bosArt: nobet.bosArt, nobetKapali: nobet.kapali, yedekAcik: h.openai === true && h.yedek === true,
   };
 }

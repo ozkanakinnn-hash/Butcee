@@ -3,7 +3,8 @@ rules_version = '2';
 // Haber Toplayıcı — Firestore güvenlik kuralları
 // - categories / sources / articles: herkes OKUR, kimse uygulamadan YAZAMAZ.
 //   (Cloud Function, Admin SDK ile çalıştığı için bu kurallardan etkilenmez.)
-// - users/{uid}: yalnızca oturum açmış kullanıcının kendisi okur/yazar.
+// - Uygulamada kullanıcı girişi yoktur; burada adı geçmeyen her koleksiyon kapalıdır.
+// Testleri: functions/test/emulator-kurallar.test.js
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -41,7 +42,8 @@ service cloud.firestore {
       allow read: if false;
       allow create: if request.resource.data.keys().hasOnly(['count'])
                     && request.resource.data.count == 1
-                    && teamId.size() <= 40;
+                    && teamId.size() <= 40
+                    && exists(/databases/$(database)/documents/football_teams/$(teamId));
       allow update: if request.resource.data.keys().hasOnly(['count'])
                     && request.resource.data.count is int
                     && request.resource.data.count >= 0
@@ -83,23 +85,33 @@ service cloud.firestore {
     // notify_state, football_meta, app_meta: yalnızca bot (Admin SDK) kullanır; uygulamaya kapalı.
 
     // Fiyat alarmı (uygulama yazar, sunucu okur): kimlik 32 hex kurulum kimliği; liste okunamaz
+    function alarmGecerli(a) {
+      return a is map
+             && a.keys().hasOnly(['a', 'up', 'v']) && a.keys().hasAll(['a', 'up', 'v'])
+             && a.a in ['usdtry', 'eurtry', 'gram_gold', 'gold_oz']
+             && a.up is bool
+             && a.v is number && a.v > 0 && a.v <= 1000000000;
+    }
+    // Kural dilinde döngü yok: en çok 6 öğe tek tek denetlenir
+    function alarmlarGecerli(l) {
+      return l is list && l.size() >= 1 && l.size() <= 6
+             && alarmGecerli(l[0])
+             && (l.size() < 2 || alarmGecerli(l[1]))
+             && (l.size() < 3 || alarmGecerli(l[2]))
+             && (l.size() < 4 || alarmGecerli(l[3]))
+             && (l.size() < 5 || alarmGecerli(l[4]))
+             && (l.size() < 6 || alarmGecerli(l[5]));
+    }
     match /price_alarms/{id} {
       allow get, delete: if id.matches('^[a-f0-9]{32}$');
       allow list: if false;
       allow create, update: if id.matches('^[a-f0-9]{32}$')
                     && request.resource.data.keys().hasOnly(['token', 'alarms', 'updated'])
+                    && request.resource.data.keys().hasAll(['token', 'alarms', 'updated'])
+                    && request.resource.data.updated == request.time
                     && request.resource.data.token is string
-                    && request.resource.data.token.size() < 400
-                    && request.resource.data.alarms is list
-                    && request.resource.data.alarms.size() <= 6;
-    }
-
-    match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-    }
-
-    match /user_preferences/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+                    && request.resource.data.token.matches('^[A-Za-z0-9_:.-]{32,399}$')
+                    && alarmlarGecerli(request.resource.data.alarms);
     }
   }
 }

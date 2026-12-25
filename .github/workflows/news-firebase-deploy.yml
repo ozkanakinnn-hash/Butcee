@@ -315,6 +315,12 @@ jobs:
           node scripts/durum-raporu.js || true
           node scripts/gunluk-oku.js 3 || true
 
+      - name: Dış bekçi denemesi (yalnızca okur, mesaj göndermez)
+        if: ${{ always() }}
+        continue-on-error: true
+        working-directory: news-aggregator/firebase/functions
+        run: SA_FILE="$GOOGLE_APPLICATION_CREDENTIALS" node scripts/dis-bekci.js
+
       - name: Anahtarı sil
         if: always()
         run: rm -f "$GOOGLE_APPLICATION_CREDENTIALS"

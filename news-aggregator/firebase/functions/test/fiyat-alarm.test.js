@@ -45,3 +45,20 @@ test('fiyat alarmı: tur — gönderilen silinir, geçersiz jeton belgesi silini
   assert.deepEqual(docs['price_alarms/a'].alarms, [{ a: 'usdtry', up: true, v: 99 }]);
   assert.equal(docs['price_alarms/b'], undefined);
 });
+
+test('fiyat alarmı: yeni belgenin jetonu bir kez gönderimsiz denenir; geçersizse silinir, geçici hatada kalır', async () => {
+  const kayit = { iyi: {}, sahte: {}, gecici: {}, eski: { jeton_ok: true } };
+  const silinen = []; const denenen = [];
+  const docs = Object.entries(kayit).map(([k, ek]) => ({ data: () => ({ token: k, alarms: [{ a: 'usdtry', up: true, v: 99 }], ...ek }), ref: { update: async (v) => Object.assign(ek, v), delete: async () => silinen.push(k) } }));
+  const db = {
+    doc: () => ({ get: async () => ({ data: () => ({ items: [{ id: 'usdtry', value: 35 }] }) }) }),
+    collection: () => ({ limit: () => ({ get: async () => ({ size: docs.length, docs }) }) }),
+  };
+  const messaging = { send: async (m, dry) => { assert.equal(dry, true); denenen.push(m.token); if (m.token === 'sahte') throw Object.assign(new Error('x'), { code: 'messaging/invalid-argument' }); if (m.token === 'gecici') throw new Error('unavailable'); } };
+  const r = await f.runAlarms(db, messaging);
+  assert.deepEqual([r.sent, r.removed], [0, 1]);
+  assert.deepEqual(denenen, ['iyi', 'sahte', 'gecici']);
+  assert.deepEqual(silinen, ['sahte']);
+  assert.equal(kayit.iyi.jeton_ok, true);
+  assert.equal(kayit.gecici.jeton_ok, undefined);
+});
