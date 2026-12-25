@@ -67,3 +67,9 @@ test('ilk bilgi hakemi: ücretsiz model önce; evet derse OpenAI hakemi de sorul
   assert.equal((await ilkHakem(null, s(), { aiCfg: cfg, generate: yanit(true), paidOnce: paid(null, 'butce') })).acil, true, 'bütçe bittiyse ücretsiz karar geçerli');
   assert.equal(await ilkHakem(null, s(), { aiCfg: cfg, generate: async () => ({ text: '', error: 'kota' }), paidOnce: paid('accept') }), null, 'yanıt yoksa gösterilmez');
 });
+
+test('hakem deneme örnekleri: beklenen "hayır"ların ön elemeden geçeni yalnız hakemin reddettiği', () => {
+  const gecen = require('../src/hakem-ornek.json').filter((h) => !h.b && buyukOlay(h.t)).map((h) => h.t);
+  assert.equal(gecen.length, 1);
+  assert.match(gecen[0], /protestolarda 45 gösterici/);
+});
