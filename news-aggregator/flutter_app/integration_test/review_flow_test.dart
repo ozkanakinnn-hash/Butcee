@@ -44,7 +44,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList('interests', ['son-dakika', 'gundem', 'ekonomi', 'dunya', 'teknoloji', 'spor']);
     await prefs.setBool('chose_interests', true);
-    await prefs.setBool('notif_permission_asked', true);
+    await prefs.setInt('notif_permission_asked', 1); // uygulama sayı olarak okur
     await prefs.setString('language', 'en');
     await prefs.setBool('weather_card', true);
 

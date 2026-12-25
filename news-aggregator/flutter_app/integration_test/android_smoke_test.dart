@@ -62,7 +62,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList('interests', ['son-dakika', 'gundem', 'ekonomi', 'dunya', 'teknoloji', 'spor']);
     await prefs.setBool('chose_interests', true);
-    await prefs.setBool('notif_permission_asked', true);
+    await prefs.setInt('notif_permission_asked', 1); // uygulama sayı olarak okur
 
     await app.main();
     // Uygulamanın kendi hata yakalayıcısı (Crashlytics) kurulduktan sonra araya gir: hatalar listeye de düşer
