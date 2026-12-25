@@ -30,8 +30,10 @@ Kullanıcı isteği (21 Aralık 2026): yeni güncelleme şimdilik yayınlanmayac
 10. İlk 7 gün kartı (günde bir özellik) + widget önerisi; Play puan penceresi iyi bir andan sonra, en erken 60 günde bir; Ayarlar'da "puanla".
 11. Kur'an sekmesinden "Kur'an Dinle" kartı kaldırıldı (Dahası'nda duruyor).
     "Reklamsız Premium" kartı Dahası ekranının en altına indi.
+12. Zekât: gram altın fiyatı sorulmaz, her gün internetten gelir (son fiyat saklanır). Gram, 22/14 ayar, çeyrek, yarım, tam, gümüş, dolar, euro
+    miktarı yazılır, TL karşılığı görünür. Fitre/fidye: artı-eksi düğmeleri; sonuç üstte sabit.
 
-**8–11 henüz DERLENMEDİ ve denenmedi** (kullanıcı "ben bitirmeden derleme" dedi). Derlemeden önce onayını bekle; ilk iş bütün testler,
+**8–12 henüz DERLENMEDİ ve denenmedi** (kullanıcı "ben bitirmeden derleme" dedi). Derlemeden önce onayını bekle; ilk iş bütün testler,
 sonra emülatörde Kâbe Canlı ve Kur'an Dinle'de görüntünün gerçekten geldiğini doğrula.
 
 ## Yayın öncesi (magaza-yayini → ÇÖKME KAPISI)

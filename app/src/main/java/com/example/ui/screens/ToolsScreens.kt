@@ -1,9 +1,6 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.layout.Box
-import com.example.ui.theme.glassCard
 import android.content.Context
-import com.example.ui.components.AdBannerComponent
 import android.content.Intent
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -25,24 +22,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,7 +52,6 @@ import com.example.i18n.AppLanguage
 import com.example.util.BackupManager
 import com.example.util.PrayerCalc
 import java.io.File
-import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -78,142 +66,6 @@ private fun ToolHeader(title: String, subtitle: String, onBack: () -> Unit) {
       Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
       Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-  }
-}
-
-// ═════════════════════════════ Fitre • Fidye • Zekât ═════════════════════════════
-
-/** Dinî ölçüler (Diyanet İşleri Başkanlığı Din İşleri Yüksek Kurulu kararları). */
-object ReligiousAmounts {
-  /** 2026 Ramazanı → 2027 Ramazanı için açıklanan asgari fitre / günlük fidye (TL). */
-  const val FITRE_TL = 240.0
-  const val FITRE_YEAR = "2026–2027"
-  /** Zekât nisabı: 20 miskal = 80,18 gram altın; oran kırkta bir (%2,5). */
-  const val NISAB_GOLD_GRAMS = 80.18
-  const val ZAKAT_RATE = 0.025
-
-  fun fitre(people: Int, perPerson: Double = FITRE_TL) = people.coerceAtLeast(0) * perPerson
-  fun fidye(days: Int, perDay: Double = FITRE_TL) = days.coerceAtLeast(0) * perDay
-
-  /** @return null: nisaba ulaşmıyor; aksi halde verilecek zekât (TL). */
-  fun zakat(netAssetsTl: Double, goldGramPriceTl: Double): Double? {
-    if (goldGramPriceTl <= 0) return null
-    val nisab = NISAB_GOLD_GRAMS * goldGramPriceTl
-    return if (netAssetsTl >= nisab) netAssetsTl * ZAKAT_RATE else null
-  }
-}
-
-private fun money(v: Double): String = NumberFormat.getNumberInstance(Locale.forLanguageTag("tr")).apply { maximumFractionDigits = 2 }.format(v) + " TL"
-/** "5.250,75" (Türkçe) ve "5250.75" (nokta ondalık) yazımlarını da doğru okur; "5.250" binlik ayraç sayılır. */
-private fun parse(s: String): Double {
-  val t = s.trim()
-  val normalized = when {
-    t.contains(',') -> t.replace(".", "").replace(",", ".")
-    Regex("""^\d+\.\d{1,2}$""").matches(t) -> t
-    else -> t.replace(".", "")
-  }
-  return normalized.toDoubleOrNull() ?: 0.0
-}
-
-@Composable
-fun CalculatorsScreen(onNavigateBack: () -> Unit) {
-  BackHandler { onNavigateBack() }
-  var tab by remember { mutableIntStateOf(0) }
-  androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onBackground) { Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag("calculators_screen")) {
-    ToolHeader(L("Fitre • Fidye • Zekât", "Fitrah • Fidyah • Zakat"), L("Dinî ölçülerle hesaplayıcı", "Calculator based on religious measures"), onNavigateBack)
-    TabRow(selectedTabIndex = tab) {
-      listOf(L("Fitre", "Fitrah"), L("Fidye", "Fidyah"), L("Zekât", "Zakat")).forEachIndexed { i, s ->
-        Tab(selected = tab == i, onClick = { tab = i }, text = { Text(s) })
-      }
-    }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-      when (tab) {
-        0 -> FitreTab()
-        1 -> FidyeTab()
-        else -> ZakatTab()
-      }
-      Text(
-        L("Tutarlar Diyanet İşleri Başkanlığı Din İşleri Yüksek Kurulu'nun açıkladığı asgari ölçülere göredir; imkânı olanların daha fazla vermesi tavsiye edilir. Kesin bilgi için müftülüğe danışınız.",
-          "Amounts follow the minimums announced by Türkiye's High Board of Religious Affairs; those who can are encouraged to give more."),
-        fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
-      )
-      AdBannerComponent()
-    }
-  }
-  }
-}
-
-@Composable
-private fun ResultCard(label: String, value: String, note: String? = null) {
-  Box(Modifier.fillMaxWidth().glassCard(18.dp)) {
-    Column(Modifier.padding(16.dp)) {
-      Text(label, fontSize = 13.sp, color = com.example.ui.theme.Midnight.text2)
-      Text(value, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = com.example.ui.theme.Midnight.light, modifier = Modifier.testTag("calc_result"))
-      if (note != null) Text(note, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-  }
-}
-
-@Composable
-private fun NumberField(label: String, value: String, onChange: (String) -> Unit, tag: String) {
-  OutlinedTextField(
-    value = value, onValueChange = { v -> onChange(v.filter { it.isDigit() || it == ',' || it == '.' }.take(15)) },
-    label = { Text(label) }, singleLine = true,
-    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-    modifier = Modifier.fillMaxWidth().testTag(tag)
-  )
-}
-
-@Composable
-private fun FitreTab() {
-  var people by remember { mutableStateOf("1") }
-  var perPerson by remember { mutableStateOf("240") }
-  Text(L("Fitre (fıtır sadakası), Ramazan bayramına ulaşan ve temel ihtiyaçları dışında nisap miktarı malı olan Müslümanın kendisi ve bakmakla yükümlü olduğu kişiler için verdiği sadakadır. Bayram namazından önce verilmesi uygundur.",
-    "Fitrah is the charity paid before Eid al-Fitr for oneself and one's dependants."), fontSize = 13.sp)
-  NumberField(L("Kişi sayısı (siz + bakmakla yükümlü olduklarınız)", "Number of people"), people, { people = it }, "fitre_people")
-  NumberField(L("Kişi başı tutar (TL) — asgari ${ReligiousAmounts.FITRE_YEAR}: 240 TL", "Per person (TL) — minimum ${ReligiousAmounts.FITRE_YEAR}: 240 TL"), perPerson, { perPerson = it }, "fitre_per")
-  ResultCard(L("Toplam fitre", "Total fitrah"), money(ReligiousAmounts.fitre(parse(people).toInt(), parse(perPerson))))
-}
-
-@Composable
-private fun FidyeTab() {
-  var days by remember { mutableStateOf("30") }
-  var perDay by remember { mutableStateOf("240") }
-  Text(L("Fidye, yaşlılık veya iyileşme ümidi olmayan bir hastalık nedeniyle oruç tutamayan kişinin, tutamadığı her gün için bir fakiri doyuracak miktarda verdiği bedeldir. Günlük fidye, fitre miktarı kadardır.",
-    "Fidyah is paid for each fasting day missed due to old age or a permanent illness; the daily amount equals the fitrah."), fontSize = 13.sp)
-  NumberField(L("Tutulamayan gün sayısı", "Days missed"), days, { days = it }, "fidye_days")
-  NumberField(L("Günlük tutar (TL)", "Per day (TL)"), perDay, { perDay = it }, "fidye_per")
-  ResultCard(L("Toplam fidye", "Total fidyah"), money(ReligiousAmounts.fidye(parse(days).toInt(), parse(perDay))))
-}
-
-@Composable
-private fun ZakatTab() {
-  var cash by remember { mutableStateOf("") }
-  var gold by remember { mutableStateOf("") }
-  var other by remember { mutableStateOf("") }
-  var debts by remember { mutableStateOf("") }
-  var goldPrice by remember { mutableStateOf("") }
-  Text(L("Zekât, temel ihtiyaçları ve borçları dışında nisap miktarı (80,18 gram altın değerinde) mala sahip olan ve bu mal üzerinden bir kamerî yıl geçen Müslümanın, malının kırkta birini (%2,5) vermesidir.",
-    "Zakat is 2.5% of net wealth above the nisab (value of 80.18 g of gold) held for one lunar year."), fontSize = 13.sp)
-  NumberField(L("Gram altın fiyatı (TL) — bugünkü değeri girin", "Gold price per gram (TL)"), goldPrice, { goldPrice = it }, "zakat_gold_price")
-  NumberField(L("Nakit, banka, döviz (TL karşılığı)", "Cash, bank, foreign currency (TL)"), cash, { cash = it }, "zakat_cash")
-  NumberField(L("Altın / gümüş (TL karşılığı)", "Gold / silver (TL value)"), gold, { gold = it }, "zakat_gold")
-  NumberField(L("Ticari mal, alacak, diğer (TL)", "Trade goods, receivables, other (TL)"), other, { other = it }, "zakat_other")
-  NumberField(L("Borçlar (TL)", "Debts (TL)"), debts, { debts = it }, "zakat_debts")
-  val net = parse(cash) + parse(gold) + parse(other) - parse(debts)
-  val price = parse(goldPrice)
-  val z = ReligiousAmounts.zakat(net, price)
-  // 1 gram altının fiyatı yerine toplam tutar yazılırsa nisap çok büyür ve "zekât düşmüyor" çıkar
-  if (price > 100_000) Text(
-    L("Gram altın fiyatı çok yüksek görünüyor. Bu alana 1 gram altının bugünkü TL fiyatını yazın; altınlarınızın toplam değerini \"Altın / gümüş\" alanına girin.",
-      "The gold price looks too high. Enter the price of 1 gram of gold here; put the total value of your gold in the \"Gold / silver\" field."),
-    color = com.example.ui.theme.Midnight.danger, fontSize = 13.sp, modifier = Modifier.testTag("zakat_price_warning"))
-  when {
-    price <= 0 -> ResultCard(L("Zekât", "Zakat"), "—", L("Nisabı hesaplamak için gram altın fiyatını girin.", "Enter the gold price to calculate the nisab."))
-    z == null -> ResultCard(L("Zekât düşmüyor", "No zakat due"), money(0.0),
-      L("Net varlık ${money(net)}, nisap ${money(ReligiousAmounts.NISAB_GOLD_GRAMS * price)} altında.", "Net wealth is below the nisab of ${money(ReligiousAmounts.NISAB_GOLD_GRAMS * price)}."))
-    else -> ResultCard(L("Verilecek zekât (%2,5)", "Zakat due (2.5%)"), money(z),
-      L("Net varlık ${money(net)} • Nisap ${money(ReligiousAmounts.NISAB_GOLD_GRAMS * price)}", "Net wealth ${money(net)} • Nisab ${money(ReligiousAmounts.NISAB_GOLD_GRAMS * price)}"))
   }
 }
 

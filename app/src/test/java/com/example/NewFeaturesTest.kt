@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -73,14 +74,29 @@ class NewFeaturesTest {
     assertNull(ReligiousAmounts.zakat(1e9, 0.0))
   }
 
+  /** 25 Aralık 2026'nın gerçek verisi. */
+  @Test fun gold_rates_from_real_file() {
+    val r = com.example.data.GoldRates.parse("""{"date":"2026-12-25","xau":{"try":187881.21526657,"usd":3639.73336769,"eur":3400.68223708,"xag":85.72151599}}""")!!
+    assertEquals(6040.52, r.goldGram, 0.01); assertEquals(51.62, r.usd, 0.01); assertEquals(55.25, r.eur, 0.01); assertEquals(70.47, r.silverGram, 0.01)
+    assertNull(com.example.data.GoldRates.parse("""{"date":"2026-12-25","xau":{"try":0,"usd":1,"eur":1,"xag":80}}"""))
+    assertNull(com.example.data.GoldRates.parse("<html>"))
+    // Çeyrek altın: 1,754 g 22 ayar
+    assertEquals(9711.4, ReligiousAmounts.QUARTER_GRAMS * r.goldGram, 1.0)
+  }
+
   @Test fun calculators_screen_fitre_and_zakat() {
+    val oz = com.example.data.GoldRates.OUNCE_GRAMS
+    com.example.data.GoldRates.save(ctx, """{"date":"2026-12-25","xau":{"try":${4000 * oz},"usd":${100 * oz},"eur":${90 * oz},"xag":80}}""")
     rule.setContent { MaterialTheme(colorScheme = darkColorScheme()) { CalculatorsScreen(onNavigateBack = {}) } }
     rule.onNodeWithTag("fitre_people").performTextReplacement("5")
     rule.onNodeWithText("1.200 TL").assertIsDisplayed()
     snap("calc_fitre")
     rule.onNodeWithText("Zekât").performClick()
-    rule.onNodeWithTag("zakat_gold_price").performTextReplacement("4000")
-    rule.onNodeWithTag("zakat_cash").performTextReplacement("400000")
+    // Altın fiyatı sorulmaz; kaydedilmiş günlük fiyat kullanılır
+    rule.onNodeWithTag("zakat_gold_price").assertDoesNotExist()
+    rule.onNodeWithText("1 gram altın: 4.000 TL").assertIsDisplayed()
+    rule.onNodeWithTag("zakat_gram").performScrollTo().performTextReplacement("100")
+    rule.onNodeWithText("= 400.000 TL").assertIsDisplayed()
     rule.onNodeWithText("10.000 TL").assertIsDisplayed()
     snap("calc_zakat")
   }

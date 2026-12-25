@@ -191,7 +191,7 @@ gradle/actions/setup-gradle@v5 → `./gradlew assembleDebug` → upload-artifact
 - Pusula kararlılığı: uyarlamalı süzgeç (birim vektör, sakin τ=0,45 sn / dönüşte τ=0,08 sn, histerezis 15°→2°, 0,6° ölü bölge) → 4° ham gürültü ekranda 0,5°, 90° dönüş 0,32 sn'de; manyetik parazit = ölçülen alan WMM beklenen alandan %30+ farklı.
 
 ## Dinî araçlar ve yardımcı özellikler (Ramazan Rehberi'nden)
-- **Fitre/fidye/zekât:** Diyanet Din İşleri Yüksek Kurulu her Ramazan fitreyi açıklar (2026→2027: 240 TL; günlük fidye = fitre). Zekât: nisap 80,18 g altın (20 miskal), oran %2,5; altın fiyatını kullanıcı girer. Tutarı sabit + düzenlenebilir alan yap, yılı ekranda yaz.
+- **Fitre/fidye/zekât:** Diyanet Din İşleri Yüksek Kurulu her Ramazan fitreyi açıklar (2026→2027: 240 TL; günlük fidye = fitre). Zekât: nisap 80,18 g altın (20 miskal), oran %2,5; altın fiyatını SORMA: `currency-api` (npm paketi, jsDelivr + pages.dev yedeği, anahtarsız) `xau.min.json` → `try/31,1034768` = gram TL; gümüş, dolar ve euro da aynı dosyadan çıkar (`GoldRates`). Kullanıcı gram/adet yazar, TL karşılığı yanında görünür; sonuç üstte sabit durur. Tutarı sabit + düzenlenebilir alan yap, yılı ekranda yaz.
 - **İmsakiye PDF:** `PdfDocument` (A4 595×842) + `FileProvider` + `ACTION_SEND` (application/pdf). Robolectric'te PdfDocument yerel kodu yok ("document is closed!") → sayfa çizimini ayrı fonksiyona ayır, testte Bitmap'e çiz.
 - **Canlı geri sayım bildirimi:** `setUsesChronometer(true)` + `setChronometerCountDown(true)` + `setWhen(hedef)` + `setOngoing` + `setTimeoutAfter`; sessiz düşük önemli kanal; alarmı `setWindow` ile kur (kritik değil).
 - **Cuma hatırlatıcısı:** sonraki Cuma'nın öğle vakti (Diyanet tablosundan) − N dk, `setWindow`.
