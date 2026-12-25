@@ -80,15 +80,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           working-directory: news-aggregator/flutter_app
-          script: |
-            mkdir -p build/screens
-            adb logcat -c || true
-            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/android_smoke_test.dart ${{ env.ADMOB_TEST }} 2>&1 | tee build/screens/test-kaydi.txt; exit ${PIPESTATUS[0]}
-      - name: Çökme kaydı
-        if: always()
-        run: |
-          adb logcat -d -b crash > build/screens/crash.txt 2>/dev/null || true
-          grep -E "\[SMOKE\]" build/screens/test-kaydi.txt || true
+          script: bash tool/android_smoke.sh ${{ env.ADMOB_TEST }}
       - uses: actions/upload-artifact@v5
         if: always()
         with:
