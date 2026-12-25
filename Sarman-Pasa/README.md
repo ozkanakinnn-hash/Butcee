@@ -1,20 +1,23 @@
 # Sarman Paşa: İstanbul Turu
 
-Kasketli, pos bıyıklı sarman kedi Paşa, minderini kaçıran martı Kaptan Rıfkı'nın peşinden İstanbul'un dokuz semtini gezer. Türkçe, internetsiz çalışan mobil oyun.
+Kasketli sarman kedi Paşa, minderini kaçıran martı Kaptan Rıfkı'nın peşinden İstanbul'un dokuz semtini gezer. Türkçe, internetsiz çalışan mobil oyun.
 
-- **Sokaklar (2B):** Kadıköy, Eminönü, Balat, Levent, Taksim, Galata, Sultanahmet, Üsküdar, Ortaköy. Tırman, mırla, eşya devir, yemek aşır, güvercin hoplat, kestir.
-- **Kedinin gözünden (3B):** Paşa'nın evi, Levent ofisi, Galata kahvecisi, Sultanahmet halıcısı.
+Oyunun tamamı 3B çizilir (WebGL yoksa aynı oyun 2B çizimle açılır). Her semtin ve taşıtın kendi şehir sesi vardır.
+
+- **Sokaklar:** Kadıköy, Eminönü, Balat, Levent, Taksim, Galata, Sultanahmet, Üsküdar, Ortaköy. Tırman, mırla, eşya devir, yemek aşır, güvercin hoplat, kestir.
+- **Kedinin gözünden:** Paşa'nın evi, Levent ofisi, Galata kahvecisi, Sultanahmet halıcısı.
 - **Yolculuklar:** vapur (simit kapma), tramvay (çatıda koşu), metro (denge), metrobüs (ayakların arasından geçme).
 
 ## Dosyalar
 | Yol | İçerik |
 |---|---|
 | `web/semtler.js` | Semtler, görevler, hikâye metinleri, kasketler (yeni içerik buraya) |
-| `web/art.js` | Bütün 2B çizimler: kedi, insanlar, yapılar |
+| `web/art.js` | 2B çizimler: cephe dokuları, harita, simgeler, WebGL yoksa yedek görüntü |
 | `web/dunya.js` | Sokak motoru: fizik, görevler, semt çizimi |
-| `web/goz.js` | 3B bölümler (Three.js r160, `web/three.min.js`) |
+| `web/uc.js` | 3B görüntü katmanı: sokak, yolculuk ve kapak sahneleri, 3B kedi ve insanlar |
+| `web/goz.js` | Kedinin gözünden oynanan odalar (Three.js r160, `web/three.min.js`) |
 | `web/yol.js` | Ulaşım oyunları |
-| `web/ses.js` | Kodla üretilen müzik ve efektler |
+| `web/ses.js` | Kodla üretilen müzik, efektler ve şehir sesleri |
 | `web/ana.js` | Ekran akışı, kayıt, dokunmatik kumanda |
 | `android/` | WebView kabuğu, paket `akin.sarmanpasa`; oyunu `../web` klasöründen alır |
 
