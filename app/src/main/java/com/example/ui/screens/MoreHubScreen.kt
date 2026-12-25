@@ -137,22 +137,6 @@ fun MoreHubScreen(
       }
     }
 
-    if (!isPremium) item {
-      Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-          .glassCard(glow = true).clickable { onOpenPremium() }.padding(16.dp).testTag("hub_premium"),
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        Icon(Icons.Default.AutoAwesome, null, tint = Color(0xFFF3D58A), modifier = Modifier.size(28.dp))
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-          Text(t("Reklamsız Premium'a geç"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Midnight.text)
-          Text(t("Reklamları kaldır, uygulamaya destek ol"), fontSize = 12.sp, color = Midnight.text2)
-        }
-        Icon(Icons.Default.ChevronRight, null, tint = Midnight.light)
-      }
-    }
-
     sections.forEach { sec ->
       item(key = sec.title) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -177,6 +161,22 @@ fun MoreHubScreen(
     }
 
     item { AdBannerComponent() }
+
+    if (!isPremium) item {
+      Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+          .glassCard(glow = true).clickable { onOpenPremium() }.padding(16.dp).testTag("hub_premium"),
+        verticalAlignment = Alignment.CenterVertically
+      ) {
+        Icon(Icons.Default.AutoAwesome, null, tint = Color(0xFFF3D58A), modifier = Modifier.size(28.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+          Text(t("Reklamsız Premium'a geç"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Midnight.text)
+          Text(t("Reklamları kaldır, uygulamaya destek ol"), fontSize = 12.sp, color = Midnight.text2)
+        }
+        Icon(Icons.Default.ChevronRight, null, tint = Midnight.light)
+      }
+    }
   }
 }
 

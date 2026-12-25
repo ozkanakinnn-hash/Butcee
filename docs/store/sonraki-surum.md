@@ -29,6 +29,7 @@ Kullanıcı isteği (21 Aralık 2026): yeni güncelleme şimdilik yayınlanmayac
 9. Video: görüntü gelene kadar kapak görseli, kendiliğinden başlama, yedek yayınlar (`kabe_live_video_id` = "kimlik1, kimlik2"), "Tekrar dene".
 10. İlk 7 gün kartı (günde bir özellik) + widget önerisi; Play puan penceresi iyi bir andan sonra, en erken 60 günde bir; Ayarlar'da "puanla".
 11. Kur'an sekmesinden "Kur'an Dinle" kartı kaldırıldı (Dahası'nda duruyor).
+    "Reklamsız Premium" kartı Dahası ekranının en altına indi.
 
 **8–11 henüz DERLENMEDİ ve denenmedi** (kullanıcı "ben bitirmeden derleme" dedi). Derlemeden önce onayını bekle; ilk iş bütün testler,
 sonra emülatörde Kâbe Canlı ve Kur'an Dinle'de görüntünün gerçekten geldiğini doğrula.
