@@ -21,6 +21,8 @@ const ALLOWED = /^(cc0|cc-zero|public domain|pd\b|pd-|cc by(-sa)? ?\d|cc-by(-sa)
 const BAD_LICENSE = /\b(nc|nd)\b|non-?commercial|no ?deriv|fair use|adil kullan/i;
 const BAD_TITLE = /logo|map|harita|flag|bayrak|coat[ _]of[ _]arms|arma|diagram|chart|grafik|signature|imza|icon|seal|mühür|banner|screenshot|ekran[ _]görüntüsü/i;
 
+const KURUM_BINASI = /belediye|municipal|city hall|town hall|post office|postane|\bptt\b|valili|hükümet kona|kaymakam|\bokul|\blise|school|adliye|courthouse|cami|mosque|kilise|church/i;
+
 const stripHtml = (t) => String(t || '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/\s+/g, ' ').trim();
 
 async function api(fetchImpl, base, params) {
@@ -76,6 +78,8 @@ async function entityImage(fetchImpl, entity, opts = {}) {
   const c = await api(fetchImpl, COMMONS, { action: 'query', titles: `File:${file}`, ...IMAGEINFO });
   const cp = ((c.query && c.query.pages) || [])[0];
   if (!cp || cp.missing) return null; // yerel (adil kullanım) görsel: kullanılmaz
+  // İlçe/il maddesinin görseli belediye, postane, okul binası olabiliyor: kazayı o kurumla ilgili gösterir. Kurumun kendisi aranmadıysa alınmaz
+  if (KURUM_BINASI.test(String(file).replace(/_/g, ' ')) && !KURUM_BINASI.test(name)) return null;
   return pickImage(cp, { ...opts, allowAnyTitle: true });
 }
 
@@ -88,10 +92,12 @@ async function searchImage(fetchImpl, keywords, opts = {}) {
   });
   const pages = ((j.query && j.query.pages) || []).slice().sort((a, b) => (a.index || 0) - (b.index || 0));
   // Alaka: dosya adında aranan kelimelerden en az biri (≥4 harf) geçmeli (ör. "gold bars" → "Gold ingot…")
-  const words = q.toLowerCase().split(/\s+/).filter((w) => w.length >= 4).map((w) => w.replace(/s$/, ''));
+  const words = q.toLowerCase().split(/\s+/).filter((w) => w.length >= 4 && !QUERY_STOP.has(w)).map((w) => w.replace(/s$/, ''));
+  if (!words.length) return null;
   for (const p of pages) {
     const t = String(p.title || '').toLowerCase();
-    if (words.length && !words.some((w) => t.includes(w))) continue;
+    if (words.filter((w) => t.includes(w)).length < Math.ceil(words.length / 2)) continue;
+    if (PIXABAY_SIMGE.test(t) && !PIXABAY_SIMGE.test(q)) continue; // şehir manzarası haberi temsil etmez
     if (PIXABAY_FOREIGN.test(t.replace(/[_-]/g, ' '))) continue; // temsili görsel başka ülkeye ait olmasın (ör. ABD kanun kitabı)
     const img = pickImage(p, opts);
     if (img) return img;
@@ -142,6 +148,8 @@ const PIXABAY_BAD_TAGS = new RegExp('\\b(' + [
   'logo', 'brand', 'advertising', 'bundestag', 'cdu', 'spd', 'trump', 'biden', 'putin',
   // Yazı/harf içeren ya da eski görünümlü görseller: habere alakasız kelime taşır (ör. "PORTAN" harf taşları)
   'letter', 'letters', 'scrabble', 'alphabet', 'word', 'words', 'text', 'typography', 'font', 'tiles', 'sign', 'signs',
+  // Boş oda / mobilya: açıklama ve görüşme haberine boş sınıf, sandalye fotoğrafı geliyordu (25 Aralık)
+  'furniture', 'chair', 'chairs', 'bricks', 'interior',
   'vintage', 'retro', 'old', 'antique', 'black and white', 'monochrome', 'sepia',
 ].join('|') + ')\\b', 'i');
 // Başka ülkeye/şehre ait ya da harita/bayrak: Türkiye'deki olayı yanlış yere taşır (ör. Berlin başbakanlığı, Osaka gecesi).
@@ -154,7 +162,7 @@ const PIXABAY_FOREIGN = new RegExp('\\b(' + [
   'thailand', 'bangkok', 'vietnam', 'ukraine', 'ukrainian', 'kyiv', 'kiev', 'poland', 'warsaw', 'israel', 'jerusalem', 'iran',
   'tehran', 'united states', 'united kingdom', 'u\\.s\\.', 'egypt', 'cairo', 'greece', 'athens', 'brazil', 'mexico', 'africa', 'scotland', 'ireland', 'sweden', 'norway', 'amsterdam', 'netherlands', 'prague', 'vienna', 'austria', 'switzerland', 'canada', 'australia',
 ].join('|') + ')\\b', 'i');
-const QUERY_STOP = new Set(['and', 'the', 'with', 'for', 'from', 'news', 'city', 'photo', 'image', 'background']);
+const QUERY_STOP = new Set(['turkey', 'turkish', 'istanbul', 'ankara', 'and', 'the', 'with', 'for', 'from', 'news', 'city', 'photo', 'image', 'background']);
 
 /** Yayındaki temsili görsel yeni kurallara göre yanıltıcı mı? (eski Pixabay seçimi ya da yabancı yere ait arama sonucu) */
 function staleVisual(v) {
@@ -166,7 +174,9 @@ function staleVisual(v) {
   return false;
 }
 
-/** Etiketler aranan konuyla gerçekten örtüşüyor mu? (anlamlı arama kelimelerinin en az yarısı etiketlerde) */
+/** Etiketler aranan konuyla gerçekten örtüşüyor mu? (anlamlı arama kelimelerinin en az yarısı; yalnız genel kelime yetmez) */
+const GENEL_KELIME = new Set(['travel', 'journey', 'tourism', 'tourist', 'room', 'meeting', 'business', 'conference', 'press', 'building', 'office', 'technology',
+  'finance', 'financial', 'sport', 'sports', 'economy', 'industry', 'work', 'data', 'report', 'public', 'international', 'national', 'official', 'table', 'empty']);
 const PIXABAY_SIMGE = /maiden|istanbul|bosphorus|bosporus|galata|mosque|hagia|sophia|turkey|türkiye|ankara|izmir|cappadocia|skyline|cityscape|panorama|sunset|sunrise|landmark|tower|minaret/i;
 
 function pixabayRelevant(tags, q) {
@@ -175,6 +185,8 @@ function pixabayRelevant(tags, q) {
   const tagWords = String(tags || '').toLowerCase().split(/[\s,]+/).filter(Boolean);
   const stem = (w) => w.slice(0, Math.max(4, Math.min(w.length, 6)));
   const hit = words.filter((w) => tagWords.some((t) => stem(t) === stem(w) || t.startsWith(stem(w)) || w.startsWith(stem(t))));
+  // Yalnız genel kelime tutmuşsa ("travel tourist" → "travel" etiketli tren rayı, "press meeting" → boş oda) hepsi tutmalı
+  if (!hit.some((w) => !GENEL_KELIME.has(w))) return hit.length === words.length && words.length >= 2;
   return hit.length >= Math.ceil(words.length / 2);
 }
 

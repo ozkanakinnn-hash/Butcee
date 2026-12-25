@@ -11,6 +11,19 @@ const path = require('path');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { initAdmin } = require('./init-admin');
 
+/** Toplu düzeltme: { haberler: [{ id, baslik?, ozet?, konu?, gizle? }] }; gizle → akış ve siteden çıkar (belge silinmez). */
+async function topluDuzelt(db, liste = [], opts = {}) {
+  const out = [];
+  for (const d of liste) {
+    try {
+      if (d.baslik) out.push((await duzelt(db, d, opts)).yeni);
+      if (d.konu) out.push(`${d.id.slice(0, 6)} → ${d.konu}: ${(await require('../src/editor-ozet').konuUygula(db, d.id, d.konu)) || 'aynı'}`);
+      if (d.gizle) { await db.doc(`articles/${d.id}`).update({ verified: false, site_listed: false, elle_gizlendi: d.gizle }); out.push(`${d.id.slice(0, 6)} gizlendi`); }
+    } catch (e) { out.push(`${String(d.id).slice(0, 6)} HATA ${e.message}`); }
+  }
+  return out;
+}
+
 async function duzelt(db, d, { now = Date.now(), kartFn } = {}) {
   if (!d || !/^[\w-]{6,}$/.test(String(d.id || '')) || String(d.baslik || '').trim().length < 15) throw new Error('Geçersiz düzeltme dosyası');
   const ref = db.doc(`articles/${d.id}`);
@@ -20,6 +33,7 @@ async function duzelt(db, d, { now = Date.now(), kartFn } = {}) {
   const u = { ai_title: d.baslik.trim(), elle_duzeltme_at: now };
   if (d.ozet) u['brief.text'] = d.ozet.trim();
   if (d.neden) u['brief.why'] = d.neden.trim();
+  if (Array.isArray(d.maddeler)) u['brief.points'] = d.maddeler;
   const kw = require('../src/text').searchKeywords(d.baslik);
   if (kw.length) u.search_keywords = FieldValue.arrayUnion(...kw);
   if (a.visual && a.visual.kind === 'kart') {
@@ -61,9 +75,9 @@ if (require.main === module) {
   const ad = String(process.argv[2] || '').replace(/[^\w-]/g, '');
   initAdmin();
   const d = require(path.join(__dirname, 'duzelt', `${ad}.json`));
-  (Array.isArray(d.noktalar) ? noktaDuzelt(getFirestore(), d.noktalar) : duzelt(getFirestore(), d))
+  (Array.isArray(d.haberler) ? topluDuzelt(getFirestore(), d.haberler) : Array.isArray(d.noktalar) ? noktaDuzelt(getFirestore(), d.noktalar) : duzelt(getFirestore(), d))
     .then((r) => { console.log('Haber düzeltildi:', JSON.stringify(r)); process.exit(0); })
     .catch((err) => { console.error(err.message); process.exit(1); });
 }
 
-module.exports = { duzelt, noktaDuzelt };
+module.exports = { topluDuzelt, duzelt, noktaDuzelt };

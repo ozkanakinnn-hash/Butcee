@@ -102,6 +102,12 @@ function parse(input) {
       out[k] = n;
       continue;
     }
+    // Yapay zekânın konu (sekme) ve "haber değil" kararı uygulansın mı (app_meta/ai.konu_duzelt; false → yalnız not edilir)
+    if (k === 'konu_duzelt') {
+      if (!['true', 'false'].includes(v)) throw new Error('konu_duzelt true/false olmalı');
+      out.konu_duzelt = v === 'true';
+      continue;
+    }
     if (k === 'yz_ana') {
       if (!['groq', 'gemini'].includes(v)) throw new Error('yz_ana groq ya da gemini olmalı');
       out.yz_ana = v;
@@ -138,6 +144,8 @@ if (require.main === module) {
     if (changes.yz_ana) ai.primary = changes.yz_ana;
     if (changes.brief_daily) ai.brief_daily = changes.brief_daily;
     delete changes.brief_daily;
+    if ('konu_duzelt' in changes) ai.konu_duzelt = changes.konu_duzelt;
+    delete changes.konu_duzelt;
     if (changes.verify_min) ai.verify_min = changes.verify_min;
     if (changes.notify_verify_min) ai.notify_verify_min = changes.notify_verify_min;
     const hib = {};

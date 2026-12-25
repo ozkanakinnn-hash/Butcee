@@ -68,9 +68,23 @@ const SCHEMA = {
     gorsel_varlik: { type: 'STRING' },
     gorsel_anahtar: { type: 'STRING' },
     acil: { type: 'BOOLEAN' },
+    konu: { type: 'STRING' },
+    haber_degil: { type: 'BOOLEAN' },
+    farkli: { type: 'ARRAY', items: { type: 'STRING' } },
   },
   required: ['ozet', 'noktalar', 'neden', 'baslik', 'kisa', 'gorsel_varlik', 'gorsel_anahtar'],
 };
+
+/** Modelin seçebileceği konular (uygulamadaki sekmeler). */
+const KONULAR = ['gundem', 'ekonomi', 'dunya', 'spor', 'teknoloji', 'bilim', 'saglik', 'egitim'];
+
+/** Bozuk Türkçe (saf): '' = sorun yok. 25 Aralık: "1 tanesi tutuklandı", "hastanede kaldırıldı". */
+function bozukDil(t) {
+  const f = fold(t);
+  if (/\b(\d+|bir|iki|uc) tanesi\b/.test(f)) return 'insan için "tanesi" denmez';
+  if (/\bhastane(de|den) kaldiril/.test(f)) return '"hastaneye kaldırıldı" olmalı';
+  return '';
+}
 
 const dayOf = (ms) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 10);
 
@@ -98,6 +112,7 @@ function pickStories(stories = [], done = {}, { now = Date.now(), n = PER_TICK, 
   return stories
     .filter((s) => (s.srcs || []).length >= 2 && now - (s.last_ms || s.first_ms || 0) <= MAX_AGE_MS)
     .filter((s) => !guard.blockReason(s, now))
+    .filter((s) => !require('./importance').haberDegil(s.title))
     .filter((s) => !min || dogrulukPuani(s, { now }).puan >= min)
     .filter((s) => {
       const d = done[s.id];
@@ -148,13 +163,18 @@ function buildPrompt(story) {
     '   Ölüm, yaralanma, çökme, yangın, patlama, kaza, saldırı ya da afet haberinde BOŞ bırak (stok fotoğraf o olayı göstermez, yanıltır).',
     '10) acil: YALNIZ şu anda gerçekleşen ya da son saatlerde olmuş can güvenliği olayıysa true (deprem, yangın, patlama, çökme,',
     '   büyük kaza, saldırı, afet) ya da şu an binlerce kişiyi etkileyen ulaşım/elektrik kesintisiyse (boğaz, havalimanı, metro kapandı) true. Açıklama, kınama, anma, dava, operasyon, sergi, tören, eski olayın haberi, mecaz ise false.',
+    '11) konu: haberin ASIL konusu, tek kelime: gundem (yurt içi siyaset, yargı, asayiş, kaza), ekonomi (piyasa, şirket, vergi, tarım, turizm),',
+    '   dunya (başka ülkede geçen ya da yabancı ülkeyle ilgili olay), spor, teknoloji, bilim, saglik, egitim. Yayıncının bölümüne değil içeriğe bak.',
+    '12) haber_degil: YALNIZ burç, test, tarif, yarışma/çekiliş, alışveriş önerisi ya da yayıncının kendi programının tanıtımıysa true; gerçek bir gelişme varsa false.',
+    '13) farkli: başlığı AÇIKÇA BAŞKA bir olayı anlatan yayıncıların adları (ör. biri kazayı, öteki otomobil fiyatlarını anlatıyor). Aynı olayın',
+    '   başka yönü, devamı ya da farklı sözlerle anlatımı farklı sayılmaz. Hepsi aynı olaysa boş liste. Farklı olaydaki bilgiyi özete KATMA.',
     '',
     `Olay: ${story.title}`,
     story.sum ? `Kısa açıklama (${story.source || (story.srcs || [])[0] || 'yayıncı'}): ${story.sum}` : '',
     'Başlıklar:',
     ...lines,
     '',
-    'Yalnızca JSON döndür: {"ozet":"...","noktalar":["..."],"neden":"...","baslik":"...","kisa":"...","gorsel_varlik":"...","gorsel_anahtar":"...","acil":false}',
+    'Yalnızca JSON döndür: {"ozet":"...","noktalar":["..."],"neden":"...","baslik":"...","kisa":"...","gorsel_varlik":"...","gorsel_anahtar":"...","acil":false,"konu":"gundem","haber_degil":false,"farkli":[]}',
   ].filter((x) => x !== '').join('\n');
 }
 
@@ -254,6 +274,7 @@ function validate(ai, story, { ekKaynak = [] } = {}) {
     const ad = yanlisAd(t, sources);
     if (ad) return `yanlış yazılmış ad (${ad})`;
     if (/\b(ozkan|patron|taslak|json)\b/.test(fold(t))) return 'iç yazışma';
+    if (label && bozukDil(t)) return bozukDil(t);
     return label ? '' : '';
   };
   let ozet = clean(ai.ozet, 480);
@@ -298,7 +319,9 @@ function validate(ai, story, { ekKaynak = [] } = {}) {
     keywords: clean(ai.gorsel_anahtar, 60).replace(/[^\p{L}\p{N} -]/gu, ' ').trim(),
   };
   if (/\b(blood|corpse|dead|body|weapon|gun|injured|victim)\b/i.test(hints.keywords)) hints.keywords = '';
-  return { brief: { text: ozet, points, why: neden }, title: baslik, kisa: baslik ? kisa : '', hints, dropped, acil: typeof ai.acil === 'boolean' ? ai.acil : null };
+  return { brief: { text: ozet, points, why: neden }, title: baslik, kisa: baslik ? kisa : '', hints, dropped, acil: typeof ai.acil === 'boolean' ? ai.acil : null,
+    konu: KONULAR.includes(fold(ai.konu)) ? fold(ai.konu) : '', haberDegil: ai.haber_degil === true,
+    farkli: [...new Set((Array.isArray(ai.farkli) ? ai.farkli : []).map((x) => fold(x)))].map((x) => (story.srcs || []).find((y) => fold(y) === x)).filter((x) => x && x !== story.source) };
 }
 
 /**
@@ -333,6 +356,18 @@ const CATEGORY_KEYWORDS = {
 function verifyOf(story, now = Date.now()) {
   const d = require('./puan').dogrulukPuani(story, { now });
   return { score: d.puan, groups: d.gruplar || 0, agencies: d.ajanslar || 0, notes: (d.notlar || []).slice(0, 4) };
+}
+
+/** Haberi doğru sekmeye taşır: yalnız genel konular arasında; son dakikadaysa dönüş kategorisi değişir. Takım sekmelerine dokunmaz. */
+async function konuUygula(db, id, konu) {
+  const ref = db.doc(`articles/${id}`);
+  const a = (await ref.get()).data() || {};
+  const idOf = (c) => (c && typeof c === 'object' ? c.id || String(c.path || '').split('/').pop() : String(c || '').split('/').pop());
+  const kat = idOf(a.category_id);
+  if (kat === 'son-dakika') { if (idOf(a.kategori_once) !== konu) await ref.update({ kategori_once: konu }); return 'dönüş'; }
+  if (!KONULAR.includes(kat) || kat === konu) return '';
+  await ref.update({ category_id: db.doc(`categories/${konu}`), kategori_ilk: kat });
+  return 'taşındı';
 }
 
 /** Bir tur: eşik üstü (doğrulanmış) olaylara özet + başlık + telifsiz görsel; sonra yayındakilerin puanı tazelenir. */
@@ -437,12 +472,21 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
       if (v3.brief && !bosMu(v3)) { v = { ...v3, title: v3.title || v.title, dropped: [...v.dropped, 'içi boş özet yeniden yazıldı', ...v3.dropped] }; hbHam = ai3; if (r3 && r3.model) r.model = r3.model; }
       else v = { ...v, dropped: [...v.dropped, 'özet içi boş (bildirilmez)'] };
     }
+    // Özet uygun ama başlık kurala takıldı: başlıksız haber hiçbir yerde görünmez → öteki modelden bir kez daha istenir
+    if (v.brief && !v.title && r.model !== 'openai-yedek' && (acil || count + used < limit)) {
+      const r4 = await gen(rewritePrompt(story, ai, [], v.dropped.filter((d) => /^başlık/.test(d))), { sona: /^gemini/.test(String(r.model || '')) ? 'gemini' : 'groq' });
+      used += 1;
+      if (acil) acilUsed += 1;
+      const ai4 = parse(r4);
+      const v4 = validate(ai4, story, { ekKaynak: ekKaynak() });
+      if (v4.brief && v4.title) { v = { ...v4, dropped: [...v.dropped, 'başlık yeniden yazıldı', ...v4.dropped] }; hbHam = ai4; if (r4 && r4.model) r.model = r4.model; }
+    }
     // Hibrit editör denetimi (varsayılan off). Ücretli aday da AYNI yerel doğrulayıcıdan (kopya/rakam/iç yazışma) geçer.
     if (r.model !== 'openai-yedek') {
       const hb = await require('./hibrit-editor').hibritUygula({ db, aiCfg: cfg, role: 'ozet', jobKey: `ozet:${story.id}:${story.srcs.length}`,
         sources: hbKaynak, freeValue: hbHam, validate: hbDogrula, onemli, now });
       if (hb && hb.uygula) {
-        if (hb.status === 'ready' && hb.source === 'openai') { const vo = validate(hb.value, story, { ekKaynak: ekKaynak() }); v = { ...vo, acil: vo.acil == null ? v.acil : vo.acil, dropped: [...v.dropped, `editör düzeltti (${hb.reason})`] }; r.model = 'openai-editor'; }
+        if (hb.status === 'ready' && hb.source === 'openai') { const vo = validate(hb.value, story, { ekKaynak: ekKaynak() }); v = { ...vo, acil: vo.acil == null ? v.acil : vo.acil, konu: vo.konu || v.konu, haberDegil: v.haberDegil, farkli: v.farkli, dropped: [...v.dropped, `editör düzeltti (${hb.reason})`] }; r.model = 'openai-editor'; }
         else if (hb.status === 'ready' && hb.reason === 'review_pass') r.denetim = 'gecti';
         else if (hb.status !== 'ready') v = { ...v, brief: null, dropped: [...v.dropped, `editör bekletti (${hb.reason})`] };
       }
@@ -472,15 +516,25 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     const common = { brief, verify, ...(v.title ? { ai_title: v.title, bildirim_baslik: v.kisa || '' } : {}), ...(vis ? { visual: vis } : {}),
       ...(aiKw.length ? { search_keywords: FieldValue.arrayUnion(...aiKw), kw_ai: true } : {}) };
     const vat = prev.vat || now;
+    // Konu ve "haber değil" kararı: önce yalnız not edilir (yz_konu, yz_haber_degil); app_meta/ai.konu_duzelt=true olunca uygulanır.
+    // Çok yayıncının verdiği ya da acil haber "haber değil" diye elenmez.
+    const degil = v.haberDegil && !acil && story.srcs.length < 5;
+    if (v.konu) common.yz_konu = v.konu;
+    if (degil) common.yz_haber_degil = true;
+    // Başka olayı anlatan yayıncı çıkınca tek kaynak kalıyorsa haber doğrulanmış sayılmaz
+    const farkli = v.farkli || [];
+    if (farkli.length) common.yz_farkli = farkli;
+    const elendi = (degil || (farkli.length > 0 && !acil && story.srcs.length - farkli.length < 2)) && cfg.konu_duzelt === true;
     // Akışa yalnız kendi başlığımız + özetimizle girer (yapay zekâ başlığı yoksa yayıncı başlığı gösterilmesin)
-    const published = verify.score >= min && Boolean(v.title);
-    const siteda = verify.score >= siteMin && Boolean(v.title);
+    const published = verify.score >= min && Boolean(v.title) && !elendi;
+    const siteda = verify.score >= siteMin && Boolean(v.title) && !elendi;
+    if (cfg.konu_duzelt === true && v.konu) await konuUygula(db, story.id, v.konu).catch(() => {});
     await Promise.allSettled(ids.map((id) => db.doc(`articles/${id}`).update(id === story.id
       ? { ...common, ilk_bilgi: FieldValue.delete(), verified: published, site_listed: siteda, verified_at: Timestamp.fromMillis(vat) }
       : common)));
     // Yayına giren son dakika adayı aynı turda son dakikaya alınır (masa bir sonraki turu beklemez)
     if (published && acilHaber(story)) { try { await require('./sondakika-temizle').tekHaber(db, story.id, { now }); } catch { /* masa sonraki turda yapar */ } }
-    done[story.id] = { ...done[story.id], ok: true, title: Boolean(v.title), visual: vis ? { ...vis, file: visual.file || '', ...(visual.pf ? { pf: visual.pf } : {}), ...(visual.stored ? { stored: true } : {}) } : null, score: verify.score, vat, pub: published, hints: v.hints, hassas, hk1: true };
+    done[story.id] = { ...done[story.id], ok: true, title: Boolean(v.title) && !elendi, visual: vis ? { ...vis, file: visual.file || '', ...(visual.pf ? { pf: visual.pf } : {}), ...(visual.stored ? { stored: true } : {}) } : null, score: verify.score, vat, pub: published, hints: v.hints, hassas, hk1: true };
     out.push({ id: story.id, status: published ? 'yayında' : 'yazıldı', ids: ids.length, gorsel: visual ? `${visual.kind}${visual.step ? `/${visual.step}` : ''}` : 'yok', dropped: v.dropped });
   }
 
@@ -633,4 +687,4 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   return { status: 'tamam', out, refreshed };
 }
 
-module.exports = { yanlisAd, listeIsaretiSil, payOrani, kotaDurumu, siraPuani, ACIL_PAY, beyanSahibi, acilHaber, SITE_MIN_DEFAULT, pickStories, buildPrompt, rewritePrompt, copiedPhrase, validate, verifyOf, runBriefs, SCHEMA, PER_TICK, DAILY_DEFAULT, VERIFY_DEFAULT, CATEGORY_KEYWORDS };
+module.exports = { bozukDil, konuUygula, KONULAR, yanlisAd, listeIsaretiSil, payOrani, kotaDurumu, siraPuani, ACIL_PAY, beyanSahibi, acilHaber, SITE_MIN_DEFAULT, pickStories, buildPrompt, rewritePrompt, copiedPhrase, validate, verifyOf, runBriefs, SCHEMA, PER_TICK, DAILY_DEFAULT, VERIFY_DEFAULT, CATEGORY_KEYWORDS };

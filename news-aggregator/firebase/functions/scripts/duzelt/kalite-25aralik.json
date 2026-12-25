@@ -1,0 +1,49 @@
+{
+ "haberler": [
+  {
+   "id": "7ae72e4fdfc917f8ba655912a7041415ba7f0217",
+   "baslik": "Türkiye Kupası'nda kura çekildi, dört büyüklerin rakipleri belli oldu",
+   "ozet": "Türkiye Kupası'nda kura çekimi yapıldı. Fenerbahçe, Galatasaray, Beşiktaş ve Trabzonspor'un bir sonraki turdaki rakipleri belli oldu.",
+   "maddeler": [],
+   "konu": "spor"
+  },
+  {
+   "id": "46b56851bdb6df3e96e410d7849edc9cc9032865",
+   "baslik": "Konya'da çöken binayla ilgili bir şüpheli tutuklandı",
+   "ozet": "Konya'nın Karatay ilçesinde 3 kişinin öldüğü, 10 kişinin yaralandığı bina çökmesiyle ilgili 6 şüpheli adliyeye sevk edildi. Şüphelilerden biri tutuklandı, diğerleri adli kontrol şartıyla serbest bırakıldı.",
+   "maddeler": []
+  },
+  {
+   "id": "8c4af1e856cece422215398f42d098d853807b8c",
+   "baslik": "Kartepe'de otomobil aydınlatma direğine çarptı, sürücü hayatını kaybetti",
+   "ozet": "Kocaeli'nin Kartepe ilçesinde bir otomobil aydınlatma direğine çarptı. Hastaneye kaldırılan 21 yaşındaki sürücü Bertuğ Yalçın kurtarılamadı.",
+   "neden": "Kaza, Kartepe ilçesinde can kaybına yol açtı.",
+   "maddeler": []
+  },
+  {
+   "id": "e237395631ccf489684780d80786724f326ba5b4",
+   "baslik": "Putin, Dünya Etnospor Birliği Başkanı Bilal Erdoğan ile görüştü",
+   "konu": "dunya"
+  },
+  {
+   "id": "5ea0b6aa04eb8c821637cbe06541927c9b166a95",
+   "baslik": "Trabzonspor'un Süper Lig karnesi açıklandı"
+  },
+  {
+   "id": "7ee6c07ca0f64a6f043c915c0aa1a7b621d0bc25",
+   "konu": "dunya"
+  },
+  {
+   "id": "45762eaa63152779631d30af12a1000b6d64b5f5",
+   "konu": "egitim"
+  },
+  {
+   "id": "abe2adcc1d052e854359514fda6119d253ea33b4",
+   "gizle": "program tanıtımı"
+  },
+  {
+   "id": "e8b43dc30ad93a8107c889ebe0dbb483f6dfae95",
+   "gizle": "burç içeriği"
+  }
+ ]
+}

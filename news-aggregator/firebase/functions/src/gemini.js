@@ -177,12 +177,17 @@ async function generate(prompt, opts = {}) {
   if (opts.sona && sira.includes(opts.sona)) sira = [...sira.filter((x) => x !== opts.sona), opts.sona];
   const denemeler = [];
   let sonuc = null;
-  for (const p of sira) {
+  // Haber yazımı ('dosya'): küçük model Türkçeyi bozuyor ("1 tanesi tutuklandı", 25 Aralık) → iki sağlayıcı da yazamazsa en son denenir
+  const zayif = (m) => /gpt-oss-20b|llama-3\.1-8b/.test(m);
+  if ((opts.role || '') === 'dosya' && sira.includes('groq')) sira = [...sira, 'groq-zayif'];
+  for (const p0 of sira) {
+    const p = p0 === 'groq-zayif' ? 'groq' : p0;
+    const suz = (opts.role || '') !== 'dosya' ? null : p0 === 'groq-zayif' ? zayif : (m) => !zayif(m);
     const t0 = Date.now();
     const r = p === 'groq'
       ? await require('./groq').generateGroq(prompt, {
         config, apiKey: opts.groqKey, fetchImpl: opts.fetchImpl, json: opts.json, maxOutputTokens: opts.maxOutputTokens,
-        temperature: opts.temperature, db: opts.db || null, now: opts.now,
+        temperature: opts.temperature, db: opts.db || null, now: opts.now, suz,
       })
       : await generateGemini(prompt, opts);
     denemeler.push({ saglayici: p, model: p === 'gemini' && r.model ? `gemini:${r.model}` : r.model, ok: Boolean(r.text), ms: Date.now() - t0, hata: r.error,

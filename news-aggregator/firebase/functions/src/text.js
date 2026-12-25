@@ -236,30 +236,46 @@ function searchKeywords(...texts) {
  */
 const AYLAR = new Set(['ocak', 'şubat', 'mart', 'nisan', 'mayıs', 'haziran', 'temmuz', 'ağustos', 'eylül', 'ekim', 'kasım', 'aralık',
   'pazartesi', 'salı', 'çarşamba', 'perşembe', 'cuma', 'cumartesi', 'pazar', 'türkiye', 'istanbul', 'ankara', 'izmir']);
+/** Her zaman büyük yazılan adlar: modelin ya da düzelticinin küçülttüğü biçim onarılır. */
+const SABIT_AD = [['süper lig', 'Süper Lig'], ['şampiyonlar ligi', 'Şampiyonlar Ligi'], ['resmî gazete', 'Resmî Gazete'], ['resmi gazete', 'Resmî Gazete'],
+  ['merkez bankası', 'Merkez Bankası'], ['avrupa birliği', 'Avrupa Birliği'], ['türkiye kupası', 'Türkiye Kupası'], ['dünya kupası', 'Dünya Kupası']];
+const KOK = (w) => w.replace(/[’'].*$/, '').replace(/[^\p{L}\p{N}]/gu, '');
+const KUCUK = (w) => KOK(w).toLocaleLowerCase('tr-TR');
+
 function sentenceCaseTr(title, refs = []) {
   const t = String(title || '').trim();
   const words = t.split(/\s+/);
-  const alpha = words.filter((w) => /^\p{L}{3,}/u.test(w));
-  const capped = alpha.filter((w) => /^\p{Lu}/u.test(w));
-  if (alpha.length < 3 || capped.length / alpha.length < 0.6) return t;
-  const keep = new Set();
+  const buyuk = (w) => /^\p{Lu}/u.test(KOK(w || ''));
+  const keep = new Set(); // yayıncıda cümle içinde büyük geçen kelimeler
+  const kucuk = new Set(); // yayıncıda küçük geçen kelimeler (cins isim kanıtı)
+  const ikili = new Set(); // art arda iki büyük kelime ("Dünya Etnospor"); başlığın ilk kelimesi de sayılır
   for (const r of refs) {
-    String(r || '').split(/\s+/).slice(1).forEach((w) => {
-      const base = w.replace(/[’'].*$/, '').replace(/[^\p{L}\p{N}]/gu, '');
-      if (/^\p{Lu}/u.test(base)) keep.add(base.toLocaleLowerCase('tr-TR'));
+    const rw = String(r || '').split(/\s+/);
+    rw.forEach((w, i) => {
+      if (i > 0 && buyuk(w)) keep.add(KUCUK(w));
+      if (/^\p{Ll}{4,}/u.test(KOK(w))) kucuk.add(KUCUK(w));
+      if (i > 0 && buyuk(w) && buyuk(rw[i - 1]) && !/[.:!?]$/.test(rw[i - 1])) ikili.add(`${KUCUK(rw[i - 1])} ${KUCUK(w)}`);
     });
   }
-  return words.map((w, i) => {
+  const benzer = (low, set) => set.has(low) || [...set].some((k) => k.length >= 4 && (low.startsWith(k) || k.startsWith(low)) && Math.abs(low.length - k.length) <= 4);
+  const ozelIkili = (i) => ikili.has(`${KUCUK(words[i])} ${KUCUK(words[i + 1] || '')}`) || ikili.has(`${KUCUK(words[i - 1] || '')} ${KUCUK(words[i])}`);
+  const alpha = words.filter((w) => /^\p{L}{3,}/u.test(w));
+  const capped = alpha.filter((w) => /^\p{Lu}/u.test(w));
+  const hepsiBuyuk = alpha.length >= 3 && capped.length / alpha.length >= 0.6;
+  const sonuc = words.map((w, i) => {
     if (i === 0) return w;
-    const base = w.replace(/[’'].*$/, '').replace(/[^\p{L}\p{N}]/gu, '');
+    const base = KOK(w);
     if (!base || !/^\p{Lu}/u.test(base)) return w;
-    const low = base.toLocaleLowerCase('tr-TR');
-    const known = keep.has(low) || [...keep].some((k) => k.length >= 4 && (low.startsWith(k) || k.startsWith(low)) && Math.abs(low.length - k.length) <= 4);
-    if (/^[\p{Lu}\d]{2,}$/u.test(base) || /[’']/.test(w) || known || AYLAR.has(low)) return w;
-    // Önceki kelime iki nokta/soru ile bittiyse (alt başlık) büyük harf kalır
-    if (i > 0 && /[:?]$/.test(words[i - 1])) return w;
-    return w.toLocaleLowerCase('tr-TR');
+    const low = KUCUK(w);
+    if (/^[\p{Lu}\d]{2,}$/u.test(base) || /[’']/.test(w) || benzer(low, keep) || AYLAR.has(low) || ozelIkili(i)) return w;
+    // Önceki kelime iki nokta/soru ile bittiyse (alt başlık) ya da tırnak açılıyorsa büyük harf kalır
+    if (/[:?.]$/.test(words[i - 1]) || /^["“‘']/.test(w)) return w;
+    if (hepsiBuyuk) return w.toLocaleLowerCase('tr-TR');
+    // Tek başına büyük kalmış cins isim ("Kartepe'de Otomobil aydınlatma direğine"): yayıncı küçük yazmışsa küçülür
+    const tek = !buyuk(words[i + 1]) && (!buyuk(words[i - 1]) || /[’',]/.test(words[i - 1]));
+    return tek && benzer(low, kucuk) ? w.toLocaleLowerCase('tr-TR') : w;
   }).join(' ');
+  return SABIT_AD.reduce((x, [k, ad]) => x.replace(new RegExp(`(?<!\\p{L})${k}`, 'giu'), ad), sonuc);
 }
 
 module.exports = {

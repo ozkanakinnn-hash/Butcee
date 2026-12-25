@@ -51,7 +51,7 @@ const stripThink = (t) => String(t || '').replace(/<think>[\s\S]*?<\/think>/gi, 
  */
 async function generateGroq(prompt, {
   config = {}, apiKey = process.env.GROQ_API_KEY, fetchImpl = fetch, json = false, maxOutputTokens = 2048, temperature = 0.2,
-  timeoutMs = 30_000, db = null, now = Date.now(),
+  timeoutMs = 30_000, db = null, now = Date.now(), suz = null,
 } = {}) {
   const key = String(apiKey || '').trim();
   if (!key) return { text: '', model: '', error: 'GROQ_API_KEY yok' };
@@ -68,7 +68,8 @@ async function generateGroq(prompt, {
   const errors = [];
   let out = { text: '', model: '', error: '' };
   const blocks = Object.fromEntries(Object.entries(usage.blocks || {}).filter(([, v]) => v && v.until > now));
-  const order = groqOrder(config);
+  const order = groqOrder(config).filter((m) => !suz || suz(m));
+  if (!order.length) return { text: '', model: '', error: 'Groq: uygun model yok' };
   const usable = order.filter((m) => !blocks[m]);
   if (!usable.length) return { text: '', model: '', error: `Groq modelleri geçici olarak atlandı (${order.map((m) => `${m}: ${blocks[m].why}`).join(', ')})` };
   const queue = usable.map((model) => ({ model, plain: false }));

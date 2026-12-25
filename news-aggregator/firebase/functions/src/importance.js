@@ -24,7 +24,10 @@ const STOPWORDS = new Set(`
 const ALIASES = { tcmb: ['merke', 'banka'], mb: ['merke', 'banka'], tbmm: ['meclis'], abd: ['amerika'], ab: ['avrup', 'birli'] };
 
 function storyTokens(title) {
-  const words = fold(title).replace(/[^a-z0-9]+/g, ' ').split(' ').flatMap((w) => ALIASES[w] || [w]);
+  // Kesme işaretinden sonraki ek ("Kupası'nda" → "nda") anahtar kelime değildir: 25 Aralık'ta kadın basketbol kupası
+  // haberi yalnız "nda" ortak diye futbol kura haberiyle birleşti
+  const eksiz = String(title || '').replace(/([\p{L}\d])['’‘`´]\p{Ll}{1,7}(?!\p{L})/gu, '$1');
+  const words = fold(eksiz).replace(/[^a-z0-9]+/g, ' ').split(' ').flatMap((w) => ALIASES[w] || [w]);
   const out = new Set();
   for (const w of words) {
     if (w.length < 3 && !Object.values(ALIASES).flat().includes(w) || STOPWORDS.has(w) || /^\d{1,2}$/.test(w)) continue;
@@ -33,13 +36,20 @@ function storyTokens(title) {
   return [...out];
 }
 
-/** İki başlık aynı hikâye mi? Ortak kök sayısı ≥ 2 ve küçük kümenin en az yarısı. */
+// Her olayda geçen kökler: tek başlarına iki haberi aynı olay yapmaz ("3 kişi hayatını kaybetti": Konya'daki çökme ile
+// Saraybosna'daki yangın 25 Aralık'ta böyle birleşti)
+const GENEL_KOK = new Set(['kisi', 'hayat', 'kaybe', 'yaral', 'olu', 'olen', 'vatan', 'belli', 'milyo', 'milya', 'yuzde']);
+
+/** İki başlık aynı hikâye mi? Ortak kök ≥ 2 (en az biri olaya özgü) ve küçük kümenin yarısı. */
 function sameStory(a, b) {
   if (!a.length || !b.length) return false;
   const B = new Set(b);
   let common = 0;
-  for (const t of a) if (B.has(t)) common += 1;
-  return common >= 2 && common / Math.min(a.length, b.length) >= 0.5;
+  let ozgu = 0;
+  for (const t of a) if (B.has(t)) { common += 1; if (!GENEL_KOK.has(t)) ozgu += 1; }
+  const oran = common / Math.min(a.length, b.length);
+  // %40'a gevşetme denendi (25 Aralık, 1200 haber): 166 yeni çiftin çoğu yanlıştı ("şüpheli adliyeye sevk", "Resmî Gazete'de")
+  return ozgu >= 1 && common >= 2 && oran >= 0.5;
 }
 
 // Tıklama tuzağı / magazin: bildirim ve bültene girmez (akışta görünmeye devam eder).
@@ -56,6 +66,14 @@ const CLICKBAIT = [
   /\b(mi|mu) (oldu|var|yok|acik|kapali|tatil)\b.*\?|nerede oldu|nerede mi|\bil il\b|son depremler|deprem listesi|kandilli son|ne zaman (yatacak|aciklanacak|odenecek)\b.*\?/,
   /\b(ocak|subat|mart|nisan|mayis|haziran|temmuz|agustos|eylul|ekim|kasim|aralik) 20\d\d$/,
 ];
+// Haber olmayan içerik (burç, test, kendi programının tanıtımı): özet yazılmaz, sitede ve akışta yer almaz
+const HABER_DEGIL = [
+  /\bburc(lar\w*|una|unuz\w*)\b|\bburc yorum/, // "Burcu" kişi adıdır, elenmez
+  /\bhangi\b.*\b(karakterisin|karakteri sizsiniz|unlusun|sehirsin)|\b(kisilik|zeka|bilgi) testi\b/,
+  /\bekonomi masasi\b|\b(programi|bulteni)\b.*\b(canli yayinda|ekranlarda|youtube)\b/,
+  /\bruya tabiri|\bgunluk fal\b|\btarot\b/,
+];
+const haberDegil = (title) => HABER_DEGIL.some((re) => re.test(fold(title)));
 const isClickbait = (title) => CLICKBAIT.some((re) => re.test(fold(title)));
 
 /**
@@ -158,4 +176,4 @@ function pruneStories(stories, { now = Date.now(), keepSinceMs = 0, max = 600 } 
   return kept;
 }
 
-module.exports = { storyTokens, sameStory, isClickbait, mergeStories, pruneStories, storyItems, STOPWORDS };
+module.exports = { haberDegil, storyTokens, sameStory, isClickbait, mergeStories, pruneStories, storyItems, STOPWORDS };
