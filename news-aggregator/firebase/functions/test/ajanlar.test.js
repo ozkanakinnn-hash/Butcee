@@ -154,3 +154,11 @@ test('ayar: denetçi ve hakem anahtarları', () => {
   assert.throws(() => parse('hibrit_butce_usd=3'));
   assert.throws(() => parse('hibrit_hakem=evet'));
 });
+
+test('madde onarımı: birebir eşleşen madde düzelir, bulunamayan sayı için madde çıkar, değişmiş metne dokunulmaz', async () => {
+  const { noktaDuzelt } = require('../scripts/haber-duzelt');
+  const d = { brief: { points: ['bin 7 firma', 'kişi tutuklandı', 'Sağlam'] } };
+  const db = { doc: () => ({ get: async () => ({ data: () => d }), update: async (u) => { d.brief.points = u['brief.points']; } }) };
+  assert.deepEqual(await noktaDuzelt(db, [{ id: 'a', eski: 'bin 7 firma', yeni: '2 bin 7 firma' }, { id: 'a', eski: 'kişi tutuklandı', yeni: null }, { id: 'a', eski: 'yok', yeni: 'x' }]), { duzeltilen: 1, cikarilan: 1, atlanan: 1 });
+  assert.deepEqual(d.brief.points, ['2 bin 7 firma', 'Sağlam']);
+});

@@ -1,0 +1,250 @@
+{
+ "aciklama": "25 Aralık 2026: başındaki sayı silinmiş özet maddeleri (kaynak haberlerdeki sayıyla onarım; bulunamayan madde çıkarılır)",
+ "noktalar": [
+  {
+   "id": "c81acf3d9b7d2d2afa2a608ab4567110ce92adc6",
+   "eski": "ilçe etkilendi",
+   "yeni": "22 ilçe etkilendi"
+  },
+  {
+   "id": "92f9768b3ab6a7dfef3d8831575d8fd0103f7c50",
+   "eski": "şüpheli adliyeye sevk edildi",
+   "yeni": "27 şüpheli adliyeye sevk edildi"
+  },
+  {
+   "id": "6948f4d82ce79b9e80c52e86c7d87462572b4265",
+   "eski": "binden fazla müşterinin kredi kartı bilgileri çalındı",
+   "yeni": "32 binden fazla müşterinin kredi kartı bilgileri çalındı"
+  },
+  {
+   "id": "7ba5cb1296df17d0488b44aaa68af80c4304f4c8",
+   "eski": "bin dolarlık meblağ son anda kurtarıldı.",
+   "yeni": "73 bin dolarlık meblağ son anda kurtarıldı."
+  },
+  {
+   "id": "300dbcc59efca6f503ad4596dcd75a50a5fa0180",
+   "eski": "km’lik yolculukta ortalama 7,6 kWsa tüketim kaydedildi",
+   "yeni": "553 km’lik yolculukta ortalama 7,6 kWsa tüketim kaydedildi"
+  },
+  {
+   "id": "7833dde3001d5aca75a148421c3bf50ecccb4039",
+   "eski": "yılı için geçerli",
+   "yeni": "2027 yılı için geçerli"
+  },
+  {
+   "id": "754c275d33b806df75df67cb383dd0b575ca76dd",
+   "eski": "/16 sayılı genelge Cumhurbaşkanı tarafından imzalandı.",
+   "yeni": "2026/16 sayılı genelge Cumhurbaşkanı tarafından imzalandı."
+  },
+  {
+   "id": "a19a4dea27f120ee03b5af1b8d3c685c78a86473",
+   "eski": "yılı boyunca küçük ve orta büyüklükteki işletmeler ihracat payını yüzde 33,8 olarak kaydetti.",
+   "yeni": "2025 yılı boyunca küçük ve orta büyüklükteki işletmeler ihracat payını yüzde 33,8 olarak kaydetti."
+  },
+  {
+   "id": "eb4183566bfae35f716a88312314795fa1d33a65",
+   "eski": "maddelik yol haritası hazırlandı",
+   "yeni": "7 maddelik yol haritası hazırlandı"
+  },
+  {
+   "id": "4ba5ce291319b38bc60f4717f71a3cc4a9034516",
+   "eski": "'den sonra deprem harcamalarında azalma bekleniyor",
+   "yeni": "2027'den sonra deprem harcamalarında azalma bekleniyor"
+  },
+  {
+   "id": "5cd716e4324f9882520d19c2949212f2ed4c741d",
+   "eski": "çocuğun ölüm riski oluştu",
+   "yeni": "12 çocuğun ölüm riski oluştu"
+  },
+  {
+   "id": "675ff8e10007256908d48474db7de53244beee5e",
+   "eski": "uygulama devre dışı bırakıldı",
+   "yeni": "20 uygulama devre dışı bırakıldı"
+  },
+  {
+   "id": "aac95a68850deaa9d0cee3457ce8bc3074f3eae0",
+   "eski": "yılında altını geçmesi beklenen değerli metalin kimliği Sözcü'de yer aldı.",
+   "yeni": "2027 yılında altını geçmesi beklenen değerli metalin kimliği Sözcü'de yer aldı."
+  },
+  {
+   "id": "2556e80a0a01b06849d4a10d7c943f8f24cb5b18",
+   "eski": "hafta yarın tek maçla başlayacak",
+   "yeni": "13. hafta yarın tek maçla başlayacak"
+  },
+  {
+   "id": "77813c7798420ce8b412db002556b87b2c2875a6",
+   "eski": "kişi yaralandı, biri ağır",
+   "yeni": "12 kişi yaralandı, biri ağır"
+  },
+  {
+   "id": "34867f6f239f994953c3d31553cf09b27fafd818",
+   "eski": "skorla Cibona Zagreb'i mağlup etti",
+   "yeni": "85-56 skorla Cibona Zagreb'i mağlup etti"
+  },
+  {
+   "id": "f4486f2c802c283c27a0199cea78b86f22aa8558",
+   "eski": "öğretmen maaşları Ocak zammıyla birlikte açıklanacak",
+   "yeni": "2027 öğretmen maaşları Ocak zammıyla birlikte açıklanacak"
+  },
+  {
+   "id": "b3448def099c3ff4a419947a19886483d64c02c8",
+   "eski": "puanlık prim indirimi 31 Aralık’a kadar uzatıldı",
+   "yeni": "5 puanlık prim indirimi 31 Aralık 2027’ye kadar uzatıldı"
+  },
+  {
+   "id": "bb4a9b7925f483eb710af77982590d0e251c79d2",
+   "eski": "yılında bazı ürünlerde zam bekleniyor",
+   "yeni": "2027 yılında bazı ürünlerde zam bekleniyor"
+  },
+  {
+   "id": "3bacd0141229ecff75860b6e67f90793048beb9b",
+   "eski": "bin müşterinin verileri ele geçirildi",
+   "yeni": "240 bin müşterinin verileri ele geçirildi"
+  },
+  {
+   "id": "9f15fd19572d4e8c44b32c4e7402a6c3ad647d89",
+   "eski": "milyon TL tutarındaki mevduatın getirisi bankalar arasında farklılık gösteriyor",
+   "yeni": "1 milyon TL tutarındaki mevduatın getirisi bankalar arasında farklılık gösteriyor"
+  },
+  {
+   "id": "9b78c07447fb4194faeea82a2d0958fb222a6ad0",
+   "eski": "sonu enflasyon beklentisi yüzde 25 olarak açıklandı.",
+   "yeni": "2027 sonu enflasyon beklentisi yüzde 25 olarak açıklandı."
+  },
+  {
+   "id": "9e280974c556308d7f5098a063d98dd060023d99",
+   "eski": "yılından beri süren ortaklık yapısı değişti.",
+   "yeni": "2000 yılından beri süren ortaklık yapısı değişti."
+  },
+  {
+   "id": "d672e68f1754ccfcca385cb5f93ebbcea4a8e94a",
+   "eski": "G teknolojisini kullanan kişilerin sayısı yaklaşık 48 milyon oldu.",
+   "yeni": "5G teknolojisini kullanan kişilerin sayısı yaklaşık 48 milyon oldu."
+  },
+  {
+   "id": "e2248c802c2b9e6fa29d9185585eb4e9c11ae33e",
+   "eski": "bin 7 farklı firma incelemeye tabi tutuldu.",
+   "yeni": "2 bin 7 farklı firma incelemeye tabi tutuldu."
+  },
+  {
+   "id": "26f59eeb203e9b66b8ffbe6ba4ba7b72c4d63a81",
+   "eski": "yaşındaki çocuk yaralandı ve tedavi edildi",
+   "yeni": "2 yaşındaki çocuk yaralandı ve tedavi edildi"
+  },
+  {
+   "id": "ea5a118ee343481188e80e9b96b93baa671579f9",
+   "eski": "yaşında vefat",
+   "yeni": "96 yaşında vefat"
+  },
+  {
+   "id": "106f72640e1b2fef2ded4a2b5732cb0ebbebbf00",
+   "eski": "yılı için belge ve süre uzatım bedelleri açıklandı.",
+   "yeni": "2027 yılı için belge ve süre uzatım bedelleri açıklandı."
+  },
+  {
+   "id": "0777b66948b1b1fabe63c67d95dea240b0ec43c4",
+   "eski": "’de çıkacak 10 oyun listelenmiş",
+   "yeni": "2027’de çıkacak 10 oyun listelenmiş"
+  },
+  {
+   "id": "a2520036b5a88859895866b9473543fa55ec0add",
+   "eski": "ek F-35A alımının ertelenmesi gündemde.",
+   "yeni": "11 ek F-35A alımının ertelenmesi gündemde."
+  },
+  {
+   "id": "6f9d96137642c2215b1048ddb3c07afa7d7d6ee1",
+   "eski": "yaşını doldurmayan çocuklar sosyal medyada hesap sahibi olamayacak.",
+   "yeni": "15 yaşını doldurmayan çocuklar sosyal medyada hesap sahibi olamayacak."
+  },
+  {
+   "id": "6f9d96137642c2215b1048ddb3c07afa7d7d6ee1",
+   "eski": "yaş grubundakiler için yaş doğrulama süreci uygulanacak.",
+   "yeni": "15-18 yaş grubundakiler için yaş doğrulama süreci uygulanacak."
+  },
+  {
+   "id": "1919f7d61a97ad5d9cb2a87b34b87ddf2df73d1f",
+   "eski": "katlı binanın çöküşü Konya’da gerçekleşti",
+   "yeni": "6 katlı binanın çöküşü Konya’da gerçekleşti"
+  },
+  {
+   "id": "4e7712aacf44017a32e39dd2ff77cc41b1d221cb",
+   "eski": "yılı itibarıyla dezenflasyon sürecinin hızlanması öngörülüyor.",
+   "yeni": "2027 yılı itibarıyla dezenflasyon sürecinin hızlanması öngörülüyor."
+  },
+  {
+   "id": "f5f4653eab53bc788a5d0d1b5b80515707663d44",
+   "eski": "kişi tutuklandı",
+   "yeni": null
+  },
+  {
+   "id": "4e3bf867ec11e52853b6aa62dacda530ba61355c",
+   "eski": "yeni işçi alımı planlanıyor",
+   "yeni": "8 bin 939 yeni işçi alımı planlanıyor"
+  },
+  {
+   "id": "317a3a19ec22b2fdc9826540c3c4d5b00a12b2bc",
+   "eski": "yaşındaki klarnet sanatçısı Serdar Canik, Ordu Perşembe ilçesinde M.C.A.’nın bıçaklı saldırısına uğradı",
+   "yeni": "25 yaşındaki klarnet sanatçısı Serdar Canik, Ordu Perşembe ilçesinde M.C.A.’nın bıçaklı saldırısına uğradı"
+  },
+  {
+   "id": "317a3a19ec22b2fdc9826540c3c4d5b00a12b2bc",
+   "eski": "yaşındaki Sümeyye, okul servisine tüfek saçmasıyla vurularak hayatını kaybetti",
+   "yeni": "8 yaşındaki Sümeyye, okul servisine tüfek saçmasıyla vurularak hayatını kaybetti"
+  },
+  {
+   "id": "71efef2140a61327347cc0405699b4335632d889",
+   "eski": "vatandaşın enkaz altında olduğu bildirildi.",
+   "yeni": "4 vatandaşın enkaz altında olduğu bildirildi."
+  },
+  {
+   "id": "28fa1544ef0f682ab95451dc39df0b0312991296",
+   "eski": "yeni işçi alımı planlanıyor",
+   "yeni": "8 bin 939 yeni işçi alımı planlanıyor"
+  },
+  {
+   "id": "93ba7a8618e263439f47da714f7de52b71974b5d",
+   "eski": "eğitim takvimi netleşti.",
+   "yeni": "2026-2027 eğitim takvimi netleşti."
+  },
+  {
+   "id": "d63e58379ee2e2796234f170264d03521a45e87b",
+   "eski": "yaşındaki klarnet sanatçısı Serdar Canik, Ordu Perşembe ilçesinde M.C.A.’nın bıçaklı saldırısına uğradı",
+   "yeni": "25 yaşındaki klarnet sanatçısı Serdar Canik, Ordu Perşembe ilçesinde M.C.A.’nın bıçaklı saldırısına uğradı"
+  },
+  {
+   "id": "d63e58379ee2e2796234f170264d03521a45e87b",
+   "eski": "yaşındaki Sümeyye, okul servisine tüfek saçmasıyla vurularak hayatını kaybetti",
+   "yeni": "8 yaşındaki Sümeyye, okul servisine tüfek saçmasıyla vurularak hayatını kaybetti"
+  },
+  {
+   "id": "668e36e3aadb4bfa23ac7fa52280d9e3da4b87fb",
+   "eski": "binden fazla randevu oluşturuldu",
+   "yeni": "400 binden fazla randevu oluşturuldu"
+  },
+  {
+   "id": "d40240c6b6c7175e10a5c4554c2f4eb8e2cb549f",
+   "eski": "ton yardım malzemesi",
+   "yeni": "801 ton yardım malzemesi"
+  },
+  {
+   "id": "07cd78dfc5f046aead96abda60a93b4a3efe8ee5",
+   "eski": "dosyada toplam 27 şüpheli hakkında işlem yapıldı",
+   "yeni": "7 dosyada toplam 27 şüpheli hakkında işlem yapıldı"
+  },
+  {
+   "id": "07cd78dfc5f046aead96abda60a93b4a3efe8ee5",
+   "eski": "kişi tutuklandı",
+   "yeni": "6 kişi tutuklandı"
+  },
+  {
+   "id": "07cd78dfc5f046aead96abda60a93b4a3efe8ee5",
+   "eski": "kişi gözaltına alındı",
+   "yeni": "12 kişi gözaltına alındı"
+  },
+  {
+   "id": "1efc9d06988c0412da60ddd1b2d757ce76d91161",
+   "eski": "'ye kadar otomotiv emisyon düzenlemelerinin ertelendiği bildirildi",
+   "yeni": "2027'ye kadar otomotiv emisyon düzenlemelerinin ertelendiği bildirildi"
+  }
+ ]
+}

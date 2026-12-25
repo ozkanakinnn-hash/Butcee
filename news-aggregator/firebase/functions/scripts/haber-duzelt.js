@@ -4,6 +4,7 @@
  * Yayındaki bir haberin başlığını/özetini elle düzeltir (editör düzeltmesi): scripts/duzelt/<dosya>.json
  * { id, baslik, ozet?, neden? }. Olaydaki bütün haber belgelerine yazar; görsel başlık kartıysa kart yeni başlıkla
  * yeniden çizilir. Bildirim GÖNDERMEZ, X'e paylaşmaz.
+ * Yalnız "öne çıkanlar" maddeleri için: { noktalar: [{ id, eski, yeni }] } (yeni: null → madde çıkarılır).
  *   node scripts/haber-duzelt.js solunum-2026-12-24
  */
 const path = require('path');
@@ -41,13 +42,28 @@ async function duzelt(db, d, { now = Date.now(), kartFn } = {}) {
   return { eski: a.ai_title || '', yeni: u.ai_title, belge: ids.length, kart: Boolean(u.visual) };
 }
 
+/** Özet maddelerini birebir eşleşen eski metin üzerinden düzeltir; metin bu arada değiştiyse dokunmaz. */
+async function noktaDuzelt(db, liste = []) {
+  const say = { duzeltilen: 0, cikarilan: 0, atlanan: 0 };
+  for (const id of [...new Set(liste.map((x) => x.id))]) {
+    const ref = db.doc(`articles/${id}`);
+    const points = (((await ref.get()).data() || {}).brief || {}).points;
+    const isler = liste.filter((x) => x.id === id);
+    if (!Array.isArray(points)) { say.atlanan += isler.length; continue; }
+    const yeni = points.map((p) => { const d = isler.find((x) => x.eski === p); return d ? d.yeni : p; }).filter(Boolean);
+    for (const x of isler) say[!points.includes(x.eski) ? 'atlanan' : x.yeni ? 'duzeltilen' : 'cikarilan'] += 1;
+    if (JSON.stringify(yeni) !== JSON.stringify(points)) await ref.update({ 'brief.points': yeni });
+  }
+  return say;
+}
+
 if (require.main === module) {
   const ad = String(process.argv[2] || '').replace(/[^\w-]/g, '');
   initAdmin();
   const d = require(path.join(__dirname, 'duzelt', `${ad}.json`));
-  duzelt(getFirestore(), d)
+  (Array.isArray(d.noktalar) ? noktaDuzelt(getFirestore(), d.noktalar) : duzelt(getFirestore(), d))
     .then((r) => { console.log('Haber düzeltildi:', JSON.stringify(r)); process.exit(0); })
     .catch((err) => { console.error(err.message); process.exit(1); });
 }
 
-module.exports = { duzelt };
+module.exports = { duzelt, noktaDuzelt };
