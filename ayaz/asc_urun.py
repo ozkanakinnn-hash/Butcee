@@ -42,12 +42,14 @@ ISTENEN = {"USA": U["usd"], **U.get("ozel", {})}
 
 def basamak(ulke, fiyat):
     n = f"{V2}/inAppPurchases/{pid}/pricePoints?filter[territory]={ulke}&limit=200"
+    F = []
     while n:
         r = call("GET", n)
         for p in r["data"]:
             if float(p["attributes"]["customerPrice"]) == float(fiyat): return p["id"]
+            F.append(float(p["attributes"]["customerPrice"]))
         n = r.get("links", {}).get("next")
-    sys.exit(f"DURDU: {ulke} için {fiyat} basamağı yok")
+    sys.exit(f"DURDU: {ulke} için {fiyat} basamağı yok; en yakınlar: {sorted(sorted(F, key=lambda x: abs(x - float(fiyat)))[:6])}")
 
 def elle():
     r = call("GET", f"{V2}/inAppPurchases/{pid}/iapPriceSchedule", soft=True) or {}
