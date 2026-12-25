@@ -27,7 +27,8 @@ func _process(_delta:float)->void:
 			if node.get("auto_ads")!=null:
 				game=node
 				game.auto_ads.log_line=func(line):print("REKLAM ",line)
-				game.ads.changed.connect(func():print("REKLAM asama ",game.ads.phase," ",game.ads.last_error))
+				game.ads.changed.connect(func():print("REKLAM asama ",game.ads.phase," ",game.ads.last_error," ",game.ads.bridge.detail," izin=",game.ads.bridge.ump.consent_information.get_consent_status() if game.ads.bridge.ump!=null else -1," sdk=",game.ads.bridge.sdk_ready," on=",game.ads.foreground))
+				print("REKLAM birimler ",game.ads.bridge.current_unit()," ",game.ads.bridge.current_unit("interstitial")," ",game.ads.bridge.current_unit("open")," debug=",OS.is_debug_build())
 				print("REKLAM hazir ",game.ads.available()," kare/sn ",Engine.get_frames_per_second())
 		return
 	if clock<14.0:return
@@ -45,7 +46,7 @@ func _process(_delta:float)->void:
 			if kind=="open":game.auto_ads.slots[kind].ad.full_screen_content_callback.on_ad_impression=func():print("REKLAM ad open showing")
 			print("REKLAM istek ",game.auto_ads.show(kind))
 	# Örnek uygulama kimliğinde izin formu yoksa izin adımı hata verir; yalnız bu denemede atlanır.
-	if not forced and clock>90.0 and game.ads.phase=="idle" and not game.ads.bridge.sdk_ready:
+	if OS.is_debug_build() and not forced and clock>90.0 and game.ads.phase=="idle" and not game.ads.bridge.sdk_ready:
 		forced=true
 		print("REKLAM izin adımı geçilemedi: ",game.ads.last_error," ",game.ads.bridge.detail)
 		var ads:RefCounted=game.ads

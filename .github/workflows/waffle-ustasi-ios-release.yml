@@ -20,9 +20,9 @@ on:
         type: boolean
         default: true
       reklam:
-        description: "gercek: data/ads.json iOS kimlikleri | deneme: Google örnek reklamı, yüklenemez | kapali"
+        description: "gercek: data/ads.json iOS kimlikleri | deneme: Google örnek reklamı, yüklenemez | prova: gerçek kimlik + deneme betiği, yalnız simülatör | kapali"
         type: choice
-        options: [ gercek, deneme, kapali ]
+        options: [ gercek, deneme, prova, kapali ]
         default: gercek
 
 permissions:
@@ -57,7 +57,7 @@ jobs:
           REKLAM: ${{ inputs.reklam }}
           YUKLE: ${{ inputs.yukle }}
         run: |
-          [ "$REKLAM" = deneme ] && [ "$YUKLE" = true ] && { echo "::error::Deneme reklamlı paket yüklenemez"; exit 1; }
+          [[ "$REKLAM" =~ ^(deneme|prova)$ ]] && [ "$YUKLE" = true ] && { echo "::error::Deneme reklamlı paket yüklenemez"; exit 1; }
           cp -r Waffle-Ustasi "$RUNNER_TEMP/src"; cd "$RUNNER_TEMP/src"
           V="$(tr -d ' \n\r' < ios/RELEASE_VERSION)"
           grep -q "application/short_version=\"$V\"" export_presets.cfg || { echo "::error::Sürüm export_presets.cfg ile aynı değil"; exit 1; }
@@ -127,7 +127,7 @@ jobs:
           grep -aE "ERROR|SCRIPT|error" console.log | head -30 || true
           cp console.log ../shots/; cp ~/Library/Logs/DiagnosticReports/*waffle* ../shots/ 2>/dev/null || true
           xcrun simctl spawn $ID launchctl list | grep -q akin.ai4
-          if [ "${{ inputs.reklam }}" = deneme ]; then
+          if [[ "${{ inputs.reklam }}" =~ ^(deneme|prova)$ ]]; then
             # Her açılış sıradaki örnek reklamı gösterir: ödüllü (yukarıda), geçiş, açılış.
             # Oyunun yazdıkları konsola değil, kendi günlük dosyasına düşer.
             LOG="$(xcrun simctl get_app_container $ID akin.ai4 data)/Documents/logs/godot.log"
