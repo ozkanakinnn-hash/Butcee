@@ -104,8 +104,12 @@ jobs:
         run: |
           xcodegen generate
           set -o pipefail
-          xcodebuild test -project Ayaz.xcodeproj -scheme Ayaz -only-testing:AyazUITests/AkisTests/${{ matrix.deneme }} -destination "id=$UDID" ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 \
-            | tee /tmp/test.log | grep -E "error:|warning: .*swift|Test Case|YENİDEN|\*\* " || true
+          for tur in 1 2 3; do   # yalnız deneme aracı hiç açılamadıysa (oyun başlamadan) yinelenir; düşen deneme yinelenmez
+            xcodebuild test -project Ayaz.xcodeproj -scheme Ayaz -only-testing:AyazUITests/AkisTests/${{ matrix.deneme }} -destination "id=$UDID" ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 \
+              | tee /tmp/test.log | grep -E "error:|warning: .*swift|Test Case|YENİDEN|\*\* " || true
+            grep -q "failed to initialize for UI testing" /tmp/test.log && ! grep -q "Test Case .*started" /tmp/test.log || break
+            echo "Deneme aracı açılamadı, tur $tur"; sleep 20
+          done
           grep -q "TEST SUCCEEDED" /tmp/test.log || { echo "--- günlüğün sonu"; tail -45 /tmp/test.log | cut -c1-400; exit 1; }
       - name: Mağaza türü (Release) derleniyor
         if: always() && matrix.deneme == 'testSatinAlma'
