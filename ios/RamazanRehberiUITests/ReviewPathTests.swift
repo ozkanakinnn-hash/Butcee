@@ -10,8 +10,11 @@ final class ReviewPathTests: XCTestCase {
                            "-debug_date", "2027-03-17", "-debug_clock", "10:20"]
     app.launch()
 
-    tap(app.buttons["Let's start"], or: app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'start'")).firstMatch)
-    tap(app.buttons["Continue"])
+    // Yavaş simülatörde ilk dokunuş açılış canlandırmasına denk gelip boşa gidebilir: sıradaki düğme görünmezse bir kez daha dokun
+    let start = app.buttons["Let's start"], next = app.buttons["Continue"]
+    tap(start)
+    if !next.waitForExistence(timeout: 20), start.exists { print("UYARI: ilk dokunuş işlemedi, yineleniyor"); start.tap() }
+    tap(next)
     tap(app.buttons["Continue"])
     tap(app.buttons["Enter work or school hours"])
     tap(app.buttons["block_save"])
@@ -40,8 +43,9 @@ final class ReviewPathTests: XCTestCase {
   }
 
   private func tap(_ e: XCUIElement, or other: XCUIElement? = nil, file: StaticString = #filePath, line: UInt = #line) {
-    if e.waitForExistence(timeout: 15) { e.tap(); return }
+    if e.waitForExistence(timeout: 45) { e.tap(); return }
     if let other, other.exists { other.tap(); return }
-    XCTFail("Bulunamadı: \(e)\n\(XCUIApplication().debugDescription.prefix(6000))", file: file, line: line)
+    for l in XCUIApplication().debugDescription.split(separator: "\n").filter({ $0.contains("label:") }).prefix(40) { print("EKRAN \(l)") }
+    XCTFail("Bulunamadı: \(e)", file: file, line: line)
   }
 }

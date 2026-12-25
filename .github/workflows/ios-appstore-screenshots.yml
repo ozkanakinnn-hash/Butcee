@@ -43,7 +43,7 @@ jobs:
             -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -5
       - name: Ekran görüntüleri
         run: |
-          APP=$(find ios/simbuild/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
+          APP=$(find ios/simbuild/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" ! -name "*-Runner.app" | head -1)
           ONLY="${{ github.event.inputs.only }}" bash ios/scripts/appstore_shots.sh "$APP" docs/appstore/raw
       - name: Görüntüleri kaydet
         if: always()

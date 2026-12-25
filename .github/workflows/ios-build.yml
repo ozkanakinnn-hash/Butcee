@@ -58,7 +58,7 @@ jobs:
       - name: IPA paketle
         run: |
           cd ios
-          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" ! -name "*-Runner.app" | head -1)
           mkdir -p Payload && cp -R "$APP" Payload/
           zip -qry RamazanRehberi-unsigned.ipa Payload
           ls -la RamazanRehberi-unsigned.ipa
@@ -101,7 +101,7 @@ jobs:
       - name: Ekran görüntüleri
         if: always()
         run: |
-          APP=$(find ios/simbuild/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
+          APP=$(find ios/simbuild/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" ! -name "*-Runner.app" | head -1)
           ONLY="${{ github.event.inputs.only }}" bash ios/scripts/sim_screenshots.sh "$APP" docs/screenshots-ios
       - name: Görüntüleri kaydet
         if: always()
