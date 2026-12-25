@@ -157,6 +157,24 @@ async function izle(db, k, stories, now) {
   return { kaldirilan, teyit };
 }
 
+/**
+ * Hakemin sorusunu geçmiş başlıklarda dener (src/hakem-ornek.json, b = beklenen): yalnız ücretsiz model, yayın yok.
+ * app_meta/social.hakem_dene=true iken turda 4 soru; sonuç notify_state/hakem_deneme (durum raporunda görünür).
+ */
+async function hakemDene(db, { now = Date.now(), generate, adet = 4 } = {}) {
+  const ornek = require('./hakem-ornek.json');
+  const ref = db.doc('notify_state/hakem_deneme');
+  const k = { ...((await ref.get()).data() || {}).k };
+  const sira = ornek.map((h, i) => [String(i), h]).filter(([i]) => !k[i] || (k[i].acil == null && (k[i].deneme || 0) < 3)).slice(0, adet);
+  if (!sira.length) return 0;
+  await Promise.all(sira.map(async ([i, h]) => {
+    const d = await ilkHakem(db, { id: `ornek-${i}`, title: h.t, sum: h.o, srcs: [h.s] }, { aiCfg: {}, now, generate }).catch(() => null);
+    k[i] = { b: h.b, t: h.t.slice(0, 100), acil: d ? d.acil : null, neden: d ? String(d.neden || '').slice(0, 120) : '', deneme: ((k[i] || {}).deneme || 0) + 1 };
+  }));
+  await ref.set({ k, at: now });
+  return sira.length;
+}
+
 async function runIlkBilgi(db, { now = Date.now(), generate, hakem } = {}) {
   const ref = db.doc('notify_state/ilk_bilgi');
   const [soc, newsSnap, stSnap] = await Promise.all([db.doc('app_meta/social').get(), db.doc('notify_state/news').get(), ref.get()]);
@@ -168,6 +186,7 @@ async function runIlkBilgi(db, { now = Date.now(), generate, hakem } = {}) {
   const stories = (newsSnap.data() || {}).stories || [];
   const iz = await izle(db, k, stories, now); // kapalıyken de yayındakiler temizlenir
   const out = { status: 'yok', ...iz };
+  if ((soc.data() || {}).hakem_dene === true) out.deneme = await hakemDene(db, { now, generate }).catch(() => 0);
   let degisti = iz.kaldirilan + iz.teyit > 0;
   if ((soc.data() || {}).ilk_bilgi !== false && yayin < GUNLUK_YAYIN) {
     const sec = adaylar(stories, k, now).slice(0, TUR_AZAMI);
@@ -204,4 +223,4 @@ async function benzeriVar(db, baslik, now) {
   } catch { return false; }
 }
 
-module.exports = { SORU, buyukOlay, ilkHakem, runIlkBilgi, adaylar, BUYUK, ONEK };
+module.exports = { hakemDene, SORU, buyukOlay, ilkHakem, runIlkBilgi, adaylar, BUYUK, ONEK };

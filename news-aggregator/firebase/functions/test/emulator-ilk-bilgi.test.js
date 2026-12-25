@@ -72,4 +72,14 @@ test('ilk bilgi: hakem onayıyla yalnız uygulamada; ret/yanıtsızlıkta göste
   const st = (await db.doc('notify_state/ilk_bilgi').get()).data();
   assert.deepEqual(['a', 'b', 'c', 'd'].map((i) => st.k[i].sonuc), ['teyit', 'kaldirildi', 'red', 'bekle']);
   assert.equal(st.yayin, 2);
+
+  // Hakem denemesi: ayar açıkken geçmiş başlıklar sorulur, hiçbir haber yayımlanmaz; ilk_bilgi kapalıyken de çalışır
+  await db.doc('app_meta/social').set({ ilk_bilgi: false, hakem_dene: true });
+  const once = (await db.collection('articles').get()).size;
+  const ev = async () => ({ text: '{"acil":true,"neden":"x"}' });
+  for (let i = 0; i < 8; i += 1) await runIlkBilgi(db, { now: dk(40 + i), hakem, generate: ev });
+  const hd = (await db.doc('notify_state/hakem_deneme').get()).data().k;
+  assert.equal(Object.keys(hd).length, require('../src/hakem-ornek.json').length);
+  assert.equal(hd['0'].acil, true);
+  assert.equal((await db.collection('articles').get()).size, once);
 });

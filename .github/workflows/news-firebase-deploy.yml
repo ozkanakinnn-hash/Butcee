@@ -17,10 +17,6 @@ on:
         description: "Kurmadan yalnızca durum raporu (Make ayarı, bülten, canlı skor) — Firestore'a yazmaz"
         type: boolean
         default: false
-      hakem_dene:
-        description: "only_report ile: İlk bilgi hakemini geçmiş başlıklarda dener (ücretsiz model; yayın yok)"
-        type: boolean
-        default: false
       akis_now:
         description: "Kurmadan bir X akışını ŞİMDİ yazdır ve Make'e gönder (yok = kapalı)"
         type: choice
@@ -275,13 +271,6 @@ jobs:
         if: ${{ inputs.bulten_yenile == 'deneme' || inputs.bulten_yenile == 'uygula' }}
         working-directory: news-aggregator/firebase/functions
         run: node scripts/bulten-yenile.js ${{ inputs.bulten_yenile == 'uygula' && '--uygula' || '' }}
-
-      - name: İlk bilgi hakemi denemesi (yayın yok)
-        if: ${{ inputs.only_report && inputs.hakem_dene }}
-        working-directory: news-aggregator/firebase/functions
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/hakem-dene.js
 
       - name: Kategori denetimi (yalnızca okur)
         if: ${{ inputs.kategori_denetim }}
