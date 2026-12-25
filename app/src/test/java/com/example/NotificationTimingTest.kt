@@ -155,6 +155,14 @@ class NotificationTimingTest {
     assertEquals(2, m.size)
   }
 
+  @Test fun widgets_useThatDaysTable_notYesterdaysSavedTimes() {
+    storeOfficial()
+    prefs.lastImsak = "01:01"
+    val d = year.first { it.date == "10.06.2027" }
+    assertEquals(listOf(d.imsak, d.gunes, d.ogle, d.ikindi, d.aksam, d.yatsi),
+      com.example.widget.WidgetUpdater.times(ctx, prefs, GregorianCalendar(2027, 5, 10, 0, 5)))
+  }
+
   @Test fun noLocationYet_noPrayerAlarm_noInventedCity() {
     ctx.getSharedPreferences("ramazan_rehberi_prefs", Context.MODE_PRIVATE).edit().clear().commit()
     assertEquals("", prefs.province); assertFalse(prefs.hasLocation)

@@ -65,7 +65,7 @@ class PrayerMarkReceiver : BroadcastReceiver() {
       return
     }
     val prefs = AppPreferences(context)
-    val ts = WidgetUpdater.todayTimes(prefs)
+    val ts = WidgetUpdater.todayTimes(context, prefs)
     val (v, day) = com.example.data.PrayerLog.markTarget(ts)
     com.example.data.PrayerLog.toggle(context, v, day)
     WidgetUpdater.updateAll(context)
@@ -91,8 +91,10 @@ object WidgetUpdater {
   private val TR_NAMES = listOf("İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı")
   private val EN_NAMES = listOf("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha")
 
-  private fun times(prefs: AppPreferences) =
-    listOf(prefs.lastImsak, prefs.lastGunes, prefs.lastOgle, prefs.lastIkindi, prefs.lastAksam, prefs.lastYatsi)
+  /** Ekranla aynı kaynaktan, O GÜNÜN vakitleri (gece yarısından sonra dünün saatleri kalmasın). */
+  internal fun times(context: Context, prefs: AppPreferences, day: Calendar = Calendar.getInstance()) =
+    (runCatching { com.example.data.PrayerTable.day(context, prefs, day) }.getOrNull()?.times
+      ?: listOf(prefs.lastImsak, prefs.lastGunes, prefs.lastOgle, prefs.lastIkindi, prefs.lastAksam, prefs.lastYatsi))
       .map { PrayerTimeUtils.cleanTimeString(it) }
 
   private fun at(base: Calendar, hhmm: String, addDays: Int = 0): Long {
@@ -130,13 +132,13 @@ object WidgetUpdater {
   } catch (_: Exception) { "" }
 
   /** Önbellekteki bugünün vakitleri (PrayerLog için). */
-  fun todayTimes(prefs: AppPreferences): com.example.data.PrayerTimes {
-    val t = times(prefs)
+  fun todayTimes(context: Context, prefs: AppPreferences): com.example.data.PrayerTimes {
+    val t = times(context, prefs)
     return com.example.data.PrayerTimes(t[0], t[1], t[2], t[3], t[4], t[5], "", prefs.province, prefs.district)
   }
 
   private fun kildim(context: Context, v: RemoteViews, prefs: AppPreferences, en: Boolean) {
-    val (vakit, day) = com.example.data.PrayerLog.markTarget(todayTimes(prefs))
+    val (vakit, day) = com.example.data.PrayerLog.markTarget(todayTimes(context, prefs))
     val done = com.example.data.PrayerLog.isPrayed(context, vakit, day)
     val name = if (en) vakit.kaza.en else vakit.kaza.tr
     v.setViewVisibility(R.id.kildim, View.VISIBLE)
@@ -158,14 +160,15 @@ object WidgetUpdater {
       val palette = WidgetArt.palette(context, prefs)
       val now = Calendar.getInstance()
       val nowMs = now.timeInMillis
-      val ts = times(prefs)
+      val ts = times(context, prefs, now)
+      val tomorrowImsak = times(context, prefs, (now.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, 1) })[0]
       val names = if (en) EN_NAMES else TR_NAMES
       val mins = ts.map { PrayerTimeUtils.parseTimeToMinutes(it) }
       val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
       // Şu anki vakit (imsaktan önce: dünkü yatsı) ve sıradaki vakit
       val current = mins.indexOfLast { nowMin >= it }.let { if (it == -1) 5 else it }
       val nextIdx = mins.indexOfFirst { it > nowMin }
-      val nextMs = if (nextIdx == -1) at(now, ts[0], 1) else at(now, ts[nextIdx])
+      val nextMs = if (nextIdx == -1) at(now, tomorrowImsak, 1) else at(now, ts[nextIdx])
       val startMs = when {
         nextIdx == -1 -> at(now, ts[5])
         nextIdx == 0 -> at(now, ts[5], -1)
@@ -173,7 +176,7 @@ object WidgetUpdater {
       }
       val periodProgress = ((nowMs - startMs).toFloat() / (nextMs - startMs).coerceAtLeast(1)).coerceIn(0f, 1f)
       val nextName = names[if (nextIdx == -1) 0 else nextIdx]
-      val nextTime = ts[if (nextIdx == -1) 0 else nextIdx]
+      val nextTime = if (nextIdx == -1) tomorrowImsak else ts[nextIdx]
       val openApp = PendingIntent.getActivity(
         context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -196,7 +199,7 @@ object WidgetUpdater {
       }
 
       // 2) Günün vakitleri
-      val place = "${prefs.province} / ${prefs.district}"
+      val place = if (prefs.hasLocation) "${prefs.province} / ${prefs.district}" else if (en) "Open the app to set your city" else "Şehrini seçmek için uygulamayı aç"
       val hijri = hijriText(now, en)
       val dayStart = at(now, ts[0]); val dayEnd = at(now, ts[5])
       val dayProgress = ((nowMs - dayStart).toFloat() / (dayEnd - dayStart).coerceAtLeast(1)).coerceIn(0f, 1f)

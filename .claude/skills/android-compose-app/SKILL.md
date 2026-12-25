@@ -268,3 +268,24 @@ gradle/actions/setup-gradle@v5 → `./gradlew assembleDebug` → upload-artifact
 
 ## Konuma göre hava durumu (ücretsiz, ticari kullanım serbest)
 - MET Norway Locationforecast 2.0 (`api.met.no/weatherapi/locationforecast/2.0/compact?lat=&lon=`), CC BY 4.0: arayüzde "MET Norway" atfı zorunlu; User-Agent'ta uygulama adı + iletişim (site) zorunlu. Koordinatı 2 ondalığa yuvarla, 30 dk önbellek. Open-Meteo ücretsiz katmanı ticari değil → kullanma.
+
+## İlk açılış kalıbı (Ezan & Vakit 1.2.2 — her uygulamada kullan)
+- Hazır/uydurma varsayılan gösterme (yanlış şehir = "bu uygulama yanlış" → silinme). Uygulamanın tek ihtiyacını ilk soruda sor, isim sorma.
+- İzin düğmesi, faydayı **kullanıcının kendi verisiyle** gösterdikten sonra gelsin (bugünün vakitleri → "Ezan bildirimini aç"). "Şimdi değil" hep olsun.
+- İzin penceresini ana ekranda açıklamasız çıkarma. İzin reddi/GPS kapalı → açıklama + elle seçme yolu.
+- Dil: yalnız yeni kurulumda telefondan; eski kullanıcının seçimine ve eski varsayılanına dokunma.
+- Reddedilen izin sonradan ana ekrandaki tek kartla hatırlatılır (kapalı / engelli / gecikebilir).
+- Arama kutularında Türkçe harf farkını yok say ("istanb" → İstanbul). Türkçe adlı eşleştirmelerde tek ortak `norm()` kullan;
+  `lowercase()` "İ"yi "i̇" yapar ve eşleşmeyi bozar.
+
+## Zamanlı bildirim denetimi (alarm kullanan her uygulamada)
+- Ekran, bildirim, widget **aynı fonksiyondan** okur; her gün kendi günündeki veriyi alır (bugünün saatini yarına kopyalama).
+- `trigger > now` olan ilk günü seç; "30 sn kala yarına at" gibi paylar bugünün bildirimini yutar.
+- Android 14+ yeni kurulumda `SCHEDULE_EXACT_ALARM` KAPALIDIR: `canScheduleExactAlarms()` bak, faydayı anlatıp ayar sayfasını aç. `USE_EXACT_ALARM` yalnız alarm/takvim uygulamalarına.
+- Alıcı: geç geldiyse (>20 dk) sesli çalma, "x dakika kaldı" deme; bitince sonrakini kur; veri tablosu bitiyorsa arka planda yenile.
+- Birim test: yılın 365 günü × her tür, alarm zinciri uygulama açılmadan yürüyor mu, dakika tablodakiyle aynı mı (`NotificationTimingTest`).
+- Emülatör testi: saati vaktin 25 sn öncesine al + ekranı kapat + `deviceidle force-idle` → bildirim `dumpsys notification`'da ne zaman göründü (`scripts/acilis_denemesi.sh`, `vakit`).
+
+## Günlük geri çağırma bildirimi
+- Günde en çok bir; kullanıcı o gün uygulamayı açtıysa gönderme (`lastOpenDay`); ayrı kanal, sessiz önem; Ayarlar'da anahtar + saat; başka bildirimle çakışırsa kaydır; metinler dönüşümlü ve iki dilde.
+

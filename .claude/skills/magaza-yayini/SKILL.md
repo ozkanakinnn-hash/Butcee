@@ -28,7 +28,8 @@ Aşağıdakilerden biri başarısızsa **yükleme yapma**, önce düzelt:
 1. **Gerçek açılış testi** — `AppLaunchTest` (şablon: `AppLaunchTest.kt.sablon`): `Robolectric.buildActivity(MainActivity).setup()` +
    ana döngüyü ~15 sn ilerlet; iki durum: **yeni kurulum** (onboarding tamamlanmamış, boş veri) ve **eski kullanıcı** (ayarlar dolu).
    Yeni bir ilk-açılış yolu/izin ekranı/tanıtım adımı eklendiyse teste o durumu da ekle. Yeni uygulamada bu test ilk gün yazılır.
-2. **Tam test paketi** yeşil (sayısını söyle).
+2. **Tam test paketi** yeşil (sayısını söyle). Maven 429 verirse init betiğiyle `maven-central.storage-download.googleapis.com/maven2` aynasını öne al; Robolectric `android-all-instrumented` jar'ını da aynadan `~/.m2`'ye indir (sha512 doğrula).
+   Ardından `android-acilis-denemesi.yml` (API 26–36, TR+EN, gerçek alarm ölçümü) çalıştır; "SONUC" satırlarında çökme/ANR 0, "VAKIT" satırlarında gecikme yok.
 3. **Bilinen çökme kalıpları taraması** (hepsi 0 sonuç vermeli):
    - `grep -rn "painterResource(.*R\.mipmap" app/src/main` → uyarlanabilir simge çizilemez, çöker. Logo için PNG ön katman kullan.
    - `painterResource` ile kullanılan her `R.drawable.X`, `<vector>` ya da PNG/WEBP olmalı (`<shape>`, `<selector>`, `<layer-list>` çöker):

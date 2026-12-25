@@ -41,7 +41,7 @@ object WidgetArt {
 
   fun palette(context: Context, prefs: AppPreferences): Palette {
     // Zemin: ana sayfayla aynı, namaz vakitlerine bağlı 12 görselden o anki; görsel üstünde yazı hep açık renk
-    val hero = runCatching { com.example.ui.components.heroImageFor(WidgetUpdater.todayTimes(prefs), null) }.getOrDefault(0)
+    val hero = runCatching { com.example.ui.components.heroImageFor(WidgetUpdater.todayTimes(context, prefs), null) }.getOrDefault(0)
     if (hero != 0) return Palette(0xFF0B2246.toInt(), 0xFF06152F.toInt(), 0xFF168BFA.toInt(), 0xFF55C8FF.toInt(), 0xFFFFFFFF.toInt(), 0xC8F4F8FF.toInt(), 0x8055C8FF.toInt(), true, hero)
     val night = when (prefs.themeMode) {
       AppThemeMode.DARK -> true

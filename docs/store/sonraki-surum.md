@@ -2,8 +2,7 @@
 
 Kullanıcı isteği (21 Aralık 2026): yeni güncelleme şimdilik yayınlanmayacak; değişiklikler sonraki sürümde birlikte çıkacak.
 
-- Sürüm kodu: **en az 15** olmalı (14 / 1.2.2 dahili test kanalına yüklendi, o yüzden kullanıldı). Ad: 1.2.2.
-- Dahili testteki 14, oynatıcısız (kapak kartı) eski denemedir; sonraki sürüm onun yerine geçer.
+- Sürüm: **1.2.2 / kod 16** (14 dahili teste yüklendi; 15 hiç yüklenmedi). Kullanıcı 25 Aralık 2026'da hazırlanmasını onayladı; hedef kanal **dahili test**.
 
 ## İçerik
 1. Kur'an Dinle / Kâbe Canlı: uygulama içi oynatıcı `android-youtube-player` kütüphanesiyle (13.1.0).
@@ -16,8 +15,17 @@ Kullanıcı isteği (21 Aralık 2026): yeni güncelleme şimdilik yayınlanmayac
    formunda "Yaklaşık konum" beyanının saat için de geçerli olduğunu kontrol et.
    Sebep: Play'de "Saat" sekmesi görünmüyor; olası Wear kalite reddi (telefonsuz açılınca yalnız "--:--").
 
+4. İlk açılış: hazır şehir (Manisa/Saruhanlı) ve isim adımı kalktı. "Neredesin?" → bugünün vakitleriyle ezan bildirimi → izin kapalıysa
+   "tam dakikasında" alarm izni. Dil telefondan gelir. Ana sayfada bildirim kapalı / engelli / gecikebilir uyarı kartı.
+5. Vakit: ekran, bildirim ve widget tek kaynaktan (`PrayerTable`). Resmî yıllık tablo saklanır, arka planda yenilenir.
+   Düzelenler: öğle/ikindi/yatsı "vaktinden önce" hatırlatmaları hiç gelmiyordu; başka hesap yönteminde bildirim ekrandan farklı saatte
+   geliyordu; günlerce açılmayan telefonda eski saatler kalıyordu; vakte saniyeler kala açılan uygulama o ezanı atlatıyordu.
+6. Kıble: adında İ, Ş, Ç, Ğ, Ü, Ö geçen illerde konum izni yoksa pusula açılmıyordu; kalibrasyon ekranı her açılışta çıkıyordu;
+   manyetik etkide sessizce yanlış gösteriyordu (artık uyarır).
+7. Günün Hatırlatması: günde en çok bir manevi bildirim (21:00, saati seçilir, kapatılır); o gün uygulama açıldıysa gelmez.
+
 ## Yayın öncesi (magaza-yayini → ÇÖKME KAPISI)
-- Önce dahili/kapalı test → ön lansman raporu + kullanıcı telefonunda Kur'an Dinle ve Kâbe Canlı'da video gerçekten görünüyor mu.
+- Önce dahili test → ön lansman raporu + kullanıcı telefonunda Kur'an Dinle ve Kâbe Canlı'da video gerçekten görünüyor mu.
 - Sürüm notu taslağı:
-  - tr: "Kur'an Dinle ve Kâbe Canlı videoları uygulama içinde oynatılıyor" / "Kıble pusulası telefon yan tutulduğunda da doğru gösteriyor" / "Saat uygulaması telefon olmadan da namaz vakitlerini gösteriyor"
-  - en: "Quran audio and Kaaba live videos play inside the app" / "Qibla compass is correct when the phone is held sideways" / "The watch app now shows prayer times without the phone"
+  - tr: "Ezan bildirimleri daha güvenilir, vaktinden önce hatırlatma düzeltildi" / "İlk kurulum kısaldı" / "Kıble pusulası iyileştirildi" / "Günde bir manevi hatırlatma (Ayarlar'dan kapatılabilir)" / "Kur'an Dinle ve Kâbe Canlı uygulama içinde oynatılıyor" / "Saat uygulaması telefon olmadan da vakitleri gösteriyor"
+  - en: "More reliable adhan notifications; reminders before prayers fixed" / "Shorter first setup" / "Improved qibla compass" / "One daily spiritual reminder (can be turned off in Settings)" / "Quran audio and Kaaba live play inside the app" / "The watch app shows prayer times without the phone"

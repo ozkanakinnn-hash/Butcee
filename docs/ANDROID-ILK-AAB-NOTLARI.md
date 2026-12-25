@@ -4,7 +4,7 @@ Kullanıcı isteği (28 Kasım 2026): Android kapalı testi (12 kişi × 14 gün
 dokunulmuyor. Aşağıdakiler test bitince yapılacak ilk AAB'ye (üretim) girecek. iOS'ta düzeltildi:
 `ios/RamazanRehberi/Core/PrayerService.swift`, `PrayerCore.swift`, `DiyanetSource.swift`, testler `CoreTests.swift`.
 
-## 1. Namaz vakitleri 1 dk sapıyor (ÖNEMLİ — dakikası dakikasına olmalı)
+## 1. Namaz vakitleri 1 dk sapıyor — ✅ 1.2.2 (kod 16) ile yapıldı (`data/PrayerTable.kt`)
 
 **Sebep:** `data/PrayerRepository.getPrayerTimes()` o günün vaktini önbellekte bulursa kaynağına bakmadan
 döndürüyor. Diyanet'e o an ulaşılamadıysa (ağ yok, zaman aşımı, ilçe eşleşmedi) Aladhan ya da yerel hesap
@@ -35,7 +35,7 @@ değeri `saveCache()` ile kaydediliyor ve **o gün bir daha Diyanet'e sorulmuyor
 ## 2. Alarm hassasiyeti (kontrol edildi, sorun yok — bilgi)
 - Ezan, sahur ve iftar alarmları `setAlarmClock` ile kuruluyor (dakikası dakikasına, Doze muaf). İzin yoksa
   `setAndAllowWhileIdle`'a düşüyor: **bu birkaç dakika gecikebilir**. Bildirim sihirbazı izni istiyor; izin
-  verilmemişse ana ekranda kalıcı bir uyarı kartı göstermek düşünülebilir.
+  verilmemişse ana ekranda uyarı kartı çıkar (1.2.2, `NotificationStatusCard`).
 - `IFTAR_LIVE` (canlı sayaç) 3 dk, `FASTING_TIP` 15 dk pencereli. Bunlar ezan değil; bilerek böyle.
 
 ## 3. iOS ile ortak tutulacak yeni özellikler (App Store 4.3(a) reddi sonrası) — kullanıcı onayladı
