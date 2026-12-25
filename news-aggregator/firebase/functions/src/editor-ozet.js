@@ -663,6 +663,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     if (!d.vat) continue;
     const story = byId.get(id);
     if (!story) continue;
+    if (require('./importance').haberDegil(story.title)) continue; // burç/tanıtım: yeni yayıncı eklenince yeniden yayına girmesin
     const verify = verifyOf(story, now);
     // Puan tazelemesi: başlıksız (yalnız yayıncı başlıklı) olay akışa alınmaz
     const published = verify.score >= min && Boolean(d.title);
