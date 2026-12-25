@@ -300,3 +300,15 @@ description: Flutter/FlutterFlow + Firebase (Firestore, Cloud Functions) uygulam
 - Yapay zekâ metninde Türkçe harf düşebilir ("silahli"): harf oranını denetle, kusuru söyleyip öteki modele bir kez yeniden yazdır.
 - Görev akışı dala kendi kaydını atıyorsa push'tan önce `git fetch`; dağıtımı push'un başarılı olduğunu görmeden başlatma
   (`cmd | tail` push hatasını gizler).
+
+## Web sitesi, cihaz testi ve sosyal görsel dersleri (25 Aralık 2026)
+- "Uygulama tasarımını siteye uygula" = site düzeni kalır, yalnız TEMA gelir (renk, yazı tipi, kart şeridi). Alt bar/uygulama sekmesi koyma.
+  Renkleri tek `tema.css` dosyasında tut; ana sayfa, yasal sayfalar ve sunucuda çizilen paylaşım sayfası aynı dosyayı kullansın.
+  Yazı tipini siteden sun (`@fontsource-variable/*` woff2, latin + latin-ext: Türkçe ş/ğ/İ ikincisindedir).
+- Yazılı marka kartı fotoğraf değildir: listede küçük resim olarak gösterme (başlığı tekrar eder), yalnız `og:image`'da kullan.
+- `android-emulator-runner` betiği `sh` ile çalışır: `PIPESTATUS` yoktur. Adımları ayrı bir bash dosyasına koy; `adb logcat`'e süre sınırı ver.
+- CI'da `google-services.json` sır olarak saklanmak zorunda değil: Firebase Management API'den (`androidApps/{id}/config`) indir,
+  paket adını denetle (yanlış paketli sır saatler kaybettirdi).
+- `MaterialApp`'te `home` ile `onGenerateInitialRoutes` birlikte verilmez; açılış testini gerçek `main` ile yaz.
+- X kapağı 1500x600 (2,5:1). Üstte saat + 4 düğme, sol altta profil fotoğrafı içeriği kapatır: yazıyı orta-sağa koy, telefonda kontrol ettir.
+- Türkçe harf denetimini kaynak metinle karşılaştır; yalnız orana bakmak doğru kısa başlıkları eler.
