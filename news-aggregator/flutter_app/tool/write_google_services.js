@@ -5,12 +5,13 @@
  * Tablet/telefonda kopyalanırken eklenen satır sonlarını (sarma) onarır, paket adını kontrol eder.
  * Dosya içeriği gizli sayılmasa da kayda yalnızca özet bilgi yazılır.
  *
- * Kullanım: node tool/write_google_services.js [hedef] [beklenen_paket]
+ * Kullanım: node tool/write_google_services.js [hedef] [beklenen_paket] [--istege-bagli]
+ *   --istege-bagli: dosya başka paket içinse hata yerine uyarı verilir, APK Firebase olmadan derlenir (test derlemesi).
  */
 const fs = require('node:fs');
 
 const target = process.argv[2] || 'android/app/google-services.json';
-const expectedPackage = process.argv[3] || 'com.haberakisi.haber_akisi';
+const expectedPackage = process.argv[3] || 'akinai.app1';
 const raw = (process.env.NEWS_GOOGLE_SERVICES_JSON || '').replace(/^﻿/, '').trim();
 
 if (!raw) {
@@ -65,6 +66,10 @@ if (!projectId || packages.length === 0) {
   process.exit(1);
 }
 if (!packages.includes(expectedPackage)) {
+  if (process.argv.includes('--istege-bagli')) {
+    console.log(`::warning::NEWS_GOOGLE_SERVICES_JSON "${expectedPackage}" paketini içermiyor; test APK'sı Firebase olmadan derleniyor. Secret'ı güncelleyin.`);
+    process.exit(0);
+  }
   console.log(`::error::google-services.json "${expectedPackage}" paketini içermiyor (bulunan: ${packages.join(', ')}). ` +
     'Yanlış Firebase projesinden indirilmiş olabilir; Haber projesinde bu paket adıyla Android uygulaması ekleyin.');
   process.exit(1);
