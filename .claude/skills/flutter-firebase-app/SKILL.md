@@ -283,3 +283,20 @@ description: Flutter/FlutterFlow + Firebase (Firestore, Cloud Functions) uygulam
 - Belirti: iş hiç adım çalıştırmadan birkaç saniyede düşer; neden `check-runs/{iş}/annotations` içindedir
   ("recent account payments have failed or your spending limit…"). Bu ileti kota bitince de çıkar.
 - "The job was not acquired by Runner" (macOS): GitHub'da boş makine yok; kod hatası değildir, yeniden dene.
+
+## Haber/okuma uygulaması arayüzü (kullanıcı onaylı kalıp, 25 Aralık 2026) ⭐
+- Beğenilen dil: lacivert zemin, kart rengi zemine yakın, solda 3-4 px mavi şeritli yuvarlak kutu (acilde kırmızı), büyük harfli mavi kategori
+  + yanında küçük zaman, kalın sans başlık. Gri/antrasit tema ve logo İSTENMEDİ. Kapak kartlarına (X) tarih yazılmaz.
+- Emoji ve şimşek amatör bulundu: bildirimde ve ekranda kullanma (alt bardaki "Son Dakika" simgesi hariç).
+- Alt bar en çok 4 sekme. Dağınık araçlar (deprem, piyasa, hava, skor) tek "Canlı Takip" sekmesinde; hepsi bir sayfada, önemli olan
+  (oynanan maç, büyük deprem) kendiliğinden üste çıkar. Kişisel her şey tek sekmede, her satır şu anki değerini gösterir.
+- Tek ortak kutu bileşeni (`StripeCard`) yaz, bütün listeler onu kullansın. Tek sayfalık bileşenlere `embedded` seçeneği ver:
+  aynı sayfa hem tek başına hem sekme içinde açılır.
+- Uzaktan ayar belgesi (sekme sırası/adı, bölümler, sayılar, eşikler) güncellemesiz değişiklik sağlar; bilinmeyen değer yok sayılır.
+- Aynı haber bir ekranda iki kez görünmesin (manşet, liste, yerel ortak süzülür).
+- Doğrulama: gerçek kodla koyu + açık ekran çekimi; ayrıca 320 px genişlik ve 1,3-1,5 yazı ölçeğinde taşma testi. Satırda etiket önce gelir,
+  değere en çok genişliğin %40'ı verilir (yoksa "Kaydedilenle/r" gibi bölünür).
+- Widget testinde dokunma efekti `ink_sparkle` SkSL hatası verirse temaya `splashFactory: InkRipple.splashFactory` koy.
+- Yapay zekâ metninde Türkçe harf düşebilir ("silahli"): harf oranını denetle, kusuru söyleyip öteki modele bir kez yeniden yazdır.
+- Görev akışı dala kendi kaydını atıyorsa push'tan önce `git fetch`; dağıtımı push'un başarılı olduğunu görmeden başlatma
+  (`cmd | tail` push hatasını gizler).
