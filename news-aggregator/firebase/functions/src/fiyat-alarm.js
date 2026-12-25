@@ -34,7 +34,7 @@ function alarmMessage(token, al) {
   return {
     token,
     notification: {
-      title: `🔔 ${name} ${fmt(Number(al.v), al.a)} ${al.up ? 'üstüne çıktı' : 'altına indi'}`,
+      title: `${name} ${fmt(Number(al.v), al.a)} ${al.up ? 'üstüne çıktı' : 'altına indi'}`,
       body: `Şu an ${fmt(al.cur, al.a)} · Piyasalar`,
     },
     data: { type: 'market', asset: al.a },

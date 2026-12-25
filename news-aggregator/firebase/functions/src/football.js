@@ -289,37 +289,37 @@ function buildMatchMessage(event, match, now = new Date(), { ignoreQuiet = false
       const s = event.scorer;
       const minute = s ? `${s.minute}${s.extra ? '+' + s.extra : ''}'` : '';
       const who = s && s.player ? ` ${s.player}${s.detail === 'Own Goal' ? ' (k.k.)' : s.detail === 'Penalty' ? ' (pen.)' : ''}` : '';
-      title = `⚽ GOL! ${scoreLine(event.score ? { ...match, goals: event.score } : match)}`;
+      title = `GOL: ${scoreLine(event.score ? { ...match, goals: event.score } : match)}`;
       body = `${minute}${who} — ${team}`.trim();
       channelId = 'goal_alert';
       break;
     }
     case 'goal_cancelled':
-      title = `❌ Gol iptal: ${scoreLine(match)}`;
+      title = `Gol iptal: ${scoreLine(match)}`;
       body = `${match[event.side].name} golü geçersiz sayıldı (VAR)`;
       channelId = 'goal_alert';
       break;
     case 'red_card': {
       const c = event.card;
       const minute = c ? `${c.minute}${c.extra ? '+' + c.extra : ''}'` : '';
-      title = `🟥 Kırmızı kart: ${match[event.side].name}`;
+      title = `Kırmızı kart: ${match[event.side].name}`;
       body = `${minute} ${c && c.player ? c.player : ''}${c && c.second_yellow ? ' (ikinci sarı)' : ''} · ${scoreLine(match)}`.trim();
       break;
     }
     case 'kickoff':
-      title = `🟢 Maç başladı`;
+      title = 'Maç başladı';
       body = `${match.home.name} - ${match.away.name}`;
       break;
     case 'halftime':
-      title = `⏸ İlk yarı bitti`;
+      title = 'İlk yarı bitti';
       body = scoreLine(match);
       break;
     case 'second_half':
-      title = `▶️ İkinci yarı başladı`;
+      title = 'İkinci yarı başladı';
       body = scoreLine(match);
       break;
     case 'fulltime':
-      title = `🏁 Maç sonucu`;
+      title = 'Maç sonucu';
       body = scoreLine(match);
       break;
     default:
@@ -376,7 +376,7 @@ function clockAnchor(prev, next, now = Date.now(), offsetSec = DEFAULT_CLOCK_OFF
   return { period, anchor_ms: anchor, v: CLOCK_VERSION, offset_sec: offsetSec };
 }
 
-/** Panelde skorun altı: o takımın golleri ("⚽ 21' K. Yıldız, 55' Arda") ve kırmızı kartları; yoksa takım adı. */
+/** Panelde skorun altı: o takımın golleri ("21' K. Yıldız, 55' Arda") ve kırmızı kartları; yoksa takım adı. */
 function scorerLine(match, side) {
   const team = match[side] || {};
   const min = (e) => `${e.minute}${e.extra ? '+' + e.extra : ''}'`;
@@ -384,9 +384,9 @@ function scorerLine(match, side) {
   const reds = (match.red_cards || []).filter((c) => c.team_id === team.id);
   const parts = [];
   if (goals.length) {
-    parts.push('⚽ ' + goals.map((g) => `${min(g)} ${g.player || ''}${g.detail === 'Own Goal' ? ' (k.k.)' : g.detail === 'Penalty' ? ' (pen.)' : ''}`.trim()).join(', '));
+    parts.push(goals.map((g) => `${min(g)} ${g.player || ''}${g.detail === 'Own Goal' ? ' (k.k.)' : g.detail === 'Penalty' ? ' (pen.)' : ''}`.trim()).join(', '));
   }
-  if (reds.length) parts.push('🟥 ' + reds.map((c) => `${min(c)} ${c.player || ''}`.trim()).join(', '));
+  if (reds.length) parts.push('Kırmızı kart: ' + reds.map((c) => `${min(c)} ${c.player || ''}`.trim()).join(', '));
   return parts.length ? parts.join(' · ') : team.name || '';
 }
 
@@ -397,11 +397,11 @@ function eventLines(match, side) {
   const rows = [
     ...(match.goal_events || []).filter((g) => g.team_id === team.id).map((g) => ({
       at: g.minute * 100 + (g.extra || 0),
-      text: `⚽ ${min(g)} ${g.player || ''}${g.detail === 'Own Goal' ? ' (k.k.)' : g.detail === 'Penalty' ? ' (pen.)' : ''}`.trim(),
+      text: `${min(g)} ${g.player || ''}${g.detail === 'Own Goal' ? ' (k.k.)' : g.detail === 'Penalty' ? ' (pen.)' : ''}`.trim(),
     })),
     ...(match.red_cards || []).filter((c) => c.team_id === team.id).map((c) => ({
       at: c.minute * 100 + (c.extra || 0),
-      text: `🟥 ${min(c)} ${c.player || ''}${c.second_yellow ? ' (2. sarı)' : ''}`.trim(),
+      text: `${min(c)} ${c.player || ''} kırmızı kart${c.second_yellow ? ' (2. sarı)' : ''}`.trim(),
     })),
   ];
   return rows.sort((a, b) => a.at - b.at).map((r) => r.text).join('\n');
@@ -419,11 +419,11 @@ function buildTimeline(match) {
   const rows = [
     ...(match.goal_events || []).map((g) => ({
       at: at(g), side: sideOf(g.team_id), min: min(g),
-      text: `⚽ ${g.player || ''}${g.detail === 'Own Goal' ? ' (k.k.)' : g.detail === 'Penalty' ? ' (pen.)' : ''}`.trim(),
+      text: `Gol: ${g.player || ''}${g.detail === 'Own Goal' ? ' (k.k.)' : g.detail === 'Penalty' ? ' (pen.)' : ''}`.trim(),
     })),
-    ...(match.yellow_cards || []).map((c) => ({ at: at(c), side: sideOf(c.team_id), min: min(c), text: `🟨 ${c.player || ''}`.trim() })),
+    ...(match.yellow_cards || []).map((c) => ({ at: at(c), side: sideOf(c.team_id), min: min(c), text: `Sarı kart: ${c.player || ''}`.trim() })),
     ...(match.red_cards || []).map((c) => ({
-      at: at(c), side: sideOf(c.team_id), min: min(c), text: `🟥 ${c.player || ''}${c.second_yellow ? ' (2. sarı)' : ''}`.trim(),
+      at: at(c), side: sideOf(c.team_id), min: min(c), text: `Kırmızı kart: ${c.player || ''}${c.second_yellow ? ' (2. sarı)' : ''}`.trim(),
     })),
   ].sort((a, b) => a.at - b.at);
   const short = match.status && match.status.short;
@@ -436,12 +436,7 @@ function buildTimeline(match) {
     rows.push({ at: 4599, side: 'S', min: '', text: `İLK YARI ${ht.home} – ${ht.away}` });
     rows.sort((a, b) => a.at - b.at);
   }
-  // Ev sahibi olayında metin solda, deplasmanda sağda; emoji deplasmanda sona alınır (taslaktaki gibi)
-  const lines = rows.map((r) => {
-    if (r.side !== 'A') return `${r.side}|${r.min}|${r.text}`;
-    const m = /^(\S+)\s(.*)$/u.exec(r.text);
-    return `A|${r.min}|${m ? `${m[2]} ${m[1]}` : r.text}`;
-  });
+  const lines = rows.map((r) => `${r.side}|${r.min}|${r.text}`); // ev sahibi solda, deplasman sağda (telefon çizer)
   return lines.slice(-9).join('\n');
 }
 
@@ -470,7 +465,7 @@ function panelHeadline(match) {
   const side = p.team_id === (match.home && match.home.id) ? match.home : match.away;
   const who = [p.player, side ? `(${shortOf(side)})` : ''].filter(Boolean).join(' ');
   const min = `${p.minute}${p.extra ? '+' + p.extra : ''}'`;
-  return p.scored ? `🎯 Penaltı golü ${min} ${who}` : `❌ Kaçan penaltı ${min} ${who}`;
+  return p.scored ? `Penaltı golü ${min} ${who}` : `Kaçan penaltı ${min} ${who}`;
 }
 
 /** Panel gerçek maç saatini gösterir (TV yayını ~20–30 sn geriden gelir). İstenirse geri kaydırma:

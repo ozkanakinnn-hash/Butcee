@@ -51,7 +51,7 @@ test('tick: maç yokken API çağrılmaz; canlı maçta tur atar, aralığı kor
   frames.push(mk('1H', 1, 0, [{ time: { elapsed: 11 }, team: { id: 645 }, player: { name: 'M. Icardi' }, type: 'Goal', detail: 'Normal Goal' }]));
   assert.equal(await tick(db, makeApi, messaging), 'polled');
   assert.equal(api.used, 1);
-  assert.deepEqual(sent.map((m) => m.notification.title), ['⚽ GOL! Galatasaray 1-0 Fenerbahçe']);
+  assert.deepEqual(sent.map((m) => m.notification.title), ['GOL: Galatasaray 1-0 Fenerbahçe']);
   assert.ok((await db.doc('football_meta/state').get()).get('next_poll_at'));
   // Canlı skor paneli: aynı turda veri mesajı (bildirim geçmişine yazılmaz)
   assert.equal(panels.length, 1);
@@ -67,7 +67,7 @@ test('tick: maç yokken API çağrılmaz; canlı maçta tur atar, aralığı kor
   // 5) Aralık dolunca tekrar tur; maç bitti → sonuç bildirimi
   frames.push(mk('FT', 1, 0, [{ time: { elapsed: 11 }, team: { id: 645 }, player: { name: 'M. Icardi' }, type: 'Goal', detail: 'Normal Goal' }]));
   assert.equal(await tick(db, makeApi, messaging, Date.now() + 70_000), 'polled');
-  assert.equal(sent[sent.length - 1].notification.title, '🏁 Maç sonucu');
+  assert.equal(sent[sent.length - 1].notification.title, 'Maç sonucu');
   assert.equal(panels[panels.length - 1].data.finished, '1', 'maç bitince panel son kez "bitti" olarak güncellenir');
   assert.equal(await tick(db, makeApi, messaging, Date.now() + 200_000), 'idle', 'biten maç izlenmez');
 });
@@ -112,7 +112,7 @@ test('tick + Highlightly: günlük bütçe sayılır, lig kimliği saklanır, go
   events = [{ team: { id: 1 }, time: "21'", type: 'Goal', player: 'C. Immobile' }];
   assert.equal(await tick(db, makeApi, messaging), 'polled');
   assert.deepEqual(calls, ['/leagues', '/matches']);
-  assert.equal(sent[0].notification.title, '⚽ GOL! Beşiktaş 1-0 Trabzonspor');
+  assert.equal(sent[0].notification.title, 'GOL: Beşiktaş 1-0 Trabzonspor');
   let meta = (await db.doc('football_meta/state').get()).data();
   assert.equal(meta.req_used, 2);
   assert.equal(meta.provider_league_id, 71);
@@ -180,7 +180,7 @@ test('hızlı mod: istek hakkı bolsa görev içinde 15 sn arayla birden çok ko
   assert.equal(pro.r, 'polled');
   assert.equal(pro.calls, 4, '50 sn pencerede 15 sn arayla 4 kontrol');
   assert.deepEqual(pro.sleeps, [15000, 15000, 15000]);
-  assert.equal(pro.sent.filter((m) => m.notification.title.startsWith('⚽ GOL')).length, 1, '3. kontrolde gelen gol aynı görevde bildirildi');
+  assert.equal(pro.sent.filter((m) => m.notification.title.startsWith('GOL')).length, 1, '3. kontrolde gelen gol aynı görevde bildirildi');
   const free = await run(60);
   assert.equal(free.calls, 1, 'ücretsiz bütçede görev içinde tekrar yok');
 });
@@ -293,7 +293,7 @@ test('milli maç: lig maçı olmayan gün Türkiye maçı bulunur; panel nationa
   let p = panels[panels.length - 1];
   assert.equal(p.condition, "'national_tr' in topics");
   assert.equal(p.data.alert, 'goal');
-  assert.equal(p.data.alert_title, '⚽ GOL! Türkiye 1-0 Belçika');
+  assert.equal(p.data.alert_title, 'GOL: Türkiye 1-0 Belçika');
   assert.equal(p.data.gh, '1');
 
   // Rakibin golü: panel sesli uyarır
@@ -314,7 +314,7 @@ test('milli maç: lig maçı olmayan gün Türkiye maçı bulunur; panel nationa
   await db.doc('football_meta/state').update({ next_poll_at: null });
   await tick(db, makeApi, messaging, Date.now() + 300_000);
   assert.equal(panels[panels.length - 1].data.alert, 'fulltime');
-  assert.equal(panels[panels.length - 1].data.alert_title, '🏁 Maç sonucu');
+  assert.equal(panels[panels.length - 1].data.alert_title, 'Maç sonucu');
   assert.equal(real(sent).length, 0);
   assert.equal(panels[panels.length - 1].data.finished, '1');
 });

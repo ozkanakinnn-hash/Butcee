@@ -55,7 +55,7 @@ test('gol: aynı turda iki gol kendi ara skoruyla yazılır', () => {
   const ev = fb.diffMatch(m(1, 3), m(1, 5)).filter((e) => e.type === 'goal');
   assert.deepEqual(ev.map((e) => e.score), [{ home: 1, away: 4 }, { home: 1, away: 5 }]);
   const titles = ev.map((e) => fb.buildMatchMessage(e, m(1, 5), new Date(NOW)).notification.title);
-  assert.deepEqual(titles, ['⚽ GOL! Eyüpspor 1-4 Başakşehir', '⚽ GOL! Eyüpspor 1-5 Başakşehir']);
+  assert.deepEqual(titles, ['GOL: Eyüpspor 1-4 Başakşehir', 'GOL: Eyüpspor 1-5 Başakşehir']);
 });
 
 // ── Telegram paneli ──

@@ -61,10 +61,10 @@ function temizBaslik(t) {
  */
 function bultenAdi(now = Date.now()) {
   const h = new Date((typeof now === 'number' ? now : now.getTime()) + 3 * 3_600_000).getUTCHours();
-  if (h >= 5 && h < 11) return '☀️ Sabah Bülteni';
-  if (h >= 11 && h < 15) return '🕛 Öğle Bülteni';
-  if (h >= 15 && h < 21) return '🌆 Akşam Bülteni';
-  return '🌙 Gece Bülteni';
+  if (h >= 5 && h < 11) return 'Sabah Bülteni';
+  if (h >= 11 && h < 15) return 'Öğle Bülteni';
+  if (h >= 15 && h < 21) return 'Akşam Bülteni';
+  return 'Gece Bülteni';
 }
 
 /**
@@ -73,8 +73,9 @@ function bultenAdi(now = Date.now()) {
  *  news           : kategori özetleri — varsayılan ses
  *  quiet          : gece 00:00–08:00 — sessiz (olağanüstü durum haberleri hariç)
  */
-const BREAKING_TITLE = '🔴 SON DAKİKA';
-const ONEMLI_TITLE = '⚡ ÖNEMLİ GELİŞME';
+// İÇ ETİKET: telefona bu hâliyle gitmez. Göndermeden önce src/bildirim-metni.js başlığa haberi, altına özeti yazar.
+const BREAKING_TITLE = 'SON DAKİKA';
+const ONEMLI_TITLE = 'ÖNEMLİ GELİŞME';
 const BRAND_COLOR = '#0B1F3A'; // lacivert (logo)
 
 /** Tek bir kategori bildirimi için FCM mesajı oluşturur (saf fonksiyon; test edilir). */
@@ -153,10 +154,10 @@ const MAJOR_MAX_AGE_MS = 2 * 60 * 60 * 1000;
 const MAJOR_SKIP_CATEGORIES = new Set(['spor', 'magazin']); // son dakika kaynağı değilse
 // Günde 4 bülten (uygulamadaki Bugün → günün bülteni). Bildirim yalnız sabah ve akşam (notify: false → yalnız belge).
 const BULLETIN_SLOTS = [
-  { minute: 8 * 60 + 30, title: '☀️ 5 dakikada gündem', key: 'am', name: 'Sabah gündemi' },
-  { minute: 12 * 60 + 30, title: '🕛 Öğle gündemi', key: 'noon', name: 'Öğle gündemi', notify: false },
-  { minute: 19 * 60, title: '🌙 Akşam gündemi', key: 'pm', name: 'Akşam gündemi' },
-  { minute: 22 * 60 + 30, title: '🌌 Gece gündemi', key: 'night', name: 'Gece gündemi', notify: false },
+  { minute: 8 * 60 + 30, title: '5 dakikada gündem', key: 'am', name: 'Sabah gündemi' },
+  { minute: 12 * 60 + 30, title: 'Öğle gündemi', key: 'noon', name: 'Öğle gündemi', notify: false },
+  { minute: 19 * 60, title: 'Akşam gündemi', key: 'pm', name: 'Akşam gündemi' },
+  { minute: 22 * 60 + 30, title: 'Gece gündemi', key: 'night', name: 'Gece gündemi', notify: false },
 ];
 const BULLETIN_WINDOW_MIN = 120; // slot saatinden sonra en geç 2 saat içinde
 const BULLETIN_ITEMS = 4; // bildirimde görünen satır
@@ -202,7 +203,7 @@ function pendingEntry(categoryId, categoryName, articles, prev) {
 }
 
 /**
- * Özet bildirimi: başlık o saatin bülteni ("🌆 Akşam Bülteni"), gövde TEK haber gibi (en öne çıkan haberin başlığı +
+ * Özet bildirimi: başlık o saatin bülteni ("Akşam Bülteni"), gövde TEK haber gibi (en öne çıkan haberin başlığı +
  * kaynak). Madde madde liste yok (22 Aralık, sahibin isteği). Diğer kategoriler uygulamadaki bültende görünür.
  */
 function buildDigestMessage(entries, now = new Date(), level = 'lvl_all') {
@@ -289,7 +290,6 @@ function planDigest(profile, st, categoryAdds, now, stories = [], gonderilen = [
       const msg = buildNewsMessage({ categoryId: e.category_id, categoryName: e.name, articles, now: new Date(now) });
       delete msg.topic;
       msg.condition = levelCondition([e.category_id], profile.level);
-      msg.notification.body += ` · ${e.sources} kaynakta`;
       msg.ttlMs = 2 * 3_600_000; // 2sa — eski bildirim gece teslim edilmesin
       messages.push(msg);
     } else if (ready.length > 1) {
@@ -349,7 +349,6 @@ function buildMajorMessage(story, now, score = null) {
     msg.android.priority = 'high';
   }
   if (score) msg.data.level = String(score.level);
-  if (story.srcs.length >= 2) msg.notification.body += ` · ${story.srcs.length} kaynakta`;
   msg.android.collapseKey = 'news_major';
   msg.android.notification.tag = `major_${story.id}`;
   msg.data.importance = String(story.srcs.length);
@@ -431,7 +430,7 @@ function mansetSec(picks = [], hafiza = [], now = Date.now()) {
 
 /** Günün bülteni (en çok kaynağın verdiği haberler). */
 function buildBulletinMessage(slot, stories, now, briefingId = '') {
-  // Başlık bülten adı ("☀️ Sabah Bülteni"), gövde manşet haber (tek haber gibi); bültenin tamamı uygulamada açılır
+  // Başlık bülten adı ("Sabah Bülteni"), gövde manşet haber (tek haber gibi); bültenin tamamı uygulamada açılır
   const top = stories[0];
   const footer = [top.source ? `Kaynak: ${top.source}` : '', stories.length > 1 ? `bültende ${stories.length - 1} haber daha` : ''].filter(Boolean).join(' · ');
   return {
@@ -491,7 +490,9 @@ function bildirimTeshis(state = {}, { now = Date.now(), verifyMin = NOTIFY_VERIF
  */
 const NOTIFY_VERIFY_DEFAULT = 75;
 
-function planNotifications({ results, categories, state = {}, now = Date.now(), ai = null, verifyMin = 0, gonderilen = [] }) {
+function planNotifications({ results, categories, state = {}, now = Date.now(), ai = null, verifyMin = 0, gonderilen = [], atla = new Set() }) {
+  // `atla`: özeti henüz yok/içi boş haberler (src/bildirim-metni.js). Bildirime seçilmez, "gönderildi" de sayılmaz; özeti
+  // düzelince sonraki turda yeniden aday olur.
   const gh = require('./gonderilen');
   const hafiza = [...gonderilen]; // son 24 saatte gidenler + bu planda eklenenler (son dakika, bülten, özet ortak)
   const planla = (m, o = {}) => { m.plan = { ham: (m.data || {}).title || '', ...o }; hafiza.push(gh.kayit(m, { now, ...o })); messages.push(m); };
@@ -567,6 +568,7 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
     .map((s) => ({ s, score: scoreStory(s, { now, maxAgeMs: MAJOR_MAX_AGE_MS }) }))
     .filter(({ score }) => score.level <= LEVEL.IMPORTANT)
     .filter(({ s }) => !require('./guard').blockReason(s, now)) // Faz 1 yayın güvenliği
+    .filter(({ s }) => !atla.has(s.id))
     .filter(({ s }) => verified(s)) // 1.2: teyitli (doğrulanmış) olay
     .filter(({ s }) => bildirimTaze(s, now)) // 22 Aralık: 4 saatlik "toplantı bugün yapılıyor" bildirimi gitti
     .filter(({ score }) => !night || score.night)
@@ -633,6 +635,7 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
   const hakemler = Object.fromEntries(Object.entries(state.hakem || {}).filter(([, d]) => d && now - (d.at || 0) < 24 * 3_600_000));
   next.hakem = hakemler;
   const minor = stories
+    .filter((s) => !atla.has(s.id))
     .filter((s) => now - (s.last_ms || 0) < 60 * 60_000 && now - (s.first_ms || s.last_ms || 0) < MAX_BREAKING_AGE_MS)
     .filter((s) => s.id !== br.last_minor_id && !isClickbait(s.title || '') && !isRoutine(s.title || ''))
     .filter((s) => { const sv = sdM.seviye({ title: s.title, brief: { n: s.srcs.length } }); return sv === 'flas' || (sv && mkM.genisKitle(s.title)); })
@@ -647,7 +650,6 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
     const msg = buildNewsMessage({ categoryId: BREAKING_CATEGORY_ID, categoryName: 'Son Dakika', articles, breaking: true, now: new Date(now) });
     delete msg.topic;
     msg.condition = `'${topicFor(BREAKING_CATEGORY_ID)}' in topics && '${PROFILES.all.level}' in topics`;
-    msg.notification.body += ` · ${s.srcs.length} kaynakta`;
     planla(msg, { tur: 'son_dakika', story: s });
     br.last_minor_at = now;
     br.last_minor_id = s.id;
@@ -666,7 +668,7 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
       bul.briefing_key = key;
       // Bildirim yalnızca bülten saatinde ve bildirimli dilimde (öğle/gece yalnız belge)
       if (inWindow && bul.last !== key && slot.notify !== false) {
-        planla(buildBulletinMessage(slot, mansetSec(picks.slice(0, BULLETIN_ITEMS), hafiza, now), now, briefing.id), { tur: 'bulten', anahtar: `bulten:${key}` });
+        planla(buildBulletinMessage(slot, mansetSec([...picks.slice(0, BULLETIN_ITEMS)].sort((a, b) => Number(atla.has(a.id)) - Number(atla.has(b.id))), hafiza, now), now, briefing.id), { tur: 'bulten', anahtar: `bulten:${key}` });
         bul.last = key;
         bul.last_ms = now;
       }
@@ -676,7 +678,7 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
 
   // 6) Kategori özetleri en son: aynı turda son dakika ya da bültenle giden haber özete girmez
   for (const [k, profile] of Object.entries(PROFILES)) {
-    const { messages: m, state: s } = planDigest(profile, state[k] || {}, byCategory, now, verifyMin ? stories.filter(verified) : stories, hafiza);
+    const { messages: m, state: s } = planDigest(profile, state[k] || {}, byCategory, now, (verifyMin ? stories.filter(verified) : stories).filter((x) => !atla.has(x.id)), hafiza);
     for (const x of m) planla(x, { tur: 'ozet' });
     next[k] = s;
   }
@@ -828,7 +830,7 @@ async function polishWithAi(db, messages) {
 }
 
 /**
- * FLAŞ hakemi (src/flas-hakemi.js): "🔴 SON DAKİKA" başlıklı mesajlar için karar. "Acil değil" → önemli gelişme olarak
+ * FLAŞ hakemi (src/flas-hakemi.js): "SON DAKİKA" etiketli mesajlar için karar. "Acil değil" → önemli gelişme olarak
  * gider; "Tümü"ye giden olağanüstü olay iddiası ise hiç gitmez. Karar 24 saat saklanır (nextState.hakem) ve haberin
  * FLAŞ etiketi de kalkar (articles.sd_hakem=false). Hakem yanıt vermezse mesaj kurallarla kaldığı gibi gider.
  */
@@ -880,6 +882,7 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
     const verifyMin = aiCfg.notify_verified === false ? 0 : Number(aiCfg.notify_verify_min) || NOTIFY_VERIFY_DEFAULT;
     const gonderilen = await gh.oku(db, now);
     let planned = planNotifications({ results, categories, state, now, ai: { enabled: aiEnabled }, verifyMin, gonderilen });
+    let kararlar;
     const pending = planned.nextState.aiPending || [];
     if (aiEnabled && pending.length) {
       // Gemini'ye bugün gönderilenlerle birlikte adayları sor, kararlarla planı yeniden kur (plan saf fonksiyondur).
@@ -887,9 +890,24 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
       const sentToday = ((state.breaking || {}).day === istanbulClock(now).day && (state.breaking || {}).sent_titles) || [];
       const { decisions, error } = await judgeCandidates(pending, sentToday, { db, now, generate: judge });
       if (error) logger.warn('AI bildirim editörü yanıt vermedi, kurallar kullanıldı', { error });
+      kararlar = decisions;
       planned = planNotifications({ results, categories, state, now, ai: { enabled: true, decisions }, verifyMin, gonderilen });
       logger.info('AI bildirim kararları', { decisions: Object.entries(decisions).map(([id, d]) => `${id.slice(0, 6)}:${d.ok ? 'GÖNDER' : 'hayır'}${d.kritik ? '/kritik' : ''} ${d.neden}`) });
     }
+    // Özeti henüz yazılmamış ya da içi boş ("takımların rakipleri belirlendi") haber bildirilmez: o haber atlanıp plan
+    // yeniden kurulur, sıradaki haber seçilir. Atlanan haber "gönderildi" sayılmaz; özeti düzelince yeniden aday olur.
+    const bm = require('./bildirim-metni');
+    const okunan = new Map();
+    const atla = new Set();
+    const bekleyen = [];
+    for (let i = 0; i < 12 && planned.messages.length; i += 1) {
+      const yeni = (await bm.bosHaberler(db, planned.messages, { cache: okunan, sonDakika: BREAKING_TITLE })).filter((x) => !atla.has(x.id));
+      if (!yeni.length) break;
+      for (const x of yeni) { if (!atla.has(x.id)) bekleyen.push({ ...x, at: now }); atla.add(x.id); }
+      planned = planNotifications({ results, categories, state, now, ai: { enabled: aiEnabled, ...(kararlar ? { decisions: kararlar } : {}) }, verifyMin, gonderilen, atla });
+    }
+    if (bekleyen.length) logger.info('Bildirim bekletildi (özet yok/içi boş)', { haberler: bekleyen.map((x) => `${x.neden}: ${x.t}`) });
+    planned.nextState.bekleyen = [...(state.bekleyen || []).filter((x) => !atla.has(x.id) && now - x.at < 24 * 3_600_000), ...bekleyen].slice(-20);
     delete planned.nextState.aiPending;
     // Doğrulama kuyruğu: tek kaynaklı iddialar otomatik yayımlanmaz, patron raporunda listelenir.
     try {
@@ -910,6 +928,13 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
     let messages = await polishWithAi(db, planned.messages.map((m) => (m.topic === BULLETIN_TOPIC ? withAiSummary(m, aiSummary) : m)));
     // FLAŞ hakemi: "SON DAKİKA" başlıklı bildirim gitmeden önce "şu an gerçekten acil mi?" denetimi
     messages = await flasDenetle(db, messages, nextState, { aiCfg, now, hakem, acik: aiEnabled });
+    // Son biçim: üstte haber, altta 1–2 cümle özet ve kaynak. Hakemin "acil değil" dediği haberin özeti yoksa gitmez.
+    {
+      const bos = new Set((await bm.bosHaberler(db, messages.filter((m) => m.topic !== BULLETIN_TOPIC), { cache: okunan, sonDakika: BREAKING_TITLE })).map((x) => x.id));
+      for (const s of nextState.stories || []) if (bos.has(s.id) && s.notified_ms === now) delete s.notified_ms;
+      messages = messages.filter((m) => m.topic === BULLETIN_TOPIC || !bos.has((m.data || {}).article_id));
+      messages = await Promise.all(messages.map(async (m) => bm.bicimle(m, await bm.haberOku(db, (m.data || {}).article_id || '-', okunan), { sonDakika: BREAKING_TITLE })));
+    }
     // Ortak hafıza: göndermeden hemen önce sahiplenilir (aynı anda çalışan bülten işi ya da aynı metin ikinci kez gidemez)
     const kayitlar = messages.map((m) => gh.kayit(m, { now, ...(m.plan || {}) }));
     const engeller = messages.length ? await gh.sahiplen(db, kayitlar, now) : [];

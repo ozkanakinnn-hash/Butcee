@@ -125,7 +125,7 @@ function buildQuakeMessage(q) {
   return {
     condition,
     notification: {
-      title: `🔴 DEPREM · ${mag} büyüklüğünde`,
+      title: `DEPREM · ${mag} büyüklüğünde`,
       body: `${q.place || 'Türkiye'}${depth} · ${timeTr(q.time_ms)}\nKaynak: ${q.source}`,
     },
     data: { type: 'earthquake', quake_id: q.id, magnitude: mag },
@@ -148,7 +148,7 @@ function buildLocalQuakeMessages(q) {
     return {
       condition: `${topic}${excl}`,
       notification: {
-        title: `🟠 Bölgende deprem · ${mag} büyüklüğünde`,
+        title: `Bölgende deprem · ${mag} büyüklüğünde`,
         body: `${q.place || 'Türkiye'}${depth} · ${NAME[id] || id} merkezine ${km} km · ${timeTr(q.time_ms)}\nKaynak: ${q.source}`,
       },
       data: { type: 'earthquake', quake_id: q.id, magnitude: q.mag.toFixed(1), local: id },

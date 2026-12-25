@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * FLAŞ HAKEMİ (25 Aralık 2026): "🔴 SON DAKİKA" bildirimi gitmeden önce tek soru: şu an gerçekten acil mi?
+ * FLAŞ HAKEMİ (25 Aralık 2026): "SON DAKİKA" bildirimi gitmeden önce tek soru: şu an gerçekten acil mi?
  * Sıra: OpenAI hakem ajanı (ayda en çok 0,30 USD; app_meta/ai.hibrit_editor.hakem) → ücretsiz model → null (kurallar geçerli).
  * Olay başına bir kez sorulur; kararı notify.flasDenetle uygular ve saklar.
  */

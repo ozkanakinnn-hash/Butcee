@@ -66,7 +66,7 @@ test('gol bildirimi: iki takımın konusuna tek mesaj, gol kanalı ve sesi', () 
   const m = fb.matchDocFromFixture(fixture({ status: '2H', elapsed: 67, home: 2, away: 1, events: [goal(12, 645, 'A'), goal(30, 611, 'B'), goal(67, 645, 'M. Icardi', 'Penalty', 2)] }));
   const msg = fb.buildMatchMessage({ type: 'goal', side: 'home', scorer: m.goal_events[2] }, m, new Date('2026-11-06T17:00:00Z'));
   assert.equal(msg.condition, "'team_galatasaray' in topics || 'team_fenerbahce' in topics");
-  assert.equal(msg.notification.title, '⚽ GOL! Galatasaray 2-1 Fenerbahçe');
+  assert.equal(msg.notification.title, 'GOL: Galatasaray 2-1 Fenerbahçe');
   assert.equal(msg.notification.body, "67+2' M. Icardi (pen.) — Galatasaray");
   assert.equal(msg.android.notification.channelId, 'goal_alert');
   assert.equal(msg.android.notification.sound, undefined, 'telefonda seçili ses');
@@ -148,7 +148,7 @@ test('kırmızı kart: yeni kart bildirilir; eski belgede kart listesi yoksa bil
   const ev = fb.diffMatch(prev, next);
   assert.deepEqual(ev.map((e) => [e.type, e.side]), [['red_card', 'away']]);
   const msg = fb.buildMatchMessage(ev[0], next, new Date('2026-11-12T18:00:00Z'));
-  assert.equal(msg.notification.title, '🟥 Kırmızı kart: Fenerbahçe');
+  assert.equal(msg.notification.title, 'Kırmızı kart: Fenerbahçe');
   assert.equal(msg.notification.body, "70' K. Kart (ikinci sarı) · Galatasaray 1-0 Fenerbahçe");
   assert.equal(msg.android.notification.channelId, 'match');
   assert.deepEqual(fb.diffMatch({ ...base }, next), [], 'eski belge: taban');
@@ -192,9 +192,9 @@ test('penaltı yalnızca panelde: olaydan sonra 3 dk üst satırda, sonra lig ad
     home: { id: 'turkiye', name: 'Türkiye', short: 'TÜR' }, away: { id: 'belgium', name: 'Belçika', short: 'BEL' },
   };
   const scored = { ...base, status: { short: '2H', elapsed: 68 }, penalties: [{ minute: 67, extra: 0, team_id: 'turkiye', player: 'H. Çalhanoğlu', scored: true }] };
-  assert.equal(fb.buildLiveMessage(scored).data.league, "🎯 Penaltı golü 67' H. Çalhanoğlu (TÜR)");
+  assert.equal(fb.buildLiveMessage(scored).data.league, "Penaltı golü 67' H. Çalhanoğlu (TÜR)");
   const missed = { ...scored, penalties: [{ minute: 67, extra: 0, team_id: 'belgium', player: 'R. Lukaku', scored: false }] };
-  assert.equal(fb.buildLiveMessage(missed).data.league, "❌ Kaçan penaltı 67' R. Lukaku (BEL)");
+  assert.equal(fb.buildLiveMessage(missed).data.league, "Kaçan penaltı 67' R. Lukaku (BEL)");
   assert.equal(fb.buildLiveMessage({ ...scored, status: { short: '2H', elapsed: 75 } }).data.league, 'UEFA Nations League');
   // Penaltı için ayrı olay/bildirim üretilmez (gol zaten gol olarak bildirilir)
   assert.deepEqual(fb.diffMatch({ ...missed, status: { short: '2H' }, penalties: [] }, missed).map((e) => e.type), []);
@@ -206,12 +206,12 @@ test('panelde skorun altı: gol atanlar ve kırmızı kartlar, yoksa takım adı
     goal_events: [{ minute: 21, extra: 0, team_id: 'turkiye', player: 'K. Yıldız', detail: 'Normal Goal' }, { minute: 45, extra: 2, team_id: 'turkiye', player: 'H. Çalhanoğlu', detail: 'Penalty' }],
     red_cards: [{ minute: 70, extra: 0, team_id: 'belgium', player: 'X' }],
   };
-  assert.equal(fb.scorerLine(m, 'home'), "⚽ 21' K. Yıldız, 45+2' H. Çalhanoğlu (pen.)");
-  assert.equal(fb.scorerLine(m, 'away'), "🟥 70' X");
+  assert.equal(fb.scorerLine(m, 'home'), "21' K. Yıldız, 45+2' H. Çalhanoğlu (pen.)");
+  assert.equal(fb.scorerLine(m, 'away'), "Kırmızı kart: 70' X");
   assert.equal(fb.scorerLine({ ...m, red_cards: [] }, 'away'), 'Belçika');
   // Geniş panel: satır satır, dakika sırasıyla
-  assert.equal(fb.eventLines(m, 'home'), "⚽ 21' K. Yıldız\n⚽ 45+2' H. Çalhanoğlu (pen.)");
-  assert.equal(fb.eventLines(m, 'away'), "🟥 70' X");
+  assert.equal(fb.eventLines(m, 'home'), "21' K. Yıldız\n45+2' H. Çalhanoğlu (pen.)");
+  assert.equal(fb.eventLines(m, 'away'), "70' X kırmızı kart");
   const live = fb.buildLiveMessage({ ...m, fixture_id: 1, status: { short: '2H', elapsed: 71 }, goals: { home: 2, away: 0 }, league: { name: 'L' } }).data;
   assert.equal(live.home_team, 'Türkiye');
   assert.equal(live.home_events.split('\n').length, 2);
@@ -231,8 +231,8 @@ test('zaman çizelgesi ve panel uyarısı: sarı kart sessiz, gol/kırmızı/dev
     ht_goals: { home: 1, away: 0 },
   };
   assert.deepEqual(fb.buildTimeline(m).split('\n'), [
-    "H|21'|⚽ K. Yıldız", "A|34'|A. Onana 🟨", "H|40'|🟨 O. Kökçü", 'S||İLK YARI 1 – 0',
-    "A|58'|R. Lukaku ⚽", "H|67'|⚽ H. Çalhanoğlu (pen.)", "A|70'|A. Theate 🟥",
+    "H|21'|Gol: K. Yıldız", "A|34'|Sarı kart: A. Onana", "H|40'|Sarı kart: O. Kökçü", 'S||İLK YARI 1 – 0',
+    "A|58'|Gol: R. Lukaku", "H|67'|Gol: H. Çalhanoğlu (pen.)", "A|70'|Kırmızı kart: A. Theate",
   ]);
   const day = new Date('2026-11-12T18:00:00Z');
   assert.equal(fb.pickAlert([{ type: 'yellow_card', side: 'away' }], m, day), null, 'sarı kart sessiz');
@@ -263,7 +263,7 @@ test('iOS: canlı skor tek bildirim olarak yerinde güncellenir; olayda sesli, a
   const quiet = fb.buildLiveMessage(m, 1000).apns;
   assert.equal(quiet.headers['apns-collapse-id'], 'live_9');
   assert.equal(quiet.payload.aps.alert.title, "GS 1-0 SAM · 27'");
-  assert.match(quiet.payload.aps.alert.body, /GS: ⚽ 20' Oyuncu A/);
+  assert.match(quiet.payload.aps.alert.body, /GS: 20' Oyuncu A/);
   assert.equal(quiet.payload.aps.sound, undefined);
   assert.equal(quiet.payload.aps['interruption-level'], 'passive');
   const loud = fb.buildLiveMessage(m, 1000, { alert: 'goal', alert_title: 'GOL! Galatasaray', alert_body: 'x', alert_quiet: '0' }).apns;

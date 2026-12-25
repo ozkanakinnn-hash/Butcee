@@ -97,7 +97,7 @@ test('FLAŞ hakemi: acil değilse "Tümü" bildirimi düşer, önemli gelişme b
   const hayir = async () => { cagri += 1; return { acil: false, kim: 'openai' }; };
   const r = await flasDenetle(db, [m('son_dakika'), m('onemli')], ns, { now: NOW, hakem: hayir });
   assert.equal(r.length, 1);
-  assert.equal(r[0].notification.title, '⚡ ÖNEMLİ GELİŞME');
+  assert.equal(r[0].notification.title, 'ÖNEMLİ GELİŞME');
   assert.equal(cagri, 1, 'aynı olay için bir kez sorulur');
   assert.equal(db.docs['articles/h1'].sd_hakem, false);
   assert.equal(ns.hakem.h1.acil, false);

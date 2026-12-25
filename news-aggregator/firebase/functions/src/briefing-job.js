@@ -86,14 +86,20 @@ async function ensureBriefing(db, { messaging, now = Date.now(), fromArticles = 
   if (!claimed || !messaging) return { status: 'oluşturuldu', id };
 
   const gh = require('./gonderilen');
-  const manset = require('./notify').mansetSec(picks.slice(0, BULLETIN_ITEMS), await gh.oku(db, now), now);
+  // Özeti içi boş/yazılmamış haber manşet olmaz (hepsi öyleyse sıra değişmez); bkz. src/bildirim-metni.js
+  const bm = require('./bildirim-metni');
+  const okunan = new Map();
+  const ilk = picks.slice(0, BULLETIN_ITEMS);
+  const bos = new Set((await bm.bosHaberler(db, ilk.map((x) => ({ data: { article_id: x.id, title: x.title } })), { cache: okunan })).map((x) => x.id));
+  const manset = require('./notify').mansetSec([...ilk].sort((a, b) => Number(bos.has(a.id)) - Number(bos.has(b.id))), await gh.oku(db, now), now);
   const msg = withAiSummary(buildBulletinMessage(slot, manset, now, id), aiSummary);
   // Bildirim gitti → Make'e de iletilsin (social.js briefings/latest.notified'a bakar)
   await db.doc(`briefings/${id}`).set({ notified: true }, { merge: true });
   const latest = await db.doc('briefings/latest').get();
   if (latest.exists && latest.data().id === id) await db.doc('briefings/latest').set({ notified: true }, { merge: true });
   try {
-    const [polished] = await require('./notify').polishWithAi(db, [msg]);
+    const [ham] = await require('./notify').polishWithAi(db, [msg]);
+    const polished = bm.bicimle(ham, await bm.haberOku(db, msg.data.article_id, okunan));
     // Ortak hafıza: haber turu aynı bülteni şu anda gönderiyorsa ikinci kez gitmez
     const k = gh.kayit(polished, { now, tur: 'bulten', ham: msg.data.title, anahtar: `bulten:${key}` });
     const [neden] = await gh.sahiplen(db, [k], now);

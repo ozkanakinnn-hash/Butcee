@@ -54,7 +54,7 @@ test('milli maç: takım kimliğiyle bulunur, sorgu saklanır, tek maç yeniden 
   // Türkiye'nin golü panelde TÜRKİYE'nin tarafında (sol) ve devre skoru doğru
   const pd = fb.nationalizeMatch(fb.matchDocFromFixture(polled[0]), { homeTeamId: 9 });
   assert.equal(pd.goal_events[0].team_id, 'turkiye');
-  assert.equal(fb.buildTimeline(pd), "H|21'|⚽ K. Yildiz");
+  assert.equal(fb.buildTimeline(pd), "H|21'|Gol: K. Yildiz");
   assert.equal(fb.buildTimeline({ ...pd, status: { short: '2H' } }).split('\n')[1], 'S||İLK YARI 1 – 0');
   // Olaydaki takım kimliği farklı/metin ya da yoksa: takım adından eşlenir
   const { toFixture } = require('../src/football-highlightly');
@@ -65,7 +65,7 @@ test('milli maç: takım kimliğiyle bulunur, sorgu saklanır, tek maç yeniden 
   ] });
   const doc2 = fb.nationalizeMatch(fb.matchDocFromFixture(toFixture(raw)));
   assert.deepEqual(fb.buildTimeline({ ...doc2, status: { short: '2H' } }).split('\n'),
-    ["H|20'|⚽ Arda Güler", "A|27'|K. De Bruyne ⚽", "H|32'|🟨 Ozan Kabak", 'S||İLK YARI 1 – 1']);
+    ["H|20'|Gol: Arda Güler", "A|27'|Gol: K. De Bruyne", "H|32'|Sarı kart: Ozan Kabak", 'S||İLK YARI 1 – 1']);
   // Ayrıntı alınamazsa liste sorgusuna düşülür
   const api2 = new Highlightly({ key: 'k', base: 'https://h/football', fetchImpl: fake([
     [/\/matches\/501/, 500], [/homeTeamId=9/, { data: [match(501, 'Turkey', 'Belgium')] }],

@@ -48,8 +48,9 @@ test('dünkü bülten kalmışsa bugünün sabah bülteni üretilir, bildirim te
   assert.equal(sent[0].topic, 'bulletin');
   assert.equal(sent[0].data.briefing_id, '2026-11-28-am');
   // 22 Aralık: bülten bildirimi tek haber biçiminde (başlık: bülten adı, gövde: manşet); AI özeti uygulamadaki bültende
-  assert.match(sent[0].data.n_title || '', /Bülteni$/, 'başlık saatin bülteni');
-  assert.match(sent[0].data.n_body, /^Merkez Bankası faiz kararı açıklandı\nKaynak: /, 'gövde manşet haber');
+  // 25 Aralık: üst satır manşetin başlığı, bülten adı kaynak satırında (src/bildirim-metni.js)
+  assert.equal(sent[0].data.n_title, 'Merkez Bankası faiz kararı açıklandı');
+  assert.match(sent[0].data.n_body, /Sabah Bülteni · Kaynak: /);
   const after = (await db.doc('briefings/latest').get()).data();
   assert.equal(after.ai_summary, 'Bugün faiz kararı öne çıktı.');
   assert.equal(after.notified, true, 'Make için işaretli');

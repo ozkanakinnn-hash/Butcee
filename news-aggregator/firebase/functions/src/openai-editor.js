@@ -63,7 +63,7 @@ const SOZLESME = {
   x: 'value_json biçimi: {"baslik":"15-100 karakter özgün haber başlığı","ozet":"20-200 karakter tek-iki cümle somut özet"}. En çok 2 etiket.',
   bulten: 'value_json: yalnız özet metninin kendisi (düz metin, JSON nesnesi DEĞİL): 2-3 cümle, en çok 450 karakter somut gündem özeti.',
   flas: `ACİL sayılan: şu anda gerçekleşen ya da son saatlerde olmuş deprem, büyük yangın, patlama, çökme, büyük kaza, saldırı, savaş, afet; ya da milyonları hemen ilgilendiren resmî karar (asgari ücret, faiz, zam, seçim, kabine). ACİL DEĞİL: açıklama, kınama, anma, tören, sergi, onarım, dava, rutin operasyon, tanıtım, test uçuşu, eski olayın yeni haberi, küçük trafik kazası, mecaz. Emin değilsen acil değil.`,
-  ozet: 'value_json biçimi: {"ozet":"2-3 cümle","noktalar":["en çok 3 kısa madde"],"neden":"neden önemli, tek cümle","baslik":"en çok 80 karakter","gorsel_varlik":"","gorsel_anahtar":""}. Kaynak cümlelerini kopyalama: hiçbir kaynaktan art arda 5 kelimeden fazlasını aynen alma. '
+  ozet: 'value_json biçimi: {"ozet":"2-3 cümle","noktalar":["en çok 3 kısa madde"],"neden":"neden önemli, tek cümle","baslik":"en çok 80 karakter","kisa":"bildirim başlığı, en çok 42 karakter","gorsel_varlik":"","gorsel_anahtar":""}. Kaynak cümlelerini kopyalama: hiçbir kaynaktan art arda 5 kelimeden fazlasını aynen alma. '
     + 'Kaynakta aynen geçmeyen rakam yazma; belirsizleştirme de ("860 bin" yerine "binden fazla" deme). Ünlem, soru, emoji yok; ozet 60-420 karakter, baslik 15-80 karakter.',
 };
 

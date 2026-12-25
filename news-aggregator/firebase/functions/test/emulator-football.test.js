@@ -58,7 +58,7 @@ test('canlı maç izlenir, goller bildirilir, maç bitince döngü sona erer', {
   assert.equal(api.used, 2);
   assert.equal(waits.length, 1, 'maç bitince beklemeden çıkmalı');
   assert.equal(waits[0], 60_000, 'bol istek varken 60 sn aralık');
-  assert.deepEqual(sent.map((m) => m.notification.title), ['⚽ GOL! Galatasaray 1-0 Fenerbahçe', '🏁 Maç sonucu']);
+  assert.deepEqual(sent.map((m) => m.notification.title), ['GOL: Galatasaray 1-0 Fenerbahçe', 'Maç sonucu']);
   const doc = (await db.doc('matches/77').get()).data();
   assert.deepEqual(doc.goals, { home: 1, away: 0 });
   assert.equal(doc.is_finished, true);

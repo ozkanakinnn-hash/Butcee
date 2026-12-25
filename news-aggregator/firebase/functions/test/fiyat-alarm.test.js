@@ -18,7 +18,7 @@ test('fiyat alarmı: üstüne/altına geçen alarm tetiklenir, diğerleri kalır
 
 test('fiyat alarmı: bildirim metni ve tek cihaza gönderim', () => {
   const m = f.alarmMessage('tok', { a: 'gram_gold', up: true, v: 3000, cur: 3012 });
-  assert.equal(m.notification.title, '🔔 Gram altın 3.000 ₺ üstüne çıktı');
+  assert.equal(m.notification.title, 'Gram altın 3.000 ₺ üstüne çıktı');
   assert.match(m.notification.body, /Şu an 3.012 ₺/);
   const wire = require('../src/notify').toWire(m);
   assert.equal(wire.token, 'tok');

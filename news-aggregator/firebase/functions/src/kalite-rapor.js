@@ -52,7 +52,7 @@ const kesikMadde = (t = '') => /^[a-zçğıöşü]/u.test(String(t).trim()) && !
 function tekrarBildirim(liste = []) {
   const { ayniMetin } = require('./gonderilen');
   const l = liste.filter((n) => Array.isArray(n.kime) && n.type === 'article').sort((a, b) => ms(a.sent_at) - ms(b.sent_at))
-    .map((n) => ({ saat: saatTr(n.sent_at), govde: String(n.body || '').split('\n')[0], kime: n.kime }));
+    .map((n) => ({ saat: saatTr(n.sent_at), govde: n.haber || String(n.body || '').split('\n')[0], kime: n.kime }));
   return l.filter((n, i) => l.slice(0, i).some((o) => o.kime.some((k) => n.kime.includes(k)) && ayniMetin(o.govde, n.govde)));
 }
 
@@ -93,7 +93,7 @@ function ozetle(v = {}, now = Date.now()) {
   for (const a of dogrulanan) { const k = (a.visual && a.visual.kind) || 'yok'; gorselTur[k] = (gorselTur[k] || 0) + 1; }
 
   const bildirimler = (v.bildirimler || []).map((n) => {
-    const govde = String(n.body || '').split('\n')[0];
+    const govde = n.haber || String(n.body || '').split('\n')[0];
     return { saat: saatTr(n.sent_at), baslik: n.title || '', govde, kusur: baslikKusuru(govde) };
   });
   const x = (v.x || []).filter((p) => p.durum === 'yayinlandi' || p.durum === 'belirsiz')

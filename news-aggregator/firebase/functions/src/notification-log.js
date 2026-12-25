@@ -35,6 +35,7 @@ function logEntryFromMessage(message, { now = Date.now(), extra = {} } = {}) {
       body: message.notification.body || '',
       image: message.notification.imageUrl || '',
       url: (message.data && message.data.url) || '',
+      haber: (message.haber && message.haber.baslik) || '', // haber başlığı (kalite raporu ve tekrar denetimi)
       article_title: (message.data && message.data.title) || '',
       source: (message.data && message.data.source) || '',
       category_id: (message.data && message.data.category_id) || '',

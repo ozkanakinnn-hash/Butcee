@@ -44,7 +44,7 @@ test('özet: yalnız 3+ kaynaklı hikâye girer, 2 kaynaklı haber gitmez, başl
   const [all] = byLevel(messages, 'lvl_all');
   assert.equal(all.notification.title, 'Sağlık');
   assert.match(all.notification.body, /^Mevsimsel grip vakaları/);
-  assert.match(all.notification.body, /3 kaynakta$/);
+  assert.ok(!/kaynakta/.test(all.notification.body), 'yayıncı sayısı yazılmaz');
   assert.equal(byLevel(messages, 'lvl_balanced').length, 1);
   assert.ok(!messages.some((m) => /'lvl_important' in topics/.test(m.condition || '')));
   assert.equal(nextState.all.last_sent.saglik, NOW);
@@ -63,15 +63,15 @@ test('çok kategori → TEK özet: başlık saatin bülteni, gövde tek haber; T
   ] }];
   const first = planNotifications({ results, categories: cats, state: OZET_YALNIZ, now: NOW });
   const [d] = byLevel(first.messages, 'lvl_all');
-  assert.equal(d.notification.title, '🌆 Akşam Bülteni', '15:00 TSİ → akşam bülteni');
+  assert.equal(d.notification.title, 'Akşam Bülteni', '15:00 TSİ → akşam bülteni');
   assert.ok(!/\d+ yeni haber/.test(d.notification.title));
   assert.match(d.notification.body, /^Merkez Bankası politika faizini sabit tuttu\nKaynak: /, 'tek haber: en çok kaynaklı');
   assert.ok(!/•|Gündem:/.test(d.notification.body), 'madde listesi yok');
   const more = [{ addedArticles: multi('h', 'dunya', '2026-11-06T12:10:00Z', 'Avrupa Birliği zirvesi sona erdi', ['AA', 'BBC', 'TRT']) }];
   const t60 = planNotifications({ results: more, categories: cats, state: first.nextState, now: NOW + 60 * 60_000 });
-  assert.equal(byLevel(t60.messages, 'lvl_all').filter((m) => m.notification.title !== '🔴 SON DAKİKA').length, 0, 'Tümü: 90 dk dolmadı');
+  assert.equal(byLevel(t60.messages, 'lvl_all').filter((m) => m.notification.title !== 'SON DAKİKA').length, 0, 'Tümü: 90 dk dolmadı');
   const t95 = planNotifications({ results: [], categories: cats, state: t60.nextState, now: NOW + 95 * 60_000 });
-  assert.equal(byLevel(t95.messages, 'lvl_all').filter((m) => m.notification.title !== '🔴 SON DAKİKA').length, 1);
+  assert.equal(byLevel(t95.messages, 'lvl_all').filter((m) => m.notification.title !== 'SON DAKİKA').length, 1);
   assert.equal(byLevel(t95.messages, 'lvl_balanced').length, 0, 'Dengeli: 3 saat dolmadı');
 });
 
@@ -127,10 +127,10 @@ test('son dakika ("Tümü"): hemen gider, aynı haber tekrar gönderilmez, eski 
   const first = planNotifications({ results, categories, state: {}, now: NOW });
   const minor = first.messages.filter((m) => m.condition === TUMU);
   assert.equal(minor.length, 1);
-  assert.equal(minor[0].notification.title, '🔴 SON DAKİKA');
+  assert.equal(minor[0].notification.title, 'SON DAKİKA');
   assert.equal(minor[0].android.priority, 'high');
   assert.equal(minor[0].android.notification.channelId, 'breaking_news');
-  assert.match(minor[0].notification.body, /3 kaynakta$/);
+  assert.ok(!/kaynakta/.test(minor[0].notification.body));
   assert.equal(byLevel(first.messages, 'lvl_all').length, 1, 'aynı haber "Tümü"ne ayrıca özet olarak gitmez');
   const again = planNotifications({ results, categories, state: first.nextState, now: NOW + 20 * 60_000 });
   assert.equal(again.messages.length, 0);
@@ -147,9 +147,9 @@ test('önemli son dakika: 3 farklı yayıncı aynı olayı verince "Sadece önem
   const major = r2.messages.filter((m) => m.condition === "'news_son-dakika' in topics && 'calm' in topics");
   assert.equal(major.length, 1);
   // Faiz kararı = SEVİYE 1 (ülkeyi etkileyen ekonomik karar) → "SON DAKİKA" başlığı, data.level = 1
-  assert.equal(major[0].notification.title, '🔴 SON DAKİKA');
+  assert.equal(major[0].notification.title, 'SON DAKİKA');
   assert.equal(major[0].data.level, '1');
-  assert.match(major[0].notification.body, /3 kaynakta$/);
+  assert.ok(!/kaynakta/.test(major[0].notification.body));
   // Aynı hikâyeye 4. kaynak eklense de tekrar gitmez
   const r3 = planNotifications({ results: [{ addedArticles: [t('d', 'Sözcü', 'Merkez Bankası faizi indirdi: yüzde 35', 55)] }], categories: cats, state: r2.nextState, now: NOW + 40 * 60_000 });
   assert.equal(r3.messages.filter((m) => /'calm'/.test(m.condition || '')).length, 0);
@@ -161,7 +161,7 @@ test('önemli son dakika: son dakika kaynağından kritik haber (deprem) tek kay
   const r = planNotifications({ results: [{ breakingArticles: [quake] }], categories, state, now: NOW });
   const major = r.messages.filter((m) => /'calm'/.test(m.condition || ''));
   assert.equal(major.length, 1);
-  assert.equal(major[0].notification.title, '🔴 SON DAKİKA');
+  assert.equal(major[0].notification.title, 'SON DAKİKA');
 });
 
 test('bülten: sabah 08:30 sonrası ilk çalışmada en çok kaynağın verdiği haberlerle bir kez gider', () => {
@@ -175,7 +175,7 @@ test('bülten: sabah 08:30 sonrası ilk çalışmada en çok kaynağın verdiği
   const r = planNotifications({ results: [], categories, state: { stories, bulletin: { last_ms: morning - 12 * 3_600_000 } }, now: morning });
   const b = r.messages.filter((m) => m.topic === 'bulletin');
   assert.equal(b.length, 1);
-  assert.equal(b[0].notification.title, '☀️ Sabah Bülteni');
+  assert.equal(b[0].notification.title, 'Sabah Bülteni');
   // Faiz haberi aynı turda son dakika olarak gittiği için bülten manşeti gönderilmemiş ilk haberdir (belgede sıra değişmez)
   assert.ok(r.messages.some((m) => /'calm'/.test(m.condition || '') && /Merkez Bankası/.test(m.notification.body)));
   assert.equal(b[0].notification.body, 'Derbide kazanan Galatasaray\nKaynak: A Spor · bültende 1 haber daha');
@@ -204,11 +204,12 @@ test('kablo biçimi: Android veri mesajı (düğmeli bildirim için) + iOS uyar�
 });
 
 test('gönderim: durum kaydedilir, FCM hatası çekimi bozmaz', async () => {
+  const OZETLI = { ai_title: 'Grip aşısı denemesi sonuçlandı', brief: { text: "Dünya Sağlık Örgütü'nün onayladığı aşı, Ankara'daki denemede 4 bin gönüllüye uygulandı." } };
   const saved = [];
   const logged = [];
   const db = {
     // Doğrulama eşiği kapalı (bu test gönderim/kayıt akışını dener; eşik editor-ozet testinde)
-    doc: (p) => ({ get: async () => ({ data: () => (p === 'app_meta/ai' ? { notify_verified: false } : {}) }), set: async (v) => saved.push(v) }),
+    doc: (p) => ({ get: async () => ({ data: () => (p === 'app_meta/ai' ? { notify_verified: false } : p.startsWith('articles/') ? OZETLI : {}) }), set: async (v) => saved.push(v) }),
     collection: () => ({ doc: (id) => ({ id }) }),
     batch: () => ({ set: (ref, data) => logged.push({ id: ref.id, data }), commit: async () => {} }),
   };
@@ -345,7 +346,7 @@ test('seviye 2: sıradan 3 kaynaklı haber "ÖNEMLİ GELİŞME" başlığıyla v
   });
   const major = r.messages.filter((m) => /'calm'/.test(m.condition || ''));
   assert.equal(major.length, 1);
-  assert.equal(major[0].notification.title, '⚡ ÖNEMLİ GELİŞME');
+  assert.equal(major[0].notification.title, 'ÖNEMLİ GELİŞME');
   assert.equal(major[0].data.level, '2');
   assert.equal(r.nextState.breaking.major_count, 1, 'seviye 2 günlük sınıra sayılır');
 });
@@ -445,7 +446,7 @@ test('AI: karar yoksa calm bildirimi gitmez, aday aiPending ile döner; karar ge
   const yes = planNotifications({ results, categories: cats, state: {}, now: NOW, ai: { enabled: true, decisions: { [id]: { ok: true, kritik: false, gece: false, neden: 'test', at: NOW } } } });
   const major = yes.messages.filter((m) => /'calm'/.test(m.condition || ''));
   assert.equal(major.length, 1);
-  assert.equal(major[0].notification.title, '⚡ ÖNEMLİ GELİŞME');
+  assert.equal(major[0].notification.title, 'ÖNEMLİ GELİŞME');
   assert.deepEqual(yes.nextState.breaking.sent_titles, ['Deprem enkazından yayılan tozlar bilimsel araştırmaya konu oldu']);
 });
 
@@ -459,7 +460,7 @@ test('AI: günlük sınır kritik dahil 6; yalnızca gece=true (can güvenliği)
   const urgent = planNotifications({ results: [{ breakingArticles: [quake] }], categories, state, now: NOW, ai: { enabled: true, decisions: { [id]: { ok: true, kritik: true, gece: true, at: NOW } } } });
   const m = urgent.messages.filter((x) => /'calm'/.test(x.condition || ''));
   assert.equal(m.length, 1);
-  assert.equal(m[0].notification.title, '🔴 SON DAKİKA');
+  assert.equal(m[0].notification.title, 'SON DAKİKA');
 });
 
 test('AI kapalıyken de kritik haber günlük sınıra sayılır (gece/can güvenliği hariç)', () => {
@@ -471,7 +472,8 @@ test('AI kapalıyken de kritik haber günlük sınıra sayılır (gece/can güve
 
 test('sendNewsNotifications: Gemini kararıyla gönderir ve kararı saklar', async () => {
   const t = (id, src) => art(id, 'gundem', '2026-11-06T11:40:00Z', { source_name: src, title: 'Seçim takvimi açıklandı' });
-  const docs = new Map([['app_meta/ai', { enabled: true, notify_verified: false }]]);
+  const ozetli = { ai_title: 'YSK seçim takvimini açıkladı', brief: { text: "Yüksek Seçim Kurulu'nun takvimine göre oy verme günü 14 Mart 2027 olarak belirlendi." } };
+  const docs = new Map([['app_meta/ai', { enabled: true, notify_verified: false }], ...['a', 'b', 'c'].map((i) => [`articles/${i}`, ozetli])]);
   const db = {
     doc: (p) => ({ get: async () => ({ data: () => docs.get(p), exists: docs.has(p) }), set: async (v) => docs.set(p, v), update: async () => {} }),
     collection: () => ({ doc: () => ({ set: async () => {} }), where: () => ({ limit: () => ({ get: async () => ({ empty: true, docs: [] }) }) }) }),
@@ -534,10 +536,10 @@ test('bildirim başlık temizliği ve saate göre bülten adı', () => {
   const { bultenAdi, temizBaslik } = require('../src/notify');
   assert.equal(temizBaslik('SON DAKİKA | Bakan Işıkhan açıkladı: 2027 asgari ücret belli oldu!'), 'Bakan Işıkhan açıkladı: 2027 asgari ücret belli oldu');
   assert.equal(temizBaslik('FLAŞ: Deprem!'), 'Deprem');
-  assert.equal(bultenAdi(Date.parse('2026-12-22T05:00:00Z')), '☀️ Sabah Bülteni');
-  assert.equal(bultenAdi(Date.parse('2026-12-22T10:00:00Z')), '🕛 Öğle Bülteni');
-  assert.equal(bultenAdi(Date.parse('2026-12-22T17:40:00Z')), '🌆 Akşam Bülteni');
-  assert.equal(bultenAdi(Date.parse('2026-12-22T19:30:00Z')), '🌙 Gece Bülteni');
+  assert.equal(bultenAdi(Date.parse('2026-12-22T05:00:00Z')), 'Sabah Bülteni');
+  assert.equal(bultenAdi(Date.parse('2026-12-22T10:00:00Z')), 'Öğle Bülteni');
+  assert.equal(bultenAdi(Date.parse('2026-12-22T17:40:00Z')), 'Akşam Bülteni');
+  assert.equal(bultenAdi(Date.parse('2026-12-22T19:30:00Z')), 'Gece Bülteni');
 });
 
 test('son dakika ("Tümü"): son dakika akışından gelen sıradan haber bildirim olarak gitmez', () => {

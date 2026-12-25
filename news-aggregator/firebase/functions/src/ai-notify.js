@@ -11,7 +11,7 @@
  * Karar biçimi (adaylar için, hikâye kimliğine göre saklanır):
  *   { ok: bool, kritik: bool, gece: bool, neden: string, at: ms, fallback?: true }
  *   ok     : calm kullanıcılarına gönderilsin mi
- *   kritik : "🔴 SON DAKİKA" (değilse "⚡ ÖNEMLİ GELİŞME")
+ *   kritik : "SON DAKİKA |" öneki (değilse yalnız haber başlığı)
  *   gece   : can güvenliği — gece sessiz saatte ve günlük sınırı aşsa da gönderilir
  *
  * Gemini yanıt vermezse eski kurallarla karar verilir (fallback), yine de günlük sınır uygulanır.
