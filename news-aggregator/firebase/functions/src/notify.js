@@ -309,14 +309,15 @@ function planDigest(profile, st, categoryAdds, now, stories = []) {
  * Bildirim tazeliği (22 Aralık 2026): olay dosyası yeni haber aldıkça "taze" sayılıyordu; 16:22'de başlayan
  * "Asgari ücrette üçüncü toplantı bugün yapılıyor" dosyası, ücret açıklandıktan saatler sonra (23:30 TSİ) ilk kez
  * bildirildi. Kural:
- *  - İlk bildirim yalnız olay ilk görüldükten sonraki 3 saat içinde gider (sonrası gelişme bildirimi olabilir).
+ *  - İlk bildirim yalnız olay ilk görüldükten sonraki 6 saat içinde gider (sonrası gelişme bildirimi olabilir).
  *  - Başlığı gelecek/süreç bildiren olay ("bugün yapılıyor", "yapılacak", "bekleniyor", "başlıyor", "toplanıyor")
  *    ilk görülmesinden 1 saat sonra hiç bildirilmez: o an çoktan geçmiştir.
  */
 const GELECEK_ZAMAN = /\b(bugün|yarın|bu akşam|birazdan)\b|yap[ıi]l[ıi]yor|yap[ıi]lacak|bekleniyor|başl[ıi]yor|toplan[ıi]yor|toplanacak|açıklanacak|görüşülecek/i;
 function bildirimTaze(s = {}, now = Date.now()) {
   const ilk = s.first_ms || s.last_ms || now;
-  if (!s.notified_ms && now - ilk > 3 * 3_600_000) return false;
+  // 25 Aralık: 3 saat fazla sıkıydı (haber eşiğe ancak birkaç saat sonra, yeterince yayıncı gelince ulaşıyor) → 6 saat
+  if (!s.notified_ms && now - ilk > 6 * 3_600_000) return false;
   if (GELECEK_ZAMAN.test(String(s.title || '')) && now - ilk > 60 * 60_000) return false;
   return true;
 }
@@ -460,7 +461,7 @@ function bildirimTeshis(state = {}, { now = Date.now(), verifyMin = NOTIFY_VERIF
       else if (require('./guard').blockReason(s, now)) neden = `güvenlik: ${require('./guard').blockReason(s, now)}`;
       else if (verifyMin && puan < verifyMin) neden = `doğruluk puanı ${puan} < ${verifyMin}`;
       else if (night && !score.night) neden = 'gece sessizliği';
-      else if (!bildirimTaze(s, now)) neden = 'bayat (ilk görülme 3 saatten eski)';
+      else if (!bildirimTaze(s, now)) neden = 'bayat (6 saatten eski ya da geçmiş süreç başlığı)';
       else if (!shouldRenotify(s, score, { now }).ok) neden = `tekrar kapısı: ${shouldRenotify(s, score, { now }).reason}`;
       else if (aiEnabled && !(decisions[s.id] && decisions[s.id].ok) && !(s.srcs.length >= 5 && (mk.genisKitle(s.title) || mk.isOlaganustu(s.title)))) neden = decisions[s.id] ? `yapay zekâ: hayır (${decisions[s.id].neden || ''})` : 'yapay zekâ kararı yok';
       else if ((br.major_count || 0) >= CALM_DAILY_CAP) neden = 'günlük sınır';

@@ -541,6 +541,8 @@ test('Bildirim tazeliği: eski olay dosyası ve geçmiş "bugün yapılıyor" ba
   assert.equal(bildirimTaze({ title: 'Asgari ücrette üçüncü toplantı bugün yapılıyor', first_ms: now - 4 * h, last_ms: now - 60_000 }, now), false);
   assert.equal(bildirimTaze({ title: 'Asgari ücrette üçüncü toplantı bugün yapılıyor', first_ms: now - 90 * 60_000 }, now), false, 'süreç başlığı 1 saat sonra');
   assert.equal(bildirimTaze({ title: '2027 asgari ücreti net 36.521 TL oldu', first_ms: now - 30 * 60_000 }, now), true);
+  assert.equal(bildirimTaze({ title: 'Gümrüksüz satış mağazalarında yeni kurallar', first_ms: now - 4 * h }, now), true, 'eşiğe geç ulaşan haber (4 sa) bildirilebilir');
+  assert.equal(bildirimTaze({ title: 'Gümrüksüz satış mağazalarında yeni kurallar', first_ms: now - 7 * h }, now), false);
   assert.equal(bildirimTaze({ title: 'Van’da 5,4 deprem', first_ms: now - 5 * h, notified_ms: now - 4 * h }, now), true, 'gelişme bildirimi kapısı scoring.shouldRenotify');
 });
 
