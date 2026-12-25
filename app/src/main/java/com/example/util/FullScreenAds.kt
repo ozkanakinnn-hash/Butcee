@@ -20,6 +20,7 @@ import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
  *    en az `interstitialIntervalSec` arayla gösterilir. Bir işlemin ortasında (sayım, okuma) asla.
  *  - Açılış reklamı soğuk açılışta gösterilmez; uygulama en az 30 sn arka planda kaldıktan
  *    sonra dönüşte ve en az `appOpenIntervalSec` arayla gösterilir. 4 saatten eski reklam atılır.
+ *  - Uygulamayı yeni yükleyen, ilk 3 gün tam ekran reklam görmez (alt bant reklamlar sürer).
  *  - Aynı anda yalnızca bir tam ekran reklam.
  */
 object FullScreenAds {
@@ -39,10 +40,13 @@ object FullScreenAds {
   private fun allowed(): Boolean =
     AdsConsent.canShowAds.value && !PremiumManager.isPremium.value
 
+  internal fun newcomer(dayNumber: Int) = dayNumber < 3
+  private fun newcomer(c: Context) = newcomer(com.example.data.UsageStats.dayNumber(c))
+
   // ---------- Geçiş reklamı ----------
   fun preloadInterstitial(context: Context) {
     val f = AdFlags.current
-    if (!f.interstitial || !allowed() || interstitial != null || interstitialLoading) return
+    if (!f.interstitial || !allowed() || interstitial != null || interstitialLoading || newcomer(context)) return
     interstitialLoading = true
     AdsConsent.onAdRequested()
     InterstitialAd.load(context.applicationContext, f.interstitialUnit, AdRequest.Builder().build(),
@@ -55,7 +59,7 @@ object FullScreenAds {
   /** Alt ekrandan ana ekrana dönüşte çağrılır; koşullar uygunsa gösterir. */
   fun onLeftSubScreen(activity: Activity) {
     val f = AdFlags.current
-    if (!f.interstitial || !allowed() || showing) return
+    if (!f.interstitial || !allowed() || showing || newcomer(activity)) return
     val now = System.currentTimeMillis()
     if (now - sessionStart < 120_000L) { preloadInterstitial(activity); return }
     if (now - lastInterstitialAt < f.interstitialIntervalSec * 1000L) return
@@ -69,7 +73,7 @@ object FullScreenAds {
   // ---------- Uygulama açılışı ----------
   private fun preloadAppOpen(context: Context) {
     val f = AdFlags.current
-    if (!f.appOpen || !allowed() || appOpenLoading) return
+    if (!f.appOpen || !allowed() || appOpenLoading || newcomer(context)) return
     if (appOpen != null && System.currentTimeMillis() - appOpenLoadedAt < 4 * 3600_000L) return
     appOpenLoading = true
     AdsConsent.onAdRequested()
@@ -86,7 +90,7 @@ object FullScreenAds {
     val f = AdFlags.current
     val bg = backgroundAt
     backgroundAt = 0L
-    if (!f.appOpen || !allowed() || showing) return
+    if (!f.appOpen || !allowed() || showing || newcomer(activity)) return
     val now = System.currentTimeMillis()
     val ad = appOpen
     val fresh = ad != null && now - appOpenLoadedAt < 4 * 3600_000L

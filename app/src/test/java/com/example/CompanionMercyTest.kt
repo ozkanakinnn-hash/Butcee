@@ -70,6 +70,15 @@ class CompanionMercyTest {
     assertNull("vefat günü yıl dönümü değildir", MercyBook.anniversary(dad, day("2020-01-14")))
   }
 
+  @Test fun home_showsOneCard_mostImportantFirst() {
+    fun k(a: Boolean, b: Boolean, c: Boolean) = com.example.ui.components.homeNotice(a, b, c).name
+    assertEquals(listOf("NOTIFICATION", "MERCY", "COMPANION", "TIP"), listOf(k(true, true, true), k(false, true, true), k(false, false, true), k(false, false, false)))
+  }
+
+  @Test fun fullScreenAds_startOnTheFourthDay() {
+    assertEquals(listOf(true, true, true, false), (0..3).map { com.example.util.FullScreenAds.newcomer(it) })
+  }
+
   @Test fun mercy_leapDay() {
     val p = MercyPerson("1", "Dedem", "2020-02-29")
     assertEquals(7, MercyBook.anniversary(p, day("2027-02-28"))); assertEquals(8, MercyBook.anniversary(p, day("2028-02-29")))
@@ -92,5 +101,14 @@ class CompanionMercyTest {
     val s = afterPrayerSteps()
     assertEquals(8, s.size); assertEquals(listOf(3, 33, 33, 33), s.map { it.target }.filter { it > 0 })
     assertTrue(s.all { it.arabic.isNotBlank() && it.reading.isNotBlank() && it.meaning.isNotBlank() })
+  }
+
+  /** Her t("…") metninin İngilizcesi sözlükte olmalı; yoksa İngilizce telefonda Türkçe görünür. */
+  @Test fun everyTranslatedText_hasEnglish() {
+    val src = listOf("src/main/java", "app/src/main/java").map { java.io.File(it) }.first { it.isDirectory }
+    val files = src.walk().filter { it.extension == "kt" }.map { it.readText() }.toList()
+    val keys = files.flatMap { Regex("\"((?:[^\"\\\\]|\\\\.)*)\" to \"").findAll(it).map { m -> m.groupValues[1] } }.toSet()
+    val missing = files.flatMap { Regex("(?<![\\w.])t\\(\"((?:[^\"\\\\$]|\\\\.)*)\"\\)").findAll(it).map { m -> m.groupValues[1] } }.toSet() - keys
+    assertEquals(emptySet<String>(), missing)
   }
 }

@@ -56,7 +56,7 @@ fun notificationProblem(prefs: AppPreferences, allowed: Boolean, exact: Boolean)
 
 /** Ana sayfada, yalnız ezan bildirimi kapalıysa / telefon engelliyorsa / gecikebilecekse çıkan kart. */
 @Composable
-fun NotificationStatusCard(prefs: AppPreferences, modifier: Modifier = Modifier) {
+fun NotificationStatusCard(prefs: AppPreferences, modifier: Modifier = Modifier, onChanged: () -> Unit = {}) {
   val context = LocalContext.current
   var tick by remember { mutableIntStateOf(0) }
   LifecycleResumeEffect(Unit) { tick++; onPauseOrDispose { } } // ayarlardan dönünce yenile
@@ -75,7 +75,7 @@ fun NotificationStatusCard(prefs: AppPreferences, modifier: Modifier = Modifier)
   fun turnOn() {
     prefs.notificationsEnabled = true
     ReminderScheduler.rescheduleAll(context)
-    tick++
+    tick++; onChanged()
   }
   val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) turnOn() else tick++ }
 
@@ -92,7 +92,7 @@ fun NotificationStatusCard(prefs: AppPreferences, modifier: Modifier = Modifier)
       Icon(Icons.Default.Notifications, contentDescription = null, tint = Midnight.light, modifier = Modifier.size(22.dp))
       Spacer(Modifier.width(10.dp))
       Text(title, color = Midnight.text, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(vertical = 10.dp))
-      if (problem == NotificationProblem.OFF) IconButton(onClick = { prefs.notifCardDismissed = true; tick++ }, modifier = Modifier.testTag("notification_card_close")) {
+      if (problem == NotificationProblem.OFF) IconButton(onClick = { prefs.notifCardDismissed = true; tick++; onChanged() }, modifier = Modifier.testTag("notification_card_close")) {
         Icon(Icons.Default.Close, contentDescription = tx("Kapat", "Close"), tint = Midnight.text2, modifier = Modifier.size(18.dp))
       }
     }

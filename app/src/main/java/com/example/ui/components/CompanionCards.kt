@@ -39,9 +39,41 @@ import com.example.ui.theme.Midnight
 import com.example.ui.theme.glassCard
 import java.util.Calendar
 
+/** Ana sayfada aynı anda en çok bir kart: vakitler aşağı kaymasın. Sıra önem sırasıdır. */
+enum class HomeNoticeKind { NOTIFICATION, MERCY, COMPANION, TIP }
+
+internal fun homeNotice(problem: Boolean, mercy: Boolean, companion: Boolean): HomeNoticeKind = when {
+  problem -> HomeNoticeKind.NOTIFICATION
+  mercy -> HomeNoticeKind.MERCY
+  companion -> HomeNoticeKind.COMPANION
+  else -> HomeNoticeKind.TIP
+}
+
+@Composable
+fun HomeNotice(prefs: AppPreferences, onOpenMercy: () -> Unit, onOpenTip: (WelcomeTip) -> Unit) {
+  val ctx = LocalContext.current
+  var tick by remember { mutableIntStateOf(0) }
+  androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { tick++; onPauseOrDispose { } }
+  val log by PrayerLog.version.collectAsState()
+  val mercy by MercyBook.version.collectAsState()
+  val today = DayKey.today()
+  val kind = remember(tick, log, mercy, today) {
+    homeNotice(
+      problem = notificationProblem(prefs, androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled(), ReminderScheduler.canBeExact(ctx)) != null,
+      mercy = prefs.mercyReminder && MercyBook.eventFor(ctx, Calendar.getInstance(), prefs.mercyThursday) != null,
+      companion = prefs.notificationsEnabled && VakitYoldasi.suggestion(ctx, prefs) != null)
+  }
+  when (kind) {
+    HomeNoticeKind.NOTIFICATION -> NotificationStatusCard(prefs, onChanged = { tick++ })
+    HomeNoticeKind.MERCY -> MercyCard(prefs, onOpen = onOpenMercy)
+    HomeNoticeKind.COMPANION -> CompanionSuggestionCard(prefs, onChanged = { tick++ })
+    HomeNoticeKind.TIP -> WelcomeTipCard(onOpen = onOpenTip)
+  }
+}
+
 /** Ana sayfa: en çok işaretlenmeyen vakit için hatırlatma önerisi. */
 @Composable
-fun CompanionSuggestionCard(prefs: AppPreferences, modifier: Modifier = Modifier) {
+fun CompanionSuggestionCard(prefs: AppPreferences, modifier: Modifier = Modifier, onChanged: () -> Unit = {}) {
   val ctx = LocalContext.current
   val version by PrayerLog.version.collectAsState()
   var tick by remember { mutableIntStateOf(0) }
@@ -52,9 +84,9 @@ fun CompanionSuggestionCard(prefs: AppPreferences, modifier: Modifier = Modifier
       "${s.vakit.title} was not marked on ${s.missed} of your last ${s.days} tracked days. We can remind you once before its time ends, and never if you have already prayed."),
       color = Midnight.text2, fontSize = 14.sp, lineHeight = 20.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-      Button(onClick = { VakitYoldasi.setEnabled(prefs, s.vakit, true); ReminderScheduler.rescheduleAll(ctx); tick++ }, shape = RoundedCornerShape(12.dp),
+      Button(onClick = { VakitYoldasi.setEnabled(prefs, s.vakit, true); ReminderScheduler.rescheduleAll(ctx); tick++; onChanged() }, shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Midnight.accent, contentColor = Color.White), modifier = Modifier.testTag("companion_yes")) { Text(tx("Hatırlat", "Remind me"), fontWeight = FontWeight.Bold) }
-      TextButton(onClick = { VakitYoldasi.snooze(prefs); tick++ }, modifier = Modifier.testTag("companion_no")) { Text(tx("Şimdi değil", "Not now"), color = Midnight.light) }
+      TextButton(onClick = { VakitYoldasi.snooze(prefs); tick++; onChanged() }, modifier = Modifier.testTag("companion_no")) { Text(tx("Şimdi değil", "Not now"), color = Midnight.light) }
     }
   }
 }

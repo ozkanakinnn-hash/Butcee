@@ -180,13 +180,7 @@ fun HomeScreen(
       )
     }
 
-    item { com.example.ui.components.MercyCard(prefs, onOpen = onOpenMercy) }
-
-    item { com.example.ui.components.NotificationStatusCard(prefs) }
-
-    item { com.example.ui.components.WelcomeTipCard(onOpen = onOpenTip) }
-
-    item { com.example.ui.components.CompanionSuggestionCard(prefs) }
+    item { com.example.ui.components.HomeNotice(prefs, onOpenMercy = onOpenMercy, onOpenTip = onOpenTip) }
 
     // Kaza Namazı • (ortada büyük "Kıldım") • Zikirmatik
     item {

@@ -9,7 +9,7 @@ on:
         required: false
         default: ''
   push:
-    paths: [ ".github/workflows/android-acilis-denemesi.yml", "scripts/acilis_denemesi.sh" ]
+    paths: [ ".github/workflows/android-acilis-denemesi.yml", "scripts/*_denemesi.sh", "scripts/cihaz_ortak.sh" ]
 permissions:
   contents: read
 jobs:
@@ -21,7 +21,7 @@ jobs:
         with: { fetch-depth: 0 }
       - name: Denenecek kod
         run: |
-          mkdir -p /tmp/arac && cp scripts/acilis_denemesi.sh /tmp/arac/
+          mkdir -p /tmp/arac && cp scripts/acilis_denemesi.sh scripts/ekran_denemesi.sh scripts/cihaz_ortak.sh /tmp/arac/
           git checkout "${{ github.event.inputs.ref || github.sha }}" && grep APP_VERSION gradle.properties
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "21" }
@@ -51,11 +51,17 @@ jobs:
       fail-fast: false
       matrix:
         api: [26, 29, 31, 33, 34, 35, 36]
+        betik: [acilis]
+        include:
+          - { api: 26, betik: ekran }
+          - { api: 31, betik: ekran }
+          - { api: 34, betik: ekran }
+          - { api: 36, betik: ekran }
     steps:
       - uses: actions/download-artifact@v5
         with: { name: deneme, path: . }
       - run: |
-          pip install -q pillow; chmod +x acilis_denemesi.sh
+          pip install -q pillow; chmod +x *.sh
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
@@ -66,4 +72,4 @@ jobs:
           profile: pixel_4
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./acilis_denemesi.sh app.apk
+          script: ./${{ matrix.betik }}_denemesi.sh app.apk
