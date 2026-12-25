@@ -933,7 +933,7 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
       const bos = new Set((await bm.bosHaberler(db, messages.filter((m) => m.topic !== BULLETIN_TOPIC), { cache: okunan, sonDakika: BREAKING_TITLE })).map((x) => x.id));
       for (const s of nextState.stories || []) if (bos.has(s.id) && s.notified_ms === now) delete s.notified_ms;
       messages = messages.filter((m) => m.topic === BULLETIN_TOPIC || !bos.has((m.data || {}).article_id));
-      messages = await Promise.all(messages.map(async (m) => bm.bicimle(m, await bm.haberOku(db, (m.data || {}).article_id || '-', okunan), { sonDakika: BREAKING_TITLE })));
+      messages = await Promise.all(messages.map(async (m) => bm.bicimle(m, await bm.haberOku(db, (m.data || {}).article_id || '-', okunan))));
     }
     // Ortak hafıza: göndermeden hemen önce sahiplenilir (aynı anda çalışan bülten işi ya da aynı metin ikinci kez gidemez)
     const kayitlar = messages.map((m) => gh.kayit(m, { now, ...(m.plan || {}) }));

@@ -1,8 +1,8 @@
 'use strict';
 
 /**
- * BİLDİRİM METNİ (25 Aralık 2026, sahibin isteği): üst satır haberin başlığı, altında 1–2 cümle özet, sonra kaynak.
- * Emoji, "ÖNEMLİ GELİŞME" ve "N kaynakta" yazılmaz. Gerçek son dakikada üst satır "SON DAKİKA", altında başlık ve özet.
+ * BİLDİRİM METNİ (25 Aralık 2026, sahibin isteği): üst satır bildirimin adı ("SON DAKİKA", "ÖNEMLİ GELİŞME",
+ * "Sabah Bülteni"…; emojisiz), altında haberin başlığı, 1–2 cümle özet ve kaynak. "N kaynakta" yazılmaz.
  *
  * Tetikleyen örnek: "⚡ ÖNEMLİ GELİŞME / Kupada son 16 turu kuraları çekildi / 4 kaynakta" — hangi kupa, kim kiminle
  * eşleşti yazmıyordu; haberin özeti de "takımların rakipleri belirlendi" diyordu. Böyle içi boş özet bildirilmez.
@@ -71,25 +71,20 @@ function yeniBilgi(yeni, eski) {
   return [...somut(yeni)].filter((x) => !e.has(x)).length;
 }
 
-const BULTEN = /Bülteni$/u;
-
 /**
  * Mesajı son biçimine getirir (saf). `a`: haberin articles belgesi (yoksa yalnız başlık ve kaynak kalır).
- * İç etiket (SON DAKİKA / ÖNEMLİ GELİŞME / … Bülteni / kategori adı) → başlık öneki ya da hiç.
+ * Üst satırdaki ad (SON DAKİKA / ÖNEMLİ GELİŞME / … Bülteni / kategori adı) aynen kalır: sahibi istiyor.
+ * Kapalı bildirimde gövdenin yalnız ilk satırı görünür; özet varsa oraya sığan kısa başlık, yoksa tam başlık yazılır.
  */
-function bicimle(m, a, { sonDakika = 'SON DAKİKA' } = {}) {
+function bicimle(m, a) {
   const n = m.notification || {};
   const satir = String(n.body || '').split('\n');
   const uzunBaslik = String((a && a.ai_title) || '').trim() || satir[0];
-  const baslik = String((a && a.bildirim_baslik) || '').trim() || uzunBaslik;
   const ham = kisaOzet(a && a.brief && a.brief.text);
   const ozet = bosOzet(ham, uzunBaslik) ? '' : ham;
-  // Telefonda üst satır tek satırdır (~42 karakter). Son dakikada etiket oraya, haberin tam başlığı hemen altına yazılır;
-  // bülten adı da üst satırı yemesin diye kaynak satırının başına gider.
-  const sd = n.title === sonDakika;
-  const alt = [BULTEN.test(n.title || '') ? n.title : '', ...satir.slice(1)].filter(Boolean).join(' · ');
+  const baslik = (ozet && String((a && a.bildirim_baslik) || '').trim()) || uzunBaslik;
   return { ...m, haber: { baslik: uzunBaslik, ozet },
-    notification: { ...n, title: sd ? sonDakika : baslik, body: [sd ? uzunBaslik : '', ozet, alt].filter(Boolean).join('\n') } };
+    notification: { ...n, body: [baslik, ozet, satir.slice(1).join(' · ')].filter(Boolean).join('\n') } };
 }
 
 /** Haber belgesi (tur içinde bir kez okunur). Okunamazsa null. */

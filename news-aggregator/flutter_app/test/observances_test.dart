@@ -76,7 +76,7 @@ void main() {
 
   testWidgets('10 Kasım şeridi siyah, 29 Ekim şeridi kırmızı; sıradan günde şerit yok', (tester) async {
     await tester.pumpWidget(app(ObservanceBanner(now: DateTime(2026, 11, 10, 8))));
-    expect(find.text('🖤 10 Kasım — Atatürk\'ü Anıyoruz'), findsOneWidget);
+    expect(find.text('10 Kasım — Atatürk\'ü Anıyoruz'), findsOneWidget);
     Color bg() =>
         ((tester
                     .widget<Container>(

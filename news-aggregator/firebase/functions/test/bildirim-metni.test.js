@@ -11,17 +11,26 @@ const mesaj = (etiket, id = 'a', o = {}) => ({ condition: "'news_son-dakika' in 
 
 test('bildirim: üstte haber, altta 1–2 cümle özet ve kaynak; emoji ve etiket yok', () => {
   const m = bm.bicimle(mesaj('ÖNEMLİ GELİŞME'), BOGAZ);
-  assert.equal(m.notification.title, "Boğaz'da gemi trafiği durduruldu");
-  assert.equal(m.notification.body, "Karadeniz açıklarında saldırıya uğrayan yük gemisinin geçişi sebebiyle İstanbul Boğazı'nda gemi trafiğine ara verildi. Geçiş akşam saatlerinde tamamlanacak.\nKaynak: AA");
+  assert.equal(m.notification.title, 'ÖNEMLİ GELİŞME', 'bildirimin adı üst satırda durur');
+  assert.equal(m.notification.body, "Boğaz'da gemi trafiği durduruldu\nKaradeniz açıklarında saldırıya uğrayan yük gemisinin geçişi sebebiyle İstanbul Boğazı'nda gemi trafiğine ara verildi. Geçiş akşam saatlerinde tamamlanacak.\nKaynak: AA");
   assert.equal(m.haber.baslik, BOGAZ.ai_title, 'hafıza ve rapor uzun başlığı tutar');
   const sd = bm.bicimle(mesaj('SON DAKİKA'), BOGAZ).notification;
   assert.equal(sd.title, 'SON DAKİKA');
-  assert.ok(sd.body.startsWith(`${BOGAZ.ai_title}\nKaradeniz açıklarında`), 'başlık kesilmesin diye etiketin altında tam yazılır');
+  assert.ok(sd.body.startsWith("Boğaz'da gemi trafiği durduruldu\nKaradeniz açıklarında"));
   const b = bm.bicimle(mesaj('Sabah Bülteni'), { ...BOGAZ, bildirim_baslik: '' }).notification;
-  assert.equal(b.title, BOGAZ.ai_title);
-  assert.match(b.body, /\nSabah Bülteni · Kaynak: AA$/);
+  assert.equal(b.title, 'Sabah Bülteni');
+  assert.ok(b.body.startsWith(`${BOGAZ.ai_title}\n`), 'kısa başlık yoksa tam başlık');
+  assert.match(b.body, /\nKaynak: AA$/);
   // Son dakikada özet yoksa ya da belge okunamadıysa: başlık + kaynak, bildirim hemen gider
   for (const a of [null, {}]) assert.deepEqual(bm.bicimle(mesaj('SON DAKİKA'), a).notification, { title: 'SON DAKİKA', body: 'Yayıncı başlığı\nKaynak: AA' });
+});
+
+test('bütün bildirim başlıkları üst satırda aynen kalır (bültenlerin hepsi, son dakika, önemli gelişme, kategori)', () => {
+  for (const ad of ['Sabah Bülteni', 'Öğle Bülteni', 'Akşam Bülteni', 'Gece Bülteni', 'SON DAKİKA', 'ÖNEMLİ GELİŞME', 'Ekonomi']) {
+    const n = bm.bicimle(mesaj(ad), BOGAZ).notification;
+    assert.equal(n.title, ad);
+    assert.ok(n.body.startsWith("Boğaz'da gemi trafiği durduruldu\nKaradeniz"), ad);
+  }
 });
 
 test('özet cümle ortasından kesilmez; kısaltmalar cümle sonu sayılmaz', () => {
