@@ -1,7 +1,8 @@
-# Tual: Sayılar ile Boyama (akin.ai9). Kaynak: ozkanakinnn-hash/sayilarla-boyama (herkese açık), Apple anahtarları bu depoda. İncelemeye GÖNDERMEZ.
+# Tual: Sayılar ile Boyama (akin.ai9). Kaynak: ozkanakinnn-hash/sayilarla-boyama (herkese açık), Apple anahtarları bu depoda.
 # Başlatma: tual/ISLEM dosyasının ilk sözcüğünü değiştirip gönder:
 #   durum    App Store Connect durumunu okur      kimlik   akin.ai9 kimliğini kaydeder
 #   magaza   metin, görsel, yaş, fiyat, ülke ve yapıyı yazar      yukle    imzalı yapıyı TestFlight'a yükler
+#   gonder <yapı no>   incelemeye gönderir: YALNIZ kullanıcı açıkça istediğinde
 name: Tual iOS
 on:
   push:
@@ -13,13 +14,14 @@ concurrency:
 jobs:
   sec:
     runs-on: ubuntu-latest
-    outputs: { islem: "${{ steps.s.outputs.islem }}" }
+    outputs: { islem: "${{ steps.s.outputs.islem }}", yapi: "${{ steps.s.outputs.yapi }}" }
     steps:
       - uses: actions/checkout@v5
       - id: s
         run: |
           I="$(head -1 tual/ISLEM | cut -d' ' -f1)"
-          case "$I" in durum|kimlik|magaza|yukle) echo "islem=$I" >> "$GITHUB_OUTPUT";; *) echo "Bilinmeyen işlem"; exit 1;; esac
+          case "$I" in durum|kimlik|magaza|yukle|gonder) echo "islem=$I" >> "$GITHUB_OUTPUT";; *) echo "Bilinmeyen işlem"; exit 1;; esac
+          echo "yapi=$(head -1 tual/ISLEM | cut -s -d' ' -f2 | tr -cd 0-9)" >> "$GITHUB_OUTPUT"
 
   asc:
     needs: sec
@@ -28,6 +30,7 @@ jobs:
     timeout-minutes: 75
     env:
       ISLEM: ${{ needs.sec.outputs.islem }}
+      YAPI: ${{ needs.sec.outputs.yapi }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
