@@ -241,3 +241,16 @@ description: Flutter/FlutterFlow + Firebase (Firestore, Cloud Functions) uygulam
 - **APK kurulmuyor ("Uygulama yüklenmedi")**: CI her çalışmada rastgele debug anahtarı üretir → imza değişir → güncelleme reddedilir. Çözüm: depoya gizli olmayan sabit `android/app/test-signing.keystore` (.gitignore'da `!` istisnası) + `signingConfigs.test` (debug & release); Play için `UPLOAD_KEYSTORE_*` ortam değişkenleri. `--build-number=${{ github.run_number }}` ile sürüm hep artar. Kullanıcıya: eski sürümü BİR KEZ kaldır; split-per-abi release APK'sının versionCode'u (+2000) debug'dan büyüktür → hep aynı tür APK'yı kur.
 - **Görseller geç geliyor**: CachedNetworkImage varsayılan fadeIn 500 ms + fadeOut 1000 ms → 120 ms / 0 yap; ilk sayfa önce `GetOptions(source: Source.cache)` ile anında göster, sonra sunucu; yeni sayfanın ilk ~10 görselini `cacheManager.getSingleFile` ile önceden indir; logolara `memCacheWidth`.
 - **Telif**: başlık + ≤200 karakter alıntı, okuma kaynağın sitesinde (WebView), kartta/bildirimde "Kaynak: X", kaynak bazında `allow_images:false`, ajans (AA) görselleri kapalı, `takedowns` kaydı tutan Uyar-Kaldır iş akışı (article/source/images), 48 saat taahhüdü, docs/TELIF_PLANI.md kontrol listesi.
+
+## Haber otomasyonu denetimi (25 Aralık 2026 dersleri)
+- **Günlük kota formülünü saat saat hesapla.** `limit * (dakika + 180) / 1440` bütün kotayı 21.00'de açar; kuyruk doluysa
+  21.00–24.00 arası hiç haber çıkmaz, 00.00'da eskiler topluca yayımlanır. Akşama ve acil habere ayrı pay ayır; yayına giren
+  haberi saatlere göre say (sıfır olan saat = alarm).
+- **Liste işareti temizlerken baştaki sayıyı silme.** `^[-•*\d.)\s]+` "5G", "2 bin 7", "85-56" sayılarını yok eder.
+  Yalnız gerçek liste işaretini sil; "3. Lig" ve "13. hafta" gibi sıra sayılarını da koru, testini yaz.
+- **Gecikmeyi parçala:** yayıncı → çekim → ikinci yayıncı → yayın. Toplam ortanca tek başına yanlış yeri gösterir.
+- **Bildirim hafızası ortak olmalı:** son dakika, bülten ve kategori özeti aynı "gönderildi" kaydına bakmazsa aynı olay
+  90 dakikada üç kez gider.
+- **Kalite raporu gerçek kusuru ölçmeli:** tekrar, yanlış FLAŞ, boş saat, başı kesik madde. Yoksa sorun varken "kusur yok" der.
+- `schedule` tetikli iş akışı yalnız varsayılan daldan çalışır; başka daldaki denetim hiç koşmaz.
+- Paket adı değişince CI'daki `google-services.json` sırrı ve iş akışındaki paket argümanı birlikte değişmeli.
