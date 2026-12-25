@@ -1,0 +1,69 @@
+# Yayındaki sürümü (ref) yayın ayarlarıyla (R8 açık, test reklamı) derler ve temiz cihazlarda yeni kullanıcı gibi açar.
+# Mağazaya hiçbir şey göndermez.
+name: Android açılış denemesi
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Denenecek commit/dal (varsayılan: 1.2.1 / kod 13)'
+        required: false
+        default: '6c9a323b2497d09ca132d2be8b65d45f824e32df'
+  push:
+    paths: [ ".github/workflows/android-acilis-denemesi.yml", "scripts/acilis_denemesi.sh" ]
+permissions:
+  contents: read
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - name: Denenecek kod
+        run: |
+          mkdir -p /tmp/arac && cp scripts/acilis_denemesi.sh /tmp/arac/
+          git checkout "${{ github.event.inputs.ref || '6c9a323b2497d09ca132d2be8b65d45f824e32df' }}" && grep APP_VERSION gradle.properties
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21" }
+      - name: Android SDK
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-36.1" "platform-tools" || true
+      - name: Firebase yapılandırması
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: '[ -n "$GOOGLE_SERVICES_JSON" ] && echo "$GOOGLE_SERVICES_JSON" > app/google-services.json && echo "Firebase var" || echo "Firebase YOK"'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Yayın APK'sı (geçici deneme imzası)
+        run: |
+          export KEYSTORE_PATH=/tmp/deneme.jks STORE_PASSWORD=deneme123 KEY_PASSWORD=deneme123
+          keytool -genkeypair -keystore $KEYSTORE_PATH -storepass $STORE_PASSWORD -keypass $KEY_PASSWORD -alias upload -keyalg RSA -validity 30 -dname "CN=deneme"
+          ./gradlew --no-daemon :app:assembleRelease
+          cp $(find app/build/outputs/apk/release -name "*.apk" | head -1) /tmp/arac/app.apk; ls -la /tmp/arac
+      - uses: actions/upload-artifact@v5
+        with: { name: deneme, path: /tmp/arac, retention-days: 3 }
+  cihaz:
+    needs: derle
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 29, 31, 33, 34, 35, 36]
+    steps:
+      - uses: actions/download-artifact@v5
+        with: { name: deneme, path: . }
+      - run: |
+          pip install -q pillow; chmod +x acilis_denemesi.sh
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: ./acilis_denemesi.sh app.apk
