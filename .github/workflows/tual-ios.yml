@@ -58,7 +58,7 @@ jobs:
   yukle:
     needs: sec
     if: needs.sec.outputs.islem == 'yukle'
-    runs-on: macos-15   # Apple işlemcili: derleme Intel sunucudan 2-3 kat hızlı
+    runs-on: macos-15-intel   # macos-15 daha hızlı derler ama Aralık 2026'da sırası 15+ dk sürdü
     timeout-minutes: 120
     env:
       BUNDLE_IDS: akin.ai9
