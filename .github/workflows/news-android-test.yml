@@ -6,7 +6,7 @@ name: Haber Akışı - Android ekran ve cihaz testi
 #     ekran olursa BAŞARISIZ olur. Ekran görüntüleri ve kayıtlar "android-ekranlar" çıktısında.
 #  2) testlab: release APK'yı Firebase Test Lab'da 5 gerçek Android cihazda otomatik gezinmeyle (robo) dener;
 #     çökme/donma olursa BAŞARISIZ olur. Sonuçlar Firebase Console → Test Lab'da.
-# Gizli değişkenler: NEWS_GOOGLE_SERVICES_JSON, FIREBASE_SERVICE_ACCOUNT (Test Lab için).
+# Gizli değişken: FIREBASE_SERVICE_ACCOUNT (Test Lab ve google-services.json indirme için).
 on:
   workflow_dispatch:
   push:
@@ -46,10 +46,14 @@ jobs:
         with:
           channel: stable
           cache: true
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
       - name: Firebase yapılandırması
-        env:
-          NEWS_GOOGLE_SERVICES_JSON: ${{ secrets.NEWS_GOOGLE_SERVICES_JSON }}
-        run: node tool/write_google_services.js android/app/google-services.json akinai.app1
+        run: |
+          FIREBASE_TOKEN_ACCESS="$(gcloud auth print-access-token)" \
+            node tool/fetch_google_services.js android/app/google-services.json akinai.app1 haber-68a3c
       - run: flutter pub get
       - name: KVM etkinleştir
         working-directory: .
@@ -98,17 +102,17 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Firebase yapılandırması
-        env:
-          NEWS_GOOGLE_SERVICES_JSON: ${{ secrets.NEWS_GOOGLE_SERVICES_JSON }}
-        run: node tool/write_google_services.js android/app/google-services.json akinai.app1
-      - run: flutter pub get
-      - name: Release APK (test reklamları)
-        run: flutter build apk --release ${{ env.ADMOB_TEST }}
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@v2
+      - name: Firebase yapılandırması
+        run: |
+          FIREBASE_TOKEN_ACCESS="$(gcloud auth print-access-token)" \
+            node tool/fetch_google_services.js android/app/google-services.json akinai.app1 haber-68a3c
+      - run: flutter pub get
+      - name: Release APK (test reklamları)
+        run: flutter build apk --release ${{ env.ADMOB_TEST }}
       - name: Cihaz seçimi (5 gerçek cihaz, Android 9+)
         id: dev
         run: |
