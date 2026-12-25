@@ -261,6 +261,12 @@ class NotificationTimingTest {
     assertNull(com.example.util.AutoLocation.nearestProvince(52.52, 13.4))
   }
 
+  /** Android 8–10 çökmesi: sistem dört yöntemi de çağırır, sınıf hepsini kendisi tanımlamalı. */
+  @Test fun locationListener_definesEveryMethodOldAndroidCalls() {
+    val declared = com.example.util.AutoLocation.singleListener { }.javaClass.declaredMethods.map { it.name }
+    listOf("onLocationChanged", "onStatusChanged", "onProviderEnabled", "onProviderDisabled").forEach { assertTrue(it, it in declared) }
+  }
+
   @Test fun language_followsPhone_onlyOnFreshInstall() {
     val sp = ctx.getSharedPreferences("ramazan_rehberi_prefs", Context.MODE_PRIVATE)
     sp.edit().clear().commit(); prefs.initLanguageFromPhone("de"); assertEquals("en", prefs.language)

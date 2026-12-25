@@ -68,8 +68,10 @@ object AutoLocation {
             cont.invokeOnCancellation { signal.cancel() }
             lm.getCurrentLocation(provider, signal, context.mainExecutor) { l -> if (cont.isActive) cont.resume(l) }
           } else {
+            val listener = singleListener { l -> if (cont.isActive) cont.resume(l) }
+            cont.invokeOnCancellation { runCatching { lm.removeUpdates(listener) } }
             @Suppress("DEPRECATION")
-            lm.requestSingleUpdate(provider, { l -> if (cont.isActive) cont.resume(l) }, android.os.Looper.getMainLooper())
+            lm.requestSingleUpdate(provider, listener, android.os.Looper.getMainLooper())
           }
         } catch (_: Exception) {
           if (cont.isActive) cont.resume(null)
@@ -77,6 +79,18 @@ object AutoLocation {
       }
     }
     return fresh ?: recent
+  }
+
+  /**
+   * Android 8–10'da LocationListener'ın bütün yöntemleri zorunludur; lambda yazılırsa sistem onStatusChanged /
+   * onProviderDisabled çağırınca uygulama ÇÖKER (AbstractMethodError; 1.2.1'e kadar yayındaydı). Hepsi açıkça yazılır.
+   */
+  internal fun singleListener(onLocation: (Location) -> Unit): android.location.LocationListener = object : android.location.LocationListener {
+    override fun onLocationChanged(location: Location) = onLocation(location)
+    @Deprecated("Eski Android sürümleri çağırır")
+    override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+    override fun onProviderEnabled(provider: String) {}
+    override fun onProviderDisabled(provider: String) {}
   }
 
   /** Şehir adından koordinat (listeden seçilen dünya şehirlerinde kıble için); bulunamazsa null. */

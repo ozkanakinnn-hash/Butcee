@@ -34,6 +34,9 @@ Aşağıdakilerden biri başarısızsa **yükleme yapma**, önce düzelt:
    - `grep -rn "painterResource(.*R\.mipmap" app/src/main` → uyarlanabilir simge çizilemez, çöker. Logo için PNG ön katman kullan.
    - `painterResource` ile kullanılan her `R.drawable.X`, `<vector>` ya da PNG/WEBP olmalı (`<shape>`, `<selector>`, `<layer-list>` çöker):
      `for f in app/src/main/res/drawable*/*.xml; do head -c 400 $f | grep -q "<vector" || echo $(basename $f .xml); done` → listede çıkanlar painterResource'ta geçmemeli.
+   - `grep -rnE "requestSingleUpdate|requestLocationUpdates" app/src/main` → minSdk < 30 ise dinleyici **lambda olamaz**: Android 8–10'da
+     `onStatusChanged` çağrılınca AbstractMethodError ile çöker (yayındaki 1.2.1'de vardı, Aralık 2026'da emülatör denemesi yakaladı). Dört yöntemi de yaz.
+     Genel kural: sonradan varsayılan (default) yöntem eklenmiş Android arayüzlerini eski sürümde lambda ile uygulama.
    - Swift: sözlük literalinde aynı anahtar iki kez → çalışma anında çökme.
 4. **Önceki sürümün Play çökme kayıtları**: `python3 tools/play_vitals.py sa.json <paket>` (Reporting API açık: ezan-vakit-10190).
    Açık bir çökme varsa bu sürümde düzeltildiğini (ve teste girdiğini) doğrula; yığın izini kullanıcıya özetle.
