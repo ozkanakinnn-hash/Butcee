@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Sarman Paşa: İstanbul Turu</title>
+<meta name="claude:search" content="Türkçe kedi simülasyonu oyunu. Kasketli, pos bıyıklı sarman kedi Paşa İstanbul'un dokuz semtini gezer: tırmanır, mırlar, eşya devirir, yemek aşırır. Semtler arasında vapur, tramvay, metro ve metrobüs mini oyunları vardır. Sokaklar çizgi film tarzı 2B, ev, ofis, kahveci ve halıcı bölümleri kedinin gözünden 3B, telefon ve klavye ile oynanır.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="stil.css"></head>
+<body>
+<canvas id="cv" aria-label="Oyun alanı"></canvas>
+<canvas id="cv3" aria-label="Kedinin gözünden 3B görünüm" hidden></canvas><div id="gozust" hidden><i></i></div><div id="balon3" role="status"></div>
+<div id="hud" hidden>
+  <div class="sol"><div id="yer"></div><div class="bar"><i>Tokluk</i><b><u id="b1"></u></b></div><div class="bar"><i>Enerji</i><b><u id="b2"></u></b></div><div class="bar"><i>Keyif</i><b><u id="b3"></u></b></div></div>
+  <div class="sag"><div class="ust"><span id="balik"></span><button id="ses" aria-label="Sesi aç kapat">Ses</button><button id="dur" aria-label="Duraklat">Dur</button></div><ul id="gorev"></ul></div>
+</div>
+<div id="yhud" hidden><strong id="yad"></strong><span id="ypuan"></span><span id="ysure"></span><span id="ygor"></span></div>
+<button id="gec" class="ik" hidden>Sokağa geç</button>
+<div id="tost" role="status"></div>
+<div id="dok" hidden><div id="pad"><div id="top_"></div></div><div class="dug"><button id="bA">Miyav</button><button id="bZ">Zıpla</button></div></div>
+<div id="ek"></div>
+<script src="art.js"></script><script src="ses.js"></script><script src="semtler.js"></script><script src="dunya.js"></script><script src="yol.js"></script><script src="three.min.js"></script><script src="goz.js"></script><script src="ana.js"></script>
+</body></html>

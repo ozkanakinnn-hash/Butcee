@@ -1,0 +1,8 @@
+const {chromium}=require('playwright');(async()=>{const id=process.argv[2];const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>console.log('ERR',e.message,(e.stack||'').split('\n')[1]));await p.goto('file://'+require('path').resolve(__dirname,'../web/index.html'));await p.waitForSelector('#k1');
+const r=await p.evaluate(id=>{window.requestAnimationFrame=()=>0;kapat();mod='goz';let bit=null;Goz.basla(id,n=>bit=n);const s=Goz.s,dt=1/60;let kare=0;
+ const git=(h,uz,sure,vur)=>{for(let i=0;i<sure*60&&!s.bit;i++){const[x,y,z]=h();const dx=x-s.p.x,dz=z-s.p.z,d=Math.hypot(dx,dz);s.yaw=Math.atan2(-dx,-dz);s.pit=Math.atan2(y-(s.p.y+.3),Math.max(.1,d));In.ay=d>uz?-1:0;if((i%50)===20&&(y>s.p.y+.35||i%200>100))In.jp=1;if(vur&&i%24===0&&Math.hypot(dx,y-s.p.y-.3,dz)<1)In.act=1;Goz.adim(dt);kare++;if(vur&&vur())return true}return false};
+ const T_=()=>s.top.slice();
+ git(()=>[s.ye[0],s.ye[1]+.03,s.ye[2]],.3,14,()=>s.top[2]>0);const t1=kare;
+ for(const e of s.es){if(s.top[0]>=s.o.gorev[0][1])break;git(()=>[e.x,e.y+e.h/2,e.z],.35,8,()=>e.st===2)}const t2=kare;
+ for(let q=0;q<6&&s.top[1]<s.o.gorev[1][1];q++){const h=s.hd.find(h=>!h.yak)||s.hd[0];const on=s.top[1];git(()=>[h.m.position.x,h.m.position.y,h.m.position.z],.3,20,()=>s.top[1]>on)}
+ const top=T_(),t3=kare;const c=s.o.cikis;git(()=>[c[0],c[1]+.3,c[2]],.05,20,()=>s.bit);In.ay=0;return id+' esya:'+s.es.length+' gorev:'+top.map((v,i)=>v+'/'+s.o.gorev[i][1]).join(' ')+' sn:'+[t1,t2,t3,kare].map(k=>k/60|0).join('/')+' cikis:'+(s.bit?'oldu':'OLMADI konum '+[s.p.x,s.p.y,s.p.z].map(v=>v.toFixed(2)))},id);console.log(r);await b.close()})()

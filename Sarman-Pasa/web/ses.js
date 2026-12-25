@@ -1,0 +1,30 @@
+/* Ses: bütün efektler ve müzik kodla üretilir, dosya yoktur. */
+const Ses=(()=>{let ac,master,mus,sfx,pl,mood=null,step=0,next=0,tm,mute=false;
+  function init(){if(ac){if(ac.state==='suspended')ac.resume();return}
+    try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+    master=ac.createGain();master.gain.value=mute?0:.8;const cp=ac.createDynamicsCompressor();master.connect(cp).connect(ac.destination);
+    mus=ac.createGain();mus.gain.value=.3;mus.connect(master);sfx=ac.createGain();sfx.gain.value=.8;sfx.connect(master);
+    // bağlama benzeri tel sesi (Karplus-Strong, 220 Hz)
+    const n=ac.sampleRate*1.4|0,N=ac.sampleRate/220|0;pl=ac.createBuffer(1,n,ac.sampleRate);const d=pl.getChannelData(0);for(let i=0;i<N;i++)d[i]=Math.random()*2-1;for(let i=N;i<n;i++)d[i]=.4985*(d[i-N]+d[i-N+1<i?i-N+1:i-N]);
+    next=ac.currentTime+.1;tm=setInterval(sched,60)}
+  function tone(f0,f1,dur,type='sine',vol=.3,at=0,out){if(!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(out||sfx);o.start(t);o.stop(t+dur+.05)}
+  let nb;function noise(dur,f,q=1,vol=.3,at=0,type='bandpass',out){if(!ac)return;if(!nb){nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+    const t=ac.currentTime+at,s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(b).connect(g).connect(out||sfx);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
+  function pluck(f,t,v){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=pl;s.playbackRate.value=f/220;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.9);s.connect(g).connect(mus);s.start(t);s.stop(t+1)}
+  function meow(k=1){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),b=ac.createBiquadFilter(),b2=ac.createBiquadFilter(),g=ac.createGain(),p=(.9+Math.random()*.2)*k;o.type='sawtooth';o.frequency.setValueAtTime(420*p,t);o.frequency.linearRampToValueAtTime(720*p,t+.14);o.frequency.linearRampToValueAtTime(610*p,t+.3);o.frequency.linearRampToValueAtTime(330*p,t+.55);
+    b.type='bandpass';b.Q.value=3;b.frequency.setValueAtTime(700,t);b.frequency.linearRampToValueAtTime(1900,t+.18);b.frequency.linearRampToValueAtTime(800,t+.55);b2.type='lowpass';b2.frequency.value=3200;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.5,t+.06);g.gain.linearRampToValueAtTime(.35,t+.35);g.gain.exponentialRampToValueAtTime(.0001,t+.6);o.connect(b).connect(b2).connect(g).connect(sfx);o.start(t);o.stop(t+.65)}
+  const X={meow,jump(){tone(260,560,.16,'triangle',.22)},land(){noise(.07,260,1,.22)},fish(n=0){const f=660*Math.pow(1.0595,[0,2,4,7,9,12][n%6]);tone(f,f,.09,'triangle',.22);tone(f*1.5,f*1.5,.14,'triangle',.18,.06)},
+    brk(){noise(.25,4200,2,.4);tone(2400,1500,.12,'triangle',.18);tone(3100,2100,.16,'sine',.14,.04)},thud(){tone(150,55,.18,'sine',.5);noise(.09,400,1,.25)},ok(){[523,659,784].forEach((f,i)=>tone(f,f,.16,'triangle',.22,i*.07))},win(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,f,.28,'triangle',.24,i*.1))},
+    no(){tone(210,150,.22,'square',.12);tone(180,120,.25,'square',.12,.16)},purr(d=1){for(let i=0;i<d*22;i++)noise(.03,150,1.5,.5,i/22,'lowpass')},bip(){tone(1900,1900,.1,'square',.08);tone(1900,1900,.1,'square',.08,.16)},horn(){tone(146,146,1.4,'sawtooth',.14);tone(110,110,1.4,'sawtooth',.14)},
+    can(){tone(2100,2050,.35,'triangle',.25);tone(2100,2050,.35,'triangle',.25,.22)},kapi(){tone(880,880,.18,'sine',.25);tone(660,660,.25,'sine',.25,.2)},gull(){for(let i=0;i<3;i++)tone(1500,900,.13,'sawtooth',.06,i*.15)},flap(){for(let i=0;i<5;i++)noise(.05,900,1,.25,i*.06)},hav(){tone(320,140,.12,'sawtooth',.3);tone(300,130,.13,'sawtooth',.3,.22)},snore(){noise(.7,240,2,.35)}};
+  /* Müzik: üç özgün ezgi. n = gam derecesi, null = es */
+  const SC={hicaz:[0,1,4,5,7,8,10],nihavent:[0,2,3,5,7,8,11],rast:[0,2,4,5,7,9,10]};
+  const M={sokak:{sc:'hicaz',root:220,bpm:.105,len:18,d:'d--t--d--t--d--t-t',a:[[4,null,5,4,3,null,4,3,2,null,3,2,1,null,0,1,2,null],[4,null,5,6,7,null,6,5,4,null,5,4,3,null,2,3,4,null],[7,null,7,6,5,null,6,5,4,null,5,4,3,2,3,4,2,null],[2,null,3,2,1,null,2,1,0,null,null,1,0,null,null,null,null,null]],b:[0,0,3,0]},
+    sahil:{sc:'nihavent',root:196,bpm:.14,len:16,d:'d---t--dd---t-t-',a:[[0,null,2,4,null,4,3,2,1,null,3,null,2,null,null,null],[4,null,5,4,null,2,3,4,5,null,4,3,2,null,null,null],[7,null,6,5,null,4,5,null,4,3,2,null,1,null,2,null],[0,null,2,1,null,-1,0,null,null,null,4,null,2,null,0,null]],b:[0,3,4,0]},
+    yol:{sc:'rast',root:233,bpm:.1,len:16,d:'d-t-d-t-d-tdd-tt',a:[[0,2,4,null,4,5,4,2,0,2,4,null,7,null,4,null],[5,4,2,null,4,2,1,null,0,1,2,4,2,null,null,null],[4,5,7,null,7,8,7,5,4,5,7,null,9,null,7,null],[5,7,5,4,2,4,2,1,0,null,0,null,0,null,null,null]],b:[0,4,3,0]}};
+  function deg(m,n){const s=SC[m.sc],o=Math.floor(n/7),i=((n%7)+7)%7;return m.root*Math.pow(2,o+s[i]/12)}
+  function sched(){if(!ac||!mood)return;const m=M[mood];if(next<ac.currentTime-.5)next=ac.currentTime;while(next<ac.currentTime+.2){const bar=(step/m.len|0)%8,i=step%m.len,ph=m.a[bar%4],n=ph[i],at=next-ac.currentTime;
+      if(n!==null&&n!==undefined)pluck(deg(m,n)*(bar>3?2:1),next,.5);if(i%(m.len/2)===0||i===m.len-4){tone(deg(m,m.b[bar%4])/2,deg(m,m.b[bar%4])/2,.32,'triangle',.5,at,mus)}
+      const d=m.d[i];if(d==='d'){tone(125,58,.16,'sine',.7,at,mus)}else if(d==='t')noise(.05,2600,2,.35,at,'bandpass',mus);step++;next+=m.bpm}}
+  return{init,X,music(k){if(mood!==k){mood=k;step=0}},get mute(){return mute},setMute(v){mute=v;if(master)master.gain.value=v?0:.8},pause(p){if(ac)p?ac.suspend():ac.resume()}}})();
+const sx=(k,...a)=>{try{Ses.X[k](...a)}catch(e){}};

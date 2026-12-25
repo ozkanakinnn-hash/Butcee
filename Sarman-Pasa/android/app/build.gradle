@@ -1,0 +1,9 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'akin.sarmanpasa'
+    compileSdk 36
+    defaultConfig { applicationId 'akin.sarmanpasa'; minSdk 24; targetSdk 36; versionCode 1; versionName '1.0' }
+    // Oyunun kendisi ../web klasöründe; uygulamaya olduğu gibi girer.
+    sourceSets.main.assets.srcDirs = ['../../web']
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
