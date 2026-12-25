@@ -17,14 +17,14 @@ test('ilk bilgi: hakem onayıyla yalnız uygulamada; ret/yanıtsızlıkta göste
   const T0 = Date.now(); const dk = (n) => T0 + n * 60_000;
   const { storyTokens } = require('../src/importance');
   const h = (id, title, src) => ({ id, title, url: `https://x.com/${id}`, source: src, srcs: [src], seen: [dk(-5)], first_ms: dk(-5), last_ms: dk(-5), sum: '', cat: 'gundem', t: storyTokens(title), br: false });
-  const A = h('a', 'Artvin\'de otel inşaatında iskele çöktü, iki işçi hayatını kaybetti', 'NTV');
+  const A = h('a', 'Artvin\'de otel inşaatında iskele çöktü, 3 işçi hayatını kaybetti', 'NTV');
   const B = h('b', 'Mersin limanında büyük patlama meydana geldi', 'Hürriyet');
-  const C = h('c', 'Edirne\'de tekstil fabrikasında yangın çıktı', 'Sözcü');
+  const C = h('c', 'Edirne\'de özel hastanede yangın çıktı', 'Sözcü');
   const D = h('d', 'Sinop açıklarında balıkçı teknesi battı, ölü ve yaralılar var', 'NTV');
   const koy = async (l) => db.doc('notify_state/news').set({ stories: l });
   for (const s of [A, B, C, D]) await db.doc(`articles/${s.id}`).set({ title: s.title, source_name: s.srcs[0], category_id: db.doc('categories/gundem'), published_at: Timestamp.fromMillis(dk(-5)) });
   const metin = {
-    a: { baslik: 'Artvin\'deki otel şantiyesinde iskele kazası can aldı', ozet: 'Artvin\'deki bir otel şantiyesinde kurulu iskele yıkıldı. Kazada çalışanlardan ikisi yaşamını yitirdi.' },
+    a: { baslik: 'Artvin\'deki otel şantiyesinde iskele kazası can aldı', ozet: 'Artvin\'deki bir otel şantiyesinde kurulu iskele yıkıldı. Kazada çalışanlardan 3\'ü yaşamını yitirdi.' },
     b: { baslik: 'Mersin\'de liman sahasını sarsan patlama', ozet: 'Mersin\'deki liman sahasında güçlü bir patlama yaşandı. Olayla ilgili ayrıntılar henüz paylaşılmadı.' },
   };
   const generate = async (p) => { const m = /Artvin/.test(p) ? metin.a : metin.b; return { text: JSON.stringify({ ...m, noktalar: [], neden: '', gorsel_varlik: '', gorsel_anahtar: '', acil: true }), model: 'sahte' }; };
@@ -52,7 +52,7 @@ test('ilk bilgi: hakem onayıyla yalnız uygulamada; ret/yanıtsızlıkta göste
   assert.equal((await al('a')).category_id.id, 'son-dakika');
 
   // İkinci yayıncı: editör özeti normal habere çevirir, son dakikada kalır
-  const A2 = { ...A, srcs: ['NTV', 'Anadolu Ajansı'], seen: [dk(-5), dk(12)], last_ms: dk(12), more: [{ id: 'a2', s: 'Anadolu Ajansı', t: 'Artvin\'de iskele çöktü: 2 işçi öldü', ms: dk(12) }] };
+  const A2 = { ...A, srcs: ['NTV', 'Anadolu Ajansı'], seen: [dk(-5), dk(12)], last_ms: dk(12), more: [{ id: 'a2', s: 'Anadolu Ajansı', t: 'Artvin\'de iskele çöktü: 3 işçi öldü', ms: dk(12) }] };
   await db.doc('articles/a2').set({ title: 'x' });
   await koy([A2, B, C, D]);
   const r = await runBriefs(db, { now: dk(13), yalnizAcil: true, generate, findVisual: async () => null });

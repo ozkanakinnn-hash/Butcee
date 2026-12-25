@@ -139,7 +139,7 @@ function buildPrompt(story) {
     '   "football stadium", "parliament building"). Kişi adı, kan, yaralı, ceset, silah gibi sert öğeler YAZMA.',
     '   Ölüm, yaralanma, çökme, yangın, patlama, kaza, saldırı ya da afet haberinde BOŞ bırak (stok fotoğraf o olayı göstermez, yanıltır).',
     '10) acil: YALNIZ şu anda gerçekleşen ya da son saatlerde olmuş can güvenliği olayıysa true (deprem, yangın, patlama, çökme,',
-    '   büyük kaza, saldırı, afet). Açıklama, kınama, anma, dava, operasyon, sergi, tören, eski olayın haberi, mecaz ise false.',
+    '   büyük kaza, saldırı, afet) ya da şu an binlerce kişiyi etkileyen ulaşım/elektrik kesintisiyse (boğaz, havalimanı, metro kapandı) true. Açıklama, kınama, anma, dava, operasyon, sergi, tören, eski olayın haberi, mecaz ise false.',
     '',
     `Olay: ${story.title}`,
     story.sum ? `Kısa açıklama (${story.source || (story.srcs || [])[0] || 'yayıncı'}): ${story.sum}` : '',

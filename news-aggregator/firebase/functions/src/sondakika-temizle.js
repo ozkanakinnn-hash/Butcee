@@ -58,6 +58,22 @@ function depremBuyuklugu(t = '') {
 }
 const kucukDeprem = (t = '') => { const b = depremBuyuklugu(t); return b !== null && b < 4.5; };
 
+/**
+ * Hayatı durduran kesinti (saf): boğaz, havalimanı, metro, otoyol, köprü kapanması ya da büyük elektrik/internet kesintisi.
+ * Planlı kesinti duyurusu ("22 ilçede elektrik kesintisi", BEDAŞ), gelecek zaman, yeniden açılma ve yurt dışı sayılmaz.
+ * 25 Aralık: "İstanbul Boğazı'nda gemi trafiği askıya alındı" 2 yayıncıyla 38 dakika sırada bekledi, son dakika olmadı.
+ */
+const KESINTI_YER = /bogaz(i|in)?('?n?d[ae]|'?ndan)? .{0,25}(gemi|trafi|gecis)|gemi trafi|(istanbul|canakkale) bogazi|havaliman|havaalan|hava sahasi|metro(da|su|bus| )|marmaray|hizli tren|tren sefer|otoyol|\btem\b|\be-5\b|koprusu|tuneli|feribot|vapur|ucuslar|ucak sefer/;
+const KESINTI_OLAY = /askiya al(in)?di|\bdurdu(ruldu)?\b|durma noktasina|(trafige|ulasima|ucuslara|gecislere|gemi trafigine) kapa(n|til)di|kapatildi|(seferler|ucuslar)\w*( \w+)? (iptal|yapilam|aksadi)|felc/;
+const ENERJI = /(elektrik|internet)\w* .{0,30}(kesildi|coktu)|karanliga gomuldu/;
+const PLANLI = /[ae]cak|planl|duyur|ne zaman|saatlik|saat surecek|bedas|ayedas|uedas|mahalle|bakim|calisma nedeniyle|yeniden|tekrar acil|normale|sona erdi|kaldirildi|genelge|sahte|gorusme|muzakere|proje|ihale|insaat|bilet|turnuva|gecen yil|yillar/;
+const YURTDISI = /\babd|avrupa|almanya|fransa|ingiltere|italya|ispanya|yunan|bulgar|rusya|ukrayna|cin'?d|japon|hindistan|pakistan|iran|irak|suriye|israil|gazze|lubnan|beyrut|yemen|misir|kanada|avustralya|londra|paris|berlin|moskova|new york|tahran|kiev|hurmuz|suveys|korfez|dubai|katar|kuveyt|arabistan|belcika|hollanda|isvicre|polonya|kore|brezilya|meksika/;
+function buyukKesinti(t = '') {
+  const x = require('./quiet-hours').fold(String(t)).replace(/[’`´]/g, "'");
+  if (PLANLI.test(x) || YURTDISI.test(x)) return false;
+  return (KESINTI_YER.test(x) && KESINTI_OLAY.test(x)) || ENERJI.test(x);
+}
+
 /** Kademe: 'flas' | 'son_dakika' | '' (yalnız içerik ve yayıncı sayısına göre; zaman bakmaz). */
 function seviye(a = {}, { flasKaynak = FLAS_KAYNAK } = {}) {
   const mk = require('./make');
@@ -74,6 +90,8 @@ function seviye(a = {}, { flasKaynak = FLAS_KAYNAK } = {}) {
   if (yeter && !beyan && !aiRet && (mk.isOlaganustu(baslik) || require('./gorsel').hassasOlay(baslik))) return 'flas';
   // İlk bilgi olarak hakem onayıyla çıkmış haber ikinci yayıncıyla son dakikada kalır (FLAŞ yine 3 yayıncı ister)
   if (a.ilk_onay === true && n >= 2 && !beyan && !aiRet) return 'son_dakika';
+  // Boğaz/havalimanı/metro kapanması gibi hayatı durduran kesinti: 2 yayıncı (FLAŞ değil; bildirim ve X kuralları değişmez)
+  if (n >= 2 && !beyan && !aiRet && buyukKesinti(baslik)) return 'son_dakika';
   // Geniş kitle (asgari ücret, zam, faiz…) en az 3 yayıncı; konu ne olursa olsun 6+ yayıncı
   if (n >= 6 || (n >= 3 && mk.genisKitle(baslik))) return 'son_dakika';
   return '';
@@ -298,4 +316,4 @@ async function elleKomut(db, arg = '', { kaldir = false, now = Date.now() } = {}
   return a.verified ? `🔴 Son dakika yapıldı (2 saat): ${baslik}` : `🔴 İşaretlendi ama haber henüz doğrulanmamış (özeti yok); özet yazılınca sekmede görünür: ${baslik}`;
 }
 
-module.exports = { acilGecikti, FLAS_KAYNAK, sdAdayi, tekHaber, rutinBaslik, kucukDeprem, depremBuyuklugu, tekrarBul, benzer, runSonDakikaTemizle, tasinmali, gercekSonDakika, seviye, karar, guncelleme, elleKomut, kacanAlarm, TAZE_MS, PENCERE_MS, AZAMI_MS };
+module.exports = { YURTDISI, buyukKesinti, acilGecikti, FLAS_KAYNAK, sdAdayi, tekHaber, rutinBaslik, kucukDeprem, depremBuyuklugu, tekrarBul, benzer, runSonDakikaTemizle, tasinmali, gercekSonDakika, seviye, karar, guncelleme, elleKomut, kacanAlarm, TAZE_MS, PENCERE_MS, AZAMI_MS };
