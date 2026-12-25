@@ -96,6 +96,9 @@ jobs:
           xcodebuild -version
           brew install xcodegen > /dev/null
           python3 kaynak/paket/hazirla.py kaynak/ios/Ayaz/web
+          # sunucuda ses donanımı yok: sanal aygıt kurulmazsa WebKit sesi açarken donuyor
+          brew install --cask blackhole-2ch > /tmp/ses.log 2>&1 || tail -5 /tmp/ses.log
+          sudo killall coreaudiod || true; sleep 5; system_profiler SPAudioDataType | head -20
           UDID=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro Max" | tail -1 | grep -oE "[0-9A-F-]{36}")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b | tail -1
@@ -106,7 +109,7 @@ jobs:
           set -o pipefail
           for tur in 1 2 3; do   # yalnız deneme aracı hiç açılamadıysa (oyun başlamadan) yinelenir; düşen deneme yinelenmez
             xcodebuild test -project Ayaz.xcodeproj -scheme Ayaz -only-testing:AyazUITests/AkisTests/${{ matrix.deneme }} -destination "id=$UDID" ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 \
-              | tee /tmp/test.log | grep -E "error:|warning: .*swift|Test Case|YENİDEN|\*\* " || true
+              | tee /tmp/test.log | grep -E "error:|warning: .*swift|Test Case|SES_KONTROL|\*\* " || true
             grep -q "failed to initialize for UI testing" /tmp/test.log && ! grep -q "Test Case .*started" /tmp/test.log || break
             echo "Deneme aracı açılamadı, tur $tur"; sleep 20
           done
