@@ -145,6 +145,8 @@ class MainActivity : ComponentActivity() {
 
   override fun onResume() {
     super.onResume()
+    // Günlük hatırlatma, uygulama bugün açıldıysa gönderilmez
+    AppPreferences(this).lastOpenDay = com.example.data.DayKey.today()
     // Abonelik iptal/yenileme durumunu her dönüşte Google Play'den doğrula
     com.example.billing.PremiumManager.refresh()
   }
@@ -190,6 +192,7 @@ class MainActivity : ComponentActivity() {
     com.example.util.AdFlags.init()
     com.example.util.AdsConsent.gather(this)
 
+    val prefs = AppPreferences(this)
     // Create Notification Channel for prayers and iftar
     NotificationHelper.createNotificationChannel(this)
 
@@ -206,7 +209,7 @@ class MainActivity : ComponentActivity() {
       android.util.Log.w("FCM", "Firebase init: ${e.message}")
     }
 
-    val prefs = AppPreferences(this)
+    prefs.initLanguageFromPhone(resources.configuration.locales[0].language)
     com.example.i18n.AppLanguage.current = prefs.language
     val prayerRepo = PrayerRepository(this)
     maybeAskForReview()
@@ -303,33 +306,15 @@ fun RamazanRehberiApp(
   var showWidgetPicker by remember { mutableStateOf(false) }
   var showCannonCelebration by remember { mutableStateOf(false) }
 
-  // Dynamic Prayer Times State
-  var prayerTimes by remember {
-    mutableStateOf(
-      PrayerTimes(
-        imsak = "05:45",
-        gunes = "07:10",
-        ogle = "13:05",
-        ikindi = "16:20",
-        aksam = "18:45",
-        yatsi = "20:05",
-        dateStr = "02.11.2026",
-        city = prefs.province,
-        district = prefs.district
-      )
-    )
-  }
+  // Bugünün vakitleri: açılır açılmaz telefondaki tablodan, ardından gerekirse internetten
+  var prayerTimes by remember { mutableStateOf(prayerRepo.cachedToday(prefs)) }
 
   // Load prayer times whenever location changes or on start
   fun loadPrayers() {
     coroutineScope.launch {
-      val result = prayerRepo.getPrayerTimes(
-        city = prefs.province, district = prefs.district, country = prefs.country,
-        lat = if (prefs.useCoordinates) prefs.latitude else null,
-        lon = if (prefs.useCoordinates) prefs.longitude else null
-      )
+      val result = prayerRepo.today()
       prayerTimes = result
-      ReminderScheduler.onPrayerTimesLoaded(AppHolder.context, result)
+      ReminderScheduler.onPrayerTimesLoaded(AppHolder.context)
       com.example.util.WearSync.send(AppHolder.context, result, prefs)
     }
   }
@@ -344,6 +329,8 @@ fun RamazanRehberiApp(
     if (!prefs.autoLocation || !com.example.util.AutoLocation.hasPermission(autoContext)) return
     coroutineScope.launch {
       val d = com.example.util.AutoLocation.detect(autoContext) ?: return@launch
+      // İnternet yokken yalnız "en yakın il" biliniyorsa seçili ilçeyi bozma
+      if (d.provinceOnly && prefs.hasLocation) return@launch
       val changed = d.province != prefs.province || d.district != prefs.district || d.country != prefs.country ||
         prefs.useCoordinates != !d.matchedTurkey
       prefs.latitude = d.latitude
@@ -362,19 +349,14 @@ fun RamazanRehberiApp(
       }
     }
   }
-  val autoLocPermission = androidx.activity.compose.rememberLauncherForActivityResult(
-    androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
-  ) { granted -> if (granted.values.any { it }) runAutoLocation() }
-  LaunchedEffect(Unit) {
-    if (prefs.autoLocation && !com.example.util.AutoLocation.hasPermission(autoContext) && !prefs.autoLocationAsked) {
-      prefs.autoLocationAsked = true
-      autoLocPermission.launch(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION, android.Manifest.permission.ACCESS_FINE_LOCATION))
-    }
-  }
   val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
   androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
     val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-      if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) runAutoLocation()
+      if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        runAutoLocation()
+        // Uygulama bellekte beklerken gün değiştiyse ekranda dünün vakitleri kalmasın
+        if (prayerTimes.dateStr != com.example.data.PrayerTable.dateText(java.util.Calendar.getInstance()) || prayerTimes.approximate) loadPrayers()
+      }
     }
     lifecycleOwner.lifecycle.addObserver(observer)
     onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -392,6 +374,8 @@ fun RamazanRehberiApp(
     while (isActive) {
       countdown = PrayerTimeUtils.calculateCountdown(prayerTimes, prefs.getFastingDates())
       holidayInfo = HolidayCountdownCalculator.calculate()
+      // Ekran gece yarısını açık geçirirse yeni günün vakitlerine geç
+      if (prayerTimes.dateStr != com.example.data.PrayerTable.dateText(java.util.Calendar.getInstance())) prayerTimes = prayerRepo.cachedToday(prefs)
       delay(1000)
     }
   }
@@ -677,6 +661,10 @@ fun RamazanRehberiApp(
           prefs.country = country
           prefs.province = city
           prefs.district = district
+          loadPrayers()
+        },
+        onDetected = { d ->
+          com.example.ui.screens.saveDetected(prefs, d)
           loadPrayers()
         },
         onDismiss = { showLocationDialog = false }

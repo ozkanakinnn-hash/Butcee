@@ -6,11 +6,11 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import com.example.data.AppPreferences
+import com.example.data.PrayerTable
 import com.example.data.PrayerTimeUtils
-import com.example.data.PrayerTimes
 import java.util.Calendar
 
-/** İftar ve sahur öncesi hatırlatıcılarını AlarmManager ile kurar. */
+/** Vakit bildirimlerini ve hatırlatıcıları AlarmManager ile kurar; her tür için yalnız bir sonraki alarm kuruludur. */
 object ReminderScheduler {
 
   enum class Type(val requestCode: Int, val label: String) {
@@ -22,6 +22,10 @@ object ReminderScheduler {
     FASTING_TIP(7301, "Oruç Bilgisi"),
     // Cuma namazı hatırlatıcısı ve Ramazan'da canlı iftar geri sayımı
     CUMA(7302, "Cuma"), IFTAR_LIVE(7303, "İftar Sayacı"),
+    // Vaktinden önce hatırlatıcılar (Ayarlar'daki dakika çubukları)
+    BEFORE_OGLE(7211, "Öğle"), BEFORE_IKINDI(7212, "İkindi"), BEFORE_YATSI(7213, "Yatsı"),
+    // Günde bir manevi hatırlatma ve Pazartesi/Perşembe kaza-nafile orucu hatırlatması
+    DAILY(7304, "Günün Hatırlatması"), KAZA_FAST(7305, "Kaza Orucu"),
     // Bildirim sihirbazı: 1 dakika sonra arka plan testi
     TEST(7901, "Test")
   }
@@ -30,17 +34,11 @@ object ReminderScheduler {
   const val EXTRA_TARGET_MILLIS = "reminder_target_millis"
   private const val FASTING_TIP_TIME = "13:00"
 
-  /** Namaz vakitleri yüklendiğinde çağrılır: vakitleri saklar ve alarmları yeniler. */
-  fun onPrayerTimesLoaded(context: Context, prayerTimes: PrayerTimes) {
-    val prefs = AppPreferences(context)
-    prefs.lastImsak = PrayerTimeUtils.cleanTimeString(prayerTimes.imsak, prefs.lastImsak)
-    prefs.lastAksam = PrayerTimeUtils.cleanTimeString(prayerTimes.aksam, prefs.lastAksam)
-    prefs.lastOgle = PrayerTimeUtils.cleanTimeString(prayerTimes.ogle, prefs.lastOgle)
-    prefs.lastGunes = PrayerTimeUtils.cleanTimeString(prayerTimes.gunes, prefs.lastGunes)
-    prefs.lastIkindi = PrayerTimeUtils.cleanTimeString(prayerTimes.ikindi, prefs.lastIkindi)
-    prefs.lastYatsi = PrayerTimeUtils.cleanTimeString(prayerTimes.yatsi, prefs.lastYatsi)
-    rescheduleAll(context)
-  }
+  /** Kaza/nafile orucu hatırlatması bir önceki akşam gelir (niyet ve sahur için). */
+  private const val KAZA_FAST_TIME = "19:30"
+
+  /** Namaz vakitleri yüklendiğinde / konum ya da yöntem değiştiğinde çağrılır. */
+  fun onPrayerTimesLoaded(context: Context) = rescheduleAll(context)
 
   /**
    * Bu tür bildirim şu an açık mı? "Tüm Vakit Bildirimleri" ana anahtarı kapalıysa hiçbiri gönderilmez
@@ -61,104 +59,102 @@ object ReminderScheduler {
       Type.FASTING_TIP -> true
       Type.CUMA -> prefs.notifyCuma
       Type.IFTAR_LIVE -> prefs.liveIftarCountdown
+      Type.BEFORE_OGLE -> prefs.remindBeforeOgle
+      Type.BEFORE_IKINDI -> prefs.remindBeforeIkindi
+      Type.BEFORE_YATSI -> prefs.remindBeforeYatsi
+      Type.DAILY -> prefs.dailyReminder
+      Type.KAZA_FAST -> prefs.kazaReminderEnabled && prefs.kazaDebtCount > 0
       Type.TEST -> true
     }
   }
 
+  /** Tür → (vakit sırası, kaç dakika önce). Sıra: 0 imsak … 5 yatsı. */
+  private fun vakitTypes(p: AppPreferences) = listOf(
+    Triple(Type.SAHUR, 0, p.remindBeforeImsakMinutes), Triple(Type.IFTAR, 4, p.remindBeforeIftarMinutes),
+    Triple(Type.PRAYER_IMSAK, 0, 0), Triple(Type.PRAYER_OGLE, 2, 0), Triple(Type.PRAYER_IKINDI, 3, 0),
+    Triple(Type.PRAYER_AKSAM, 4, 0), Triple(Type.PRAYER_YATSI, 5, 0),
+    Triple(Type.BEFORE_OGLE, 2, p.remindBeforeOgleMinutes), Triple(Type.BEFORE_IKINDI, 3, p.remindBeforeIkindiMinutes),
+    Triple(Type.BEFORE_YATSI, 5, p.remindBeforeYatsiMinutes),
+    Triple(Type.IFTAR_LIVE, 4, 60), // iftardan 60 dk önce canlı geri sayım (yalnız oruç günlerinde gösterilir)
+  )
+
+  /** Bir bildirimin çalacağı an ve içinde yazacak hedef vakit. */
+  data class Next(val triggerAt: Long, val target: Long)
+
+  private fun at(day: Calendar, hhmm: String): Long {
+    val m = PrayerTimeUtils.parseTimeToMinutes(hhmm)
+    return (day.clone() as Calendar).apply {
+      set(Calendar.HOUR_OF_DAY, m / 60); set(Calendar.MINUTE, m % 60); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+  }
+
+  /**
+   * [now]'dan sonraki ilk bildirim. Her günün saati o günün kendi tablosundan okunur ([PrayerTable]);
+   * "bugünün saatini yarına kopyalama" yalnız hiçbir kaynak yoksa yapılır.
+   * Vakte saniyeler kalmışken yeniden kurulursa bugünkü alarm KORUNUR (eskiden 30 sn kala yarına atılıyordu).
+   */
+  internal fun next(context: Context, p: AppPreferences, type: Type, now: Long = System.currentTimeMillis()): Next? {
+    val day = Calendar.getInstance().apply { timeInMillis = now }
+    val vakit = vakitTypes(p).firstOrNull { it.first == type }
+    repeat(9) {
+      val target: Long? = when {
+        vakit != null -> vakitOf(context, p, day, vakit.second)?.let { at(day, it) }
+        type == Type.CUMA -> if (day.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) vakitOf(context, p, day, 2)?.let { at(day, it) } else null
+        type == Type.FASTING_TIP -> at(day, FASTING_TIP_TIME)
+        type == Type.DAILY -> dailyAt(context, p, day)
+        type == Type.KAZA_FAST -> if (day.get(Calendar.DAY_OF_WEEK) in setOf(Calendar.SUNDAY, Calendar.WEDNESDAY)) at(day, KAZA_FAST_TIME) else null
+        else -> null
+      }
+      if (target != null) {
+        val before = when { vakit != null -> vakit.third; type == Type.CUMA -> p.cumaMinutesBefore; else -> 0 }
+        val trigger = target - before * 60_000L
+        if (trigger > now) return Next(trigger, target)
+      }
+      day.add(Calendar.DAY_OF_MONTH, 1)
+    }
+    return null
+  }
+
+  /** Seçilen saat yatsı ezanına denk geliyorsa (ilkbahar/sonbahar) iki bildirim üst üste gelmesin: yatsıdan yarım saat sonra. */
+  private fun dailyAt(context: Context, p: AppPreferences, day: Calendar): Long {
+    val t = at(day, p.dailyReminderTime)
+    val yatsi = vakitOf(context, p, day, 5)?.let { at(day, it) } ?: return t
+    return if (kotlin.math.abs(t - yatsi) < 15 * 60_000L) yatsi + 30 * 60_000L else t
+  }
+
+  private fun vakitOf(context: Context, p: AppPreferences, day: Calendar, index: Int): String? {
+    if (p.province.isBlank()) return null // konum seçilmedi: uydurma saatte bildirim gönderme
+    runCatching { PrayerTable.day(context, p, day) }.getOrNull()?.let { return it.times[index] }
+    return listOf(p.lastImsak, p.lastGunes, p.lastOgle, p.lastIkindi, p.lastAksam, p.lastYatsi)[index]
+  }
+
   fun rescheduleAll(context: Context) {
     val prefs = AppPreferences(context)
-    // Vakit bugün geçmişse alarm yarına kurulur: yarının vakti Diyanet aylık tablosundan alınır
-    // (bugünün saatini yarına kopyalamak 1–2 dk kaydırırdı).
-    fun diyanetDay(offset: Int) = if (prefs.useCoordinates) null else runCatching {
-      val c = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, offset) }
-      val ds = java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.ROOT).format(c.time)
-      com.example.data.DiyanetSource.cachedDay(context, prefs.country, prefs.province, prefs.district, ds)
-    }.getOrNull()
-    // Uygulama günlerce açılmasa da: bugünün vakitleri tablodan tazelenir
-    diyanetDay(0)?.let { d ->
-      prefs.lastImsak = d.imsak; prefs.lastGunes = d.gunes; prefs.lastOgle = d.ogle
-      prefs.lastIkindi = d.ikindi; prefs.lastAksam = d.aksam; prefs.lastYatsi = d.yatsi
+    // Uygulama günlerce açılmasa da widget'lar ve yedek saatler bugünün tablosundan tazelenir
+    runCatching { PrayerTable.day(context, prefs, Calendar.getInstance()) }.getOrNull()?.times?.let { t ->
+      prefs.lastImsak = t[0]; prefs.lastGunes = t[1]; prefs.lastOgle = t[2]
+      prefs.lastIkindi = t[3]; prefs.lastAksam = t[4]; prefs.lastYatsi = t[5]
     }
-    val tomorrow = diyanetDay(1)
-    fun on(t: Type) = isEnabled(prefs, t)
-    schedule(context, Type.SAHUR, on(Type.SAHUR), prefs.lastImsak, prefs.remindBeforeImsakMinutes, tomorrow?.imsak)
-    schedule(context, Type.IFTAR, on(Type.IFTAR), prefs.lastAksam, prefs.remindBeforeIftarMinutes, tomorrow?.aksam)
-    schedule(context, Type.PRAYER_IMSAK, on(Type.PRAYER_IMSAK), prefs.lastImsak, 0, tomorrow?.imsak)
-    schedule(context, Type.PRAYER_OGLE, on(Type.PRAYER_OGLE), prefs.lastOgle, 0, tomorrow?.ogle)
-    schedule(context, Type.PRAYER_IKINDI, on(Type.PRAYER_IKINDI), prefs.lastIkindi, 0, tomorrow?.ikindi)
-    schedule(context, Type.PRAYER_AKSAM, on(Type.PRAYER_AKSAM), prefs.lastAksam, 0, tomorrow?.aksam)
-    schedule(context, Type.PRAYER_YATSI, on(Type.PRAYER_YATSI), prefs.lastYatsi, 0, tomorrow?.yatsi)
-    // Her gün 13:00'te kurulur; yalnızca Ramazan günlerinde bildirim gösterilir
-    schedule(context, Type.FASTING_TIP, on(Type.FASTING_TIP), FASTING_TIP_TIME, 0)
-    // İftardan 60 dk önce canlı geri sayım (yalnızca oruç günlerinde gösterilir)
-    schedule(context, Type.IFTAR_LIVE, on(Type.IFTAR_LIVE), prefs.lastAksam, 60, tomorrow?.aksam)
-    scheduleCuma(context, prefs, on(Type.CUMA))
+    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    val now = System.currentTimeMillis()
+    for (type in Type.values()) {
+      if (type == Type.TEST) continue
+      val next = if (isEnabled(prefs, type)) next(context, prefs, type, now) else null
+      if (next == null) { alarmManager.cancel(pendingIntent(context, type, 0L)); continue }
+      val pi = pendingIntent(context, type, next.target)
+      when (type) {
+        // Saati kritik olmayanlar: uyku modunda da gelir, ezan alarmlarının önceliğini kullanmaz
+        Type.FASTING_TIP, Type.DAILY, Type.KAZA_FAST -> alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.triggerAt, pi)
+        else -> setPrecise(context, alarmManager, next.triggerAt, pi)
+      }
+    }
     // Ana ekran widget'larını da güncel tut
     com.example.widget.WidgetUpdater.updateAll(context)
   }
 
-  private fun schedule(context: Context, type: Type, enabled: Boolean, targetTime: String, minutesBefore: Int, tomorrowTime: String? = null) {
-    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-    if (!enabled) {
-      alarmManager.cancel(pendingIntent(context, type, 0L))
-      return
-    }
-
-    // Hedef vakit (bugün), hatırlatma zamanı geçmişse yarına kaydır
-    val totalMin = PrayerTimeUtils.parseTimeToMinutes(targetTime)
-    val target = Calendar.getInstance().apply {
-      set(Calendar.HOUR_OF_DAY, totalMin / 60)
-      set(Calendar.MINUTE, totalMin % 60)
-      set(Calendar.SECOND, 0)
-      set(Calendar.MILLISECOND, 0)
-    }
-    val now = System.currentTimeMillis()
-    var triggerAt = target.timeInMillis - minutesBefore * 60_000L
-    if (triggerAt <= now + 30_000L) {
-      target.add(Calendar.DAY_OF_MONTH, 1)
-      tomorrowTime?.let { PrayerTimeUtils.parseTimeToMinutes(it) }?.let { m ->
-        target.set(Calendar.HOUR_OF_DAY, m / 60); target.set(Calendar.MINUTE, m % 60)
-      }
-      triggerAt = target.timeInMillis - minutesBefore * 60_000L
-    }
-
-    val pi = pendingIntent(context, type, target.timeInMillis)
-    if (type == Type.FASTING_TIP) {
-      // Günlük bilgi kritik değil: esnek pencere (pil dostu, ezan alarmlarının kotasını kullanmaz)
-      alarmManager.setWindow(AlarmManager.RTC_WAKEUP, triggerAt, 15 * 60_000L, pi)
-    } else if (type == Type.IFTAR_LIVE) {
-      // Canlı sayaç hedef saati gösterdiğinden birkaç dk gecikme sorun değil
-      alarmManager.setWindow(AlarmManager.RTC_WAKEUP, triggerAt, 3 * 60_000L, pi)
-    } else {
-      setPrecise(context, alarmManager, triggerAt, pi)
-    }
-  }
-
-  /** Bir sonraki Cuma, öğle vaktinden [AppPreferences.cumaMinutesBefore] dk önce. */
-  private fun scheduleCuma(context: Context, prefs: AppPreferences, enabled: Boolean) {
-    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-    if (!enabled) { alarmManager.cancel(pendingIntent(context, Type.CUMA, 0L)); return }
-    val now = System.currentTimeMillis()
-    val day = Calendar.getInstance()
-    repeat(8) {
-      if (day.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) {
-        val ds = java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.ROOT).format(day.time)
-        val ogle = (if (prefs.useCoordinates) null else runCatching {
-          com.example.data.DiyanetSource.cachedDay(context, prefs.country, prefs.province, prefs.district, ds)?.ogle
-        }.getOrNull()) ?: prefs.lastOgle
-        val m = PrayerTimeUtils.parseTimeToMinutes(ogle)
-        val target = (day.clone() as Calendar).apply {
-          set(Calendar.HOUR_OF_DAY, m / 60); set(Calendar.MINUTE, m % 60); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }
-        val triggerAt = target.timeInMillis - prefs.cumaMinutesBefore * 60_000L
-        if (triggerAt > now + 30_000L) {
-          alarmManager.setWindow(AlarmManager.RTC_WAKEUP, triggerAt, 5 * 60_000L, pendingIntent(context, Type.CUMA, target.timeInMillis))
-          return
-        }
-      }
-      day.add(Calendar.DAY_OF_MONTH, 1)
-    }
-  }
+  /** Ezanın dakikasında gelebilmesi için gereken izin var mı (Android 12+; 14'ten itibaren varsayılan KAPALI). */
+  fun canBeExact(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+    (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
 
   /**
    * Dakikası dakikasına alarm: setAlarmClock() Doze (uyku) modundan ve "9 dakikada bir" kotasından

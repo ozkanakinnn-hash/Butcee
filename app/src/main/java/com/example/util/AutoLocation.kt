@@ -33,7 +33,9 @@ object AutoLocation {
     val latitude: Double,
     val longitude: Double,
     /** true: Türkiye'de il eşleşti (Diyanet ilçe vakitleri); false: koordinata göre hesap. */
-    val matchedTurkey: Boolean
+    val matchedTurkey: Boolean,
+    /** true: adres servisi yanıt vermedi, yalnız en yakın il merkezi biliniyor. Seçili ilçenin üzerine yazılmaz. */
+    val provinceOnly: Boolean = false
   )
 
   fun hasPermission(context: Context): Boolean =
@@ -44,7 +46,7 @@ object AutoLocation {
   suspend fun detect(context: Context): Detected? = withContext(Dispatchers.IO) {
     if (!hasPermission(context)) return@withContext null
     val loc = currentLocation(context) ?: return@withContext null
-    reverse(context, loc.latitude, loc.longitude)
+    reverse(context, loc.latitude, loc.longitude) ?: nearestProvince(loc.latitude, loc.longitude)
   }
 
   @SuppressLint("MissingPermission")
@@ -77,12 +79,36 @@ object AutoLocation {
     return fresh ?: recent
   }
 
+  /** Şehir adından koordinat (listeden seçilen dünya şehirlerinde kıble için); bulunamazsa null. */
+  suspend fun coordinatesOf(context: Context, name: String): Pair<Double, Double>? = withContext(Dispatchers.IO) {
+    if (!Geocoder.isPresent()) return@withContext null
+    @Suppress("DEPRECATION")
+    runCatching { Geocoder(context, Locale.forLanguageTag("tr-TR")).getFromLocationName(name, 1)?.firstOrNull() }.getOrNull()
+      ?.let { it.latitude to it.longitude }
+  }
+
   /** "Şanlıurfa" → "sanliurfa": Türkçe karakter ve büyük/küçük harf farkını yok sayar. */
   fun norm(s: String): String = s.lowercase(Locale.forLanguageTag("tr"))
     .replace('ç', 'c').replace('ğ', 'g').replace('ı', 'i').replace('ö', 'o').replace('ş', 's').replace('ü', 'u')
     .replace('â', 'a').replace('î', 'i').replace('û', 'u')
     .replace(" ili", "").replace(" province", "").replace(" merkez", "")
     .filter { it.isLetter() }
+
+  /**
+   * Adres servisi yanıt vermezse (internet yok, Google hizmetleri yok) Türkiye içindeki en yakın il merkezi.
+   * Sınır komşularına yanlış il atamamak için yalnız 90 km içindeyse kullanılır.
+   */
+  internal fun nearestProvince(lat: Double, lon: Double): Detected? {
+    fun km(la: Double, lo: Double): Double {
+      val dx = (lo - lon) * Math.cos(Math.toRadians((la + lat) / 2)); val dy = la - lat
+      return Math.sqrt(dx * dx + dy * dy) * 111.2
+    }
+    val (name, c) = PrayerCalc.provinceCoords.entries.minByOrNull { km(it.value.first, it.value.second) } ?: return null
+    if (km(c.first, c.second) > 90) return null
+    val province = TurkeyProvinces.list.firstOrNull { norm(it.name) == norm(name) } ?: return null
+    val district = province.districts.firstOrNull { it == "Merkez" } ?: province.name
+    return Detected("Türkiye", province.name, district, lat, lon, matchedTurkey = true, provinceOnly = true)
+  }
 
   private fun reverse(context: Context, lat: Double, lon: Double): Detected? {
     if (!Geocoder.isPresent()) return null

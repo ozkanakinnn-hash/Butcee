@@ -6,6 +6,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 
 /**
@@ -18,10 +20,12 @@ import java.util.Locale
  * Neden: Astronomik hesap (Aladhan / yerel) Diyanet'le her gün dakikası dakikasına tutmaz;
  * Diyanet'in kendi modeli saniye düzeyinde farklıdır (Saruhanlı'da −40…+66 sn) ve bazı günler
  * vakit 1 dk erken çıkar. Bu yüzden Türkiye (ve Diyanet'in listelediği yurt dışı şehirler)
- * için vakitler doğrudan Diyanet tablosundan alınır. Aylık tablo saklanır: ~30 gün çevrimdışı çalışır.
+ * için vakitler doğrudan Diyanet tablosundan alınır. Aylık ve yıllık tablo saklanır: internet olmadan aylarca doğru çalışır.
  */
 object DiyanetSource {
   private const val BASE = "https://ezanvakti.emushaf.net"
+  /** Resmî sayfa: ilçe numarası servistekiyle aynıdır; içinde yıllık tablo bulunur. */
+  private const val OFFICIAL = "https://namazvakitleri.diyanet.gov.tr/tr-TR"
   private const val PREFS = "diyanet_source_v1"
 
   data class Day(
@@ -37,37 +41,104 @@ object DiyanetSource {
     .replace('ş', 's').replace('ü', 'u').replace('â', 'a').replace('î', 'i').replace('û', 'u')
     .filter { it.isLetterOrDigit() }
 
-  /** Belirtilen yerin bugünkü Diyanet vakitleri; önbellekte yoksa aylık tablo indirilir. Bulunamazsa null. */
+  private fun sp(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+  private fun placeKey(country: String, province: String, district: String) = "id|${norm(country)}|${norm(province)}|${norm(district)}"
+  private fun dateText(c: Calendar) = SimpleDateFormat("dd.MM.yyyy", Locale.ROOT).format(c.time)
+
+  /** Çözülmüş tablo bellekte tutulur (alarm kurarken onlarca kez okunuyor). */
+  private class Memo(val month: String?, val year: String?, val days: Map<String, Day>)
+  @Volatile private var memo: Memo? = null
+
+  /** Yıllık + aylık tablo birlikte; aynı gün ikisinde de varsa aylık (Kıble Saati'ni de içerir) kazanır. */
+  private fun table(context: Context, id: String): Map<String, Day> {
+    val month = sp(context).getString("month|$id", null)
+    val year = sp(context).getString("year|$id", null)
+    memo?.let { if (it.month === month && it.year === year) return it.days }
+    val days = LinkedHashMap<String, Day>()
+    parseAll(year).forEach { days[it.date] = it }
+    parseAll(month).forEach { days[it.date] = it }
+    memo = Memo(month, year, days)
+    return days
+  }
+
+  /** Belirtilen yerin bugünkü resmî vakitleri; önbellekte yoksa tablo indirilir. Bulunamazsa null. */
   fun today(context: Context, country: String, province: String, district: String, dateStr: String): Day? {
-    val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    val placeKey = "id|${norm(country)}|${norm(province)}|${norm(district)}"
-    var ilceId = sp.getString(placeKey, null)
-    if (ilceId == null) {
-      ilceId = resolveIlceId(country, province, district) ?: return null
-      sp.edit().putString(placeKey, ilceId).apply()
-    }
-    findDay(sp.getString("month|$ilceId", null), dateStr)?.let { return it }
-    val body = get("$BASE/vakitler/$ilceId") ?: return null
-    val day = findDay(body, dateStr) ?: return null
-    sp.edit().putString("month|$ilceId", body).apply()
-    return day
+    cachedDay(context, country, province, district, dateStr)?.let { return it }
+    refresh(context, country, province, district)
+    return cachedDay(context, country, province, district, dateStr)
   }
 
-  /** Tablonun istenen günü (yalnızca önbellekten; ağ yok). Alarm kurarken yarının vakti için. */
+  /**
+   * Resmî tabloyu yeniler (AĞ; ana iş parçacığında çağırma): aylık tablo + yıl boyu yeten resmî yıllık tablo.
+   * @return en az bir tablo güncellendiyse true.
+   */
+  fun refresh(context: Context, country: String, province: String, district: String): Boolean {
+    val sp = sp(context)
+    val key = placeKey(country, province, district)
+    val id = sp.getString(key, null)
+      ?: (resolveIlceId(country, province, district) ?: return false).also { sp.edit().putString(key, it).apply() }
+    var ok = false
+    get("$BASE/vakitler/$id")?.takeIf { parseAll(it).isNotEmpty() }?.let { sp.edit().putString("month|$id", it).apply(); ok = true }
+    // Yıllık tablo ~380 KB'lık sayfadan okunur: yalnızca elimizdeki 60 günden az ileriyi kapsıyorsa indirilir
+    val far = dateText(Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 60) })
+    if (findDay(sp.getString("year|$id", null), far) == null) {
+      val fresh = get("$OFFICIAL/$id")?.let { parseYearTable(it) }.orEmpty()
+      if (fresh.size >= 300) {
+        // Sayfa Aralık'ta yeni yıla geçiyor: içinde bulunduğumuz yılın kalan günleri silinmesin
+        val merged = LinkedHashMap<String, Day>()
+        parseAll(sp.getString("year|$id", null)).takeLast(40).forEach { merged[it.date] = it }
+        fresh.forEach { merged[it.date] = it }
+        sp.edit().putString("year|$id", toJson(merged.values)).apply(); ok = true
+      }
+    }
+    return ok
+  }
+
+  /** Tablonun istenen günü (yalnızca önbellekten; ağ yok). Alarm kurarken sonraki günlerin vakti için. */
   fun cachedDay(context: Context, country: String, province: String, district: String, dateStr: String): Day? {
-    val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    val id = sp.getString("id|${norm(country)}|${norm(province)}|${norm(district)}", null) ?: return null
-    return findDay(sp.getString("month|$id", null), dateStr)
+    val id = sp(context).getString(placeKey(country, province, district), null) ?: return null
+    return table(context, id)[dateStr]
   }
 
-  /** Önbellekteki tüm tablo (imsakiye için), bugünden itibaren; yoksa boş. */
+  /** Önbellekteki tablo (imsakiye için), bugünden itibaren en çok 31 gün; yoksa boş. */
   fun cachedMonth(context: Context, country: String, province: String, district: String, fromDateStr: String? = null): List<Day> {
-    val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    val id = sp.getString("id|${norm(country)}|${norm(province)}|${norm(district)}", null) ?: return emptyList()
-    return parseAll(sp.getString("month|$id", null)).let { all ->
-      if (fromDateStr == null) all else all.dropWhile { it.date != fromDateStr }.ifEmpty { all }
-    }
+    val sp = sp(context)
+    val id = sp.getString(placeKey(country, province, district), null) ?: return emptyList()
+    if (fromDateStr == null) return parseAll(sp.getString("month|$id", null))
+    val days = table(context, id)
+    val c = runCatching { SimpleDateFormat("dd.MM.yyyy", Locale.ROOT).parse(fromDateStr) }.getOrNull()
+      ?.let { d -> Calendar.getInstance().apply { time = d } } ?: return emptyList()
+    val out = ArrayList<Day>()
+    while (out.size < 31) { out += days[dateText(c)] ?: break; c.add(Calendar.DAY_OF_MONTH, 1) }
+    return out.ifEmpty { parseAll(sp.getString("month|$id", null)) }
   }
+
+  private val MONTHS = listOf("ocak", "subat", "mart", "nisan", "mayis", "haziran", "temmuz", "agustos", "eylul", "ekim", "kasim", "aralik")
+  private val YEAR_ROW = Regex(
+    "<td>\\s*(\\d{1,2})\\s+([^\\s<]+)\\s+(\\d{4})[^<]*</td>\\s*<td>[^<]*</td>" + "\\s*<td>\\s*(\\d{2}:\\d{2})\\s*</td>".repeat(6))
+
+  /** Resmî sitedeki "Yıllık Namaz Vakti" tablosu (ilçenin bütün yılı). */
+  internal fun parseYearTable(html: String): List<Day> {
+    val start = html.indexOf("id=\"table-caption-yearly\"").takeIf { it >= 0 } ?: return emptyList()
+    val end = html.indexOf("</table>", start).takeIf { it >= 0 } ?: html.length
+    return YEAR_ROW.findAll(html.substring(start, end)).mapNotNull { m ->
+      val g = m.groupValues
+      val month = MONTHS.indexOf(norm(decodeEntities(g[2]))) + 1
+      if (month == 0) null
+      else Day(String.format(Locale.ROOT, "%02d.%02d.%s", g[1].toInt(), month, g[3]), g[4], g[5], g[6], g[7], g[8], g[9], null)
+    }.toList()
+  }
+
+  private fun decodeEntities(s: String) = Regex("&#(x?)([0-9a-fA-F]+);").replace(s) {
+    it.groupValues[2].toInt(if (it.groupValues[1].isEmpty()) 10 else 16).toChar().toString()
+  }
+
+  private fun toJson(days: Collection<Day>): String = JSONArray().apply {
+    days.forEach { d ->
+      put(JSONObject().put("MiladiTarihKisa", d.date).put("Imsak", d.imsak).put("Gunes", d.gunes).put("Ogle", d.ogle)
+        .put("Ikindi", d.ikindi).put("Aksam", d.aksam).put("Yatsi", d.yatsi))
+    }
+  }.toString()
 
   internal fun parseAll(json: String?): List<Day> = try {
     val arr = JSONArray(json ?: "[]")
@@ -86,12 +157,14 @@ object DiyanetSource {
     } catch (_: Exception) { null }
   }
 
+  private val HHMM = Regex("^\\d{2}:\\d{2}$")
+
   private fun parse(o: JSONObject): Day? {
     val keys = listOf("Imsak", "Gunes", "Ogle", "Ikindi", "Aksam", "Yatsi")
     val v = keys.map { o.optString(it) }
-    if (v.any { !Regex("^\\d{2}:\\d{2}$").matches(it) }) return null
+    if (v.any { !HHMM.matches(it) }) return null
     return Day(o.optString("MiladiTarihKisa"), v[0], v[1], v[2], v[3], v[4], v[5],
-      o.optString("KibleSaati").takeIf { Regex("^\\d{2}:\\d{2}$").matches(it) })
+      o.optString("KibleSaati").takeIf { HHMM.matches(it) })
   }
 
   private fun resolveIlceId(country: String, province: String, district: String): String? {

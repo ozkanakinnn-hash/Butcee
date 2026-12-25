@@ -95,6 +95,10 @@ fun PrayerTimesCard(
         .fillMaxWidth()
         .padding(18.dp)
     ) {
+      if (prayerTimes.approximate) Text(
+        com.example.i18n.tx("Yaklaşık vakitler: resmî tabloya ulaşılamadı, internete bağlanınca kendiliğinden düzelir.",
+          "Approximate times: the official table couldn't be loaded. It updates automatically when you're online."),
+        fontSize = 12.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp).testTag("approximate_times"))
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,

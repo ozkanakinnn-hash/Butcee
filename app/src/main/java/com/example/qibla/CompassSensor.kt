@@ -28,6 +28,8 @@ data class CompassReading(
   val tiltDeg: Double = 0.0,
   /** Son 1 sn'deki oynama (derece) */
   val jitterDeg: Double = 0.0,
+  /** Füzyon yönü ile ham manyetometre yönü birkaç saniyedir belirgin ayrışıyor: 8 çizerek kalibrasyon şart */
+  val unreliable: Boolean = false,
 ) {
   val trueHeading: Double get() = QiblaCalculator.norm(continuousTrueHeading)
 }
@@ -61,12 +63,16 @@ class CompassSensor(
   private var reading = CompassReading()
   private var lastEmitNs = 0L
   private var gotHeading = false
+  private val rawR = FloatArray(9)
+  private var conflictSinceNs = 0L
+  private var unreliable = false
 
   fun start() {
     val s = sm ?: return
-    filter.reset(); gotHeading = false
+    filter.reset(); gotHeading = false; conflictSinceNs = 0L; unreliable = false
     if (rotationSensor != null) s.registerListener(this, rotationSensor, SensorManager.SENSOR_DELAY_GAME)
-    else accelSensor?.let { s.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
+    // İvmeölçer her durumda dinlenir: füzyon varken ham pusulayla karşılaştırma için
+    accelSensor?.let { s.registerListener(this, it, if (rotationSensor != null) SensorManager.SENSOR_DELAY_UI else SensorManager.SENSOR_DELAY_GAME) }
     // Manyetometre her durumda: doğruluk + parazit tespiti (+ yedek yöntemde yön)
     magnetSensor?.let { s.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
   }
@@ -78,6 +84,22 @@ class CompassSensor(
     else @Suppress("DEPRECATION") (context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.rotation
     when (rot) { Surface.ROTATION_90 -> 1; Surface.ROTATION_180 -> 2; Surface.ROTATION_270 -> 3; else -> 0 }
   } catch (_: Exception) { 0 }
+
+  /**
+   * Füzyon sensörü bazı telefonlarda jiroskopla kayıp yanlış yöne "kilitlenebilir" ve bunu düşük doğruluk olarak
+   * bildirmez. Ham ivmeölçer + manyetometre yönüyle 3 sn boyunca 25°'den fazla ayrışırsa kullanıcı uyarılır.
+   */
+  private fun crossCheck(fused: Double, rotation: Int, ts: Long) {
+    if (rotationSensor == null || !hasGravity || !hasGeomagnetic) return
+    if (!SensorManager.getRotationMatrix(rawR, null, gravity, geomagnetic)) return
+    val raw = HeadingMath.heading(rawR, rotation) ?: return
+    val diff = abs(QiblaCalculator.turnAngle(raw, fused))
+    when {
+      diff > 25 && conflictSinceNs == 0L -> conflictSinceNs = ts
+      diff > 25 && ts - conflictSinceNs > 3_000_000_000L -> unreliable = true
+      diff < 15 -> { conflictSinceNs = 0L; unreliable = false }
+    }
+  }
 
   override fun onSensorChanged(event: SensorEvent) {
     var haveMatrix = false
@@ -91,6 +113,8 @@ class CompassSensor(
         if (rotationSensor == null && hasGeomagnetic) haveMatrix = SensorManager.getRotationMatrix(r, null, gravity, geomagnetic)
       }
       Sensor.TYPE_MAGNETIC_FIELD -> {
+        // Birçok telefon doğruluğu yalnız olayla birlikte bildirir, onAccuracyChanged hiç çağrılmaz
+        accuracy = event.accuracy
         lowPass(event.values, geomagnetic, if (hasGeomagnetic) 0.15f else 1f); hasGeomagnetic = true
         val v = event.values
         val magnitude = sqrt((v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).toDouble())
@@ -100,7 +124,9 @@ class CompassSensor(
       }
     }
     if (!haveMatrix) return
-    val magnetic = HeadingMath.heading(r, screenRotation()) ?: return
+    val rotation = screenRotation()
+    val magnetic = HeadingMath.heading(r, rotation) ?: return
+    crossCheck(magnetic, rotation, event.timestamp)
     val trueHeading = QiblaCalculator.magneticToTrue(magnetic, declinationProvider())
     filter.update(trueHeading, event.timestamp)
     gotHeading = true
@@ -122,6 +148,7 @@ class CompassSensor(
       fieldMicroTesla = field,
       expectedMicroTesla = expected,
       jitterDeg = filter.jitterDeg,
+      unreliable = unreliable,
     )
     onReading(reading)
   }

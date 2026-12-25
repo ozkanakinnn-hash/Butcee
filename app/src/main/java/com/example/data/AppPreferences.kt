@@ -38,12 +38,19 @@ class AppPreferences(context: Context) {
     get() = prefs.getString("key_country", "Türkiye") ?: "Türkiye"
     set(value) = prefs.edit().putString("key_country", value).apply()
 
+  // Yeni kurulumda konum BOŞTUR (hazır şehir yok; ilk açılışta sorulur). Eski sürümde konumu hiç
+  // kaydetmeden kullananlar ekranda Manisa / Saruhanlı görüyordu; onlarda değişmez.
+  private fun legacy(value: String) = if (isOnboardingCompleted) value else ""
+
+  /** Konum seçildi mi (seçilmeden vakit gösterilmez, bildirim kurulmaz). */
+  val hasLocation: Boolean get() = province.isNotBlank()
+
   var province: String
-    get() = prefs.getString("key_province", "Manisa") ?: "Manisa"
+    get() = prefs.getString("key_province", null) ?: legacy("Manisa")
     set(value) = prefs.edit().putString("key_province", value).apply()
 
   var district: String
-    get() = prefs.getString("key_district", "Saruhanlı") ?: "Saruhanlı"
+    get() = prefs.getString("key_district", null) ?: legacy("Saruhanlı")
     set(value) = prefs.edit().putString("key_district", value).apply()
 
   /** GPS ile konumu otomatik takip et (uygulama açılışında il/ilçe güncellenir). */
@@ -103,6 +110,11 @@ class AppPreferences(context: Context) {
     get() = prefs.getInt("key_asr_school", 0)
     set(value) = prefs.edit().putInt("key_asr_school", value).apply()
 
+  /** İlk kurulumda uygulama telefonun diliyle açılır; kullanıcı Ayarlar'dan değiştirebilir. */
+  fun initLanguageFromPhone(phoneLanguage: String) {
+    if (!isOnboardingCompleted && !prefs.contains("key_language")) language = if (phoneLanguage == "tr") "tr" else "en"
+  }
+
   var language: String
     get() = prefs.getString("key_language", "tr") ?: "tr"
     set(value) = prefs.edit().putString("key_language", value).apply()
@@ -140,6 +152,33 @@ class AppPreferences(context: Context) {
   var cumaMinutesBefore: Int
     get() = prefs.getInt("key_cuma_minutes_before", 45)
     set(value) = prefs.edit().putInt("key_cuma_minutes_before", value).apply()
+
+  /** Pusula düşük doğruluk bildirince kalibrasyon ekranı kendiliğinden açılsın mı. */
+  var qiblaAutoCalibration: Boolean
+    get() = prefs.getBoolean("key_qibla_auto_calib", true)
+    set(value) = prefs.edit().putBoolean("key_qibla_auto_calib", value).apply()
+
+  /** Günde bir manevi hatırlatma ("Bugün ahiretin için ne yaptın?"); o gün uygulama açıldıysa gönderilmez. */
+  var dailyReminder: Boolean
+    get() = prefs.getBoolean("key_daily_reminder", true)
+    set(value) = prefs.edit().putBoolean("key_daily_reminder", value).apply()
+
+  var dailyReminderTime: String
+    get() = prefs.getString("key_daily_reminder_time", "21:00") ?: "21:00"
+    set(value) = prefs.edit().putString("key_daily_reminder_time", value).apply()
+
+  /** Uygulamanın en son açıldığı gün ("yyyy-MM-dd"). */
+  var lastOpenDay: String
+    get() = prefs.getString("key_last_open_day", "") ?: ""
+    set(value) = prefs.edit().putString("key_last_open_day", value).apply()
+
+  /** "Akşamdan önce hatırlat" kullanıcı tarafından açıldı mı (varsayılanı açık olduğundan ayrı bakılır). */
+  val remindBeforeAksamChosen: Boolean get() = prefs.contains("key_remind_before_iftar") && remindBeforeIftar
+
+  /** Ana sayfadaki "ezan bildirimi kapalı" kartı kapatıldı mı. */
+  var notifCardDismissed: Boolean
+    get() = prefs.getBoolean("key_notif_card_dismissed", false)
+    set(value) = prefs.edit().putBoolean("key_notif_card_dismissed", value).apply()
 
   /** Ramazan'da iftardan 1 saat önce bildirim çubuğunda canlı geri sayım */
   /** Kıble ekranı açılışındaki kalibrasyon animasyonu ("Bir daha gösterme" ile kapatılır). */

@@ -2,10 +2,6 @@ package com.example.ui.dialogs
 
 import com.example.i18n.t
 import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
-import android.location.Geocoder
-import android.location.LocationManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -58,7 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.core.content.ContextCompat
+import com.example.i18n.tx
+import kotlinx.coroutines.launch
 import com.example.data.LocationsData
 import com.example.data.TurkeyProvinces
 import com.example.data.WorldCountry
@@ -70,6 +67,8 @@ fun LocationSelectorDialog(
   currentCity: String,
   currentDistrict: String,
   onLocationSelected: (country: String, city: String, district: String) -> Unit,
+  /** "Konumumu bul": koordinatıyla birlikte bulunan yer (yurt dışında vakitler koordinata göre alınır). */
+  onDetected: (com.example.util.AutoLocation.Detected) -> Unit,
   onDismiss: () -> Unit
 ) {
   val context = LocalContext.current
@@ -84,25 +83,22 @@ fun LocationSelectorDialog(
   // Step navigation: 0 = Choose Country, 1 = Choose City/Province, 2 = Choose District (if Turkey)
   var selectionStep by remember { mutableStateOf(1) } // Default to city selection
 
-  // Permission launcher for optional GPS location
-  val locationPermissionLauncher = rememberLauncherForActivityResult(
-    contract = ActivityResultContracts.RequestMultiplePermissions()
-  ) { permissions ->
-    val fineGranted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] ?: false
-    val coarseGranted = permissions[Manifest.permission.ACCESS_COARSE_LOCATION] ?: false
-    if (fineGranted || coarseGranted) {
-      tryGetGpsLocation(context) { detectedCountry, detectedCity, detectedDistrict ->
-        if (detectedCity != null) {
-          onLocationSelected(detectedCountry ?: "Türkiye", detectedCity, detectedDistrict ?: "Merkez")
-          Toast.makeText(context, "Konumunuz tespit edildi: $detectedCity", Toast.LENGTH_SHORT).show()
-          onDismiss()
-        } else {
-          Toast.makeText(context, "Konumdan şehir tespit edilemedi, lütfen listeden seçin.", Toast.LENGTH_SHORT).show()
-        }
-      }
-    } else {
-      Toast.makeText(context, "Konum izni verilmedi. Manuel olarak seçebilirsiniz.", Toast.LENGTH_SHORT).show()
+  val scope = androidx.compose.runtime.rememberCoroutineScope()
+  var searching by remember { mutableStateOf(false) }
+  fun findMe() {
+    if (searching) return
+    searching = true
+    scope.launch {
+      // Eskiden yalnız telefonun hafızasındaki son konuma bakılıyordu; yoksa düğme hiçbir şey yapmıyordu
+      val d = com.example.util.AutoLocation.detect(context)
+      searching = false
+      if (d != null) { onDetected(d); onDismiss() }
+      else Toast.makeText(context, tx("Konum alınamadı, lütfen listeden seçin.", "Couldn't get your location, please choose from the list."), Toast.LENGTH_LONG).show()
     }
+  }
+  val locationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+    if (com.example.util.AutoLocation.hasPermission(context)) findMe()
+    else Toast.makeText(context, tx("Konum izni verilmedi. Listeden seçebilirsiniz.", "Location permission denied. You can choose from the list."), Toast.LENGTH_SHORT).show()
   }
 
   Dialog(
@@ -132,9 +128,9 @@ fun LocationSelectorDialog(
           Column {
             Text(
               text = when (selectionStep) {
-                0 -> "Ülke Seçin"
-                2 -> "${selectedCity} İlçesi Seçin"
-                else -> "${selectedCountry.name} — Şehir Seçin"
+                0 -> tx("Ülke seçin", "Choose country")
+                2 -> tx("$selectedCity: ilçe seçin", "$selectedCity: choose district")
+                else -> tx("${selectedCountry.label()}: şehir seçin", "${selectedCountry.label()}: choose city")
               },
               style = MaterialTheme.typography.titleMedium,
               fontWeight = FontWeight.Bold,
@@ -147,7 +143,7 @@ fun LocationSelectorDialog(
             )
           }
           IconButton(onClick = onDismiss) {
-            Icon(imageVector = Icons.Default.Close, contentDescription = "Kapat")
+            Icon(imageVector = Icons.Default.Close, contentDescription = tx("Kapat", "Close"))
           }
         }
 
@@ -168,7 +164,7 @@ fun LocationSelectorDialog(
             Icon(imageVector = Icons.Default.Language, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-              text = if (selectionStep == 0) "Şehirlere Dön" else "Ülke: ${selectedCountry.name} ▾",
+              text = if (selectionStep == 0) tx("Şehirlere dön", "Back to cities") else tx("Ülke: ${selectedCountry.label()} ▾", "Country: ${selectedCountry.label()} ▾"),
               fontSize = 12.sp
             )
           }
@@ -178,7 +174,7 @@ fun LocationSelectorDialog(
               onClick = { selectionStep = 1 },
               shape = RoundedCornerShape(10.dp)
             ) {
-              Text("‹ İl Değiştir", fontSize = 12.sp)
+              Text(tx("‹ İl değiştir", "‹ Change province"), fontSize = 12.sp)
             }
           }
         }
@@ -188,23 +184,10 @@ fun LocationSelectorDialog(
         // GPS Quick Option
         OutlinedButton(
           onClick = {
-            val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
-            if (fine == PackageManager.PERMISSION_GRANTED) {
-              tryGetGpsLocation(context) { detectedCountry, detectedCity, detectedDistrict ->
-                if (detectedCity != null) {
-                  onLocationSelected(detectedCountry ?: "Türkiye", detectedCity, detectedDistrict ?: "Merkez")
-                  Toast.makeText(context, "Konumunuz: $detectedCity", Toast.LENGTH_SHORT).show()
-                  onDismiss()
-                } else {
-                  Toast.makeText(context, "Konum alınamadı, lütfen listeden seçin.", Toast.LENGTH_SHORT).show()
-                }
-              }
-            } else {
-              locationPermissionLauncher.launch(
-                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-              )
-            }
+            if (com.example.util.AutoLocation.hasPermission(context)) findMe()
+            else locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
           },
+          enabled = !searching,
           modifier = Modifier
             .fillMaxWidth()
             .testTag("use_gps_button"),
@@ -217,7 +200,7 @@ fun LocationSelectorDialog(
             tint = MaterialTheme.colorScheme.primary
           )
           Spacer(modifier = Modifier.width(8.dp))
-          Text("Cihaz Konumunu Kullan (İsteğe Bağlı GPS)", fontSize = 12.sp)
+          Text(if (searching) tx("Konumun bulunuyor…", "Finding your location…") else tx("Konumumu bul", "Find my location"), fontSize = 13.sp)
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -229,9 +212,9 @@ fun LocationSelectorDialog(
           placeholder = {
             Text(
               when (selectionStep) {
-                0 -> "Ülke ara (Örn: Almanya, Fransa...)"
-                2 -> "İlçe ara..."
-                else -> "Şehir ara (Örn: İstanbul, Berlin, Paris...)"
+                0 -> tx("Ülke ara (ör. Almanya)", "Search country")
+                2 -> tx("İlçe ara", "Search district")
+                else -> tx("Şehir ara", "Search city")
               }
             )
           },
@@ -253,7 +236,7 @@ fun LocationSelectorDialog(
             // Country List
             val filteredCountries = remember(searchQuery) {
               if (searchQuery.isBlank()) LocationsData.countries
-              else LocationsData.countries.filter { it.name.contains(searchQuery, ignoreCase = true) }
+              else LocationsData.countries.filter { it.name.matches(searchQuery) || it.label().matches(searchQuery) }
             }
             LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
               items(filteredCountries) { country ->
@@ -276,9 +259,9 @@ fun LocationSelectorDialog(
                   Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(imageVector = Icons.Default.Language, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.width(10.dp))
-                    Text(text = country.name, fontSize = 14.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium)
+                    Text(text = country.label(), fontSize = 14.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium)
                   }
-                  Text(text = "${country.cities.size} Şehir ›", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                  Text(text = "${country.cities.size} " + tx("şehir ›", "cities ›"), fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
                 }
               }
             }
@@ -290,7 +273,7 @@ fun LocationSelectorDialog(
               val filteredProvinces = remember(searchQuery) {
                 if (searchQuery.isBlank()) TurkeyProvinces.list
                 else TurkeyProvinces.list.filter {
-                  it.name.contains(searchQuery, ignoreCase = true) || it.districts.any { d -> d.contains(searchQuery, ignoreCase = true) }
+                  it.name.matches(searchQuery) || it.districts.any { d -> d.matches(searchQuery) }
                 }
               }
               LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -303,7 +286,7 @@ fun LocationSelectorDialog(
                       .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
                       .clickable {
                         selectedCity = province.name
-                        selectedDistrict = province.districts.firstOrNull() ?: "Merkez"
+                        selectedDistrict = ""
                         selectionStep = 2
                         searchQuery = ""
                       }
@@ -314,9 +297,9 @@ fun LocationSelectorDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                       Icon(imageVector = Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                       Spacer(modifier = Modifier.width(10.dp))
-                      Text(text = "${province.id}. ${province.name}", fontSize = 14.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium)
+                      Text(text = province.name, fontSize = 14.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium)
                     }
-                    Text(text = "${province.districts.size} İlçe ›", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                    Text(text = "${province.districts.size} " + tx("ilçe ›", "districts ›"), fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
                   }
                 }
               }
@@ -324,7 +307,7 @@ fun LocationSelectorDialog(
               // World cities of selected country
               val filteredCities = remember(searchQuery, selectedCountry) {
                 if (searchQuery.isBlank()) selectedCountry.cities
-                else selectedCountry.cities.filter { it.contains(searchQuery, ignoreCase = true) }
+                else selectedCountry.cities.filter { it.matches(searchQuery) }
               }
               LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 items(filteredCities) { city ->
@@ -338,7 +321,7 @@ fun LocationSelectorDialog(
                         selectedCity = city
                         selectedDistrict = "Merkez"
                         onLocationSelected(selectedCountry.name, city, "Merkez")
-                        Toast.makeText(context, "${selectedCountry.name} / $city seçildi", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "${selectedCountry.label()} / $city", Toast.LENGTH_SHORT).show()
                         onDismiss()
                       }
                       .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -363,7 +346,7 @@ fun LocationSelectorDialog(
             val currentProvinceObj = TurkeyProvinces.list.find { it.name.equals(selectedCity, ignoreCase = true) } ?: TurkeyProvinces.list.first()
             val filteredDistricts = remember(searchQuery) {
               if (searchQuery.isBlank()) currentProvinceObj.districts
-              else currentProvinceObj.districts.filter { it.contains(searchQuery, ignoreCase = true) }
+              else currentProvinceObj.districts.filter { it.matches(searchQuery) }
             }
             LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
               items(filteredDistricts) { district ->
@@ -376,7 +359,7 @@ fun LocationSelectorDialog(
                     .clickable {
                       selectedDistrict = district
                       onLocationSelected("Türkiye", selectedCity, district)
-                      Toast.makeText(context, "$selectedCity / $district seçildi", Toast.LENGTH_SHORT).show()
+                      Toast.makeText(context, "$selectedCity / $district", Toast.LENGTH_SHORT).show()
                       onDismiss()
                     }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -397,27 +380,9 @@ fun LocationSelectorDialog(
   }
 }
 
-private fun tryGetGpsLocation(context: Context, callback: (country: String?, city: String?, district: String?) -> Unit) {
-  try {
-    val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
-    val lastKnown = locationManager?.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-      ?: locationManager?.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+/** Aramada Türkçe harf farkı gözetilmez: "sanliurfa" → "Şanlıurfa". */
+private fun String.matches(query: String) = com.example.util.AutoLocation.norm(this).contains(com.example.util.AutoLocation.norm(query))
 
-    if (lastKnown != null && Geocoder.isPresent()) {
-      val geocoder = Geocoder(context, Locale("tr", "TR"))
-      @Suppress("DEPRECATION")
-      val addresses = geocoder.getFromLocation(lastKnown.latitude, lastKnown.longitude, 1)
-      if (!addresses.isNullOrEmpty()) {
-        val address = addresses[0]
-        val country = address.countryName ?: "Türkiye"
-        val city = address.adminArea ?: address.locality // e.g. "İstanbul", "Berlin"
-        val district = address.subAdminArea ?: address.subLocality ?: "Merkez"
-        callback(country, city, district)
-        return
-      }
-    }
-  } catch (e: Exception) {
-    // Ignore location errors
-  }
-  callback(null, null, null)
-}
+/** Ülke adı kayıtta Türkçe tutulur; İngilizce arayüzde İngilizcesi gösterilir. */
+private fun WorldCountry.label() =
+  if (com.example.i18n.AppLanguage.isEnglish) Locale("", code).getDisplayCountry(Locale.ENGLISH).ifBlank { name } else name

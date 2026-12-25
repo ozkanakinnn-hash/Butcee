@@ -403,6 +403,7 @@ fun FastingTrackerScreen(
             onCheckedChange = {
               reminderEnabled = it
               prefs.kazaReminderEnabled = it
+              com.example.reminder.ReminderScheduler.rescheduleAll(context)
               Toast.makeText(context, if (it) "Kaza hatırlatıcısı aktif" else "Kapatıldı", Toast.LENGTH_SHORT).show()
             }
           )

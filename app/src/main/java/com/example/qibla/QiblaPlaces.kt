@@ -1,15 +1,15 @@
 package com.example.qibla
 
-import java.util.Locale
-
 /**
  * Konum izni yoksa kullanılan il / ilçe merkez koordinatları (Türkiye 81 il + başlıca dünya şehirleri).
  * GPS konumu varsa her zaman o kullanılır.
  */
 object QiblaPlaces {
   fun coordinates(province: String, district: String): Pair<Double, Double>? {
-    val pNorm = province.trim().lowercase(Locale.ROOT).replace("ı", "i")
-    val dNorm = district.trim().lowercase(Locale.ROOT).replace("ı", "i")
+    // Ortak ad sadeleştirme: "İstanbul" → "istanbul", "Şanlıurfa" → "sanliurfa". (Önceki sürüm yalnız "ı"yı
+    // çeviriyordu; İ, Ş, Ç, Ğ, Ü, Ö geçen iller bulunamıyor, konum izni olmayan kullanıcıda pusula hiç çıkmıyordu.)
+    val pNorm = com.example.data.DiyanetSource.norm(province)
+    val dNorm = com.example.data.DiyanetSource.norm(district)
 
     // Specific district overrides (Saruhanlı, Akhisar, Turgutlu, Salihli)
     if (dNorm.contains("saruhanli") || pNorm.contains("saruhanli")) return Pair(38.7333, 27.5667)
@@ -107,7 +107,7 @@ object QiblaPlaces {
       "london", "londra" -> Pair(51.5074, -0.1278)
       "vienna", "viyana" -> Pair(48.2082, 16.3738)
       "brussels", "bruksel" -> Pair(50.8503, 4.3517)
-      "baku", "baku" -> Pair(40.4093, 49.8671)
+      "baku" -> Pair(40.4093, 49.8671)
       else -> null // bilinmeyen yer: varsayılan şehir uydurma, GPS iste
     }
   }

@@ -112,7 +112,19 @@ fun QiblaFinderScreen(
       }
     }
   }
-  val place = testPlace ?: gpsPlace ?: tablePlace
+  // Yurt dışında GPS ile bulunmuş ama izni sonradan kapatılmış konum: kayıtlı koordinat
+  val savedPlace = remember(prefs.latitude, prefs.longitude, prefs.useCoordinates) {
+    if (prefs.useCoordinates && (prefs.latitude != 0.0 || prefs.longitude != 0.0))
+      QiblaPlace(prefs.latitude, prefs.longitude, "${prefs.province} / ${prefs.district}", fromGps = true) else null
+  }
+  // Listeden seçilen ama tabloda koordinatı olmayan dünya şehri: telefonun adres servisi
+  var namedPlace by remember { mutableStateOf<QiblaPlace?>(null) }
+  LaunchedEffect(prefs.country, prefs.province) {
+    if (testPlace == null && savedPlace == null && tablePlace == null && prefs.hasLocation)
+      namedPlace = AutoLocation.coordinatesOf(context, "${prefs.province}, ${prefs.country}")
+        ?.let { QiblaPlace(it.first, it.second, "${prefs.province} / ${prefs.country}", fromGps = true) }
+  }
+  val place = testPlace ?: gpsPlace ?: savedPlace ?: tablePlace ?: namedPlace
 
   // ── Diyanet yöntemiyle kıble değerleri ──
   val trueBearing = remember(place) { place?.let { QiblaCalculator.trueBearing(it.lat, it.lon) } }
@@ -167,9 +179,17 @@ fun QiblaFinderScreen(
   val gold = com.example.ui.theme.Midnight.accent
   val statusColor by animateColorAsState(if (aligned) green else MaterialTheme.colorScheme.onBackground, label = "status")
 
-  // Açılışta kalibrasyon animasyonu (testlerde yalnızca istenirse)
+  // Kalibrasyon anlatımı yalnız ilk kullanımda ya da pusula gerçekten istediğinde çıkar (her açılışta değil)
   var showCalibration by remember {
     mutableStateOf(showCalibrationIntro ?: (testReading == null && prefs.qiblaCalibrationIntro))
+  }
+  var autoCalibrationShown by remember { mutableStateOf(false) }
+  val needsCalibration = reading.ready && (reading.accuracy in 0..1 || reading.unreliable)
+  LaunchedEffect(needsCalibration) {
+    if (testReading == null && prefs.qiblaAutoCalibration && needsCalibration && !autoCalibrationShown) {
+      kotlinx.coroutines.delay(2500) // sensör ilk saniyelerde düşük bildirebilir
+      autoCalibrationShown = true; showCalibration = true
+    }
   }
   var showDetails by remember { mutableStateOf(showDetailsInitially) }
 
@@ -291,9 +311,11 @@ fun QiblaFinderScreen(
 
     // ── En önemli tek uyarı ──
     val warning = when {
-      !reading.ready || !hasCompass -> null
+      !hasCompass -> L("Şemada üst taraf kuzeydir. En kesin yol: kıble saatinde ($qiblaTime) güneşe dönün.",
+        "Up is north on this chart. Most precise: face the sun at the qibla time ($qiblaTime).")
+      !reading.ready -> null
       reading.interference -> L("Yakında mıknatıs veya metal var; biraz uzaklaşın.", "Magnet or metal nearby; move away a little.")
-      reading.accuracy in 0..1 -> L("Pusula kalibrasyon istiyor: \"Kalibre et\"e dokunun.", "Compass needs calibration: tap \"Calibrate\".")
+      reading.accuracy in 0..1 || reading.unreliable -> L("Pusula kalibrasyon istiyor: \"Kalibre et\"e dokunun.", "Compass needs calibration: tap \"Calibrate\".")
       reading.tiltDeg in 25.0..65.0 -> L("Telefonu yere paralel tutun.", "Hold the phone flat.")
       reading.jitterDeg > 8 -> L("〰 Telefonu sabit tutun.", "〰 Hold the phone still.")
       else -> null
@@ -345,8 +367,8 @@ fun QiblaFinderScreen(
       accuracy = reading.accuracy,
       animate = testReading == null,
       testProgress = calibrationTestProgress,
-      onDone = { showCalibration = false },
-      onNeverShow = { prefs.qiblaCalibrationIntro = false; showCalibration = false },
+      onDone = { prefs.qiblaCalibrationIntro = false; showCalibration = false },
+      onNeverShow = { prefs.qiblaCalibrationIntro = false; prefs.qiblaAutoCalibration = false; showCalibration = false },
     )
   }
   }

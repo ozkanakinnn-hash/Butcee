@@ -175,6 +175,8 @@ fun HomeScreen(
       )
     }
 
+    item { com.example.ui.components.NotificationStatusCard(prefs) }
+
     // Kaza Namazı • (ortada büyük "Kıldım") • Zikirmatik
     item {
       HomeQuickActionsRow(

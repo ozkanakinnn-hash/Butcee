@@ -133,7 +133,7 @@ fun CalibrationOverlay(
         shape = RoundedCornerShape(14.dp),
       ) { Text(if (ready) L("Kıbleyi bul", "Find the qibla") else L("Tamam", "OK"), fontSize = 17.sp, fontWeight = FontWeight.Bold) }
       TextButton(onClick = onNeverShow) {
-        Text(L("Açılışta bir daha gösterme", "Don't show on start again"), color = Color(0xFFA9C4E5), fontSize = 13.sp)
+        Text(L("Kendiliğinden gösterme", "Don't show automatically"), color = Color(0xFFA9C4E5), fontSize = 13.sp)
       }
     }
   }

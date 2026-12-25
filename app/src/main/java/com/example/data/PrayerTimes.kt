@@ -12,7 +12,9 @@ data class PrayerTimes(
   val yatsi: String,
   val dateStr: String,
   val city: String,
-  val district: String
+  val district: String,
+  /** Resmî tabloya ulaşılamadı: hesapla bulunan, 1–2 dk sapabilen değer. */
+  val approximate: Boolean = false
 )
 
 /** Ana sayfa sayacının o anki modu. */

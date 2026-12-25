@@ -1,13 +1,13 @@
-# Yayındaki sürümü (ref) yayın ayarlarıyla (R8 açık, test reklamı) derler ve temiz cihazlarda yeni kullanıcı gibi açar.
+# Bir sürümü yayın ayarlarıyla (R8 açık, test reklamı) derler ve temiz cihazlarda yeni kullanıcı gibi açar; saati ilerletip ezan bildirimlerinin dakikasında geldiğini ölçer.
 # Mağazaya hiçbir şey göndermez.
 name: Android açılış denemesi
 on:
   workflow_dispatch:
     inputs:
       ref:
-        description: 'Denenecek commit/dal (varsayılan: 1.2.1 / kod 13)'
+        description: 'Denenecek commit/dal (boş: bu dalın son hali)'
         required: false
-        default: '6c9a323b2497d09ca132d2be8b65d45f824e32df'
+        default: ''
   push:
     paths: [ ".github/workflows/android-acilis-denemesi.yml", "scripts/acilis_denemesi.sh" ]
 permissions:
@@ -22,7 +22,7 @@ jobs:
       - name: Denenecek kod
         run: |
           mkdir -p /tmp/arac && cp scripts/acilis_denemesi.sh /tmp/arac/
-          git checkout "${{ github.event.inputs.ref || '6c9a323b2497d09ca132d2be8b65d45f824e32df' }}" && grep APP_VERSION gradle.properties
+          git checkout "${{ github.event.inputs.ref || github.sha }}" && grep APP_VERSION gradle.properties
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "21" }
       - name: Android SDK

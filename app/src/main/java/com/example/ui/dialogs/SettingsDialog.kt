@@ -4,6 +4,7 @@ import com.example.i18n.t
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -506,6 +507,31 @@ fun SettingsDialog(
                   minutes = remindBeforeYatsiMin,
                   onMinutesChanged = { remindBeforeYatsiMin = it; prefs.remindBeforeYatsiMinutes = it }
                 )
+
+                // Günde bir manevi hatırlatma
+                HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                var daily by remember { mutableStateOf(prefs.dailyReminder) }
+                var dailyTime by remember { mutableStateOf(prefs.dailyReminderTime) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                  Column(Modifier.weight(1f)) {
+                    Text(tx("Günün Hatırlatması", "Daily Reminder"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(tx("\"Bugün ahiretin için ne yaptın?\" gibi günde tek mesaj. O gün uygulamayı açtıysanız gelmez.",
+                      "One message a day, like \"What did you do for your hereafter today?\" Skipped if you already opened the app."),
+                      fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                  }
+                  Switch(checked = daily, onCheckedChange = { daily = it; prefs.dailyReminder = it }, modifier = Modifier.testTag("settings_daily_reminder"))
+                }
+                if (daily) {
+                  Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("09:00", "13:30", "18:00", "21:00", "22:00").forEach { h ->
+                      androidx.compose.material3.FilterChip(
+                        selected = dailyTime == h,
+                        onClick = { dailyTime = h; prefs.dailyReminderTime = h },
+                        label = { Text(h, fontSize = 12.sp) }
+                      )
+                    }
+                  }
+                }
 
                 // Cuma hatırlatıcısı ve canlı iftar sayacı
                 HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)

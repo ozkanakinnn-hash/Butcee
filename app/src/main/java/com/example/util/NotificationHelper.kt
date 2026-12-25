@@ -51,7 +51,7 @@ object NotificationHelper {
         }
       )
       manager.createNotificationChannel(
-        NotificationChannel(DAVUL_CHANNEL_ID, "Sahur Davulu", NotificationManager.IMPORTANCE_HIGH).apply {
+        NotificationChannel(DAVUL_CHANNEL_ID, com.example.i18n.tx("Sahur Davulu", "Suhoor drum"), NotificationManager.IMPORTANCE_HIGH).apply {
           description = "Sahur hatırlatıcısı (davul sesi ve titreşim)"
           enableVibration(true)
           vibrationPattern = DAVUL_VIBRATION
@@ -97,7 +97,7 @@ object NotificationHelper {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
       manager.createNotificationChannel(
-        NotificationChannel(LIVE_CHANNEL_ID, "İftar Geri Sayımı", NotificationManager.IMPORTANCE_LOW).apply {
+        NotificationChannel(LIVE_CHANNEL_ID, com.example.i18n.tx("İftar Geri Sayımı", "Iftar countdown"), NotificationManager.IMPORTANCE_LOW).apply {
           description = "Ramazan'da iftara kalan süre (sessiz)"
           setShowBadge(false)
         }
@@ -137,7 +137,7 @@ object NotificationHelper {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
       manager.deleteNotificationChannel("ramazan_rehberi_ezan_aksam_v1")
-      val channel = NotificationChannel(EZAN_CHANNEL_ID, "Ezan (Namaz Vakitleri)", NotificationManager.IMPORTANCE_HIGH).apply {
+      val channel = NotificationChannel(EZAN_CHANNEL_ID, com.example.i18n.tx("Ezan (Namaz Vakitleri)", "Adhan (prayer times)"), NotificationManager.IMPORTANCE_HIGH).apply {
         description = "Namaz vakitlerinde ezan sesiyle bildirim"
         enableVibration(true)
         setSound(
@@ -221,6 +221,32 @@ object NotificationHelper {
     } catch (e: SecurityException) {
       // Permission not granted on Android 13+
     }
+  }
+
+  /** Günlük hatırlatma: ayrı kanal, telefonun normal bildirim sesi; istenirse sistem ayarından da tek başına kapatılır. */
+  private const val DAILY_CHANNEL_ID = "ramazan_rehberi_gunluk_v1"
+
+  fun sendDailyReminder(context: Context, title: String, message: String, notificationId: Int) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(
+        NotificationChannel(DAILY_CHANNEL_ID, com.example.i18n.tx("Günün Hatırlatması", "Daily reminder"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+          description = com.example.i18n.tx("Günde bir manevi hatırlatma", "One spiritual reminder a day")
+        }
+      )
+    }
+    val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
+      PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+    val n = NotificationCompat.Builder(context, DAILY_CHANNEL_ID)
+      .setSmallIcon(R.drawable.ic_stat_mosque)
+      .setContentTitle(title).setContentText(message)
+      .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+      .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+      .setCategory(NotificationCompat.CATEGORY_REMINDER)
+      .setAutoCancel(true)
+      .setContentIntent(open)
+      .build()
+    try { NotificationManagerCompat.from(context).notify(notificationId, n) } catch (_: SecurityException) { }
   }
 
   fun triggerCannonHaptics(context: Context) {
