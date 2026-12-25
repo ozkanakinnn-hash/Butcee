@@ -368,7 +368,9 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
   //    ve gece sessizliği beklenmez; en az 2 yayıncı (tek kaynaklı iddia guard'da elenir). Tur başına en fazla 2.
   // Deprem haberleri buradan gitmez: depremi AFAD verisiyle x-deprem.js paylaşır (yayıncı deprem başlıkları çoğunlukla
   // "son depremler listesi" gibi arama tuzağı).
+  const acilDegil = (s) => ((state.xh || {})[s.id] || {}).acil === false; // FLAŞ hakemi reddetti
   const criticalPool = base
+    .filter((s) => !acilDegil(s))
     .filter((s) => !/deprem/i.test(s.title))
     .filter((s) => (isOlaganustu(s.title) || (genisKitle(s.title) && s.srcs.length >= 6)) && s.srcs.length >= 2 && now - s.last_ms <= BREAKING_MAX_AGE_MS
       && now - (s.first_ms || s.last_ms) <= 3 * 3_600_000 && !alreadyPosted(s, next))
@@ -386,6 +388,7 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
   //    aralık beklenmez (yapay zekâ da zamanlama yüzünden bekletmez). Günlük hak/kredi sınırı yine geçerlidir.
   const instantMin = Math.max(2, Number(config.breaking_instant_sources) || 3);
   const breakingPool = base
+    .filter((s) => !acilDegil(s))
     // Tazelik: ilk haberi 2 saatten eski olay "son dakika" olarak X'e gitmez
     .filter((s) => s.br && now - s.last_ms <= BREAKING_MAX_AGE_MS && now - (s.first_ms || s.last_ms) <= 2 * 3_600_000 && !alreadyPosted(s, next))
     .filter((s) => !quiet || isCritical(s.title));
@@ -416,7 +419,7 @@ function pickStories({ stories = [], state = {}, config = DEFAULTS, now = Date.n
         && now - s.last_ms <= BREAKING_MAX_AGE_MS && !alreadyPosted(s, next))
       .sort((a, b) => b.srcs.length - a.srcs.length || (b.first_ms || 0) - (a.first_ms || 0));
     if (hot.length && !picks.some((p) => p.story.id === hot[0].id)) {
-      take(hot[0].br ? 'son_dakika' : 'gundem', hot[0]);
+      take(hot[0].br && !acilDegil(hot[0]) ? 'son_dakika' : 'gundem', hot[0]);
       picks[picks.length - 1].instant = true;
       picks[picks.length - 1].gundemSoz = true;
     }
@@ -570,11 +573,20 @@ function makeSamples(now = Date.now()) {
   ];
 }
 
+/** X için FLAŞ hakemi kararı: bildirim hakemi karar verdiyse o geçerli; yanıt yoksa null (kurallar geçerli, haber beklemez). */
+async function xHakemSor(db, story, { aiCfg, now, hakem, bildirimKarari }) {
+  if (bildirimKarari && typeof bildirimKarari.acil === 'boolean') return { acil: bildirimKarari.acil, at: now };
+  try {
+    const d = await (hakem || require('./flas-hakemi').flasMi)(db, story, { aiCfg, now });
+    return d && typeof d.acil === 'boolean' ? { acil: d.acil, at: now } : null;
+  } catch { return null; }
+}
+
 /**
  * Bir tur: ayarları ve hikâyeleri okur, uygun kayıtları Make webhook'una gönderir.
  * @returns {Promise<{status: string, sent?: string[], ...}>}
  */
-async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, judgeX, cardFn, visualFn, token = '', gelismeYaz } = {}) {
+async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, judgeX, cardFn, visualFn, token = '', gelismeYaz, hakem } = {}) {
   const cfgRef = db.doc('app_meta/social');
   const config = { ...DEFAULTS, ...((await cfgRef.get()).data() || {}) };
   const url = webhookUrl(config);
@@ -644,14 +656,31 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
   const aiCfg = (await db.doc('app_meta/ai').get()).data() || {};
   require('./trust').setOverrides(aiCfg.guven);
   const aiOn = aiCfg.enabled !== false && aiCfg.notify_ai !== false && (Boolean(process.env.GEMINI_API_KEY) || Boolean(judgeX));
+  // FLAŞ hakemi (25 Aralık 2026): X'e "son dakika" diye gidecek haber de "şu an gerçekten acil mi?" denetiminden geçer.
+  // Ret alan olay son dakika olamaz; gündem adayı olarak normal kurallarla değerlendirilir. Kapatmak: x_flas_hakem=false
+  const xHakem = Object.fromEntries(Object.entries(state.xh || {}).filter(([, d]) => d && now - (d.at || 0) < 24 * 3_600_000));
+  state = { ...state, xh: xHakem };
   const { picks: rulePicks, nextState, reasons } = pickStories({
     stories: (newsSnap.data() || {}).stories || [], state, config: { ...config, make_daily_cap: effCap, ai_on: aiOn }, now,
   });
-  let finalState = nextState;
+  let finalState = { ...nextState, xh: xHakem };
   const xq = { ...(state.xq || {}) }; // X'e giden olaylar (takip alıntıları için)
   // Yapay zekâ editörü (app_meta/ai.notify_ai ile ortak anahtar): kuralların seçtiği adayı X'e göndermeye değer mi?
   // Reddedilen aday "paylaşıldı" listesinde kalır (tekrar sorulmaz), sayaç ve aralık geri alınır.
-  let picks = rulePicks;
+  let picks = [];
+  for (const p of rulePicks) {
+    if (p.tur === 'son_dakika' && config.x_flas_hakem !== false && (aiOn || hakem) && !genisKitle(p.story.title)) {
+      const d = xHakem[p.story.id] || await xHakemSor(db, p.story, { aiCfg, now, hakem, bildirimKarari: ((newsSnap.data() || {}).hakem || {})[p.story.id] });
+      if (d) xHakem[p.story.id] = d;
+      if (d && d.acil === false) {
+        reasons.son_dakika = 'FLAŞ hakemi: acil değil';
+        finalState = { ...finalState, count: Math.max(0, finalState.count - 1), last_breaking_at: state.last_breaking_at || 0,
+          posted: list(finalState.posted).filter((x) => x !== p.story.id), posted_t: list(finalState.posted_t).filter((x) => x !== tokenKey(p.story.title)) };
+        continue;
+      }
+    }
+    picks.push(p);
+  }
   let xDecisions = {};
   if (aiOn && picks.length) {
     const { judgeXPicks } = require('./ai-x');

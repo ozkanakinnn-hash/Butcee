@@ -3,7 +3,8 @@
 /**
  * Haber Akışı — Cloud Functions (Firebase Blaze planı)
  *
- *  fetchRssFeeds     : 20 dakikada bir haber çekimi + bildirimler, ardından piyasa verisi ve bakım işleri
+ *  fetchRssFeeds     : 5 dakikada bir haber çekimi + bildirimler, ardından piyasa verisi ve bakım işleri
+ *  sonDakikaNobeti   : dakikada bir hızlı kaynaklar; acil haber ana turu beklemez
  *  cleanupOldArticles: her gece 04:00'te 30 günden eski haberleri siler
  *  briefingTick      : bülten saatlerinde 10 dk'da bir; o dilimin gündemi yazılmadıysa üretir ve bildirimi gönderir
  *  footballTick      : dakikada bir canlı skor turu (maç yoksa API isteği yapmadan saniyeler içinde biter)
@@ -28,7 +29,6 @@ const { updateMarket } = require('./src/market');
 const { ApiFootball } = require('./src/football');
 const { Highlightly } = require('./src/football-highlightly');
 const { tick } = require('./src/football-job');
-const { runTestMatch } = require('./src/test-match');
 
 initializeApp();
 
@@ -64,6 +64,13 @@ exports.fetchRssFeeds = onSchedule(
     secrets: [TELEGRAM_BOT_TOKEN, GEMINI_API_KEY, GROQ_API_KEY, PIXABAY_API_KEY, BUFFER_API_KEY, OPENAI_API_KEY],
   },
   async () => {
+    const r = await require('./src/son-dakika-nobeti').anaTur(getFirestore(), haberTuru);
+    if (r.status !== 'tamam') logger.warn('Haber turu atlandı', r);
+  }
+);
+
+/** 5 dakikalık ana haber turu (haber_tur kilidiyle çalışır; dakikalık nöbetle aynı anda çalışmaz). */
+async function haberTuru() {
     const db = getFirestore();
     const yavasTur = new Date().getUTCMinutes() % 20 < 5; // 20 dakikada bir: :00, :20, :40 turları
     // Aşama 5: X gönderimi önce Buffer API (anahtar varsa), hata olursa Make
@@ -264,6 +271,28 @@ exports.fetchRssFeeds = onSchedule(
     } catch (err) {
       logger.warn('Acil uyarı hatası', { error: err.message });
     }
+}
+
+/**
+ * Son dakika nöbeti (25 Aralık 2026): yaklaşık 10 hızlı kaynak dakikada bir okunur; acil haber ana turu beklemez.
+ * Düşük işlemci payı (gcf_gen1) + eşzamanlılık 1: dakikalık çalışmanın maliyeti düşük kalsın.
+ */
+exports.sonDakikaNobeti = onSchedule(
+  { schedule: 'every 1 minutes', timeZone: 'Europe/Istanbul', timeoutSeconds: 170, memory: '512MiB', cpu: 'gcf_gen1', concurrency: 1, retryCount: 0,
+    secrets: [TELEGRAM_BOT_TOKEN, GEMINI_API_KEY, GROQ_API_KEY, PIXABAY_API_KEY, BUFFER_API_KEY, OPENAI_API_KEY] },
+  async () => {
+    const xGonder = async (db) => {
+      const xg = require('./src/x-gonder');
+      const k = BUFFER_API_KEY.value();
+      xg.setKey(usable(k) ? k : '');
+      const token = TELEGRAM_BOT_TOKEN.value();
+      const m = await require('./src/make').runMake(db, { token: usable(token) ? token.trim() : '' });
+      return m.sent && m.sent.length ? m.sent : m.status;
+    };
+    try {
+      const r = await require('./src/son-dakika-nobeti').runNobet(getFirestore(), { xGonder });
+      if (r.status === 'tamam') logger.info('Son dakika nöbeti', r);
+    } catch (err) { logger.warn('Son dakika nöbeti hatası', { error: err.message }); }
   }
 );
 
@@ -363,13 +392,6 @@ exports.footballTick = onSchedule(
     const makeApi = () =>
       usable(hl) ? new Highlightly({ key: hl.trim() }) : usable(af) ? new ApiFootball({ key: af.trim() }) : null;
     makeApi.provider = usable(hl) ? 'highlightly' : usable(af) ? 'api-football' : null;
-    // Test maçı (football_meta/test varsa): panel + gol bildirimi denemesi, API isteği harcamaz
-    try {
-      const t = await runTestMatch(getFirestore(), getMessaging());
-      if (t && t !== 'test-waiting') logger.info('Test maçı', { result: t });
-    } catch (err) {
-      logger.warn('Test maçı hatası', { error: err.message });
-    }
     // fast: istek hakkı yeterliyse görev içinde 15 sn'de bir kontrol (ücretli planda gol anında)
     const result = await tick(getFirestore(), makeApi, getMessaging(), Date.now(), { fast: true });
     // Maç günü teşhisi: yalnızca hiç maç yokken sessiz (bekleme/kısıtlama nedenleri de günlükte görünsün)

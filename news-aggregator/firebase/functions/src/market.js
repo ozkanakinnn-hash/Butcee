@@ -3,7 +3,7 @@
 /**
  * Piyasa verileri → Firestore `market/latest` tek belge (uygulamanın sağ üst paneli).
  *
- * Yayın öncesi lisans temizliği (bkz. docs/YAYIN_YOL_HARITASI.md):
+ * Yayın öncesi lisans temizliği (bkz. docs/TELIF_PLANI.md):
  *  - Dolar / Euro: T.C. Merkez Bankası gösterge niteliğindeki döviz kurları (tcmb.gov.tr/kurlar/today.xml),
  *    resmî ve kamuya açık; kaynak gösterilerek kullanılır. Günde bir kez (≈15:30) güncellenir. Günlük değişim,
  *    bir önceki TCMB bülteniyle karşılaştırılarak hesaplanır (önceki değerler belgede saklanır).

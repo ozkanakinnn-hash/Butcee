@@ -389,3 +389,24 @@ test('son dakika masası: güncel yayıncı sayısı her turda hikâyeden okunur
   assert.equal(docs.get('articles/hakem').sd_kademe, undefined, 'hakem "acil değil" dedi');
   assert.equal(docs.get('articles/hakem').source_count, 3, 'sayı yine güncellenir');
 });
+
+test('gecikme alarmı: 3 yayıncının verdiği acil haber 10 dakikada yayına girmezse editöre bir kez uyarı gider', async () => {
+  const { acilGecikti, kacanAlarm } = require('../src/sondakika-temizle');
+  const now = Date.parse('2026-12-25T12:00:00Z');
+  const dk = (n) => now - n * 60_000;
+  const s = { id: 'a1', title: 'Konya\'da bina çöktü, ölü ve yaralılar var', srcs: ['AA', 'NTV', 'TRT'], seen: [dk(30), dk(20), dk(12)], first_ms: dk(30), last_ms: dk(12) };
+  assert.equal(acilGecikti(s, now), true);
+  assert.equal(acilGecikti({ ...s, seen: [dk(30), dk(20), dk(5)] }, now), false, '10 dakika dolmadı');
+  assert.equal(acilGecikti({ ...s, srcs: ['AA', 'NTV'], seen: [dk(30), dk(20)] }, now), false, '2 yayıncı');
+  assert.equal(acilGecikti({ ...s, title: 'Yeni sergi ziyarete açıldı' }, now), false, 'acil değil');
+  assert.equal(acilGecikti(s, now, { a1: { acil: false } }), false, 'hakem reddetti');
+  const d = { 'notify_state/news': { stories: [s] }, 'notify_state/brief': { done: {} } };
+  const db = { doc: (p) => ({ get: async () => ({ data: () => d[p] }), set: async (v) => { d[p] = v; } }) };
+  const giden = [];
+  const env = { now, token: 't', chatId: 1, fetchImpl: async (u, o) => { giden.push(JSON.parse(o.body).text); } };
+  assert.equal(await kacanAlarm(db, env), 1);
+  assert.equal(await kacanAlarm(db, env), 0, 'aynı haber için ikinci uyarı yok');
+  assert.match(giden[0], /Acil haber gecikti: 3 yayıncı/);
+  d['notify_state/brief'].done = { a1: { pub: true } }; d['notify_state/sondakika_alarm'] = {};
+  assert.equal(await kacanAlarm(db, env), 0, 'yayındaki haber için uyarı yok');
+});

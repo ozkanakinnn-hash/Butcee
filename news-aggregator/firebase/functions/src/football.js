@@ -3,7 +3,7 @@
 /**
  * Futbol: takım listesi, günün maçları, canlı skor ve gol/maç bildirimleri (API-Football v3).
  *
- * Akış (scripts/football-watch.js, GitHub Actions'ta 15 dakikada bir başlar):
+ * Akış (src/football-job.js, Firebase footballTick dakikada bir):
  *  1. Haftada bir Süper Lig takımları → `football_teams/{teamId}` (1 istek)
  *  2. Günde bir bugünün maçları → `matches/{fixtureId}` (1 istek)
  *  3. Takip edilen bir maç başlamak üzereyse/sürüyorsa: maç bitene kadar döngü.

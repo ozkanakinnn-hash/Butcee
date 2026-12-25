@@ -7,7 +7,6 @@
  *  - maç yoksa: 1 belge + 1 sorgu okur, çıkar (API isteği yok)
  *  - maç canlıysa: `football_meta/state.next_poll_at` zamanı geldiyse TEK istekle skorları günceller,
  *    olayları (gol, başladı, devre, bitti) bildirir ve bir sonraki kontrol zamanını kalan isteğe göre ayarlar.
- * scripts/football-watch.js aynı fonksiyonları komut satırından kullanır.
  */
 
 const { Timestamp } = require('firebase-admin/firestore');

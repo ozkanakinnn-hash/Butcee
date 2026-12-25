@@ -25,6 +25,13 @@ const PENCERE_MS = 2 * 3_600_000; // son gelişmeden bu kadar sonra Gündem'e ge
 const AZAMI_MS = 4 * 3_600_000; // bir olay en fazla bu kadar son dakikada kalır
 const TAZE_MS = 3 * 3_600_000; // uygulamadaki etiket süresi (eski haberlerdeki artık işaret temizliği)
 const ALARM_KAYNAK = 8; // bu kadar yayıncının verdiği haber bizde yoksa editöre uyarı
+const ACIL_ALARM_MS = 10 * 60_000; // acil haber 3. yayıncıdan bu kadar sonra hâlâ yayında değilse editöre uyarı
+/** Acil haber gecikti mi? (3+ yayıncı, son dakika adayı, 3. yayıncının üstünden 10 dk geçti; hakemin reddettiği olay sayılmaz) */
+function acilGecikti(s = {}, now = Date.now(), hakem = {}) {
+  if ((s.srcs || []).length < FLAS_KAYNAK || (hakem[s.id] || {}).acil === false || !sdAdayi(s)) return false;
+  const an = (Array.isArray(s.seen) && s.seen[FLAS_KAYNAK - 1]) || s.last_ms || 0;
+  return an > 0 && now - an >= ACIL_ALARM_MS;
+}
 
 const ms = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : v instanceof Date ? v.getTime() : Number(v) || 0);
 const catId = (c) => (!c ? '' : typeof c === 'string' ? c.split('/').pop() : c.id || '');
@@ -163,11 +170,11 @@ async function kacanAlarm(db, { now, token, fetchImpl, chatId }) {
   const ref = db.doc('notify_state/sondakika_alarm');
   const st = (await ref.get()).data() || {};
   const gonderildi = { ...(st.ids || {}) };
-  const yeni = (news.stories || []).filter((s) => s && s.id && Array.isArray(s.srcs) && s.srcs.length >= ALARM_KAYNAK
+  const yeni = (news.stories || []).filter((s) => s && s.id && Array.isArray(s.srcs) && (s.srcs.length >= ALARM_KAYNAK || acilGecikti(s, now, news.hakem || {}))
     && now - (s.first_ms || s.last_ms || 0) <= 90 * 60_000 && !(done[s.id] && done[s.id].pub) && !gonderildi[s.id]);
   if (!yeni.length) return 0;
   for (const s of yeni.slice(0, 3)) {
-    const text = `⚠️ Kaçan haber olabilir: ${s.srcs.length} yayıncı verdi, bizde henüz yayında değil.\n\n${String(s.title || '').slice(0, 200)}\nKaynaklar: ${s.srcs.slice(0, 6).join(', ')}\n\nSon dakika yapmak için: /sondakika ${s.id}`;
+    const text = `${s.srcs.length >= ALARM_KAYNAK ? '⚠️ Kaçan haber olabilir' : '⏱ Acil haber gecikti'}: ${s.srcs.length} yayıncı verdi, bizde henüz yayında değil.\n\n${String(s.title || '').slice(0, 200)}\nKaynaklar: ${s.srcs.slice(0, 6).join(', ')}\n\nSon dakika yapmak için: /sondakika ${s.id}`;
     try {
       await fetchImpl(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }) });
     } catch { /* uyarı ana işi bozmaz */ }
@@ -251,16 +258,18 @@ function sdAdayi(story = {}) {
 }
 
 /** Tek haberi hemen karara bağla (özet yazılıp yayına girdiği anda; bir sonraki turu beklemeden). */
-async function tekHaber(db, id, { now = Date.now() } = {}) {
+async function tekHaber(db, id, { now = Date.now(), n = 0 } = {}) {
   const { FieldValue, Timestamp } = require('firebase-admin/firestore');
   const ref = db.doc(`articles/${id}`);
   const snap = await ref.get();
   if (!snap.exists) return null;
-  const a = snap.data() || {};
+  let a = snap.data() || {};
   if (a.verified !== true) return null;
+  const artti = n > kaynakSayisi(a); // `n`: hikâyenin güncel yayıncı sayısı
+  if (artti) a = { ...a, source_count: n };
   const k = karar(a, now);
   const u = guncelleme(a, k, { now, FieldValue, Timestamp, db });
-  if (u) await ref.update(u);
+  if (u || artti) await ref.update({ ...(u || {}), ...(artti ? { source_count: n } : {}) });
   return k.sd ? k.seviye : '';
 }
 
@@ -285,4 +294,4 @@ async function elleKomut(db, arg = '', { kaldir = false, now = Date.now() } = {}
   return a.verified ? `🔴 Son dakika yapıldı (2 saat): ${baslik}` : `🔴 İşaretlendi ama haber henüz doğrulanmamış (özeti yok); özet yazılınca sekmede görünür: ${baslik}`;
 }
 
-module.exports = { FLAS_KAYNAK, sdAdayi, tekHaber, rutinBaslik, kucukDeprem, depremBuyuklugu, tekrarBul, benzer, runSonDakikaTemizle, tasinmali, gercekSonDakika, seviye, karar, guncelleme, elleKomut, kacanAlarm, TAZE_MS, PENCERE_MS, AZAMI_MS };
+module.exports = { acilGecikti, FLAS_KAYNAK, sdAdayi, tekHaber, rutinBaslik, kucukDeprem, depremBuyuklugu, tekrarBul, benzer, runSonDakikaTemizle, tasinmali, gercekSonDakika, seviye, karar, guncelleme, elleKomut, kacanAlarm, TAZE_MS, PENCERE_MS, AZAMI_MS };

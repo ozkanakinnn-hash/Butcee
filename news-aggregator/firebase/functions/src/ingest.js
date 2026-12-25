@@ -160,11 +160,6 @@ async function findExisting(db, articles) {
   return { fresh, existing };
 }
 
-/** Veritabanında zaten bulunan haberleri listeden çıkarır. */
-async function filterExisting(db, articles) {
-  return (await findExisting(db, articles)).fresh;
-}
-
 /**
  * Son Dakika kaynağında görülen ama başka bir akıştan önce kaydedilmiş haberleri işaretler.
  * Yalnızca işareti olmayanlara yazılır (her haber en fazla bir kez güncellenir).
@@ -237,7 +232,8 @@ function resolveCategoryRef(db, value) {
 /** Deneme modundaki kaynak bu kadar art arda başarısız olursa kapatılır (20 dk'da bir → ≈2 saat). */
 const PROBATION_MAX_ERRORS = 6;
 
-async function ingestSource(db, sourceDoc, categories, { fetchImpl, now = new Date() } = {}) {
+/** `nobet`: dakikalık nöbet (src/son-dakika-nobeti.js) → yeni haber yoksa kaynak belgesine yazılmaz; `gorulen`: bellekteki işlenmiş kimlikler. */
+async function ingestSource(db, sourceDoc, categories, { fetchImpl, now = new Date(), nobet = false, gorulen = null } = {}) {
   const raw = { id: sourceDoc.id, ...sourceDoc.data() };
   const source = { ...raw, is_breaking: sonDakikaKaynagi(raw) };
   const result = { source: source.source_name, fetched: 0, added: 0, notModified: false, error: null };
@@ -251,6 +247,7 @@ async function ingestSource(db, sourceDoc, categories, { fetchImpl, now = new Da
 
     if (res.notModified) {
       result.notModified = true;
+      if (nobet) return result;
       await sourceDoc.ref.update({ last_fetched_at: FieldValue.serverTimestamp(), last_error: null });
       return result;
     }
@@ -281,9 +278,11 @@ async function ingestSource(db, sourceDoc, categories, { fetchImpl, now = new Da
     const built = categoryRef ? builtAll.filter((a) => matchesTopic(categoryRef.id, a.data.title, a.data.summary)) : builtAll;
     if (built.length !== builtAll.length) result.topicFiltered = builtAll.length - built.length;
     const lastSeenMs = source.last_seen_published_at ? source.last_seen_published_at.toMillis() : 0;
-    const candidates = built.filter((a) => a.data.published_at.toMillis() > lastSeenMs - SEEN_WINDOW_MS);
+    const candidates = built.filter((a) => a.data.published_at.toMillis() > lastSeenMs - SEEN_WINDOW_MS && !(gorulen && gorulen.has(`${source.id}:${a.id}`)));
     result.skippedSeen = built.length - candidates.length;
     const newestMs = Math.max(lastSeenMs, ...built.map((a) => a.data.published_at.toMillis()));
+    result.durum = { etag: res.etag || null, last_modified: res.lastModified || null };
+    if (nobet && candidates.length === 0) return result;
     const { fresh, existing } = await findExisting(db, candidates);
     // Bildirim modülü için: bu çalışmada yazılan haberler ve Son Dakika olarak işaretlenenler.
     result.addedArticles = [];
@@ -300,6 +299,9 @@ async function ingestSource(db, sourceDoc, categories, { fetchImpl, now = new Da
       ];
     }
 
+    if (gorulen) for (const a of candidates) gorulen.add(`${source.id}:${a.id}`);
+    if (newestMs > 0) result.durum.last_seen_published_at = Timestamp.fromMillis(newestMs);
+
     await sourceDoc.ref.update({
       last_fetched_at: FieldValue.serverTimestamp(),
       last_error: null,
@@ -311,6 +313,7 @@ async function ingestSource(db, sourceDoc, categories, { fetchImpl, now = new Da
     });
   } catch (err) {
     result.error = err.message;
+    if (nobet) return result; // hata sayacı ve kaynak kapatma kararı yalnız ana turda
     logger.error('Kaynak işlenemedi', { source: source.source_name, url: source.rss_url, error: err.message });
     // Deneme modundaki yeni kaynak art arda PROBATION_MAX_ERRORS kez (≈2 saat) başarısızsa kendiliğinden kapatılır.
     const streak = (source.error_streak || 0) + 1;
@@ -407,7 +410,7 @@ async function ingestAllSources(db, options = {}) {
   }
   logger.info('RSS çekimi tamamlandı', {
     ...summary,
-    details: results.map(({ addedArticles, breakingArticles, ...rest }) => rest),
+    details: results.map(({ addedArticles, breakingArticles, durum, ...rest }) => rest),
   });
   return { summary, results };
 }
@@ -430,10 +433,10 @@ async function deleteOldArticles(db, maxAgeDays = 30) {
 }
 
 module.exports = {
+  loadCategories,
   buildArticle,
   dedupeWithinBatch,
   findExisting,
-  filterExisting,
   markBreaking,
   writeArticles,
   ingestSource,

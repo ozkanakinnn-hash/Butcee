@@ -5,7 +5,7 @@
  * { id, baslik, ozet?, neden? }. Olaydaki bütün haber belgelerine yazar; görsel başlık kartıysa kart yeni başlıkla
  * yeniden çizilir. Bildirim GÖNDERMEZ, X'e paylaşmaz.
  * Yalnız "öne çıkanlar" maddeleri için: { noktalar: [{ id, eski, yeni }] } (yeni: null → madde çıkarılır).
- *   node scripts/haber-duzelt.js solunum-2026-12-24
+ *   node scripts/haber-duzelt.js <dosya adı>
  */
 const path = require('path');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');

@@ -440,3 +440,31 @@ test('X: SEO/arama tuzağı deprem başlığı ve soru başlığı paylaşılmaz
   assert.equal(isClickbait('2027 asgari ücreti net 36.521 TL oldu'), false);
   assert.equal(isClickbait('Asgari ücret açıklandı mı? Ne zaman açıklanacak?'), true);
 });
+
+test('FLAŞ hakemi X için: "acil değil" → son dakika olarak gitmez, gündem adayı kalır; onay/yanıtsızlık → gider; ikinci kez sorulmaz', async () => {
+  const baslik = 'Kudüs\'te bombalı saldırı düzenlendi';
+  const kur = (ek = {}) => {
+    const d = { 'app_meta/social': { ...config, send_bulletin: false }, 'notify_state/news': { stories: [story('k', baslik, 3, { br: true, first_ms: NOW - 20 * 60_000 })], ...ek }, 'notify_state/make': {}, 'articles/k': { title: baslik } };
+    return { d, doc: (p) => ({ get: async () => ({ exists: p in d, data: () => d[p] }), set: async (v) => { d[p] = { ...(d[p] || {}), ...v }; }, update: async (v) => { d[p] = { ...(d[p] || {}), ...v }; } }), collection: () => ({ add: async () => {} }) };
+  };
+  const calis = async (db, hakem, now = NOW) => {
+    const giden = [];
+    const r = await runMake(db, { now, hakem, fetchImpl: async (u, o) => { giden.push(JSON.parse(o.body).tur); return new Response('Accepted'); }, summarize: async () => 'Yetkililer olayla ilgili ayrıntıları resmi açıklamayla duyurdu.', visualFn: async () => null });
+    return { r, giden };
+  };
+  let sorulan = 0;
+  const ret = async () => { sorulan += 1; return { acil: false, kim: 'test' }; };
+  const db1 = kur();
+  const a = await calis(db1, ret);
+  assert.ok(!a.giden.includes('son_dakika'), 'acil olmayan haber X\'e son dakika diye gitmez');
+  assert.match(a.r.reasons.son_dakika, /hakemi/);
+  assert.ok(!db1.d['notify_state/make'].posted.includes('k'), 'gündem adayı olarak kalır');
+  assert.equal(db1.d['notify_state/make'].last_breaking_at, 0, 'aralık saati işlemez');
+  await calis(db1, ret, NOW + 5 * 60_000);
+  assert.equal(sorulan, 1, 'aynı olay ikinci kez sorulmaz');
+  assert.ok((await calis(kur(), async () => ({ acil: true }))).giden.includes('son_dakika'));
+  assert.ok((await calis(kur(), async () => { throw new Error('zaman aşımı'); })).giden.includes('son_dakika'), 'hakem yanıt vermezse haber bekletilmez');
+  const n = sorulan;
+  assert.ok(!(await calis(kur({ hakem: { k: { acil: false } } }), ret)).giden.includes('son_dakika'));
+  assert.equal(sorulan, n, 'bildirim hakeminin kararı yeniden kullanılır');
+});

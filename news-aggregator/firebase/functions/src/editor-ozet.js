@@ -291,7 +291,8 @@ function verifyOf(story, now = Date.now()) {
 }
 
 /** Bir tur: eşik üstü (doğrulanmış) olaylara özet + başlık + telifsiz görsel; sonra yayındakilerin puanı tazelenir. */
-async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetchImpl = fetch } = {}) {
+/** `yalnizAcil`: dakikalık nöbet yalnız acil haberi yazdırır; normal sıra ve bakım adımları ana turda kalır. */
+async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetchImpl = fetch, yalnizAcil = false } = {}) {
   const cfg = (await db.doc('app_meta/ai').get()).data() || {};
   if (cfg.briefs === false) return { status: 'kapalı' };
   const min = Number(cfg.verify_min) || VERIFY_DEFAULT;
@@ -313,7 +314,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   const { pay, normalKalan, acilKalan } = kotaDurumu({ count, acil: acilSayi, limit, trDk, pacing: cfg.brief_pacing !== false, sonDk: (now - (st.son_normal_at || st.last_at || now)) / 60_000 });
   // Hızlı şerit: turda en çok 3 acil/geniş kitle haberi saatlik payı beklemez
   const acilAday = acilKalan > 0 ? pickStories(stories, done, { now, n: Math.min(3, acilKalan), min: siteMin }).filter(acilHaber) : [];
-  const normal = normalKalan <= 0 ? [] : pickStories(stories, done, { now, n: Math.min(max || PER_TICK, normalKalan), min: siteMin });
+  const normal = yalnizAcil || normalKalan <= 0 ? [] : pickStories(stories, done, { now, n: Math.min(max || PER_TICK, normalKalan), min: siteMin });
   const picks = [...acilAday, ...normal.filter((x) => !acilAday.some((a) => a.id === x.id))].slice(0, Math.max(acilAday.length, max || PER_TICK));
   const gem = require('./gemini');
   const gen = generate || (async (p, ek = {}) => gem.generate(p, { ...ek, config: await gem.loadAiConfig(db), maxOutputTokens: 2048, timeoutMs: 25_000, json: true, schema: SCHEMA, temperature: 0.3, db, role: 'dosya', now }));
@@ -326,6 +327,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     } catch { return null; }
   };
   const out = [];
+  if (yalnizAcil && !picks.length) return { status: 'acil yok' };
   let used = 0;
   let acilUsed = 0;
   const kaynakCache = new Map(); // aynı olayın kaynak metinleri turda bir kez okunur
@@ -494,7 +496,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   const byId = new Map(stories.map((x) => [x.id, x]));
   let retried = 0;
   for (const [id, d] of Object.entries(done)) {
-    if (retried >= 6) break;
+    if (retried >= 6 || yalnizAcil) break;
     if (!d.vat || d.visual || (d.vtries || 0) >= 4) continue;
     // Akış penceresinden çıkmış (ama hâlâ yayında olan) olay: belgesinden kurulur
     let story = byId.get(id);
@@ -523,7 +525,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   // Eski görselleri kalıcı depoya taşı (Wikimedia bağlantısı ya da 7 günde silinen klasör): turda ≤8
   let persisted = 0;
   for (const [id, d] of Object.entries(done)) {
-    if (persisted >= 8) break;
+    if (persisted >= 8 || yalnizAcil) break;
     if (!d || !d.visual || d.visual.stored || !d.visual.url) continue;
     persisted += 1;
     const moved = await require('./gorsel').persistVisual(fetchImpl, d.visual, { storyId: id, now }).catch(() => null);

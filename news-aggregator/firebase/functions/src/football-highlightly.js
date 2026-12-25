@@ -11,7 +11,6 @@
  *   /status, /leagues (Süper Lig), /teams, /fixtures (date | from-to | ids)
  *
  * Highlightly yanıt biçimi dokümandaki örneklere göre esnek okunur (alan adları küçük farklarla değişebilir).
- * Doğrulama: `node scripts/football-watch.js hl-raw` ham yanıt örneğini yazdırır.
  */
 
 // Sport API (ücretsiz BASIC planı tüm sporları kapsar) futbolu /football altında verir; ayrı Football API

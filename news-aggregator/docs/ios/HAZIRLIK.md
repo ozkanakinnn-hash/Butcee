@@ -9,7 +9,7 @@ Bundle ID: **`akinai.app1`** (Android paket adıyla aynı) · Sürüm 1.0.0 · i
 - Derleme: `.github/workflows/news-ios-build.yml` (imzasız doğrulama) ve **`.github/workflows/news-ios-release.yml`** (imzalı → App Store Connect/TestFlight; Mac, iPhone ve Codemagic gerekmez). `codemagic.yaml` yedek olarak duruyor, kullanılmıyor.
 - İmzalı yükleme Ezan & Vakit'teki çalışan yöntemle aynı: App Store Connect API anahtarıyla geçici dağıtım sertifikası + App Store profili oluşturulur, iş bitince silinir (`ios/scripts/asc_signing.py`). Bundle kimliği `akinai.app1` yoksa **Push Notifications** yeteneğiyle kendiliğinden kaydedilir.
 - Firebase iOS ayarları (`GoogleService-Info.plist` değerleri) derleme sırasında depodaki `FIREBASE_SERVICE_ACCOUNT` ile otomatik alınır; Firebase'de iOS uygulaması yoksa oluşturulur (`ios/scripts/firebase_ios_config.py`). Elle kopyalama yok.
-- App Store ekran görüntüleri hazır: `docs/ios/ekran-goruntuleri/` (7 adet, 1320×2868; `olustur.js` ile yeniden üretilir).
+- App Store ekran görüntüleri: `docs/ios/asc/shots/` (iş akışı buradan yükler); ham ekranlar `news-promo-shots.yml` ile yeniden üretilir.
 
 ## iOS'ta olmayanlar (dürüst liste)
 - **Canlı skor paneli (kilit ekranı, zaman çizelgesi) yalnızca Android'dedir.** iOS'ta aynı olay uyarıları normal bildirim olarak gelir. iOS karşılığı "Live Activities" ayrı bir yerel uzantı gerektirir (sonraki sürüm işi).
@@ -35,7 +35,7 @@ Ezan & Vakit için zaten yapıldı; aynı depoda olduğu için **tekrar gerekmez
    gelene kadar Google test reklamı çıkar.
 4. Yüklemeyi bana "başlat" diyerek ya da `news-aggregator/flutter_app/ios/RELEASE_VERSION` dosyasındaki sürümü değiştirerek başlat.
    20–40 dk sürer, sonra yapı **TestFlight**'ta görünür.
-5. Sürüm sayfasını aşağıdaki metinlerle doldur, `docs/ios/ekran-goruntuleri/` görsellerini yükle, yapıyı seç → **Add for Review → Submit for Review**.
+5. Sürüm sayfasını aşağıdaki metinlerle doldur, `docs/ios/asc/shots/` görsellerini yükle, yapıyı seç → **Add for Review → Submit for Review**.
 
 ## App Store girişi
 
@@ -113,7 +113,7 @@ Demo hesap: gerekmez.
 Haber toplayıcılar bazen "yalnızca web sarmalayıcı" itirazı alır. Önlem: uygulamanın yerel özellikleri (kişiselleştirilmiş akış, bildirim yoğunluğu, tekilleştirme, piyasa/hava panelleri, spor bildirimleri) inceleme notuna ve açıklamaya yazıldı.
 
 ## Ekran görüntüleri
-**Hazır:** `docs/ios/ekran-goruntuleri/` — 7 görsel, 1320×2868 (6,9"), uygulamanın gerçek ekranlarından (sahte örnek veriyle). Canlı skor paneli iOS görsellerinde yok.
+**Hazır:** `docs/ios/asc/shots/` — uygulamanın gerçek ekranlarından (sahte örnek veriyle). Canlı skor paneli iOS görsellerinde yok.
 App Store iPhone 6,9" (1320×2868) zorunlu; 6,5" (1284×2778) de kabul. Android tanıtım görselleri (`docs/play-store/tanitim-gorselleri/`, 1080×1920) iOS'ta **kullanılamaz** (oran farklı, canlı panel görseli yanıltıcı olur). iOS için gerçek ekranlar iPhone/simülatörden alınmalı ya da `tool/promo` yöntemi 1320×2868 boyutuyla yeniden çalıştırılabilir (canlı panel karesi hariç).
 
 ## Sonra

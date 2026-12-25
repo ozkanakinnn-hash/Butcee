@@ -10,11 +10,21 @@ const alertsOf = (m) => m.filter((x) => x.data && x.data.alert).map(asAlert);
 
 const skip = !process.env.FIRESTORE_EMULATOR_HOST && 'FIRESTORE_EMULATOR_HOST tanımlı değil';
 
+/** Canlı görevin adımlarını (football-job) sırayla çalıştırır: hazırlık → maçlar bitene kadar yoklama. */
+async function watch(db, api, messaging, { sleep }) {
+  const job = require('../src/football-job');
+  if (!(await job.prepare(db, api, (await db.doc('football_meta/state').get()).data() || {}))) return;
+  let active = await job.activeMatches(db);
+  while (active.length) {
+    active = await job.pollOnce(db, api, messaging, active);
+    if (active.length) await sleep(job.nextWaitMs(api, active));
+  }
+}
+
 test('canlı maç izlenir, goller bildirilir, maç bitince döngü sona erer', { skip, timeout: 60_000 }, async () => {
   const { initializeApp } = require('firebase-admin/app');
   const { getFirestore, Timestamp } = require('firebase-admin/firestore');
   const fb = require('../src/football');
-  const { watch } = require('../scripts/football-watch');
 
   initializeApp({ projectId: 'demo-football' });
   const db = getFirestore();
@@ -56,7 +66,6 @@ test('canlı maç izlenir, goller bildirilir, maç bitince döngü sona erer', {
 
 test('plan güncel sezonu kapsamıyorsa 24 saat beklenir, istek harcanmaz', { skip }, async () => {
   const { getFirestore } = require('firebase-admin/firestore');
-  const { watch } = require('../scripts/football-watch');
   const db = getFirestore();
   await db.doc('football_meta/state').set({ season: null, teams_synced_at: null, fixtures_date: null, plan_blocked_until: null });
   let calls = 0;

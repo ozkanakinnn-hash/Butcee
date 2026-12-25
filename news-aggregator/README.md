@@ -45,8 +45,8 @@ news-aggregator/
 - **Futbol:** "Futbol" ilgi alanı seçilince takım seçimi açılır (Süper Lig, en fazla 10 takım). Takımların maçları
   Tümü ve Futbol sekmelerinin üstünde canlı skorla görünür (Firestore'dan anlık). Golde sesli bildirim
   (`res/raw/goal_whistle.wav`, `design/make_goal_sound.py` ile sentezlenir), ayrıca maç başladı/devre/sonuç.
-  Veri: API-Football; `news-football.yml` 15 dakikada bir başlar, maç varsa bitene kadar izler
-  (`scripts/football-watch.js`). Ücretsiz planda günde 100 istek → güncelleme aralığı kalan isteğe göre
+  Veri: Highlightly (yedek: API-Football); Firebase'deki `footballTick` dakikada bir çalışır
+  (`src/football-job.js`). Ücretsiz planda günde 100 istek → güncelleme aralığı kalan isteğe göre
   otomatik ayarlanır (tek maçta ~1 dk, yoğun günde 3–5 dk). Daha sık güncelleme için ücretli plan gerekir.
 - **Alt menü:** Ana Sayfa · Ara · Bildirimler · İlgi Alanları.
 - **Arama:** Haber başlığı ve kaynakta, Türkçe karakterden bağımsız ("istanbul" = "İSTANBUL").
@@ -101,7 +101,7 @@ news-aggregator/
 ## Kurulum
 
 > Proje **Blaze** planında çalışır: botlar Cloud Functions'tadır (`fetchRssFeeds`, `cleanupOldArticles`,
-> `footballTick`). Güncel durum ve çalışma yöntemi: [`DEVAM.md`](DEVAM.md).
+> `footballTick`). Güncel durum ve çalışma yöntemi: [`docs/DEVIR_2026-12-25.md`](docs/DEVIR_2026-12-25.md).
 
 ### 1. Firebase
 1. [console.firebase.google.com](https://console.firebase.google.com) → yeni proje → **Firestore** (europe-west1).

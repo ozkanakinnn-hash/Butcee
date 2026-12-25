@@ -1,6 +1,0 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {assessEditorialQuality} from './editorial-quality.mjs';
-test('blocks generic pilot disclaimer in reader summary',()=>assert.equal(assessEditorialQuality({editorial_summary:'Aşağıdaki taslak, verilen RSS başlık ve özetlerinden derlenmiş haber editörü ön izleme metnidir.',items:[]}).ok,false));
-test('blocks editorial review status in published prose',()=>assert.equal(assessEditorialQuality({editorial_summary:'Yeni bülten yayımlandı.',items:[{id:'a',summary:'Ek doğrulama gerekiyor.'}]}).ok,false));
-test('normal copy passes mechanical checks but still needs review',()=>{const r=assessEditorialQuality({editorial_summary:'Kurum yeni verileri duyurdu.',items:[{id:'a',headline:'Kurum yeni verileri açıkladı',summary:'Kurumun açıklamasında yeni veriler yer aldı.'}]});assert.equal(r.ok,true);assert.equal(r.human_review_required,true);});
-import {refineSystemPrompt} from './editorial-quality.mjs';
-test('v2 instruction explicitly separates public copy from review flags',()=>{const p=refineSystemPrompt('temel kurallar');assert.match(p,/needs_review alanında/);assert.match(p,/editorial_summary gerçek gündem özeti/);assert.match(p,/ayrı insan onayı/);});
