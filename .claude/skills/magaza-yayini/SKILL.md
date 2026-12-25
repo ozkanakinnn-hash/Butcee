@@ -20,6 +20,28 @@ Bu klasör kendi kendine yeter. Yeni depoda: `bash .claude/skills/magaza-yayini/
 - Açıklamada yalnız o platformda olan özellikleri yaz (Apple 2.3.1). Başka markanın adını anahtar kelimeye koyma.
 - Kullanıcı yönlendirirken: tek seferde 3–5 kısa adım, düğme adlarını ekranda göründüğü dilde (çoğunlukla İngilizce) **kalın** yaz, kopyalanacak metni ayrı kod bloğunda ver. Ekran görüntüsü atarsa önce ne gördüğünü söyle, sonra tek sonraki adımı ver.
 
+## ⛔ YÜKLEMEDEN ÖNCE ZORUNLU ÇÖKME KAPISI (her sürümde, istisnasız)
+Ders (Aralık 2026, Ezan & Vakit): 9–12. sürümlerde tanıtım (ilk açılış) ekranı `painterResource(R.mipmap.ic_launcher)` yüzünden
+Android 8+ cihazlarda açılır açılmaz çöktü; yeni yükleyenlerin ~%42'si (≈57 kişi) uygulamayı hiç açamadı. Testler ekranları tek tek
+açtığı, uygulamayı **baştan başlatan** test olmadığı ve sürüm doğrudan üretime gittiği için yakalanmadı. Kullanıcı: "Bir daha böyle hata istemiyorum."
+Aşağıdakilerden biri başarısızsa **yükleme yapma**, önce düzelt:
+1. **Gerçek açılış testi** — `AppLaunchTest` (şablon: `AppLaunchTest.kt.sablon`): `Robolectric.buildActivity(MainActivity).setup()` +
+   ana döngüyü ~15 sn ilerlet; iki durum: **yeni kurulum** (onboarding tamamlanmamış, boş veri) ve **eski kullanıcı** (ayarlar dolu).
+   Yeni bir ilk-açılış yolu/izin ekranı/tanıtım adımı eklendiyse teste o durumu da ekle. Yeni uygulamada bu test ilk gün yazılır.
+2. **Tam test paketi** yeşil (sayısını söyle).
+3. **Bilinen çökme kalıpları taraması** (hepsi 0 sonuç vermeli):
+   - `grep -rn "painterResource(.*R\.mipmap" app/src/main` → uyarlanabilir simge çizilemez, çöker. Logo için PNG ön katman kullan.
+   - `painterResource` ile kullanılan her `R.drawable.X`, `<vector>` ya da PNG/WEBP olmalı (`<shape>`, `<selector>`, `<layer-list>` çöker):
+     `for f in app/src/main/res/drawable*/*.xml; do head -c 400 $f | grep -q "<vector" || echo $(basename $f .xml); done` → listede çıkanlar painterResource'ta geçmemeli.
+   - Swift: sözlük literalinde aynı anahtar iki kez → çalışma anında çökme.
+4. **Önceki sürümün Play çökme kayıtları**: `python3 tools/play_vitals.py sa.json <paket>` (Reporting API açık: ezan-vakit-10190).
+   Açık bir çökme varsa bu sürümde düzeltildiğini (ve teste girdiğini) doğrula; yığın izini kullanıcıya özetle.
+5. **Yayın derlemesi** imzalı + R8 açık derlenir; `-PprodAds=true`; `google-services.json` gerçekten yerinde (yoksa Firebase/Remote Config sessizce çalışmaz;
+   Drive'da `google-services.json` adıyla 3 dosya var — `project_id` ile doğru olanı seç).
+6. **Kademeli yayın:** önce **kapalı test / dahili test** kanalına yükle → Play'in **Ön lansman raporu** (otomatik cihaz testleri) çökme göstermiyorsa
+   üretime terfi ettir. Kullanıcı acil diyorsa bile üretime en az %20 kademeli (`userFraction`) çık, 24 saat sonra vitals temizse %100.
+7. **Yayından 24 saat sonra** `play_vitals.py sa.json <paket> <yeni_kod>` → TEMİZ değilse hemen kullanıcıya bildir.
+
 ## A) Google Play — yeni sürüm (güncelleme olarak inmesi için)
 1. `gradle.properties`: `APP_VERSION_CODE` +1 (öncekinden **büyük** olmalı; reddedilen yüklemeden sonra da artır), `APP_VERSION_NAME`.
    Wear aynı ilanda: wear kodu `1_000_000 + APP_VERSION_CODE`.
@@ -94,6 +116,7 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Play: Robolectric ile ekran render testleri (`StoreShotsTest` kalıbı) + tanıtım videosu (`android-compose-app` → "Play tanıtım videosu").
 
 ## Teslim kontrol listesi
+- [ ] ⛔ Çökme kapısı 1–6 tamam (açılış testi yeni kurulum + eski kullanıcı, tarama 0, önceki sürüm vitals incelendi)
 - [ ] Testler geçti, sayısını söyle
 - [ ] Sürüm kodu arttı, paket adı ve imza aynı (tabloyla)
 - [ ] Değişiklikler commit + çalışılan dala push
@@ -160,3 +183,43 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Mağaza görsellerini büyütüp oku: tekil/çoğul ("1 prayers"), İngilizcede "%0", deneme tarihiyle çelişen tarih, saatin altına giren yazı burada yakalandı.
 - App Privacy formu API ile değişmez. Reklam kodu kaldırıldıysa göndermeden önce kullanıcıya formu düzelttir (izleme işaretli + ATT izni yok = ayrı red nedeni).
 - İlk yayından önce `whatsNew` alanı 409 verir; normaldir.
+
+## App Review "4.3(a) Spam" (kalabalık kategori: ezan/namaz vakti, hava durumu, fener vb.)
+- Kod kopyası iddiası değildir: "konsept ve meta veri, kategorideki çok sayıda uygulamaya benziyor" demektir. Az değiştirip tekrar göndermek hesabı riske atar → **tek seferde** belirgin farkla git.
+- Etkili fark: platforma özgü özellikler (Canlı Etkinlik + Dynamic Island, etkileşimli widget "Kıldım", Siri/Kestirmeler), ürünü tek fikre daraltma (ör. "vakit + namaz takibi + seri + kaza"), türün herkesteki ikincil içeriğini (tebrik kartı, kandil listesi, esmaül hüsna) ilk sürümden çıkarma.
+- Mağaza: türün genel kelimeleri olmayan yeni ad + alt başlık, cami/hilal dışı ikon, ilk 3 ekran görüntüsünde farklı özellikler, açıklamanın ilk cümlesi "neden farklı".
+- Gönderirken App Review'a **Reply**: yeni sürümde neyin değiştiğini madde madde yaz (ekran görüntüsüyle). Ret devam ederse App Review Board'a itiraz formu.
+- Önizleme yöntemi: HTML + Playwright ile telefon çerçeveli mock (Inter fontu kurulu), `docs/yeni-tasarim/` altına PNG; kullanıcı onayından sonra SwiftUI'ye geçilir.
+
+## Play afişleri (Aralık 2026, Ezan & Vakit 1.1.0)
+- Üretici: `tools/play_posters.py <ham_ekranlar> <çıktı> <ikon512>` → 1080×1920 afiş (tr/en) + 1024×500 öne çıkan görsel. Ham ekranlar Robolectric (`w411dp-h891dp-xxhdpi`) ile çizilir, test sonra silinir.
+- Göze çarpan düzen: küçük harf aralıklı üst etiket + 2 satır büyük başlık (2. satır gradyan + ışıma) + kısa alt metin + telefon çerçevesi + telefondan taşan cam rozet (büyük sayı + etiket). Emoji yok; renkler uygulama temasıyla aynı.
+- Play Store'a buradan erişilemiyor; rakip afişleri canlı incelenemedi, genel kategori kalıpları uygulandı.
+- Play Developer API servis hesabı yok → AAB ve görseller kullanıcıya gönderilir, yüklemeyi kullanıcı yapar.
+
+## Play'e API ile yükleme (Aralık 2026'dan beri çalışıyor)
+- Servis hesabı `play-yukleme@ezan-vakit-10190.iam.gserviceaccount.com` (Play Console'da yalnız Ezan & Vakit için sürüm + mağaza izni). JSON anahtarı kullanıcıdan gelir (Drive veya sohbete dosya); scratchpad'e kopyala, iş bitince sil, depoya koyma.
+- Araç: `tools/play_api.py` (JWT → token; `requests` + `cryptography`). Akış: `POST /edits` → `POST upload/.../edits/{e}/bundles?uploadType=media` → `PUT /edits/{e}/tracks/production` (`status: completed`, `releaseNotes` tr-TR/en-US) → `:validate` → `:commit` (incelemeye otomatik gider).
+- Önce yalnız okuyarak `GET /edits/{e}/tracks` ile mevcut durumu gör, sonra edit'i sil.
+- Üretim AAB'si HER ZAMAN `-PprodAds=true` ile; `strings` ile manifestte `ca-app-pub-2835…` olduğunu doğrula (kod 8 test kimliğiyle derlenmişti).
+- Konsolda AD_ID hatası saat paketinden gelir → "İzin olmadan yayınla"; API commit'i bu uyarıda takılmadı.
+- Servis hesabı JSON'u Drive'da: `play-yukleme-servis-hesabi.json` (id `14Qo0RSj55iKmpY6oJ_bT-Y0_pvA1GmVh`, keystore ile aynı klasör). `download_file_content` → scratchpad → kullan → sil.
+- Mağaza girişi: `PUT /edits/{e}/listings/tr-TR` (title'ı mevcut değerden koru) + görseller `DELETE .../listings/tr-TR/{icon|featureGraphic|phoneScreenshots|wearScreenshots}` sonra `POST upload/.../listings/tr-TR/{tür}?uploadType=media`. **Telefon ekran görüntüsü en fazla 8** (fazlası validate'te 403).
+- Saat: ayrı AAB (`:wear:bundleRelease`, kod 1.000.000 + APP_VERSION_CODE), parça `wear:production`; saat görselleri 454×454 `wearScreenshots`.
+
+## AdMob 403 dersi ve uzaktan reklam anahtarları (Aralık 2026)
+- Reklam birimi **"İş ortağı teklifli sistemi" (Partner bidding)** türünde oluşturulursa doğrudan SDK isteği `code 3 … HTTP 403` alır (test kimlikleri çalışır). Tür sonradan değişmez → AdMob'da Reklam birimleri sayfasının sağ üstündeki "Reklam birimi yayınlama türü" menüsünü standarda çevirip YENİ birim oluştur. Oluşturma sonrası sayfada "üçüncü taraf uyumlulaştırma platformu" yazıyorsa yanlış tür.
+- Teşhis için uygulamada gizli "Reklam durumu" penceresi (Ayarlar → sürüm yazısına 5 dokunuş; `AdsConsent.diagText()`): onay durumu, istek/yüklenen, son hata kodu.
+- `util/AdFlags.kt`: Firebase Remote Config anahtarları (`ads_banner_enabled`=true, `ads_interstitial_enabled`/`ads_native_enabled`/`ads_app_open_enabled`=false, aralıklar, `ads_*_unit` ile birimi sürümsüz değiştirme). `util/FullScreenAds.kt` (geçiş: alt ekrandan dönüşte, ilk 2 dk yok, aralıklı; açılış: ≥30 sn arka plandan dönüşte), `ui/components/NativeAdCard.kt`.
+
+## Play abonelik ürünü API ile (monetization)
+- `POST /applications/{pkg}/pricing:convertRegionPrices` (USD fiyat → tüm bölgeler), sonra `POST /applications/{pkg}/subscriptions?productId=…&regionsVersion.version=2026/01` (eski sürümler ARS gibi yeni para birimlerini reddeder), sonra her temel plan için `…/basePlans/{id}:activate`.
+- Ezan & Vakit: `premium` (aylik P1M: TR 9,99 TL / 0,99 $; yillik P1Y: TR 99,99 TL / 9,99 $), uygulama kodu bu kimlikleri bekliyor.
+
+## Reklam tarzı Play afişleri ve ASO (Aralık 2026, 1.2.0)
+- Ham ekranlar: geçici Robolectric testi (`@Config(qualifiers="w411dp-h891dp-xxhdpi")`, uzun ekran için metotta `h1700dp`) → `app/build/play-raw/<dil>/<ad>.png` + `widgets/*.png` (WidgetArt). Test depoya girmez, işten sonra silinir.
+- `python3 -I tools/play_ads.py app/build/play-raw <çıktı>`: her afişte farklı vakit görseli (`home_hero_*`) bulanık arka plan + üstte ortalı 2 satır başlık (beyaz + mavi gradyan) + alt başlık + rozet → ortada telefon (alttan taşar) → gerçek ekrandan kırpılmış "fırlayan" cam kartlar (`CROP` kutuları, ham px; 3 px = 1 dp). Kırpma kutularını önce ızgaralı küçük önizlemeyle bul.
+- Kullanıcı tercihleri: aynı özelliği iki afişte gösterme; emoji yok (mağaza metinleri profesyonel, madde işareti "•"); başlıklar reklam gibi büyük ve ortalı; tema Midnight Blue.
+- ASO: başlıkta ana kelime ("Ezan & Vakit: Namaz Vakitleri"), kısa açıklamada 4-6 kelime doğal cümleyle, uzun açıklamada destek kelimeleri; rakip adı / "1 numara" / kelime doldurma yok. Plan ve metinler: `docs/store/aso-plan.md`, `docs/store/listing/{tr-TR,en-US}.txt`.
+- Yükleme betiği deseni: edits → 2 AAB (telefon + saat) → `production` ve `wear:production` (releaseNotes tr/en) → listings PUT (title/short/full) → phoneScreenshots DELETE+8 POST → featureGraphic → validate → commit. Commit sonrası Play incelemesine otomatik girer.
+- Drive `download_file_content` ikili dosyaları `tool-results/*.bin`'e yazar; keystore'u oradan kopyala, şifreyi `grep -oP` ile değişkene al, ekrana basma, sonra jks ve sa.json'u sil.

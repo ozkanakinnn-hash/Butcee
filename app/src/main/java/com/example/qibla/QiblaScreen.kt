@@ -108,7 +108,7 @@ fun QiblaFinderScreen(
   LaunchedEffect(hasPermission, permissionAsked) {
     if (hasPermission) {
       AutoLocation.currentLocation(context)?.let {
-        gpsPlace = QiblaPlace(it.latitude, it.longitude, L("📍 Cihaz konumu (GPS)", "📍 Device location (GPS)"), fromGps = true)
+        gpsPlace = QiblaPlace(it.latitude, it.longitude, L("Cihaz konumu (GPS)", "Device location (GPS)"), fromGps = true)
       }
     }
   }
@@ -162,8 +162,9 @@ fun QiblaFinderScreen(
   val aligned = reading.ready && turn != null && abs(turn) <= QIBLA_ALIGN_TOLERANCE
   LaunchedEffect(aligned) { if (aligned) haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
 
-  val green = Color(0xFF2E7D57)
-  val gold = Color(0xFFC59B3C)
+  // Midnight: hizalanınca parlak açık mavi, değilse ana mavi
+  val green = com.example.ui.theme.Midnight.light
+  val gold = com.example.ui.theme.Midnight.accent
   val statusColor by animateColorAsState(if (aligned) green else MaterialTheme.colorScheme.onBackground, label = "status")
 
   // Açılışta kalibrasyon animasyonu (testlerde yalnızca istenirse)
@@ -172,7 +173,7 @@ fun QiblaFinderScreen(
   }
   var showDetails by remember { mutableStateOf(showDetailsInitially) }
 
-  Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+  Box(modifier.fillMaxSize()) {
   Column(
     modifier = Modifier
       .fillMaxSize()
@@ -183,14 +184,14 @@ fun QiblaFinderScreen(
   ) {
     // Üst çubuk
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-      IconButton(onClick = onNavigateBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = L("Geri", "Back")) }
+      IconButton(onClick = onNavigateBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = L("Geri", "Back"), tint = com.example.ui.theme.Midnight.light) }
       Column(Modifier.padding(start = 4.dp).weight(1f)) {
         Text(L("Kıble Bulucu", "Qibla Finder"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
         Text(place?.label ?: L("Konum bulunamadı", "Location unavailable"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
       }
       if (place != null) {
         TextButton(onClick = { showCalibration = true }, modifier = Modifier.testTag("qibla_calibrate_button")) {
-          Text(L("🔄 Kalibre et", "🔄 Calibrate"), fontSize = 13.sp)
+          Text(L("Kalibre et", "Calibrate"), fontSize = 13.sp)
         }
       }
     }
@@ -204,7 +205,7 @@ fun QiblaFinderScreen(
       )
       Spacer(Modifier.height(12.dp))
       OutlinedButton(onClick = { permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }) {
-        Text(L("📍 Konumumu kullan", "📍 Use my location"))
+        Text(L("Konumumu kullan", "Use my location"))
       }
       return@Column
     }
@@ -217,7 +218,7 @@ fun QiblaFinderScreen(
         when {
           !hasCompass -> L("Cihazınızda pusula sensörü yok", "Your device has no compass sensor")
           !reading.ready -> L("Pusula hazırlanıyor…", "Starting compass…")
-          aligned -> L("🕋 KIBLEYE DÖNDÜNÜZ", "🕋 YOU ARE FACING THE QIBLA")
+          aligned -> L("KIBLEYE DÖNDÜNÜZ", "YOU ARE FACING THE QIBLA")
           turn == null -> ""
           turn > 0 -> L("Sağa doğru ${abs(turn).roundToInt()}° dönün  ⟳", "Turn right ${abs(turn).roundToInt()}°  ⟳")
           else -> L("⟲  Sola doğru ${abs(turn).roundToInt()}° dönün", "⟲  Turn left ${abs(turn).roundToInt()}°")
@@ -231,16 +232,22 @@ fun QiblaFinderScreen(
 
     // ── Sade pusula kadranı ──
     val dark = MaterialTheme.colorScheme.background.let { (it.red + it.green + it.blue) / 3 < 0.5f }
-    val dialBg = if (dark) Color(0xFF15140F) else Color(0xFFFBF7EC)
-    val tick = if (dark) Color(0xFF5B5446) else Color(0xFFD5C8AE)
-    val labelColor = if (dark) Color(0xFFE8DFC8) else Color(0xFF4A3B22)
+    val dialBg = com.example.ui.theme.Midnight.card
+    val dialBg2 = com.example.ui.theme.Midnight.bg
+    val tick = com.example.ui.theme.Midnight.border
+    val labelColor = com.example.ui.theme.Midnight.text
+    val north = com.example.ui.theme.Midnight.danger
+    val needle = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF7FDBFF), Color(0xFF168BFA)))
     val accent = if (aligned) green else gold
     Box(Modifier.size(310.dp).testTag("qibla_dial"), contentAlignment = Alignment.Center) {
       Canvas(Modifier.fillMaxSize()) {
         val c = Offset(size.width / 2, size.height / 2)
         val rad = size.minDimension / 2 - 8.dp.toPx()
-        drawCircle(dialBg, rad, c)
-        drawCircle(accent, rad, c, style = Stroke(if (aligned) 6.dp.toPx() else 3.dp.toPx()))
+        // Hizalanınca hafif ışıma
+        if (aligned) drawCircle(accent.copy(alpha = 0.25f), rad + 6.dp.toPx(), c, style = Stroke(10.dp.toPx()))
+        drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(dialBg, dialBg2), center = c, radius = rad), rad, c)
+        drawCircle(accent, rad, c, style = Stroke(if (aligned) 5.dp.toPx() else 2.5f.dp.toPx()))
+        drawCircle(tick.copy(alpha = 0.5f), rad - 24.dp.toPx(), c, style = Stroke(1.dp.toPx()))
         rotate(dialAngle, c) {
           // Yalnızca 30°'lik ana çizgiler
           for (d in 0 until 360 step 30) {
@@ -258,16 +265,17 @@ fun QiblaFinderScreen(
               lineTo(c.x - 16.dp.toPx(), c.y + 6.dp.toPx())
               close()
             }
-            drawPath(arrow, accent)
+            drawPath(arrow, needle)
           }
         }
-        drawCircle(accent, 7.dp.toPx(), c)
+        drawCircle(Color.White, 7.dp.toPx(), c)
+        drawCircle(accent, 4.dp.toPx(), c)
         // Telefonun baktığı yön (sabit, üstte)
         val top = c.y - rad - 4.dp.toPx()
-        drawLine(if (aligned) green else Color(0xFFD32F2F), Offset(c.x, top), Offset(c.x, top + 22.dp.toPx()), strokeWidth = 5.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(if (aligned) green else north, Offset(c.x, top), Offset(c.x, top + 22.dp.toPx()), strokeWidth = 5.dp.toPx(), cap = StrokeCap.Round)
       }
       DialBadge(angle = dialAngle.toDouble(), radiusDp = 112f) {
-        Text(L("K", "N"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color(0xFFD32F2F))
+        Text(L("K", "N"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = north)
       }
       listOf(90.0, 180.0, 270.0).forEachIndexed { i, a ->
         DialBadge(angle = a + dialAngle, radiusDp = 112f) {
@@ -275,8 +283,8 @@ fun QiblaFinderScreen(
         }
       }
       DialBadge(angle = trueBearing + dialAngle, radiusDp = 140f) {
-        Box(Modifier.size(38.dp).background(accent, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
-          Text("🕋", fontSize = 20.sp)
+        Box(Modifier.size(38.dp).background(com.example.ui.theme.Midnight.selectedBrush, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+          androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.example.R.drawable.ic_kaaba), contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(22.dp))
         }
       }
     }
@@ -284,10 +292,10 @@ fun QiblaFinderScreen(
     // ── En önemli tek uyarı ──
     val warning = when {
       !reading.ready || !hasCompass -> null
-      reading.interference -> L("🧲 Yakında mıknatıs veya metal var; biraz uzaklaşın.", "🧲 Magnet or metal nearby; move away a little.")
-      reading.accuracy in 0..1 -> L("🔄 Pusula kalibrasyon istiyor: \"Kalibre et\"e dokunun.", "🔄 Compass needs calibration: tap \"Calibrate\".")
-      reading.tiltDeg in 25.0..65.0 -> L("📱 Telefonu yere paralel tutun.", "📱 Hold the phone flat.")
-      reading.jitterDeg > 8 -> L("〰️ Telefonu sabit tutun.", "〰️ Hold the phone still.")
+      reading.interference -> L("Yakında mıknatıs veya metal var; biraz uzaklaşın.", "Magnet or metal nearby; move away a little.")
+      reading.accuracy in 0..1 -> L("Pusula kalibrasyon istiyor: \"Kalibre et\"e dokunun.", "Compass needs calibration: tap \"Calibrate\".")
+      reading.tiltDeg in 25.0..65.0 -> L("Telefonu yere paralel tutun.", "Hold the phone flat.")
+      reading.jitterDeg > 8 -> L("〰 Telefonu sabit tutun.", "〰 Hold the phone still.")
       else -> null
     }
     Spacer(Modifier.height(14.dp))
@@ -326,7 +334,7 @@ fun QiblaFinderScreen(
       if (!place.fromGps) {
         Spacer(Modifier.height(8.dp))
         OutlinedButton(onClick = { permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }) {
-          Text(L("📍 Daha hassas sonuç için konumumu kullan", "📍 Use my location for better accuracy"), fontSize = 12.sp)
+          Text(L("Daha hassas sonuç için konumumu kullan", "Use my location for better accuracy"), fontSize = 12.sp)
         }
       }
     }

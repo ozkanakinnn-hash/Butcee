@@ -1,6 +1,7 @@
 package com.example.data
 
 import com.example.R
+
 import java.util.Calendar
 
 data class GreetingMessage(val headline: Bi, val body: Bi)
@@ -39,7 +40,7 @@ enum class GreetingOccasion(
     )
   ),
   REGAIB(
-    Bi("Regaip", "Raghaib"), "ليلة الرغائب", R.drawable.card_bg_regaib, ZUMRUT_GECE,
+    Bi("Regaip", "Raghaib"), "ليلة الرغائب", R.drawable.card_bg_berat, ZUMRUT_GECE,
     listOf(
       GreetingMessage(Bi("Regaip Kandiliniz Mübarek Olsun", "Blessed Night of Raghaib"), Bi("Üç ayların ilk müjdecisi gecede dualarınız kabul olsun.", "May your prayers be accepted on this first herald of the three holy months.")),
       GreetingMessage(Bi("Hayırlı Kandiller", "Blessed Kandil"), Bi("Rabbim bu gecenin hürmetine rahmetini üzerimizden eksik etmesin.", "For the sake of this night, may God never withhold His mercy from us."))

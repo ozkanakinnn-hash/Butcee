@@ -1,6 +1,9 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.layout.Box
+import com.example.ui.theme.glassCard
 import android.content.Context
+import com.example.ui.components.AdBannerComponent
 import android.content.Intent
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -101,7 +104,16 @@ object ReligiousAmounts {
 }
 
 private fun money(v: Double): String = NumberFormat.getNumberInstance(Locale.forLanguageTag("tr")).apply { maximumFractionDigits = 2 }.format(v) + " TL"
-private fun parse(s: String): Double = s.replace(".", "").replace(",", ".").trim().toDoubleOrNull() ?: 0.0
+/** "5.250,75" (Türkçe) ve "5250.75" (nokta ondalık) yazımlarını da doğru okur; "5.250" binlik ayraç sayılır. */
+private fun parse(s: String): Double {
+  val t = s.trim()
+  val normalized = when {
+    t.contains(',') -> t.replace(".", "").replace(",", ".")
+    Regex("""^\d+\.\d{1,2}$""").matches(t) -> t
+    else -> t.replace(".", "")
+  }
+  return normalized.toDoubleOrNull() ?: 0.0
+}
 
 @Composable
 fun CalculatorsScreen(onNavigateBack: () -> Unit) {
@@ -125,6 +137,7 @@ fun CalculatorsScreen(onNavigateBack: () -> Unit) {
           "Amounts follow the minimums announced by Türkiye's High Board of Religious Affairs; those who can are encouraged to give more."),
         fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
       )
+      AdBannerComponent()
     }
   }
   }
@@ -132,10 +145,10 @@ fun CalculatorsScreen(onNavigateBack: () -> Unit) {
 
 @Composable
 private fun ResultCard(label: String, value: String, note: String? = null) {
-  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+  Box(Modifier.fillMaxWidth().glassCard(18.dp)) {
     Column(Modifier.padding(16.dp)) {
-      Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-      Text(value, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag("calc_result"))
+      Text(label, fontSize = 13.sp, color = com.example.ui.theme.Midnight.text2)
+      Text(value, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = com.example.ui.theme.Midnight.light, modifier = Modifier.testTag("calc_result"))
       if (note != null) Text(note, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
   }
@@ -190,6 +203,11 @@ private fun ZakatTab() {
   val net = parse(cash) + parse(gold) + parse(other) - parse(debts)
   val price = parse(goldPrice)
   val z = ReligiousAmounts.zakat(net, price)
+  // 1 gram altının fiyatı yerine toplam tutar yazılırsa nisap çok büyür ve "zekât düşmüyor" çıkar
+  if (price > 100_000) Text(
+    L("Gram altın fiyatı çok yüksek görünüyor. Bu alana 1 gram altının bugünkü TL fiyatını yazın; altınlarınızın toplam değerini \"Altın / gümüş\" alanına girin.",
+      "The gold price looks too high. Enter the price of 1 gram of gold here; put the total value of your gold in the \"Gold / silver\" field."),
+    color = com.example.ui.theme.Midnight.danger, fontSize = 13.sp, modifier = Modifier.testTag("zakat_price_warning"))
   when {
     price <= 0 -> ResultCard(L("Zekât", "Zakat"), "—", L("Nisabı hesaplamak için gram altın fiyatını girin.", "Enter the gold price to calculate the nisab."))
     z == null -> ResultCard(L("Zekât düşmüyor", "No zakat due"), money(0.0),
@@ -234,7 +252,7 @@ fun ImsakiyeScreen(prefs: AppPreferences, onNavigateBack: () -> Unit) {
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       Button(onClick = { shareImsakiyePdf(context, prefs, rows) }, modifier = Modifier.weight(1f).testTag("imsakiye_share")) {
-        Text(L("📄 PDF olarak paylaş", "📄 Share as PDF"))
+        Text(L("PDF olarak paylaş", "Share as PDF"))
       }
     }
     Spacer(Modifier.height(8.dp))
@@ -326,12 +344,12 @@ fun BackupScreen(onNavigateBack: () -> Unit, onRestored: () -> Unit) {
   val context = LocalContext.current
   var status by remember { mutableStateOf<String?>(null) }
   val createLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
-    if (uri != null) status = if (BackupManager.writeTo(context, uri)) L("✅ Yedek kaydedildi.", "✅ Backup saved.") else L("❌ Yedek kaydedilemedi.", "❌ Could not save backup.")
+    if (uri != null) status = if (BackupManager.writeTo(context, uri)) L("Yedek kaydedildi.", "Backup saved.") else L("Yedek kaydedilemedi.", "Could not save backup.")
   }
   val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
     if (uri != null) {
       val n = BackupManager.readFrom(context, uri)
-      status = if (n >= 0) L("✅ $n kayıt geri yüklendi. Uygulama yenileniyor…", "✅ Restored $n entries. Reloading…") else L("❌ Geçerli bir Ezan & Vakit yedeği değil.", "❌ Not a valid backup file.")
+      status = if (n >= 0) L("$n kayıt geri yüklendi. Uygulama yenileniyor…", "Restored $n entries. Reloading…") else L("Geçerli bir Ezan & Vakit yedeği değil.", "Not a valid backup file.")
       if (n >= 0) onRestored()
     }
   }
@@ -343,10 +361,10 @@ fun BackupScreen(onNavigateBack: () -> Unit, onRestored: () -> Unit) {
       Button(onClick = {
         val name = "ramazan-rehberi-yedek-" + SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(java.util.Date()) + ".json"
         createLauncher.launch(name)
-      }, modifier = Modifier.fillMaxWidth().testTag("backup_export")) { Text(L("💾 Yedek oluştur", "💾 Create backup")) }
+      }, modifier = Modifier.fillMaxWidth().testTag("backup_export")) { Text(L("Yedek oluştur", "Create backup")) }
       OutlinedButton(onClick = { openLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
-        modifier = Modifier.fillMaxWidth().testTag("backup_import")) { Text(L("📂 Yedekten geri yükle", "📂 Restore from backup")) }
-      Text(L("⚠️ Geri yükleme, bu telefondaki mevcut kayıtların yerine yedekteki kayıtları koyar.", "⚠️ Restoring replaces the records on this phone with those in the backup."),
+        modifier = Modifier.fillMaxWidth().testTag("backup_import")) { Text(L("Yedekten geri yükle", "Restore from backup")) }
+      Text(L("Geri yükleme, bu telefondaki mevcut kayıtların yerine yedekteki kayıtları koyar.", "Restoring replaces the records on this phone with those in the backup."),
         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
       status?.let { Text(it, fontWeight = FontWeight.Bold) }
       Spacer(Modifier.width(1.dp))

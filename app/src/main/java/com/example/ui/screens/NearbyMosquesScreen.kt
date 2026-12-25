@@ -165,7 +165,7 @@ fun NearbyMosquesScreen(
           ) {
             Icon(imageVector = Icons.Default.NearMe, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("🗺️ Google Haritalar'da Tüm Camileri Gör")
+            Text("Google Haritalar'da Tüm Camileri Gör")
           }
         }
       }
@@ -206,7 +206,7 @@ fun NearbyMosquesScreen(
                   .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
               ) {
-                Text("🕌", fontSize = 18.sp)
+                androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.example.R.drawable.ic_hub_mosque), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
               }
               Spacer(modifier = Modifier.width(10.dp))
               Column {

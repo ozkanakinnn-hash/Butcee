@@ -99,12 +99,12 @@ private fun DrawScope.drawLantern(top: Offset, chain: Float, s: Float, dark: Boo
   drawPath(Path().apply { moveTo(cx - 6.5f * u, y + 28 * u); lineTo(cx + 6.5f * u, y + 28 * u); lineTo(cx + 3 * u, y + 32 * u); lineTo(cx - 3 * u, y + 32 * u); close() }, LanternMetal)
 }
 
-/** "🌙 Ramazan'ın 12. günü" rozeti. */
+/** "Ramazan'ın 12. günü" rozeti. */
 @Composable
 fun RamadanDayBadge(day: Int, modifier: Modifier = Modifier) {
   val cs = MaterialTheme.colorScheme
   Text(
-    text = if (AppLanguage.isEnglish) "🌙 Day $day of Ramadan" else "🌙 Ramazan'ın $day. günü",
+    text = if (AppLanguage.isEnglish) "Day $day of Ramadan" else "Ramazan'ın $day. günü",
     fontSize = 12.sp, fontWeight = FontWeight.Bold, color = cs.onPrimary,
     modifier = modifier.clip(RoundedCornerShape(50)).background(cs.primary).padding(horizontal = 12.dp, vertical = 4.dp)
   )

@@ -84,18 +84,18 @@ fun FastingTrackerSection(
     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
   ) {
     Column(modifier = Modifier.padding(16.dp)) {
-      Text(t("📿 Oruç Takibi"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+      Text(t("Oruç Takibi"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
       Text(t("Bugünkü orucunuzu işaretleyin"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
       Spacer(modifier = Modifier.height(12.dp))
 
       Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatusChip("🟢", "Tuttum", todayStatus == "fasted", MaterialTheme.colorScheme.primary, Modifier.weight(1f)) {
-          mark("fasted", "Allah kabul eylesin! 🤲")
+        StatusChip("", "Tuttum", todayStatus == "fasted", MaterialTheme.colorScheme.primary, Modifier.weight(1f)) {
+          mark("fasted", "Allah kabul eylesin!")
         }
-        StatusChip("🔴", "Tutamadım", todayStatus == "unfasted", Color(0xFFB0473A), Modifier.weight(1f)) {
+        StatusChip("", "Tutamadım", todayStatus == "unfasted", Color(0xFFB0473A), Modifier.weight(1f)) {
           mark("unfasted", "Tutulmadı olarak kaydedildi (1 kaza eklendi).")
         }
-        StatusChip("🟠", "Bozuldu", todayStatus == "broken", Color(0xFFC77700), Modifier.weight(1f)) {
+        StatusChip("", "Bozuldu", todayStatus == "broken", Color(0xFFC77700), Modifier.weight(1f)) {
           mark("broken", "Bozuldu olarak kaydedildi (1 kaza eklendi).")
         }
       }
@@ -140,7 +140,7 @@ private fun StatusChip(
       .padding(vertical = 10.dp),
     horizontalAlignment = Alignment.CenterHorizontally
   ) {
-    Text(emoji, fontSize = 16.sp)
+    if (emoji.isNotEmpty()) Text(emoji, fontSize = 16.sp)
     Spacer(modifier = Modifier.height(2.dp))
     Text(
       text = label,
@@ -206,7 +206,7 @@ fun RamadanRemindersSection(
     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
   ) {
     Column(modifier = Modifier.padding(16.dp)) {
-      Text(t("⏰ Sahur & İftar Hatırlatıcıları"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+      Text(t("Sahur & İftar Hatırlatıcıları"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
       Text(
         t("Oruç günlerinde vaktinden önce motive edici bir bildirim alırsınız."),
         fontSize = 11.sp,
@@ -215,7 +215,7 @@ fun RamadanRemindersSection(
       Spacer(modifier = Modifier.height(10.dp))
 
       ReminderRow(
-        title = t("🌙 Sahur Hatırlatıcısı"),
+        title = t("Sahur Hatırlatıcısı"),
         subtitle = "İmsaktan $sahurMin dk önce",
         enabled = sahurOn,
         minutes = sahurMin,
@@ -236,7 +236,7 @@ fun RamadanRemindersSection(
       HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
 
       ReminderRow(
-        title = t("🍽️ İftar Hatırlatıcısı"),
+        title = t("İftar Hatırlatıcısı"),
         subtitle = "Akşam ezanından $iftarMin dk önce",
         enabled = iftarOn,
         minutes = iftarMin,

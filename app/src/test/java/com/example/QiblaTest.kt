@@ -87,6 +87,19 @@ class QiblaTest {
     return FloatArray(9) { m[it / 3][it % 3].toFloat() }
   }
 
+  /** Android'in remapCoordinateSystem + getOrientation yöntemiyle (AOSP algoritması) yatay ekran yönü. */
+  @Test fun landscape_matches_android_remap() {
+    fun aospAzimuth(r: FloatArray, rotation: Int): Double {
+      // ROTATION_90: remap(AXIS_Y, AXIS_MINUS_X) → yeni Y sütunu = cihaz +X; ROTATION_270: remap(AXIS_MINUS_Y, AXIS_X) → yeni Y = cihaz −X
+      val sign = if (rotation == 1) 1f else -1f
+      return QiblaCalculator.norm(Math.toDegrees(kotlin.math.atan2((sign * r[0]).toDouble(), (sign * r[3]).toDouble())))
+    }
+    for (h in listOf(0.0, 77.0, 139.3, 250.0)) for (rot in listOf(1, 3)) {
+      val m = matrix(h, 0.0)
+      assertEquals("h=$h rot=$rot", 0.0, QiblaCalculator.turnAngle(aospAzimuth(m, rot), HeadingMath.heading(m, rot)!!), 0.3)
+    }
+  }
+
   @Test fun heading_stable_for_any_grip() {
     for (h in listOf(0.0, 45.0, 139.3, 200.0, 359.0)) {
       for (p in listOf(0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 90.0)) {
@@ -94,9 +107,9 @@ class QiblaTest {
       }
       for (t in listOf(-25.0, 10.0, 25.0)) assertEquals("flat tilt $t", 0.0, QiblaCalculator.turnAngle(h, HeadingMath.heading(matrix(h, 0.0, t))!!), 0.3)
     }
-    // Yatay ekran (ROTATION_90): ekranın üstü cihazın −X ekseni
-    assertEquals(0.0, QiblaCalculator.turnAngle(10.0, HeadingMath.heading(matrix(100.0, 0.0), 1)!!), 0.3)
-    assertEquals(0.0, QiblaCalculator.turnAngle(190.0, HeadingMath.heading(matrix(100.0, 0.0), 3)!!), 0.3)
+    // Yatay ekran: ROTATION_90 → ekranın üstü cihazın +X kenarı, ROTATION_270 → −X kenarı
+    assertEquals(0.0, QiblaCalculator.turnAngle(190.0, HeadingMath.heading(matrix(100.0, 0.0), 1)!!), 0.3)
+    assertEquals(0.0, QiblaCalculator.turnAngle(10.0, HeadingMath.heading(matrix(100.0, 0.0), 3)!!), 0.3)
   }
 
   @Test fun full_pipeline_magnetic_sensor_to_true_qibla() {

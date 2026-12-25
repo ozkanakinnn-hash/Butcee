@@ -1,12 +1,15 @@
 package com.example.wear
 
+import android.Manifest
 import android.content.Context
 import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,15 +54,46 @@ import java.util.Calendar
 private const val PATH = "/ramazan/prayer_times"
 private val Gold = Color(0xFFE5B869)
 
-/** Telefondan gelen son veriler (saatte kalıcı saklanır). */
-private class WearStore(context: Context) {
+/**
+ * Vakit verileri (saatte kalıcı). Öncelik: bugün telefondan eşitlenen Diyanet ilçe vakitleri →
+ * saatin kendi aylık hesabı (WearPrayerSource) → daha eski telefon verisi.
+ */
+internal class WearStore(context: Context) {
   private val p = context.getSharedPreferences("wear_data", Context.MODE_PRIVATE)
   val keys = listOf("imsak", "gunes", "ogle", "ikindi", "aksam", "yatsi")
-  fun times(): List<String> = keys.map { p.getString(it, "--:--") ?: "--:--" }
-  fun place(): String = p.getString("place", "") ?: ""
+  private fun phoneTimes(): List<String>? = if (p.contains("imsak")) keys.map { p.getString(it, "--:--") ?: "--:--" } else null
+  private fun phoneIsToday(): Boolean = p.getString("phone_day", null) == WearPrayerSource.todayKey()
+  fun ownTimes(day: String): List<String>? = p.getString("own|$day", null)?.split(",")?.takeIf { it.size == 6 }
+
+  fun times(): List<String> {
+    val phone = phoneTimes()
+    if (phone != null && phoneIsToday()) return phone
+    return ownTimes(WearPrayerSource.todayKey()) ?: phone ?: keys.map { "--:--" }
+  }
+  fun place(en: Boolean): String {
+    val phone = p.getString("place", "") ?: ""
+    if (phoneTimes() != null && phoneIsToday() && phone.isNotBlank()) return phone
+    if (ownTimes(WearPrayerSource.todayKey()) != null) return if (en) "Watch location • Diyanet method" else "Saat konumu • Diyanet yöntemi"
+    return phone
+  }
   fun english(): Boolean = p.getString("lang", "tr") == "en"
-  fun hasData(): Boolean = p.contains("imsak")
-  fun save(values: Map<String, String>) { p.edit().apply { values.forEach { (k, v) -> putString(k, v) } }.apply() }
+  fun hasData(): Boolean = times().first() != "--:--"
+  fun needsOwnSource(): Boolean = !(phoneTimes() != null && phoneIsToday()) && ownTimes(WearPrayerSource.todayKey()) == null
+  fun save(values: Map<String, String>) {
+    p.edit().apply { values.forEach { (k, v) -> putString(k, v) }; putString("phone_day", WearPrayerSource.todayKey()) }.apply()
+  }
+  fun saveLocation(lat: Double, lon: Double) { p.edit().putFloat("lat", lat.toFloat()).putFloat("lon", lon.toFloat()).apply() }
+  fun lastLocation(): android.location.Location? = if (p.contains("lat")) android.location.Location("saved").apply {
+    latitude = p.getFloat("lat", 0f).toDouble(); longitude = p.getFloat("lon", 0f).toDouble()
+  } else null
+  private fun monthTag(y: Int, m: Int, lat: Double, lon: Double) = String.format(java.util.Locale.ROOT, "%d-%02d@%.1f,%.1f", y, m, lat, lon)
+  fun hasMonth(y: Int, m: Int, lat: Double, lon: Double): Boolean = p.getStringSet("months", emptySet())!!.contains(monthTag(y, m, lat, lon))
+  fun saveMonth(y: Int, m: Int, lat: Double, lon: Double, days: Map<String, List<String>>) {
+    if (days.isEmpty()) return
+    val months = p.getStringSet("months", emptySet())!!.filterNot { it.startsWith(String.format(java.util.Locale.ROOT, "%d-%02d@", y, m)) }.toMutableSet()
+    months += monthTag(y, m, lat, lon)
+    p.edit().apply { days.forEach { (d, t) -> putString("own|$d", t.joinToString(",")) }; putStringSet("months", months) }.apply()
+  }
   var zikir: Int
     get() = p.getInt("zikir", 0)
     set(v) = p.edit().putInt("zikir", v).apply()
@@ -96,6 +130,22 @@ private fun WearApp() {
     onDispose { client.removeListener(listener) }
   }
 
+  // Telefon bugün eşitlemediyse saat vakitleri kendisi alır (konum izni ilk açılışta istenir)
+  var askedPermission by remember { mutableStateOf(false) }
+  var permissionTick by remember { mutableIntStateOf(0) }
+  val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissionTick++ }
+  LaunchedEffect(version, permissionTick) {
+    if (!store.needsOwnSource()) return@LaunchedEffect
+    if (!WearPrayerSource.hasLocationPermission(context) && store.lastLocation() == null) {
+      if (!askedPermission) {
+        askedPermission = true
+        permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+      }
+      return@LaunchedEffect
+    }
+    if (WearPrayerSource.refresh(context, store)) version++
+  }
+
   val en = remember(version) { store.english() }
   Scaffold(timeText = { TimeText() }) {
     if (screen == "zikir") ZikirScreen(store, en) { screen = "home" }
@@ -125,7 +175,9 @@ private fun HomeScreen(store: WearStore, en: Boolean, version: Int, onZikir: () 
       Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (en) "Next: ${names[idx]}" else "Sıradaki: ${names[idx]}", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Text(if (store.hasData()) countdown else "--:--:--", fontSize = 30.sp, fontWeight = FontWeight.Bold)
-        Text(store.place().ifBlank { if (en) "Open the phone app to sync" else "Eşitlemek için telefondaki uygulamayı açın" },
+        Text(store.place(en).ifBlank {
+          if (en) "Allow location or open the phone app" else "Konum izni verin ya da telefondaki uygulamayı açın"
+        },
           fontSize = 10.sp, textAlign = TextAlign.Center, color = Color.LightGray)
       }
     }

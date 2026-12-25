@@ -50,6 +50,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import com.example.i18n.tx
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -84,7 +86,9 @@ fun SettingsDialog(
   onChangeLocation: () -> Unit,
   onOpenWizard: () -> Unit = {},
   onOpenPremium: () -> Unit = {},
+  onAddWidget: () -> Unit = {},
   onAutoLocationEnabled: () -> Unit = {},
+  onCalcMethodChanged: () -> Unit = {},
   onDismiss: () -> Unit
 ) {
   val context = LocalContext.current
@@ -172,7 +176,7 @@ fun SettingsDialog(
               onDismiss()
             }
           ) {
-            Icon(imageVector = Icons.Default.Close, contentDescription = t("Kapat"))
+            Icon(imageVector = Icons.Default.Close, contentDescription = tx("Kapat", "Close"))
           }
         }
 
@@ -297,7 +301,7 @@ fun SettingsDialog(
             verticalAlignment = Alignment.CenterVertically
           ) {
             Column(modifier = Modifier.weight(1f)) {
-              Text(t("📍 Konumu otomatik takip et (GPS)"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+              Text(t("Konumu otomatik takip et (GPS)"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
               Text(t("Başka şehre gidince namaz vakitleri kendiliğinden güncellenir"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             androidx.compose.material3.Switch(
@@ -310,6 +314,56 @@ fun SettingsDialog(
             )
           }
 
+          // 2-c. Vakit hesaplama yöntemi (yurt dışında yaşayanlar için)
+          var calcMethod by remember { mutableStateOf(prefs.calcMethod) }
+          var asrSchool by remember { mutableStateOf(prefs.asrSchool) }
+          var methodOpen by remember { mutableStateOf(false) }
+          Column(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+              .clip(RoundedCornerShape(16.dp))
+              .background(MaterialTheme.colorScheme.surfaceVariant)
+              .clickable { methodOpen = !methodOpen }
+              .padding(horizontal = 14.dp, vertical = 10.dp)
+              .testTag("settings_calc_method")
+          ) {
+            Text(t("Vakit hesaplama yöntemi"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(
+              (com.example.data.PrayerRepository.METHODS.firstOrNull { it.first == calcMethod }?.second ?: "") +
+                if (calcMethod != com.example.data.PrayerRepository.DIYANET_METHOD)
+                  " • " + (if (asrSchool == 1) t("İkindi: Hanefi") else t("İkindi: Standart")) else "",
+              fontSize = 12.sp, color = MaterialTheme.colorScheme.primary
+            )
+            Text(t("Türkiye'de Diyanet önerilir. Yurt dışında bulunduğunuz yerdeki camiye göre seçebilirsiniz."),
+              fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (methodOpen) {
+              com.example.data.PrayerRepository.METHODS.forEach { (code, name) ->
+                Row(
+                  Modifier.fillMaxWidth().clickable {
+                    calcMethod = code; prefs.calcMethod = code; onCalcMethodChanged()
+                  }.padding(vertical = 2.dp).testTag("calc_method_$code"),
+                  verticalAlignment = Alignment.CenterVertically
+                ) {
+                  androidx.compose.material3.RadioButton(selected = calcMethod == code, onClick = {
+                    calcMethod = code; prefs.calcMethod = code; onCalcMethodChanged()
+                  })
+                  Text(name, fontSize = 13.sp)
+                }
+              }
+              if (calcMethod != com.example.data.PrayerRepository.DIYANET_METHOD) {
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                  listOf(0 to t("İkindi: Standart"), 1 to t("İkindi: Hanefi")).forEach { (v, label) ->
+                    androidx.compose.material3.FilterChip(
+                      selected = asrSchool == v,
+                      onClick = { asrSchool = v; prefs.asrSchool = v; onCalcMethodChanged() },
+                      label = { Text(label, fontSize = 12.sp) },
+                      modifier = Modifier.testTag("asr_school_$v")
+                    )
+                  }
+                }
+              }
+            }
+          }
+
           Spacer(modifier = Modifier.height(16.dp))
 
           // 2a. Premium (reklamsız)
@@ -317,14 +371,21 @@ fun SettingsDialog(
             onClick = onOpenPremium,
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
-          ) { Text(t("⭐ Reklamsız Premium"), fontWeight = FontWeight.Bold) }
+          ) { Text(t("Reklamsız Premium"), fontWeight = FontWeight.Bold) }
 
           // 2b. Bildirim sihirbazı (pil optimizasyonu, otomatik başlatma, test)
           androidx.compose.material3.Button(
             onClick = onOpenWizard,
             modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
             shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
-          ) { Text(t("🔔 Bildirim Sihirbazı • Ezan gelmiyor mu?"), fontWeight = FontWeight.Bold) }
+          ) { Text(t("Bildirim Sihirbazı • Ezan gelmiyor mu?"), fontWeight = FontWeight.Bold) }
+
+          // 2c. Ana ekran widget'ı ekleme (Dahası'ndan taşındı)
+          androidx.compose.material3.OutlinedButton(
+            onClick = onAddWidget,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("settings_add_widget"),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+          ) { Text(t("Ana Ekran Widget'ı Ekle"), fontWeight = FontWeight.Bold) }
 
           // 3. VAKİT BİLDİRİMLERİ & DAKİKA BARLARI (Requirement 6)
           SettingsSectionHeader(title = t("Namaz Vakitleri & Hatırlatıcı Barları"))
@@ -371,7 +432,7 @@ fun SettingsDialog(
                       .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(12.dp))
                       .padding(10.dp)
                   ) {
-                    Text(t("⏰ Ezanın dakikası dakikasına gelmesi için \"Alarm ve hatırlatıcılar\" iznini açın."),
+                    Text(t("Ezanın dakikası dakikasına gelmesi için \"Alarm ve hatırlatıcılar\" iznini açın."),
                       fontSize = 12.sp, color = MaterialTheme.colorScheme.onErrorContainer)
                     TextButton(onClick = {
                       runCatching {
@@ -453,7 +514,7 @@ fun SettingsDialog(
                 var liveIftar by remember { mutableStateOf(prefs.liveIftarCountdown) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                   Column(Modifier.weight(1f)) {
-                    Text(t("🕌 Cuma Hatırlatıcısı"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(t("Cuma Hatırlatıcısı"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text(t("Cuma günü öğleden önce ayet/hadisle hatırlatır"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                   }
                   Switch(checked = notifyCuma, onCheckedChange = { notifyCuma = it; prefs.notifyCuma = it })
@@ -473,7 +534,7 @@ fun SettingsDialog(
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                   Column(Modifier.weight(1f)) {
-                    Text(t("⏳ Canlı İftar Sayacı"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(t("Canlı İftar Sayacı"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text(t("Oruç günlerinde iftardan 1 saat önce bildirim çubuğunda saniye saniye geri sayım"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                   }
                   Switch(checked = liveIftar, onCheckedChange = { liveIftar = it; prefs.liveIftarCountdown = it })
@@ -495,9 +556,9 @@ fun SettingsDialog(
               // Şu an tek etkin seçenek: sistem sesi
               // Bildirim sesleri: ezan (vakitler), davul (sahur), ney (diğer bildirimler)
               listOf(
-                Triple("🕌", t("Ezan Sesi"), t("Tüm namaz vakti bildirimlerinde çalar")) to NotificationHelper.ezanSoundUri(context),
-                Triple("🥁", t("Sahur Davulu"), t("Sahur hatırlatıcısında çalar, titreşimli")) to NotificationHelper.davulSoundUri(context),
-                Triple("🎶", t("Ney"), t("İftar hatırlatıcısı ve diğer tüm bildirimler")) to NotificationHelper.neySoundUri(context)
+                Triple("", t("Ezan Sesi"), t("Tüm namaz vakti bildirimlerinde çalar")) to NotificationHelper.ezanSoundUri(context),
+                Triple("", t("Sahur Davulu"), t("Sahur hatırlatıcısında çalar, titreşimli")) to NotificationHelper.davulSoundUri(context),
+                Triple("", t("Ney"), t("İftar hatırlatıcısı ve diğer tüm bildirimler")) to NotificationHelper.neySoundUri(context)
               ).forEach { (info, uri) ->
                 val (emoji, title, subtitle) = info
                 SoundOptionRow(emoji = emoji, title = title, subtitle = subtitle, selected = true, available = true)
@@ -522,7 +583,7 @@ fun SettingsDialog(
                 )
               }
               SoundOptionRow(
-                emoji = "💥",
+                emoji = "",
                 title = t("Ramazan Topu"),
                 subtitle = t("İftar vaktinde geleneksel top sesi"),
                 selected = false,
@@ -542,7 +603,7 @@ fun SettingsDialog(
           // 4b. Dil / Language
           SettingsSectionHeader(title = t("Dil / Language"))
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("tr" to "🇹🇷 Türkçe", "en" to "🇬🇧 English").forEach { (code, label) ->
+            listOf("tr" to "Türkçe", "en" to "English").forEach { (code, label) ->
               val sel = currentLanguage == code
               Text(
                 text = label,
@@ -571,26 +632,13 @@ fun SettingsDialog(
 
           // 5. Theme Settings
           SettingsSectionHeader(title = t("Görünüm & Tema"))
-          // 5a. Renk teması (3 seçenek)
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-          ) {
-            AppColorTheme.entries.forEach { theme ->
-              ColorThemeCard(
-                theme = theme,
-                isSelected = currentColorTheme == theme,
-                onClick = {
-                  currentColorTheme = theme
-                  prefs.colorTheme = theme
-                  onColorThemeChanged(theme)
-                },
-                modifier = Modifier.weight(1f)
-              )
-            }
-          }
-          Spacer(modifier = Modifier.height(10.dp))
-          Spacer(modifier = Modifier.height(10.dp))
+          // Renk teması: Midnight Blue (eski 3 tema seçimi kaldırıldı; kayıtlı tercih silinmedi)
+          Text(
+            t("Gece mavisi tasarım. Açık, koyu ya da sistem temasını seçebilirsiniz."),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 10.dp)
+          )
           // 5b. Aydınlık / Koyu / Sistem
           Card(
             modifier = Modifier.fillMaxWidth(),
@@ -599,7 +647,7 @@ fun SettingsDialog(
           ) {
             Column(modifier = Modifier.padding(14.dp)) {
               ThemeOptionRow(
-                title = t("☀️ Aydınlık"),
+                title = t("Aydınlık"),
                 isSelected = currentTheme == AppThemeMode.LIGHT,
                 onClick = {
                   currentTheme = AppThemeMode.LIGHT
@@ -608,7 +656,7 @@ fun SettingsDialog(
                 }
               )
               ThemeOptionRow(
-                title = t("🌙 Koyu (Gece Siyahı)"),
+                title = t("Koyu (Gece Mavisi)"),
                 isSelected = currentTheme == AppThemeMode.DARK,
                 onClick = {
                   currentTheme = AppThemeMode.DARK
@@ -617,7 +665,7 @@ fun SettingsDialog(
                 }
               )
               ThemeOptionRow(
-                title = t("📱 Sistem Teması"),
+                title = t("Sistem Teması"),
                 isSelected = currentTheme == AppThemeMode.SYSTEM,
                 onClick = {
                   currentTheme = AppThemeMode.SYSTEM
@@ -659,15 +707,57 @@ fun SettingsDialog(
             Icon(imageVector = Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-              text = t("🔒 Kayıtlarınız cihazınızda kalır. Vakitler, Diyanet İşleri Başkanlığı'nın yayımladığı tablolar esas alınarak gösterilir; bu uygulama Diyanet ile bağlantılı değildir."),
+              text = t("Kayıtlarınız cihazınızda kalır. Vakitler, Diyanet İşleri Başkanlığı'nın yayımladığı tablolar esas alınarak gösterilir; bu uygulama Diyanet ile bağlantılı değildir."),
               fontSize = 10.sp,
               color = MaterialTheme.colorScheme.onSurfaceVariant
             )
           }
+
+          // Sürüm satırı: 5 kez dokununca "Reklam durumu" tanı penceresi açılır
+          var versionTaps by remember { mutableStateOf(0) }
+          var showAdDiag by remember { mutableStateOf(false) }
+          Text(
+            text = tx("Sürüm", "Version") + " " + com.example.BuildConfig.VERSION_NAME,
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(top = 10.dp)
+              .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null
+              ) {
+                versionTaps++
+                if (versionTaps >= 5) { versionTaps = 0; showAdDiag = true }
+              }
+              .testTag("settings_version")
+          )
+          if (showAdDiag) AdDiagDialog(onDismiss = { showAdDiag = false })
         }
       }
     }
   }
+}
+
+@Composable
+private fun AdDiagDialog(onDismiss: () -> Unit) {
+  val context = LocalContext.current
+  val diag by com.example.util.AdsConsent.diag.collectAsState()
+  val text = remember(diag) { com.example.util.AdsConsent.diagText() }
+  androidx.compose.material3.AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(tx("Reklam durumu", "Ad status")) },
+    text = { Text(text, fontSize = 13.sp, modifier = Modifier.testTag("ad_diag_text")) },
+    confirmButton = {
+      androidx.compose.material3.TextButton(onClick = {
+        val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("Reklam durumu", text))
+        android.widget.Toast.makeText(context, tx("Kopyalandı", "Copied"), android.widget.Toast.LENGTH_SHORT).show()
+      }) { Text(tx("Kopyala", "Copy")) }
+    },
+    dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(tx("Kapat", "Close")) } }
+  )
 }
 
 @Composable
@@ -879,7 +969,7 @@ private fun SoundOptionRow(
       }
     }
     Spacer(modifier = Modifier.width(10.dp))
-    Text(emoji, fontSize = 16.sp, modifier = Modifier.alpha(contentAlpha))
+    if (emoji.isNotEmpty()) Text(emoji, fontSize = 16.sp, modifier = Modifier.alpha(contentAlpha))
     Spacer(modifier = Modifier.width(8.dp))
     Column(modifier = Modifier.weight(1f).alpha(contentAlpha)) {
       Text(title, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)

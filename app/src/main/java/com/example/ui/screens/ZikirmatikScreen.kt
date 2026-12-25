@@ -89,6 +89,7 @@ fun ZikirmatikScreen(onNavigateBack: () -> Unit) {
   fun tap() {
     if (tesbihatDone) return
     count++; total++; pulse = !pulse
+    com.example.data.DailyLog.addZikir(context)
     if (target != null && count >= target) {
       vibrate(context, 350)
       if (mode == "tesbihat") { step++; count = 0 } else count = 0.also { saveEntry(context, store, mode, target, en) }
@@ -155,7 +156,7 @@ fun ZikirmatikScreen(onNavigateBack: () -> Unit) {
           if (tesbihatDone) {
             Text("✓", fontSize = 64.sp, color = accent)
             Text(if (en) "Tasbihat completed" else "Tesbihat tamamlandı", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text(if (en) "May Allah accept it 🤲" else "Allah kabul etsin 🤲", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (en) "May Allah accept it" else "Allah kabul etsin", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
           } else {
             val s = tesbihat[step]
             Text(s.arabic, fontSize = 30.sp, color = accent)

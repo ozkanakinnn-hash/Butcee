@@ -12,7 +12,7 @@ import org.json.JSONObject
  */
 object BackupManager {
   /** Yedeklenen SharedPreferences dosyaları (vakit önbellekleri hariç: yeniden indirilir). */
-  val FILES = listOf("ramazan_rehberi_prefs", "zikirmatik", "kaza_namazi", "hatim_takibi")
+  val FILES = listOf("ramazan_rehberi_prefs", "zikirmatik", "kaza_namazi", "hatim_takibi", "prayer_log", "daily_log", "spiritual_goals", "recipes_user")
   private const val FORMAT = "ramazan-rehberi-backup"
   private const val VERSION = 1
 

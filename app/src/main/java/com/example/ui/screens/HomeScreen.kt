@@ -33,9 +33,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
@@ -51,21 +59,24 @@ import com.example.data.PrayerTimes
 import com.example.data.RamadanMenu
 import com.example.data.SpiritualItem
 import com.example.ui.components.AdBannerComponent
-import com.example.ui.components.CompactCountdownCard
 import com.example.ui.components.DailySpiritualCard
 import com.example.ui.components.FestiveGarland
 import com.example.ui.components.FestiveGreetingCard
 import com.example.ui.components.HolidayCountdownCard
 import com.example.ui.components.IftarMenuCard
 import com.example.ui.components.PrayerTimesCard
+import com.example.ui.components.HomeHeader
+import com.example.ui.components.HomeHeroBackdrop
+import com.example.ui.components.HomeQuickActionsRow
+import com.example.ui.components.PrayerHeroCard
 import com.example.ui.components.PrivacyFooter
-import com.example.ui.components.WelcomeBanner
 
 @Composable
 fun HomeScreen(
   prefs: AppPreferences,
   prayerTimes: PrayerTimes,
-  countdown: CountdownResult,
+  /** Saniyede bir değişir; yalnız okunduğu kart yeniden çizilsin diye lambda. */
+  countdown: () -> CountdownResult,
   holidayInfo: HolidayCountdownInfo,
   menu: RamadanMenu,
   spiritualItem: SpiritualItem,
@@ -75,12 +86,14 @@ fun HomeScreen(
   onOpenQibla: () -> Unit,
   onOpenMosques: () -> Unit,
   onOpenZikirmatik: () -> Unit = {},
+  onOpenKaza: () -> Unit = {},
+  onOpenWizard: () -> Unit = {},
+  onOpenTracking: () -> Unit = {},
   onOpenGreetingCards: () -> Unit = {},
   zikirRefreshKey: Any? = null,
   onFireCannon: () -> Unit,
   modifier: Modifier = Modifier
 ) {
-  val isRamadanSeason = remember { com.example.data.RamadanCalendar.isRamadanDay(java.util.Calendar.getInstance()) }
   val greetingName = if (prefs.userName.isNotBlank()) prefs.userName else t("Değerli Kardeşimiz")
 
   // Bayram süslemesi ve mahya (her saniyelik yeniden çizimde ucuz: yıllık takvim önbellekte)
@@ -89,148 +102,55 @@ fun HomeScreen(
     com.example.data.RamadanCalendar.dayOfRamadan() != null ||
       prefs.getFastingDates().contains(com.example.data.RamadanCalendar.dateKey(java.util.Calendar.getInstance()))
   }
-  val mahya = FestivalCalendar.mahya(prefs)
   val ramadanDay = remember { com.example.data.RamadanCalendar.dayOfRamadan() }
 
+  val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+  // Kar taneleri Günün Manevi İklimi (ayet/hadis/dua) kartının üstüne yağmasın
+  val spiritualRect = remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+  val homeOrigin = remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+  Box(modifier.fillMaxSize().onGloballyPositioned { homeOrigin.value = it.positionInRoot() }) {
+  // Görsel içerikle birlikte kayar (iOS ScrollView.background gibi)
+  val ctx = androidx.compose.ui.platform.LocalContext.current
+  var weather by remember { mutableStateOf(com.example.data.WeatherRepository.cached(ctx)) }
+  LaunchedEffect(prefs.province, prefs.latitude, prefs.longitude, prefs.useCoordinates) {
+    val coords = if (prefs.useCoordinates && prefs.latitude != 0.0) prefs.latitude to prefs.longitude
+      else com.example.util.PrayerCalc.provinceCoords[prefs.province]
+    if (coords != null) com.example.data.WeatherRepository.current(ctx, coords.first, coords.second)?.let { weather = it }
+  }
+  // Selamlama ve görsel dakikada bir güncellenir (vakit geçişinde değişsin)
+  var nowMin by remember { mutableStateOf(com.example.ui.components.nowMinutesOfDay()) }
+  LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); nowMin = com.example.ui.components.nowMinutesOfDay() } }
+  HomeHeroBackdrop(prayerTimes = prayerTimes, weather = weather, nowMinutes = nowMin, modifier = Modifier.graphicsLayer {
+    if (listState.firstVisibleItemIndex > 1) alpha = 0f
+    else translationY = -(if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else size.height)
+  })
   LazyColumn(
-    modifier = modifier
+    state = listState,
+    modifier = Modifier
       .fillMaxSize()
-      .testTag("home_screen")
+      .testTag("home_screen"),
+    verticalArrangement = Arrangement.spacedBy(16.dp)
   ) {
-    if (festival != null) {
+    // Ramazan'da fanuslar, bayramda bayram renkli fanuslar (iOS ile aynı)
+    if (ramadanDay != null) {
+      item { com.example.ui.components.RamadanLanternGarland() }
+    } else if (festival != null) {
       item { FestiveGarland(festival = festival) }
     }
 
-    // Ramazan süsü: ip üzerinde ışıldayan fanuslar
-    if (ramadanDay != null) {
-      item { com.example.ui.components.RamadanLanternGarland() }
-    }
-
-    // 1. Üst bölüm: konum + kısayol ikonları; altında tam genişlikte selamlama
     item {
-      Column(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 10.dp)
-      ) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically
-        ) {
-          Box(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-            // Clickable location badge
-            Row(
-              modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .clickable { onOpenLocationDialog() }
-                .padding(vertical = 2.dp, horizontal = 2.dp),
-              verticalAlignment = Alignment.CenterVertically
-            ) {
-              Icon(
-                imageVector = Icons.Default.LocationOn,
-                contentDescription = t("Konum Değiştir"),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(15.dp)
-              )
-              Spacer(modifier = Modifier.width(4.dp))
-              Text(
-                text = "${prefs.province} / ${prefs.district}",
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary
-              )
-              Spacer(modifier = Modifier.width(4.dp))
-              Text(
-                text = t("• Değiştir"),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-              )
-            }
-          }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-          // Zikirmatik kısayolu (tesbih ikonu)
-          Box(
-            modifier = Modifier
-              .size(40.dp)
-              .clip(CircleShape)
-              .background(MaterialTheme.colorScheme.primaryContainer)
-              .clickable { onOpenZikirmatik() }
-              .testTag("shortcut_zikirmatik_button"),
-            contentAlignment = Alignment.Center
-          ) {
-            Icon(
-              painter = painterResource(R.drawable.ic_tasbih),
-              contentDescription = if (com.example.i18n.AppLanguage.isEnglish) "Tasbih counter" else "Zikirmatik",
-              tint = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.size(22.dp)
-            )
-          }
-          Spacer(modifier = Modifier.width(8.dp))
-          // Kıble Bulucu kısayolu (Kâbe ikonu)
-          Box(
-            modifier = Modifier
-              .size(40.dp)
-              .clip(CircleShape)
-              .background(MaterialTheme.colorScheme.primaryContainer)
-              .clickable { onOpenQibla() }
-              .testTag("shortcut_qibla_button"),
-            contentAlignment = Alignment.Center
-          ) {
-            Icon(
-              painter = painterResource(R.drawable.ic_kaaba),
-              contentDescription = t("Kıble Bulucu"),
-              tint = Color.Unspecified,
-              modifier = Modifier.size(24.dp)
-            )
-          }
-          Spacer(modifier = Modifier.width(8.dp))
-          // Yakınımdaki Camiler kısayolu (cami ikonu)
-          Box(
-            modifier = Modifier
-              .size(40.dp)
-              .clip(CircleShape)
-              .background(MaterialTheme.colorScheme.primaryContainer)
-              .clickable { onOpenMosques() }
-              .testTag("shortcut_mosques_button"),
-            contentAlignment = Alignment.Center
-          ) {
-            Icon(
-              imageVector = Icons.Default.Mosque,
-              contentDescription = t("Yakınımdaki Camiler"),
-              tint = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.size(22.dp)
-            )
-          }
-          Spacer(modifier = Modifier.width(4.dp))
-          IconButton(
-            onClick = onOpenSettings,
-            modifier = Modifier.testTag("home_settings_button")
-          ) {
-            Icon(
-              imageVector = Icons.Default.Settings,
-              contentDescription = t("Ayarlar"),
-              tint = MaterialTheme.colorScheme.onBackground
-            )
-          }
-          }
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-          text = "${t("Merhaba")}, $greetingName 👋",
-          maxLines = 2,
-          overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-          style = MaterialTheme.typography.titleLarge,
-          fontWeight = FontWeight.Bold,
-          color = MaterialTheme.colorScheme.onBackground
-        )
-      }
+      HomeHeader(
+        location = "${prefs.province} / ${prefs.district}",
+        userName = prefs.userName,
+        onOpenLocation = onOpenLocationDialog,
+        onOpenWizard = onOpenWizard,
+        onOpenSettings = onOpenSettings,
+        weather = weather,
+        prayerTimes = prayerTimes,
+        nowMinutes = nowMin
+      )
     }
 
-    // Ramazan: gün rozeti ve mahya
     if (ramadanDay != null) {
       item {
         Column {
@@ -244,82 +164,41 @@ fun HomeScreen(
       item { FestiveGreetingCard(festival = festival, name = greetingName) }
     }
 
-    // 2. Üst satır: iki eşit pano — (1) Günün İstanbul camisi, (2) İftara/İmsaka kalan vakit
+    // Bugün halkası (kılınan vakitler + seri) ve geri sayım tek kartta
     item {
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .height(250.dp)
-          .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-      ) {
-        WelcomeBanner(
-          isRamadanSeason = isRamadanSeason,
-          mahya = mahya,
-          modifier = Modifier
-            .weight(1f)
-            .fillMaxHeight()
-        )
-        androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-          CompactCountdownCard(
-            countdown = countdown,
-            onFireCannon = onFireCannon,
-            modifier = Modifier.fillMaxSize()
-          )
-          // Ramazan'da sayaç kartının köşesinde hilal filigranı
-          if (ramadanDay != null) {
-            com.example.ui.components.CrescentWatermark(
-              modifier = Modifier.matchParentSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
-            )
-          }
-        }
-      }
+      PrayerHeroCard(
+        prayerTimes = prayerTimes,
+        countdown = countdown(),
+        ramadanWatermark = ramadanDay != null,
+        onOpenTracking = onOpenTracking,
+        onFireCannon = onFireCannon
+      )
     }
 
-    // 2b. Kısayollar: Yakındaki Camiler • Kıble • Zikirmatik (namaz vakitlerinin üstünde)
+    // Kaza Namazı • (ortada büyük "Kıldım") • Zikirmatik
     item {
-      com.example.ui.components.HomeShortcutsRow(
-        onOpenMosques = onOpenMosques,
-        onOpenQibla = onOpenQibla,
+      HomeQuickActionsRow(
+        prayerTimes = prayerTimes,
+        tick = countdown().totalSecondsRemaining / 60,
+        refreshKey = zikirRefreshKey,
+        onOpenKaza = onOpenKaza,
         onOpenZikirmatik = onOpenZikirmatik,
-        refreshKey = zikirRefreshKey
+        onOpenQibla = onOpenQibla,
+        qiblaAngle = remember(prefs.province, prefs.latitude, prefs.longitude, prefs.useCoordinates) {
+          val c = if (prefs.useCoordinates && prefs.latitude != 0.0) prefs.latitude to prefs.longitude
+            else com.example.util.PrayerCalc.provinceCoords[prefs.province]
+          c?.let { com.example.qibla.QiblaCalculator.diyanetPublishedAngle(it.first, it.second) }
+        }
       )
     }
 
-    // 2c. Oruç ilerleme çubuğu: Ramazan'da veya oruç planlı günde, imsak–iftar arası
     if (showIftarMenu) item {
-      com.example.ui.components.FastingProgressCard(prayerTimes = prayerTimes, tick = countdown.totalSecondsRemaining)
+      com.example.ui.components.FastingProgressCard(prayerTimes = prayerTimes, tick = countdown().totalSecondsRemaining / 60)
     }
 
-    // 3. Günlük Vakit Namazları tablosu (eski geri sayım panosunun yeri)
-    item {
-      PrayerTimesCard(
-        prayerTimes = prayerTimes
-      )
-    }
+    item { PrayerTimesCard(prayerTimes = prayerTimes) }
 
-    // 3a. Günün Manevi İklimi (namaz vakitlerinin hemen altında)
-    item {
-      DailySpiritualCard(
-        item = spiritualItem
-      )
-    }
-
-    // 4b. Sevdiklerinizle Paylaşın (Günün Manevi İklimi'nin altında): özel gün kartları
-    item {
-      com.example.ui.components.ShareWithLovedOnesCard(onClick = onOpenGreetingCards)
-    }
-
-
-
-    // 4. Smart Holiday Countdown (Ramazan'a / Ramazan Bayramı'na / Kurban Bayramı'na)
-    item {
-      HolidayCountdownCard(
-        info = holidayInfo
-      )
-    }
-
-    // 5. Günün İftar Menü Önerisi: yalnızca Ramazan'da veya bugün oruç planlandıysa
+    // Oruçluysa (Ramazan ya da Takip'te "Bugün oruçluyum") iftar menüsü önerisi vakitlerin hemen altında
     if (showIftarMenu) item {
       IftarMenuCard(
         menu = menu,
@@ -328,20 +207,20 @@ fun HomeScreen(
       )
     }
 
-    // İsim önerileri (Günün Menüsü'nün altında)
     item {
-      com.example.ui.components.NameSuggestionsCard()
+      Box(Modifier.onGloballyPositioned { c -> spiritualRect.value = c.boundsInRoot() }) { DailySpiritualCard(item = spiritualItem) }
     }
 
+    item { HolidayCountdownCard(info = holidayInfo) }
 
-    // 7. Google AdMob Banner
-    item {
-      AdBannerComponent()
-    }
 
-    // 8. Local Privacy Statement
-    item {
-      PrivacyFooter()
-    }
+    item { AdBannerComponent() }
+
+    item { PrivacyFooter() }
+
+    item { Spacer(Modifier.height(4.dp)) }
+  }
+    // Ocak'ta kar yağışı (dokunmayı engellemez)
+  if (com.example.ui.components.SnowSeason.active()) com.example.ui.components.SnowfallOverlay(exclude = { spiritualRect.value?.translate(-homeOrigin.value) })
   }
 }

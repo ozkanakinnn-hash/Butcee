@@ -173,18 +173,18 @@ fun NotificationWizardScreen(onNavigateBack: () -> Unit) {
         .border(1.dp, cs.outline, RoundedCornerShape(20.dp))
         .padding(16.dp)
     ) {
-      Text(tx("🔔 Bildirimi test et", "🔔 Test notifications"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
+      Text(tx("Bildirimi test et", "Test notifications"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
       Spacer(modifier = Modifier.height(10.dp))
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TestButton(tx("Ezan sesi", "Adhan sound"), Modifier.weight(1f)) {
-          NotificationHelper.sendEzanNotification(context, tx("🕌 Test • Ezan bildirimi", "🕌 Test • Adhan notification"), tx("Ezan bildirimi sorunsuz çalışıyor.", "Adhan notification works."), notificationId = 7801)
+          NotificationHelper.sendEzanNotification(context, tx("Test • Ezan bildirimi", "Test • Adhan notification"), tx("Ezan bildirimi sorunsuz çalışıyor.", "Adhan notification works."), notificationId = 7801)
         }
         TestButton(tx("Hatırlatıcı", "Reminder"), Modifier.weight(1f)) {
-          NotificationHelper.sendNotification(context, tx("🔔 Test • Hatırlatıcı", "🔔 Test • Reminder"), tx("Hatırlatıcı bildirimi sorunsuz çalışıyor.", "Reminder notification works."), notificationId = 7802)
+          NotificationHelper.sendNotification(context, tx("Test • Hatırlatıcı", "Test • Reminder"), tx("Hatırlatıcı bildirimi sorunsuz çalışıyor.", "Reminder notification works."), notificationId = 7802)
         }
       }
       Spacer(modifier = Modifier.height(8.dp))
-      TestButton(tx("⏱️ 1 dakika sonra arka plan testi", "⏱️ Background test in 1 minute"), Modifier.fillMaxWidth(), filled = true) {
+      TestButton(tx("⏱ 1 dakika sonra arka plan testi", "⏱ Background test in 1 minute"), Modifier.fillMaxWidth(), filled = true) {
         ReminderScheduler.scheduleTest(context)
         Toast.makeText(context, tx("Uygulamayı kapatıp ekranı kilitleyin; 1 dakika içinde bildirim gelmeli.", "Close the app and lock the screen; a notification should arrive within a minute."), Toast.LENGTH_LONG).show()
       }
@@ -195,7 +195,7 @@ fun NotificationWizardScreen(onNavigateBack: () -> Unit) {
       )
       Spacer(modifier = Modifier.height(8.dp))
       // Firebase konsolundan "Test mesajı gönder" için cihazın FCM kimliği (yalnızca kullanıcı isteyince, panoya)
-      TestButton(tx("📋 Bildirim kimliğini kopyala (Firebase testi)", "📋 Copy push token (Firebase test)"), Modifier.fillMaxWidth()) {
+      TestButton(tx("Bildirim kimliğini kopyala (Firebase testi)", "Copy push token (Firebase test)"), Modifier.fillMaxWidth()) {
         try {
           com.google.firebase.messaging.FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
             val token = if (task.isSuccessful) task.result else null

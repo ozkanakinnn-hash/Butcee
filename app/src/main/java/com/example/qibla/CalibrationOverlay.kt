@@ -80,14 +80,14 @@ fun CalibrationOverlay(
     val p by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(3200, easing = LinearEasing), RepeatMode.Restart), label = "p")
     p
   }
-  val gold = Color(0xFFC59B3C)
-  val green = Color(0xFF2E7D57)
+  val gold = Color(0xFF55C8FF)
+  val green = Color(0xFF34C77B)
   val ready = accuracy >= 3
 
   Box(
     Modifier
       .fillMaxSize()
-      .background(Color(0xFF12110E))
+      .background(Color(0xFF06152F))
       // Arkadaki ekrana dokunuşları engelle
       .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
       .testTag("qibla_calibration"),
@@ -99,7 +99,7 @@ fun CalibrationOverlay(
       Text(
         L("Doğru yön için telefonu havada yavaşça 8 çizerek 2–3 kez çevirin.",
           "For an accurate direction, slowly move the phone in a figure-8 two or three times."),
-        color = Color(0xFFE8DFC8), fontSize = 15.sp, textAlign = TextAlign.Center,
+        color = Color(0xFFF4F8FF), fontSize = 15.sp, textAlign = TextAlign.Center,
       )
       Spacer(Modifier.height(20.dp))
 
@@ -118,7 +118,7 @@ fun CalibrationOverlay(
         accuracy >= 3 -> L("✓ Pusula hazır", "✓ Compass ready") to green
         accuracy == 2 -> L("Hassasiyet: orta, biraz daha çizin", "Accuracy: medium, keep going") to gold
         accuracy >= 0 -> L("Hassasiyet: düşük", "Accuracy: low") to Color(0xFFE57373)
-        else -> L("Pusula bekleniyor…", "Waiting for compass…") to Color(0xFFBDBDBD)
+        else -> L("Pusula bekleniyor…", "Waiting for compass…") to Color(0xFFA9C4E5)
       }
       Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(10.dp).background(color, RoundedCornerShape(50)))
@@ -133,7 +133,7 @@ fun CalibrationOverlay(
         shape = RoundedCornerShape(14.dp),
       ) { Text(if (ready) L("Kıbleyi bul", "Find the qibla") else L("Tamam", "OK"), fontSize = 17.sp, fontWeight = FontWeight.Bold) }
       TextButton(onClick = onNeverShow) {
-        Text(L("Açılışta bir daha gösterme", "Don't show on start again"), color = Color(0xFFBDBDBD), fontSize = 13.sp)
+        Text(L("Açılışta bir daha gösterme", "Don't show on start again"), color = Color(0xFFA9C4E5), fontSize = 13.sp)
       }
     }
   }
@@ -142,8 +142,8 @@ fun CalibrationOverlay(
 @Composable
 private fun Step(n: String, text: String) {
   Row(verticalAlignment = Alignment.CenterVertically) {
-    Box(Modifier.size(24.dp).background(Color(0x33C59B3C), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
-      Text(n, color = Color(0xFFC59B3C), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    Box(Modifier.size(24.dp).background(Color(0x3355C8FF), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+      Text(n, color = Color(0xFF55C8FF), fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
     Spacer(Modifier.width(10.dp))
     Text(text, color = Color.White, fontSize = 14.sp)

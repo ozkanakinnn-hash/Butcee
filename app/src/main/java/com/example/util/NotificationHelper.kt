@@ -153,7 +153,10 @@ object NotificationHelper {
   }
 
   /** Ezan sesli bildirim (tüm namaz vakitleri). */
-  fun sendEzanNotification(context: Context, title: String, message: String, notificationId: Int) {
+  fun sendEzanNotification(
+    context: Context, title: String, message: String, notificationId: Int,
+    kildim: Pair<com.example.data.FarzVakit, String>? = null,
+  ) {
     createEzanChannel(context)
     val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
     val contentIntent = launchIntent?.let {
@@ -169,6 +172,15 @@ object NotificationHelper {
       .setAutoCancel(true)
       .setSound(ezanSoundUri(context)) // Android 7 ve altı
       .setContentIntent(contentIntent)
+    if (kildim != null) {
+      val i = android.content.Intent(context, com.example.widget.PrayerMarkReceiver::class.java)
+        .putExtra(com.example.widget.PrayerMarkReceiver.EXTRA_VAKIT, kildim.first.name)
+        .putExtra(com.example.widget.PrayerMarkReceiver.EXTRA_DAY, kildim.second)
+        .putExtra(com.example.widget.PrayerMarkReceiver.EXTRA_NOTIFICATION_ID, notificationId)
+      val pi = PendingIntent.getBroadcast(context, 7500 + kildim.first.ordinal, i,
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+      builder.addAction(R.drawable.ic_stat_mosque, com.example.i18n.tx("✓ Kıldım", "✓ Prayed"), pi)
+    }
     try {
       NotificationManagerCompat.from(context).notify(notificationId, builder.build())
     } catch (e: SecurityException) {

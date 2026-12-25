@@ -48,6 +48,7 @@ android {
     targetCompatibility = JavaVersion.VERSION_11
   }
   buildFeatures { compose = true }
+  testOptions { unitTests { isIncludeAndroidResources = true } }
 }
 
 dependencies {
@@ -59,4 +60,7 @@ dependencies {
   implementation(libs.wear.compose.foundation)
   implementation(libs.play.services.wearable)
   implementation(libs.kotlinx.coroutines.android)
+  testImplementation(libs.junit)
+  testImplementation(libs.robolectric)
+  testImplementation(libs.androidx.core)
 }

@@ -182,7 +182,7 @@ fun CountdownCard(
           contentColor = MaterialTheme.colorScheme.primary
         )
       ) {
-        Text(t("💥 Ramazan Topunu Test Et"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(t("Ramazan Topunu Test Et"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
       }
     }
   }
@@ -301,7 +301,7 @@ fun CompactCountdownCard(
           contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
           colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
         ) {
-          Text(t("💥 Topu Test Et"), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+          Text(t("Topu Test Et"), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
       } else {
         // Sahur / Teravih / Namaz modunda: hedeften sonraki vakit

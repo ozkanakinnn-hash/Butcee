@@ -163,7 +163,7 @@ private fun HatimHero(state: HatimState) {
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-          tr("🏆 Tamamlanan hatim: ", "🏆 Completed: ") + state.completed,
+          tr("Tamamlanan hatim: ", "Completed: ") + state.completed,
           fontSize = 11.sp, fontWeight = FontWeight.Bold, color = cs.primary,
           modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(cs.primaryContainer).padding(horizontal = 10.dp, vertical = 4.dp)
         )
@@ -229,7 +229,7 @@ private fun Segmented(labels: List<String>, selected: Int, onSelect: (Int) -> Un
 /** Sure listesi / ana Kur'an ekranı üstündeki "Sureler | Hatim Takibi" seçici. */
 @Composable
 fun QuranTabSelector(selected: Int, onSelect: (Int) -> Unit) =
-  Segmented(listOf(tr("📖 Sureler", "📖 Surahs"), tr("🏆 Hatim Takibi", "🏆 Khatm Tracker")), selected, onSelect)
+  Segmented(listOf(tr("Sureler", "Surahs"), tr("Hatim Takibi", "Khatm Tracker")), selected, onSelect)
 
 private enum class TileState { DONE, NOW, TODO }
 
@@ -297,7 +297,7 @@ private fun HatimActions(state: HatimState, onOpenPage: (Int) -> Unit) {
   val next = state.nextJuz
   Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Text(
-      if (AppLanguage.isEnglish) "📖 Read Juz $next" else "📖 $next. Cüzü Oku",
+      if (AppLanguage.isEnglish) "Read Juz $next" else "$next. Cüzü Oku",
       fontSize = 13.sp, fontWeight = FontWeight.Bold, color = cs.onPrimary, textAlign = TextAlign.Center,
       modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(cs.primary)
         .clickable { onOpenPage(QuranText.firstPageOfJuz(next)) }.padding(vertical = 12.dp).testTag("hatim_read_next")

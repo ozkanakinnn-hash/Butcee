@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.material.icons.filled.Star
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -95,7 +96,7 @@ fun PremiumScreen(onNavigateBack: () -> Unit) {
   LaunchedEffect(message) {
     val m = message ?: return@LaunchedEffect
     val text = when (m) {
-      "thanks" -> pt("Teşekkürler! Premium etkin, reklamlar kaldırıldı 🤲", "Thank you! Premium is active, ads removed 🤲")
+      "thanks" -> pt("Teşekkürler! Premium etkin, reklamlar kaldırıldı", "Thank you! Premium is active, ads removed")
       "pending" -> pt("Ödeme onay bekliyor; tamamlanınca Premium açılacak.", "Payment pending; Premium will activate when complete.")
       "restored" -> pt("Satın alımınız geri yüklendi.", "Your purchase was restored.")
       "store_unavailable" -> pt("Google Play'e bağlanılamadı. Biraz sonra tekrar deneyin.", "Couldn't reach Google Play. Try again later.")
@@ -128,7 +129,7 @@ fun PremiumScreen(onNavigateBack: () -> Unit) {
         drawPath(path, pc); drawPath(path, prim, style = Stroke(2.dp.toPx()))
         drawCircle(prim, radius = size.minDimension * 0.27f, center = center, style = Stroke(1.dp.toPx()))
       }
-      Text("⭐", fontSize = 38.sp)
+      androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Star, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
     }
     Text(
       pt("Ezan & Vakit Premium", "Ezan & Vakit Premium"),
@@ -136,7 +137,7 @@ fun PremiumScreen(onNavigateBack: () -> Unit) {
       textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
     )
     Text(
-      if (isPremium) pt("Premium üyeliğiniz etkin. Desteğiniz için teşekkürler! 🤲", "Your Premium is active. Thank you for your support! 🤲")
+      if (isPremium) pt("Premium üyeliğiniz etkin. Desteğiniz için teşekkürler!", "Your Premium is active. Thank you for your support!")
       else pt("Reklamsız, sade ve huzurlu bir ibadet arkadaşı", "Ad-free, calm and focused companion for worship"),
       fontSize = 14.sp, color = if (isPremium) cs.primary else cs.onSurfaceVariant, fontWeight = if (isPremium) FontWeight.Bold else FontWeight.Normal,
       textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp)
@@ -148,10 +149,10 @@ fun PremiumScreen(onNavigateBack: () -> Unit) {
         .clip(RoundedCornerShape(20.dp)).background(cs.surface).border(1.dp, cs.outline, RoundedCornerShape(20.dp)).padding(16.dp)
     ) {
       listOf(
-        pt("🚫  Tüm reklamlar kaldırılır", "🚫  All ads removed"),
-        pt("🕌  Ezan, Kur'an ve dua ekranları tamamen reklamsız", "🕌  Adhan, Quran and dua screens fully ad-free"),
-        pt("⚡  Daha hızlı ve pil dostu kullanım", "⚡  Faster, battery-friendly experience"),
-        pt("🤲  Uygulamanın gelişmesine destek olursunuz", "🤲  You support the app's development")
+        pt(" Tüm reklamlar kaldırılır", " All ads removed"),
+        pt(" Ezan, Kur'an ve dua ekranları tamamen reklamsız", " Adhan, Quran and dua screens fully ad-free"),
+        pt(" Daha hızlı ve pil dostu kullanım", " Faster, battery-friendly experience"),
+        pt(" Uygulamanın gelişmesine destek olursunuz", " You support the app's development")
       ).forEach { Text(it, fontSize = 14.sp, color = cs.onSurface, modifier = Modifier.padding(vertical = 5.dp)) }
     }
 

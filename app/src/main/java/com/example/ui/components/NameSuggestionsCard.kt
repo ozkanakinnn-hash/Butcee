@@ -41,7 +41,7 @@ fun NameSuggestionsCard(modifier: Modifier = Modifier) {
     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
   ) {
     Column(modifier = Modifier.padding(16.dp)) {
-      Text(t("👶 Bugün Doğanlara İsim Önerileri"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+      Text(t("Bugün Doğanlara İsim Önerileri"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
       Text(
         t("Anlamı güzel, Kur'an ve İslam tarihinde geçen isimler"),
         fontSize = 11.sp,
@@ -49,8 +49,8 @@ fun NameSuggestionsCard(modifier: Modifier = Modifier) {
       )
       Spacer(modifier = Modifier.height(12.dp))
       Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        NameColumn(t("👧 Kız"), girls, Color(0xFFD9779B), Modifier.weight(1f))
-        NameColumn(t("👦 Erkek"), boys, Color(0xFF5B8FD1), Modifier.weight(1f))
+        NameColumn(t("Kız"), girls, Color(0xFFD9779B), Modifier.weight(1f))
+        NameColumn(t("Erkek"), boys, Color(0xFF5B8FD1), Modifier.weight(1f))
       }
     }
   }

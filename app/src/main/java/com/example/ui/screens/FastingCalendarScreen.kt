@@ -137,7 +137,7 @@ fun FastingCalendarScreen(
     val future = dateKey > todayKey
     val dateLabel = "$day ${monthNames[month]}"
     val actionLabel = when {
-      future && !marked -> t("🌙 Oruç Planla")
+      future && !marked -> t("Oruç Planla")
       future -> t("Planı Kaldır")
       !marked -> t("✓ Oruç Tuttum")
       else -> t("İşareti Kaldır")
@@ -163,7 +163,7 @@ fun FastingCalendarScreen(
           Toast.makeText(
             context,
             when {
-              future && now -> if (en) "Fast planned for $dateLabel 🌙" else "$dateLabel için oruç planlandı 🌙"
+              future && now -> if (en) "Fast planned for $dateLabel" else "$dateLabel için oruç planlandı"
               now -> if (en) "$dateLabel marked as fasted ✓" else "$dateLabel oruç tutuldu olarak işaretlendi ✓"
               else -> if (en) "Removed" else "$dateLabel işareti kaldırıldı"
             },
@@ -264,8 +264,6 @@ fun FastingCalendarScreen(
             horizontalArrangement = Arrangement.SpaceBetween
           ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-              Text("🤲", fontSize = 18.sp)
-              Spacer(modifier = Modifier.width(8.dp))
               Text(
                 text = t("Bugünkü Oruç Durumunu Kaydet / Kaza Sayacı"),
                 style = MaterialTheme.typography.bodySmall,
@@ -522,9 +520,9 @@ private fun CalendarDayCell(
         color = if (isFasted && !isFuture) Color.White else MaterialTheme.colorScheme.onSurface
       )
       if (specialEmoji != null && !isFasted) {
-        Text(specialEmoji, fontSize = 11.sp)
+        Text("•", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
       } else if (isFasted && isFuture) {
-        Text("🌙", fontSize = 9.sp)
+        Text("•", fontSize = 9.sp)
       } else if (isFasted) {
         Text("✓", fontSize = 9.sp, color = Color(0xFFE8D39E), fontWeight = FontWeight.Bold)
       }

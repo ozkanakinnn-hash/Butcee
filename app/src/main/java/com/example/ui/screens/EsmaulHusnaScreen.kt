@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import com.example.ui.components.AdBannerComponent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,11 +48,11 @@ fun EsmaulHusnaScreen(onNavigateBack: () -> Unit) {
     item {
       Row(modifier = Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onNavigateBack) {
-          Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = if (en) "Back" else "Geri")
+          Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = if (en) "Back" else "Geri", tint = com.example.ui.theme.Midnight.text)
         }
         Spacer(modifier = Modifier.width(4.dp))
         Column {
-          Text(if (en) "The 99 Names of Allah" else "Esmâü'l-Hüsnâ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+          Text(if (en) "The 99 Names of Allah" else "Esmâü'l-Hüsnâ", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = com.example.ui.theme.Midnight.text)
           Text(
             if (en) "Al-Asma ul-Husna • the Beautiful Names" else "Allah'ın 99 güzel ismi",
             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
