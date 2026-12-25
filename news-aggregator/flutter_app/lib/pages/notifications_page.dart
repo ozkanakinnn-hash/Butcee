@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../widgets/news_row.dart';
 import '../widgets/responsive.dart';
 
 import '../app_settings.dart';
@@ -77,18 +78,17 @@ class _NotificationsPageState extends State<NotificationsPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
+    final muted = HaberPalette.of(context).text2;
 
     return Scaffold(
       appBar: AppBar(
-        centerTitle: true,
-        title: Text(s.notifications.toLocaleUpperCase(s)),
+        title: Text(s.notifications),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: s.settings,
-            onPressed: () => Navigator.of(context).push(SettingsPage.route(widget.settings, SettingsSection.notifications)),
+            onPressed: () =>
+                Navigator.of(context).push(SettingsPage.route(widget.settings, SettingsSection.notifications)),
           ),
         ],
       ),
@@ -96,7 +96,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
         child: StreamBuilder<List<CategoriesRecord>>(
           stream: _categories,
           builder: (context, catSnap) {
-            final names = {for (final c in catSnap.data ?? const <CategoriesRecord>[]) c.id: c.localizedName(s.isEnglish)};
+            final names = {
+              for (final c in catSnap.data ?? const <CategoriesRecord>[]) c.id: c.localizedName(s.isEnglish),
+            };
             return StreamBuilder<List<NotificationRecord>>(
               stream: _stream,
               builder: (context, snap) {
@@ -114,75 +116,58 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     child: Text(s.noNotifications, style: TextStyle(color: muted)),
                   );
                 }
-                return ListView.separated(
-                  padding: const EdgeInsets.only(top: 8, bottom: 24),
+                final p = HaberPalette.of(context);
+                return ListView.builder(
+                  padding: const EdgeInsets.only(top: 9, bottom: 24),
                   itemCount: list.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, i) {
                     final n = list[i];
                     final label = n.isMatch
                         ? s.matchLabel
-                        : n.isBreaking
-                        ? s.breakingLabel
-                        : (names[n.categoryId] ?? n.categoryId).toLocaleUpperCase(s);
-                    final pal = HaberPalette.of(context);
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Material(
-                        color: pal.card,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                          side: BorderSide(color: pal.border),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () => _open(n),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (n.source.isNotEmpty)
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 8),
-                                    child: Text(
-                                      n.source.toLocaleUpperCase(s),
-                                      style: theme.textTheme.labelMedium?.copyWith(color: muted, letterSpacing: 0.4),
-                                    ),
-                                  ),
-                                Text(
-                                  n.headline,
-                                  style: TextStyle(color: pal.text, fontSize: 17, fontWeight: FontWeight.w700, height: 1.28),
-                                ),
-                                if (n.isMatch && n.body.isNotEmpty)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 4),
-                                    child: Text(n.body, style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
-                                  ),
-                                const SizedBox(height: 10),
-                                Row(
-                                  children: [
-                                    Text(
-                                      label,
-                                      style: theme.textTheme.labelMedium?.copyWith(
-                                        color: n.isBreaking ? AppTheme.breaking : muted,
+                        : (n.kind ?? (n.isBreaking ? s.breakingLabel : names[n.categoryId] ?? ''));
+                    final text = n.isMatch ? n.body : n.summary;
+                    return StripeCard(
+                      onTap: () => _open(n),
+                      stripe: n.isBreaking ? AppTheme.breaking : HaberPalette.stripe,
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text.rich(
+                              TextSpan(
+                                children: [
+                                  if (label.isNotEmpty)
+                                    TextSpan(
+                                      text: s.upper(label),
+                                      style: TextStyle(
+                                        color: n.isBreaking ? p.liveText : p.accentLight,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                                      child: Container(
-                                        width: 5,
-                                        height: 5,
-                                        decoration: BoxDecoration(color: AppTheme.breaking, shape: BoxShape.circle),
-                                      ),
-                                    ),
-                                    Text(timeAgo(n.sentAt, s), style: theme.textTheme.labelMedium?.copyWith(color: muted)),
-                                  ],
-                                ),
-                              ],
+                                  TextSpan(
+                                    text:
+                                        '${label.isEmpty ? '' : '   '}${[timeAgo(n.sentAt, s), if (!n.isMatch) n.source].where((e) => e.isNotEmpty).join(', ')}',
+                                  ),
+                                ],
+                              ),
+                              style: TextStyle(color: p.text2, fontSize: 12.5, height: 1.35),
                             ),
-                          ),
+                            const SizedBox(height: 4),
+                            Text(
+                              n.headline,
+                              style: TextStyle(
+                                color: p.text,
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w700,
+                                height: 1.27,
+                              ),
+                            ),
+                            if (text.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(text, style: TextStyle(color: p.text2, fontSize: 14.5, height: 1.4)),
+                            ],
+                          ],
                         ),
                       ),
                     );
@@ -195,9 +180,4 @@ class _NotificationsPageState extends State<NotificationsPage> {
       ),
     );
   }
-}
-
-extension on String {
-  /// Türkçe büyük harf (i → İ) — dil İngilizceyse normal büyük harf.
-  String toLocaleUpperCase(S s) => s.isEnglish ? toUpperCase() : replaceAll('i', 'İ').toUpperCase();
 }

@@ -9,6 +9,7 @@ import '../l10n/app_strings.dart';
 import '../services/live_signals.dart';
 import '../services/speech.dart' show briefingSpeechText;
 import '../theme.dart';
+import '../utils/briefing_slot.dart';
 import '../utils/time_ago.dart';
 import '../widgets/info_strip.dart';
 import '../widgets/listen_button.dart';
@@ -554,12 +555,3 @@ class _StoryRow extends StatelessWidget {
     );
   }
 }
-
-/// Sunucu dilim anahtarı → başlık dilimi (am → sabah, noon → ogle, pm → aksam, night → gece).
-String bulletinSlotName(String key) => switch (key) {
-  'am' => 'sabah',
-  'noon' => 'ogle',
-  'pm' => 'aksam',
-  'night' => 'gece',
-  _ => '',
-};

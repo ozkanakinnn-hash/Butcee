@@ -35,6 +35,20 @@ class NotificationRecord {
       channel == 'breaking' || channel == 'breaking_alert' || channel == 'breaking_news' || categoryId == 'son-dakika';
   bool get isMatch => type == 'match';
 
+  /// Bildirimin adı ("ÖNEMLİ GELİŞME", "Sabah Bülteni", "Öne Çıkanlar"…); eski kayıtlardaki emoji atılır.
+  /// Tanınmayan ad (eski biçim: haber başlığı) gösterilmez.
+  String? get kind {
+    final t = title.replaceAll(RegExp(r'[^\p{L}\p{N} ]', unicode: true), '').trim();
+    const known = {'SON DAKİKA', 'ÖNEMLİ GELİŞME', 'YENİ GELİŞME', 'DÜZELTME', 'Öne Çıkanlar'};
+    return known.contains(t) || t.endsWith('Bülteni') ? t : null;
+  }
+
+  /// Kısa özet: gövdenin başlık ile kaynak satırları arasında kalan bölümü (yoksa boş).
+  String get summary {
+    final lines = body.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+    return lines.length >= 3 ? lines.sublist(1, lines.length - 1).join(' ') : '';
+  }
+
   /// Listede gösterilecek ana metin: haber başlığı veya maç bildirimi başlığı.
   String get headline => isMatch ? title : (articleTitle.isNotEmpty ? articleTitle : body.split('\n').first);
 }

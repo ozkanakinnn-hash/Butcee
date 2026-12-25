@@ -37,6 +37,7 @@ import 'package:haber_akisi/pages/interests_page.dart';
 import 'package:haber_akisi/pages/library_page.dart';
 import 'package:haber_akisi/pages/markets_page.dart';
 import 'package:haber_akisi/pages/match_detail_page.dart';
+import 'package:haber_akisi/pages/briefing_page.dart';
 import 'package:haber_akisi/pages/quakes_page.dart';
 import 'package:haber_akisi/pages/scores_page.dart';
 import 'package:haber_akisi/pages/notifications_page.dart';
@@ -192,6 +193,8 @@ void main() {
           await t.tap(find.byKey(ValueKey('live-${n.split('-live-').last}')).first);
           await _settle(t);
         });
+      case '62-bulten':
+        await _shot(tester, only, _app(BriefingPage(repository: repo)));
       case '55-son-dakika-sekme':
         await _shot(tester, only, _app(RootShell(settings: settings, repository: repo), dark: true), after: (t) async {
           await t.tap(find.byKey(const ValueKey('nav-breaking')));

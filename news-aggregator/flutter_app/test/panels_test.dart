@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haber_akisi/app_settings.dart';
 import 'package:haber_akisi/backend/news_repository.dart';
+import 'package:haber_akisi/backend/schema/extra_records.dart';
 import 'package:haber_akisi/pages/notifications_page.dart';
 import 'package:haber_akisi/pages/search_page.dart';
 import 'package:haber_akisi/services/weather_service.dart';
@@ -148,14 +149,29 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('BİLDİRİMLER'), findsOneWidget);
+    expect(find.text('Bildirimler'), findsOneWidget);
     expect(find.text('Takip edilmeyen magazin'), findsNothing);
     final yeni = tester.getTopLeft(find.text('Yeni son dakika')).dy;
     final eski = tester.getTopLeft(find.text('Eski gündem haberi')).dy;
     expect(yeni < eski, isTrue, reason: 'en yeni üstte');
-    expect(find.text('SON DAKİKA'), findsOneWidget);
-    expect(find.text('GÜNDEM'), findsOneWidget);
-    expect(find.text('3 saat önce'), findsNWidgets(2));
+    expect(find.textContaining('SON DAKİKA   3 saat önce, NTV', findRichText: true), findsOneWidget);
+    expect(find.textContaining('GÜNDEM   3 saat önce, NTV', findRichText: true), findsOneWidget);
+  });
+
+  test('bildirim kaydı: ad, başlık ve özet ayrılır; eski kayıttaki emoji atılır', () async {
+    final db = FakeFirebaseFirestore();
+    Future<NotificationRecord> rec(String title, String body) async {
+      await db.doc('notifications/x').set({'title': title, 'body': body, 'article_title': 'Başlık'});
+      return NotificationRecord.fromSnapshot(await db.doc('notifications/x').get());
+    }
+
+    final yeni = await rec('ÖNEMLİ GELİŞME', 'Başlık\nKısa özet cümlesi.\nNTV, TRT Haber');
+    expect(yeni.kind, 'ÖNEMLİ GELİŞME');
+    expect(yeni.summary, 'Kısa özet cümlesi.');
+    final eski = await rec('⚡ SON DAKİKA', 'Başlık\nNTV');
+    expect(eski.kind, 'SON DAKİKA');
+    expect(eski.summary, isEmpty);
+    expect((await rec('Ekonomi: altın yükseldi', 'x')).kind, isNull);
   });
 
   testWidgets('piyasa paneli değerleri ve değişim yönünü gösterir', (tester) async {

@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
@@ -144,21 +143,6 @@ class _Meta extends StatelessWidget {
     final style = Theme.of(context).textTheme.bodySmall?.copyWith(color: color, fontWeight: FontWeight.w500);
     return Row(
       children: [
-        if (article.sourceLogoUrl.isNotEmpty) ...[
-          ClipOval(
-            child: CachedNetworkImage(
-              cacheManager: AppStorage.images,
-              imageUrl: article.sourceLogoUrl,
-              width: 16,
-              height: 16,
-              memCacheWidth: 48,
-              fadeInDuration: Duration.zero,
-              fit: BoxFit.cover,
-              errorWidget: (_, _, _) => const SizedBox(width: 16, height: 16),
-            ),
-          ),
-          const SizedBox(width: 6),
-        ],
         Flexible(
           child: Text(
             [article.sourceName, time].where((e) => e.isNotEmpty).join(', '),
@@ -214,7 +198,8 @@ class _SourcesChip extends StatelessWidget {
         decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(10)),
         child: Text(
           s.inSources(sources.length),
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w700),
         ),
       ),
     );
@@ -225,7 +210,10 @@ class _SourcesChip extends StatelessWidget {
 /// kaydırınca görsel beklemeden hazır olur. Hatalar sessizce yok sayılır.
 void prefetchArticleImages(BuildContext context, Iterable<ArticlesRecord> articles, {int count = 10}) {
   final urls = <String>{
-    for (final a in articles.take(count)) ...[if (a.imageUrl.isNotEmpty) a.imageUrl, if (a.sourceLogoUrl.isNotEmpty) a.sourceLogoUrl],
+    for (final a in articles.take(count)) ...[
+      if (a.imageUrl.isNotEmpty) a.imageUrl,
+      if (a.sourceLogoUrl.isNotEmpty) a.sourceLogoUrl,
+    ],
   };
   for (final url in urls) {
     // Ön yükleme hatası akışı etkilememeli (ör. "çevrimdışı" sayılmamalı).

@@ -170,20 +170,20 @@ class S {
   String get notifLevel => _t('Bildirim yoğunluğu', 'Notification frequency');
   String get notifLevelImportant => _t('Sadece önemli', 'Important only');
   String get notifLevelImportantDesc => _t(
-    'Birçok kaynağın doğruladığı son dakikalar + sabah/akşam gündemi · günde ~3–6',
-    'Major breaking news confirmed by several sources + morning/evening briefing · ~3–6/day',
+    'Birçok kaynağın doğruladığı son dakikalar, sabah ve akşam bülteni. Günde 3–6',
+    'Major breaking news confirmed by several sources, morning and evening briefing. 3–6 a day',
   );
   String get notifLevelBalanced => _t('Dengeli (önerilen)', 'Balanced (recommended)');
   String get notifLevelBalancedDesc => _t(
-    'Önemli son dakikalar + ilgi alanlarından en çok 3 saatte bir özet · günde ~5–8',
-    'Major breaking + a digest at most every 3 hours · ~5–8/day',
+    'Önemli son dakikalar ve ilgi alanlarından en çok 3 saatte bir özet. Günde 5–8',
+    'Major breaking news and a digest at most every 3 hours. 5–8 a day',
   );
   String get notifLevelAll => _t('Tümü', 'Everything');
   String get notifLevelAllDesc =>
-      _t('Her son dakika ve daha sık özetler · günde ~15', 'Every breaking story and more frequent digests · ~15/day');
-  String get bulletins => _t('5 dakikada gündem', 'The day in 5 minutes');
+      _t('Her son dakika ve daha sık özetler. Günde yaklaşık 15', 'Every breaking story and more frequent digests. About 15 a day');
+  String get bulletins => _t('Sabah ve Akşam Bülteni', 'Morning and evening bulletins');
   String get bulletinsDesc => _t(
-    'Sabah 08:30 ve akşam 19:00: en çok kaynağın verdiği haberler',
+    '08.30 ve 19.00: en çok kaynağın verdiği haberler',
     'At 08:30 and 19:00: the most widely reported stories',
   );
   String get matchNotifications => _t('Maç ve gol bildirimleri', 'Match & goal alerts');
@@ -225,10 +225,10 @@ class S {
   String get briefingAiNote => _t('Yapay zekâ ile derlendi', 'Compiled with AI');
   String get briefingBreaking => _t('Son dakika', 'Breaking');
   String get briefingPreparing => _t(
-    'Bu baskı hazırlanıyor. Birkaç dakika içinde burada olacak.',
-    'This edition is being prepared. It will be here in a few minutes.',
+    'Bu bülten hazırlanıyor. Birkaç dakika içinde burada olacak.',
+    'This bulletin is being prepared. It will be here in a few minutes.',
   );
-  String get briefingShowPrevious => _t('Önceki baskıyı göster', 'Show previous edition');
+  String get briefingShowPrevious => _t('Önceki bülteni göster', 'Show previous bulletin');
   String newsCount(int n) => _t('$n haber', '$n stories');
   String longDate(DateTime d) {
     const tr = [
@@ -267,7 +267,7 @@ class S {
   }
 
   String get briefingEmpty =>
-      _t('Gündem özeti 08:30 ve 19:00\'da hazırlanır.', 'Briefings are prepared at 08:30 and 19:00.');
+      _t('Bültenler 08.30, 12.30, 19.00 ve 22.30\'da hazırlanır.', 'Bulletins are prepared at 08:30, 12:30, 19:00 and 22:30.');
 
   // Deprem
   String get earthquakeAlerts => _t('Deprem uyarıları', 'Earthquake alerts');
@@ -421,8 +421,8 @@ class S {
   String get moreOptions => _t('Seçenekler', 'More options');
   String get savedArticles => _t('Kaydedilenler', 'Saved');
   String savedHint(int n) => _t(
-    '$n haber · Kaldırmak için sola ya da sağa kaydırın. Kayıtlar yalnızca bu cihazda tutulur.',
-    '$n articles · Swipe left or right to remove. Saved items stay on this device only.',
+    '$n haber. Kaldırmak için sola ya da sağa kaydırın. Kayıtlar yalnızca bu cihazda tutulur.',
+    '$n articles. Swipe left or right to remove. Saved items stay on this device only.',
   );
   String get savedEmptyTitle => _t('Henüz kaydedilen haber yok', 'Nothing saved yet');
   String get savedEmptyBody => _t(

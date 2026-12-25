@@ -48,14 +48,17 @@ void main() {
       expect(expectedBriefingId(DateTime.utc(2026, 11, 27, 21, 30)), '2026-11-28-am'.replaceAll('28-am', '27-pm')); // 00:30
       expect(isCurrentBriefing({'id': '2026-11-27-pm'}, DateTime.utc(2026, 11, 28, 6)), isFalse);
       expect(isCurrentBriefing({'id': '2026-11-28-am'}, DateTime.utc(2026, 11, 28, 6)), isTrue);
+      expect(isCurrentBriefing({'id': '2026-11-28-noon'}, DateTime.utc(2026, 11, 28, 12)), isTrue, reason: 'öğle bülteni');
+      expect(isCurrentBriefing({'id': '2026-11-28-noon'}, DateTime.utc(2026, 11, 28, 17)), isFalse, reason: 'akşam bülteni beklenir');
+      expect(isCurrentBriefing({'id': '2026-11-27-night'}, DateTime.utc(2026, 11, 28, 4)), isTrue, reason: 'gece bülteni sabaha dek');
     });
   });
 
-  group('gazete düzeninde gündem ekranı', () {
+  group('bülten ekranı', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
     final now = DateTime.utc(2026, 11, 28, 6); // 09:00 İstanbul
 
-    testWidgets('güncel bülten: künye, manşet + spot, günün özeti, kısa kısa, son dakika etiketi', (tester) async {
+    testWidgets('güncel bülten: ad, tarih, günün özeti, haber kartları, son dakika etiketi', (tester) async {
       tester.view.physicalSize = const Size(1080, 4000);
       tester.view.devicePixelRatio = 2.5;
       addTearDown(tester.view.reset);
@@ -64,15 +67,13 @@ void main() {
       await tester.pumpWidget(_app(BriefingPage(repository: NewsRepository(firestore: db), now: now)));
       await tester.pumpAndSettle();
 
-      expect(find.text('SABAH BASKISI'), findsNothing, reason: 'baskı adı iki parçalı yazılır');
-      expect(find.textContaining('28 KASIM 2026, CUMARTESİ'), findsOneWidget);
-      expect(find.text('Haber Akışı'), findsOneWidget);
+      expect(find.text('Sabah Bülteni'), findsOneWidget);
+      expect(find.textContaining('28 Kasım 2026'), findsOneWidget);
       expect(find.text('İkinci ara tatil ne zaman?'), findsOneWidget);
       expect(find.text('Veliler resmî açıklamayı bekliyor.'), findsOneWidget);
-      expect(find.textContaining('GÜNÜN ÖZETİ'), findsOneWidget);
-      expect(find.textContaining('SON DAKİKA'), findsOneWidget);
+      expect(find.text('Günün özeti'), findsOneWidget);
+      expect(find.textContaining('SON DAKİKA', findRichText: true), findsOneWidget);
       expect(find.text('Hakkinen İstanbul\'a geldi'), findsOneWidget);
-      expect(find.byType(Image), findsWidgets, reason: 'logo');
     });
 
     testWidgets('dünkü bülten "bugünkü" gibi gösterilmez; istenirse önceki baskı açılır', (tester) async {
@@ -86,10 +87,10 @@ void main() {
 
       expect(find.text('İkinci ara tatil ne zaman?'), findsNothing);
       expect(find.textContaining('hazırlanıyor'), findsOneWidget);
-      await tester.tap(find.text('Önceki baskıyı göster'));
+      await tester.tap(find.text('Önceki bülteni göster'));
       await tester.pumpAndSettle();
       expect(find.text('İkinci ara tatil ne zaman?'), findsOneWidget);
-      expect(find.textContaining('AKŞAM'), findsOneWidget);
+      expect(find.text('Akşam Bülteni'), findsOneWidget);
     });
 
     testWidgets('bildirimden belirli bülten açılınca tarih kontrolü yapılmaz', (tester) async {

@@ -275,8 +275,9 @@ class _Row extends StatelessWidget {
             ),
             if (value != null) ...[
               const SizedBox(width: 10),
-              Expanded(
-                flex: 2,
+              // Etiket öncelikli: değer en çok genişliğin beşte ikisi
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.4),
                 child: Text(
                   value!,
                   textAlign: TextAlign.end,

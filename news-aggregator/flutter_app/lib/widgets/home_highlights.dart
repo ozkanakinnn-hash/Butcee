@@ -9,6 +9,7 @@ import '../pages/article_detail_page.dart';
 import '../pages/briefing_page.dart';
 import '../pages/library_page.dart';
 import '../pages/quakes_page.dart';
+import '../utils/briefing_slot.dart';
 import 'responsive.dart';
 
 /// "Tümü" sekmesinin en üstü — uygulamanın kendi özellikleri öne çıkar:

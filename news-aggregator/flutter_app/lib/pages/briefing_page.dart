@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../app_settings.dart';
@@ -10,21 +9,15 @@ import '../l10n/app_strings.dart';
 import '../services/speech.dart';
 import '../theme.dart';
 import '../widgets/listen_button.dart';
+import '../widgets/live_matches.dart';
+import '../widgets/news_row.dart';
 import '../utils/briefing_slot.dart';
-import '../utils/storage.dart';
 import '../backend/schema/articles_record.dart';
 import 'article_detail_page.dart';
 import 'match_detail_page.dart';
 
-/// Şu an geçerli gündem dilimi: 08:30–19:00 sabah, 19:00–08:30 akşam (sunucuyla aynı kural).
-bool isEveningSlot(DateTime t) {
-  final m = t.hour * 60 + t.minute;
-  return m >= 19 * 60 || m < 8 * 60 + 30;
-}
-
-/// "5 dakikada gündem" (sabah 08:30 / akşam 19:00) — gazete düzeni:
-/// künye (logo, baskı, tarih) → manşet (görsel + spot) → günün özeti (AI, varsa) → kısa kısa (iki sütun)
-/// → gündem → ilgi alanların (bölümler) → bugünün maçları. Haber satırlarında görsel SAĞDA.
+/// Bülten sayfası (Sabah 08.30, Öğle 12.30, Akşam 19.00, Gece 22.30): tarih ve dinle → günün özeti → haber kartları
+/// → ilgi alanların → bugünün maçları. Kartlar akıştaki haber kartıyla aynı kutudadır.
 ///
 /// Bildirimden açılınca [id] o bültenin kimliğidir. [id] yoksa son bülten açılır; şu anki dilime ait değilse
 /// (sunucu henüz yazmadıysa) dünkü bülten "bugünkü" gibi GÖSTERİLMEZ — "hazırlanıyor" yazar.
@@ -72,58 +65,76 @@ class _BriefingPageState extends State<BriefingPage> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final now = widget.now ?? DateTime.now();
-    return Scaffold(
-      appBar: AppBar(toolbarHeight: 44),
-      body: ReadableWidth(
-        child: StreamBuilder<Map<String, dynamic>?>(
-        stream: _briefing,
-        builder: (context, snap) {
-          final raw = snap.data;
-          if (snap.connectionState == ConnectionState.waiting && raw == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          // Belirli bir bülten istenmediyse yalnızca şu anki dilimin bülteni gösterilir.
-          final stale = widget.id == null && raw != null && !isCurrentBriefing(raw, now);
-          final data = stale && !_showPrevious ? null : raw;
-          final evening = data != null ? data['slot'] == 'pm' : isEveningSlot(istanbulTime(now));
-          final items = ((data?['items'] as List?) ?? const []).whereType<Map>().toList();
-          final byCategory = (data?['by_category'] as Map?) ?? const {};
-          final aiSummary = '${data?['ai_summary'] ?? ''}'.trim();
-          final day = _parseDay(data?['day']) ?? istanbulTime(now);
+    return StreamBuilder<Map<String, dynamic>?>(
+      stream: _briefing,
+      builder: (context, snap) {
+        final raw = snap.data;
+        Widget page(String title, Widget body) => Scaffold(
+          appBar: AppBar(title: Text(title)),
+          body: ReadableWidth(child: body),
+        );
+        if (snap.connectionState == ConnectionState.waiting && raw == null) {
+          return page('', const Center(child: CircularProgressIndicator()));
+        }
+        // Belirli bir bülten istenmediyse yalnızca şu anki dilimin bülteni gösterilir.
+        final stale = widget.id == null && raw != null && !isCurrentBriefing(raw, now);
+        final data = stale && !_showPrevious ? null : raw;
+        final items = ((data?['items'] as List?) ?? const []).whereType<Map>().toList();
+        final byCategory = (data?['by_category'] as Map?) ?? const {};
+        final aiSummary = '${data?['ai_summary'] ?? ''}'.trim();
+        final day = _parseDay(data?['day']) ?? istanbulTime(now);
+        final slot = '${data?['slot'] ?? expectedBriefingId(now).split('-').last}';
+        final title = s.bulletinTitle(bulletinSlotName(slot));
 
-          return StreamBuilder<List<CategoriesRecord>>(
+        return page(
+          title,
+          StreamBuilder<List<CategoriesRecord>>(
             stream: _categories,
             builder: (context, cats) {
-              final names = {for (final c in cats.data ?? const <CategoriesRecord>[]) c.id: c.localizedName(s.isEnglish)};
+              final names = {
+                for (final c in cats.data ?? const <CategoriesRecord>[]) c.id: c.localizedName(s.isEnglish),
+              };
               final shown = items.map((e) => '${e['id']}').toSet();
               final interestSections = <Widget>[];
               for (final id in _settings?.interests ?? const <String>[]) {
                 if (byCategory[id] is! List) continue;
-                final list = (byCategory[id] as List).whereType<Map>().where((e) => !shown.contains('${e['id']}')).toList();
+                final list = (byCategory[id] as List)
+                    .whereType<Map>()
+                    .where((e) => !shown.contains('${e['id']}'))
+                    .toList();
                 if (list.isEmpty) continue;
                 interestSections
-                  ..add(_SectionHeader(title: names[id] ?? id, count: list.length))
-                  ..addAll([for (final e in list) _PaperRow(item: e)]);
+                  ..add(_SectionHeader(title: names[id] ?? id))
+                  ..addAll([for (final e in list) _Card(item: e, kicker: names[id])]);
               }
 
               return ListView(
                 // Uçtan uca ekranda son satır gezinme çubuğunun altında kalmasın
-                padding: EdgeInsets.fromLTRB(18, 0, 18, 32 + MediaQuery.paddingOf(context).bottom),
+                padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom),
                 children: [
-                  _Masthead(evening: evening, day: day),
-                  if (items.isNotEmpty)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: ListenButton(
-                        id: 'briefing-${data?['id'] ?? ''}',
-                        label: s.listenBriefing,
-                        text: briefingSpeechText(
-                          intro: evening ? s.eveningBriefingIntro : s.morningBriefingIntro,
-                          summary: aiSummary,
-                          titles: [for (final e in items.take(7)) '${e['title'] ?? ''}'],
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 5),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            s.longDate(day),
+                            style: TextStyle(color: HaberPalette.of(context).text2, fontSize: 14.5),
+                          ),
                         ),
-                      ),
+                        if (items.isNotEmpty)
+                          ListenButton(
+                            id: 'briefing-${data?['id'] ?? ''}',
+                            label: s.listenBriefing,
+                            text: briefingSpeechText(
+                              intro: '$title.',
+                              summary: aiSummary,
+                              titles: [for (final e in items.take(7)) '${e['title'] ?? ''}'],
+                            ),
+                          ),
+                      ],
                     ),
+                  ),
                   if (data == null) ...[
                     _Preparing(text: stale ? s.briefingPreparing : s.briefingEmpty),
                     if (stale)
@@ -136,185 +147,22 @@ class _BriefingPageState extends State<BriefingPage> {
                   ] else if (items.isEmpty)
                     _Preparing(text: s.briefingEmpty)
                   else ...[
-                    _Lead(item: items.first, categoryName: names['${items.first['category_id']}']),
                     if (aiSummary.isNotEmpty) _DaySummary(text: aiSummary),
-                    if (items.length >= 3) _Briefs(left: items[1], right: items[2], names: names),
-                    if (items.length > 3) ...[
-                      _SectionHeader(title: s.briefingHeadlines, count: items.length - 3),
-                      for (final e in items.skip(3)) _PaperRow(item: e, kicker: names['${e['category_id']}']),
-                    ] else if (items.length == 2)
-                      _PaperRow(item: items[1], kicker: names['${items[1]['category_id']}']),
+                    for (final (i, e) in items.indexed)
+                      _Card(item: e, kicker: names['${e['category_id']}'], lead: i == 0),
                   ],
                   if (data != null) ...interestSections,
                   if (_matches != null) _TodayMatches(stream: _matches!, repository: widget.repository),
-                  const _Colophon(),
                 ],
               );
             },
-          );
-        },
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
   static DateTime? _parseDay(Object? v) => v is String ? DateTime.tryParse(v) : null;
-}
-
-/// Türkçe büyük harf: i → İ, ı → I (Dart'ın toUpperCase'i "CUMARTESI", "EĞITIM" yazıyordu).
-String _upper(BuildContext c, String text) =>
-    S.of(c).isEnglish ? text.toUpperCase() : text.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
-
-/// Gazete renkleri (uygulama temasından): çizgiler açıkta lacivert, koyuda açık lacivert.
-Color _ink(BuildContext c) => HaberPalette.of(c).text;
-Color _accent(BuildContext c) => Theme.of(c).colorScheme.primary;
-Color _muted(BuildContext c) => Theme.of(c).colorScheme.onSurfaceVariant;
-Color _hair(BuildContext c) => Theme.of(c).colorScheme.outlineVariant;
-
-TextStyle? _kickerStyle(BuildContext c, {Color? color}) => Theme.of(c).textTheme.labelSmall?.copyWith(
-  color: color ?? _accent(c),
-  fontWeight: FontWeight.w800,
-  letterSpacing: 1.6,
-);
-
-/// Çift çizgi (kalın + ince), gazete bölüm ayracı.
-class _DoubleRule extends StatelessWidget {
-  const _DoubleRule({this.top = true});
-  final bool top;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = _ink(context);
-    final thick = Container(height: 3, color: c);
-    final thin = Container(height: 1, color: c);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: top ? [thick, const SizedBox(height: 2), thin] : [thin, const SizedBox(height: 2), thick],
-    );
-  }
-}
-
-/// Künye: baskı adı · logo + "Haber Akışı" · çift çizgi arasında tarih ve okuma süresi.
-class _Masthead extends StatelessWidget {
-  const _Masthead({required this.evening, required this.day});
-  final bool evening;
-  final DateTime day;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final theme = Theme.of(context);
-    final edition = s.briefingEdition(evening);
-    final sep = edition.indexOf(' ');
-    final small = theme.textTheme.labelSmall?.copyWith(letterSpacing: 1.4, fontWeight: FontWeight.w600);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: _upper(context, edition.substring(0, sep)),
-                style: TextStyle(color: _accent(context), fontWeight: FontWeight.w800),
-              ),
-              TextSpan(text: _upper(context, edition.substring(sep)), style: TextStyle(color: _muted(context))),
-            ],
-          ),
-          style: small,
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.asset('assets/brand/logo.png', width: 48, height: 48),
-              ),
-              const SizedBox(width: 12),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      s.appName,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.8,
-                        height: 1.05,
-                      ),
-                    ),
-                    Text(s.briefingSubtitle, style: theme.textTheme.bodySmall?.copyWith(color: _muted(context))),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const _DoubleRule(),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          child: Row(
-            children: [
-              Expanded(child: Text(_upper(context, s.longDate(day)), style: small)),
-              Text(_upper(context, s.briefingReadTime), style: small),
-            ],
-          ),
-        ),
-        const _DoubleRule(top: false),
-        const SizedBox(height: 14),
-      ],
-    );
-  }
-}
-
-/// Haber görseli: yuvarlak köşeli; görsel yoksa yayıncının baş harfleri.
-class _Picture extends StatelessWidget {
-  const _Picture({required this.url, required this.source, this.aspect = 4 / 3, this.radius = 10});
-  final String url;
-  final String source;
-  final double aspect;
-  final double radius;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    // "Motorsport.com" → "M", "Bloomberg HT" → "BH"
-    final initials = source
-        .replaceAll(RegExp(r'\.(com|net|org|tv|tr|info)\b.*', caseSensitive: false), '')
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty)
-        .take(2)
-        .map((w) => w.characters.first.toUpperCase())
-        .join();
-    final placeholder = ColoredBox(
-      color: theme.colorScheme.surfaceContainer,
-      child: Center(
-        child: Text(
-          initials.isEmpty ? '•' : initials,
-          style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900, color: _muted(context)),
-        ),
-      ),
-    );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: AspectRatio(
-        aspectRatio: aspect,
-        child: url.isEmpty
-            ? placeholder
-            : CachedNetworkImage(
-                cacheManager: AppStorage.images,
-                imageUrl: url,
-                fit: BoxFit.cover,
-                fadeInDuration: const Duration(milliseconds: 120),
-                placeholder: (_, _) => placeholder,
-                errorWidget: (_, _, _) => placeholder,
-              ),
-      ),
-    );
-  }
 }
 
 /// Bültendeki habere dokununca önce uygulamanın kendi detay ekranı (editör özeti, kaynaklar) açılır;
@@ -346,126 +194,85 @@ int _sourceCount(Map item) =>
 
 bool _isBreaking(Map item) => item['category_id'] == 'son-dakika';
 
-/// "KAYNAK  ·  N kaynakta"
-class _Byline extends StatelessWidget {
-  const _Byline({required this.item});
+/// Bülten haberi: kategori, başlık, (ilk haberde) spot ve yayıncı sayısı; sağda varsa fotoğraf.
+class _Card extends StatelessWidget {
+  const _Card({required this.item, this.kicker, this.lead = false});
+
   final Map item;
+  final String? kicker;
+  final bool lead;
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final p = HaberPalette.of(context);
+    final breaking = _isBreaking(item);
+    final label = breaking ? s.breakingInline : kicker ?? '';
     final n = _sourceCount(item);
-    final base = Theme.of(context).textTheme.labelSmall?.copyWith(letterSpacing: 1.1, color: _muted(context));
-    return Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(
-            text: _upper(context, '${item['source'] ?? ''}'),
-            style: TextStyle(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface),
-          ),
-          if (n >= 2) TextSpan(text: '  ·  ${s.inSources(n)}', style: TextStyle(color: _accent(context))),
-        ],
-      ),
-      style: base,
-    );
-  }
-}
-
-/// Üst etiket: kategori adı (lacivert) ya da "● SON DAKİKA" (kırmızı — kırmızı yalnızca burada).
-class _Kicker extends StatelessWidget {
-  const _Kicker({required this.item, this.text});
-  final Map item;
-  final String? text;
-
-  @override
-  Widget build(BuildContext context) {
-    if (_isBreaking(item)) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const _Dot(),
-          Text(_upper(context, S.of(context).briefingBreaking), style: _kickerStyle(context, color: AppTheme.breaking)),
-        ],
-      );
-    }
-    final t = text;
-    if (t == null || t.isEmpty) return const SizedBox.shrink();
-    return Text(_upper(context, t), style: _kickerStyle(context));
-  }
-}
-
-/// Son dakika noktası (yazı tipinde "●" olmayabilir; çizilir).
-class _Dot extends StatelessWidget {
-  const _Dot();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 7,
-    height: 7,
-    margin: const EdgeInsets.only(right: 6),
-    decoration: const BoxDecoration(color: AppTheme.breaking, shape: BoxShape.circle),
-  );
-}
-
-/// Manşet: etiket · büyük başlık · spot · görsel · künye.
-class _Lead extends StatelessWidget {
-  const _Lead({required this.item, this.categoryName});
-  final Map item;
-  final String? categoryName;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final theme = Theme.of(context);
-    final summary = '${item['summary'] ?? ''}'.trim();
+    final source = '${item['source'] ?? ''}';
     final image = '${item['image'] ?? ''}';
-    return InkWell(
+    final summary = lead ? '${item['summary'] ?? ''}'.trim() : '';
+    return StripeCard(
+      stripe: breaking ? AppTheme.breaking : HaberPalette.stripe,
       onTap: () => _open(context, item),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text.rich(
-            TextSpan(
-              children: [
-                if (_isBreaking(item)) ...[
-                  const WidgetSpan(alignment: PlaceholderAlignment.middle, child: _Dot()),
-                  TextSpan(text: _upper(context, '${s.briefingBreaking}  ·  '), style: const TextStyle(color: AppTheme.breaking)),
-                ]
-                else if (categoryName != null)
-                  TextSpan(text: _upper(context, '$categoryName  ·  ')),
-                TextSpan(text: _upper(context, s.briefingLead)),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          if (label.isNotEmpty)
+                            TextSpan(
+                              text: '${s.upper(label)}   ',
+                              style: TextStyle(
+                                color: breaking ? p.liveText : p.accentLight,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          TextSpan(text: n >= 2 ? s.sourcesConfirmed(n) : source),
+                        ],
+                      ),
+                      style: TextStyle(color: p.text2, fontSize: 12.5, height: 1.35),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${item['title'] ?? ''}',
+                      style: TextStyle(
+                        color: p.text,
+                        fontSize: lead ? 20 : 16.5,
+                        fontWeight: lead ? FontWeight.w800 : FontWeight.w700,
+                        height: 1.25,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (image.isNotEmpty) ...[
+                const SizedBox(width: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: NewsPhoto(url: image, width: 84, height: 76),
+                ),
               ],
-            ),
-            style: _kickerStyle(context),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '${item['title'] ?? ''}',
-            style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, height: 1.18, letterSpacing: -0.4),
+            ],
           ),
           if (summary.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(
-              summary,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                height: 1.4,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.85),
-              ),
-            ),
+            Text(snippet(summary), style: TextStyle(color: p.text2, fontSize: 15, height: 1.42)),
           ],
-          if (image.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            _Picture(url: image, source: '${item['source'] ?? ''}', aspect: 16 / 9, radius: 12),
-          ],
-          const SizedBox(height: 8),
-          _Byline(item: item),
         ],
       ),
     );
   }
 }
 
-/// Günün özeti (yapay zekâ): büyük ilk harfli başyazı.
+/// Günün özeti (yapay zekâ).
 class _DaySummary extends StatelessWidget {
   const _DaySummary({required this.text});
   final String text;
@@ -473,174 +280,42 @@ class _DaySummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final theme = Theme.of(context);
-    final first = text.characters.first;
-    final rest = text.characters.skip(1).toString();
-    return Container(
-      margin: const EdgeInsets.only(top: 16),
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(
-        border: Border.symmetric(horizontal: BorderSide(color: _ink(context))),
-      ),
+    final p = HaberPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(Icons.auto_awesome_rounded, size: 14, color: _accent(context)),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  _upper(context, s.briefingDaySummary),
-                  style: _kickerStyle(context, color: theme.colorScheme.onSurface),
-                ),
-              ),
-              Text(
-                _upper(context, s.briefingAiNote),
-                style: theme.textTheme.labelSmall?.copyWith(fontSize: 9.5, letterSpacing: 1, color: _muted(context)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: first,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    color: _accent(context),
-                    height: 1,
-                  ),
-                ),
-                TextSpan(text: rest),
-              ],
-            ),
-            style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Kısa kısa: iki haber, aralarında sütun çizgisi.
-class _Briefs extends StatelessWidget {
-  const _Briefs({required this.left, required this.right, required this.names});
-  final Map left;
-  final Map right;
-  final Map<String, String> names;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget col(Map e) => InkWell(
-      onTap: () => _open(context, e),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _Kicker(item: e, text: names['${e['category_id']}']),
-          const SizedBox(height: 3),
           Text(
-            '${e['title'] ?? ''}',
-            maxLines: 4,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.28),
+            s.briefingDaySummary,
+            style: TextStyle(color: p.text, fontSize: 17, fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 4),
-          _Byline(item: e),
-        ],
-      ),
-    );
-    return Padding(
-      padding: const EdgeInsets.only(top: 14),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: col(left)),
-            VerticalDivider(width: 21, thickness: 1, color: _hair(context)),
-            Expanded(child: col(right)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Bölüm başlığı: çift çizgi + BÜYÜK HARF ad + haber sayısı.
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, this.count});
-  final String title;
-  final int? count;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 20, bottom: 2),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _DoubleRule(),
           const SizedBox(height: 6),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _upper(context, title),
-                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 2.2),
-                ),
-              ),
-              if (count != null)
-                Text(s.newsCount(count!), style: theme.textTheme.bodySmall?.copyWith(color: _muted(context))),
-            ],
-          ),
+          Text(text, style: TextStyle(color: p.text, fontSize: 16, height: 1.5)),
+          const SizedBox(height: 6),
+          Text(s.briefingAiNote, style: TextStyle(color: p.text2, fontSize: 13)),
         ],
       ),
     );
   }
 }
 
-/// Haber satırı: solda etiket + başlık + kaynak, SAĞDA görsel.
-class _PaperRow extends StatelessWidget {
-  const _PaperRow({required this.item, this.kicker});
-  final Map item;
-  final String? kicker;
+/// Bölüm başlığı (ilgi alanı adı, maçlar).
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title});
+  final String title;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final hasKicker = (kicker != null && kicker!.isNotEmpty) || _isBreaking(item);
-    return InkWell(
-      onTap: () => _open(context, item),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _hair(context)))),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (hasKicker) ...[_Kicker(item: item, text: kicker), const SizedBox(height: 3)],
-                  Text(
-                    '${item['title'] ?? ''}',
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.28),
-                  ),
-                  const SizedBox(height: 6),
-                  _Byline(item: item),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            SizedBox(width: 112, child: _Picture(url: '${item['image'] ?? ''}', source: '${item['source'] ?? ''}')),
-          ],
-        ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(18, 22, 18, 5),
+    child: Semantics(
+      header: true,
+      child: Text(
+        title,
+        style: TextStyle(color: HaberPalette.of(context).text, fontSize: 18, fontWeight: FontWeight.w700),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _Preparing extends StatelessWidget {
@@ -649,31 +324,13 @@ class _Preparing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 32),
+    padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
     child: Column(
       children: [
-        Icon(Icons.hourglass_top_rounded, color: _muted(context)),
+        Icon(Icons.schedule_rounded, color: HaberPalette.of(context).text2),
         const SizedBox(height: 10),
         Text(text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
       ],
-    ),
-  );
-}
-
-class _Colophon extends StatelessWidget {
-  const _Colophon();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 24),
-    child: Center(
-      child: Opacity(
-        opacity: 0.5,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(7),
-          child: Image.asset('assets/brand/logo.png', width: 26, height: 26),
-        ),
-      ),
     ),
   );
 }
@@ -687,41 +344,34 @@ class _TodayMatches extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final theme = Theme.of(context);
     return StreamBuilder<List<MatchRecord>>(
       stream: stream,
       builder: (context, snap) {
         final today = DateTime.now();
-        final list = (snap.data ?? const <MatchRecord>[])
-            .where((m) => DateUtils.isSameDay(m.kickoff.toLocal(), today))
-            .toList()
-          ..sort((a, b) => a.kickoff.compareTo(b.kickoff));
+        final list =
+            (snap.data ?? const <MatchRecord>[]).where((m) => DateUtils.isSameDay(m.kickoff.toLocal(), today)).toList()
+              ..sort((a, b) => a.kickoff.compareTo(b.kickoff));
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _SectionHeader(title: s.briefingMatches, count: list.isEmpty ? null : list.length),
+            _SectionHeader(title: s.briefingMatches),
             if (list.isEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(s.briefingNoMatches, style: theme.textTheme.bodyMedium?.copyWith(color: _muted(context))),
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Text(
+                  s.briefingNoMatches,
+                  style: TextStyle(color: HaberPalette.of(context).text2, fontSize: 14.5),
+                ),
               )
             else
               for (final m in list)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.sports_soccer),
-                  title: Text('${m.home.name} – ${m.away.name}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  trailing: Text(
-                    m.notStarted
-                        ? '${m.kickoff.toLocal().hour.toString().padLeft(2, '0')}:${m.kickoff.toLocal().minute.toString().padLeft(2, '0')}'
-                        : '${m.homeGoals}-${m.awayGoals}${m.isLive ? " · ${m.elapsed ?? ''}'" : ''}',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: m.isLive ? AppTheme.breaking : null,
-                    ),
-                  ),
+                MatchCard(
+                  match: m,
+                  margin: const EdgeInsets.fromLTRB(14, 5, 14, 5),
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(builder: (_) => MatchDetailPage(fixtureId: m.fixtureId, repository: repository)),
+                    MaterialPageRoute<void>(
+                      builder: (_) => MatchDetailPage(fixtureId: m.fixtureId, repository: repository),
+                    ),
                   ),
                 ),
           ],
