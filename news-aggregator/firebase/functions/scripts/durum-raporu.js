@@ -134,6 +134,14 @@ async function main() {
   }
   line(`  toplam: ${bad.length}`);
 
+  line('\n══ Bildirim teşhisi: son 6 saatin büyük hikâyeleri neden bildirilmedi? ══');
+  try {
+    const nst = (await db.doc('notify_state/news').get()).data() || {};
+    const aic2 = (await db.doc('app_meta/ai').get()).data() || {};
+    const vm = aic2.notify_verified === false ? 0 : Number(aic2.notify_verify_min) || 75;
+    line(`  eşik: doğruluk ≥ ${vm} | bugün önemli bildirim: ${(nst.breaking || {}).major_count || 0} | yapay zekâ: ${aic2.enabled !== false}`);
+    for (const t of require('../src/notify').bildirimTeshis(nst, { verifyMin: vm, aiEnabled: aic2.enabled !== false })) line(`  [${t.kaynak} yay. · puan ${t.puan} · sv${t.seviye}] ${String(t.baslik || '').slice(0, 60)} → ${t.neden}`);
+  } catch (err) { line(`  okunamadı: ${err.message}`); }
   line('\n══ Günlük kalite raporu (notify_state/kalite + şimdiki önizleme) ══');
   try {
     const kst = (await db.doc('notify_state/kalite').get()).data() || {};

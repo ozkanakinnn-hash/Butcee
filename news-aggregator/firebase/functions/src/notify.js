@@ -438,6 +438,38 @@ function buildBulletinMessage(slot, stories, now, briefingId = '') {
 }
 
 /**
+ * Teşhis (durum raporu için, gönderim yapmaz): son 6 saatin en çok yayıncılı hikâyeleri hangi kapıda elendi?
+ * Sıra planNotifications'daki "önemli gelişme" süzgeciyle aynı.
+ */
+function bildirimTeshis(state = {}, { now = Date.now(), verifyMin = NOTIFY_VERIFY_DEFAULT, aiEnabled = true, limit = 12 } = {}) {
+  const { dogrulukPuani } = require('./puan');
+  const { scoreStory, shouldRenotify } = require('./scoring');
+  const decisions = state.ai_decisions || {};
+  const br = state.breaking || {};
+  const night = isNightSilent(new Date(now));
+  const mk = require('./make');
+  return (state.stories || [])
+    .filter((s) => s && s.srcs && now - (s.last_ms || 0) <= 6 * 3_600_000)
+    .sort((a, b) => b.srcs.length - a.srcs.length)
+    .slice(0, limit)
+    .map((s) => {
+      const score = scoreStory(s, { now, maxAgeMs: MAJOR_MAX_AGE_MS });
+      const puan = dogrulukPuani(s, { now }).puan;
+      let neden = '';
+      if (score.level > LEVEL.IMPORTANT) neden = `önem düşük (${score.reason})`;
+      else if (require('./guard').blockReason(s, now)) neden = `güvenlik: ${require('./guard').blockReason(s, now)}`;
+      else if (verifyMin && puan < verifyMin) neden = `doğruluk puanı ${puan} < ${verifyMin}`;
+      else if (night && !score.night) neden = 'gece sessizliği';
+      else if (!bildirimTaze(s, now)) neden = 'bayat (ilk görülme 3 saatten eski)';
+      else if (!shouldRenotify(s, score, { now }).ok) neden = `tekrar kapısı: ${shouldRenotify(s, score, { now }).reason}`;
+      else if (aiEnabled && !(decisions[s.id] && decisions[s.id].ok) && !(s.srcs.length >= 5 && (mk.genisKitle(s.title) || mk.isOlaganustu(s.title)))) neden = decisions[s.id] ? `yapay zekâ: hayır (${decisions[s.id].neden || ''})` : 'yapay zekâ kararı yok';
+      else if ((br.major_count || 0) >= CALM_DAILY_CAP) neden = 'günlük sınır';
+      else neden = s.notified_ms ? 'bildirildi' : 'aday (sıradaki turda)';
+      return { baslik: s.title, kaynak: s.srcs.length, seviye: score.level, puan, neden, bildirildi: Boolean(s.notified_ms) };
+    });
+}
+
+/**
  * Çalışma sonuçlarından gönderilecek bildirimleri seçer (saf fonksiyon; test edilir).
  * @returns {{messages: object[], nextState: object}}
  */
@@ -823,7 +855,8 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
   }
 }
 
-module.exports = { bildirimTaze,
+module.exports = {
+  bildirimTeshis, bildirimTaze,
   polishWithAi,
   aiBriefing,
   planDigest,
