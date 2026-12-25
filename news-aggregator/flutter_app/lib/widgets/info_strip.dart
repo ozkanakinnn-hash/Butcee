@@ -59,11 +59,11 @@ class _DataStripState extends State<DataStrip> {
     Widget part(String section, List<InlineSpan> spans) => InkWell(
       onTap: widget.onOpen == null ? null : () => widget.onOpen!(section),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 9),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 7),
         child: Text.rich(
           TextSpan(children: spans),
           maxLines: 1,
-          style: TextStyle(color: p.text2, fontSize: 13.5),
+          style: TextStyle(color: p.text2, fontSize: 13),
         ),
       ),
     );
@@ -102,7 +102,7 @@ class _DataStripState extends State<DataStrip> {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minWidth: box.maxWidth),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 9),
+                    padding: const EdgeInsets.symmetric(horizontal: 11),
                     child: Row(
                       mainAxisAlignment: parts.length > 1 ? MainAxisAlignment.spaceBetween : MainAxisAlignment.start,
                       children: parts,

@@ -48,8 +48,6 @@ import 'package:haber_akisi/theme.dart';
 import 'package:haber_akisi/pages/search_page.dart';
 import 'package:haber_akisi/utils/search_text.dart';
 import 'package:haber_akisi/utils/storage.dart';
-import 'package:haber_akisi/widgets/premium.dart';
-import 'package:haber_akisi/widgets/verified_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Telefon ekranı (mantıksal piksel) ve yoğunluk: 720×1500 PNG.
@@ -105,13 +103,10 @@ void main() {
       case '02-canli-skor':
         await _shot(tester, only, _app(MatchDetailPage(fixtureId: 9001, repository: repo)));
       case '03-bildirim-ayarlari':
-        await _shot(tester, only, _app(SettingsPage(settings: settings)), after: (t) async {
-          await t.drag(find.byType(Scrollable).first, const Offset(0, -265));
-          await _settle(t);
-        });
+        await _shot(tester, only, _app(SettingsPage(settings: settings, section: SettingsSection.notifications)));
       case '04-piyasa-hava':
         await _shot(tester, only, _app(RootShell(settings: settings, repository: repo)), after: (t) async {
-          await t.tap(find.byIcon(Icons.menu_rounded));
+          await t.tap(find.byKey(const ValueKey('nav-live')));
           await _settle(t);
         });
       case '05-ilgi-alanlari':
@@ -136,26 +131,10 @@ void main() {
         await _shot(tester, only, _app(const SavedPage()));
       case '11-gecmis':
         await _shot(tester, only, _app(const HistoryPage()));
-      case '12-haber-menusu':
-        await _shot(tester, only, _app(RootShell(settings: settings, repository: repo)), after: (t) async {
-          await t.drag(find.byType(Scrollable).at(1), const Offset(0, -520));
-          await _settle(t);
-          await t.tap(find.byKey(const ValueKey('more-a2')));
-          await _settle(t);
-        });
-      case '13-kitapligim':
-        await _shot(tester, only, _app(SettingsPage(settings: settings)));
       case '14-gizlenen-kaynaklar':
         await _shot(tester, only, _app(const MutedSourcesPage()));
       case '15-cevrimdisi':
         await _shot(tester, only, _app(RootShell(settings: settings, repository: _OfflineRepo(db))));
-      case '16-menu':
-        await _shot(tester, only, _app(RootShell(settings: settings, repository: repo)), after: (t) async {
-          await t.tap(find.byIcon(Icons.menu_rounded));
-          await _settle(t);
-          await t.drag(find.byType(Scrollable).last, const Offset(0, -600));
-          await _settle(t);
-        });
       // ── 1.0.5: haber detayı, editör seçimi, iPad ──
       case '17-haber-detayi':
         await repo.watchCategories().first;
@@ -198,31 +177,19 @@ void main() {
         await _shot(tester, only, _app(ScoresPage(settings: settings, repository: repo)));
       case '35-piyasalar':
         await _shot(tester, only, _app(MarketsPage(repository: repo)));
-      // ── 1.2 taslağı: yalnız doğrulanmış olaylar, yapay zekâ özeti, telifsiz görsel ──
-      case '40-dogrulanmis-akis':
-        await repo.watchCategories().first;
-        final list = [for (final id in ['a1', 'a7', 'a4', 'a3']) ArticlesRecord.fromSnapshot(await db.doc('articles/$id').get())];
-        final names = {'a1': 'Gündem', 'a7': 'Ekonomi', 'a4': 'Teknoloji', 'a3': 'Futbol'};
-        await _shot(
-          tester,
-          only,
-          _app(
-            Scaffold(
-              appBar: AppBar(title: const Text('Haber Akışı')),
-              body: ListView.separated(
-                itemCount: list.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (context, i) => VerifiedStoryCard(article: list[i], categoryName: names[list[i].id]!, onTap: () {}),
-              ),
-            ),
-          ),
-        );
       // ── Canlı veri: PROMO_LIVE=live.json (sunucudaki gerçek doğrulanmış olaylar), PROMO_IMAGES=images.json ──
-      // Alt menü sekmeleri RootShell içinde (ör. 56-nav-quakes, 57-nav-markets, 58-nav-library)
+      // Alt menü sekmeleri RootShell içinde (ör. 56-nav-live, 57-nav-me; 58-live-quakes → Canlı Takip'in bölümü)
       case final String n when n.contains('-nav-'):
         final key = n.split('-nav-').last;
         await _shot(tester, only, _app(RootShell(settings: settings, repository: repo), dark: true), after: (t) async {
           await t.tap(find.byKey(ValueKey('nav-$key')).first);
+          await _settle(t);
+        });
+      case final String n when n.contains('-live-'):
+        await _shot(tester, only, _app(RootShell(settings: settings, repository: repo), dark: true), after: (t) async {
+          await t.tap(find.byKey(const ValueKey('nav-live')).first);
+          await _settle(t);
+          await t.tap(find.byKey(ValueKey('live-${n.split('-live-').last}')).first);
           await _settle(t);
         });
       case '55-son-dakika-sekme':
@@ -232,27 +199,9 @@ void main() {
         });
       case '50-canli-akis':
         await _shot(tester, only, _app(RootShell(settings: settings, repository: repo), dark: true));
-      case '51-canli-detay' || '52-canli-detay-alt' || '53-canli-detay-2' || '54-canli-akis-liste':
+      case '51-canli-detay' || '52-canli-detay-alt' || '53-canli-detay-2':
         await repo.watchCategories().first;
         final ids = _liveIds;
-        if (only == '54-canli-akis-liste') {
-          final list = [for (final id in ids.take(6)) ArticlesRecord.fromSnapshot(await db.doc('articles/$id').get())];
-          await _shot(
-            tester,
-            only,
-            _app(
-              Scaffold(
-                appBar: AppBar(title: const Text('Haber Akışı')),
-                body: ListView.separated(
-                  itemCount: list.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, i) => VerifiedStoryCard(article: list[i], categoryName: 'Gündem', onTap: () {}),
-                ),
-              ),
-            ),
-          );
-          break;
-        }
         final pick = int.tryParse(Platform.environment['PROMO_PICK'] ?? '') ?? (only == '53-canli-detay-2' ? 1 : 0);
         final a = ArticlesRecord.fromSnapshot(await db.doc('articles/${ids[pick]}').get());
         await _shot(tester, only, _app(ArticleDetailPage(article: a, repository: repo)), after: only != '52-canli-detay-alt'
@@ -261,26 +210,6 @@ void main() {
                 await t.drag(find.byKey(const ValueKey('article-detail')), const Offset(0, -700));
                 await _settle(t);
               });
-      // Karşılama sahnesi: günün dört saati (05–12 · 12–18 · 18–22 · 22–05)
-      case '60-sahneler':
-        await _shot(
-          tester,
-          only,
-          _app(
-            Scaffold(
-              body: ListView(
-                children: [
-                  for (final h in [8, 14, 19, 23])
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: GreetingHero(now: DateTime(2026, 12, 14, h), showWeather: false),
-                    ),
-                ],
-              ),
-            ),
-            dark: true,
-          ),
-        );
       case '41-detay-v2':
         await repo.watchCategories().first;
         final a1 = ArticlesRecord.fromSnapshot(await db.doc('articles/a1').get());
@@ -544,7 +473,19 @@ class _FileCache implements BaseCacheManager {
 class _FixedWeather extends WeatherService {
   @override
   Future<Weather?> current({Locale? locale}) async =>
-      Weather(place: _city, temperature: 19, symbol: 'partlycloudy_day');
+      Weather(
+        place: _city,
+        temperature: 19,
+        symbol: 'partlycloudy_day',
+        hours: [
+          for (var i = 1; i < 90; i++)
+            WeatherPoint(
+              DateTime.now().add(Duration(hours: i)),
+              14 + 5 * ((i % 24) > 12 ? (24 - i % 24) / 12 : (i % 24) / 12),
+              const ['partlycloudy_day', 'cloudy', 'rain', 'clearsky_day'][(i ~/ 6) % 4],
+            ),
+        ],
+      );
 }
 
 /// Sunucunun yazdığı arama anahtarları: kelimelerin 3–10 harflik ön ekleri (katlanmış).

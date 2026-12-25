@@ -219,14 +219,13 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
   }) {
     final s = S.of(context);
     final settings = widget.settings;
-    Widget rows(List<ArticlesRecord> list, {bool firstDivider = false}) => Column(
+    Widget rows(List<ArticlesRecord> list) => Column(
       children: [
-        for (final (i, a) in list.indexed)
+        for (final a in list)
           NewsRow(
             article: a,
             repository: widget.repository,
             now: now,
-            divider: i > 0 || firstDivider,
             compact: settings.feedLayout == FeedLayout.compact,
           ),
       ],
@@ -242,7 +241,7 @@ class _TodayPageState extends State<TodayPage> with AutomaticKeepAliveClientMixi
           children: [
             // Başta: manşetin devamı, ayrı başlık gerekmez. Kullanıcı alta taşıdıysa bölüm başlığıyla.
             if (first)
-              rows(list, firstDivider: data.briefing == null)
+              rows(list)
             else
               SectionBlock(title: s.sectionName('interests'), padded: false, child: rows(list)),
             if (widget.onSeeAll != null)
@@ -399,13 +398,13 @@ class _BulletinBand extends StatelessWidget {
     final items = ((b['items'] as List?) ?? const []).whereType<Map>().toList();
     final slot = bulletinSlotName('${b['slot'] ?? ''}');
     void open() => Navigator.of(context).push(BriefingPage.route(id: id.isEmpty ? null : id));
-    return Material(
+    return StripeCard(
       key: const ValueKey('today-bulletin'),
-      color: p.card,
-      child: InkWell(
-        onTap: open,
+      onTap: open,
+      child: SizedBox(
+        width: double.infinity,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
+          padding: EdgeInsets.zero,
           // Büyük yazıda düğmeler alta geçer, metin sıkışmaz
           child: Wrap(
             alignment: WrapAlignment.spaceBetween,
@@ -523,7 +522,6 @@ class _StoryRow extends StatelessWidget {
             Text(
               article.displayTitle,
               style: TextStyle(
-                fontFamily: AppTheme.serif,
                 color: p.text,
                 fontSize: 18.5,
                 fontWeight: FontWeight.w600,

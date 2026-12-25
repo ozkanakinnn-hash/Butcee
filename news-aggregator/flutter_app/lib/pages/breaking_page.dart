@@ -7,6 +7,7 @@ import '../l10n/app_strings.dart';
 import '../theme.dart';
 import '../utils/time_ago.dart';
 import '../widgets/article_actions.dart';
+import '../widgets/news_row.dart';
 import '../widgets/responsive.dart';
 import '../widgets/shell.dart';
 
@@ -32,7 +33,9 @@ class BreakingPage extends StatelessWidget {
           title: S.of(context).breakingShort,
           actions: headerActions(context, settings: settings, repository: repository),
         ),
-        Expanded(child: BreakingTimeline(repository: repository, now: now)),
+        Expanded(
+          child: BreakingTimeline(repository: repository, now: now),
+        ),
       ],
     ),
   );
@@ -79,7 +82,15 @@ class _BreakingTimelineState extends State<BreakingTimeline> {
           if (label != day) {
             rows.add(_DayHeader(text: label));
           }
-          rows.add(BreakingRow(article: a, at: _at(a), divider: label == day));
+          rows.add(
+            NewsRow(
+              article: a,
+              repository: widget.repository,
+              now: now,
+              clock: true,
+              cardKey: ValueKey('breaking-${a.id}'),
+            ),
+          );
           day = label;
         }
         if (items.isEmpty) rows.add(_Message(text: s.breakingQuiet));
@@ -121,100 +132,41 @@ class _LiveBlock extends StatelessWidget {
     final s = S.of(context);
     final a = article;
     final summary = (a.brief?.text ?? '').replaceAll('\n', ' ').trim();
-    return Material(
-      color: AppTheme.breaking,
-      child: InkWell(
-        key: ValueKey('breaking-live-${a.id}'),
-        onTap: () => openArticle(context, a),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(18, 13, 18, 16),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Colors.white24))),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                s.rightNow(clockOf(at, s)),
-                style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                a.displayTitle,
-                style: const TextStyle(
-                  fontFamily: AppTheme.serif,
-                  color: Colors.white,
-                  fontSize: 23,
-                  fontWeight: FontWeight.w600,
-                  height: 1.16,
-                ),
-              ),
-              if (summary.isNotEmpty) ...[
-                const SizedBox(height: 6),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 5),
+      child: Material(
+        color: AppTheme.breaking,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('breaking-live-${a.id}'),
+          onTap: () => openArticle(context, a),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 13, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  summary,
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 14.5, height: 1.4),
+                  s.rightNow(clockOf(at, s)),
+                  style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w700),
                 ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Tek satır: solda saat, sağda başlık.
-class BreakingRow extends StatelessWidget {
-  const BreakingRow({super.key, required this.article, required this.at, this.divider = true});
-
-  final ArticlesRecord article;
-  final DateTime? at;
-  final bool divider;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = HaberPalette.of(context);
-    return InkWell(
-      key: ValueKey('breaking-${article.id}'),
-      onTap: () => openArticle(context, article),
-      onLongPress: () => showArticleOptions(context, article),
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 18),
-        padding: const EdgeInsets.symmetric(vertical: 13),
-        decoration: divider ? BoxDecoration(border: Border(top: BorderSide(color: p.border))) : null,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Saat sütunu yazı boyuyla birlikte büyür
-            SizedBox(
-              width: 44 * MediaQuery.textScalerOf(context).scale(15) / 15 + 10,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 3),
-                child: Text(
-                  clockOf(at, S.of(context)),
-                  style: TextStyle(
-                    color: p.text,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                const SizedBox(height: 3),
+                Text(
+                  a.displayTitle,
+                  style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800, height: 1.16),
+                ),
+                if (summary.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    summary,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 14.5, height: 1.4),
                   ),
-                ),
-              ),
+                ],
+              ],
             ),
-            Expanded(
-              child: Text(
-                article.displayTitle,
-                style: TextStyle(
-                  fontFamily: AppTheme.serif,
-                  color: p.text,
-                  fontSize: 19,
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -232,9 +184,11 @@ class _DayHeader extends StatelessWidget {
     return Semantics(
       header: true,
       child: Container(
-        color: p.card,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-        child: Text(text, style: TextStyle(color: p.text2, fontSize: 14, fontWeight: FontWeight.w700)),
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
+        child: Text(
+          text,
+          style: TextStyle(color: p.text2, fontSize: 14, fontWeight: FontWeight.w700),
+        ),
       ),
     );
   }
@@ -256,7 +210,9 @@ class _Message extends StatelessWidget {
         Text(text, textAlign: TextAlign.center),
         if (onRetry != null) ...[
           const SizedBox(height: 12),
-          Center(child: OutlinedButton(onPressed: onRetry, child: Text(S.of(context).retry))),
+          Center(
+            child: OutlinedButton(onPressed: onRetry, child: Text(S.of(context).retry)),
+          ),
         ],
       ],
     ),

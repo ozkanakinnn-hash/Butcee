@@ -188,7 +188,6 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                         Text(
                           a.displayTitle,
                           style: TextStyle(
-                            fontFamily: AppTheme.serif,
                             color: p.text,
                             fontSize: 28,
                             fontWeight: FontWeight.w600,
@@ -265,12 +264,11 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                       padded: false,
                       child: Column(
                         children: [
-                          for (final (i, r) in _related.indexed)
+                          for (final r in _related)
                             NewsRow(
                               article: r,
                               repository: widget.repository ?? const NewsRepository(),
                               now: now,
-                              divider: i > 0,
                             ),
                         ],
                       ),

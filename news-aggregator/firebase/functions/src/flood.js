@@ -353,12 +353,12 @@ async function makeImage(topic, desc, { db = null, now = Date.now(), fetchImpl =
     try {
       const photo = await k.photoDataUri(found.url, fetchImpl);
       if (photo) {
-        return { png: k.renderCard({ title, photo, credit: found.credit || '', kaynakSayisi: (topic.srcs || []).length, tarih }), kaynak: found.kaynak || 'pixabay' };
+        return { png: k.renderCard({ title, photo, credit: found.credit || '', kaynakSayisi: (topic.srcs || []).length }), kaynak: found.kaynak || 'pixabay' };
       }
       hata = hata || 'fotoğraf indirilemedi';
     } catch (err) { hata = err.message; }
   }
-  return { png: k.renderCard({ title, kategori: k.categoryLabel(topic.cat), kaynakSayisi: (topic.srcs || []).length, tarih }), kaynak: 'kart', ...(hata || !desc ? { hata: hata || 'arama sözcüğü yok' } : {}) };
+  return { png: k.renderCard({ title, kategori: k.categoryLabel(topic.cat), kaynakSayisi: (topic.srcs || []).length }), kaynak: 'kart', ...(hata || !desc ? { hata: hata || 'arama sözcüğü yok' } : {}) };
 }
 
 // ── 5) Telegram teslimi: yalnız dizi ──────────────────────────────────────

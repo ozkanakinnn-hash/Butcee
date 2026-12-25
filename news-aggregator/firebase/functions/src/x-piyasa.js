@@ -134,7 +134,7 @@ async function runMarketAlarm(db, { fetchImpl = fetch, now = Date.now(), send } 
     if (config.dry_run) { await db.collection('social_log').add({ at: Timestamp.fromMillis(now), tur: 'piyasa_alarm', dry_run: true, x: a.text }); continue; }
     // Fotoğrafsız piyasa veri kartı (yeni marka)
     const saat = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }).format(new Date(now));
-    const kart = send ? '' : await require('./kart').veriKartUrl({ rozet: 'PİYASA', baslik: a.baslik, sag: dayTr(now),
+    const kart = send ? '' : await require('./kart').veriKartUrl({ rozet: 'PİYASA', baslik: a.baslik,
       alanlar: [{ ad: 'Günlük değişim', deger: a.degisimMetin }, { ad: 'Saat', deger: saat }, { ad: 'Veri', deger: a.kaynakAd }],
       alt: 'Yatırım tavsiyesi değildir' }, { id: `piyasa-${a.id}-${now}`, now });
     try {

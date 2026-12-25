@@ -142,7 +142,7 @@ async function runAnaliz(db, { now = Date.now(), fetchImpl = fetch, generate, ca
   const k = require('./kart');
   // Yeni marka liste kartı (fotoğrafsız veri kartı): yalnız X metnine giren maddeler
   const gorselKart = config.dry_run || config.x_kart === false ? '' : await (cardFn ? cardFn({ id: `analiz-${due.day}`, title: payloadTitle(satirlar), now })
-    : k.veriKartUrl({ rozet: 'GÜNDEM ANALİZİ', sag: date, maddeler: satirlar, alt: 'Günün en çok yayıncının verdiği konuları · haberakisi.web.app' }, { id: `analiz-${due.day}`, now }));
+    : k.veriKartUrl({ rozet: 'GÜNDEM ANALİZİ', maddeler: satirlar, alt: 'Günün en çok yayıncının verdiği konuları · haberakisi.web.app' }, { id: `analiz-${due.day}`, now }));
   const payload = {
     tur: 'analiz', zaman: new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }).format(new Date(now)),
     baslik: `Gündem Analizi | ${date}`, ozet: maddeler.map((m) => m.metin).join(' '), kaynak: '', kaynak_sayisi: count, kaynaklar: '',

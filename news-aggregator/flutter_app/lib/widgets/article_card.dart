@@ -9,211 +9,84 @@ import '../services/library_store.dart';
 import '../utils/storage.dart';
 import '../utils/time_ago.dart';
 import 'article_actions.dart';
+import 'news_row.dart';
 
-/// Haber kartı.
-/// - Normal: solda başlık + "kaynak · zaman", sağda kare kapak görseli.
-/// - [featured]: akışın ilk haberi; tam genişlikte 16:9 görsel, altında büyük başlık.
+/// Kitaplık ve arama kartı: akıştaki haber kartıyla aynı kutu; altta kaynak, zaman ve seçenekler.
 class ArticleCard extends StatelessWidget {
   const ArticleCard({
     super.key,
     required this.article,
     required this.onTap,
-    this.fallbackIcon,
-    this.featured = false,
-    this.compact = false,
     this.showActions = true,
     this.dimWhenRead = true,
   });
 
   final ArticlesRecord article;
   final VoidCallback onTap;
-  final IconData? fallbackIcon;
-  final bool featured;
 
-  /// Görselsiz sade satır.
-  final bool compact;
-
-  /// Kaydet düğmesi ve "⋮" seçenekler menüsü.
+  /// "⋮" seçenekler menüsü (düzenleme kipinde gizlenir).
   final bool showActions;
 
   /// Okunan haberin başlığı soluk gösterilir (Geçmiş ekranında kapalı).
   final bool dimWhenRead;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(listenable: LibraryStore.instance, builder: (context, _) => _build(context));
-
-  Widget _build(BuildContext context) {
-    final theme = Theme.of(context);
-    final read = dimWhenRead && LibraryStore.instance.isRead(article);
-    final titleColor = read ? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.75) : null;
-    final s = S.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-
-    // Görseli olmayan (ör. telif nedeniyle görseli kapatılan) haberlerde kaynağın logosu gösterilir.
-    final placeholder = Container(
-      color: theme.colorScheme.surfaceContainerHighest,
-      alignment: Alignment.center,
-      child: article.sourceLogoUrl.isNotEmpty
-          ? ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: CachedNetworkImage(
-                cacheManager: AppStorage.images,
-                imageUrl: article.sourceLogoUrl,
-                width: 44,
-                height: 44,
-                memCacheWidth: 132,
-                fadeInDuration: Duration.zero,
-                fit: BoxFit.contain,
-                errorWidget: (_, _, _) => Icon(fallbackIcon ?? Icons.article_outlined, color: muted),
-              ),
-            )
-          : Icon(fallbackIcon ?? Icons.article_outlined, color: muted),
-    );
-
-    // 1.1.1: yayıncı fotoğrafı gösterilmez — olayın lisanslı görseli; cihazdaki kayıtlarda (kitaplık) saklanan görsel.
-    final imgUrl = article.visual?.url ?? (article.reference == null ? article.imageUrl : '');
-    final summary = article.brief?.text ?? '';
-    Widget image({double? memWidth}) => imgUrl.isEmpty
-        ? placeholder
-        : CachedNetworkImage(
-            cacheManager: AppStorage.images,
-            imageUrl: imgUrl,
-            fit: BoxFit.cover,
-            memCacheWidth: memWidth?.toInt(),
-            // Varsayılan 0,5 sn belirme + 1 sn yer tutucu sönmesi görselleri "geç geliyor" gösteriyordu.
-            fadeInDuration: const Duration(milliseconds: 120),
-            fadeOutDuration: Duration.zero,
-            placeholderFadeInDuration: Duration.zero,
-            placeholder: (_, _) => placeholder,
-            errorWidget: (_, _, _) => placeholder,
-          );
-
-    final metaLine = _Meta(article: article, time: timeAgo(article.publishedAt, s), color: muted);
-    final meta = showActions
-        ? Row(
-            children: [
-              Expanded(child: metaLine),
-              ArticleCardActions(article: article, color: muted),
-            ],
-          )
-        : metaLine;
-
-    // Lacivert kart: ince kenarlık, yuvarlak köşe (Bugün → Senin İçin ile aynı dil)
-    final palette = HaberPalette.of(context);
-    Widget boxed(Widget child) => Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-      child: Material(
-        color: palette.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(color: palette.border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: child,
-      ),
-    );
-
-    if (compact) {
-      return boxed(
-        InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: LibraryStore.instance,
+    builder: (context, _) {
+      final p = HaberPalette.of(context);
+      final a = article;
+      final read = dimWhenRead && LibraryStore.instance.isRead(a);
+      // Olayın lisanslı fotoğrafı; cihazdaki kayıtta (kitaplık) saklanan görsel. Yoksa boş kutu çizilmez.
+      final photo = a.visual?.photoUrl ?? (a.reference == null ? a.imageUrl : '');
+      final meta = _Meta(article: a, time: timeAgo(a.publishedAt, S.of(context)), color: p.text2);
+      return StripeCard(
+        onTap: onTap,
+        onLongPress: showActions ? () => showArticleOptions(context, a) : null,
+        padding: EdgeInsets.fromLTRB(14, 12, showActions ? 6 : 12, showActions ? 7 : 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                Text(
-                  article.displayTitle,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.28, color: titleColor),
-                ),
-                const SizedBox(height: 2),
-                meta,
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    if (featured) {
-      return boxed(
-        InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: AspectRatio(aspectRatio: 16 / 9, child: image(memWidth: 1080)),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  article.displayTitle,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: titleColor,
-                    fontWeight: FontWeight.w800,
-                    height: 1.22,
-                    letterSpacing: -0.2,
+                Expanded(
+                  child: Text(
+                    a.displayTitle,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: read ? p.text2 : p.text,
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w700,
+                      height: 1.27,
+                    ),
                   ),
                 ),
-                if (summary.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    summary,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: muted, height: 1.35),
+                if (photo.isNotEmpty) ...[
+                  const SizedBox(width: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: NewsPhoto(url: photo, width: 72, height: 64),
                   ),
                 ],
-                const SizedBox(height: 4),
-                meta,
+                SizedBox(width: showActions ? 6 : 0),
               ],
             ),
-          ),
+            SizedBox(height: showActions ? 4 : 8),
+            if (showActions)
+              Row(
+                children: [
+                  Expanded(child: meta),
+                  ArticleCardActions(article: a, color: p.text2),
+                ],
+              )
+            else
+              meta,
+          ],
         ),
       );
-    }
-
-    return boxed(
-      InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      article.displayTitle,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.28, color: titleColor),
-                    ),
-                    const SizedBox(height: 4),
-                    meta,
-                  ],
-                ),
-              ),
-              const SizedBox(width: 14),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: SizedBox(width: 92, height: 92, child: image(memWidth: 276)),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+    },
+  );
 }
 
 /// Kart altındaki seçenekler: kayıtlıysa küçük yer imi işareti + "⋮" (kaydet, paylaş, kaynağı gizle).
@@ -288,7 +161,7 @@ class _Meta extends StatelessWidget {
         ],
         Flexible(
           child: Text(
-            [article.sourceName, time].where((e) => e.isNotEmpty).join(' · '),
+            [article.sourceName, time].where((e) => e.isNotEmpty).join(', '),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: style,

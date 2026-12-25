@@ -190,7 +190,7 @@ class _SearchPageState extends State<SearchPage> {
         }
         return ListView.separated(
           itemCount: list.length + 1,
-          separatorBuilder: (_, i) => i == 0 ? const SizedBox.shrink() : const Divider(indent: 20, endIndent: 20),
+          separatorBuilder: (_, _) => const SizedBox.shrink(),
           itemBuilder: (context, index) {
             if (index == 0) return filters;
             final a = list[index - 1];

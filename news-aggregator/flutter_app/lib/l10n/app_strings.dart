@@ -58,6 +58,7 @@ class S {
   String get nextHours => _t('Saatlik', 'Hourly');
   String get nextDays => _t('Önümüzdeki günler', 'Next days');
   String get chooseCityForWeather => _t('İlini seç, hava durumu burada görünsün.', 'Choose your province to see the weather.');
+  String get weatherUnavailable => _t('Hava durumu şu an alınamadı.', 'Weather is unavailable right now.');
   String get followingMine => _t('Takip ettiklerim', 'Following');
   String get myInterests => _t('İlgi alanlarım', 'My interests');
   String topicsCount(int n) => _t('$n konu', '$n topics');
@@ -66,6 +67,8 @@ class S {
   String get choose => _t('Seç', 'Choose');
   String get application => _t('Uygulama', 'App');
   String get generalSettings => _t('Genel ayarlar', 'General settings');
+  String get themeRow => _t('Tema', 'Theme');
+  String get privacySection => _t('Gizlilik', 'Privacy');
   String get textSizeRow => _t('Yazı boyu', 'Text size');
   String get sizeNormal => _t('Normal', 'Normal');
   String get sizeLarge => _t('Büyük', 'Large');

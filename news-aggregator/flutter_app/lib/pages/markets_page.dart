@@ -6,65 +6,70 @@ import '../backend/news_repository.dart';
 import '../backend/schema/extra_records.dart';
 import '../l10n/app_strings.dart';
 import '../services/price_alarms.dart';
-import '../services/weather_service.dart';
+import '../theme.dart';
+import '../widgets/info_strip.dart' show changeColor, marketChange;
 import '../widgets/market_panel.dart' show formatTr;
+import '../widgets/news_row.dart';
 import '../widgets/responsive.dart';
-import '../widgets/weather_card.dart';
 
 /// Piyasalar sekmesi: Dolar, Euro (TCMB gösterge), gram ve ons altın (Truncgil) — güncel değer, değişim ve son 14
-/// günün saatlik grafiği (sunucu: market.js → market/latest + market/history), altta hava durumu.
+/// günün saatlik grafiği (sunucu: market.js → market/latest + market/history).
 class MarketsPage extends StatelessWidget {
-  const MarketsPage({super.key, this.repository = const NewsRepository(), this.weather});
+  const MarketsPage({super.key, this.repository = const NewsRepository(), this.embedded = false});
 
   final NewsRepository repository;
-  final WeatherService? weather;
+
+  /// Canlı Takip içinde: üst çubuk yok.
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
-    return Scaffold(
-      appBar: AppBar(title: Text(s.markets)),
-      body: ReadableWidth(
-        child: StreamBuilder<MarketSnapshot?>(
-          stream: repository.watchMarket(),
-          builder: (context, snap) {
-            if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final m = snap.data;
-            if (m == null || m.items.isEmpty) {
-              return Center(
-                child: Text(s.marketUnavailable, style: TextStyle(color: muted)),
-              );
-            }
-            return StreamBuilder<MarketHistory>(
-              stream: repository.watchMarketHistory(),
-              builder: (context, hs) {
-                final h = hs.data ?? const MarketHistory.empty();
-                return ListView(
-                  key: const ValueKey('markets-list'),
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                  children: [
-                    for (final it in m.items) MarketChartCard(item: it, points: h.series[it.id] ?? const []),
-                    if (m.source.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(m.source, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
-                      ),
-                    if (weather != null) ...[
-                      const SizedBox(height: 20),
-                      WeatherCard(service: weather!, padding: EdgeInsets.zero),
-                    ],
-                  ],
-                );
-              },
+    final body = ReadableWidth(
+      child: StreamBuilder<MarketSnapshot?>(
+        stream: repository.watchMarket(),
+        builder: (context, snap) {
+          if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final m = snap.data;
+          if (m == null || m.items.isEmpty) {
+            return Center(
+              child: Text(s.marketUnavailable, style: TextStyle(color: muted)),
             );
-          },
-        ),
+          }
+          return StreamBuilder<MarketHistory>(
+            stream: repository.watchMarketHistory(),
+            builder: (context, hs) {
+              final h = hs.data ?? const MarketHistory.empty();
+              return ListView(
+                key: const ValueKey('markets-list'),
+                padding: const EdgeInsets.fromLTRB(0, 9, 0, 24),
+                children: [
+                  for (final it in m.items) MarketChartCard(item: it, points: h.series[it.id] ?? const []),
+                  if (m.source.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                      child: Text(
+                        '${m.source}\n${s.marketDisclaimer}',
+                        style: theme.textTheme.bodySmall?.copyWith(color: muted, height: 1.45),
+                      ),
+                    ),
+                ],
+              );
+            },
+          );
+        },
       ),
     );
+    return embedded
+        ? body
+        : Scaffold(
+            appBar: AppBar(title: Text(s.markets)),
+            body: body,
+          );
   }
 }
 
@@ -81,19 +86,13 @@ class MarketChartCard extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final ch = item.changePct ?? 0;
-    final color = ch > 0
-        ? const Color(0xFF16A34A)
-        : ch < 0
-        ? const Color(0xFFDC2626)
-        : muted;
+    final p = HaberPalette.of(context);
+    final color = changeColor(p, ch);
     final dec = item.id == 'usdtry' || item.id == 'eurtry' ? 3 : (item.value >= 1000 ? 0 : 2);
     String fmt(double v) => '${item.unit == '\$' ? '\$' : ''}${formatTr(v, dec)}${item.unit == '₺' ? ' ₺' : ''}';
     final values = points.map((p) => p.$2).toList();
-    return Container(
+    return StripeCard(
       key: ValueKey('market-${item.id}'),
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-      decoration: BoxDecoration(color: theme.colorScheme.surfaceContainer, borderRadius: BorderRadius.circular(18)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -122,23 +121,11 @@ class MarketChartCard extends StatelessWidget {
                   );
                 },
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (ch != 0)
-                      Icon(
-                        ch > 0 ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded,
-                        color: color,
-                        size: 22,
-                      ),
-                    Text(
-                      item.changePct == null ? '–' : '%${formatTr(ch.abs(), 2)}',
-                      style: theme.textTheme.labelLarge?.copyWith(color: color, fontWeight: FontWeight.w800),
-                    ),
-                  ],
+              Padding(
+                padding: const EdgeInsets.only(bottom: 13),
+                child: Text(
+                  item.changePct == null ? '–' : marketChange(ch),
+                  style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -148,16 +135,11 @@ class MarketChartCard extends StatelessWidget {
             SizedBox(
               height: 72,
               width: double.infinity,
-              child: CustomPaint(
-                painter: SparklinePainter(
-                  values,
-                  color: values.last >= values.first ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
-                ),
-              ),
+              child: CustomPaint(painter: SparklinePainter(values, color: values.last >= values.first ? p.up : p.down)),
             ),
             const SizedBox(height: 8),
             Text(
-              '${s.lastDays} · ${s.dayHigh} ${fmt(values.reduce(math.max))} · ${s.dayLow} ${fmt(values.reduce(math.min))}',
+              '${s.lastDays}: ${s.dayHigh} ${fmt(values.reduce(math.max))}, ${s.dayLow} ${fmt(values.reduce(math.min))}',
               style: theme.textTheme.bodySmall?.copyWith(color: muted),
             ),
           ] else

@@ -263,12 +263,12 @@ class _Empty extends StatelessWidget {
   }
 }
 
-/// Kitaplık (alt menü): Kaydedilenler · Favoriler · Geçmiş · Gizlenen kaynaklar — hepsi cihazda, hesap gerekmez.
+/// Kitaplık (Sana Özel): Kaydedilenler · Favoriler · Geçmiş · Gizlenen kaynaklar — hepsi cihazda, hesap gerekmez.
 class LibraryPage extends StatelessWidget {
-  const LibraryPage({super.key, this.embedded = false});
+  const LibraryPage({super.key, this.initialTab = 0});
 
-  /// Alt menüde sekme olarak (geri düğmesi yok).
-  final bool embedded;
+  /// Açılacak sekme: 0 kaydedilenler, 1 favoriler, 2 geçmiş, 3 gizlenen kaynaklar.
+  final int initialTab;
 
   @override
   Widget build(BuildContext context) {
@@ -276,9 +276,9 @@ class LibraryPage extends StatelessWidget {
     final library = LibraryStore.instance;
     return DefaultTabController(
       length: 4,
+      initialIndex: initialTab,
       child: Scaffold(
         appBar: AppBar(
-          automaticallyImplyLeading: !embedded,
           title: Text(s.myLibrary),
           bottom: TabBar(
             isScrollable: true,

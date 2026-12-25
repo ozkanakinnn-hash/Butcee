@@ -21,23 +21,23 @@ class HaberPalette extends ThemeExtension<HaberPalette> {
   });
 
   static const dark = HaberPalette(
-    background: Color(0xFF0A1322),
-    card: Color(0xFF111F35),
-    surface2: Color(0xFF1A2B45),
+    background: Color(0xFF0C1829),
+    card: Color(0xFF16243A),
+    surface2: Color(0xFF1E3150),
     accent: Color(0xFF1257A8),
-    accentLight: Color(0xFF6BB3F8),
-    text: Color(0xFFF5F7FA),
-    text2: Color(0xFFA9B6C8),
-    border: Color(0xFF1F2F48),
-    nav: Color(0xFF0D192B),
+    accentLight: Color(0xFF4DBDF5),
+    text: Color(0xFFF8FAFC),
+    text2: Color(0xFFA5B4C8),
+    border: Color(0xFF2B3D57),
+    nav: Color(0xFF0F1D31),
     liveText: Color(0xFFFF6A6E),
     up: Color(0xFF4CC38A),
     down: Color(0xFFF08A8A),
   );
 
   static const light = HaberPalette(
-    background: Colors.white,
-    card: Color(0xFFEEF4FA),
+    background: Color(0xFFEFF4F9),
+    card: Colors.white,
     surface2: Color(0xFFE2EBF5),
     accent: Color(0xFF1257A8),
     accentLight: Color(0xFF1257A8),
@@ -51,9 +51,12 @@ class HaberPalette extends ThemeExtension<HaberPalette> {
   );
 
   /// Üst bölüm (uygulama çubuğu ve sekmeler): iki temada aynı.
-  static const header = Color(0xFF0B1F3A);
+  static const header = Color(0xFF0F1D31);
   static const headerMuted = Color(0xFFB3C4D9);
-  static const headerAccent = Color(0xFF6BB3F8);
+  static const headerAccent = Color(0xFF38B6F1);
+
+  /// Haber kartının sol şeridi (X kartlarıyla aynı mavi).
+  static const stripe = Color(0xFF38B6F1);
 
   final Color background;
 
@@ -143,9 +146,6 @@ class AppTheme {
   /// Son dakika ve canlı maç dolgusu (üstünde beyaz yazı).
   static const breaking = Color(0xFFD92B32);
 
-  /// Başlık yazı tipi (haber başlıkları, sayfa başlıkları): gazete güvenilirliği. Gövde ve arayüz Roboto.
-  static const serif = 'Newsreader';
-
   /// Kart yüzeyi (pano kartları).
   static Color card(BuildContext context) => HaberPalette.of(context).card;
 
@@ -177,21 +177,22 @@ class AppTheme {
 
     final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: brightness);
     final plain = base.textTheme.apply(bodyColor: p.text, displayColor: p.text);
-    TextStyle? serif(TextStyle? t) => t?.copyWith(fontFamily: AppTheme.serif, letterSpacing: -0.2);
-    // Haber başlıkları serif (Newsreader); arayüz metinleri (etiket, gövde, küçük başlık) sans.
+    // Tek yazı ailesi; başlıklar kalın (X kartlarıyla aynı dil)
+    TextStyle? heading(TextStyle? t) => t?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.2);
     final text = plain.copyWith(
-      displayLarge: serif(plain.displayLarge),
-      displayMedium: serif(plain.displayMedium),
-      displaySmall: serif(plain.displaySmall),
-      headlineLarge: serif(plain.headlineLarge),
-      headlineMedium: serif(plain.headlineMedium),
-      headlineSmall: serif(plain.headlineSmall),
-      titleLarge: serif(plain.titleLarge),
-      titleMedium: serif(plain.titleMedium)?.copyWith(fontSize: 17.5, height: 1.25),
+      displayLarge: heading(plain.displayLarge),
+      displayMedium: heading(plain.displayMedium),
+      displaySmall: heading(plain.displaySmall),
+      headlineLarge: heading(plain.headlineLarge),
+      headlineMedium: heading(plain.headlineMedium),
+      headlineSmall: heading(plain.headlineSmall),
+      titleLarge: heading(plain.titleLarge),
+      titleMedium: heading(plain.titleMedium)?.copyWith(fontSize: 17.5, height: 1.25),
     );
 
     return base.copyWith(
       extensions: [p],
+      splashFactory: InkRipple.splashFactory,
       scaffoldBackgroundColor: p.background,
       canvasColor: p.background,
       dividerColor: p.border,

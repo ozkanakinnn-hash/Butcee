@@ -12,16 +12,84 @@ import '../utils/storage.dart';
 import '../utils/time_ago.dart';
 import 'article_actions.dart';
 
-/// Haberin üst satırı: kategori (mavi) ya da taze son dakikada "Son dakika" (kırmızı), sonra virgülle zaman.
+/// Haber kartı kutusu: yuvarlak köşe, ince kenar, solda renkli şerit (X kartlarıyla aynı dil).
+class StripeCard extends StatelessWidget {
+  const StripeCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.onLongPress,
+    this.stripe = HaberPalette.stripe,
+    this.margin = const EdgeInsets.fromLTRB(14, 5, 14, 5),
+    this.padding = const EdgeInsets.fromLTRB(14, 12, 14, 13),
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  final Color stripe;
+  final EdgeInsets margin;
+  final EdgeInsets padding;
+
+  static const _radius = Radius.circular(14);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = HaberPalette.of(context);
+    return Padding(
+      padding: margin,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: 30,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: stripe,
+                borderRadius: const BorderRadius.horizontal(left: _radius),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Material(
+              color: p.card,
+              shape: RoundedRectangleBorder(
+                borderRadius: const BorderRadius.all(_radius),
+                side: BorderSide(color: p.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onTap,
+                onLongPress: onLongPress,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Padding(padding: padding, child: child),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Haberin üst satırı: büyük harfli mavi kategori ya da taze son dakikada kırmızı "SON DAKİKA", yanında zaman.
 /// Doğrulanmamış haberde kategori yerine yayıncı adı yazar (yayıncının başlığı olduğu belli olsun).
 class NewsMeta extends StatelessWidget {
-  const NewsMeta({super.key, required this.article, required this.now, this.lead = false});
+  const NewsMeta({super.key, required this.article, required this.now, this.lead = false, this.clock = false});
 
   final ArticlesRecord article;
   final DateTime now;
 
-  /// Manşet: süren son dakikada saat, sonunda "N kaynak doğruladı".
+  /// Manşet: sonunda "N kaynak doğruladı".
   final bool lead;
+
+  /// Geçen süre yerine saat ("14.05").
+  final bool clock;
 
   @override
   Widget build(BuildContext context) {
@@ -30,13 +98,13 @@ class NewsMeta extends StatelessWidget {
     final a = article;
     final breaking = a.isFreshBreakingAt(now);
     final at = a.breakingAt ?? a.publishedAt;
-    final label = breaking
-        ? s.breakingInline
+    final label = breaking && !clock
+        ? s.upper(s.breakingInline)
         : a.verified
-        ? (CategoriesRecord.known[a.labelCategoryIdAt(now)]?.localizedName(s.isEnglish) ?? '')
+        ? s.upper(CategoriesRecord.known[a.labelCategoryIdAt(now)]?.localizedName(s.isEnglish) ?? '')
         : a.sourceName;
     final rest = [
-      breaking && lead ? clockOf(at, s) : timeAgo(at, s, now: now),
+      clock || (breaking && lead) ? clockOf(at, s) : timeAgo(at, s, now: now),
       if (lead && (a.brief?.sourceCount ?? 0) >= 2) s.sourcesConfirmed(a.brief!.sourceCount),
     ].where((e) => e.isNotEmpty).join(', ');
     return Text.rich(
@@ -45,22 +113,19 @@ class NewsMeta extends StatelessWidget {
           if (label.isNotEmpty)
             TextSpan(
               text: label,
-              style: TextStyle(
-                color: breaking ? p.liveText : p.accentLight,
-                fontWeight: breaking ? FontWeight.w700 : FontWeight.w500,
-              ),
+              style: TextStyle(color: breaking && !clock ? p.liveText : p.accentLight, fontWeight: FontWeight.w700),
             ),
-          if (rest.isNotEmpty) TextSpan(text: label.isEmpty ? rest : ', $rest'),
+          if (rest.isNotEmpty) TextSpan(text: label.isEmpty ? rest : '   $rest'),
         ],
       ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(color: p.text2, fontSize: 13.5, height: 1.35),
+      style: TextStyle(color: p.text2, fontSize: 12.5, height: 1.35),
     );
   }
 }
 
-/// Haber satırı: üst satır + serif başlık, sağda (varsa) küçük fotoğraf, üstte ince ayraç. Kutu yok.
+/// Haber kartı: üst satır + kalın başlık, sağda (varsa) küçük fotoğraf.
 /// Uzun basış: kaydet, paylaş, kaynağı gizle…
 class NewsRow extends StatelessWidget {
   const NewsRow({
@@ -68,17 +133,21 @@ class NewsRow extends StatelessWidget {
     required this.article,
     this.repository = const NewsRepository(),
     this.now,
-    this.divider = true,
     this.compact = false,
+    this.clock = false,
+    this.cardKey,
   });
 
   final ArticlesRecord article;
   final NewsRepository repository;
   final DateTime? now;
-  final bool divider;
 
-  /// Sıkı dizilim (Ayarlar): fotoğrafsız, daha kısa satır.
+  /// Sıkı dizilim (Ayarlar): fotoğrafsız, daha kısa kart.
   final bool compact;
+
+  /// Son Dakika zaman çizelgesi: saat gösterilir.
+  final bool clock;
+  final Key? cardKey;
 
   @override
   Widget build(BuildContext context) {
@@ -94,55 +163,44 @@ class NewsRow extends StatelessWidget {
         final read = LibraryStore.instance.isRead(a);
         return Semantics(
           button: true,
-          child: InkWell(
-            key: ValueKey(own ? 'for-you-${a.id}' : 'headline-${a.id}'),
+          child: StripeCard(
+            key: cardKey ?? ValueKey(own ? 'for-you-${a.id}' : 'headline-${a.id}'),
+            stripe: a.isFreshBreakingAt(t) ? AppTheme.breaking : HaberPalette.stripe,
+            padding: compact ? const EdgeInsets.fromLTRB(14, 9, 14, 10) : const EdgeInsets.fromLTRB(14, 12, 12, 13),
             onTap: () => own
                 ? openArticle(context, a, repository: repository)
                 : openPublisherPage(context, a.originalUrl, sourceName: a.sourceName, title: a.title, article: a),
             onLongPress: () => showArticleOptions(context, a),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: divider ? Border(top: BorderSide(color: p.border)) : null,
-                ),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: compact ? 9 : 12),
-                  child: Row(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            NewsMeta(article: a, now: t),
-                            const SizedBox(height: 2),
-                            Text(
-                              a.displayTitle,
-                              maxLines: compact ? 2 : 4,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: AppTheme.serif,
-                                color: read ? p.text2 : p.text,
-                                fontSize: compact ? 17 : 18.5,
-                                fontWeight: FontWeight.w600,
-                                height: 1.2,
-                              ),
-                            ),
-                          ],
+                      NewsMeta(article: a, now: t, clock: clock),
+                      const SizedBox(height: 4),
+                      Text(
+                        a.displayTitle,
+                        maxLines: compact ? 2 : 4,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: read ? p.text2 : p.text,
+                          fontSize: compact ? 15.5 : 17,
+                          fontWeight: FontWeight.w700,
+                          height: 1.27,
                         ),
                       ),
-                      if (photo != null) ...[
-                        const SizedBox(width: 14),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: NewsPhoto(url: photo, width: 84, height: 68),
-                        ),
-                      ],
                     ],
                   ),
                 ),
-              ),
+                if (photo != null) ...[
+                  const SizedBox(width: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: NewsPhoto(url: photo, width: 84, height: 76),
+                  ),
+                ],
+              ],
             ),
           ),
         );
@@ -178,7 +236,7 @@ class NewsPhoto extends StatelessWidget {
   }
 }
 
-/// Manşet: uygun fotoğraf varsa tam genişlik fotoğraf + başlık; yoksa büyük yazılı manşet + özetin başı.
+/// Manşet: tam genişlik fotoğrafın üstüne binen büyük kart; uygun fotoğraf yoksa büyük yazılı kart + özetin başı.
 class LeadStory extends StatelessWidget {
   const LeadStory({
     super.key,
@@ -201,42 +259,49 @@ class LeadStory extends StatelessWidget {
     final v = a.visual;
     // Sunucu "manşete uygun değil" derse (visual.lead == false) fotoğraf kullanılmaz
     final photo = allowPhoto && v != null && v.leadOk ? v.photoUrl : null;
-    TextStyle title(double size, double height) => TextStyle(
-      fontFamily: AppTheme.serif,
-      color: p.text,
-      fontSize: size,
-      fontWeight: FontWeight.w600,
-      height: height,
-      letterSpacing: -0.2,
-    );
-    return InkWell(
+    void open() => openArticle(context, a, repository: repository);
+    final card = StripeCard(
       key: ValueKey('for-you-${a.id}'),
-      onTap: () => openArticle(context, a, repository: repository),
+      stripe: a.isFreshBreakingAt(t) ? AppTheme.breaking : HaberPalette.stripe,
+      margin: EdgeInsets.fromLTRB(14, photo == null ? 14 : 0, 14, 5),
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 17),
+      onTap: open,
       onLongPress: () => showArticleOptions(context, a),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (photo != null) NewsPhoto(url: photo, height: MediaQuery.sizeOf(context).width >= 600 ? 300 : 186),
-          Padding(
-            padding: photo != null ? const EdgeInsets.fromLTRB(18, 11, 18, 14) : const EdgeInsets.fromLTRB(18, 18, 18, 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                NewsMeta(article: a, now: t, lead: true),
-                SizedBox(height: photo != null ? 3 : 6),
-                Text(a.displayTitle, style: photo != null ? title(25, 1.13) : title(32, 1.08)),
-                if (photo == null && (a.brief?.text ?? '').isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    snippet(a.brief!.text),
-                    style: TextStyle(color: p.text2, fontSize: 16, height: 1.4),
-                  ),
-                ],
-              ],
+          NewsMeta(article: a, now: t, lead: true),
+          const SizedBox(height: 6),
+          Text(
+            a.displayTitle,
+            style: TextStyle(
+              color: p.text,
+              fontSize: photo != null ? 23 : 27,
+              fontWeight: FontWeight.w800,
+              height: 1.2,
+              letterSpacing: -0.3,
             ),
           ),
+          if (photo == null && (a.brief?.text ?? '').isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(snippet(a.brief!.text), style: TextStyle(color: p.text2, fontSize: 15.5, height: 1.42)),
+          ],
         ],
       ),
+    );
+    if (photo == null) return card;
+    final height = MediaQuery.sizeOf(context).width >= 600 ? 320.0 : 210.0;
+    return Stack(
+      children: [
+        GestureDetector(
+          onTap: open,
+          child: NewsPhoto(url: photo, height: height),
+        ),
+        Padding(
+          padding: EdgeInsets.only(top: height - 44),
+          child: card,
+        ),
+      ],
     );
   }
 }

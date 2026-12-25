@@ -168,7 +168,7 @@ async function runResmiGazete(db, { now = Date.now(), fetchImpl = fetch, generat
   }
   // Fotoğrafsız Resmî Gazete veri kartı (yeni marka): yalnız fihristte bulunan bilgiler (bölüm, yayım tarihi)
   const bolumAd = String(s.bolum || '').toLocaleLowerCase('tr-TR').replace(/(^|\s)\p{L}/gu, (c) => c.toLocaleUpperCase('tr-TR'));
-  const kart = send ? '' : await require('./kart').veriKartUrl({ rozet: 'RESMÎ GAZETE', baslik: s.baslik, sag: `${t.d}.${t.m}.${t.y}`,
+  const kart = send ? '' : await require('./kart').veriKartUrl({ rozet: 'RESMÎ GAZETE', baslik: s.baslik,
     alanlar: [{ ad: 'Yayım tarihi', deger: `${t.d}.${t.m}.${t.y}` }, ...(bolumAd ? [{ ad: 'Bölüm', deger: bolumAd }] : [])],
     alt: 'Kaynak: Resmî Gazete' }, { id: `rg-${t.key}-${s.i}`, now });
   await ref.set(rest, { merge: true }); // hata olsa da aynı karar tekrar denenmez

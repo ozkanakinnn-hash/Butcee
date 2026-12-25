@@ -188,11 +188,10 @@ class _FootballHeader extends StatelessWidget {
 }
 
 class _MatchesStream extends StatefulWidget {
-  const _MatchesStream({required this.settings, required this.repository, this.filter});
+  const _MatchesStream({required this.settings, required this.repository});
 
   final AppSettings settings;
   final NewsRepository repository;
-  final bool Function(MatchRecord)? filter;
 
   @override
   State<_MatchesStream> createState() => _MatchesStreamState();
@@ -221,7 +220,6 @@ class _MatchesStreamState extends State<_MatchesStream> {
       final staleMin = RemoteConfigService.instance.value.liveStaleMinutes;
       final list = (snap.data ?? const <MatchRecord>[])
           .where((m) => !m.isStale(now, minutes: staleMin))
-          .where(widget.filter ?? (_) => true)
           .toList();
       return LiveMatchesStrip(
         matches: list,
@@ -440,7 +438,7 @@ class _ArticleFeedState extends State<ArticleFeed> with AutomaticKeepAliveClient
           final compact = widget.layout == FeedLayout.compact;
           final Widget card = i == 0 && !compact && a.verified && a.hasVerifiedContent
               ? LeadStory(article: a, repository: widget.repository, allowPhoto: RemoteConfigService.instance.value.leadPhoto)
-              : NewsRow(article: a, repository: widget.repository, compact: compact, divider: i > 0);
+              : NewsRow(article: a, repository: widget.repository, compact: compact);
           // Her N haberden sonra akış içi doğal reklam (yüklenemezse yer kaplamaz).
           if ((i + 1) % AdsConfig.nativeEvery != 0) return card;
           return Column(

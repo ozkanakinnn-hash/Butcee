@@ -347,7 +347,7 @@ async function runAkis(db, { now = Date.now(), fetchImpl = fetch, generate, conf
     // Yeni marka liste kartı (fotoğrafsız): X metnine giren maddeler, kategoriyle
     payload.gorsel_kart = cardFn
       ? await cardFn({ id: due.id, title: cleanLine(used[0].metin), kategori: s.label, kaynak: '', kaynakSayisi: 0, breaking: false, now })
-      : await k.veriKartUrl({ rozet: String(s.label).toLocaleUpperCase('tr-TR'), sag: info.date, maddeler: used.map((m) => ({ metin: cleanLine(m.metin), kat: KATEGORILER.includes(m.kategori) ? m.kategori : '' })),
+      : await k.veriKartUrl({ rozet: String(s.label).toLocaleUpperCase('tr-TR'), maddeler: used.map((m) => ({ metin: cleanLine(m.metin), kat: KATEGORILER.includes(m.kategori) ? m.kategori : '' })),
         alt: 'Birden çok kaynağın doğruladığı başlıklar · haberakisi.web.app' }, { id: due.id, now });
   }
   if (config.dry_run || (config.akis_dry_run === true && !ignoreDryRun)) {

@@ -59,10 +59,6 @@ FirebaseOptions? _iosOptions() {
 }
 
 Future<void> main() async {
-  // Başlık yazı tipinin lisansı (Ayarlar → Lisanslar)
-  LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(['Newsreader'], await rootBundle.loadString('assets/fonts/OFL.txt'));
-  });
   WidgetsFlutterBinding.ensureInitialized();
   // Uçtan uca ekran (Android 15 / SDK 35+ önerisi): içerik sistem çubuklarının arkasına uzanır, boşlukları
   // Scaffold/AppBar/NavigationBar/SafeArea ayarlar. Çubuk renkleri ayarlanmaz (kullanımdan kaldırılmış API).

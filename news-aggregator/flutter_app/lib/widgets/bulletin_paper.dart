@@ -63,7 +63,6 @@ class BulletinPaper extends StatelessWidget {
                   title,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: AppTheme.serif,
                     color: p.text,
                     fontSize: 32,
                     fontWeight: FontWeight.w700,
@@ -190,7 +189,6 @@ class _BulletinStory extends StatelessWidget {
               Text(
                 a.displayTitle,
                 style: TextStyle(
-                  fontFamily: AppTheme.serif,
                   color: p.text,
                   fontSize: 19,
                   fontWeight: FontWeight.w700,

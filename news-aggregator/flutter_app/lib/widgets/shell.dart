@@ -50,7 +50,6 @@ class HaberHeader extends StatelessWidget {
                             title,
                             maxLines: 1,
                             style: const TextStyle(
-                              fontFamily: AppTheme.serif,
                               fontSize: 26,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
@@ -307,7 +306,7 @@ class _PulsePainter extends CustomPainter {
   bool shouldRepaint(_PulsePainter old) => old.color != color;
 }
 
-/// Bölüm: 8 px yüzey bandıyla ayrılır; başlık solda, metin düğmesi sağda.
+/// Bölüm: başlık solda, metin düğmesi sağda.
 class SectionBlock extends StatelessWidget {
   const SectionBlock({
     super.key,
@@ -326,7 +325,7 @@ class SectionBlock extends StatelessWidget {
   final Key? actionKey;
   final VoidCallback? onAction;
 
-  /// İlk bölümde üstte bant olmaz.
+  /// İlk bölümde üst boşluk olmaz.
   final bool first;
 
   /// İçerik yan boşluklu mu (haber satırları kendi boşluğunu taşır).
@@ -338,7 +337,7 @@ class SectionBlock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!first) ColoredBox(color: p.card, child: const SizedBox(height: 8)),
+        if (!first) const SizedBox(height: 12),
         Padding(
           padding: EdgeInsets.fromLTRB(18, 6, action == null ? 18 : 6, 0),
           child: ConstrainedBox(

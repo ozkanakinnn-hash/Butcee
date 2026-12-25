@@ -312,7 +312,7 @@ async function baslikKarti(story, { baslik = '', now = Date.now(), upload } = {}
   const title = String(baslik || story.ai_title || story.title || '').trim();
   if (title.length < 10) return null;
   const kat = story.cat && story.cat !== 'son-dakika' ? k.categoryLabel(story.cat) : 'Gündem';
-  const png = k.renderCard({ title, kategori: kat, kaynak: '', kaynakSayisi: 0, breaking: false, tarih: '' });
+  const png = k.renderCard({ title, kategori: kat, kaynak: '', kaynakSayisi: 0, breaking: false });
   const url = await (upload || k.uploadPng)(png, { id: `bk-${story.id}`, now, dir: 'visuals' });
   return { url, kind: 'kart', credit: 'Haber Akışı', license: '', source_url: '', file: `kart:${story.id}`, stored: true };
 }

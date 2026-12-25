@@ -87,16 +87,25 @@ const UST = 124; // üst çizginin altı
 const ALT = 600; // alt çizgi
 const KENAR = 56;
 
-/** Marka işareti: koyu karede mavi liste simgesi + "HABER AKIŞI". */
-function marka(x, y) {
-  const s = (sx, sy, w) => `<rect x="${x + sx}" y="${y + sy}" width="${w}" height="4.6" rx="2.3" fill="${MAVI}"/>`;
-  const n = (sy) => `<rect x="${x + 9}" y="${y + sy - 1}" width="6.6" height="6.6" rx="1.6" fill="${MAVI}"/>`;
-  return `<rect x="${x}" y="${y}" width="46" height="46" rx="10" fill="#15395A"/>${n(11)}${s(18.5, 11, 19)}${n(21)}${s(18.5, 21, 13)}${n(31)}${s(18.5, 31, 16)}
-  <text x="${x + 62}" y="${y + 32}" ${KALIN} font-size="26" fill="#FFFFFF">HABER AKIŞI</text>`;
+// Uygulama logosu (assets/logo.png: lacivert zemin, kırmızı canlı nokta)
+let logoUri = null;
+function logoDataUri() {
+  if (logoUri === null) {
+    try { logoUri = `data:image/png;base64,${require('node:fs').readFileSync(path.join(__dirname, '..', 'assets', 'logo.png')).toString('base64')}`; } catch { logoUri = ''; }
+  }
+  return logoUri;
 }
 
-/** Bütün kartların ortak çerçevesi: üstte marka, bölüm rozeti ve tarih; mavi çizgi; altta açıklama ve X hesabı. */
-function cerceve({ rozet = '', kirmizi = false, sag = '', alt = '', govde = '', foto = '', credit = '' }) {
+/** Marka işareti: uygulama logosu (ince kenarlı yuvarlak kare) + "HABER AKIŞI". */
+function marka(x, y) {
+  const uri = logoDataUri();
+  return `<clipPath id="lg"><rect x="${x}" y="${y}" width="50" height="50" rx="11"/></clipPath>
+  ${uri ? `<image href="${uri}" xlink:href="${uri}" x="${x}" y="${y}" width="50" height="50" clip-path="url(#lg)"/>` : ''}<rect x="${x}" y="${y}" width="50" height="50" rx="11" fill="none" stroke="#3A5F8C"/>
+  <text x="${x + 66}" y="${y + 34}" ${KALIN} font-size="26" fill="#FFFFFF">HABER AKIŞI</text>`;
+}
+
+/** Bütün kartların ortak çerçevesi: üstte marka ve bölüm rozeti (tarih yok: sahibin isteği); mavi çizgi; altta açıklama ve X hesabı. */
+function cerceve({ rozet = '', kirmizi = false, alt = '', govde = '', foto = '', credit = '' }) {
   const renk = kirmizi ? RED : MAVI;
   const izgara = [];
   for (let x = KENAR; x < W; x += 54.5) izgara.push(`M${x.toFixed(1)} ${UST}V${ALT}`);
@@ -120,9 +129,8 @@ function cerceve({ rozet = '', kirmizi = false, sag = '', alt = '', govde = '', 
   <rect y="${UST - 3}" width="${W}" height="5" fill="${renk}"/>
   <rect y="${ALT}" width="${W}" height="${H - ALT}" fill="#0F1D31"/>
   <rect y="${ALT - 1}" width="${W}" height="2" fill="${renk}"/>
-  ${marka(KENAR, 38)}
-  ${rozet ? `<rect x="330" y="45" width="${rw}" height="33" rx="16.5" fill="${kirmizi ? RED : '#143352'}" stroke="${kirmizi ? RED : '#2C6C96'}"/><text x="${330 + rw / 2}" y="67.5" text-anchor="middle" ${KALIN} font-size="16" fill="${kirmizi ? '#FFFFFF' : MAVI}">${esc(buyuk(rozet))}</text>` : ''}
-  ${sag ? `<text x="${W - KENAR}" y="71" text-anchor="end" ${FONT} font-size="24" fill="${GRI}">${esc(sag)}</text>` : ''}
+  ${marka(KENAR, 36)}
+  ${rozet ? `<rect x="336" y="45" width="${rw}" height="33" rx="16.5" fill="${kirmizi ? RED : '#143352'}" stroke="${kirmizi ? RED : '#2C6C96'}"/><text x="${336 + rw / 2}" y="67.5" text-anchor="middle" ${KALIN} font-size="16" fill="${kirmizi ? '#FFFFFF' : MAVI}">${esc(buyuk(rozet))}</text>` : ''}
   ${govde}
   ${credit ? `<text x="${W - KENAR}" y="${ALT - 12}" text-anchor="end" ${FONT} font-size="14" fill="#D5DFEC" fill-opacity="0.9">${esc(String(credit).slice(0, 80))}</text>` : ''}
   <text x="${KENAR}" y="${H - 31}" ${FONT} font-size="19" fill="${GRI}">${esc(alt || 'haberakisi.web.app')}</text>
@@ -157,7 +165,7 @@ function kutuBoyu({ metin, kat, w, enCok, sizes }) {
  * Tek haber kartı (saf fonksiyon): ortada tek geniş kutu.
  * variant: 'sondakika' → kırmızı şerit ve rozet, 'onemli' → "ÖNEMLİ GELİŞME" rozeti.
  */
-function cardSvg({ title, kategori = '', kaynak = '', kaynakSayisi = 0, breaking = false, tarih = '', variant = '' }) {
+function cardSvg({ title, kategori = '', kaynak = '', kaynakSayisi = 0, breaking = false, variant = '' }) {
   const kirmizi = breaking || variant === 'sondakika';
   const kat = kategori && kategori !== 'Son Dakika' ? kategori : 'Gündem';
   const w = W - KENAR * 2;
@@ -165,20 +173,20 @@ function cardSvg({ title, kategori = '', kaynak = '', kaynakSayisi = 0, breaking
   const h = Math.max(230, kutuBoyu({ metin: title, kat, w, enCok: 400, sizes }));
   const alt = [kaynakSayisi >= 2 ? `${kaynakSayisi} kaynak doğruladı` : kaynak ? `Kaynak: ${kaynak}` : '', 'haberakisi.web.app'].filter(Boolean).join(' · ');
   return cerceve({
-    rozet: kirmizi ? 'Son Dakika' : variant === 'onemli' ? 'Önemli Gelişme' : '', kirmizi, sag: tarih, alt,
+    rozet: kirmizi ? 'Son Dakika' : variant === 'onemli' ? 'Önemli Gelişme' : '', kirmizi, alt,
     govde: haberKutusu({ x: KENAR, y: Math.round((UST + ALT) / 2 - h / 2), w, h, kat, metin: title, renk: kirmizi ? RED : MAVI, sizes }),
   });
 }
 const variantSvg = cardSvg;
 
 /** Fotoğraflı kart: aynı çerçeve, ortada olayın lisanslı fotoğrafı, altta haber kutusu; fotoğraf hakkı sağ altta. */
-function photoCardSvg({ title, kategori = '', breaking = false, tarih = '', photo, credit = '', kaynakSayisi = 0 }) {
+function photoCardSvg({ title, kategori = '', breaking = false, photo, credit = '', kaynakSayisi = 0 }) {
   const kat = kategori && kategori !== 'Son Dakika' ? kategori : 'Gündem';
   const w = W - KENAR * 2;
   const sizes = [44, 40, 36, 32];
   const h = kutuBoyu({ metin: title, kat, w, enCok: 250, sizes });
   return cerceve({
-    rozet: breaking ? 'Son Dakika' : '', kirmizi: breaking, sag: tarih, foto: photo, credit,
+    rozet: breaking ? 'Son Dakika' : '', kirmizi: breaking, foto: photo, credit,
     alt: [kaynakSayisi >= 2 ? `${kaynakSayisi} kaynak doğruladı` : '', 'haberakisi.web.app'].filter(Boolean).join(' · '),
     govde: haberKutusu({ x: KENAR, y: ALT - (credit ? 38 : 26) - h, w, h, kat, metin: title, renk: breaking ? RED : MAVI, sizes, opak: 0.93 }),
   });
@@ -187,9 +195,9 @@ function photoCardSvg({ title, kategori = '', breaking = false, tarih = '', phot
 /**
  * Veri kartı (Gündem Analizi, akışlar, Resmî Gazete, piyasa): aynı çerçevede kutular. Saf fonksiyon.
  * maddeler: 2 madde yan yana, 3 madde alt alta, 4 madde 2×2 · satirlar: ad / değer / değişim · yoksa başlık + alanlar.
- * @param {{rozet: string, baslik?: string, sag?: string, alanlar?: Array<{ad, deger}>, satirlar?: Array<{ad, deger, degisim?, yukari?}>, alt?: string}} o
+ * @param {{rozet: string, baslik?: string, alanlar?: Array<{ad, deger}>, satirlar?: Array<{ad, deger, degisim?, yukari?}>, alt?: string}} o
  */
-function veriKartiSvg({ rozet, baslik = '', sag = '', alanlar = [], satirlar = [], maddeler = [], alt = '' }) {
+function veriKartiSvg({ rozet, baslik = '', alanlar = [], satirlar = [], maddeler = [], alt = '' }) {
   const w = W - KENAR * 2;
   const bas = UST + 30;
   const son = ALT - 28;
@@ -238,7 +246,7 @@ function veriKartiSvg({ rozet, baslik = '', sag = '', alanlar = [], satirlar = [
         `<text x="${x + 22}" y="${y + bh + 84}" ${KALIN} font-size="${f.size}" fill="#FFFFFF">${esc(f.lines[0])}</text>`);
     });
   }
-  return cerceve({ rozet, sag, alt, govde: parts.filter(Boolean).join('\n  ') });
+  return cerceve({ rozet, alt, govde: parts.filter(Boolean).join('\n  ') });
 }
 
 /** Veri kartını çizip yükler; hata olursa ''. */
@@ -343,8 +351,8 @@ function heroNumber(text) {
 }
 
 /** Dizinin KAPAK görseli: günün konuları (en fazla 4), aynı kutu düzeninde. items: [{ baslik, icon, acil }] */
-function coverSvg({ tarih = '', items = [] }) {
-  return veriKartiSvg({ rozet: 'Öne Çıkanlar', sag: tarih, maddeler: items.slice(0, 4).map((it) => ({ metin: it.baslik, kat: it.acil ? 'Son dakika' : '' })), alt: 'Günün öne çıkanları · haberakisi.web.app' });
+function coverSvg({ items = [] }) {
+  return veriKartiSvg({ rozet: 'Öne Çıkanlar', maddeler: items.slice(0, 4).map((it) => ({ metin: it.baslik, kat: it.acil ? 'Son dakika' : '' })), alt: 'Günün öne çıkanları · haberakisi.web.app' });
 }
 
 function renderSvg(svg) {
@@ -430,7 +438,6 @@ async function cardUrl({ id, title, kategori, kaynak, kaynakSayisi, breaking, no
     if (photoUrl && !photo) return '';
     const png = renderCard({
       title, kategori, kaynak, kaynakSayisi, breaking, photo, credit,
-      tarih: new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(now)),
     });
     return await uploadPng(png, { id, now, bucket });
   } catch {

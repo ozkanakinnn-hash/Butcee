@@ -4,7 +4,6 @@ import '../backend/news_repository.dart';
 import '../backend/schema/football_records.dart';
 import '../l10n/app_strings.dart';
 import '../widgets/live_matches.dart';
-import '../theme.dart';
 
 /// Maç detayı: büyük skor, durum ve goller — Firestore'dan canlı güncellenir.
 class MatchDetailPage extends StatelessWidget {
@@ -24,19 +23,6 @@ class MatchDetailPage extends StatelessWidget {
         builder: (context, snap) {
           final m = snap.data;
           if (m == null) return const Center(child: CircularProgressIndicator());
-          Widget team(MatchTeam t) => Expanded(
-            child: Column(
-              children: [
-                Text(t.code, style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900)),
-                const SizedBox(height: 10),
-                Text(
-                  t.name,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
-          );
           return ListView(
             // Uçtan uca ekranda son satır gezinme çubuğunun altında kalmasın
             padding: EdgeInsets.fromLTRB(20, 8, 20, 24 + MediaQuery.paddingOf(context).bottom),
@@ -48,41 +34,10 @@ class MatchDetailPage extends StatelessWidget {
                   style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
               const SizedBox(height: 16),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  team(m.home),
-                  Column(
-                    children: [
-                      Text(
-                        m.notStarted ? '–' : '${m.homeGoals} - ${m.awayGoals}',
-                        style: theme.textTheme.displaySmall?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (m.isLive) ...[const LiveDot(), const SizedBox(width: 6)],
-                          Text(
-                            matchStatusLabel(m, s),
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: m.isLive ? AppTheme.breaking : theme.colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  team(m.away),
-                ],
-              ),
+              MatchBoard(match: m, goals: false),
               const SizedBox(height: 28),
               Text(
-                s.goals.toUpperCase(),
+                s.upper(s.goals),
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w700,

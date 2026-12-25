@@ -88,7 +88,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: s.settings,
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SettingsPage(settings: widget.settings))),
+            onPressed: () => Navigator.of(context).push(SettingsPage.route(widget.settings, SettingsSection.notifications)),
           ),
         ],
       ),

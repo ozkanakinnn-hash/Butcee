@@ -172,7 +172,7 @@ class MarketPanel extends StatelessWidget {
               title: Text(s.settings),
               onTap: () {
                 Navigator.of(context).pop();
-                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SettingsPage(settings: settings)));
+                Navigator.of(context).push(SettingsPage.route(settings, SettingsSection.general));
               },
             ),
           ],
