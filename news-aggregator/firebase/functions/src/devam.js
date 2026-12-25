@@ -31,7 +31,7 @@ const TUR_SORU = 2; // turda en çok yapay zekâ sorusu (olay)
 const SORU_ARA_MS = 20 * 60_000; // aynı olay için iki soru arası
 const SORU_AZAMI = 6; // olay başına günlük soru
 const ITEM_AZAMI = 14;
-const DENEME_SURUM = 2;
+const DENEME_SURUM = 3;
 
 /** Yalanlama / düzeltme dili (katlanmış metinde). */
 const YALAN = /\byalanla(di|ndi|ma)|\basilsiz|gercegi yansitma|gercek disi|gercek (degil|olmadi)|dogru (degil|olmadi|olmayan)|dogruyu yansitma|\btekzip|\bdezenformasyon|\bduzeltme (yap|yayin|metni)|\bduzeltildi|\bduzeltti\b|\brevize (edildi|etti)|yanlis (bilgi|haber|aciklan|duyurul)|hayatta oldugu|\boldugu iddias\w+ .{0,40}(yalan|asilsiz)|\biddia\w* .{0,40}(yalan|asilsiz|dogru degil)|geri cekildi|dusuruldu/;
@@ -179,10 +179,21 @@ function json(r) {
   try { const t = String((r && r.text) || ''); return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch { return null; }
 }
 
-/** Türkçe harfleri düşmüş metin ("silahli saldirinin suphelisi yakalandi"): bazı modeller böyle yazıyor. */
-const harfsiz = (t) => {
+/**
+ * Türkçe harfleri düşmüş metin ("silahli saldirinin suphelisi yakalandi"): bazı modeller böyle yazıyor.
+ * 1) Uzun metinde Türkçe harf yok denecek kadar azsa; 2) kaynakta Türkçe harfli geçen bir kelime harfsiz yazılmışsa.
+ * Yalnız orana bakmak yetmez: "Merkez Bankası politika faizini sabit tuttu" doğru yazılmıştır ama oranı düşüktür.
+ */
+const OZEL = /[çğıöşüÇĞİÖŞÜ]/g;
+const kelimeler = (t) => (String(t || '').match(/\p{L}{5,}/gu) || []).map((k) => k.toLocaleLowerCase('tr'));
+const duzHarf = (k) => k.replace(/[çğıöşü]/g, (h) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' }[h]));
+const harfsiz = (t, kaynak = []) => {
   const harf = (String(t).match(/\p{L}/gu) || []).length;
-  return harf >= 25 && (String(t).match(/[çğıöşüÇĞİÖŞÜ]/g) || []).length / harf < 0.04;
+  if (harf >= 40 && (String(t).match(OZEL) || []).length / harf < 0.03) return true;
+  const bilinen = new Set(kaynak.flatMap(kelimeler));
+  const dogrusu = new Set([...bilinen].filter((k) => duzHarf(k) !== k).map(duzHarf));
+  // Büyük I ile başlayan "Istanbul" Türkçe küçültmede "ıstanbul" olur; ikisi de düz hâliyle aranır
+  return kelimeler(t).some((k) => !bilinen.has(k) && k.replace(/^ı/, 'i') === duzHarf(k) && dogrusu.has(duzHarf(k)));
 };
 const rakamlar = (t) => (String(t).match(/\d+(?:[.,]\d+)*/g) || []);
 const temiz = (t, n) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -205,8 +216,8 @@ function denetle(ai, o, items) {
   if (v.ozet.length < 30 || v.ozet.length > 260) return red('özet boyu');
   const hepsi = [v.baslik, v.ozet, v.yanlis, v.dogru].join(' ');
   if (EMOJI.test(hepsi) || /[!?<>{}]|https?:/.test(hepsi)) return red('yasak karakter');
-  if ([v.baslik, v.ozet, v.yanlis, v.dogru].some(harfsiz)) return red('Türkçe harfler eksik');
   const kaynak = [...kanit.map(metinOf), o.eski, o.t];
+  if (harfsiz([v.baslik, v.ozet, v.yanlis, v.dogru].filter(Boolean).join('. '), kaynak)) return red('Türkçe harfler eksik');
   const izinli = new Set(rakamlar(kaynak.join(' ')));
   const uydurma = rakamlar(hepsi).find((n) => !izinli.has(n));
   if (uydurma) return red(`kaynakta olmayan rakam: ${uydurma}`);

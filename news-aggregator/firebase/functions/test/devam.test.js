@@ -154,6 +154,13 @@ test('Türkçe harfleri düşen ya da kopya metin öteki sağlayıcıya bir kez 
   assert.equal(D.harfsiz("Edremit'teki silahli saldirinin suphelisi yakalandi"), true);
   assert.equal(D.harfsiz("Edremit'teki silahlı saldırının şüphelisi yakalandı"), false);
   assert.equal(D.harfsiz('NATO'), false);
+  // Doğru yazılmış ama Türkçe harfi az olan başlık elenmez
+  assert.equal(D.harfsiz('Merkez Bankası politika faizini sabit tuttu', ['Merkez Bankası faizi sabit tuttu']), false);
+  assert.equal(D.harfsiz('Bakan Fidan Moskova\'da temaslara devam', ['Dışişleri Bakanı Fidan Moskova\'da']), false);
+  // Kısmen düşen harf kaynakla karşılaştırılarak yakalanır
+  assert.equal(D.harfsiz("Boğaz'da gemi trafigi yeniden açıldı", ["İstanbul Boğazı'nda gemi trafiği açıldı"]), true);
+  assert.equal(D.harfsiz("Istanbul Bogazi yeniden açıldı", ["İstanbul Boğazı açıldı"]), true);
+  assert.equal(D.harfsiz("Boğaz'da gemi trafiği yeniden açıldı", ["İstanbul Boğazı'nda gemi trafiği açıldı"]), false);
   const bozuk = { ...GELISME, baslik: "Konya'da coken binada can kaybi 3 oldu", ozet: "Saglik Bakani Memisoglu, Konya'daki cokmede olenlerin sayisinin 3 oldugunu duyurdu." };
   const [o] = D.olaylar([kayit()], NOW);
   const istekler = [];
