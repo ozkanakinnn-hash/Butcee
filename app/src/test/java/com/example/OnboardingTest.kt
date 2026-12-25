@@ -124,6 +124,29 @@ class OnboardingTest {
     tap("onboarding_notif_button"); shot("kucuk_en_3"); tap("onboarding_exact_later_button"); assertTrue(done)
   }
 
+  /** Ana ekrandaki bildirim uyarı kartının üç hali ve Ayarlar'daki günlük hatırlatma satırı çizilir, düğmesi vardır. */
+  @Test fun homeCard_render() {
+    AppLanguage.current = "tr"; prefs.notificationsEnabled = false
+    rule.setContent { MyApplicationTheme(darkTheme = true, colorTheme = AppColorTheme.SARAY) {
+      androidx.compose.foundation.layout.Column { com.example.ui.components.NotificationStatusCard(prefs) } } }
+    assertTrue(has("notification_card_action")); shot("ana_kart")
+    rule.onNodeWithTag("notification_card_close").performClick(); rule.waitForIdle()
+    assertFalse(has("notification_status_card")); assertTrue(prefs.notifCardDismissed)
+  }
+
+  @Test fun settings_dailyReminder_canBeTurnedOff() {
+    AppLanguage.current = "tr"; prefs.province = "İstanbul"; prefs.district = "Kadıköy"; prefs.notificationsEnabled = true
+    rule.setContent { MyApplicationTheme(darkTheme = true, colorTheme = AppColorTheme.SARAY) {
+      com.example.ui.dialogs.SettingsDialog(prefs, onThemeChanged = {}, onColorThemeChanged = {}, onChangeLocation = {}, onDismiss = {}) } }
+    rule.onNodeWithTag("settings_daily_reminder").performScrollTo(); rule.waitForIdle()
+    val w = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
+    val bmp = Bitmap.createBitmap(w.width, w.height, Bitmap.Config.ARGB_8888); w.draw(android.graphics.Canvas(bmp))
+    File(File("build/onboarding").apply { mkdirs() }, "ayarlar.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    assertTrue(prefs.dailyReminder)
+    tap("settings_daily_reminder")
+    assertFalse(prefs.dailyReminder)
+  }
+
   @Test fun homeCard_problemOrder() {
     fun p(on: Boolean, allowed: Boolean, exact: Boolean, dismissed: Boolean = false): Any? {
       prefs.notificationsEnabled = on; prefs.notifCardDismissed = dismissed

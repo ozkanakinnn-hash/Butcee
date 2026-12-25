@@ -492,7 +492,9 @@ fun SettingsDialog(
                   isRemindBeforeChecked = remindBeforeIftar,
                   onRemindBeforeChanged = { remindBeforeIftar = it; prefs.remindBeforeIftar = it },
                   minutes = remindBeforeIftarMin,
-                  onMinutesChanged = { remindBeforeIftarMin = it; prefs.remindBeforeIftarMinutes = it }
+                  onMinutesChanged = { remindBeforeIftarMin = it; prefs.remindBeforeIftarMinutes = it },
+                  // Hiç dokunulmadıysa yalnız oruç günlerinde (iftar) hatırlatır; elle açılırsa her gün
+                  beforeNote = if (remindBeforeIftar && !prefs.remindBeforeAksamChosen) tx("oruç günleri", "fasting days") else null
                 )
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
@@ -794,7 +796,8 @@ private fun PrayerReminderItem(
   isRemindBeforeChecked: Boolean,
   onRemindBeforeChanged: (Boolean) -> Unit,
   minutes: Int,
-  onMinutesChanged: (Int) -> Unit
+  onMinutesChanged: (Int) -> Unit,
+  beforeNote: String? = null
 ) {
   Column(modifier = Modifier.fillMaxWidth()) {
     // Exact time switch
@@ -819,15 +822,11 @@ private fun PrayerReminderItem(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
       ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-          Switch(
-            checked = isRemindBeforeChecked,
-            onCheckedChange = onRemindBeforeChanged,
-            modifier = Modifier.size(36.dp)
-          )
+        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+          Switch(checked = isRemindBeforeChecked, onCheckedChange = onRemindBeforeChanged)
           Spacer(modifier = Modifier.width(8.dp))
           Text(
-            text = t("Vaktinden Önce Hatırlat"),
+            text = t("Vaktinden Önce Hatırlat") + (beforeNote?.let { " ($it)" } ?: ""),
             fontSize = 11.sp,
             color = if (isRemindBeforeChecked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
           )
@@ -839,11 +838,11 @@ private fun PrayerReminderItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
           ) {
-            IconButton(
-              onClick = { if (minutes > 5) onMinutesChanged(minutes - 5) },
-              modifier = Modifier.size(26.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+            Box(
+              modifier = Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer).clickable { if (minutes > 5) onMinutesChanged(minutes - 5) },
+              contentAlignment = Alignment.Center
             ) {
-              Icon(imageVector = Icons.Default.Remove, contentDescription = t("Azalt"), modifier = Modifier.size(12.dp))
+              Icon(imageVector = Icons.Default.Remove, contentDescription = t("Azalt"), modifier = Modifier.size(16.dp))
             }
 
             Box(
@@ -853,18 +852,18 @@ private fun PrayerReminderItem(
                 .padding(horizontal = 8.dp, vertical = 2.dp)
             ) {
               Text(
-                text = "$minutes dk",
+                text = "$minutes " + tx("dk", "min"),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
               )
             }
 
-            IconButton(
-              onClick = { if (minutes < 60) onMinutesChanged(minutes + 5) },
-              modifier = Modifier.size(26.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+            Box(
+              modifier = Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer).clickable { if (minutes < 60) onMinutesChanged(minutes + 5) },
+              contentAlignment = Alignment.Center
             ) {
-              Icon(imageVector = Icons.Default.Add, contentDescription = t("Arttır"), modifier = Modifier.size(12.dp))
+              Icon(imageVector = Icons.Default.Add, contentDescription = t("Arttır"), modifier = Modifier.size(16.dp))
             }
           }
         }
