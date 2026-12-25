@@ -31,7 +31,7 @@ def bak(ad, ok, not_=""):
     print("DENETİM", "tamam" if ok else "EKSİK", ad, not_)
     if not ok: E.append(ad)
 v = next(v for v in call("GET", f"/apps/{aid}/appStoreVersions?filter[platform]=IOS&limit=5")["data"] if v["attributes"]["appStoreState"] != "READY_FOR_SALE")
-a = v["attributes"]; bak("sürüm taslağı", a["appStoreState"] == "PREPARE_FOR_SUBMISSION", a["appStoreState"]); bak("telif satırı", a.get("copyright")); bak("elle yayın", a.get("releaseType") == "MANUAL", a.get("releaseType"))
+a = v["attributes"]; bak("sürüm taslağı", a["appStoreState"] in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED"), a["appStoreState"]); bak("telif satırı", a.get("copyright")); bak("elle yayın", a.get("releaseType") == "MANUAL", a.get("releaseType"))
 b = (call("GET", f"/appStoreVersions/{v['id']}/build", soft=True) or {}).get("data"); son = call("GET", f"/builds?filter[app]={aid}&sort=-uploadedDate&limit=1")["data"]
 bak("en yeni yapı bağlı", b and son and b["id"] == son[0]["id"] and b["attributes"]["processingState"] == "VALID", b and b["attributes"]["version"]); bak("şifreleme beyanı", b and b["attributes"].get("usesNonExemptEncryption") is False)
 for l in call("GET", f"/appStoreVersions/{v['id']}/appStoreVersionLocalizations")["data"]:

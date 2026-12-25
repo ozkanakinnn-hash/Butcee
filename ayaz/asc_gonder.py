@@ -15,13 +15,13 @@ aid = app["id"]
 v = next((x for x in call("GET", f"/apps/{aid}/appStoreVersions?filter[platform]=IOS&limit=5")["data"] if x["attributes"]["versionString"] == VERSION), None) or sys.exit("DURDU: sürüm yok")
 b = call("GET", f"/appStoreVersions/{v['id']}/build").get("data"); a = v["attributes"]
 print("DURUM önce:", VERSION, a["appStoreState"], "| yapı", b and b["attributes"]["version"], "| yayın", a["releaseType"])
-if a["appStoreState"] not in ("PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW"): sys.exit("DURDU: sürüm gönderilebilir durumda değil")
+if a["appStoreState"] not in ("PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "DEVELOPER_REJECTED"): sys.exit("DURDU: sürüm gönderilebilir durumda değil")
 if not b or b["attributes"]["version"] != YAPI or b["attributes"]["processingState"] != "VALID": sys.exit("DURDU: beklenen yapı bağlı değil")
 if a["releaseType"] != "MANUAL": sys.exit("DURDU: yayın türü elle değil")
 p = next((x for x in call("GET", f"/apps/{aid}/inAppPurchasesV2?limit=50")["data"] if x["attributes"]["productId"] == URUN), None) or sys.exit("DURDU: ürün yok")
 pv = call("GET", f"{V2}/inAppPurchases/{p['id']}/versions")["data"]
 print("DURUM ürün:", URUN, p["attributes"]["state"], "| ürün sürümleri", [x["attributes"].get("state") for x in pv])
-u = next((x for x in pv if x["attributes"].get("state") in ("PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW")), None) or sys.exit("DURDU: gönderilebilir ürün sürümü yok")
+u = next((x for x in pv if x["attributes"].get("state") in ("PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "DEVELOPER_REJECTED")), None) or sys.exit("DURDU: gönderilebilir ürün sürümü yok")
 
 # 2) Taslak gönderim: önce uygulama sürümü, sonra ürün
 S = call("GET", f"/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW")["data"]
