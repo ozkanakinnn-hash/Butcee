@@ -46,10 +46,20 @@ jobs:
         with:
           channel: stable
           cache: true
-      - uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@v2
+      # Sırdaki kopyalama satır sonlarını kurulumdaki onarıcı düzeltir; anahtar girişten hemen sonra silinir
+      - name: Sunucu bağımlılıkları (anahtar onarıcısı)
+        working-directory: news-aggregator/firebase/functions
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+      - name: Google girişi
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SA_DOSYA: ${{ runner.temp }}/sa.json
+        run: |
+          trap 'rm -f "$SA_DOSYA"' EXIT
+          (umask 077; printf '%s' "$SA" > "$SA_DOSYA")
+          node -e "const f=process.env.SA_DOSYA; const {readServiceAccount}=require('../firebase/functions/scripts/init-admin'); require('fs').writeFileSync(f, JSON.stringify(readServiceAccount(f)));"
+          gcloud auth activate-service-account --key-file="$SA_DOSYA" --project=haber-68a3c --quiet
       - name: Firebase yapılandırması
         run: |
           FIREBASE_TOKEN_ACCESS="$(gcloud auth print-access-token)" \
@@ -102,10 +112,20 @@ jobs:
         with:
           channel: stable
           cache: true
-      - uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@v2
+      # Sırdaki kopyalama satır sonlarını kurulumdaki onarıcı düzeltir; anahtar girişten hemen sonra silinir
+      - name: Sunucu bağımlılıkları (anahtar onarıcısı)
+        working-directory: news-aggregator/firebase/functions
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+      - name: Google girişi
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SA_DOSYA: ${{ runner.temp }}/sa.json
+        run: |
+          trap 'rm -f "$SA_DOSYA"' EXIT
+          (umask 077; printf '%s' "$SA" > "$SA_DOSYA")
+          node -e "const f=process.env.SA_DOSYA; const {readServiceAccount}=require('../firebase/functions/scripts/init-admin'); require('fs').writeFileSync(f, JSON.stringify(readServiceAccount(f)));"
+          gcloud auth activate-service-account --key-file="$SA_DOSYA" --project=haber-68a3c --quiet
       - name: Firebase yapılandırması
         run: |
           FIREBASE_TOKEN_ACCESS="$(gcloud auth print-access-token)" \
