@@ -165,7 +165,7 @@ class NewsApp extends StatelessWidget {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        home: _home(),
+        // Açılış sayfası onGenerateInitialRoutes'tadır; `home` birlikte verilirse Flutter hata verir.
         // 1.1.2: paylaşılan haber bağlantısı (https://haberakisi.web.app/h/<id>) uygulamada açılır (Android App Links).
         onGenerateRoute: (route) => _sharedArticleRoute(route.name),
         onGenerateInitialRoutes: (name) => [
