@@ -137,14 +137,20 @@ fun OnboardingScreen(
       }
     }
   }
+  val askLocation = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+  var askAgain by remember { androidx.compose.runtime.mutableIntStateOf(0) }
   val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-    if (granted.values.any { it } || AutoLocation.hasPermission(context)) findMe()
+    // Boş yanıt: izin penceresi hiç açılmadan iptal edilmiş, kullanıcı reddetmiş değil → bir kez daha sor
+    if (granted.isEmpty() && askAgain == 0 && !AutoLocation.hasPermission(context)) askAgain = 1
+    else if (granted.values.any { it } || AutoLocation.hasPermission(context)) findMe()
     else {
       problem = tx("Sorun değil, izin vermeden de kullanabilirsin. Şehrini listeden seç.",
         "No problem, you can use the app without it. Choose your city from the list.")
       showList = true
     }
   }
+
+  LaunchedEffect(askAgain) { if (askAgain == 1) { kotlinx.coroutines.delay(700); locationPermission.launch(askLocation) } }
 
   // ── Bildirim ──
   fun notificationsOn() {
@@ -175,7 +181,7 @@ fun OnboardingScreen(
             Spacer(Modifier.height(28.dp))
             BigButton(tx("Konumumu bul", "Find my location"), Icons.Default.MyLocation, "onboarding_gps_button", busy = searching) {
               if (AutoLocation.hasPermission(context)) findMe()
-              else locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+              else locationPermission.launch(askLocation)
             }
             Spacer(Modifier.height(12.dp))
             OutlinedButton(

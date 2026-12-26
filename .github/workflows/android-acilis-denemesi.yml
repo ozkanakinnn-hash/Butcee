@@ -62,6 +62,7 @@ jobs:
           - { api: 26, betik: ekran, tur: 2 }
           - { api: 26, betik: ekran, tur: 3 }
           - { api: 31, betik: ekran }
+          - { api: 33, betik: acilis, tur: 2 }
           - { api: 34, betik: ekran }
           - { api: 34, betik: ekran, tur: 2 }
           - { api: 34, betik: ekran, tur: 3 }

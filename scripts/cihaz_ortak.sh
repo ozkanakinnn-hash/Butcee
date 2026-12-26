@@ -2,7 +2,7 @@
 # Cihaz denemelerinin ortak işlevleri (P, API, L, BAD değişkenlerini çağıran betik verir)
 # Yanıt vermeyen bir emülatör komutu denemeyi sonsuza kadar bekletmesin; hangi komutun takıldığı yazılır
 adb () { local s=60 c; [ "$1" = install ] && s=240; [ "$1" = wait-for-device ] && s=300; timeout $s "$ADB" "$@"; c=$?; [ $c = 124 ] && echo "  ZAMANASIMI adb $(echo "$*" | cut -c1-90)" >&2; return $c; }
-ADB=$(command -v adb)
+ADB=$(type -P adb)
 img () { adb exec-out screencap -p > s.png 2>/dev/null; python3 - "$1" <<'PY'
 import sys, io, base64
 from PIL import Image
@@ -72,7 +72,7 @@ vakit () { # ad  bildirim-no  gün(MMDD)  SS:DD  yıl
 import re,sys,datetime as d
 s=sys.stdin.read(); i=[m.start() for m in re.finditer(r'NotificationRecord\(.*pkg=$P .*id=$2 ',s)]
 m=re.search(r'mCreationTimeMs=(\d+)',s[i[0]:]) if i else None
-print((d.datetime.fromtimestamp(int(m[1])/1000,d.timezone(d.timedelta(hours=3)))).strftime('%H:%M:%S') if m else '?')")
-  echo "VAKIT api=$API $1 beklenen=$4:00 geldi=$gec gonderildi=$an"; [ "$gec" = yok ] && BAD=1
+print((d.datetime.fromtimestamp(int(m[1])/1000,d.timezone(d.timedelta(hours=3)))).strftime('%M:%S') if m else '?')")
+  echo "VAKIT api=$API $1 beklenen=$4:00 geldi=$gec gonderildi=dk:sn=$an"; [ "$gec" = yok ] && BAD=1
   adb shell dumpsys deviceidle unforce >/dev/null 2>&1; adb shell dumpsys battery reset >/dev/null; adb shell input keyevent 224; adb shell input keyevent 82
 }
