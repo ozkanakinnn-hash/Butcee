@@ -169,6 +169,16 @@ async function main() {
       for (const [id, d] of Object.entries(dv.k || {}).filter(([, d]) => d.karar).slice(-12)) line(`   DEVAM ${id.slice(0, 6)} (${(d.items || []).length} haber, ${d.soru} soru) ${String(d.karar).slice(0, 160)}`);
       const dd = Object.values(((await db.doc('notify_state/devam_deneme').get()).data() || {}).k || {}); if (dd.length) { line(`  Devam denemesi: ${dd.filter((x) => x.tur === x.b).length}/${dd.length} doğru`); for (const x of dd) line(`   DENEME ${x.tur === x.b ? '✓' : '✗'} beklenen ${x.b} karar ${x.tur} | ${x.a} → ${String(x.metin || x.neden).replace(/\n/g, ' / ').slice(0, 330)}`); } }
     { const ib = (await db.doc('notify_state/ilk_bilgi').get()).data() || {}; line(`  İlk bilgi: gün ${ib.gun || '-'} | hakeme sorulan ${ib.soru || 0} | yayınlanan ${ib.yayin || 0}`); for (const d of Object.values(ib.k || {}).sort((x, y) => y.at - x.at).slice(0, 15)) line(`   ${new Date(d.at).toISOString().slice(11, 16)} ${d.sonuc}${d.teyit_dk != null ? ` (${d.teyit_dk} dk)` : ''} | ${d.b || ''}${d.neden ? ` — ${d.neden}` : ''}`); }
+    { const st = (await db.doc('notify_state/ilk_bildirim').get()).data() || {}; const l = (st.liste || []).slice(-40);
+      line(`  İlk bildirim: gönderim ${((await db.doc('app_meta/social').get()).data() || {}).ilk_bildirim === true ? 'AÇIK' : 'kapalı (deneme)'} | kayıt ${l.length}`);
+      const bil = l.length ? (await db.collection('notifications').where('sent_at', '>=', new Date(l[0].at - 600_000)).limit(500).get()).docs.map((d) => d.data()) : [];
+      const { ayniOlay } = require('../src/gonderilen');
+      for (const x of l) {
+        const a = (await db.doc(`articles/${x.id}`).get()).data() || {};
+        const n = bil.filter((d) => d.type === 'article' && (ayniOlay(x.b, d.haber) || ayniOlay(x.h, d.article_title))).map((d) => d.sent_at.toMillis()).sort((p, q) => p - q)[0];
+        line(`   İLK ${new Date(x.at + 3 * 3_600_000).toISOString().slice(5, 16)} ${x.durum}${x.engel ? ` (${x.engel})` : ''} | ${x.s}, ${x.dk} dk | ${x.b} | şimdi ${a.source_count || 1} yayıncı${a.verified === true ? '' : ', yayında değil'} | normal bildirim ${n ? `${Math.round((n - x.at) / 60_000)} dk sonra` : 'yok'}`);
+        if (!x.engel) line(`      METİN ${String(x.m).replace(/\n/g, ' / ')}`);
+      } }
     { const nb = require('../src/nobetci'); const st = await nb.oku(db); line(`  Nöbetçi: ${JSON.stringify(nb.durum(st))} · bugün ${JSON.stringify((st.gunler || {})[nb.gunOf(Date.now())] || {})}`); }
     line(`  Ücretli işler (96 sa): ${isler.size} → ${JSON.stringify(say)}`);
     for (const d of isler.docs.filter((x) => x.get('error')).slice(-5)) line(`   ! ${d.get('role')}/${d.get('status')}: ${String(d.get('error')).slice(0, 160)}`);

@@ -11,7 +11,7 @@
  *  - Hakem: önce ücretsiz model kendi sorusuyla (SORU), "acil" derse OpenAI hakemi de sorulur; biri "hayır" derse ya da
  *    ücretsiz model yanıt vermezse GÖSTERİLMEZ
  *  - Metin kendi cümlemiz (editör özetinin doğrulayıcısından geçer) ve kaynağı adıyla söyler
- *  - Bildirim ve X hikâye kurallarıyla çalışır, buradan etkilenmez; web sitesinde ve /h/ sayfasında görünmez
+ *  - X hikâye kurallarıyla çalışır, buradan etkilenmez; bildirim src/ilk-bildirim.js'de (varsayılan: yalnız deneme kaydı); web sitesinde ve /h/ sayfasında görünmez
  *  - İkinci yayıncı gelince editör özeti normal habere çevirir (ilk_bilgi silinir); 30 dk içinde gelmezse kaldırılır
  * Kapatmak: app_meta/social.ilk_bilgi = false. Durum: notify_state/ilk_bilgi
  */
@@ -75,6 +75,7 @@ async function ilkHakem(db, story, { aiCfg = {}, now = Date.now(), generate, pai
       const sources = [{ id: story.id, title: story.title, source: story.srcs[0] }];
       const p = await (paidOnce || require('./openai-editor').paidOnce)(db, { role: 'flas', jobKey: `ilk:${story.id}`, purpose: 'judge', ajan: 'hakem', sources, draft: null }, { aiCfg, now });
       if (p && p.status === 'ok' && p.decision === 'reject') return { acil: false, neden: p.gerekce || 'hakem' };
+      if (p && p.status === 'ok' && p.decision === 'accept') return { ...k, cift: true }; // iki denetim de "acil": bildirim adayı
     } catch { /* ücretli hakem yoksa ücretsiz modelin kararı geçerli */ }
   }
   return k;
@@ -175,7 +176,7 @@ async function hakemDene(db, { now = Date.now(), generate, adet = 4 } = {}) {
   return sira.length;
 }
 
-async function runIlkBilgi(db, { now = Date.now(), generate, hakem } = {}) {
+async function runIlkBilgi(db, { now = Date.now(), generate, hakem, messaging } = {}) {
   const ref = db.doc('notify_state/ilk_bilgi');
   const [soc, newsSnap, stSnap] = await Promise.all([db.doc('app_meta/social').get(), db.doc('notify_state/news').get(), ref.get()]);
   const st = stSnap.data() || {};
@@ -205,6 +206,8 @@ async function runIlkBilgi(db, { now = Date.now(), generate, hakem } = {}) {
       if (!v) { kayit('bekle'); continue; }
       if (!(await yayinla(db, s, v, now))) { kayit('gerek yok'); continue; }
       kayit('yayin'); yayin += 1; out.status = 'tamam';
+      // Tek yayıncılı büyük olay bildirimi: ayar açık değilse yalnız "gönderilseydi" kaydı (src/ilk-bildirim.js)
+      try { const b = await require('./ilk-bildirim').ilkBildirim(db, s, v, { cift: d.cift === true, acik: (soc.data() || {}).ilk_bildirim === true, now, messaging }); if (b) k[s.id].bildirim = b.engel || b.durum; } catch (err) { logger.warn('İlk bildirim hatası', { error: err.message }); }
       out.yayinlanan = [...(out.yayinlanan || []), `${v.title} (${s.srcs[0]}, ${Math.round((now - s.first_ms) / 60_000)} dk)`];
     }
   }
