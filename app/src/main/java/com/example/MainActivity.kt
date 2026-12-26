@@ -186,6 +186,13 @@ class MainActivity : ComponentActivity() {
     }
   }
 
+  /** Pencere açılıp kapandıkça odak değişir: yeni açılan iletişim kutuları da korunur. */
+  override fun onWindowFocusChanged(hasFocus: Boolean) {
+    super.onWindowFocusChanged(hasFocus)
+    com.example.util.ScrollCaptureGuard.apply()
+    window.decorView.post { com.example.util.ScrollCaptureGuard.apply() }
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     AppHolder.context = applicationContext

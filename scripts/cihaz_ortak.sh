@@ -17,6 +17,12 @@ start () { adb shell settings put global hide_error_dialogs 1; adb shell monkey 
 tap () { # yazısı eşleşen ilk öğeye dokun
   # Ekran okuma bazen başarısız olur (imleç yanıp sönerken); eski dökümle yanlış karar verme, yeniden dene
   local k; for k in 1 2 3; do adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml 2>&1 | grep -q "dumped to" && break; sleep 1; done; adb shell cat /sdcard/u.xml > u.xml 2>/dev/null
+  # Emülatörün kendi "… yanıt vermiyor" penceresi açıksa "Bekle"ye bas ve yeniden oku; bizim uygulamamızsa hatadır
+  if [ -z "$2" ] && grep -qE "isn.t responding|isn&apos;t responding|isn&#39;t responding|yanıt vermiyor" u.xml; then
+    grep -oE 'text="[^"]*(responding|yanıt vermiyor)[^"]*"' u.xml | head -1 | sed 's/^/  PENCERE /'
+    grep -E 'text="Ezan[^"]*(responding|yanıt vermiyor)' u.xml >/dev/null && BAD=1
+    tap "^(Wait|Bekle)$" ic; sleep 2; tap "$1" ic; return $?
+  fi
   XY=$(python3 - "$1" <<'PY'
 import re, sys
 s = open("u.xml", encoding="utf-8", errors="ignore").read()
