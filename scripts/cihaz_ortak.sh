@@ -65,6 +65,11 @@ rastgele () {
 DENY="^(İzin verme|Reddet|REDDET|DENY|Deny|Don.t allow)$|permission_deny_button$"
 ALLOW="permission_allow_foreground_only_button$|permission_allow_button$"
 pref () { adb shell cat /data/data/$P/shared_prefs/ramazan_rehberi_prefs.xml | python3 -c "import re,sys; m=re.search(r'name=\"$1\"(?: value=\"([^\"]*)\"|>([^<]*)<)', sys.stdin.read()); print((m.group(1) or m.group(2)) if m else '')"; }
+# Uygulamanın o anki bildirim başlık ve metinleri
+metin () { adb shell dumpsys notification --noredact 2>/dev/null | python3 -c "
+import re,sys
+s=sys.stdin.read()
+print(' | '.join(dict.fromkeys(' / '.join(re.findall(r'android\.(?:title|text)=\w+ \(([^\n]*)\)',b)[:2]) for b in s.split('NotificationRecord(')[1:] if 'pkg=$P ' in b[:300])) or '-')"; }
 # Gerçek alarm denemesi: saat vakitten 25 sn öncesine alınır, telefon uyku moduna (Doze) sokulur, bildirimin geldiği ölçülür
 vakit () { # ad  bildirim-no  gün(MMDD)  SS:DD  yıl
   local when; when=$(python3 -c "import datetime as d; t=d.datetime.strptime('$5$3 $4','%Y%m%d %H:%M')-d.timedelta(seconds=25); print(t.strftime('%m%d%H%M%Y.%S'))")
@@ -80,7 +85,7 @@ import re,sys,datetime as d
 s=sys.stdin.read(); i=[m.start() for m in re.finditer(r'NotificationRecord\(.*pkg=$P .*id=$2 ',s)]
 m=re.search(r'mCreationTimeMs=(\d+)',s[i[0]:]) if i else None
 print((d.datetime.fromtimestamp(int(m[1])/1000,d.timezone(d.timedelta(hours=3)))).strftime('%M:%S') if m else '?')")
-  echo "VAKIT api=$API $1 beklenen=$4:00 geldi=$gec gonderildi=dk:sn=$an"; [ "$gec" = yok ] && BAD=1
+  echo "VAKIT api=$API $1 beklenen=$4:00 geldi=$gec gonderildi=dk:sn=$an metin=$(metin)"; [ "$gec" = yok ] && BAD=1
   [ $API -gt 24 ] || return 0
   adb shell dumpsys deviceidle unforce >/dev/null 2>&1; adb shell dumpsys battery reset >/dev/null; adb shell input keyevent 224; adb shell input keyevent 82
 }

@@ -31,7 +31,9 @@ for L in tr-TR en-US; do
     adb shell input keyevent 3; sleep 2
     # Ertesi gün: uygulama hiç açılmıyor, beş ezan ve günlük hatırlatma kendiliğinden gelmeli
     G=$(adb shell "date +%Y-%m-%d" | tr -d '\r'); D=$(python3 -c "import datetime as d; print((d.date.fromisoformat('$G')+d.timedelta(1)).strftime('%m%d %Y'))"); set -- $D
-    adb shell "date ${1}0100${2}.00" >/dev/null; sleep 5
+    adb shell "date ${1}0100${2}.00" >/dev/null
+    # Saat atlayınca dünden kalan alarm hemen düşer ve tablo yeni güne geçer: ikisi de bitsin, yoksa dünkü imsak ölçülür
+    sleep 25; echo "  gün geçişi: imsak=$(pref key_last_imsak) bildirim=$(metin)"
     vakit imsak 7201 $1 "$(pref key_last_imsak)" $2; vakit ogle 7202 $1 "$(pref key_last_ogle)" $2; vakit ikindi 7203 $1 "$(pref key_last_ikindi)" $2
     vakit aksam 7204 $1 "$(pref key_last_aksam)" $2; vakit yatsi 7205 $1 "$(pref key_last_yatsi)" $2; vakit gunluk 7304 $1 21:00 $2
     adb shell cmd statusbar expand-notifications; sleep 3; img "$API-$L-7"; adb shell cmd statusbar collapse; check bildirim-sonrasi

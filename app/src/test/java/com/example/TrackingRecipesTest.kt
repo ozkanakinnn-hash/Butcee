@@ -75,6 +75,7 @@ class TrackingRecipesTest {
     val all = RecipeBook.all(ctx)
     assertEquals(41, all.size)
     assertTrue(Course.entries.all { c -> all.any { it.course == c } })
+    AppLanguage.current = "tr" // önceki testin arka plan işi dili değiştirmiş olabilir
     assertEquals("1 ½ su bardağı kırmızı mercimek", Ingredient("1|su bardağı|kırmızı mercimek").text(1.5))
     assertEquals("kimyon, pul biber, kararınca", Ingredient("|| kimyon, pul biber").text(2.0))
     assertNotNull(RecipeBook.match(ctx, "Süzme Mercimek Çorbası"))
