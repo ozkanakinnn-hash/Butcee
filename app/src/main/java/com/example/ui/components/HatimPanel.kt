@@ -149,7 +149,7 @@ private fun HatimHero(state: HatimState) {
           drawPath(star(center, size.minDimension * 0.24f, 0.72f), pc)
           drawPath(star(center, size.minDimension * 0.24f, 0.72f), prim, style = Stroke(0.8.dp.toPx()))
         }
-        Text("%${(progress * 100).toInt()}", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = cs.onSurface)
+        Text(com.example.i18n.percent((progress * 100).toInt()), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = cs.onSurface)
       }
       Spacer(modifier = Modifier.width(16.dp))
       Column {

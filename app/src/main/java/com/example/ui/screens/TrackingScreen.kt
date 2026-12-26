@@ -142,7 +142,7 @@ fun TrackingScreen(
     val kazaLeft = KazaStore.Vakit.entries.sumOf { kaza.remaining(it) }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
       Kpi(tx("Seri", "Streak"), "${PrayerLog.streak(ctx)}", tx("En uzun ${PrayerLog.longestStreak(ctx)}", "Best ${PrayerLog.longestStreak(ctx)}"), Modifier.weight(1f), accent = true)
-      Kpi(if (mode == 0) tx("Bu hafta", "This week") else tx("Bu ay", "This month"), "%$pct", "${st.prayed}/${st.total} ${tx("vakit", "prayers")}", Modifier.weight(1f))
+      Kpi(if (mode == 0) tx("Bu hafta", "This week") else tx("Bu ay", "This month"), com.example.i18n.percent(pct), "${st.prayed}/${st.total} ${tx("vakit", "prayers")}", Modifier.weight(1f))
       Kpi(tx("Kaza", "Missed"), "$kazaLeft", tx("kalan ›", "remaining ›"), Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).clickable { onOpenKaza() }.testTag("tracking_kaza_kpi"))
     }
 
@@ -374,7 +374,7 @@ private fun PerVakitCard(todayTimes: PrayerTimes?, now: Calendar, onOpenWizard: 
         Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(Midnight.well)) {
           Box(Modifier.fillMaxWidth(r.toFloat().coerceIn(0f, 1f)).height(8.dp).clip(CircleShape).background(Midnight.selectedBrush))
         }
-        Text("%${Math.round(r * 100)}", Modifier.width(48.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Midnight.text,
+        Text(com.example.i18n.percent(Math.round(r * 100)), Modifier.width(48.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Midnight.text,
           textAlign = androidx.compose.ui.text.style.TextAlign.End)
       }
     }

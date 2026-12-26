@@ -15,7 +15,7 @@ Ortak nokta: hepsinin başlığında **"ezan vakti"** veya **"namaz vakitleri"**
 ## 2. Hedef kelimeler (öncelik sırası)
 - **Ana:** namaz vakitleri · ezan vakti · ezan · namaz vakti
 - **Güçlü ikincil:** kıble · kıble pusulası · imsakiye · iftar vakti · sahur · Diyanet
-- **Uzun kuyruk:** ezan sesi · Kur'an dinle · Kâbe canlı · zikirmatik · tesbih · Esmâü'l-Hüsnâ · kaza namazı · namaz takibi · cuma · kandil · widget · Wear OS
+- **Uzun kuyruk:** ezan sesi · zikirmatik · tesbih · kaza namazı · namaz takibi · cuma · kandil · widget · Wear OS
 - **İngilizce:** prayer times · azan · adhan · qibla · Quran · tasbih · Ramadan · Muslim
 
 Kural: Play'de ayrı bir "anahtar kelime" alanı yoktur. Kelimeler **başlık (30) > kısa açıklama (80) > uzun açıklama (4000)** sırasıyla etkiler. Kelime doldurmak (aynı kelimeyi art arda yazmak), rakip adı ve "1 numara / en iyi" gibi ifadeler yasaktır ve sıralamayı düşürür.
@@ -32,7 +32,7 @@ Kural: Play'de ayrı bir "anahtar kelime" alanı yoktur. Kelimeler **başlık (3
 ### en-US
 **Title (26):** Ezan & Vakit: Prayer Times
 
-**Short description (75):** Prayer times & azan alerts, Qibla compass, Quran audio, tasbih and imsakiye
+**Short description (75):** Prayer times & azan alerts, Qibla compass, Quran, tasbih and prayer tracker
 
 ## 4. Metin dışında öne çıkmak için yapılacaklar (sıralı yol haritası)
 1. **Bu sürüm (1.2.0):** yeni başlık + açıklamalar, 8 yeni afiş, yeni öne çıkan görsel, sürüm notu. ✅ hazır

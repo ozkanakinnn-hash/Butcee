@@ -107,8 +107,8 @@ class CompanionMercyTest {
   @Test fun everyTranslatedText_hasEnglish() {
     val src = listOf("src/main/java", "app/src/main/java").map { java.io.File(it) }.first { it.isDirectory }
     val files = src.walk().filter { it.extension == "kt" }.map { it.readText() }.toList()
-    val keys = files.flatMap { Regex("\"((?:[^\"\\\\]|\\\\.)*)\" to \"").findAll(it).map { m -> m.groupValues[1] } }.toSet()
-    val missing = files.flatMap { Regex("(?<![\\w.])t\\(\"((?:[^\"\\\\$]|\\\\.)*)\"\\)").findAll(it).map { m -> m.groupValues[1] } }.toSet() - keys
+    val keys = files.flatMap { Regex("\"((?:[^\"\\\\]++|\\\\.)*+)\" to \"").findAll(it).map { m -> m.groupValues[1] } }.toSet()
+    val missing = files.flatMap { Regex("(?<![\\w.])t\\(\"((?:[^\"\\\\$]++|\\\\.)*+)\"\\)").findAll(it).map { m -> m.groupValues[1] } }.toSet() - keys
     assertEquals(emptySet<String>(), missing)
   }
 }

@@ -16,23 +16,32 @@ NAMAZ VE ORUÇ TAKİBİ
 • Kıldığın vakitleri işaretle, seriyi ve aylık oranını gör
 • "Bugün oruçluyum" işaretle; ana sayfada iftara kalan süre ve günün iftar menüsü
 • Kaza namazı takibi: borcunu hesapla, kıldıkça tek dokunuşla düş
+• Vakit Yoldaşı: seçtiğin vakti henüz işaretlemediysen, vakit çıkmadan bir kez hatırlatır
+
+NAMAZDAN SONRA
+• İstiğfar, Âyetü'l-Kürsî, 33'er tesbih ve dua; adım adım, dokunarak sayılır
+
+RAHMET DEFTERİ
+• Vefat eden yakınlarını ekle; onlar için okuduğun Fâtiha, Yâsîn ve İhlâslar birikir
+• Yıl dönümlerinde, kandillerde ve perşembe akşamlarında hatırlatır; bilgiler telefonunda kalır
+
+GÜNÜN KISSASI
+• Her gün kaynağıyla birlikte, bir dakikada okunan kısa bir kıssa
 
 KIBLE
 • Hassas kıble pusulası, kıble açısı ve kıble saati
 
 KUR'AN-I KERÎM
-• 604 sayfa Kur'an-ı Kerîm, okunuş ve meal, kaldığın yerden okuma, hatim takibi
-• Kur'an dinle: hatim tilaveti uygulama içinde
-• Kâbe canlı: Mekke'den canlı yayın
+• 604 sayfa Kur'an-ı Kerîm ve okunuşu, kaldığın yerden okuma, hatim takibi
 
 İMSAKİYE VE RAMAZAN
 • 30 günlük imsakiye, PDF olarak paylaşma
 • Sahur ve iftar hatırlatıcıları, iftar topu, Ramazan rehberi ve 41 iftar tarifi
 
 DİĞER
-• Zikirmatik (tesbih), Esmâü'l-Hüsnâ, kandil duaları, günün ayeti, hadisi ve duası
+• Zikirmatik (tesbih), kandil duaları, günün ayeti, hadisi ve duası
 • Cuma hatırlatıcısı, bayram ve kandil tebrik kartları
-• Fitre, fidye ve zekât hesaplayıcı
+• Fitre, fidye ve zekât hesaplayıcı: altın fiyatı kendiliğinden gelir, gram, çeyrek ve dövizin TL karşılığı
 • Ana ekran widget'ları (vakit görselli) ve Wear OS saat uygulaması
 • Gece mavisi tasarım, Türkçe ve İngilizce
 • Yedekle ve geri yükle: telefon değiştirince kayıtların kaybolmaz

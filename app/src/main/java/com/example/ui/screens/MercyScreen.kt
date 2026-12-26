@@ -106,7 +106,7 @@ fun MercyScreen(prefs: AppPreferences, onBack: () -> Unit, onReadSurah: (Int) ->
           Undo(null, last) { MercyBook.record(ctx, null, it, -1); last = null }
         }
         people.forEach { p ->
-          Column(Modifier.fillMaxWidth().glassCard(18.dp).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp).testTag("mercy_person"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Column(Modifier.fillMaxWidth().testTag("mercy_person").glassCard(18.dp).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
               Text(p.name, color = Midnight.text, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
               IconButton(onClick = { editing = p }) { Icon(Icons.Default.Edit, contentDescription = tx("Düzenle: ", "Edit: ") + p.name, tint = Midnight.text2) }

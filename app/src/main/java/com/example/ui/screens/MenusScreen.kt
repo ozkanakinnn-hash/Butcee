@@ -551,7 +551,7 @@ private fun calculateFastingStats(imsakStr: String, aksamStr: String): FastingSt
         durationHours = hours,
         durationMinutes = mins,
         progressFloat = fraction,
-        progressPercentStr = "%$percent",
+        progressPercentStr = com.example.i18n.percent(percent),
         statusMessage = "İftara ${remaining / 60} sa ${remaining % 60} dk kaldı"
       )
     }

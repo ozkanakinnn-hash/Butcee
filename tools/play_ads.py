@@ -14,30 +14,11 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from play_posters import font, phone, rounded, gradient_text  # noqa: E402
+from play_posters import feature_graphic, font, phone, rounded, gradient_text  # noqa: E402
 
 W, H = 1080, 1920
 TEXT, TEXT2, LIGHT, ACCENT = (244, 248, 255), (190, 212, 240), (85, 200, 255), (22, 139, 250)
 HERO_DIR = Path(__file__).resolve().parent.parent / "app/src/main/res/drawable-nodpi"
-
-# Kırpma kutuları (ham ekran 1233×2673 px, 3 px = 1 dp)
-CROP = {
-    "countdown": ("01_ana_sayfa", (45, 585, 1188, 1395)),
-    "vakitler": ("01_ana_sayfa", (45, 1955, 1188, 2385)),
-    "stats": ("02_takip", (45, 1500, 1188, 1812)),
-    "resume": ("03_kuran", (45, 455, 1188, 822)),
-    "listen": ("03_kuran", (45, 892, 1188, 1140)),
-    "kabe": ("05_dahasi", (45, 1262, 1188, 1466)),
-    "dinle": ("05_dahasi", (45, 1042, 1188, 1240)),
-    "zikir": ("05_dahasi", (45, 1478, 1188, 1682)),
-    "iftarmenu": ("oruc_home", (120, 2595, 1116, 4005)),
-    "orucbugun": ("02_oruc", (96, 2025, 1140, 2310)),
-    "iftarsayac": ("oruc_home", (45, 585, 1188, 1395)),
-    "esma1": ("07_esma", (45, 214, 1188, 512)),
-    "esma2": ("07_esma", (45, 532, 1188, 830)),
-    "kazakpi": ("06_kaza", (45, 225, 1188, 655)),
-    "kazarow": ("06_kaza", (45, 732, 1188, 892)),
-}
 
 T = {
     "tr": {
@@ -55,45 +36,27 @@ T = {
 }
 
 # ad: (vakit görseli, ekran, başlık1, başlık2, alt başlık, rozet, kartlar)
-# kart: (tür, kaynak, genişlik, x, y, açı)
-ADS = {
-    "tr": [
-        ("01_vakit", "2030", "01_ana_sayfa", "Hiçbir vakti", "kaçırma", "İlçene özel ezan vakti, saniye saniye geri sayım", "Diyanet ilçe vakitleri",
-         [("crop", "countdown", 760, 300, 1060, -2)]),
-        ("02_oruc", "1700", "02_oruc", "Orucunu", "takip et", "“Bugün oruçluyum” de, iftar menüsü ana sayfana gelsin", "Günün iftar menüsü",
-         [("crop", "iftarmenu", 470, 590, 930, 3), ("crop", "orucbugun", 900, 30, 1560, -2)]),
-        ("03_widget", "1900", "widgets", "Vakitler", "ana ekranında", "Uygulamayı açmadan vakti gör", "4 widget",
-         [("widget", "next", 400, 40, 1340, -4)]),
-        ("04_kuran", "0630", "03_kuran", "Kur'an-ı Kerîm", "hep yanında", "Kaldığın yerden oku, hatim takibi, Kur'an dinle", None,
-         [("crop", "resume", 860, 20, 960, -2), ("crop", "listen", 820, 240, 1440, 2)]),
-        ("05_kible", "1000", "04_kible", "Kıbleni", "anında bul", "Hassas pusula, kıble açısı ve kıble saati", "Kâbe yönü 141°",
-         []),
-        ("06_hepsi", "1500", "05_dahasi", "Her şey", "tek uygulamada", "Kâbe canlı, Kur'an dinle, zikirmatik, Esmâ ve daha fazlası", None,
-         [("crop", "kabe", 760, 300, 820, 3), ("crop", "dinle", 760, 20, 1200, -3), ("crop", "zikir", 760, 300, 1560, 2)]),
-        ("07_kaza", "0800", "06_kaza", "Kaza borcunu", "kolayca kapat", "Hesapla, kıldıkça tek dokunuşla düş", None,
-         [("crop", "kazakpi", 860, 180, 1000, 2), ("crop", "kazarow", 860, 40, 1500, -2)]),
-        ("08_imsakiye", "0500", "08_imsakiye", "Doğru konum,", "doğru vakit", "30 günlük imsakiye, PDF olarak paylaş", "İlçe ilçe vakit",
-         [("crop", "vakitler", 900, 90, 1300, -2)]),
-    ],
-    "en": [
-        ("01_vakit", "2030", "01_ana_sayfa", "Never miss", "a prayer", "District-accurate adhan times, live countdown", "Diyanet district times",
-         [("crop", "countdown", 760, 300, 1060, -2)]),
-        ("02_oruc", "1700", "02_oruc", "Track your", "fasting days", "Mark today as fasting and get an iftar menu on Home", "Daily iftar menu",
-         [("crop", "iftarmenu", 470, 590, 930, 3), ("crop", "orucbugun", 900, 30, 1560, -2)]),
-        ("03_widget", "1900", "widgets", "Prayer times", "on your home screen", "See the next prayer without opening the app", "4 widgets",
-         [("widget", "next", 400, 40, 1340, -4)]),
-        ("04_kuran", "0630", "03_kuran", "The Holy Quran", "always with you", "Continue reading, khatm tracker, Quran audio", None,
-         [("crop", "resume", 860, 20, 960, -2), ("crop", "listen", 820, 240, 1440, 2)]),
-        ("05_kible", "1000", "04_kible", "Find the", "qibla instantly", "Precise compass, qibla angle and qibla time", "Qibla 141°",
-         []),
-        ("06_hepsi", "1500", "05_dahasi", "Everything", "in one app", "Kaaba live, Quran audio, tasbih, 99 Names and more", None,
-         [("crop", "kabe", 760, 300, 820, 3), ("crop", "dinle", 760, 20, 1200, -3), ("crop", "zikir", 760, 300, 1560, 2)]),
-        ("07_kaza", "0800", "06_kaza", "Make up", "missed prayers", "Calculate, then tap as you pray", None,
-         [("crop", "kazakpi", 860, 180, 1000, 2), ("crop", "kazarow", 860, 40, 1500, -2)]),
-        ("08_imsakiye", "0500", "08_imsakiye", "Right place,", "right time", "30-day prayer timetable, share as PDF", "District-level times",
-         [("crop", "vakitler", 900, 90, 1300, -2)]),
-    ],
-}
+# kart: ("kart", ham_klasör/<dil>/kart_<kaynak>.png, genişlik, x, y, açı); kartları StoreShotsTest gerçek ekrandan keser
+# Yalnız uygulamada gerçekten açılabilen ekranlar gösterilir.
+def specs(tr):
+    x = lambda a, b: a if tr else b
+    return [
+        ("01_vakit", "2030", "01_ana_sayfa", x("Hiçbir vakti", "Never miss"), x("kaçırma", "a prayer"), x("İlçene özel ezan vakti, saniye saniye geri sayım", "District-accurate times, live countdown"), x("İlçe ilçe vakit", "District-level times"),
+         [("kart", "sayac", 780, 280, 1080, -2)]),
+        ("02_namazdan_sonra", "0500", "02_namazdan_sonra", x("Namazdan sonra", "After prayer"), x("bir dakika", "take a minute"), x("İstiğfar, Âyetü'l-Kürsî, tesbihat ve dua", "Istighfar, Ayat al-Kursi, tasbihat and dua"), x("Adım adım", "Step by step"), []),
+        ("03_rahmet", "1700", "04_rahmet", x("Kaybettiklerini", "Remember"), x("rahmetle an", "those you lost"), x("Yıl dönümlerinde ve kandillerde hatırlatır", "Reminders on anniversaries and blessed nights"), x("Rahmet Defteri", "Book of Mercy"),
+         [("kart", "kisi", 860, 180, 1240, 2)]),
+        ("04_takip", "0800", "03_takip", x("Kaçırdığın vakti", "Stay on time"), x("birlikte toparla", "every day"), x("Vakit çıkmadan bir kez hatırlatır", "One gentle reminder before time runs out"), x("Vakit Yoldaşı", "Prayer Companion"),
+         [("kart", "yoldas", 640, 400, 1180, -2)]),
+        ("05_kissa", "1500", "06_kissa", x("Her gün", "A new story"), x("yeni bir kıssa", "every day"), x("Bir dakikada oku, bugüne bir ders al", "One minute to read, one lesson for today"), x("60 kıssa", "60 stories"), []),
+        ("06_oruc", "1700", "03_takip", x("Orucunu", "Track your"), x("takip et", "fasting days"), x("Oruçlu günde iftar menüsü ana sayfanda", "An iftar menu on Home on fasting days"), x("Günün iftar menüsü", "Daily iftar menu"),
+         [("kart", "menu", 560, 480, 1010, 3)]),
+        ("07_kuran", "0630", "05_kuran", x("Kur'an-ı Kerîm", "The Holy Quran"), x("hep yanında", "always with you"), x("Kaldığın yerden oku, hatmini takip et", "Continue reading, track your khatm"), x("604 sayfa", "604 pages"), []),
+        ("08_kible", "1000", "07_kible", x("Kıbleni", "Find the"), x("anında bul", "qibla instantly"), x("Hassas pusula, kıble açısı ve kıble saati", "Precise compass, qibla angle and qibla time"), x("Kâbe yönü 147°", "Qibla 147°"), []),
+    ]
+
+
+ADS = {"tr": specs(True), "en": specs(False)}
 
 
 def hero_bg(slot):
@@ -167,33 +130,6 @@ def notification(lang, width):
     return card
 
 
-def widget_screen(raw_lang: Path, slot="1900"):
-    """Ana ekran: duvar kâğıdı (vakit görseli) + gerçek widget çizimleri."""
-    sw, sh = 1233, 2673
-    wall = Image.open(HERO_DIR / f"home_hero_{slot}.webp").convert("RGB")
-    s = max(sw / wall.width, sh / wall.height)
-    wall = wall.resize((int(wall.width * s) + 1, int(wall.height * s) + 1), Image.LANCZOS)
-    left = (wall.width - sw) // 2
-    scr = wall.crop((left, 0, left + sw, sh)).filter(ImageFilter.GaussianBlur(10)).convert("RGBA")
-    scr = Image.alpha_composite(scr, Image.new("RGBA", scr.size, (0, 10, 30, 90)))
-    d = ImageDraw.Draw(scr)
-    d.text((sw / 2, 330), "19:07", font=font("Inter Display:style=Light", 230), fill=TEXT, anchor="mm")
-    wd = raw_lang / "widgets"
-    times = Image.open(wd / "times.png").convert("RGBA")
-    times = times.resize((1110, int(times.height * 1110 / times.width)), Image.LANCZOS)
-    scr.alpha_composite(times, (61, 560))
-    spir = Image.open(wd / "spiritual.png").convert("RGBA")
-    spir = spir.resize((1110, int(spir.height * 1110 / spir.width)), Image.LANCZOS)
-    scr.alpha_composite(spir, (61, 1130))
-    nx = Image.open(wd / "next.png").convert("RGBA").resize((520, 520), Image.LANCZOS)
-    scr.alpha_composite(nx, (651, 1720))
-    # uygulama simgesi yer tutucuları (bulanık nokta yerine sade daireler)
-    for i in range(4):
-        cx = 170 + i * 297
-        d.rounded_rectangle([cx - 85, 2380, cx + 85, 2550], 46, fill=(255, 255, 255, 40))
-    return scr.convert("RGB")
-
-
 def headline(img, l1, l2, sub, badge):
     d = ImageDraw.Draw(img)
 
@@ -238,24 +174,17 @@ def ad(raw: Path, lang: str, spec, out: Path):
     img = hero_bg(slot)
     top = headline(img, l1, l2, sub, badge) + 20
     top = max(top, 560)
-    if screen == "widgets":
-        shot = widget_screen(raw / lang)
-    else:
-        shot = Image.open(raw / lang / f"{screen}.png")
-    ph = phone(shot, 760)
+    shot = Image.open(raw / lang / f"{screen}.png")
+    ph = phone(shot, 760, hole=False)
     ph = ph.crop((0, 0, ph.width, min(ph.height, H - top + 40)))
     shadowed(img, ph, (W - ph.width) // 2, top, blur=40, alpha=200, off=24)
     for kind, src, width, x, y, ang in floats:
-        if kind == "crop":
-            fname, box = CROP[src]
-            c = Image.open(raw / lang / f"{fname}.png").convert("RGB").crop(box)
+        if kind == "kart":
+            c = Image.open(raw / lang / f"kart_{src}.png").convert("RGB")
             c = c.resize((width, int(c.height * width / c.width)), Image.LANCZOS)
             layer = glass_frame(c)
         elif kind == "notif":
             layer = notification(lang, width)
-        elif kind == "widget":
-            c = Image.open(raw / lang / "widgets" / f"{src}.png").convert("RGBA")
-            layer = c.resize((width, int(c.height * width / c.width)), Image.LANCZOS)
         else:
             continue
         place(img, layer, x, y, ang)
@@ -269,6 +198,8 @@ def main(src, dst):
         for spec in specs:
             ad(src, lang, spec, dst / lang / f"{spec[0]}.png")
             print("ok", lang, spec[0])
+        logo = Image.open(Path(__file__).resolve().parent.parent / "docs/store/play_store_icon_512.png").convert("RGB")
+        feature_graphic(src, logo, dst / f"feature_{lang}.png", lang)
 
 
 if __name__ == "__main__":

@@ -294,7 +294,7 @@ fun PrayerHeroCard(
   val current = PrayerLog.currentVakit(prayerTimes)
   val streak = PrayerLog.streak(ctx)
 
-  Box(modifier.fillMaxWidth().padding(horizontal = 16.dp).glassCard(radius = 30.dp, glow = true).snowCap(SnowSeason.active(), 30.dp, seed = 3, thickness = 9.dp)) {
+  Box(modifier.fillMaxWidth().padding(horizontal = 16.dp).glassCard(radius = 30.dp, glow = true).snowCap(SnowSeason.active(), 30.dp, seed = 3, thickness = 9.dp).testTag("prayer_hero_card")) {
     if (ramadanWatermark) CrescentWatermark(Modifier.matchParentSize().clip(RoundedCornerShape(30.dp)))
     Row(Modifier.padding(vertical = 18.dp, horizontal = 12.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
       Column(Modifier.weight(1f).padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally,

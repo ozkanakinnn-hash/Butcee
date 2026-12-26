@@ -64,7 +64,9 @@ internal fun afterPrayerSteps(): List<AfterPrayerStep> {
     AfterPrayerStep(tx("Selâm duası", "The prayer of peace"), "اَللّٰهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
       tx("Allâhümme entes-selâmü ve minkes-selâm, tebârekte yâ zel-celâli vel-ikrâm.", "Allahumma antas-salam wa minkas-salam, tabarakta ya dhal-jalali wal-ikram."),
       tx("Allah'ım! Sen Selâm'sın, esenlik Sendendir. Ey yücelik ve ikram sahibi, Sen yücesin.", "O God, You are Peace and peace comes from You. Blessed are You, Lord of majesty and honour.")),
-    kursi?.let { AfterPrayerStep(tx("Âyetü'l-Kürsî", "Ayat al-Kursi"), it.arabic, if (AppLanguage.isEnglish) it.english else it.pronunciation, if (AppLanguage.isEnglish) "Quran 2:255" else it.meal) },
+    kursi?.let { AfterPrayerStep(tx("Âyetü'l-Kürsî", "Ayat al-Kursi"), it.arabic, if (AppLanguage.isEnglish) it.english else it.pronunciation,
+      tx("Allah, O'ndan başka ilah olmayandır; diridir, her şeyi ayakta tutandır. O'nu ne uyuklama tutar ne uyku. Göklerde ve yerde ne varsa O'nundur. İzni olmadan O'nun katında kim şefaat edebilir? Kullarının önündekini de ardındakini de bilir; onlar ise O'nun ilminden, O'nun dilediğinden başkasını kavrayamazlar. Kürsüsü gökleri ve yeri kuşatmıştır; onları korumak O'na ağır gelmez. O yücedir, büyüktür. (Bakara 2:255)",
+        "God: there is no god but Him, the Living, the Sustainer of all. Neither drowsiness nor sleep overtakes Him. To Him belongs all that is in the heavens and on earth. Who can intercede with Him except by His leave? He knows what is before them and what is behind them, while they grasp nothing of His knowledge except what He wills. His Throne extends over the heavens and the earth, and preserving them does not weary Him. He is the Most High, the Supreme. (Quran 2:255)")) },
     AfterPrayerStep(tx("Tesbih", "Glorifying God"), "سُبْحَانَ اللّٰهِ", tx("Sübhânallâh", "SubhanAllah"), tx("Allah her eksiklikten uzaktır.", "Glory be to God."), 33),
     AfterPrayerStep(tx("Hamd", "Praising God"), "اَلْحَمْدُ لِلّٰهِ", tx("Elhamdülillâh", "Alhamdulillah"), tx("Hamd Allah'a aittir.", "Praise be to God."), 33),
     AfterPrayerStep(tx("Tekbir", "Magnifying God"), "اَللّٰهُ أَكْبَرُ", tx("Allâhü ekber", "Allahu akbar"), tx("Allah en büyüktür.", "God is the greatest."), 33),
@@ -79,13 +81,13 @@ internal fun afterPrayerSteps(): List<AfterPrayerStep> {
 
 /** Namazdan Sonra: istiğfardan duaya kısa tesbihat; sonunda günün ayeti. Reklam gösterilmez. */
 @Composable
-fun AfterPrayerScreen(prefs: AppPreferences, onBack: () -> Unit) {
+fun AfterPrayerScreen(prefs: AppPreferences, onBack: () -> Unit, /* yalnız mağaza görseli için */ startStep: Int = 0, startCount: Int = 0) {
   BackHandler { onBack() }
   val ctx = LocalContext.current
   val haptic = LocalHapticFeedback.current
   val steps = remember { afterPrayerSteps() }
-  var index by rememberSaveable { mutableIntStateOf(0) }
-  var count by rememberSaveable { mutableIntStateOf(0) }
+  var index by rememberSaveable { mutableIntStateOf(startStep) }
+  var count by rememberSaveable { mutableIntStateOf(startCount) }
   var auto by remember { mutableStateOf(prefs.afterPrayerAuto) }
   fun next() { index++; count = 0 }
 
@@ -93,10 +95,11 @@ fun AfterPrayerScreen(prefs: AppPreferences, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().testTag("after_prayer_screen")) {
       LinearProgressIndicator(progress = { index / steps.size.toFloat() }, color = Midnight.light, trackColor = Midnight.well, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
       val step = steps.getOrNull(index)
-      Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+      Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
         if (step != null) {
           Text(step.title, color = Midnight.light, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-          Text(step.arabic, color = Midnight.text, fontSize = if (step.arabic.length > 160) 22.sp else 28.sp, lineHeight = if (step.arabic.length > 160) 42.sp else 48.sp, textAlign = TextAlign.Center)
+          val size = if (step.arabic.length > 160) 22 else if (step.arabic.length > 40) 28 else 42
+          Text(step.arabic, color = Midnight.text, fontSize = size.sp, lineHeight = (size + 22).sp, textAlign = TextAlign.Center)
           Text(step.reading, color = Midnight.text, fontSize = 17.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
           Text(step.meaning, color = Midnight.text2, fontSize = 14.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
         } else {

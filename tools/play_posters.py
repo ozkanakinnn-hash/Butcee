@@ -112,7 +112,7 @@ def gradient_text(base, xy, text, fnt, c1, c2):
     return r - l
 
 
-def phone(shot: Image.Image, width: int):
+def phone(shot: Image.Image, width: int, hole: bool = True):
     """Cihaz çerçevesi: koyu gövde + ışıklı ince kenar + yuvarlak ekran."""
     bezel = int(width * 0.028)
     sw = width - bezel * 2
@@ -125,6 +125,8 @@ def phone(shot: Image.Image, width: int):
     bd.rounded_rectangle([1, 1, width - 2, hgt - 2], rad, outline=(70, 140, 220, 255), width=3)
     bd.rounded_rectangle([5, 5, width - 6, hgt - 6], rad - 4, outline=(25, 50, 90, 255), width=2)
     body.alpha_composite(rounded(s, rad - bezel), (bezel, bezel))
+    if not hole:  # durum çubuğu olmayan çizimde delik başlığın üstüne gelir
+        return body
     # Kamera deliği
     cx = width // 2
     bd = ImageDraw.Draw(body)
@@ -260,8 +262,8 @@ def poster(shot_path: Path, logo: Image.Image, name: str, over: str, l1: str, l2
 
 
 FG_TEXT = {
-    "tr": ("Vakit · Namaz takibi · Kur'an", ["Ezan bildirimi, bildirimden \"Kıldım\"", "Gün boyu değişen vakit görselleri", "Kıble, Kur'an dinle, Kâbe canlı, kaza"]),
-    "en": ("Prayer times · Tracker · Quran", ["Adhan alerts with a \"Prayed\" button", "Artwork that changes through the day", "Qibla, Quran audio, Kaaba live, qada"]),
+    "tr": ("Vakit · Namaz takibi · Kur'an", ["Ezan bildirimi, bildirimden \"Kıldım\"", "Namazdan sonra tesbihat ve dua", "Rahmet Defteri, günün kıssası, kıble"]),
+    "en": ("Prayer times · Tracker · Quran", ["Azan alert with a \"Prayed\" button", "Tasbihat and dua after prayer", "Book of Mercy, daily story, qibla"]),
 }
 
 
@@ -291,8 +293,8 @@ def feature_graphic(raw: Path, logo: Image.Image, out: Path, lang: str = "tr"):
         d.ellipse([58, yy + 8, 66, yy + 16], fill=LIGHT)
         d.text((78, yy), t, font=fs, fill=TEXT2)
     # İki telefon
-    for i, (name, x, y, wdt) in enumerate([("02_takip", 600, 70, 210), ("01_ana_sayfa", 790, 30, 220)]):
-        ph = phone(Image.open(raw / lang / f"{name}.png"), wdt)
+    for i, (name, x, y, wdt) in enumerate([("04_rahmet", 600, 70, 210), ("01_ana_sayfa", 790, 30, 220)]):
+        ph = phone(Image.open(raw / lang / f"{name}.png"), wdt, hole=False)
         if y + ph.height > fh:
             ph = ph.crop((0, 0, ph.width, fh - y))
         sh = Image.new("L", (fw, fh), 0)

@@ -411,6 +411,9 @@ private val dictionary: Map<String, String> = mapOf(
 private val prayerWords = listOf("İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı")
 
 /** Türkçe metni seçili dile çevirir (sözlük + birkaç dinamik kalıp). */
+/** Türkçede %94, İngilizcede 94%. */
+fun percent(n: Number): String = if (AppLanguage.isEnglish) "$n%" else "%$n"
+
 fun t(tr: String): String {
   if (!AppLanguage.isEnglish) return tr
   dictionary[tr]?.let { return it }

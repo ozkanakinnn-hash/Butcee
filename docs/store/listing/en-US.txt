@@ -15,14 +15,19 @@ PRAYER & FASTING TRACKER
 • Mark your prayers, keep your streak, see your monthly rate
 • Mark today as a fasting day to see the iftar countdown and a daily iftar menu
 • Missed (qada) prayer tracker
+• Prayer Companion: one gentle reminder before a prayer time ends if you have not marked it
+
+AFTER PRAYER, BOOK OF MERCY, DAILY STORY
+• After Prayer: istighfar, Ayat al-Kursi, 33 tasbihat each and dua, step by step
+• Book of Mercy: remember loved ones who passed away, keep count of what you recite for them, get reminders on anniversaries and blessed nights
+• Story of the Day: a one-minute story with its source
 
 QIBLA & QURAN
 • Precise Qibla compass with Qibla angle and Qibla time
 • Quran reader (604 pages) with khatm tracker
-• Quran audio and Kaaba live stream inside the app
 
 MORE
-• Tasbih counter, 99 Names of Allah (Asma ul-Husna), duas
+• Tasbih counter, duas, zakat calculator with automatic gold price
 • 30-day prayer timetable (imsakiye), share as PDF
 • Home-screen widgets and a Wear OS app
 • Midnight blue design, Turkish and English

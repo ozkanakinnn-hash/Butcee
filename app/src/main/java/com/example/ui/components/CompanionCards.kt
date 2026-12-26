@@ -98,7 +98,7 @@ fun CompanionCard(modifier: Modifier = Modifier) {
   val prefs = remember { AppPreferences(ctx) }
   val version by PrayerLog.version.collectAsState()
   var on by remember { mutableStateOf(prefs.companionVakits) }
-  Column(modifier.fillMaxWidth().glassCard().padding(16.dp).testTag("companion_card"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+  Column(modifier.fillMaxWidth().testTag("companion_card").glassCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Text(tx("Vakit Yoldaşı", "Prayer Companion"), color = Midnight.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
     Text(tx("Seçtiğin vakti henüz işaretlemediysen, vakit çıkmadan bir kez hatırlatır.", "If you have not marked a chosen prayer yet, reminds you once before its time ends."), color = Midnight.text2, fontSize = 13.sp, lineHeight = 18.sp)
     if (!prefs.notificationsEnabled) Text(tx("Bildirimler kapalı. Ayarlar'dan açınca hatırlatmalar gelir.", "Notifications are off. Turn them on in Settings to get reminders."), color = Midnight.danger, fontSize = 13.sp)

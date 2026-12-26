@@ -147,7 +147,7 @@ fun RamadanCalendarScreen(onBack: () -> Unit, onOpenDay: (key: String, day: Int)
                 Text("$n", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = c)
                 Text(fmt(k, "d MMM"), fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = c.copy(alpha = 0.8f))
                 Text(
-                  when { kadir -> tx("Kadir", "Qadr"); !future && !score.isEmpty -> "%${Math.round(score.fraction * 100)}"; else -> " " },
+                  when { kadir -> tx("Kadir", "Qadr"); !future && !score.isEmpty -> com.example.i18n.percent(Math.round(score.fraction * 100)); else -> " " },
                   fontSize = 9.sp, fontWeight = FontWeight.Bold, color = c
                 )
               }
@@ -175,9 +175,9 @@ fun RamadanCalendarScreen(onBack: () -> Unit, onOpenDay: (key: String, day: Int)
         Text(tx("İSTATİSTİKLER", "STATISTICS"), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = Midnight.text2)
         val kpis = listOf(
           tx("Tamamlanan gün", "Complete days") to "$complete/${days.size}",
-          tx("Ortalama günlük", "Daily average") to "%${Math.round(avg * 100)}",
+          tx("Ortalama günlük", "Daily average") to com.example.i18n.percent(Math.round(avg * 100)),
           tx("En uzun seri", "Longest streak") to tx("$best gün", "$best days"),
-          tx("Genel ilerleme", "Overall") to "%${Math.round(overall * 100)}",
+          tx("Genel ilerleme", "Overall") to com.example.i18n.percent(Math.round(overall * 100)),
           tx("Kılınan vakit", "Prayers") to "${scores.sumOf { it.namaz }}",
           tx("Okunan sayfa", "Pages read") to "${scores.sumOf { it.pages }}"
         )
