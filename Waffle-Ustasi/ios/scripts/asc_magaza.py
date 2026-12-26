@@ -7,7 +7,9 @@ from asc_api import app_record, call
 
 HERE = os.path.dirname(os.path.abspath(__file__)); SHOP = os.environ.get("MAGAZA") or os.path.join(HERE, "..", "magaza")
 META = json.load(open(os.path.join(SHOP, "metin.json"))); VERSION = os.environ["VERSION"]
-ADS = not os.environ.get("MAGAZA") and bool(json.load(open(os.path.join(HERE, "..", "..", "data", "ads.json")))["ios"]["rewarded"])
+# Oyunun kendi data/ads.json dosyası: MAGAZA=<oyun>/ios/magaza. Dosya ya da kimlik yoksa sürüm reklamsızdır.
+_ads = os.path.join(os.environ.get("MAGAZA") or os.path.join(HERE, "..", "magaza"), "..", "..", "data", "ads.json")
+ADS = os.path.isfile(_ads) and bool(json.load(open(_ads))["ios"]["rewarded"])
 CAT = META.get("categories", ["GAMES", "GAMES_SIMULATION", "GAMES_CASUAL"])
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED")
 problems = []
