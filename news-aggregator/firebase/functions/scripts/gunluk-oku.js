@@ -35,12 +35,32 @@ async function main() {
       continue;
     }
     console.log(`  ── ${fn}: ${entries.length} kayıt`);
+    if (fn === 'fetchrssfeeds') await atilanlar(client, project);
     for (const e of entries.reverse()) {
       const msg = e.textPayload || (e.jsonPayload && (e.jsonPayload.message || JSON.stringify(e.jsonPayload))) || '';
       if (!msg.trim()) continue;
       console.log(`  ${e.timestamp.slice(5, 19).replace('T', ' ')} ${e.severity && e.severity !== 'DEFAULT' && e.severity !== 'INFO' ? `[${e.severity}] ` : ''}${msg.replace(/\s+/g, ' ').slice(0, 300)}`);
     }
   }
+}
+
+/** Son 24 saatte özet yazımında boşa giden çağrıların nedenleri (editor-ozet.js out[].dropped). */
+async function atilanlar(client, project) {
+  const say = new Map();
+  let atilan = 0, yazilan = 0, sayfa = '';
+  try {
+    do {
+      const res = await client.request({ url: 'https://logging.googleapis.com/v2/entries:list', method: 'POST',
+        data: { resourceNames: [`projects/${project}`], filter: `timestamp >= "${new Date(Date.now() - 86_400_000).toISOString()}" AND jsonPayload.message = "Editör özetleri"`, pageSize: 500, ...(sayfa ? { pageToken: sayfa } : {}) } });
+      for (const e of res.data.entries || []) for (const o of (e.jsonPayload.out || [])) {
+        if (o.status === 'atıldı') atilan += 1; else yazilan += 1;
+        for (const d of o.dropped || []) { const k = `${o.status === 'atıldı' ? 'ATILDI' : 'yazıldı'} · ${String(d).replace(/"[^"]*"|“[^”]*”|\d+/g, '…').slice(0, 90)}`; say.set(k, (say.get(k) || 0) + 1); }
+      }
+      sayfa = res.data.nextPageToken || '';
+    } while (sayfa);
+  } catch (err) { console.log(`  özet nedenleri okunamadı: ${err.message.slice(0, 160)}`); return; }
+  console.log(`  Özet yazımı (24 sa): yazılan ${yazilan}, atılan ${atilan}`);
+  for (const [k, n] of [...say].sort((a, b) => b[1] - a[1]).slice(0, 45)) console.log(`   ${n}× ${k}`);
 }
 
 main().catch((err) => {
