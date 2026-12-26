@@ -17,7 +17,7 @@ async function topluDuzelt(db, liste = [], opts = {}) {
   for (const d of liste) {
     try {
       if (d.baslik) out.push((await duzelt(db, d, opts)).yeni);
-      if (d.konu) out.push(`${d.id.slice(0, 6)} → ${d.konu}: ${(await require('../src/editor-ozet').konuUygula(db, d.id, d.konu)) || 'aynı'}`);
+      if (d.konu) out.push(`${d.id.slice(0, 6)} → ${d.konu}: ${(await require('../src/editor-ozet').konuUygula(db, d.id, d.konu, { zorla: true })) || 'aynı'}`);
       if (d.gizle) { await db.doc(`articles/${d.id}`).update({ verified: false, site_listed: false, elle_gizlendi: d.gizle }); out.push(`${d.id.slice(0, 6)} gizlendi`); }
     } catch (e) { out.push(`${String(d.id).slice(0, 6)} HATA ${e.message}`); }
   }

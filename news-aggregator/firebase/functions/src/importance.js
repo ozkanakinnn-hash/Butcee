@@ -38,7 +38,10 @@ function storyTokens(title) {
 
 // Her olayda geçen kökler: tek başlarına iki haberi aynı olay yapmaz ("3 kişi hayatını kaybetti": Konya'daki çökme ile
 // Saraybosna'daki yangın 25 Aralık'ta böyle birleşti)
-const GENEL_KOK = new Set(['kisi', 'hayat', 'kaybe', 'yaral', 'olu', 'olen', 'vatan', 'belli', 'milyo', 'milya', 'yuzde']);
+const GENEL_KOK = new Set(['kisi', 'hayat', 'kaybe', 'yaral', 'olu', 'olen', 'vatan', 'belli', 'milyo', 'milya', 'yuzde',
+  // 26 Aralık: "Faciada … hayatını kaybedenlerin sayısı 5'e yükseldi" Gazze haberiyle, "şüpheliler adliyeye sevk edildi" iki ayrı soruşturmayla birleşti
+  'sayis', 'yukse', 'bilan', 'facia', 'suphe', 'adliy', 'sevk', 'gozal', 'tutuk', 'sorus', 'opera', 'yakal', 'duyur', 'acikl',
+  'edild', 'alind', 'alina', 'yapil', 'veril']);
 
 /** İki başlık aynı hikâye mi? Ortak kök ≥ 2 (en az biri olaya özgü) ve küçük kümenin yarısı. */
 function sameStory(a, b) {

@@ -83,7 +83,13 @@ function bozukDil(t) {
   const f = fold(t);
   if (/\b(\d+|bir|iki|uc) tanesi\b/.test(f)) return 'insan için "tanesi" denmez';
   if (/\bhastane(de|den) kaldiril/.test(f)) return '"hastaneye kaldırıldı" olmalı';
+  if (/\btelefonda bir araya gel/.test(f)) return 'telefonda bir araya gelinmez, görüşülür';
   return '';
+}
+
+/** Modelin okura değil bize yazdığı cümle (saf): 26 Aralık'ta "Farklı olayları bildiren başlıklar tespit edilmiştir" yayına çıktı. */
+function icNot(t) {
+  return /\bbaslik(lar|larda|lardan|larin|lara)?\b.{0,40}\b(tespit|bildir|bulun|yer al|belirt|gecm|gor)|\bfarkli olay(lar|lari|i)?\b|\b(verilen|saglanan) (metin|baslik|bilgi|kaynak)|\b(bilgi|ayrinti) verilmedigi icin\b|\bozetlen(emi|mesi)/.test(fold(t));
 }
 
 const dayOf = (ms) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 10);
@@ -144,7 +150,7 @@ function buildPrompt(story) {
     '2) noktalar: en fazla 3 kısa madde (her biri en fazla 120 karakter); başlıklarda geçen farklı ayrıntıları topla. Yoksa boş liste.',
     '3) neden: tek cümle, en fazla 160 karakter: bu gelişme okuru neden ilgilendiriyor (kimi etkiler). Abartma, tahmin yürütme.',
     '4) YALNIZCA verilen bilgileri kullan. Verilmeyen rakam, isim, yer, tarih EKLEME. Kaynaklar farklı rakam veriyorsa ikisini de "kaynaklara göre" diye yaz.',
-    '5) Yayıncı cümlelerini KOPYALAMA: hiçbir başlıktan art arda 5 kelimeden fazlasını aynen alma. Başlıktaki kelime',
+    '5) Yayıncı cümlelerini KOPYALAMA: hiçbir başlıktan ve "Kısa açıklama"dan art arda 5 kelimeden fazlasını aynen alma. Başlıktaki kelime',
     '   sırasını izleme; olayı farklı cümle yapısı ve farklı fiillerle anlat (özne/yüklem yerini değiştir, eş anlamlı kullan).',
     '   Örnek başlık: "Merkez Bankası politika faizini yüzde 40 seviyesinde sabit tuttu"',
     '   KÖTÜ (kopya): "Merkez Bankası politika faizini yüzde 40 seviyesinde sabit tuttu ve piyasalar..."',
@@ -167,13 +173,15 @@ function buildPrompt(story) {
     '   dunya (başka ülkede geçen ya da yabancı ülkeyle ilgili olay), spor, teknoloji, bilim, saglik, egitim. Yayıncının bölümüne değil içeriğe bak.',
     '12) haber_degil: YALNIZ burç, test, tarif, yarışma/çekiliş, alışveriş önerisi ya da yayıncının kendi programının tanıtımıysa true; gerçek bir gelişme varsa false.',
     '13) farkli: başlığı AÇIKÇA BAŞKA bir olayı anlatan yayıncıların adları (ör. biri kazayı, öteki otomobil fiyatlarını anlatıyor). Aynı olayın',
-    '   başka yönü, devamı ya da farklı sözlerle anlatımı farklı sayılmaz. Hepsi aynı olaysa boş liste. Farklı olaydaki bilgiyi özete KATMA.',
+    '   başka yönü, devamı ya da farklı sözlerle anlatımı farklı sayılmaz. Hepsi aynı olaysa boş liste. Farklı olaydaki bilgiyi özete KATMA;',
+    '   özette başlıklardan, yayıncıların farklı olay yazdığından ya da bu talimattan SÖZ ETME, yalnız olayı anlat.',
     '',
     `Olay: ${story.title}`,
     story.sum ? `Kısa açıklama (${story.source || (story.srcs || [])[0] || 'yayıncı'}): ${story.sum}` : '',
     'Başlıklar:',
     ...lines,
     '',
+    'Göndermeden önce: ozet, noktalar ve baslik içinde yukarıdaki metinlerle art arda 6 kelimesi aynı olan yer varsa o cümleyi baştan kur.',
     'Yalnızca JSON döndür: {"ozet":"...","noktalar":["..."],"neden":"...","baslik":"...","kisa":"...","gorsel_varlik":"...","gorsel_anahtar":"...","acil":false,"konu":"gundem","haber_degil":false,"farkli":[]}',
   ].filter((x) => x !== '').join('\n');
 }
@@ -273,7 +281,7 @@ function validate(ai, story, { ekKaynak = [] } = {}) {
     if (extra.length) return `girdide olmayan rakam (${extra.join(', ')})`;
     const ad = yanlisAd(t, sources);
     if (ad) return `yanlış yazılmış ad (${ad})`;
-    if (/\b(ozkan|patron|taslak|json)\b/.test(fold(t))) return 'iç yazışma';
+    if (/\b(ozkan|patron|taslak|json)\b/.test(fold(t)) || icNot(t)) return 'iç yazışma';
     if (label && bozukDil(t)) return bozukDil(t);
     return label ? '' : '';
   };
@@ -308,7 +316,7 @@ function validate(ai, story, { ekKaynak = [] } = {}) {
     const kok = fold(sahip).split(/\s+/).filter((w) => w.length >= 3).map((w) => w.slice(0, 5));
     const var_ = (t) => kok.some((k) => fold(t).includes(k));
     if (kisa && !var_(kisa)) kisa = '';
-    if (baslik && !var_(baslik)) {
+    if (baslik && !var_(baslik) && onekGerekir(sahip, baslik, sources)) {
       const yeni = `${sahip}: ${baslik.replace(/:\s*/g, ', ')}`;
       if (yeni.length <= 100) baslik = yeni;
     }
@@ -344,6 +352,27 @@ function beyanSahibi(basliklar = []) {
   return en ? en.ad : '';
 }
 
+/**
+ * "Ad: başlık" öneki gerekli mi (saf)? Gereksiz önekler (26 Aralık): "Uğur Fora: Beşiktaş'ın kupa rakibi Kasımpaşa oldu",
+ * "Mehmet Burak Kutluğ: Galatasaray yöneticisinden kura değerlendirmesi", "… Erakçi: Arakçi, ABD'den …".
+ */
+function onekGerekir(sahip, baslik, basliklar = []) {
+  const b = fold(baslik);
+  // Başlık açıklamayı yapanı zaten sıfatıyla söylüyor
+  if (/\b(aciklama|degerlendirme|uyari|cagri|tepki|yorum|mesaj|yanit|itiraf)(si|sı|i|ı|lari|ları)?\b/.test(b)) return false;
+  // Aynı adın başka yazımı başlıkta var (Erakçi/Arakçi)
+  const ad = fold(sahip).split(/\s+/).pop();
+  if (ad.length >= 5 && b.replace(/[^a-z ]/g, ' ').split(/\s+/).some((w) => w.length === ad.length && [...w].filter((c, i) => c !== ad[i]).length <= 2)) return false;
+  // Yalnız kişi adı (unvan/kurum yok) ve başlık onun sözünü değil olayın kendisini anlatıyor: ortak kelime yok
+  const unvan = /bakan|baskan|mudur|kurum|kurul|genel|parti|sozcu|vali|savci|merkez|sekreter|elci|komutan|federasyon|birlig|dernek|universite|dr\b|prof/.test(fold(sahip));
+  if (!unvan) {
+    const { storyTokens } = require('./importance');
+    const soz = basliklar.filter((t) => fold(t).startsWith(fold(sahip))).flatMap((t) => storyTokens(String(t).slice(String(t).indexOf(':') + 1)));
+    if (!storyTokens(baslik).some((k) => soz.includes(k))) return false;
+  }
+  return true;
+}
+
 /** Bir tur: en fazla 3 hikâyeye özet yazar. */
 const CATEGORY_KEYWORDS = {
   ekonomi: 'stock market finance', 'son-dakika': 'news city', gundem: 'turkey city', dunya: 'world globe', spor: 'stadium sport',
@@ -359,12 +388,23 @@ function verifyOf(story, now = Date.now()) {
 }
 
 /** Haberi doğru sekmeye taşır: yalnız genel konular arasında; son dakikadaysa dönüş kategorisi değişir. Takım sekmelerine dokunmaz. */
-async function konuUygula(db, id, konu) {
+/**
+ * Yapay zekânın konusu sekmeyi değiştirsin mi (saf)? Model emin olamayınca "gundem" diyor (26 Aralık: 100 haberde spor, magazin, dış haber
+ * "gundem" işaretlendi). Bu yüzden "gundem" yalnız yayıncının ekonomi bölümünden gelen ve iş dünyasıyla ilgisi olmayan haberde geçerli.
+ */
+function konuGecerli(kat, konu, baslik = '') {
+  if (!KONULAR.includes(kat) || !KONULAR.includes(konu) || kat === konu) return false;
+  if (konu !== 'gundem') return true;
+  return kat === 'ekonomi' && !/sanayi|ihracat|ithalat|yatirim|sirket|banka|girisim|made in|borsa|enflasyon|faiz|vergi|uretim|fiyat|hizli tren/.test(fold(baslik));
+}
+
+async function konuUygula(db, id, konu, { zorla = false } = {}) {
   const ref = db.doc(`articles/${id}`);
   const a = (await ref.get()).data() || {};
   const idOf = (c) => (c && typeof c === 'object' ? c.id || String(c.path || '').split('/').pop() : String(c || '').split('/').pop());
   const kat = idOf(a.category_id);
-  if (kat === 'son-dakika') { if (idOf(a.kategori_once) !== konu) await ref.update({ kategori_once: konu }); return 'dönüş'; }
+  if (kat === 'son-dakika') { if (!zorla && !konuGecerli(idOf(a.kategori_once), konu, a.title)) return ''; if (idOf(a.kategori_once) !== konu) await ref.update({ kategori_once: konu }); return 'dönüş'; }
+  if (!zorla && !konuGecerli(kat, konu, `${a.title || ''} ${a.ai_title || ''}`)) return '';
   if (!KONULAR.includes(kat) || kat === konu) return '';
   await ref.update({ category_id: db.doc(`categories/${konu}`), kategori_ilk: kat });
   return 'taşındı';
@@ -688,4 +728,4 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
   return { status: 'tamam', out, refreshed };
 }
 
-module.exports = { bozukDil, konuUygula, KONULAR, yanlisAd, listeIsaretiSil, payOrani, kotaDurumu, siraPuani, ACIL_PAY, beyanSahibi, acilHaber, SITE_MIN_DEFAULT, pickStories, buildPrompt, rewritePrompt, copiedPhrase, validate, verifyOf, runBriefs, SCHEMA, PER_TICK, DAILY_DEFAULT, VERIFY_DEFAULT, CATEGORY_KEYWORDS };
+module.exports = { icNot, onekGerekir, konuGecerli, bozukDil, konuUygula, KONULAR, yanlisAd, listeIsaretiSil, payOrani, kotaDurumu, siraPuani, ACIL_PAY, beyanSahibi, acilHaber, SITE_MIN_DEFAULT, pickStories, buildPrompt, rewritePrompt, copiedPhrase, validate, verifyOf, runBriefs, SCHEMA, PER_TICK, DAILY_DEFAULT, VERIFY_DEFAULT, CATEGORY_KEYWORDS };

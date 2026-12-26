@@ -83,3 +83,34 @@ test('başka olayı anlatan yayıncı: yalnız gerçek yayıncı adı alınır, 
   const v = e.validate({ ozet: "Kocaeli'nin Kartepe ilçesinde aydınlatma direğine çarpan otomobilin sürücüsü yaşamını yitirdi.", noktalar: [], neden: '', baslik: "Kartepe'de otomobil direğe çarptı", kisa: '', farkli: ['ntv', 'Habertürk', 'Uydurma'] }, story);
   assert.deepEqual(v.farkli, ['NTV']);
 });
+
+test('26 Aralık: genel kalıplar iki ayrı olayı birleştirmez', () => {
+  const ayni = (a, b) => sameStory(storyTokens(a), storyTokens(b));
+  assert.ok(!ayni("Faciada acı bilanço ağırlaşıyor: Hayatını kaybedenlerin sayısı 5'e yükseldi", "Gazze'de katil İsrail saldırılarında hayatını kaybedenlerin sayısı 74 bin 982'ye yükseldi"));
+  assert.ok(!ayni('İBB soruşturmasında yeni aşama: 27 şüpheli adliyeye sevk edildi', "Konya'da yıkılan bina: Gözaltına alınan şüpheliler adliyeye sevk edildi"));
+  assert.ok(ayni("Ankara'da 'sanal tetik' operasyonlarında 11 kişi gözaltına alındı", 'Başkentte "sanal tetik" operasyonlarında 11 şüpheli gözaltına alındı'));
+});
+
+test('26 Aralık: modelin bize yazdığı not yayına girmez', () => {
+  assert.ok(e.icNot('Farklı olayları bildiren başlıklar tespit edilmiştir. Gazze’de can kaybı arttı.'));
+  assert.ok(e.icNot('Verilen metinlerde ayrıntı yok.'));
+  for (const t of ['Zirvede enerji ve ticaret başlıkları ele alındı.', 'Fed kararının ardından piyasalar farklı yönlere hareket etti.', 'Bakan, konunun ayrıntılarını yarın açıklayacak.']) assert.ok(!e.icNot(t), t);
+  assert.ok(e.bozukDil('Erdoğan ile Guterres telefonda bir araya geldi'));
+});
+
+test('26 Aralık: "Ad:" öneki yalnız gerektiğinde', () => {
+  assert.ok(!e.onekGerekir('Uğur Fora', "Beşiktaş'ın kupa rakibi Kasımpaşa oldu", ['Uğur Fora: Takımımız üç kulvarda da emin adımlarla ilerliyor']));
+  assert.ok(!e.onekGerekir('Mehmet Burak Kutluğ', 'Galatasaray yöneticisinden kura değerlendirmesi', []));
+  assert.ok(!e.onekGerekir('İran Dışişleri Bakanı Erakçi', "Arakçi, ABD'den ateşkes için ciddi girişim yok", []));
+  assert.ok(e.onekGerekir('Sağlık Bakanlığı', 'Solunum yolu artışı mevsimsel, salgın durumu yok', ['Sağlık Bakanlığı: Salgın yok']));
+  assert.ok(e.onekGerekir('Özgür Özel', 'Erken seçim için imza toplanacak', ['Özgür Özel: Erken seçim için imza toplayacağız']));
+});
+
+test('26 Aralık: "gundem" işareti spor, magazin ve dış haberi bozmaz', () => {
+  assert.ok(!e.konuGecerli('spor', 'gundem', "Bahçeşehir Koleji, Trabzonspor'u yendi"));
+  assert.ok(!e.konuGecerli('dunya', 'gundem', 'Kuveyt İHA saldırısını açıkladı'));
+  assert.ok(!e.konuGecerli('magazin', 'gundem', 'Oyuncu vefat etti'));
+  assert.ok(!e.konuGecerli('ekonomi', 'gundem', "Kacır: 'Made in Europe' eksik kalır"));
+  assert.ok(e.konuGecerli('ekonomi', 'gundem', "Uludağ'da telesiyej arızası"));
+  assert.ok(e.konuGecerli('gundem', 'dunya', "Gazze'de can kaybı arttı"));
+});
