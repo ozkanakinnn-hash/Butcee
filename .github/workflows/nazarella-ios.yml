@@ -19,9 +19,9 @@ on:
         description: "nazarella deposundaki dal ya da tam kayıt numarası"
         default: claude/keen-gates-2xh1fb
       reklam:
-        description: "gercek: data/ads.json | deneme: Google örnek reklamı, yalnız dene | kapali. 1.0'da etkisiz"
+        description: "gercek: data/ads.json | ornek: TestFlight denemesi (1.0.9, yayına bağlanamaz) | deneme: Google örnek reklamı, yalnız dene | kapali. 1.0'da etkisiz"
         type: choice
-        options: [ gercek, deneme, kapali ]
+        options: [ gercek, ornek, deneme, kapali ]
         default: gercek
   push: # iş akışını kaydettirmek için: yalnız "durum" çalışır
     branches: [ claude/keen-gates-2xh1fb ]
@@ -70,7 +70,7 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-      TEST_NOTU: &notu "100 bölümün tamamı. Bakılacaklar: kaydırma rahat mı, hangi bölümde takıldın, hangi diyar sıktı, yazılar okunuyor mu, ses çok mu açık?"
+      TEST_NOTU: &notu "Jeton dükkânı ve ödüllü video denemesi. Alışveriş ücretsizdir, para çekilmez. Bakılacaklar: video görüntüsü geliyor mu, sonuna kadar izleyince ödül geliyor mu, jeton alınca sayı artıyor mu, oyunu kapatıp açınca jetonlar duruyor mu?"
       DAL: ${{ inputs.dal }}
     steps:
       - uses: actions/checkout@v5

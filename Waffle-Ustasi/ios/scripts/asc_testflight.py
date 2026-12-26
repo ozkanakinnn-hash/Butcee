@@ -16,6 +16,9 @@ son = time.time() + 60 * int(os.environ.get("BEKLE_DK", "40"))
 while True:
     builds = call("GET", f"/builds?filter[app]={aid}&sort=-uploadedDate&limit=1")["data"]
     durum = builds[0]["attributes"]["processingState"] if builds else "YOK"
+    bek = os.environ.get("BUILD_NUMBER") # yeni yükleme listede görünene kadar eski yapıyla yetinme
+    if builds and bek and builds[0]["attributes"]["version"] != bek:
+        durum = "ESKİ"
     print("DURUM yapı", builds[0]["attributes"]["version"] if builds else "-", durum, flush=True)
     if durum == "VALID":
         break
