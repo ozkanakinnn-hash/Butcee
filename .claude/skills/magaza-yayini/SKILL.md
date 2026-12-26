@@ -239,3 +239,12 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Yüklemeden önce API'de taslak aç, görselleri + metni koy, `:validate`, taslağı sil: canlı sayfa değişmeden hata görülür.
 - İzin denetimini manifest metninde değil `<uses-permission` satırında ara (açıklama satırı yanlış alarm verir).
 - Drive'da gizli dosya ararken `excludeContentSnippets: true` ver; içeriği `download_file_content` ile diske al, ekrana basma.
+
+## Android açılış çökmeleri ve cihaz turu dersleri (Aralık 2026, Ezan & Vakit 1.3.0)
+- **Reklam/izin SDK'sı açılışta WebView'i çökertebilir** (Android 8 eski WebView, Android 14 ilk açılış; Chromium içinde, yakalanamaz). Kural: ilk kurulum oturumunda reklam başlatma; sonra 5 sn bekle, ekran öndeyken önce izin, sonra AdMob; WebView sürümü 70'ten eskiyse hiç başlatma (`WebViewSafety.kt`, `AdsConsent.kt`).
+- **Konum:** yalnız ağ sağlayıcısına sorma, boş dönebilir; bütün sağlayıcılara aynı anda sor, ilk geleni al. İzin sonucu **boş harita** ise pencere hiç açılmamıştır: ret sayma, bir kez daha iste.
+- **Android 12–13 sistem hatası:** kaydırmalı ekran görüntüsü ararken pencere kapanırsa NPE (`dispatchScrollCaptureSearchResponse`) → `ScrollCaptureGuard.kt`.
+- Aynı denemeyi 3 kez tekrarla: bu çökmeler 3 turda 1 görünüyor, tek temiz tur yetmez.
+- Deneme aracı yanılmaları: Android 7 emülatörü ekran kapanınca donar; "Pixel Launcher isn't responding" penceresi düğmeleri kapatır; Android 10'da `monkey` yavaşlar; saat ertesi güne alınınca dünden kalan alarm sonradan düşebilir (25 sn bekle, bildirim metnini de yaz).
+- Kısmi tur: `android-acilis-denemesi.yml` → `inputs[yalniz]=24-acilis,33-acilis`.
+- Yükleme: `python3 -I tools/play_yukle.py sa.json 0.2 [--gonder]` ve `tools/play_ilan.py sa.json [--gonder]`; `--gonder` yoksa yalnız doğrular. Çökme geçmişi olan uygulamada önce %20, 24 saat sonra vitals temizse %100.

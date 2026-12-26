@@ -38,7 +38,7 @@ Kullanıcı isteği (21 Aralık 2026): yeni güncelleme şimdilik yayınlanmayac
 15. Namazdan Sonra: ana sayfada "Kıldım" deyince açılır (kapatılabilir): istiğfar, Âyetü'l-Kürsî, 33'er tesbih, dua, günün ayeti.
     13 ve 15'ten çıkarken geçiş reklamı gösterilmez.
 
-**8–15 derlendi ve birim testleri geçti; cihaz denemesi: `scripts/ekran_denemesi.sh` (Android 8, 12, 14, 16).
+8–15 derlendi ve birim testleri geçti; cihaz denemesi: `scripts/ekran_denemesi.sh` (Android 8, 12, 14, 16).
 sonra emülatörde yeni ekranları dene.
 
 ## Yayın öncesi (magaza-yayini → ÇÖKME KAPISI)
@@ -46,3 +46,6 @@ sonra emülatörde yeni ekranları dene.
 - Sürüm notu taslağı:
   - tr: "Ezan bildirimleri daha güvenilir, vaktinden önce hatırlatma düzeltildi" / "İlk kurulum kısaldı" / "Kıble pusulası iyileştirildi" / "Günde bir manevi hatırlatma (Ayarlar'dan kapatılabilir)" / "Saat uygulaması telefon olmadan da vakitleri gösteriyor"
   - en: "More reliable adhan notifications; reminders before prayers fixed" / "Shorter first setup" / "Improved qibla compass" / "One daily spiritual reminder (can be turned off in Settings)" / "The watch app shows prayer times without the phone"
+
+## Durum: 26 Aralık 2026
+1.3.0 (kod 16, saat 1000016, uygulama kodu `4ad0d6ae`) %20 kademeli olarak Play incelemesine gönderildi; yeni ilan metni ve görseller de gönderildi. 24 saat sonra vitals temizse %100.
