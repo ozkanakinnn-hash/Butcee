@@ -1,5 +1,8 @@
 #!/bin/bash
 # Cihaz denemelerinin ortak işlevleri (P, API, L, BAD değişkenlerini çağıran betik verir)
+# Yanıt vermeyen bir emülatör komutu denemeyi sonsuza kadar bekletmesin; hangi komutun takıldığı yazılır
+adb () { local s=60 c; [ "$1" = install ] && s=240; [ "$1" = wait-for-device ] && s=300; timeout $s "$ADB" "$@"; c=$?; [ $c = 124 ] && echo "  ZAMANASIMI adb $(echo "$*" | cut -c1-90)" >&2; return $c; }
+ADB=$(command -v adb)
 img () { adb exec-out screencap -p > s.png 2>/dev/null; python3 - "$1" <<'PY'
 import sys, io, base64
 from PIL import Image
@@ -40,7 +43,7 @@ check () { # aşama adı
 }
 # Rastgele dokunma, en çok 4 dk. 90 sn'yi geçerse kimin beklettiğini yazar: uygulamanın ana iş parçacığı mı, sistemin dokunma kuyruğu mu
 rastgele () {
-  adb shell monkey -p $P -s 42 --throttle 150 --pct-syskeys 0 --pct-appswitch 5 700 > monkey.txt 2>&1 & local m=$! t=0
+  "$ADB" shell monkey -p $P -s 42 --throttle 150 --pct-syskeys 0 --pct-appswitch 5 700 > monkey.txt 2>&1 & local m=$! t=0
   while kill -0 $m 2>/dev/null; do sleep 5; t=$((t+5))
     if [ $t = 90 ]; then
       echo "  YAVAS api=$API: rastgele dokunma 90 sn'yi aştı"; adb shell top -b -n 1 2>/dev/null | head -14 | tail -9
@@ -64,6 +67,12 @@ vakit () { # ad  bildirim-no  gün(MMDD)  SS:DD  yıl
   adb shell input keyevent 223; adb shell dumpsys battery unplug >/dev/null; adb shell dumpsys deviceidle force-idle >/dev/null 2>&1
   local gec=yok; for i in $(seq 1 45); do
     if adb shell dumpsys notification --noredact 2>/dev/null | grep -qE "NotificationRecord.*pkg=$P .*id=$2 "; then gec=$(adb shell date +%H:%M:%S | tr -d '\r'); break; fi; sleep 1; done
-  echo "VAKIT api=$API $1 beklenen=$4:00 geldi=$gec"; [ "$gec" = yok ] && BAD=1
+  # Android'in kaydettiği gönderilme anı (ölçümün kendi yavaşlığından etkilenmez)
+  local an; an=$(adb shell dumpsys notification --noredact 2>/dev/null | python3 -c "
+import re,sys,datetime as d
+s=sys.stdin.read(); i=[m.start() for m in re.finditer(r'NotificationRecord\(.*pkg=$P .*id=$2 ',s)]
+m=re.search(r'mCreationTimeMs=(\d+)',s[i[0]:]) if i else None
+print((d.datetime.fromtimestamp(int(m[1])/1000,d.timezone(d.timedelta(hours=3)))).strftime('%H:%M:%S') if m else '?')")
+  echo "VAKIT api=$API $1 beklenen=$4:00 geldi=$gec gonderildi=$an"; [ "$gec" = yok ] && BAD=1
   adb shell dumpsys deviceidle unforce >/dev/null 2>&1; adb shell dumpsys battery reset >/dev/null; adb shell input keyevent 224; adb shell input keyevent 82
 }
