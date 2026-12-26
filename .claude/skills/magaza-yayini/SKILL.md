@@ -30,6 +30,10 @@ Aşağıdakilerden biri başarısızsa **yükleme yapma**, önce düzelt:
    Yeni bir ilk-açılış yolu/izin ekranı/tanıtım adımı eklendiyse teste o durumu da ekle. Yeni uygulamada bu test ilk gün yazılır.
 2. **Tam test paketi** yeşil (sayısını söyle). Maven 429 verirse init betiğiyle `maven-central.storage-download.googleapis.com/maven2` aynasını öne al; Robolectric `android-all-instrumented` jar'ını da aynadan `~/.m2`'ye indir (sha512 doğrula).
    Ardından `android-acilis-denemesi.yml` (API 26–36, TR+EN, gerçek alarm ölçümü) çalıştır; "SONUC" satırlarında çökme/ANR 0, "VAKIT" satırlarında gecikme yok.
+   Deneme betiklerinin dersleri (Aralık 2026): `hide_error_dialogs 1` ver (emülatörün "Launcher yanıt vermiyor" penceresi ekranı kapatır);
+   çökme kaydı olmadan kapanmayı da hata say ve `dumpsys activity exit-info` yaz; bir adım "bulunamadı" ise önce görüntüye bak,
+   betik hatası deyip geçme (ilk açılıştaki konum kusuru böyle bulundu). Android 26 ve 36 geçip 31–35 kalabilir: hepsini çalıştır.
+   Konum: ağ, GPS ve fused kaynaklarını AYNI ANDA sor, ilk bulan kazansın; biri boş dönünce vazgeçme (`AutoLocation.firstFound`).
 3. **Bilinen çökme kalıpları taraması** (hepsi 0 sonuç vermeli):
    - `grep -rn "painterResource(.*R\.mipmap" app/src/main` → uyarlanabilir simge çizilemez, çöker. Logo için PNG ön katman kullan.
    - `painterResource` ile kullanılan her `R.drawable.X`, `<vector>` ya da PNG/WEBP olmalı (`<shape>`, `<selector>`, `<layer-list>` çöker):
@@ -227,3 +231,11 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - ASO: başlıkta ana kelime ("Ezan & Vakit: Namaz Vakitleri"), kısa açıklamada 4-6 kelime doğal cümleyle, uzun açıklamada destek kelimeleri; rakip adı / "1 numara" / kelime doldurma yok. Plan ve metinler: `docs/store/aso-plan.md`, `docs/store/listing/{tr-TR,en-US}.txt`.
 - Yükleme betiği deseni: edits → 2 AAB (telefon + saat) → `production` ve `wear:production` (releaseNotes tr/en) → listings PUT (title/short/full) → phoneScreenshots DELETE+8 POST → featureGraphic → validate → commit. Commit sonrası Play incelemesine otomatik girer.
 - Drive `download_file_content` ikili dosyaları `tool-results/*.bin`'e yazar; keystore'u oradan kopyala, şifreyi `grep -oP` ile değişkene al, ekrana basma, sonra jks ve sa.json'u sil.
+
+## Play mağaza sayfasını yenileme (Aralık 2026, Ezan & Vakit 1.3.0)
+- Bir özellik kaldırılınca aynı gün uzun + KISA açıklama, afişler ve öne çıkan görsel taranır; olmayan özellik gösterilmez.
+- Ham ekranlar testten: `SHOTS=1 ./gradlew :app:testDebugUnitTest --tests '*StoreShotsTest'` → `python3 tools/play_ads.py` afişleri üretir.
+  Afişte telefonun altı kesiliyorsa ekranı daha kısa `qualifiers` yüksekliğiyle çiz.
+- Yüklemeden önce API'de taslak aç, görselleri + metni koy, `:validate`, taslağı sil: canlı sayfa değişmeden hata görülür.
+- İzin denetimini manifest metninde değil `<uses-permission` satırında ara (açıklama satırı yanlış alarm verir).
+- Drive'da gizli dosya ararken `excludeContentSnippets: true` ver; içeriği `download_file_content` ile diske al, ekrana basma.
