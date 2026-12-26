@@ -15,8 +15,8 @@ adb shell input keyevent 82; adb logcat -b all -c; adb install "$APK" | tail -1
 start; sleep 12; adb shell am force-stop $P
 [ "$API" -ge 33 ] && adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 [ "$API" -ge 31 ] && adb shell appops set $P SCHEDULE_EXACT_ALARM allow
-ayar () { # dil
-  adb shell am force-stop $P; cat > p.xml <<X
+ayar () { # dil; namaz işaretleri de silinir ki her turda "Kıldım" yeniden basılabilsin
+  adb shell am force-stop $P; adb shell rm -f /data/data/$P/shared_prefs/prayer_log.xml; cat > p.xml <<X
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
 <boolean name="key_onboarding_completed" value="true" /><boolean name="key_notif_enabled" value="true" /><string name="key_theme_mode">DARK</string>
@@ -42,7 +42,8 @@ for L in tr en; do
   fi
   geri; check rahmet-defteri
   must "$KISSA"; sleep 4; img "$API-$L-e11"; geri; check kissa
-  kaydir; img "$API-$L-e12"; must "$ZEKAT"; sleep 3; img "$API-$L-e13"; must "$ZSEKME"; sleep 12; var "$FIYAT"; must "$GRAM"; tap "^0$"; sleep 1; adb shell input text 100; sleep 2; geri; img "$API-$L-e14"; geri; check zekat
+  # Satır alt menünün altında kalmasın diye görünene kadar kaydır
+  for n in 1 2 3; do kaydir; tap "$ZEKAT" && break; done; img "$API-$L-e12"; sleep 3; img "$API-$L-e13"; must "$ZSEKME"; sleep 12; var "$FIYAT"; must "$GRAM"; tap "^0$"; sleep 1; adb shell input text 100; sleep 2; geri; img "$API-$L-e14"; geri; check zekat
   must "$TAKIP"; sleep 3; kaydir; kaydir; var "$YOLDAS"; img "$API-$L-e15"; check takip
 done
 # Bildirimler: ertesi perşembe, uygulama açılmadan. İkindi işaretlenmedi → akşamdan 45 dk önce; 20:00 civarı Rahmet Defteri

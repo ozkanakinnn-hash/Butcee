@@ -38,7 +38,7 @@ Kullanıcı isteği (21 Aralık 2026): yeni güncelleme şimdilik yayınlanmayac
 15. Namazdan Sonra: ana sayfada "Kıldım" deyince açılır (kapatılabilir): istiğfar, Âyetü'l-Kürsî, 33'er tesbih, dua, günün ayeti.
     13 ve 15'ten çıkarken geçiş reklamı gösterilmez.
 
-**8–15 henüz DERLENMEDİ ve denenmedi** (kullanıcı "ben bitirmeden derleme" dedi). Derlemeden önce onayını bekle; ilk iş bütün testler,
+**8–15 derlendi ve birim testleri geçti; cihaz denemesi: `scripts/ekran_denemesi.sh` (Android 8, 12, 14, 16).
 sonra emülatörde yeni ekranları dene.
 
 ## Yayın öncesi (magaza-yayini → ÇÖKME KAPISI)

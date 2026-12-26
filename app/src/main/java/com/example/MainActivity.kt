@@ -242,6 +242,14 @@ class MainActivity : ComponentActivity() {
         AppThemeMode.SYSTEM -> systemInDark
       }
 
+      // Uygulama teması telefonunkinden farklı seçilmişse sistem çubukları da uygulamaya uysun (Android 8'de alt çubuk beyaz kalıyordu)
+      androidx.compose.runtime.DisposableEffect(isDark) {
+        enableEdgeToEdge(
+          statusBarStyle = androidx.activity.SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { isDark },
+          navigationBarStyle = androidx.activity.SystemBarStyle.auto(android.graphics.Color.argb(0xe6, 0xFF, 0xFF, 0xFF), android.graphics.Color.argb(0x80, 0x1b, 0x1b, 0x1b)) { isDark })
+        onDispose { }
+      }
+
       var isOnboardingCompleted by remember { mutableStateOf(prefs.isOnboardingCompleted) }
       var crashReport by remember { mutableStateOf(lastCrash) }
 
@@ -429,6 +437,9 @@ fun RamazanRehberiApp(
       if (PrayerLog.autoKazaEnabled(AppHolder.context)) PrayerLog.applyAutoKaza(AppHolder.context, prayerTimes)
     }
   }
+
+  // Başka sekmedeyken geri tuşu önce ana sayfaya döner, uygulamadan çıkmaz
+  BackHandler(enabled = currentTab != 0 && activeSubScreen == null) { currentTab = 0 }
 
   com.example.ui.theme.MidnightBackdrop {
     Scaffold(

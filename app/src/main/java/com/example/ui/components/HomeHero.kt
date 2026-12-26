@@ -349,7 +349,7 @@ private fun CountdownPanel(r: CountdownResult, onFireCannon: () -> Unit, modifie
     Row(verticalAlignment = Alignment.CenterVertically) {
       Icon(Icons.Outlined.Alarm, null, tint = Midnight.light, modifier = Modifier.size(16.dp))
       Spacer(Modifier.width(6.dp))
-      Text(t(r.title), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Midnight.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+      Text(t(r.title), fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, color = Midnight.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
     Row(
       horizontalArrangement = Arrangement.spacedBy(5.dp),
