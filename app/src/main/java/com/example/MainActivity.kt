@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.withResumed
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -202,11 +203,14 @@ class MainActivity : ComponentActivity() {
     // Premium üyelik (Google Play Faturalandırma): durum doğrulanır, ürün fiyatları alınır
     com.example.billing.PremiumManager.init(this)
 
-    // Reklam onayı (UMP) → izin varsa AdMob arka planda başlatılır
-    com.example.util.AdFlags.init()
-    com.example.util.AdsConsent.gather(this)
-
     val prefs = AppPreferences(this)
+    // Reklam onayı (UMP) → izin varsa AdMob. WebView başlattığı için ilk kurulum oturumunda hiç, sonra ekran oturunca başlar:
+    // cihaz denemesinde WebView, telefon yeni açılmışken kendi içinde çöküp uygulamayı kapattı (Aralık 2026).
+    com.example.util.AdFlags.init()
+    if (com.example.util.AdsConsent.startsThisSession(prefs.isOnboardingCompleted)) lifecycleScope.launch {
+      kotlinx.coroutines.delay(com.example.util.AdsConsent.START_DELAY_MS)
+      lifecycle.withResumed { com.example.util.AdsConsent.gather(this@MainActivity) }
+    }
     // Create Notification Channel for prayers and iftar
     NotificationHelper.createNotificationChannel(this)
 

@@ -54,6 +54,11 @@ object AdsConsent {
 
   private fun info(context: Context): ConsentInformation = UserMessagingPlatform.getConsentInformation(context)
 
+  const val START_DELAY_MS = 5000L
+  /** İlk kurulum oturumunda (tanıtım henüz bitmemiş) reklam sistemi başlatılmaz. */
+  fun startsThisSession(onboardedBefore: Boolean): Boolean = onboardedBefore
+
+  /** Sıralı: önce onay, sonra AdMob (ikisi aynı anda WebView başlatmasın). Çevrimdışıysa önceki oturumun izni geçerlidir. */
   fun gather(activity: Activity) {
     if (!WebViewSafety.supported(activity)) { upd { it.copy(lastError = "WebView eski: reklam başlatılmadı") }; return }
     val params = ConsentRequestParameters.Builder().build()
@@ -75,8 +80,6 @@ object AdsConsent {
       )
     } catch (e: Exception) { refresh(ci, e.message) }
     refresh(ci)
-    // Önceki oturumda izin alındıysa beklemeden başlat
-    if (ci.canRequestAds()) startAds(activity)
   }
 
   private fun startAds(context: Context) {

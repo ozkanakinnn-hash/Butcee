@@ -59,6 +59,8 @@ jobs:
           - { api: 26, betik: ekran, tur: 3 }
           - { api: 31, betik: ekran }
           - { api: 34, betik: ekran }
+          - { api: 34, betik: ekran, tur: 2 }
+          - { api: 34, betik: ekran, tur: 3 }
           - { api: 36, betik: ekran }
     steps:
       - uses: actions/download-artifact@v5

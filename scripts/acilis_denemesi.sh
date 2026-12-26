@@ -44,7 +44,7 @@ for L in tr-TR en-US; do
   # Konum izni verilmiş kullanıcı
   adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION
   adb shell am force-stop $P; sleep 2; start; sleep 12; check izinli-acilis; img "$API-$L-6"
-  adb shell monkey -p $P -s 42 --throttle 150 --pct-syskeys 0 --pct-appswitch 5 700 > monkey.txt 2>&1; tail -2 monkey.txt; check rastgele-kullanim; img "$API-$L-5"
+  rastgele; check rastgele-kullanim; img "$API-$L-5"
   adb shell dumpsys gfxinfo $P 2>/dev/null | grep -E "Total frames|Janky frames:" | head -2
 done
 exit $BAD

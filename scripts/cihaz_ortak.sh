@@ -12,7 +12,8 @@ PY
 # Emülatörün kendi "Pixel Launcher yanıt vermiyor" penceresi ekranı kapatmasın (uygulamanın ANR'si günlükten sayılır)
 start () { adb shell settings put global hide_error_dialogs 1; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; }
 tap () { # yazısı eşleşen ilk öğeye dokun
-  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > u.xml 2>/dev/null
+  # Ekran okuma bazen başarısız olur (imleç yanıp sönerken); eski dökümle yanlış karar verme, yeniden dene
+  local k; for k in 1 2 3; do adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml 2>&1 | grep -q "dumped to" && break; sleep 1; done; adb shell cat /sdcard/u.xml > u.xml 2>/dev/null
   XY=$(python3 - "$1" <<'PY'
 import re, sys
 s = open("u.xml", encoding="utf-8", errors="ignore").read()
@@ -36,6 +37,21 @@ check () { # aşama adı
     [ "$1" != rastgele-kullanim ] && BAD=1
   fi
   if [ "$c" -gt 0 ] || [ "$a" -gt 0 ]; then BAD=1; adb logcat -b crash -d | grep -v "^-----" | head -45; adb logcat -d | grep -A12 "ANR in $P" | head -20; adb logcat -b all -c; fi
+}
+# Rastgele dokunma, en çok 4 dk. 90 sn'yi geçerse kimin beklettiğini yazar: uygulamanın ana iş parçacığı mı, sistemin dokunma kuyruğu mu
+rastgele () {
+  adb shell monkey -p $P -s 42 --throttle 150 --pct-syskeys 0 --pct-appswitch 5 700 > monkey.txt 2>&1 & local m=$! t=0
+  while kill -0 $m 2>/dev/null; do sleep 5; t=$((t+5))
+    if [ $t = 90 ]; then
+      echo "  YAVAS api=$API: rastgele dokunma 90 sn'yi aştı"; adb shell top -b -n 1 2>/dev/null | head -14 | tail -9
+      for w in $P system_server; do
+        adb shell "rm -f /data/anr/*; kill -3 \$(pidof $w)"; sleep 4
+        adb shell "cat /data/anr/*" 2>/dev/null > iz.txt
+        echo "  -- $w"; [ $w = $P ] && grep -A18 '^"main"' iz.txt | head -22 || grep -B14 -A6 -i "injectInput" iz.txt | head -45
+      done
+    fi
+    if [ $t -ge 240 ]; then echo "  rastgele dokunma 4 dakikada kesildi"; adb shell "pkill -f monkey" ; kill $m 2>/dev/null; break; fi
+  done; wait $m 2>/dev/null; tail -2 monkey.txt
 }
 DENY="^(İzin verme|Reddet|REDDET|DENY|Deny|Don.t allow)$|permission_deny_button$"
 ALLOW="permission_allow_foreground_only_button$|permission_allow_button$"
