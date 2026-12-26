@@ -67,7 +67,35 @@
       ],
       "rewrites": [
         {
+          "source": "/",
+          "function": {
+            "functionId": "haberSayfasi",
+            "region": "europe-west1"
+          }
+        },
+        {
           "source": "/h/**",
+          "function": {
+            "functionId": "haberSayfasi",
+            "region": "europe-west1"
+          }
+        },
+        {
+          "source": "/k/**",
+          "function": {
+            "functionId": "haberSayfasi",
+            "region": "europe-west1"
+          }
+        },
+        {
+          "source": "/sitemap.xml",
+          "function": {
+            "functionId": "haberSayfasi",
+            "region": "europe-west1"
+          }
+        },
+        {
+          "source": "/haber-sitemap.xml",
           "function": {
             "functionId": "haberSayfasi",
             "region": "europe-west1"
@@ -110,7 +138,35 @@
       ],
       "rewrites": [
         {
+          "source": "/",
+          "function": {
+            "functionId": "haberSayfasi",
+            "region": "europe-west1"
+          }
+        },
+        {
           "source": "/h/**",
+          "function": {
+            "functionId": "haberSayfasi",
+            "region": "europe-west1"
+          }
+        },
+        {
+          "source": "/k/**",
+          "function": {
+            "functionId": "haberSayfasi",
+            "region": "europe-west1"
+          }
+        },
+        {
+          "source": "/sitemap.xml",
+          "function": {
+            "functionId": "haberSayfasi",
+            "region": "europe-west1"
+          }
+        },
+        {
+          "source": "/haber-sitemap.xml",
           "function": {
             "functionId": "haberSayfasi",
             "region": "europe-west1"
@@ -153,7 +209,35 @@
       ],
       "rewrites": [
         {
+          "source": "/",
+          "function": {
+            "functionId": "haberSayfasi",
+            "region": "europe-west1"
+          }
+        },
+        {
           "source": "/h/**",
+          "function": {
+            "functionId": "haberSayfasi",
+            "region": "europe-west1"
+          }
+        },
+        {
+          "source": "/k/**",
+          "function": {
+            "functionId": "haberSayfasi",
+            "region": "europe-west1"
+          }
+        },
+        {
+          "source": "/sitemap.xml",
+          "function": {
+            "functionId": "haberSayfasi",
+            "region": "europe-west1"
+          }
+        },
+        {
+          "source": "/haber-sitemap.xml",
           "function": {
             "functionId": "haberSayfasi",
             "region": "europe-west1"

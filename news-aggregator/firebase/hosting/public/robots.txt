@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://haberakisi.web.app/sitemap.xml
+Sitemap: https://haberakisi.web.app/haber-sitemap.xml
