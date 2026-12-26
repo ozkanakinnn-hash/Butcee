@@ -64,7 +64,8 @@ vakit () { # ad  bildirim-no  gün(MMDD)  SS:DD  yıl
   local when; when=$(python3 -c "import datetime as d; t=d.datetime.strptime('$5$3 $4','%Y%m%d %H:%M')-d.timedelta(seconds=25); print(t.strftime('%m%d%H%M%Y.%S'))")
   adb shell cmd notification cancel_all >/dev/null 2>&1; adb shell service call notification 1 >/dev/null 2>&1
   adb shell "date $when" >/dev/null; sleep 4
-  adb shell input keyevent 223; adb shell dumpsys battery unplug >/dev/null; adb shell dumpsys deviceidle force-idle >/dev/null 2>&1
+  # Android 7 emülatörü ekran kapanıp açılınca bütünüyle donuyor (date bile yanıt vermiyor): orada ekran açık ölçülür
+  [ $API -gt 24 ] && { adb shell input keyevent 223; adb shell dumpsys battery unplug >/dev/null; adb shell dumpsys deviceidle force-idle >/dev/null 2>&1; }
   local gec=yok; for i in $(seq 1 45); do
     if adb shell dumpsys notification --noredact 2>/dev/null | grep -qE "NotificationRecord.*pkg=$P .*id=$2 "; then gec=$(adb shell date +%H:%M:%S | tr -d '\r'); break; fi; sleep 1; done
   # Android'in kaydettiği gönderilme anı (ölçümün kendi yavaşlığından etkilenmez)
@@ -74,5 +75,6 @@ s=sys.stdin.read(); i=[m.start() for m in re.finditer(r'NotificationRecord\(.*pk
 m=re.search(r'mCreationTimeMs=(\d+)',s[i[0]:]) if i else None
 print((d.datetime.fromtimestamp(int(m[1])/1000,d.timezone(d.timedelta(hours=3)))).strftime('%M:%S') if m else '?')")
   echo "VAKIT api=$API $1 beklenen=$4:00 geldi=$gec gonderildi=dk:sn=$an"; [ "$gec" = yok ] && BAD=1
+  [ $API -gt 24 ] || return 0
   adb shell dumpsys deviceidle unforce >/dev/null 2>&1; adb shell dumpsys battery reset >/dev/null; adb shell input keyevent 224; adb shell input keyevent 82
 }
