@@ -46,6 +46,8 @@ for L in tr en; do
   for n in 1 2 3; do kaydir; tap "$ZEKAT" && break; done; img "$API-$L-e12"; sleep 3; img "$API-$L-e13"; must "$ZSEKME"; sleep 12; var "$FIYAT"; must "$GRAM"; tap "^0$"; sleep 1; adb shell input text 100; sleep 2; geri; img "$API-$L-e14"; geri; check zekat
   must "$TAKIP"; sleep 3; kaydir; kaydir; var "$YOLDAS"; img "$API-$L-e15"; check takip
 done
+# Arada bir çıkan açılış çökmeleri: art arda soğuk açılış
+for n in 1 2 3 4 5 6 7 8; do adb shell am force-stop $P; sleep 1; start; sleep 9; done; check art-arda-acilis
 # Bildirimler: ertesi perşembe, uygulama açılmadan. İkindi işaretlenmedi → akşamdan 45 dk önce; 20:00 civarı Rahmet Defteri
 ayar tr; start; sleep 14; adb shell input keyevent 3
 P2=$(python3 - "$(adb shell date +%Y-%m-%d | tr -d '\r')" <<'PY'

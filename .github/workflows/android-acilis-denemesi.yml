@@ -50,10 +50,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [26, 29, 31, 33, 34, 35, 36]
+        api: [24, 26, 28, 29, 31, 33, 34, 35, 36]
         betik: [acilis]
         include:
           - { api: 26, betik: ekran }
+          # Arada bir çıkan çökmeler için aynı telefon yeniden denenir (Android 8, eski WebView)
+          - { api: 26, betik: ekran, tur: 2 }
+          - { api: 26, betik: ekran, tur: 3 }
           - { api: 31, betik: ekran }
           - { api: 34, betik: ekran }
           - { api: 36, betik: ekran }

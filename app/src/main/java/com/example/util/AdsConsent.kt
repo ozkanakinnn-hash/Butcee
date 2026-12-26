@@ -55,6 +55,7 @@ object AdsConsent {
   private fun info(context: Context): ConsentInformation = UserMessagingPlatform.getConsentInformation(context)
 
   fun gather(activity: Activity) {
+    if (!WebViewSafety.supported(activity)) { upd { it.copy(lastError = "WebView eski: reklam başlatılmadı") }; return }
     val params = ConsentRequestParameters.Builder().build()
     val ci = info(activity)
     try {
@@ -99,7 +100,7 @@ object AdsConsent {
   /** Ayarlar'daki "Reklam gizlilik seçenekleri" düğmesi gerekli mi? */
   fun privacyOptionsRequired(context: Context): Boolean =
     try {
-      info(context).privacyOptionsRequirementStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+      WebViewSafety.supported(context) && info(context).privacyOptionsRequirementStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
     } catch (_: Exception) { false }
 
   fun showPrivacyOptions(activity: Activity) {
