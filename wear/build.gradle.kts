@@ -59,6 +59,7 @@ dependencies {
   implementation(libs.wear.compose.material)
   implementation(libs.wear.compose.foundation)
   implementation(libs.play.services.wearable)
+  implementation(libs.androidx.fragment) // play-services eski 1.1.0 getiriyor; Play Console uyarı veriyor
   implementation(libs.kotlinx.coroutines.android)
   testImplementation(libs.junit)
   testImplementation(libs.robolectric)

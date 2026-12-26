@@ -248,3 +248,4 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Deneme aracı yanılmaları: Android 7 emülatörü ekran kapanınca donar; "Pixel Launcher isn't responding" penceresi düğmeleri kapatır; Android 10'da `monkey` yavaşlar; saat ertesi güne alınınca dünden kalan alarm sonradan düşebilir (25 sn bekle, bildirim metnini de yaz).
 - Kısmi tur: `android-acilis-denemesi.yml` → `inputs[yalniz]=24-acilis,33-acilis`.
 - Yükleme: `python3 -I tools/play_yukle.py sa.json 0.2 [--gonder]` ve `tools/play_ilan.py sa.json [--gonder]`; `--gonder` yoksa yalnız doğrular. Çökme geçmişi olan uygulamada önce %20, 24 saat sonra vitals temizse %100.
+- Play "SDK sorunları: androidx.fragment 1.1.0" uyarısı: play-services-wearable eski sürümü getirir; `wear` modülüne de `libs.androidx.fragment` ekle. Uyarıdır, incelemeyi durdurmaz. `play_vitals.py` için `google-auth` gerekir (venv).
