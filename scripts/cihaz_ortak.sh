@@ -9,7 +9,8 @@ try:
 except Exception as e: print("görüntü yok", e)
 PY
 }
-start () { adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; }
+# Emülatörün kendi "Pixel Launcher yanıt vermiyor" penceresi ekranı kapatmasın (uygulamanın ANR'si günlükten sayılır)
+start () { adb shell settings put global hide_error_dialogs 1; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; }
 tap () { # yazısı eşleşen ilk öğeye dokun
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > u.xml 2>/dev/null
   XY=$(python3 - "$1" <<'PY'
@@ -29,6 +30,11 @@ check () { # aşama adı
   local c a pid
   c=$(adb logcat -b crash -d 2>/dev/null | grep -cE "Process: $P|>>> $P <<<"); a=$(adb logcat -d 2>/dev/null | grep -cE "ANR in $P")
   pid=$(adb shell pidof $P | tr -d '\r'); echo "SONUC api=$API dil=$L asama=$1 cokme=$c anr=$a calisiyor=$([ -n "$pid" ] && echo evet || echo HAYIR)"
+  # Çökme kaydı olmadan kapanma da hatadır; Android 11+ kapanma nedenini söyler (rastgele kullanım uygulamadan çıkabilir)
+  if [ -z "$pid" ]; then
+    adb shell dumpsys activity exit-info $P 2>/dev/null | grep -E "timestamp=|reason=|description=" | head -6 | sed 's/^/  KAPANMA /'
+    [ "$1" != rastgele-kullanim ] && BAD=1
+  fi
   if [ "$c" -gt 0 ] || [ "$a" -gt 0 ]; then BAD=1; adb logcat -b crash -d | grep -v "^-----" | head -45; adb logcat -d | grep -A12 "ANR in $P" | head -20; adb logcat -b all -c; fi
 }
 DENY="^(İzin verme|Reddet|REDDET|DENY|Deny|Don.t allow)$|permission_deny_button$"

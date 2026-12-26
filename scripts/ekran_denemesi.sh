@@ -68,5 +68,7 @@ print("%02d:%02d" % (t // 60, t % 60))
 PY
 )
 vakit rahmet 7306 $1 "$RAHMET" $2
-adb shell cmd statusbar expand-notifications; sleep 3; img "$API-tr-e16"; must "^Cuma gecesi$"; sleep 8; var "Babam"; img "$API-tr-e17"; check bildirimden-acilis
+adb shell cmd statusbar expand-notifications; sleep 3; img "$API-tr-e16"; 
+# Gölge bazen açılmadan kapanır: açılıp başlık görünene kadar yeniden dene
+for n in 1 2 3; do tap "^Cuma gecesi$" && break; adb shell input keyevent 224; adb shell wm dismiss-keyguard; adb shell input keyevent 3; sleep 2; adb shell cmd statusbar expand-notifications; sleep 4; [ $n = 3 ] && must "^Cuma gecesi$"; done; sleep 8; var "Babam"; img "$API-tr-e17"; check bildirimden-acilis
 exit $BAD

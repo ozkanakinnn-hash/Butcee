@@ -13,11 +13,11 @@ for L in tr-TR en-US; do
   start; sleep 15; check ilk-acilis; img "$API-$L-1"
   # Yeni ilk açılış: konum → bildirim → (Android 12+) tam zamanlı alarm. Türkçede GPS ile, İngilizcede listeden seçerek.
   if [ $L = tr-TR ]; then
-    adb emu geo fix 29.03 40.99 >/dev/null; tap "Konumumu bul"; sleep 4; tap "$ALLOW"; adb emu geo fix 29.03 40.99 >/dev/null; sleep 16
+    adb emu geo fix 29.03 40.99 >/dev/null; tap "Konumumu bul"; for n in 1 2 3 4; do sleep 4; tap "$ALLOW" && break; done; for n in 1 2 3 4 5; do adb emu geo fix 29.03 40.99 >/dev/null; sleep 4; done
   else
     tap "Choose my city"; sleep 3; tap "Search city"; sleep 2; adb shell input text istanb; sleep 2; adb shell input keyevent 4; sleep 2; tap "^İstanbul$"; sleep 3; tap "^Kadıköy$"; sleep 8
   fi
-  check konum-secildi; img "$API-$L-2"; echo "  yer: $(pref key_province) / $(pref key_district)"
+  check konum-secildi; img "$API-$L-2"; Y=$(pref key_province); echo "  yer: $Y / $(pref key_district)"; [ -z "$Y" ] && { echo "SONUC api=$API dil=$L KONUM_BULUNAMADI"; BAD=1; }
   if [ $L = tr-TR ]; then
     tap "Ezan bildirimini aç"; sleep 4; [ $API -ge 33 ] && tap "$ALLOW"; sleep 4; img "$API-$L-2b"
     if [ $API -ge 31 ]; then adb shell appops set $P SCHEDULE_EXACT_ALARM allow; tap "İzin sayfasını aç"; sleep 4; adb shell input keyevent 4; sleep 3; fi

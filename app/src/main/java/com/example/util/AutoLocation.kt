@@ -13,6 +13,9 @@ import androidx.core.content.ContextCompat
 import com.example.data.LocationsData
 import com.example.data.TurkeyProvinces
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -58,27 +61,32 @@ object AutoLocation {
     val recent = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
       .maxByOrNull { it.time }
     if (recent != null && System.currentTimeMillis() - recent.time < 30 * 60_000L) return recent
-    // 2) Tek seferlik yeni konum (en fazla 12 sn)
-    val fresh = withTimeoutOrNull(12_000L) {
-      val provider = providers.firstOrNull { it == LocationManager.NETWORK_PROVIDER } ?: providers.firstOrNull() ?: return@withTimeoutOrNull null
-      suspendCancellableCoroutine<Location?> { cont ->
-        try {
-          if (Build.VERSION.SDK_INT >= 30) {
-            val signal = CancellationSignal()
-            cont.invokeOnCancellation { signal.cancel() }
-            lm.getCurrentLocation(provider, signal, context.mainExecutor) { l -> if (cont.isActive) cont.resume(l) }
-          } else {
-            val listener = singleListener { l -> if (cont.isActive) cont.resume(l) }
-            cont.invokeOnCancellation { runCatching { lm.removeUpdates(listener) } }
-            @Suppress("DEPRECATION")
-            lm.requestSingleUpdate(provider, listener, android.os.Looper.getMainLooper())
-          }
-        } catch (_: Exception) {
-          if (cont.isActive) cont.resume(null)
-        }
-      }
-    }
+    // 2) Tek seferlik yeni konum: bütün kaynaklar aynı anda sorulur, ilk bulan kazanır (en fazla 15 sn).
+    // Yalnız biri sorulursa (ör. ağ konumu kapalı telefonda) boş yanıt gelince GPS hiç denenmiyordu.
+    val fresh = withTimeoutOrNull(15_000L) { firstFound(providers) { askOnce(context, lm, it) } }
     return fresh ?: recent
+  }
+
+  /** Kaynakları birlikte sorar; boş yanıtlar beklenir, ilk dolu yanıt döner. Hiçbiri bulamazsa null. */
+  internal suspend fun <P, T : Any> firstFound(sources: List<P>, ask: suspend (P) -> T?): T? =
+    channelFlow { sources.forEach { launch { send(ask(it)) } } }.firstOrNull { it != null }
+
+  @SuppressLint("MissingPermission")
+  private suspend fun askOnce(context: Context, lm: LocationManager, provider: String): Location? = suspendCancellableCoroutine { cont ->
+    try {
+      if (Build.VERSION.SDK_INT >= 30) {
+        val signal = CancellationSignal()
+        cont.invokeOnCancellation { signal.cancel() }
+        lm.getCurrentLocation(provider, signal, context.mainExecutor) { l -> if (cont.isActive) cont.resume(l) }
+      } else {
+        val listener = singleListener { l -> if (cont.isActive) cont.resume(l) }
+        cont.invokeOnCancellation { runCatching { lm.removeUpdates(listener) } }
+        @Suppress("DEPRECATION")
+        lm.requestSingleUpdate(provider, listener, android.os.Looper.getMainLooper())
+      }
+    } catch (_: Exception) {
+      if (cont.isActive) cont.resume(null)
+    }
   }
 
   /**
