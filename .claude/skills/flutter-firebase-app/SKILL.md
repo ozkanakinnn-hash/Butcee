@@ -312,3 +312,18 @@ description: Flutter/FlutterFlow + Firebase (Firestore, Cloud Functions) uygulam
 - `MaterialApp`'te `home` ile `onGenerateInitialRoutes` birlikte verilmez; açılış testini gerçek `main` ile yaz.
 - X kapağı 1500x600 (2,5:1). Üstte saat + 4 düğme, sol altta profil fotoğrafı içeriği kapatır: yazıyı orta-sağa koy, telefonda kontrol ettir.
 - Türkçe harf denetimini kaynak metinle karşılaştır; yalnız orana bakmak doğru kısa başlıkları eler.
+
+## Kural değişikliğini ölçerek yapma, güvenlik ve haber kalitesi (26 Aralık 2026)
+- **Karar kuralını değiştirmeden önce geçmiş veriyi gerçek kodla yeniden oynat:** seçenek başına bildirim sayısı, ortanca süre ve başlıkların
+  gözle "doğru / tekrar / yanlış" sayımı. Sonradan eklenen süzgeçler (yapay zekâ hakemi) ölçümde yoksa bunu söyle: gerçek sayı daha düşük çıkar.
+- **Sonra gölge deneme:** kural canlıda çalışır ama yalnız "gönderilseydi" kaydı tutar; gerçek gönderim hafızasına ve listesine yazmaz.
+  Göndermeyi ayrı bir uzaktan ayar açar. Emülatör testi kapalıyken hiçbir mesaj gitmediğini kanıtlasın.
+- **Gecikmenin nedenini koddan doğrula, tahmin etme:** "75 puan eşiği bekletiyor" sanıldı; o yol eşiği hiç kullanmıyordu, "en az 3 yayıncı" bekliyordu.
+- "İki kaynak yetsin" süreyi az kısaltır, çünkü ikinci kaynak da geç gelir. Hız için tek güçlü kaynak + dar olay süzgeci + çift hakem gerekir.
+- İki hakemli kararda ikincinin yanıtsız kalması onay sayılmaz; "ikisi de evet dedi" bilgisini ayrı alan olarak taşı.
+- Yurt içi/yurt dışı ayrımı: başlıkta il ya da yer ekli ilçe ("Beyoğlu'nda") ara; kişi adıyla karışan ilçeleri (Fatih) yalnız -da/-de/-ta/-te ekiyle say. Yer belirsizse eleme yap.
+- **Olay birleştirme:** genel kökler ("bilanço, tutuklandı, yangın") tek başına iki haberi birleştirmesin; en az bir özgün kelime ortak olsun. Eşiği gevşetmeden önce yeni eşleri tek tek oku.
+- **Yapay zekâ özetinde ara:** modelin iç notu ("kaynakta belirtilmemiş"), gereksiz "Ad:" öneki, kaynaktan kopya cümle. Yalnız kusurluyu neden belirterek bir kez yeniden yazdır.
+- **Firestore kuralları:** herkese yazma açık koleksiyonda alan, tür, uzunluk ve var olan belgeye başvuru denetle; kuralı emülatörde izin + ret örnekleriyle test et
+  (aynı belgeye paralel yazım 409 verir, sırayla çalıştır). Kullanılmayan koleksiyonu kapat.
+- **Dış bekçi:** sunucunun kendi sağlık denetimi sunucuyla birlikte ölür. Ayrı yerde (GitHub Actions) son haber saatini ve siteyi dışarıdan denetleyen küçük bir iş kur.
