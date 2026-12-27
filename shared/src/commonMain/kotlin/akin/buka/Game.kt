@@ -48,9 +48,11 @@ class Game(val platform: Platform, val art: Art) {
   fun colorName(id: String) = art.book.colors.getValue(id).let { if (text.tr) it.tr else it.en }
 
   fun sfx(s: Sfx) { if (progress.sound) platform.play(s) }
-  fun marker(on: Boolean) = platform.loop(Sfx.MARKER, on && progress.sound)
+  private var stroke: Sfx? = null
+  /** Süren çizim sesi: [Sfx.PEN], [Sfx.MARKER] ya da null (sus). Aynı ses yeniden başlatılmaz. */
+  fun stroke(s: Sfx?) { val next = s.takeIf { progress.sound }; if (next == stroke) return; stroke?.let { platform.loop(it, false) }; stroke = next; next?.let { platform.loop(it, true) } }
 
-  fun toggleSound() { save(progress.copy(sound = !progress.sound)); if (progress.sound) sfx(Sfx.TAP) else platform.stopAll() }
+  fun toggleSound() { save(progress.copy(sound = !progress.sound)); if (progress.sound) sfx(Sfx.TAP) else { stroke = null; platform.stopAll() } }
   fun finish(l: Level, colors: Map<Int, String>) = save(progress.copy(done = progress.done + (l.id to colors)))
 
   /** Bir kez boyanan resim her durumda açık kalır. */

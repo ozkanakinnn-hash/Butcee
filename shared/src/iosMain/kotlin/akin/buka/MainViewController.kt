@@ -48,8 +48,8 @@ class IosPlatform(override val shop: Shop) : Platform {
     AVAudioPlayer(data = data, error = null).let { it.prepareToPlay(); players[sfx] = it; if (it.duration <= 0.0) NSLog("BUKA_SES yüklenemedi") }
   }
   override fun play(sfx: Sfx) { players[sfx]?.run { currentTime = 0.0; numberOfLoops = 0; if (!play()) NSLog("BUKA_SES çalmadı") } }
-  override fun loop(sfx: Sfx, on: Boolean) { players[sfx]?.run { if (on) { numberOfLoops = -1; volume = .6f; play() } else pause() } }
-  override fun stopAll() = loop(Sfx.MARKER, false)
+  override fun loop(sfx: Sfx, on: Boolean) { players[sfx]?.run { if (on) { numberOfLoops = -1; play() } else pause() } }
+  override fun stopAll() { loop(Sfx.PEN, false); loop(Sfx.MARKER, false) }
   override fun openUrl(url: String) { NSURL.URLWithString(url)?.let { UIApplication.sharedApplication.openURL(it, emptyMap<Any?, Any>(), null) } }
 }
 

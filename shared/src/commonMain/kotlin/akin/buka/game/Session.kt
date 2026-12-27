@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 
 enum class Phase { TRACE, COLOR, DONE }
-enum class GameEvent { STROKE_START, STROKE_END, TRACE_DONE, REGION_DONE, LEVEL_DONE }
+enum class GameEvent { STROKE_END, TRACE_DONE, REGION_DONE, LEVEL_DONE }
 
 /** Tek seviyenin oynanışı. Kaybetme, puan ve süre yok; her hareket ileri götürür. Koordinatlar resim birimindedir. */
 class Session(val level: Level, private val onEvent: (GameEvent) -> Unit = {}, private val onPaint: (region: Int, color: String, a: Offset, b: Offset) -> Unit = { _, _, _, _ -> }) {
@@ -28,6 +28,8 @@ class Session(val level: Level, private val onEvent: (GameEvent) -> Unit = {}, p
   var tick by mutableIntStateOf(0); private set
   var pen by mutableStateOf<Offset?>(null); private set
   var lastTouch by mutableIntStateOf(0); private set
+  /** Gerçekten çizildikçe artar: parmak oynuyor ve bir çizginin ya da parçanın üstünde. Çizim sesi buna bağlıdır. */
+  var strokes by mutableIntStateOf(0); private set
 
   private class Finger(var at: Offset, val region: Int?)
   private val fingers = HashMap<Long, Finger>()
@@ -36,7 +38,6 @@ class Session(val level: Level, private val onEvent: (GameEvent) -> Unit = {}, p
 
   fun down(id: Long, p: Offset) {
     if (phase == Phase.DONE) return
-    if (fingers.isEmpty()) onEvent(GameEvent.STROKE_START)
     fingers[id] = Finger(p, if (phase == Phase.COLOR) grid.regionAt(p, finished.filterValues { it == color }.keys) else null)
     move(id, p)
   }
@@ -44,6 +45,7 @@ class Session(val level: Level, private val onEvent: (GameEvent) -> Unit = {}, p
   fun move(id: Long, p: Offset) {
     val f = fingers[id] ?: return
     val a = f.at; f.at = p; pen = p; lastTouch++; tick++
+    if (a != p && (phase == Phase.TRACE || f.region != null)) strokes++
     when (phase) {
       Phase.TRACE -> { val t = traces[traceIndex]; t.sweep(a, p); if (t.done) traceDone() }
       Phase.COLOR -> f.region?.let { r ->

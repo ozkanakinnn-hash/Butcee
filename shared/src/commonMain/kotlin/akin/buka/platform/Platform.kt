@@ -1,6 +1,6 @@
 package akin.buka.platform
 
-enum class Sfx(val file: String) { TAP("dokun"), BOING("boing"), LINE("cizgi"), REGION("bolge"), WIN("bitti"), MARKER("kalem") }
+enum class Sfx(val file: String) { TAP("dokun"), BOING("boing"), LINE("cizgi"), REGION("bolge"), WIN("bitti"), PEN("kalem"), MARKER("boya") }
 
 /** İşletim sistemine özgü işler. Testlerde sahtesi kullanılır. Ağ erişimi bilerek yoktur. */
 interface Platform {
@@ -13,7 +13,7 @@ interface Platform {
   fun write(name: String, text: String)
   fun loadSound(sfx: Sfx, wav: ByteArray)
   fun play(sfx: Sfx)
-  /** Kalem sesi: parmak hareket ettikçe döner. */
+  /** Kalem ([Sfx.PEN]) ve boya ([Sfx.MARKER]) sesi: parmak hareket ettikçe döner. Düzeyi dosyanın içindedir (tools/sesler.py). */
   fun loop(sfx: Sfx, on: Boolean)
   fun stopAll()
   /** Web sayfasını tarayıcıda açar. Yalnızca ebeveyn kapısının arkasından çağrılır (App Store 1.3). */

@@ -126,7 +126,7 @@ class GameTest {
 
   @Test fun `ses kapaliyken hicbir sey calmaz`() {
     val f = FakePlatform("en"); val g = Game(f, art); g.toggleSound(); f.played.clear()
-    g.sfx(akin.buka.platform.Sfx.TAP); g.marker(true)
+    g.sfx(akin.buka.platform.Sfx.TAP); g.stroke(akin.buka.platform.Sfx.PEN)
     assertTrue(f.played.isEmpty() && !f.looping); assertEquals("Play", g.text.play)
   }
 }

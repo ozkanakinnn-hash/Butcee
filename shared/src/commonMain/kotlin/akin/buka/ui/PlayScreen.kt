@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,9 +76,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import kotlin.math.abs
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 /** Çocuk bu kadar durursa Buka yolu gösterir. */
 private const val HINT_AFTER = 3500L
+/** Parmak bu kadar durursa çizim sesi susar. */
+private const val QUIET_AFTER = 140L
 
 @Composable fun PlayScreen(game: Game, play: Screen.Play) = key(play) {
   val level = game.levels[play.index]
@@ -91,14 +95,18 @@ private const val HINT_AFTER = 3500L
     val sheet = remember(level.id) { Sheet(level, palette, px) }
     val s = remember(level.id) {
       Session(level, onPaint = sheet::paint, onEvent = { e -> when (e) {
-        GameEvent.STROKE_START -> game.marker(true)
-        GameEvent.STROKE_END -> game.marker(false)
+        GameEvent.STROKE_END -> game.stroke(null)
         GameEvent.TRACE_DONE -> game.sfx(Sfx.LINE)
         GameEvent.REGION_DONE -> game.sfx(Sfx.REGION)
-        GameEvent.LEVEL_DONE -> { game.marker(false); game.sfx(Sfx.WIN) }
+        GameEvent.LEVEL_DONE -> { game.stroke(null); game.sfx(Sfx.WIN) }
       } })
     }
-    DisposableEffect(Unit) { onDispose { game.marker(false) } }
+    DisposableEffect(Unit) { onDispose { game.stroke(null) } }
+    // Ses yalnızca parmak hareket ederken: durunca susar
+    LaunchedEffect(s) { snapshotFlow { s.strokes }.collectLatest { n ->
+      if (n == 0 || s.pen == null) return@collectLatest
+      game.stroke(if (s.phase == Phase.TRACE) Sfx.PEN else Sfx.MARKER); delay(QUIET_AFTER); game.stroke(null)
+    } }
     LaunchedEffect(s.phase) { if (s.phase == Phase.DONE) game.finish(level, s.finished.toMap()) }
     val done = s.phase == Phase.DONE
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {

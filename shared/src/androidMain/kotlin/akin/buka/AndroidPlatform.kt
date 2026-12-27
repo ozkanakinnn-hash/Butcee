@@ -27,7 +27,7 @@ class AndroidPlatform(private val context: Context, override val shop: Shop? = n
   override fun play(sfx: Sfx) { ids[sfx]?.let { pool.play(it, .9f, .9f, 1, 0, 1f) } }
   override fun loop(sfx: Sfx, on: Boolean) {
     if (looping != 0) { pool.stop(looping); looping = 0 }
-    if (on) ids[sfx]?.let { looping = pool.play(it, .55f, .55f, 1, -1, 1f) }
+    if (on) ids[sfx]?.let { looping = pool.play(it, 1f, 1f, 1, -1, 1f) }
   }
   override fun stopAll() = loop(Sfx.MARKER, false)
   override fun openUrl(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }

@@ -183,6 +183,23 @@ class GrownUpsTest : PlayBase() {
   @Test fun `buyukler icin tam surumde`() = walk(true)
 }
 
+class StrokeSoundTest : PlayBase() {
+  private fun move(p: Offset) { rule.onNodeWithTag("sheet").performTouchInput { moveTo(Offset(p.x / 1000f * width, p.y / 1000f * height), 8) }; pass(40) }
+  @Test fun `kalem ve boya sesi ayri ve yalniz cizerken`() {
+    start(Screen.Play(0)); pass(600)
+    val trace = akin.buka.game.Session(game.levels[0]).traces[0].points
+    drag(trace.take(4), lift = false); move(trace[6]); assertEquals(listOf(Sfx.PEN), platform.loops.distinct()); assertTrue("çizerken ses var", platform.looping)
+    pass(400); assertTrue("parmak durunca susar", !platform.looping)
+    move(trace[9]); assertTrue("yeniden oynayınca duyulur", platform.looping); lift(); pass(60); assertTrue("parmak kalkınca susar", !platform.looping)
+    drawTraces("elma"); platform.loops.clear()
+    drag(listOf(Offset(30f, 30f), Offset(60f, 40f)), lift = false); move(Offset(40f, 70f)); assertTrue("boş yerde ses yok", platform.loops.isEmpty()); lift(); pass(60)
+    drag(listOf(Offset(500f, 600f), Offset(540f, 620f)), lift = false); move(Offset(480f, 640f)); assertEquals(listOf(Sfx.MARKER), platform.loops.distinct()); assertTrue(platform.looping)
+    pass(400); assertTrue(!platform.looping); lift(); pass(60)
+    rule.runOnUiThread { game.toggleSound() }; platform.loops.clear()
+    drag(listOf(Offset(500f, 600f), Offset(540f, 620f)), lift = false); move(Offset(470f, 640f)); assertTrue("ses kapalıyken susar", platform.loops.isEmpty()); lift()
+  }
+}
+
 class ScreensTest : PlayBase() {
   @Test fun `uc seviye parmakla oynanir`() {
     start(); shot("0-ana")

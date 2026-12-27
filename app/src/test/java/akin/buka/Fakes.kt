@@ -18,12 +18,12 @@ class FakeShop : Shop {
 }
 
 class FakePlatform(override val language: String = "tr", override val reduceMotion: Boolean = false, override val shop: FakeShop = FakeShop()) : Platform {
-  val files = HashMap<String, String>(); val played = ArrayList<Sfx>(); var looping = false
+  val files = HashMap<String, String>(); val played = ArrayList<Sfx>(); var looping = false; val loops = ArrayList<Sfx>()
   override fun read(name: String) = files[name]
   override fun write(name: String, text: String) { files[name] = text }
   override fun loadSound(sfx: Sfx, wav: ByteArray) {}
   override fun play(sfx: Sfx) { played += sfx }
-  override fun loop(sfx: Sfx, on: Boolean) { looping = on }
+  override fun loop(sfx: Sfx, on: Boolean) { looping = on; if (on) loops += sfx }
   override fun stopAll() { looping = false }
   val opened = ArrayList<String>()
   override fun openUrl(url: String) { opened += url }
