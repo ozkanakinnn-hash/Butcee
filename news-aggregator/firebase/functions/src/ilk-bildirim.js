@@ -30,6 +30,10 @@ const ILCE = ['Adalar', 'Arnavutköy', 'Ataşehir', 'Avcılar', 'Bağcılar', 'B
   'İnegöl', 'Gebze', 'Tarsus', 'İskenderun', 'Çorlu', 'Çerkezköy', 'Kuşadası'];
 const ILCE_RE = new RegExp(`(^|[^\\p{L}])(${ILCE.join('|')})['’]?(n?[dt][ae](n|ki)?)(?!\\p{L})`, 'u');
 
+/** Metindeki ilçe ("Pendik'te", "Pendik ilçesinde"); yoksa ''. Kişi adıyla karışmasın diye yalnız yer kalıbıyla (saf). */
+const ILCE_ADI = new RegExp(`(?<!\\p{L})(${ILCE.join('|')})(?:['’]?n?[dt][ae](?:n|ki)?(?!\\p{L})| ilçe)`, 'u');
+const ilceOf = (t) => fold((ILCE_ADI.exec(String(t || '')) || [])[1] || '');
+
 /** Olay yurt içinde mi? (saf) Yer belli değilse HAYIR: bildirim için yer bilgisi şart. */
 function yurtIci(story = {}) {
   const baslik = String(story.title || '');
@@ -46,7 +50,7 @@ function yurtIci(story = {}) {
 function mesaj(story, v, now) {
   const { buildNewsMessage, topicFor } = require('./notify');
   const { kisaOzet } = require('./bildirim-metni');
-  const kaynak = story.srcs[0];
+  const kaynak = story.srcs.slice(0, 2).join(' ve ');
   const m = buildNewsMessage({ categoryId: 'son-dakika', categoryName: 'Son Dakika', breaking: true, now: new Date(now),
     articles: [{ id: story.id, data: { title: v.title, summary: '', source_name: kaynak, original_url: story.url || '', published_at: { toMillis: () => story.first_ms || now } } }] });
   delete m.topic;
@@ -83,7 +87,7 @@ async function ilkBildirim(db, story, v, { cift = false, acik = false, now = Dat
     const liste = (st.liste || []).filter((x) => now - x.at < SAKLA_MS);
     if (liste.some((x) => x.id === story.id)) return null;
     const neden = engel(story, { cift, st: { liste }, gonderilen, now, k });
-    const s = { id: story.id, at: now, dk: Math.round((now - (story.first_ms || now)) / 60_000), s: story.srcs[0], h: String(story.title).slice(0, 160), b: v.title.slice(0, 160),
+    const s = { id: story.id, at: now, dk: Math.round((now - (story.first_ms || now)) / 60_000), s: story.srcs.join(', '), h: String(story.title).slice(0, 160), b: v.title.slice(0, 160),
       m: m.notification.body.slice(0, 500), durum: neden ? 'engel' : acik ? 'gidiyor' : 'dene', ...(neden ? { engel: neden } : {}) };
     tx.set(ref, { liste: [...liste, s].slice(-60), updated_at: now });
     return s;
@@ -110,4 +114,4 @@ async function ilkBildirim(db, story, v, { cift = false, acik = false, now = Dat
   return { durum, ...(hata ? { engel: hata } : {}) };
 }
 
-module.exports = { ilkBildirim, yurtIci, engel, mesaj, BELGE, GUNLUK };
+module.exports = { ilceOf, ilkBildirim, yurtIci, engel, mesaj, BELGE, GUNLUK };

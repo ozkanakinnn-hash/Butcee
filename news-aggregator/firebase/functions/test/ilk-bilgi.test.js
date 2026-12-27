@@ -8,11 +8,13 @@ const { seviye, karar, buyukKesinti, sdAdayi } = require('../src/sondakika-temiz
 const now = Date.parse('2026-12-25T12:00:00Z');
 const s = (ek = {}) => ({ id: 'a', title: 'Bolu\'da otelde yangın: 5 kişi hayatını kaybetti', srcs: ['NTV'], first_ms: now - 5 * 60_000, last_ms: now - 5 * 60_000, sum: '', ...ek });
 
-test('ilk bilgi adayı: tek büyük yayıncı, taze, son dakika niteliğinde; iddia/soru/deprem/küçük yayıncı/ikinci kaynak aday değil', () => {
+test('ilk bilgi adayı: tek büyük yayıncı, taze, son dakika niteliğinde; iddia/soru/deprem/küçük yayıncı aday değil; aynı anda iki yayıncı yalnız bildirim adayı', () => {
   const ok = (x, k) => adaylar([x], k, now).length;
   assert.equal(ok(s()), 1);
   assert.equal(ok(s({ srcs: ['ShiftDelete.Net'] })), 0);
-  assert.equal(ok(s({ srcs: ['NTV', 'Sözcü'] })), 0);
+  assert.equal(ok(s({ srcs: ['NTV', 'Yeni Şafak'] })), 1, 'iki yayıncı: src/ilk-bildirim.js denemesi');
+  assert.equal(ok(s({ srcs: ['Yeni Şafak', 'Dünya'] })), 0, 'ikisi de küçük');
+  assert.equal(ok(s({ srcs: ['NTV', 'Sözcü', 'AA'] })), 0, '3 yayıncı normal kuralda');
   assert.equal(ok(s({ first_ms: now - 45 * 60_000 })), 0);
   assert.equal(ok(s({ title: 'Yeni sergi ziyarete açıldı' })), 0);
   assert.equal(ok(s({ title: 'Otel inşaatında iskele mi çöktü?' })), 0);

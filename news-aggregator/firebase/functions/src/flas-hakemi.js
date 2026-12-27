@@ -10,7 +10,7 @@ const SORU = [
   'Aşağıda bir olayı veren yayıncıların başlıkları var. Telefonlara "SON DAKİKA" diye bildirim gitmeli mi?',
   'ACİL (evet): şu anda gerçekleşen ya da son birkaç saatte olmuş deprem, büyük yangın, patlama, çökme, büyük kaza, saldırı, savaş,',
   'afet; ya da milyonları hemen ilgilendiren resmî karar (asgari ücret, faiz, zam, seçim, kabine, büyük istifa).',
-  'ACİL DEĞİL (hayır): açıklama, kınama, anma, tören, sergi, onarım, dava, rutin operasyon, tanıtım, test uçuşu, eski olayın',
+  'ACİL DEĞİL (hayır): açıklama, kınama, anma, tören, sergi, kampanya ya da proje duyurusu, onarım, dava, rutin operasyon, tanıtım, test uçuşu, eski olayın',
   'yeni haberi, küçük trafik kazası, mecaz ("fiyat savaşı"). Emin değilsen hayır.',
 ].join('\n');
 

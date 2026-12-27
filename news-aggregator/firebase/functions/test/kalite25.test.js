@@ -69,11 +69,12 @@ test('konu düzeltme: yalnız genel sekmeler arasında taşır; son dakikada dö
   assert.deepEqual(d.yazilan, { kategori_once: 'dunya' });
 });
 
-test('haber yazımında küçük model en son denenir', async () => {
+test('haber yazımında gpt-oss modelleri en son denenir', async () => {
   const cagri = [];
   const fetchImpl = async (url, o) => { cagri.push(/groq/.test(url) ? JSON.parse(o.body).model : 'gemini'); return { ok: false, status: 500, text: async () => 'x', headers: { get: () => null }, json: async () => ({}) }; };
-  await require('../src/gemini').generate('deneme', { config: { enabled: true, groq_models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'] }, groqKey: 'k', apiKey: 'g', fetchImpl, role: 'dosya', retryDelayMs: 1 });
-  assert.equal(cagri[0], 'openai/gpt-oss-120b');
+  await require('../src/gemini').generate('deneme', { config: { enabled: true, groq_models: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'] }, groqKey: 'k', apiKey: 'g', fetchImpl, role: 'dosya', retryDelayMs: 1 });
+  assert.equal(cagri[0], 'qwen/qwen3.8-27b');
+  assert.ok(cagri.indexOf('gemini') < cagri.indexOf('openai/gpt-oss-120b'));
   assert.equal(cagri.at(-1), 'openai/gpt-oss-20b');
   assert.ok(cagri.indexOf('gemini') < cagri.indexOf('openai/gpt-oss-20b'));
 });

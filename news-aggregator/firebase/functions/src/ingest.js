@@ -120,6 +120,7 @@ const existingEntry = (snap, candidate) => {
     ref: snap.ref,
     hasBreaking: snap.get('breaking_at') != null,
     categoryId: cat ? (typeof cat === 'string' ? cat.split('/').pop() : cat.id) : null,
+    tasindi: snap.get('kategori_ilk') != null, // sekmesi içeriğe göre düzeltildi (editor-ozet.konuUygula)
     candidate,
   };
 };
@@ -137,7 +138,7 @@ async function findExisting(db, articles) {
   const col = db.collection('articles');
   const existing = [];
 
-  const snaps = await db.getAll(...articles.map((a) => col.doc(a.id)), { fieldMask: ['content_hash', 'breaking_at', 'category_id'] });
+  const snaps = await db.getAll(...articles.map((a) => col.doc(a.id)), { fieldMask: ['content_hash', 'breaking_at', 'category_id', 'kategori_ilk'] });
   const byId = new Map(snaps.filter((s) => s.exists).map((s) => [s.id, s]));
   let remaining = [];
   for (const a of articles) {
@@ -148,7 +149,7 @@ async function findExisting(db, articles) {
 
   const byHash = new Map();
   for (const hashes of chunk(remaining.map((a) => a.data.content_hash), FIRESTORE_IN_LIMIT)) {
-    const qs = await col.where('content_hash', 'in', hashes).select('content_hash', 'breaking_at', 'category_id').get();
+    const qs = await col.where('content_hash', 'in', hashes).select('content_hash', 'breaking_at', 'category_id', 'kategori_ilk').get();
     qs.forEach((d) => byHash.set(d.get('content_hash'), d));
   }
   const fresh = [];
@@ -180,7 +181,7 @@ async function markBreaking(db, existing) {
  */
 async function reassignToTopicCategory(db, existing, categoryRef) {
   if (!categoryRef || GENERAL_CATEGORY_IDS.has(categoryRef.id)) return 0;
-  const targets = existing.filter((e) => !e.categoryId || GENERAL_CATEGORY_IDS.has(e.categoryId));
+  const targets = existing.filter((e) => !e.tasindi && (!e.categoryId || GENERAL_CATEGORY_IDS.has(e.categoryId))); // 27 Aralık: düzeltilen 4 haber ekonomiye geri dönmüştü
   if (targets.length === 0) return 0;
   const batch = db.batch();
   targets.forEach((e) => batch.update(e.ref, { category_id: categoryRef }));
@@ -437,6 +438,7 @@ module.exports = {
   buildArticle,
   dedupeWithinBatch,
   findExisting,
+  reassignToTopicCategory,
   markBreaking,
   writeArticles,
   ingestSource,

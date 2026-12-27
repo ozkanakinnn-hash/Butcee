@@ -108,6 +108,12 @@ function parse(input) {
       out.konu_duzelt = v === 'true';
       continue;
     }
+    // İkinci modelin olgu denetimi uygulansın mı (app_meta/ai.olgu_denetim; false → hiç sorulmaz, ayar yok → yalnız not edilir)
+    if (k === 'olgu_denetim') {
+      if (!['true', 'false'].includes(v)) throw new Error('olgu_denetim true/false olmalı');
+      out.olgu_denetim = v === 'true';
+      continue;
+    }
     if (k === 'yz_ana') {
       if (!['groq', 'gemini'].includes(v)) throw new Error('yz_ana groq ya da gemini olmalı');
       out.yz_ana = v;
@@ -146,6 +152,8 @@ if (require.main === module) {
     delete changes.brief_daily;
     if ('konu_duzelt' in changes) ai.konu_duzelt = changes.konu_duzelt;
     delete changes.konu_duzelt;
+    if ('olgu_denetim' in changes) ai.olgu_denetim = changes.olgu_denetim;
+    delete changes.olgu_denetim;
     if (changes.verify_min) ai.verify_min = changes.verify_min;
     if (changes.notify_verify_min) ai.notify_verify_min = changes.notify_verify_min;
     const hib = {};

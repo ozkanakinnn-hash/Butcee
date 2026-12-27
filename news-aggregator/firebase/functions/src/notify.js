@@ -343,9 +343,14 @@ function buildMajorMessage(story, now, score = null) {
   delete msg.topic;
   msg.condition = `'${topicFor(BREAKING_CATEGORY_ID)}' in topics && '${CALM_TOPIC}' in topics`;
   // Başlık seviyeye göre: kritik → SON DAKİKA, önemli → ÖNEMLİ GELİŞME
-  const critical = score ? score.level === LEVEL.CRITICAL : story.br;
+  // SON DAKİKA başlığı için konu da acil olmalı: 26 Aralık'ta yapay zekâ "kritik" dedi diye "Yarısı Bizden kampanyası" SON DAKİKA gitti
+  // Yayıncı sayısı (5+) tek başına yetmez: 2 yayıncıyla da kritik sayılacak konu (can güvenliği, faiz, istifa…), kesinti ya da geniş kitle haberi
+  const { scoreStory } = require('./scoring');
+  const acilKonu = scoreStory({ ...story, sum: '', srcs: story.srcs.slice(0, 2) }, { now }).level === LEVEL.CRITICAL || require('./sondakika-temizle').seviye({ title: story.title, brief: { n: 9 } }) === 'flas'
+    || require('./sondakika-temizle').buyukKesinti(story.title) || require('./make').genisKitle(story.title);
+  const critical = (score ? score.level === LEVEL.CRITICAL : story.br) && acilKonu;
   if (!critical) msg.notification.title = ONEMLI_TITLE;
-  else if (!story.br) msg.notification.title = BREAKING_TITLE;
+  else msg.notification.title = BREAKING_TITLE;
   // Gece gönderilen can güvenliği haberi sessiz kanala düşmesin (buildNewsMessage saat 00–08'de 'quiet' seçer)
   if (score && score.night) {
     msg.android.notification.channelId = 'breaking_news';
@@ -989,7 +994,7 @@ async function sendNewsNotifications(db, results, categories, { messaging = getM
 }
 
 module.exports = {
-  bildirimTeshis, bildirimTaze, mansetSec, flasDenetle,
+  buildMajorMessage, bildirimTeshis, bildirimTaze, mansetSec, flasDenetle,
   polishWithAi,
   aiBriefing,
   planDigest,

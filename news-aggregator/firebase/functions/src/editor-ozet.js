@@ -271,7 +271,8 @@ function validate(ai, story, { ekKaynak = [] } = {}) {
   // Yedek yazar/denetçi haber belgelerinin özetini de görür: oradaki rakam uydurma sayılmaz, oradan kopya da kabul edilmez
   for (const k of ekKaynak) for (const t of [k && k.title, k && (k.summary || k.sum)]) if (t) sources.push(String(t));
   const inputNums = new Set(numbers(sources.join(' ')));
-  const clean = (t, max) => String(t || '').replace(/\s+/g, ' ').replace(/(^|[\s(])(\d+(?:[.,]\d+)?)\s*%(?!\d)/g, '$1%$2').replace(/[!]+/g, '.').trim().slice(0, max);
+  const olgu = require('./olgu');
+  const clean = (t, max) => olgu.sabitDuzelt(t).replace(/\s+/g, ' ').replace(/(^|[\s(])(\d+(?:[.,]\d+)?)\s*%(?!\d)/g, '$1%$2').replace(/[!]+/g, '.').trim().slice(0, max);
   const bad = (t, label) => {
     if (!t) return 'boş';
     if (/\p{Extended_Pictographic}/u.test(t)) return 'emoji';
@@ -281,6 +282,8 @@ function validate(ai, story, { ekKaynak = [] } = {}) {
     if (extra.length) return `girdide olmayan rakam (${extra.join(', ')})`;
     const ad = yanlisAd(t, sources);
     if (ad) return `yanlış yazılmış ad (${ad})`;
+    const yanlis = olgu.kuralHatasi(t, sources);
+    if (yanlis) return yanlis;
     if (/\b(ozkan|patron|taslak|json)\b/.test(fold(t)) || icNot(t)) return 'iç yazışma';
     if (label && bozukDil(t)) return bozukDil(t);
     return label ? '' : '';
@@ -412,7 +415,7 @@ async function konuUygula(db, id, konu, { zorla = false } = {}) {
 
 /** Bir tur: eşik üstü (doğrulanmış) olaylara özet + başlık + telifsiz görsel; sonra yayındakilerin puanı tazelenir. */
 /** `yalnizAcil`: dakikalık nöbet yalnız acil haberi yazdırır; normal sıra ve bakım adımları ana turda kalır. */
-async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetchImpl = fetch, yalnizAcil = false } = {}) {
+async function runBriefs(db, { now = Date.now(), generate, denetGen, max, findVisual, fetchImpl = fetch, yalnizAcil = false } = {}) {
   const cfg = (await db.doc('app_meta/ai').get()).data() || {};
   if (cfg.briefs === false) return { status: 'kapalı' };
   const min = Number(cfg.verify_min) || VERIFY_DEFAULT;
@@ -521,6 +524,31 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
       const v4 = validate(ai4, story, { ekKaynak: ekKaynak() });
       if (v4.brief && v4.title) { v = { ...v4, dropped: [...v.dropped, 'başlık yeniden yazıldı', ...v4.dropped] }; hbHam = ai4; if (r4 && r4.model) r.model = r4.model; }
     }
+    // Olgu denetimi (src/olgu.js): yazan modelden BAŞKA bir ücretsiz model metni kaynakla karşılaştırır. Ayar kapalıyken yalnız not edilir.
+    let olguNot = null;
+    if (v.brief && v.title && cfg.olgu_denetim !== false && (denetGen || !generate)) {
+      const olgu = require('./olgu');
+      const dg = denetGen || (async (p) => gem.generate(p, { config: await gem.loadAiConfig(db), maxOutputTokens: 1024, timeoutMs: 15_000, json: true, temperature: 0, db, role: 'olgu', now,
+        sona: /^groq:/.test(String(r.model || '')) ? 'groq' : 'gemini' }));
+      const kaynak = [story.title, story.sum, ...require('./importance').storyItems(story).filter((i) => !i.w).map((i) => i.t), ...(await hbKaynak().catch(() => [])).map((k) => k.summary)].filter(Boolean);
+      const hatalar = await olgu.denetle(dg, v, [...new Set(kaynak)]);
+      if (hatalar) olguNot = hatalar.slice(0, 4).map((h) => ({ a: h.alan, y: h.yazilan, k: h.kaynakta, n: h.neden }));
+      if (hatalar && hatalar.length && cfg.olgu_denetim === true) {
+        const a = olgu.ayikla(v, hatalar);
+        if (!a.agir) v = { ...a.v, dropped: [...v.dropped, 'olgu: hatalı madde çıkarıldı'] };
+        else {
+          const nedenler = hatalar.map((h) => `"${h.yazilan}" kaynakla uyuşmuyor${h.kaynakta ? ` (kaynakta: "${h.kaynakta}")` : ''}`);
+          const r5 = await gen(rewritePrompt(story, ai, [], nedenler));
+          used += 1;
+          if (acil) acilUsed += 1;
+          const v5 = validate(parse(r5), story, { ekKaynak: ekKaynak() });
+          const h5 = v5.brief && v5.title ? await olgu.denetle(dg, v5, [...new Set(kaynak)]) : null;
+          const a5 = h5 && olgu.ayikla(v5, h5);
+          if (a5 && !a5.agir) { v = { ...a5.v, dropped: [...v.dropped, 'olgu: yeniden yazıldı', ...v5.dropped] }; hbHam = parse(r5); if (r5 && r5.model) r.model = r5.model; }
+          else v = { ...v, brief: null, dropped: [...v.dropped, `olgu: ${nedenler[0]}`] };
+        }
+      }
+    }
     // Hibrit editör denetimi (varsayılan off). Ücretli aday da AYNI yerel doğrulayıcıdan (kopya/rakam/iç yazışma) geçer.
     if (r.model !== 'openai-yedek') {
       const hb = await require('./hibrit-editor').hibritUygula({ db, aiCfg: cfg, role: 'ozet', jobKey: `ozet:${story.id}:${story.srcs.length}`,
@@ -556,6 +584,7 @@ async function runBriefs(db, { now = Date.now(), generate, max, findVisual, fetc
     const common = { brief, verify, ...(v.title ? { ai_title: v.title, bildirim_baslik: v.kisa || '' } : {}), ...(vis ? { visual: vis } : {}),
       ...(aiKw.length ? { search_keywords: FieldValue.arrayUnion(...aiKw), kw_ai: true } : {}) };
     const vat = prev.vat || now;
+    if (olguNot) common.yz_olgu = olguNot;
     // Konu ve "haber değil" kararı: önce yalnız not edilir (yz_konu, yz_haber_degil); app_meta/ai.konu_duzelt=true olunca uygulanır.
     // Çok yayıncının verdiği ya da acil haber "haber değil" diye elenmez.
     const degil = v.haberDegil && !acil && story.srcs.length < 5;

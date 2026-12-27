@@ -178,7 +178,8 @@ async function generate(prompt, opts = {}) {
   const denemeler = [];
   let sonuc = null;
   // Haber yazımı ('dosya'): küçük model Türkçeyi bozuyor ("1 tanesi tutuklandı", 25 Aralık) → iki sağlayıcı da yazamazsa en son denenir
-  const zayif = (m) => /gpt-oss-20b|llama-3\.1-8b/.test(m);
+  // 27 Aralık: yanlış bilgi taşıyan 5 haberin 4'ünü gpt-oss-120b yazmıştı (84 haberin 18'i ondan) → o da en sona
+  const zayif = (m) => /gpt-oss|llama-3\.1-8b/.test(m);
   if ((opts.role || '') === 'dosya' && sira.includes('groq')) sira = [...sira, 'groq-zayif'];
   for (const p0 of sira) {
     const p = p0 === 'groq-zayif' ? 'groq' : p0;

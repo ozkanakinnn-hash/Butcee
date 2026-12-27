@@ -55,6 +55,29 @@ function sameStory(a, b) {
   return ozgu >= 1 && common >= 2 && oran >= 0.5;
 }
 
+/**
+ * Aynı yerde aynı büyük olay (27 Aralık): Pendik'teki doğal gaz patlaması 6 ayrı habere bölündü, çünkü başlıklardaki
+ * öteki kelimeler ("bilançosu gün ağarınca", "camlar kırıldı") ortak kök oranını %50'nin altına indiriyordu.
+ * Anahtar: ilçe (ya da büyükşehir dışı il) + olay türü; ikisi de aynıysa ve arada en çok 12 saat varsa aynı olaydır.
+ * Yer ve tür belli değilse '' (yalnız başlık benzerliği geçerli).
+ */
+const OLAY_TURU = [['patlama', /patlama|patladi|infilak/], ['cokme', /\bcoktu|\bcokme|\bcoken|gocuk|(bina|duvar|kopru|insaat)\w* .{0,20}yikil/], ['yangin', /yangin|alevlere|alev aldi|kundak/], ['heyelan', /heyelan|toprak kaymasi/]];
+// Olayın kendisi değil, üzerine söylenen: ayrı haber kalır
+const OLAY_YORUM = /taziye|bassagligi|\buzman|mesaji?\b|depremlerde|satisa|tesaduf|anlatti|ruhsat|teselli|dikkat ceken/;
+const OLAY_ARA_MS = 12 * 3_600_000;
+const COK_OLAYLI = new Set(['istanbul', 'ankara', 'izmir']); // günde birkaç yangın olabilir: ilçe adı şart
+function olayYeri(baslik, ozet = '') {
+  const tur = OLAY_TURU.find(([, re]) => re.test(fold(baslik)));
+  if (!tur || OLAY_YORUM.test(fold(baslik))) return '';
+  const { ilceOf } = require('./ilk-bildirim');
+  const { detectCities } = require('./cities');
+  const ilk = String(ozet || '').split(/(?<=[.!?])\s/)[0];
+  const ilce = ilceOf(baslik) || ilceOf(ilk);
+  if (ilce) return `${tur[0]}:${ilce}`;
+  const il = [baslik, ilk].map((t) => detectCities(t)).find((x) => x.length) || [];
+  return il.length === 1 && !COK_OLAYLI.has(il[0]) ? `${tur[0]}:${il[0]}` : '';
+}
+
 // Tıklama tuzağı / magazin: bildirim ve bültene girmez (akışta görünmeye devam eder).
 const CLICKBAIT = [
   /\bsok\b|\bsoke\b|sok eden|sok olacaksiniz/,
@@ -79,6 +102,12 @@ const HABER_DEGIL = [
 const haberDegil = (title) => HABER_DEGIL.some((re) => re.test(fold(title)));
 const isClickbait = (title) => CLICKBAIT.some((re) => re.test(fold(title)));
 
+/** Ekonomi yayıncısının verdiği patlama/yangın/çökme haberi bildirimde "Ekonomi" başlığıyla gitmez (27 Aralık, Pendik). */
+function olayKategorisi(cat, baslik) {
+  if (cat !== 'ekonomi' || !OLAY_TURU.some(([, re]) => re.test(fold(baslik)))) return cat;
+  return require('./sondakika-temizle').YURTDISI.test(fold(baslik)) ? 'dunya' : 'gundem';
+}
+
 /**
  * Yeni haberleri hikâye listesine işler (saf fonksiyon). Hikâye:
  *  { t: kökler, srcs: [yayıncı adları], first_ms, last_ms, title, url, source, image, cat, br: son dakika kaynağı mı,
@@ -101,11 +130,15 @@ function mergeStories(stories, articles, { now = Date.now(), devKeys = null } = 
       url: d.original_url,
       source: d.source_name || '',
       image: d.image_url && d.has_original_image !== false ? d.image_url : '',
-      cat: (d.category_id && d.category_id.id) || '',
+      cat: olayKategorisi((d.category_id && d.category_id.id) || '', d.title),
       // Puanlama başlığın yanında özeti de okur; belge boyutu için kısaltılır.
       sum: String(d.summary || '').slice(0, 140),
     };
     let s = list.find((x) => sameStory(x.t, t));
+    if (!s) {
+      const yer = olayYeri(d.title, d.summary);
+      if (yer) s = list.find((x) => Math.abs(ms - (x.first_ms || x.last_ms || 0)) <= OLAY_ARA_MS && olayYeri(x.title, x.sum) === yer);
+    }
     if (!s) {
       s = { t, srcs: [], first_ms: ms, last_ms: ms, br: false, ...rep };
       list.push(s);
@@ -179,4 +212,4 @@ function pruneStories(stories, { now = Date.now(), keepSinceMs = 0, max = 600 } 
   return kept;
 }
 
-module.exports = { haberDegil, storyTokens, sameStory, isClickbait, mergeStories, pruneStories, storyItems, STOPWORDS };
+module.exports = { olayYeri, haberDegil, storyTokens, sameStory, isClickbait, mergeStories, pruneStories, storyItems, STOPWORDS };
