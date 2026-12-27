@@ -1,0 +1,52 @@
+{
+ "haberler": [
+  {
+   "id": "4c594ab7651949b1154026affd96fd0acccf6d3d",
+   "baslik": "Finlandiya: Rus olduğundan şüphelenilen askeri uçak hava sahamızı ihlal etti",
+   "ozet": "Finlandiya, Rusya'ya ait olduğundan şüphelenilen bir askeri uçağın hava sahasını ihlal ettiğini açıkladı. İhlal, ülkede düşürülen cismin patlayıcı taşıyan bir Rus füzesi olduğunun duyurulmasından saatler sonra tespit edildi.",
+   "maddeler": [
+    "İhlali yaptığından şüphelenilen uçak Rusya'ya ait",
+    "Finlandiya, hafta içinde bir cismi savaş uçaklarıyla düşürmüştü"
+   ]
+  },
+  {
+   "id": "779c9be9df9a963b4a2d2faa029e2f0c858c904e",
+   "baslik": "Mehmet Akif Ersoy, vefatının 90. yılında anılıyor",
+   "ozet": "İstiklal Marşı'nın yazarı Mehmet Akif Ersoy, vefatının 90. yılında çeşitli etkinliklerle anılıyor. TBMM Başkanı Numan Kurtulmuş da Ersoy'u andı.",
+   "maddeler": []
+  },
+  {
+   "id": "2f2c7b6ce32473d07f7b00388e8a91700e138240",
+   "baslik": "Yunus Akgün için Rusya'dan 30 milyon euroluk teklif iddiası",
+   "ozet": "CNN Türk'ün haberine göre Galatasaray'a, oyuncusu Yunus Akgün için Rusya'dan 30 milyon euroluk teklif geldi. Sarı-kırmızılı kulübün teklifle ilgili kararını verdiği belirtildi.",
+   "maddeler": [
+    "Yunus Akgün, Galatasaray'da forma giyiyor",
+    "Teklifin Rusya'dan geldiği öne sürüldü"
+   ]
+  },
+  {
+   "id": "10d743a963c94e978e31af947a4e6ec931ff0b09",
+   "baslik": "Erdoğan, İzmir Büyükşehir Belediye Başkanı Cemil Tugay'ı kabul etti",
+   "ozet": "Cumhurbaşkanı Recep Tayyip Erdoğan, İzmir Büyükşehir Belediye Başkanı Cemil Tugay'ı kabul etti. Anadolu Ajansı, Erdoğan'ın İzmir Büyükşehir Belediyesini ziyaret ettiğini bildirdi.",
+   "maddeler": []
+  },
+  {
+   "id": "146b4235a275e7213609763529181eff9062f336",
+   "baslik": "Isparta merkezli 6 ilde kaçak medikal ürün operasyonu: 21 gözaltı",
+   "ozet": "Isparta Cumhuriyet Başsavcılığının soruşturması kapsamında Isparta merkezli 6 ilde eş zamanlı operasyon yapıldı. 11'i uzman doktor 21 kişi gözaltına alındı.",
+   "maddeler": [
+    "Operasyon Isparta merkezli 6 ilde yapıldı",
+    "Gözaltına alınan 21 kişinin 11'i uzman doktor"
+   ]
+  },
+  {
+   "id": "695c0831e7af75aec97f47c9b332b550019d0c98",
+   "baslik": "Coinbase'de yazılım hatası: Şirketin nakit varlıklarının bir bölümü çalındı",
+   "ozet": "Kripto para borsası Coinbase'in platformundaki yazılım hatasından yararlanan kişiler, şirketin nakit varlıklarının küçük bir bölümünü ele geçirdi.",
+   "maddeler": [
+    "Coinbase, ABD merkezli bir kripto para borsası",
+    "Ele geçirilen tutar şirketin nakit varlıklarının küçük bir bölümü"
+   ]
+  }
+ ]
+}

@@ -30,7 +30,7 @@ async function duzelt(db, d, { now = Date.now(), kartFn } = {}) {
   const snap = await ref.get();
   if (!snap.exists) throw new Error('Haber bulunamadı');
   const a = snap.data() || {};
-  const u = { ai_title: d.baslik.trim(), elle_duzeltme_at: now };
+  const u = { ai_title: d.baslik.trim(), elle_duzeltme_at: now, bildirim_baslik: '' }; // eski kısa bildirim başlığı da yanlış olabilir
   if (d.ozet) u['brief.text'] = d.ozet.trim();
   if (d.neden) u['brief.why'] = d.neden.trim();
   if (Array.isArray(d.maddeler)) u['brief.points'] = d.maddeler;
