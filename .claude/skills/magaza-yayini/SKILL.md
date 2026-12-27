@@ -249,3 +249,4 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Kısmi tur: `android-acilis-denemesi.yml` → `inputs[yalniz]=24-acilis,33-acilis`.
 - Yükleme: `python3 -I tools/play_yukle.py sa.json 0.2 [--gonder]` ve `tools/play_ilan.py sa.json [--gonder]`; `--gonder` yoksa yalnız doğrular. Çökme geçmişi olan uygulamada önce %20, 24 saat sonra vitals temizse %100.
 - Play "SDK sorunları: androidx.fragment 1.1.0" uyarısı: play-services-wearable eski sürümü getirir; `wear` modülüne de `libs.androidx.fragment` ekle. Uyarıdır, incelemeyi durdurmaz. `play_vitals.py` için `google-auth` gerekir (venv).
+- Kademeli yayın oranı: `python3 tools/play_oran.py sa.json 1.3.0 0.5 [--gonder]` (1 = herkes; telefon + saat birlikte). Öncesinde `play_vitals.py … 16` TEMİZ olmalı. Az kullanıcılı uygulamada Play oran vermez: 20 → 50 → 100, her adımda 24 saat ve kullanıcı onayı.
