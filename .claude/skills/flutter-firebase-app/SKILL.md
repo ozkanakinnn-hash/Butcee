@@ -327,3 +327,17 @@ description: Flutter/FlutterFlow + Firebase (Firestore, Cloud Functions) uygulam
 - **Firestore kuralları:** herkese yazma açık koleksiyonda alan, tür, uzunluk ve var olan belgeye başvuru denetle; kuralı emülatörde izin + ret örnekleriyle test et
   (aynı belgeye paralel yazım 409 verir, sırayla çalıştır). Kullanılmayan koleksiyonu kapat.
 - **Dış bekçi:** sunucunun kendi sağlık denetimi sunucuyla birlikte ölür. Ayrı yerde (GitHub Actions) son haber saatini ve siteyi dışarıdan denetleyen küçük bir iş kur.
+
+## Yapay zekâ özetinde olgu denetimi, olay birleştirme ve site/SEO (27 Aralık 2026)
+- **"Kopya değil" ve "rakam kaynakta var" denetimi yetmez.** Yanlış bilgi başka yerden gelir: uydurma ad ("Mehmet Kurtulmuş"), uydurma para birimi
+  ("30 milyonluk" → "30 milyon lira"), parça/toplam karışması ("11'i doktor 21 kişi" → "11 doktor ve 21 kişi"), özne/nesne tersliği. İlk üçü saf kuralla yakalanır;
+  sonuncusu için metni yazandan BAŞKA bir ücretsiz modele sordur.
+- **Denetçi modelin itirazını kanıtlat:** haberdeki ve kaynaktaki sözü aynen alıntılasın; alıntı metinlerde bulunamıyorsa itirazı sayma. Önce yalnız not et (gölge), ölç, sonra uygula.
+- **Hataları modele göre say.** Her haberde `brief.model` sakla; hangi modelin yanlış yazdığı böyle görünür (5 hatanın 4'ü tek modeldendi).
+- **Aynı olayı yalnız başlık benzerliğiyle birleştirme:** ilçe + olay türü + 12 saat ek anahtarı bölünen olayları yanlışsız birleştirdi; büyükşehirde il adı yetmez, ilçe şart;
+  taziye/yorum/uzman haberleri dışarıda kalmalı.
+- **"Kritik" kararı tek başına başlık belirlemesin:** çok yayıncı ya da modelin "kritik" demesi, konu acil değilse SON DAKİKA yapmaz.
+- **Düzeltmeyi başka bir adım ezebilir:** taşınan kayda işaret koy ve bütün yazan adımlar ona baksın. Firestore `fieldMask`/`select` kullanan okumaya yeni alanı eklemeyi unutma;
+  testi elle kurulmuş nesneyle değil gerçek okuma yolundan geçir (bu hata ancak öyle yakalandı).
+- **Haber sitesinde SEO:** liste ve haber sayfaları sunucuda çizilir; `sitemap.xml` + son 48 saatlik haber haritası, `NewsArticle` JSON-LD, canonical tek alan adı,
+  zayıf (az kaynaklı) sayfa `noindex`, veritabanı hatasında 404 değil 503.
