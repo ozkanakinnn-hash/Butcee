@@ -275,6 +275,7 @@ function validate(ai, story, { ekKaynak = [] } = {}) {
   const clean = (t, max) => olgu.sabitDuzelt(t).replace(/\s+/g, ' ').replace(/(^|[\s(])(\d+(?:[.,]\d+)?)\s*%(?!\d)/g, '$1%$2').replace(/[!]+/g, '.').trim().slice(0, max);
   const bad = (t, label) => {
     if (!t) return 'boş';
+    if (require('./guard').yabanciAlfabe(t)) return 'yabancı alfabe';
     if (/\p{Extended_Pictographic}/u.test(t)) return 'emoji';
     if (/https?:\/\/|www\.|\.com\b|\.tr\b/i.test(t)) return 'bağlantı';
     if (sources.some((s) => copied(t, s))) return 'kopya';

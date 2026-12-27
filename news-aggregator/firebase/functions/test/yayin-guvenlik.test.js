@@ -410,3 +410,15 @@ test('gecikme alarmı: 3 yayıncının verdiği acil haber 10 dakikada yayına g
   d['notify_state/brief'].done = { a1: { pub: true } }; d['notify_state/sondakika_alarm'] = {};
   assert.equal(await kacanAlarm(db, env), 0, 'yayındaki haber için uyarı yok');
 });
+
+test('yabancı alfabe: Japonca/Kiril/Arap harfli metin hiçbir yerde yayınlanmaz; Türkçe geçer', async () => {
+  const { yabanciAlfabe } = require('../src/guard');
+  const kotu = 'Milli Eğitim Bakanı Tekin, ara tatillerin kaldırılmasının gündemde olmadığını açıkladı.ニュースの要約ではなく、公式な発言。';
+  assert.equal(yabanciAlfabe(kotu), true);
+  assert.equal(yabanciAlfabe('Москва açıklama yaptı'), true);
+  assert.equal(yabanciAlfabe('Çağrı, ılık, şöyle — “Türkçe” metin: %5,2 artış'), false);
+  const { validXTitle } = require('../src/make');
+  assert.equal(validXTitle(kotu.slice(0, 110), 'Bakan Tekin ara tatil açıklaması'), false);
+  const { sendX } = require('../src/x-gonder');
+  await assert.rejects(() => sendX({}, {}, { metin: kotu }, { key: '' }), /yabancı alfabe/);
+});

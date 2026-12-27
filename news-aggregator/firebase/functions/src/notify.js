@@ -702,7 +702,9 @@ function planNotifications({ results, categories, state = {}, now = Date.now(), 
  * iOS'ta apns uyarısı. İç biçim (notification alanlı) kayıt ve testler için korunur.
  */
 function toWire(m) {
-  const n = m.notification;
+  // Yabancı alfabe (yapay zekâ hatası) bildirimde görünmez: o harfler atılır
+  const temiz = (t) => String(t || '').replace(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Cyrillic}\p{Script=Arabic}\p{Script=Greek}\p{Script=Hebrew}\p{Script=Thai}\p{Script=Devanagari}、。「」]+/gu, '').trim();
+  const n = { ...m.notification, title: temiz(m.notification.title), body: temiz(m.notification.body) };
   const an = (m.android && m.android.notification) || {};
   const data = {};
   for (const [k, v] of Object.entries(m.data || {})) data[k] = String(v ?? '');
@@ -767,6 +769,7 @@ async function writeExtras(db, briefing, sourceUpdates = [], { notified = false,
           jobKey: `bulten:${briefing.id}`, sources: (briefing.items || []).map((i) => ({ id: i.id, title: i.title, summary: i.summary || '' })),
           context: async () => ({ hafiza: await require('./akis').loadHistory(db, Date.now()) }), freeValue: aiSummary || null });
         if (hb && hb.uygula) aiSummary = hb.status === 'ready' ? hb.value : '';
+        if (require('./guard').yabanciAlfabe(aiSummary)) aiSummary = ''; // yabancı alfabeli özet yayınlanmaz
       } catch (err) {
         logger.warn('Hibrit editör atlandı', { error: err.message });
       }

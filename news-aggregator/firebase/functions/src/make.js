@@ -315,6 +315,7 @@ const { velocity, storyTrust, conflicts } = require('./trust');
 function validXTitle(x, original) {
   const t = String(x || '').trim();
   if (t.length < 15 || t.length > 120 || /\p{Extended_Pictographic}|!/u.test(t)) return false;
+  if (require('./guard').yabanciAlfabe(t)) return false;
   return require('./akis').copiedPhrases([t], [original]).length === 0;
 }
 
@@ -771,7 +772,7 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
     // Uydurma denetimi: anlık özette (yalnız başlık/özet/diğer başlıklarla yazılır) bu verilerde geçmeyen rakam varsa
     // o özet kullanılmaz. Editör özeti (ai.ozet1) haber metinlerinin tamamından yazıldığı için bu denetime girmez.
     let ozetMetni = ai.ozet1 && !tekrar(ai.title || story.title, ai.ozet1) ? ai.ozet1
-      : aiOzet && !uydurmaRakam(aiOzet, story) && !tekrar(ai.title || xb || story.title, aiOzet) ? aiOzet : '';
+      : aiOzet && !uydurmaRakam(aiOzet, story) && !require('./guard').yabanciAlfabe(aiOzet) && !tekrar(ai.title || xb || story.title, aiOzet) ? aiOzet : '';
     // Hibrit editör (app_meta/ai.hibrit_editor; varsayılan off → atlanır). Başlık + özet TEK pakette denetlenir
     // (iki ayrı ücretli çağrı yok); mevcut kapılar (onay, telif, kota, hassas haber) aynen geçerli kalır.
     let hbBaslik = '';
@@ -784,7 +785,8 @@ async function runMake(db, { now = Date.now(), fetchImpl = fetch, summarize, jud
       if (hb && hb.uygula) {
         if (hb.status === 'ready') {
           ozetMetni = hb.value.ozet;
-          if (hb.source === 'openai') hbBaslik = hb.value.baslik;
+          if (hb.source === 'openai' && !require('./guard').yabanciAlfabe(hb.value.baslik)) hbBaslik = hb.value.baslik;
+          if (require('./guard').yabanciAlfabe(ozetMetni)) ozetMetni = '';
         } else if (ozetMetni || !isOlaganustu(story.title)) {
           reasons[tur] = `editör bekletti (${hb.reason})`;
           finalState = { ...finalState, count: Math.max(0, finalState.count - 1),

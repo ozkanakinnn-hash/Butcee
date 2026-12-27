@@ -177,6 +177,10 @@ function xSigdir(text, max = 280) {
 async function sendX(db, config, payload, { fetchImpl = fetch, now = Date.now(), key = bufferKey } = {}) {
   // Gönderim öncesi son güvence: ana metin ve dizi öğeleri X'in ağırlıklı 280 sınırına sığdırılır
   payload = { ...payload, ...(payload.metin ? { metin: xSigdir(payload.metin) } : {}), ...(Array.isArray(payload.dizi) ? { dizi: payload.dizi.map((t) => xSigdir(t)) } : {}) };
+  // Son kapı: Latin dışı alfabe içeren metin (yapay zekâ hatası) X'e asla gitmez
+  if (require('./guard').yabanciAlfabe([payload.metin, ...(payload.dizi || []), payload.baslik].join(' '))) {
+    throw new Error('yabancı alfabe içeren metin engellendi');
+  }
   const muaf = payload.acil === true || payload.kategori === 'deprem';
   const sayac = await toplamSayac(db);
   const bugun = sayac.gun === gunOf(now) ? Number(sayac.n) || 0 : 0;
