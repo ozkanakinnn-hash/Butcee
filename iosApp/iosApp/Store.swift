@@ -25,13 +25,16 @@ final class Store: NSObject, Shop {
     Task { @MainActor in
       guard let product = self.product else { self.listener?.onEnded(note: .failed); return }
       do {
-        switch try await product.purchase() {
+        NSLog("BUKA_MAGAZA satın alma başladı")
+        let outcome = try await product.purchase()
+        NSLog("BUKA_MAGAZA satın alma döndü")
+        switch outcome {
         case .success(let result): if await self.accept(result) == false { self.listener?.onEnded(note: .failed) }
         case .pending: self.listener?.onEnded(note: .waiting)
         case .userCancelled: self.listener?.onEnded(note: .cancelled)
         @unknown default: self.listener?.onEnded(note: .failed)
         }
-      } catch { self.listener?.onEnded(note: .failed) }
+      } catch { NSLog("BUKA_MAGAZA hata: \(type(of: error))"); self.listener?.onEnded(note: .failed) }
     }
   }
 
@@ -57,8 +60,9 @@ final class Store: NSObject, Shop {
   /// İmzası doğrulanmış ve iade edilmemiş satın almayı oyuna bildirir.
   @MainActor @discardableResult private func accept(_ result: VerificationResult<StoreKit.Transaction>) async -> Bool {
     guard case .verified(let transaction) = result, transaction.productID == Self.productID, transaction.revocationDate == nil else { return false }
-    await transaction.finish()
-    listener?.onOwned()
+    // Önce resimler açılır: finish() gecikirse ödeyen kişi beklemesin
+    listener?.onOwned(); NSLog("BUKA_MAGAZA açıldı")
+    await transaction.finish(); NSLog("BUKA_MAGAZA işlem kapandı")
     return true
   }
 }

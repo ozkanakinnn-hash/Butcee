@@ -14,7 +14,7 @@ jobs:
   simulator:
     if: ${{ !github.event.repository.private }}
     runs-on: macos-15-intel
-    timeout-minutes: 90
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v4
@@ -35,9 +35,21 @@ jobs:
         run: |
           xcodegen generate
           set -o pipefail
-          xcodebuild test -project Buka.xcodeproj -scheme Buka -destination "id=$UDID" ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO 2>&1 \
-            | tee ../test.log | grep -E "error:|^e: |Test Case|\*\* |FAILURE|What went wrong" || true
-          grep -q "TEST SUCCEEDED" ../test.log
+          SEC='error:|^e: |Test Case|\*\* |FAILURE|What went wrong'
+          ORTAK=(-project Buka.xcodeproj -scheme Buka -destination "id=$UDID" ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO)
+          xcodebuild build-for-testing "${ORTAK[@]}" 2>&1 | tee ../test.log | grep -E "$SEC" || true
+          grep -q "TEST BUILD SUCCEEDED" ../test.log
+          kalan=0
+          dene() { # ad, ek; her deneme yeni kurulmuş uygulamayla başlar
+            xcrun simctl uninstall "$UDID" akin.ai6 || true
+            TEST_RUNNER_DENEME="$2" xcodebuild test-without-building "${ORTAK[@]}" -only-testing:"BukaUITests/PlayTests/$1" > ../son.log 2>&1 || true
+            cat ../son.log >> ../test.log; grep -E "$SEC" ../son.log || true
+            if grep -q "TEST EXECUTE SUCCEEDED" ../son.log; then echo "DENEME $1$2 geçti"; else echo "DENEME $1$2 KALDI"; kalan=1; fi
+          }
+          # Satın alma dört kez: bir kez geçip bir kez kalan hata gözden kaçmasın
+          for i in 1 2 3 4; do dene testFullVersion "-t$i"; done
+          dene testFirstLevel ""
+          exit $kalan
       - name: Ekranları günlüğe yaz
         if: always()
         run: |
@@ -46,7 +58,7 @@ jobs:
       - name: Ses ve çökme kaydı
         if: always()
         run: |
-          xcrun simctl spawn "$UDID" log show --last 40m --style compact --predicate 'process == "Buka" AND eventMessage CONTAINS "BUKA_SES"' 2>/dev/null | grep "BUKA_SES" | sort | uniq -c | head || true
+          xcrun simctl spawn "$UDID" log show --last 80m --style compact --predicate 'process == "Buka" AND eventMessage CONTAINS "BUKA_"' 2>/dev/null | grep "BUKA_" | cut -c1-160 | tail -60 || true
           echo "Ses denetimi bitti"
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i buka || echo "Çökme kaydı yok"
       - name: Hata ayrıntısı

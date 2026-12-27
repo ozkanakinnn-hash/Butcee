@@ -13,7 +13,7 @@ final class PlayTests: XCTestCase {
   private func shot(_ name: String) {
     let dir = URL(fileURLWithPath: "/tmp/buka-ios")
     try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-    try? XCUIScreen.main.screenshot().pngRepresentation.write(to: dir.appendingPathComponent("\(name).png"))
+    try? XCUIScreen.main.screenshot().pngRepresentation.write(to: dir.appendingPathComponent("\(name)\(ProcessInfo.processInfo.environment["DENEME"] ?? "").png"))
   }
   /// Kağıdı yatay çizgilerle tarar; `until` görününce durur.
   private func scribble(from y0: Double, to y1: Double, x0: Double, x1: Double, step: Double = 0.075, until: String? = nil) {
@@ -65,7 +65,12 @@ final class PlayTests: XCTestCase {
     let buy = find("buy"); let priced = expectation(for: NSPredicate(format: "label CONTAINS '199'"), evaluatedWith: buy)
     if XCTWaiter.wait(for: [priced], timeout: 60) != .completed { shot("8-hata"); XCTFail("fiyat gelmedi: \(buy.label)") }
     shot("8-tam"); buy.tap()
-    _ = find("thanks", 60); shot("9-tesekkur")
+    let thanks = app.descendants(matching: .any).matching(identifier: "thanks").firstMatch
+    if !thanks.waitForExistence(timeout: 60) {
+      shot("9-hata"); let note = app.descendants(matching: .any).matching(identifier: "shop_note").firstMatch
+      XCTFail("satın alma bitmedi: düğme '\(buy.exists ? buy.label : "yok")', not '\(note.exists ? note.label : "yok")', işlem \(session.allTransactions().count)")
+    }
+    shot("9-tesekkur")
     XCTAssertEqual(session.allTransactions().count, 1)
     app.terminate(); app.launch(); _ = find("play", 120); find("home_album").tap(); _ = find("level_elma")
     for _ in 0..<8 where !(locked.exists && locked.isHittable) { app.swipeUp(velocity: .slow); Thread.sleep(forTimeInterval: 1) }
