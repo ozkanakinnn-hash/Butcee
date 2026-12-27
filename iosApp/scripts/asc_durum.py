@@ -21,3 +21,8 @@ for v in call("GET", f"/apps/{app['id']}/appStoreVersions?filter[platform]=IOS&l
                   [(x["attributes"].get("assetDeliveryState") or {}).get("state") for x in shots])
 for b in call("GET", f"/builds?filter[app]={app['id']}&sort=-uploadedDate&limit=5")["data"]:
     print("DURUM yapı", b["attributes"]["version"], b["attributes"]["processingState"])
+for i in call("GET", f"/apps/{app['id']}/inAppPurchasesV2?limit=50")["data"]:
+    print("DURUM ürün", i["attributes"]["productId"], i["attributes"]["state"])
+for s in call("GET", f"/reviewSubmissions?filter[app]={app['id']}&filter[platform]=IOS&limit=5")["data"]:
+    items = call("GET", f"/reviewSubmissions/{s['id']}/items?include=appStoreVersion,inAppPurchaseVersion&limit=50")["data"]
+    print("DURUM gönderim", s["attributes"]["state"], [(k, x["attributes"]["state"]) for x in items for k in ("appStoreVersion", "inAppPurchaseVersion") if (x["relationships"].get(k) or {}).get("data")])
