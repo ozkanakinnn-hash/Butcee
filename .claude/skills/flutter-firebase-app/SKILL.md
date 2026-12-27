@@ -464,3 +464,5 @@ Gerçek widget'ları `flutter test` içinde render edip PNG yaz (flutter_app/too
 - Editör masası: Telegram `/sondakika <id>` ve `/sondakika_kaldir <id>`; 8+ yayıncılı ama yayında olmayan haber için "kaçan haber" uyarısı.
 - Deploy tuzağı: Cloud Shell'de `ls -t ~/Butcee*.zip | head -1` eski zip'i seçebilir → çıktıda "Skipped (No changes detected)" görülürse yeni kod canlıya geçmemiştir. Zip'i açık adla aç. CI hizmet hesabının fonksiyon deploy'u için: serviceusage.serviceUsageConsumer, secretmanager.admin, cloudfunctions.admin, iam.serviceAccountUser, run.admin.
 - Firestore eşitlik + aralık sorgusu mevcut dizinin yönüyle eşleşmeli (dizin `verified_at DESC` ise `.orderBy('verified_at','desc')` ekle), yoksa sessizce hata verir.
+- Yapay zekâ çıktısı bazen başka dilde cümle ekler (27 Aralık: X metnine Japonca). Yayına giden HER metinde (başlık,
+  özet, X, bülten özeti, bildirim) Latin dışı alfabe denetimi yap (`guard.yabanciAlfabe`); X gönderiminde son kapı olarak da.
