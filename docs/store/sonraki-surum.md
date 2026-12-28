@@ -50,3 +50,4 @@ sonra emülatörde yeni ekranları dene.
 ## Durum: 26 Aralık 2026
 1.3.0 (kod 16, saat 1000016, uygulama kodu `4ad0d6ae`) %20 kademeli olarak Play incelemesine gönderildi; yeni ilan metni ve görseller de gönderildi. 24 saat sonra vitals temizse %100.
 27 Aralık 2026: çökme kaydı yok, oran %50 yapıldı. 28 Aralık akşamı yeniden bakılacak, temizse %100.
+29 Aralık 2026: 1.3.0 (kod 16, saat 1000016) %100 — herkese açık; çökme kaydı yok.
