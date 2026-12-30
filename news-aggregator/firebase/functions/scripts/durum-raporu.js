@@ -141,7 +141,21 @@ async function main() {
     if (!sa) line('  henüz kayıt yok (bir sonraki akıştan itibaren tutulur)');
     else {
       line(`  ${sa.id} · ${new Date(sa.at).toISOString().slice(0, 16)} UTC · ${(sa.liste || []).length} atlanan · neden: ${sa.neden}`);
-      for (const t of sa.liste || []) line(`   - ${t}`);
+      // Hafıza karşılaştırması: atlanan konu gerçekten daha önce paylaşıldı mı? (hafızada yoksa yanlış atlama)
+      const { Timestamp: TS } = require('firebase-admin/firestore');
+      const TOP = 'bulletin_topics';
+      for (const t of sa.liste || []) {
+        let not = 'HAFIZADA YOK → yanlış atlama olabilir';
+        try {
+          const d = await db.collection(TOP).doc(require('../src/akis').topicId(t)).get();
+          if (d.exists) {
+            const v = d.data() || {};
+            const ts = v.son_paylasim instanceof TS ? v.son_paylasim.toDate().toISOString().slice(5, 16).replace('T', ' ') : '?';
+            not = `paylaşıldı ${ts} UTC (${v.son_akis || '-'}, ${v.paylasim_sayisi || 1} kez) · son durum: ${String(v.son_durum || '').slice(0, 90)}`;
+          }
+        } catch { /* okunamadı */ }
+        line(`   - ${t} → ${not}`);
+      }
       if ((sa.sigmayan || []).length) { line('  X metnine sığmadığı için çıkan:'); for (const t of sa.sigmayan) line(`   - ${t}`); }
     }
   } catch (err) { line(`  okunamadı: ${err.message}`); }
