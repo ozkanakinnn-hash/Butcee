@@ -165,6 +165,8 @@ function assessmentPrompt(summary, weekTitles = null) {
     '- kategori_ornekleri: her kategoriye giren kaynak ve örnek başlıklar. Bir kaynağın başlıklarının ÇOĞU kategorisiyle',
     '  açıkça uyuşmuyorsa sorun olarak yaz ve KANIT ver: kategori adı, kaynak adı ve verideki 2 örnek başlık (aynen).',
     '  Verilerde olmayan bir uyumsuzluğu ASLA yazma. Tek tük sapmaları yazma.',
+    '- X akış durumundaki "atlanan N": yapay zekânın daha önce paylaşılmış ve yeni gelişmesi olmayan konuları tekrar',
+    '  yazmamasıdır (tasarım gereği, tekrar önleme). Bunu sorun ya da öneri konusu yapma.',
     '- 0–3 teknik geliştirme önerisi ver; her öneri ölçümlerdeki somut bir sayıya dayanmalı. Şunları önerme:',
     '  make_kredi "kullanılmıyor" ise Make ile ilgili öneri; gemini.yuzde 80\'in altındaysa kota/önbellek önerisi;',
     '  zaten var olan bir aracı (kategori denetimi, kalite raporu, bildirim teşhisi) yeniden yapmayı. Gerek yoksa öneri yazma.',

@@ -275,8 +275,9 @@ async function runAkis(db, { now = Date.now(), fetchImpl = fetch, generate, conf
   const s = SLOTS[due.slot];
   const info = { ...due, label: s.label, emoji: s.emoji };
 
+  let atlananKayit = null; // 30 Aralık: atlanan maddelerin kendisi de kaydedilir (önceden yalnız sayısı vardı)
   const finish = async (status, extra = {}) => {
-    await stateRef.set({ last_id: due.id, last_at: now, last_status: status }, { merge: true });
+    await stateRef.set({ last_id: due.id, last_at: now, last_status: status, ...(atlananKayit ? { son_atlananlar: atlananKayit } : {}) }, { merge: true });
     await cfgRef.set({ akis_status: `${due.id}: ${status}`, akis_run_at: Timestamp.fromMillis(now) }, { merge: true });
     return { status, id: due.id, ...extra };
   };
@@ -329,11 +330,16 @@ async function runAkis(db, { now = Date.now(), fetchImpl = fetch, generate, conf
   }
   const maddeler = (Array.isArray(out.maddeler) ? out.maddeler : []).filter((m) => m && m.metin);
   const atlanan = Array.isArray(out.atlananlar) ? out.atlananlar.length : 0;
+  const atlananListe = (Array.isArray(out.atlananlar) ? out.atlananlar : [])
+    .map((x) => require('./guard').sanitize(typeof x === 'string' ? x : (x && (x.metin || x.baslik || x.konu)) || JSON.stringify(x), 140)).filter(Boolean).slice(0, 15);
+  atlananKayit = { id: due.id, at: now, neden: 'daha önce paylaşılan konu, yeni gelişme yok (yapay zekâ kararı)', liste: atlananListe };
   if (!maddeler.length) return finish(`yeni gelişme yok (atlanan ${atlanan})`);
 
   // Uygulama mağazada yayında değilken adres yazılmaz (app_meta/social.app_link=true ile açılır)
   // Site bağlantısı (ana sayfa): x_site_link=false ile kapanır
   const { metin, used } = composeText(info, maddeler, config.app_link === true || config.x_site_link !== false ? APP_URL : '');
+  const sigmayan = maddeler.filter((m) => !used.includes(m)).map((m) => require('./guard').sanitize(m.metin, 140));
+  if (sigmayan.length) atlananKayit = { ...atlananKayit, sigmayan };
   const payload = akisPayload(info, maddeler, metin, now);
   const copied = copiedPhrases(maddeler.map((m) => m.metin), articles.map((a) => a.title));
   const log = {

@@ -134,6 +134,17 @@ async function main() {
   }
   line(`  toplam: ${bad.length}`);
 
+  line('\n══ X akışı: son akışta atlanan maddeler ══');
+  try {
+    const ak = (await db.doc('notify_state/akis').get()).data() || {};
+    const sa = ak.son_atlananlar;
+    if (!sa) line('  henüz kayıt yok (bir sonraki akıştan itibaren tutulur)');
+    else {
+      line(`  ${sa.id} · ${new Date(sa.at).toISOString().slice(0, 16)} UTC · ${(sa.liste || []).length} atlanan · neden: ${sa.neden}`);
+      for (const t of sa.liste || []) line(`   - ${t}`);
+      if ((sa.sigmayan || []).length) { line('  X metnine sığmadığı için çıkan:'); for (const t of sa.sigmayan) line(`   - ${t}`); }
+    }
+  } catch (err) { line(`  okunamadı: ${err.message}`); }
   line('\n══ Bildirim teşhisi: son 6 saatin büyük hikâyeleri neden bildirilmedi? ══');
   try {
     const nst = (await db.doc('notify_state/news').get()).data() || {};
