@@ -108,7 +108,9 @@ function preamble({ formal = false } = {}) {
 // ── Ücretsiz Gemini koruması ────────────────────────────────────────────────
 const USAGE_DOC = 'notify_state/ai_usage';
 /** Görev başına kullanılabilecek kota payı (günlük sınırın oranı). Kota azalınca düşük öncelikliler önce durur. */
-const ROLE_SHARE = { bildirim: 1.0, x: 0.95, akis: 0.9, rapor: 0.98, kanal: 0.85, flood: 0.85, gorsel: 0.8, sondakika: 0.7, bulten: 0.9, ozet: 0.6, dosya: 0.6, olgu: 0.6 };
+const ROLE_SHARE = { bildirim: 1.0, x: 0.95, akis: 0.9, rapor: 0.98, kanal: 0.85, flood: 0.85, gorsel: 0.8, sondakika: 0.7, bulten: 0.9, ozet: 0.85, dosya: 0.85, olgu: 0.75 };
+// 30 Aralık: haber yazımı (dosya) payı %60'tı (400'ün 240'ı). Groq dakikalık sınıra takılınca Gemini "günlük kota payı
+// doldu" diyerek reddediyor, iş ücretli yedeğe (OpenAI) kalıyordu. Haber yazımı asıl iş → %85.
 const BREAKER_FAILS = 3;
 const BREAKER_MS = 60 * 60_000;
 const BREAKER_BUSY_MS = 15 * 60_000;

@@ -50,7 +50,8 @@ function checkHealth(snap, now = Date.now()) {
   if (snap.alarmBelge > 0) add('alarm_sayisi', `Fiyat alarmı kaydı ${snap.alarmBelge} oldu (tur başına sınır ${require('./fiyat-alarm').EN_COK_BELGE}). Olağan dışıysa kötüye kullanım olabilir.`, { tekrarMs: 24 * 60 * MIN });
   if ((snap.bosArt || 0) >= 3) {
     const yedek = snap.yedekAcik && !(b && b.limit - b.harcanan < 15_000);
-    add('yazar', `Ücretsiz modeller son 1 saatte ${snap.bosArt} işi yazamadı${(snap.nobetKapali || []).length ? ` (${snap.nobetKapali.join('; ')})` : ''}. ${yedek ? 'Yedek yazar (OpenAI) devrede.' : 'Haberler sırada bekliyor; yazı uydurulmuyor.'}`);
+    const nedenler = [...(snap.nobetKapali || []), ...(snap.geminiDosya ? [`gemini: ${snap.geminiDosya}`] : [])];
+    add('yazar', `Ücretsiz modeller son 1 saatte ${snap.bosArt} işi yazamadı${nedenler.length ? ` (${nedenler.join('; ')})` : ''}. ${yedek ? 'Yedek yazar (OpenAI) devrede.' : 'Haberler sırada bekliyor; yazı uydurulmuyor.'}`);
   }
   return out;
 }
@@ -107,6 +108,8 @@ async function snapshot(db, now) {
     butce: h.openai === true ? { harcanan: (Number(defter.spent_micros) || 0) + (Number(defter.reserved_micros) || 0), limit: require('./openai-editor').limitMikro(h) } : null,
     alarmBelge: now - ms(fa.at) < 90 * MIN ? Number(fa.docs) || 0 : 0,
     bosArt: nobet.bosArt, nobetKapali: nobet.kapali, yedekAcik: h.openai === true && h.yedek === true,
+    // Haber yazımında Gemini neden kullanılamıyor? (uyarıda Groq'la birlikte gösterilir)
+    geminiDosya: require('./editor').gateDecision(usage, 'dosya', { now, limit: Number(ai.daily_limit) || 400 }).reason || '',
   };
 }
 
