@@ -89,8 +89,9 @@ function technicalChecks(s, now) {
 
   // Make / webhook / X
   const mk = String(s.makeStatus || '');
-  if (s.makeErrors24h > 0 || /^hata/.test(mk)) add('Make / webhook (X)', 'bad', `24 saatte ${s.makeErrors24h} gönderim hatası. Son durum: ${mask(mk).slice(0, 140)}`, 'Make → senaryo "Integration Webhooks, Google Sheets, Buffer" açık mı, Buffer bağlantısı geçerli mi kontrol edin.');
-  else add('Make / webhook (X)', 'ok', `24 saatte ${fmt(s.xPosts24h)} X paylaşımı`);
+  const xAd = s.makeKullanimda === false ? 'X paylaşımı (Buffer)' : 'Make / webhook (X)';
+  if (s.makeErrors24h > 0 || /^hata/.test(mk)) add(xAd, 'bad', `24 saatte ${s.makeErrors24h} gönderim hatası. Son durum: ${mask(mk).slice(0, 140)}`, s.makeKullanimda === false ? 'Buffer bağlantısını (X kanalı) ve Buffer API anahtarını kontrol edin.' : 'Make → senaryo "Integration Webhooks, Google Sheets, Buffer" açık mı, Buffer bağlantısı geçerli mi kontrol edin.');
+  else add(xAd, 'ok', `24 saatte ${fmt(s.xPosts24h)} X paylaşımı`);
 
   // X akışları
   const ak = String(s.akisStatus || '');
@@ -99,7 +100,8 @@ function technicalChecks(s, now) {
 
   // Make kredisi
   const b = s.budget;
-  if (b) {
+  if (s.makeKullanimda === false) add('Make kredisi', 'ok', 'kullanılmıyor: X gönderileri Buffer API ile gidiyor, Make kredisi harcanmıyor ve paylaşımları sınırlamıyor');
+  else if (b) {
     const st = b.dailyPosts <= 0 ? 'bad' : b.dailyPosts < 3 ? 'warn' : 'ok';
     add('Make kredisi', st, `${b.used}/${b.limit} işlem, kalan ${b.remaining}, sıfırlanma ${b.resetDate} (${b.daysLeft} gün), son dakika/gündem için günlük hak ${b.dailyPosts}`,
       st === 'ok' ? '' : 'Kredi azaldı: make_daily_cap düşürülebilir ya da akış sayısı azaltılabilir.');
@@ -160,10 +162,12 @@ function assessmentPrompt(summary, weekTitles = null) {
     'GÖREV: PATRONA TEKNİK DURUM RAPORU. Haber değil; uygulama, X otomasyonu, Make senaryosu, webhook, RSS, Firestore,',
     'Gemini ve bildirim altyapısının durumu. Aşağıdaki ölçümleri değerlendir.',
     '- Çözülmesi gereken sorunları önceliğe göre yaz; her biri için patronun yapacağı somut adımı ver.',
-    '- kategori_ornekleri: her kategoriye giren kaynak ve örnek başlıklar. Başlıkları kategorisiyle AÇIKÇA uyuşmayan',
-    '  kaynakları (ör. "Elektrikli Araçlar" kategorisinde savunma haberi) sorun olarak yaz; çözüm: kaynağın RSS adresini/',
-    '  kategorisini değiştirmek ya da kaynağı kapatmak. Tek tük sapmaları yazma.',
-    '- 1–3 teknik geliştirme önerisi ver (verilerden çıkar: zayıf kaynaklar, kredi gidişatı, kota, hatalar, kanal dengesi).',
+    '- kategori_ornekleri: her kategoriye giren kaynak ve örnek başlıklar. Bir kaynağın başlıklarının ÇOĞU kategorisiyle',
+    '  açıkça uyuşmuyorsa sorun olarak yaz ve KANIT ver: kategori adı, kaynak adı ve verideki 2 örnek başlık (aynen).',
+    '  Verilerde olmayan bir uyumsuzluğu ASLA yazma. Tek tük sapmaları yazma.',
+    '- 0–3 teknik geliştirme önerisi ver; her öneri ölçümlerdeki somut bir sayıya dayanmalı. Şunları önerme:',
+    '  make_kredi "kullanılmıyor" ise Make ile ilgili öneri; gemini.yuzde 80\'in altındaysa kota/önbellek önerisi;',
+    '  zaten var olan bir aracı (kategori denetimi, kalite raporu, bildirim teşhisi) yeniden yapmayı. Gerek yoksa öneri yazma.',
     '- Sorun yoksa uydurma; "sorun yok" de. Kısa ve net yaz, Türkçe.',
     '',
     'ÖLÇÜMLER (JSON):',
@@ -205,7 +209,7 @@ function reportText({ now, stats, checks, assessment, note, aiError = '' }) {
     `🔔 Uygulama bildirimi: ${fmt(stats.notif.total)} (haber ${fmt(stats.notif.news)}: son dakika ${fmt(stats.notif.breaking)}, bülten ${fmt(stats.notif.bulletin)}; maç/diğer ${fmt(stats.notif.other)})`,
     `𝕏 X paylaşımı: ${fmt(stats.xPosts24h)} (akış ${fmt(stats.xAkis24h)})`,
     `✈️ Telegram kanalı: ${fmt(stats.tgPosts24h)} paylaşım`,
-    b ? `💳 Make kredisi: ${b.used}/${b.limit} (kalan ${b.remaining}, sıfırlanma ${b.resetDate}, bugün hak ${b.dailyPosts})` : '💳 Make kredisi: bilgi yok',
+    stats.makeKullanimda === false ? '💳 Make: kullanılmıyor (X Buffer ile)' : b ? `💳 Make kredisi: ${b.used}/${b.limit} (kalan ${b.remaining}, sıfırlanma ${b.resetDate}, bugün hak ${b.dailyPosts})` : '💳 Make kredisi: bilgi yok',
     `🤖 Gemini: bugün ${fmt(stats.aiCount)}/${fmt(stats.aiLimit)} istek (ücretsiz sürüm)`,
     '',
     '🛠 Teknik durum',
@@ -297,6 +301,8 @@ async function collectState(db, now, config) {
     makeStatus: config.make_status || '',
     akisStatus: config.akis_status || '',
     sendAkis: config.send_akis === true,
+    // X Buffer API ile gidiyor; Make yalnız gonderici=make ya da make_yedek açıkken kredi harcar (30 Aralık)
+    makeKullanimda: config.gonderici === 'make' || config.make_yedek === true,
     budget,
     sources: srcSnap.docs.map((d) => {
       const x = d.data();
@@ -333,7 +339,7 @@ async function runRapor(db, { now = Date.now(), token = '', fetchImpl = fetch, g
   const checks = technicalChecks(s, now);
   const note = editorNote(s.editorLogs);
   const summary = {
-    istatistik: { haber: s.articles24h, bildirim: s.notif, x: s.xPosts24h, x_akis: s.xAkis24h, telegram: s.tgPosts24h, make_kredi: s.budget, gemini: { bugun: s.aiCount, sinir: s.aiLimit } },
+    istatistik: { haber: s.articles24h, bildirim: s.notif, x: s.xPosts24h, x_akis: s.xAkis24h, telegram: s.tgPosts24h, make_kredi: s.makeKullanimda === false ? 'kullanılmıyor (X Buffer API ile gidiyor; Make önerisi verme)' : s.budget, gemini: { bugun: s.aiCount, sinir: s.aiLimit, yuzde: s.aiLimit ? Math.round((s.aiCount / s.aiLimit) * 100) : null } },
     kontroller: checks,
     editor: note,
     kategori_ornekleri: s.catSamples,
@@ -386,7 +392,7 @@ function pickAlerts(s, now, sent = {}) {
   if (/^hata/.test(String(s.makeStatus || ''))) add('make', `🚨 Make/X gönderimi hata veriyor: ${mask(s.makeStatus).slice(0, 160)}. Make senaryosunun açık olduğunu kontrol edin.`);
   const u = s.aiUsage || {};
   if (u.open_until && now < u.open_until) add('gemini', `⚠️ Gemini (ücretsiz) art arda hata verdi, ${u.open_why === 'yoğunluk' ? '15 dk' : '1 saat'} dinlendiriliyor; bu sürede kurallar çalışıyor. Son hata: ${mask(u.last_error).slice(0, 100)}`);
-  if (s.budget && s.budget.dailyPosts <= 0) add('kredi', `⚠️ Make kredisi azaldı: ${s.budget.used}/${s.budget.limit}. Son dakika/gündem paylaşımları ${s.budget.resetDate} tarihine kadar durduruldu; akışlar sürüyor.`);
+  if (s.makeKullanimda !== false && s.budget && s.budget.dailyPosts <= 0) add('kredi', `⚠️ Make kredisi azaldı: ${s.budget.used}/${s.budget.limit}. Son dakika/gündem paylaşımları ${s.budget.resetDate} tarihine kadar durduruldu; akışlar sürüyor.`);
   return out;
 }
 
@@ -402,6 +408,7 @@ async function runAlerts(db, { now = Date.now(), token = '', fetchImpl = fetch }
     newestArticleMs: newest.docs[0] ? toMs(newest.docs[0].get('created_at')) : 0,
     makeStatus: config.make_status || '',
     aiUsage: (await db.doc('notify_state/ai_usage').get()).data() || {},
+    makeKullanimda: config.gonderici === 'make' || config.make_yedek === true,
     budget,
   };
   const alerts = pickAlerts(s, now, sent);

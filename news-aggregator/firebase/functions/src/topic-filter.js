@@ -23,7 +23,12 @@ const TOPIC_FILTERS = {
 function matchesTopic(categoryId, title, summary = '') {
   const re = TOPIC_FILTERS[categoryId];
   if (!re) return true;
-  return re.test(fold(`${title || ''} ${summary || ''}`));
+  if (re.test(fold(title || ''))) return true;
+  // Başlık eşleşmiyorsa özette konuyla ilgili en az 2 FARKLI terim aranır (30 Aralık: genel beslemeden gelen
+  // "Android 18'e kuantum şifreleme" özetinde tek bir "şarj" geçtiği için Elektrikli Araçlar'a giriyordu)
+  const g = new RegExp(re.source, 'g');
+  const terimler = new Set((fold(summary || '').match(g) || []).map((x) => x.trim()));
+  return terimler.size >= 2;
 }
 
 module.exports = { TOPIC_FILTERS, matchesTopic };
