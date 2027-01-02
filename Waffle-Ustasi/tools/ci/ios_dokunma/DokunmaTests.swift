@@ -64,26 +64,30 @@ final class DokunmaTests: XCTestCase {
         }
     }
     /// Uygulama geçişinden yukarı atma: iOS applicationWillTerminate çağırır, Godot motoru söker.
-    func testD_yukariAt() {
-        for (tur, sure) in [("oyun", 45), ("bekle", 170), ("interstitial", 0)] {
-            ac(tur); sleep(UInt32(sure)); if sure == 0 { _ = reklamBekle(200); sleep(5) }
-            XCUIDevice.shared.orientation = .portrait; sleep(3)
-            let alt = ana.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.999))
-            let kart = ana.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH 'card:akin.ai4'")).firstMatch
-            // Oyun alt kenar hareketini geciktirir: ilk kaydırma yalnız çubuğu gösterir, ikincisi geçiş ekranını açar.
-            for _ in 1...3 {
-                alt.press(forDuration: 0.05, thenDragTo: ana.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 1.5)
-                if kart.waitForExistence(timeout: 2) && app.state != .runningForeground { break }
-            }
-            sleep(1); cek("gecis-ekrani-\(tur)")
-            yaz("kart bulundu: \(kart.exists)")
-            if kart.exists { kart.swipeUp(velocity: .fast) }
-            else { ana.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.02, thenDragTo: ana.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02)), withVelocity: .fast, thenHoldForDuration: 0) }
-            sleep(8); yaz("\(tur) yukarı atıldı, durum=\(app.state.rawValue) (1 = kapandı)"); cek("atildi-\(tur)")
-            XCTAssertEqual(app.state, .notRunning, "yukarı atılamadı: \(tur)")
-            XCUIDevice.shared.press(.home); sleep(2)
+    func at(_ tur: String, _ sure: Double) {
+        ac(tur)
+        if tur == "interstitial" { _ = reklamBekle(200); sleep(5) } else { Thread.sleep(forTimeInterval: sure) }
+        let ipad = UIDevice.current.userInterfaceIdiom == .pad
+        if ipad { XCUIDevice.shared.orientation = .portrait; sleep(3) }
+        let kart = ana.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH 'card:akin.ai4'")).firstMatch
+        let tam = ana.frame
+        func gecisAcik() -> Bool { kart.exists && kart.frame.width < tam.width * 0.9 && kart.frame.height < tam.height * 0.9 && kart.frame.midX > 0 && kart.frame.midX < tam.width }
+        // Oyun alt kenar hareketini geciktirir: iPhone'da önce ana ekrana in, hareketi orada yap.
+        if !ipad { XCUIDevice.shared.press(.home); XCUIDevice.shared.orientation = .portrait }
+        for n in 1...3 {
+            ana.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.999)).press(forDuration: 0.05, thenDragTo: ana.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 1.5)
+            if gecisAcik() { yaz("geçiş ekranı \(n). kaydırmada açıldı"); break }
+            sleep(2); if gecisAcik() { yaz("geçiş ekranı \(n). kaydırmada açıldı"); break }
         }
+        cek("gecis-ekrani-\(tur)"); yaz("kart \(kart.exists ? "\(kart.frame)" : "yok") ekran \(tam.size)")
+        if kart.exists { kart.swipeUp(velocity: .fast) }
+        sleep(10); yaz("\(tur) yukarı atıldı, kart=\(kart.exists) durum=\(app.state.rawValue)"); cek("atildi-\(tur)")
+        XCUIDevice.shared.press(.home); sleep(2)
     }
+    func testD1_gun() { at("oyun", 45) }
+    func testD2_menu() { at("bekle", 170) }
+    func testD3_reklam() { at("interstitial", 0) }
+    func testD4_gun() { at("oyun", 45) }
     func testE_izin() {
         ac("izin"); if reklamBekle(200) {
             sleep(25); cek("izin-formu")

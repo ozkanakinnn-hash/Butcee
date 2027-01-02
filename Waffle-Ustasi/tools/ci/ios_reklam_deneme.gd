@@ -10,7 +10,10 @@ var forced:=false
 var beat:=-1
 var pulse:=-1
 func _exit_tree()->void:
-	print("REKLAM motor sökülüyor")
+	# iOS applicationWillTerminate → motor sökülüyor. Günlük bu anda kapalıdır, ayrı dosyaya yazılır.
+	var file:=FileAccess.open("user://kapanis.txt",FileAccess.READ_WRITE if FileAccess.file_exists("user://kapanis.txt") else FileAccess.WRITE)
+	file.seek_end();file.store_line("%s tur=%s reklam=%s/%s sdk=%s" % [Time.get_datetime_string_from_system(true),kind,game.ads.phase if is_instance_valid(game) else "-",game.auto_ads.showing if is_instance_valid(game) else "-",game.ads.bridge.sdk_ready if is_instance_valid(game) else "-"])
+	file.close()
 var clock:=0.0
 var started:=0
 func _ready()->void:
@@ -65,7 +68,7 @@ func _process(_delta:float)->void:
 			asked=false;print("REKLAM yeniden denenecek: ",game.ads.last_error," ",game.ads.bridge.detail)
 	if not asked:
 		if kind in ["rewarded","izin"]:
-			if game.ads.can_request():asked=true;print("REKLAM istek ",game.ads.request())
+			if game.ads.can_request():asked=true;game._request_ad();print("REKLAM istek ",game.ads.busy())
 		elif game.auto_ads.ready(kind):
 			asked=true
 			# Eklenti 5.1.0 iPhone'da açılış reklamı için "gösterildi" olayını hiç göndermez; gösterim (impression) gelir.
