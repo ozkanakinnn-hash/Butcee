@@ -8,6 +8,9 @@ var kind:=""
 var asked:=false
 var forced:=false
 var beat:=-1
+var pulse:=-1
+func _exit_tree()->void:
+	print("REKLAM motor sökülüyor")
 var clock:=0.0
 var started:=0
 func _ready()->void:
@@ -16,6 +19,8 @@ func _ready()->void:
 	var turn:=0
 	if FileAccess.file_exists("user://deneme.txt"):turn=int(FileAccess.get_file_as_string("user://deneme.txt"))
 	kind=KINDS[turn%4]
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("tur="):kind=arg.trim_prefix("tur=")
 	var file:=FileAccess.open("user://deneme.txt",FileAccess.WRITE)
 	file.store_string(str(turn+1));file.close()
 	print("REKLAM tur ",kind)
@@ -33,6 +38,13 @@ func _process(_delta:float)->void:
 				print("REKLAM birimler ",game.ads.bridge.current_unit()," ",game.ads.bridge.current_unit("interstitial")," ",game.ads.bridge.current_unit("open")," debug=",OS.is_debug_build())
 				print("REKLAM hazir ",game.ads.available()," kare/sn ",Engine.get_frames_per_second())
 		return
+	# Önceki deneme zorla kapatıldığı için açılan çökme penceresi dönüş reklamını engellemesin.
+	for dialog in game.get_children():
+		if dialog is AcceptDialog and dialog.visible:print("REKLAM pencere kapatıldı ",dialog.name);dialog.queue_free()
+	if int(clock/10.0)!=pulse:
+		pulse=int(clock/10.0)
+		print("REKLAM durum ",pulse*10," sn tur=",kind," reklam=",game.ads.phase,"/",game.auto_ads.showing," token=",game.game.state.tokens," ön=",game.foreground," ekran=",get_window().size," kare=",Engine.get_frames_per_second())
+	if kind=="bekle":return
 	if clock<14.0:return
 	if kind=="oyun":
 		if not asked:
@@ -48,7 +60,7 @@ func _process(_delta:float)->void:
 		if asked and not game.ads.busy():
 			asked=false;print("REKLAM yeniden denenecek: ",game.ads.last_error," ",game.ads.bridge.detail)
 	if not asked:
-		if kind=="rewarded":
+		if kind in ["rewarded","izin"]:
 			if game.ads.can_request():asked=true;print("REKLAM istek ",game.ads.request())
 		elif game.auto_ads.ready(kind):
 			asked=true

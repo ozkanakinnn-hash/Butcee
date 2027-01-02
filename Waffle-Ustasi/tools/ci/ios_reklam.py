@@ -36,5 +36,17 @@ if mode in ("deneme", "prova"):
     shutil.copy("tools/ci/ios_reklam_deneme.gd", "scripts/ios_reklam_deneme.gd")
     line = 'ReklamDeneme="*res://scripts/ios_reklam_deneme.gd"\n'
     cfg = cfg.replace("[autoload]\n", "[autoload]\n\n" + line, 1) if "[autoload]\n" in cfg else cfg + "\n[autoload]\n\n" + line
+    # Yayın paketinde Godot günlüğü diske hemen yazmaz; deneme satırları kaybolmasın.
+    cfg = cfg.replace("[application]\n", "[application]\n\nrun/flush_stdout_on_print=true\n", 1)
+    # "izin" türünde Avrupa'daymış gibi davran: Google izin formu Türkiye'de hiç açılmaz.
+    p = "addons/admob/gdscript/src/ump/core/ConsentRequestParameters.gd"
+    s = open(p, encoding="utf-8").read()
+    open(p, "w", encoding="utf-8").write(s + """
+
+func _init() -> void:
+	if "tur=izin" in OS.get_cmdline_user_args():
+		consent_debug_settings = ConsentDebugSettings.new()
+		consent_debug_settings.debug_geography = DebugGeography.Values.EEA
+""")
 open("project.godot", "w", encoding="utf-8").write(cfg)
 print("DURUM reklam:", mode)

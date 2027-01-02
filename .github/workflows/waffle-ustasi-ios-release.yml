@@ -29,6 +29,10 @@ on:
         type: choice
         options: [ iphone, ipad ]
         default: iphone
+      dokunma:
+        description: "deneme/prova: iPad ve iPhone'da dokunmalı deneme (reklam kapatma, döndürme, yukarı atma, izin formu)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -102,6 +106,56 @@ jobs:
           path: ${{ runner.temp }}/proje.tgz
           retention-days: 3
           compression-level: 0
+
+  dokunma:
+    needs: proje
+    if: inputs.dokunma && (inputs.reklam == 'deneme' || inputs.reklam == 'prova')
+    strategy:
+      fail-fast: false
+      matrix: { cihaz: [ iPad, Pro Max ] }
+    runs-on: macos-15-intel
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: Waffle-Ustasi/tools/ci/ios_dokunma
+      - uses: actions/download-artifact@v4
+        with:
+          name: xcode-proje
+      - name: Kur ve dokun
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
+          mkdir -p p shots; tar -xzf proje.tgz -C p
+          (cd p && xcodebuild -project waffle.xcodeproj -scheme waffle -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath dd ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO build > sim.log 2>&1 || { grep -E "error:|ld:|Undefined" sim.log | head -40; exit 1; }) &
+          B=$!
+          which xcodegen >/dev/null || brew install -q xcodegen
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=[x for r,l in json.load(sys.stdin)['devices'].items() if 'iOS-26' in r for x in l if '${{ matrix.cihaz }}' in x['name']]
+          print('DURUM cihaz', d[-1]['name'], file=sys.stderr); print(d[-1]['udid'])")
+          wait $B
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b >/dev/null
+          xcrun simctl install $ID "$(find p/dd/Build/Products -name '*.app' -maxdepth 3 | head -1)"
+          cd Waffle-Ustasi/tools/ci/ios_dokunma; xcodegen -q
+          K=0; xcodebuild test -project Dokunma.xcodeproj -scheme Dokunma -destination "id=$ID" -resultBundlePath "$GITHUB_WORKSPACE/sonuc.xcresult" \
+            > "$GITHUB_WORKSPACE/shots/test.log" 2>&1 || K=$?
+          cd "$GITHUB_WORKSPACE"; grep -aE "DURUM|error:|Test Case.*(passed|failed)" shots/test.log | head -120 || true
+          C="$(xcrun simctl get_app_container $ID akin.ai4 data)/Documents"; cp -r "$C/logs" shots/gunluk || true
+          for f in shots/gunluk/*; do echo "== $f"; grep -aE "REKLAM|ERROR" "$f" | tail -25 || true; done
+          xcrun xcresulttool export attachments --path sonuc.xcresult --output-path shots/ekler || true
+          exit $K
+      - name: Çökme raporlarını özetle
+        if: always()
+        run: |
+          sleep 15; cp ~/Library/Logs/DiagnosticReports/*waffle* shots/ 2>/dev/null || true
+          python3 Waffle-Ustasi/tools/ci/ios_dokunma/cokme_ozeti.py shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dokunma-${{ matrix.cihaz }}
+          path: shots
 
   simulator:
     needs: proje
