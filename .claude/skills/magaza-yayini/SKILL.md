@@ -155,3 +155,11 @@ Sıra (`templates/APPLE-HESAP-REHBERI.md`): Developer Program (Bireysel, 99$) �
 - Poing AdMob 5.1.0 iPhone'da açılış reklamının "showed" olayını hiç göndermez (impression ve dismissed gelir): akışı "showed"a bağlama.
 - "The job was not acquired by Runner": Mac sunucusu bulunamadı, hata değil → `rerun-failed-jobs`.
 - Yayından sonra reklam çıkmaması (yaşandı, kod değişmeden düzeldi): AdMob'da mağaza bağla → `app-ads.txt` doğrulaması ("bilgiler eşleşmiyor" hatası yayından ~10 saat sonra hâlâ vardı, ertesi gün kendiliğinden geçti; `github.io` adresi çalışıyor) → onay → ilk reklam kısa bir gecikmeyle gelir. Onaydan önce "İstekler: 0" ve boş dönen reklam normaldir; yeni sürüm yükleme. Mağazadaki siteyi `itunes.apple.com/lookup?id=…` → `sellerUrl` ile doğrula.
+
+## Yayındaki iOS oyununda çökme arama (Waffle Ustası 1.1.1 → 1.1.2, Ocak 2027)
+- Apple API'si çökme nedenini vermez. App Store Connect → Analytics → Metrics → Crashes: **Device** filtresi (iPhone/iPad) ve **By → App Store → Platform Version** kırılımı yön gösterir. Günlük rapor: `asc_rapor.py` (bir kez, kullanıcı onayıyla), sonra `asc_cokme.py`.
+- iPhone uygulaması iPad'de de indirilir (uyumluluk modu): yayından önce iPad simülatöründe de dene.
+- Yalnız açılış ve arka plan denemesi yetmez. `tools/ci/ios_dokunma/` (XCUITest + XcodeGen, kurulu uygulamayı `bundleIdentifier` ile sürer): reklam kapatma, döndürme, **uygulama geçişinden yukarı atma**, Avrupa izin formu. `.ips` raporu `~/Library/Logs/DiagnosticReports`'tan `cokme_ozeti.py` ile okunur; simülatörde motor simgeleri görünür.
+- Bulunan neden: Godot `applicationWillTerminate`'te motoru söker. Poing AdMob eklentisi UMP geri çağırmalarını `static` değişkende tutar; `GDScriptLanguage::finish` lambda'yı betiği silindikten sonra bırakır → SIGSEGV. Çözüm: `_exit_tree`'de eklentinin statik geri çağırmalarını `Callable()` yap (`admob_bridge.gd` → `shutdown()`); kalıcı test `tests/test_exit_ads.gd` (Linux'ta sahte singleton ile aynı çökmeyi üretir). Statik değişkende lambda bırakan her Godot eklentisi için geçerli.
+- Release derlemede Godot günlüğü diske hemen yazılmaz: deneme paketinde `run/flush_stdout_on_print=true`.
+- Oyun alt kenar hareketini geciktirir: uygulama geçişi için iki kez kaydır.
