@@ -16,6 +16,10 @@ on:
         description: "ekran: simülatör çalışmasının numarası"
         required: false
         default: ""
+      paket:
+        description: "ekran: simulator | dokunma-iPad | dokunma-Pro Max"
+        required: false
+        default: "simulator"
 
 permissions:
   contents: read
@@ -34,7 +38,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: simulator
+          name: ${{ inputs.paket }}
           run-id: ${{ inputs.calisma }}
           github-token: ${{ github.token }}
       - run: |
@@ -42,7 +46,14 @@ jobs:
           python3 - <<'PY'
           import base64, glob, io, textwrap
           from PIL import Image
-          fs = sorted(glob.glob("sim-*.png")); ims = [Image.open(f).convert("RGB") for f in fs]
+          import json, os
+          fs = sorted(glob.glob("sim-*.png"))
+          if os.path.exists("ekler/manifest.json"):
+              ek = [(x.get("timestamp", 0), x["suggestedHumanReadableName"], "ekler/" + x["exportedFileName"])
+                    for t in json.load(open("ekler/manifest.json")) for x in t["attachments"] if x["exportedFileName"].endswith((".png", ".jpg", ".heic"))]
+              for n, x in enumerate(sorted(ek)): print("EK", n, x[1])
+              fs = [x[2] for x in sorted(ek)]
+          ims = [Image.open(f).convert("RGB") for f in fs]
           print("BOYUT", [i.size for i in ims])
           ims = [i.rotate(90, expand=True) if i.height > i.width else i for i in ims]
           t = Image.new("RGB", (1500, 345 * ((len(ims) + 1) // 2)))
@@ -50,7 +61,7 @@ jobs:
           b = io.BytesIO(); t.save(b, "JPEG", quality=72)
           for l in textwrap.wrap(base64.b64encode(b.getvalue()).decode(), 400): print("IMG:" + l)
           PY
-          grep -aE "ERROR|WARN" console.log | sort | uniq -c | head -20 || true
+          grep -aE "ERROR|WARN" console.log 2>/dev/null | sort | uniq -c | head -20 || true
 
   asc:
     if: inputs.islem != 'ekran'

@@ -201,6 +201,7 @@ func _privacy_done(id:int)->void:
 func shutdown()->void:
 	# Invalidate any outstanding callbacks without granting a reward.
 	bridge.cancel(serial)
+	bridge.shutdown()
 	pending=""
 	earned=false
 	phase="idle"

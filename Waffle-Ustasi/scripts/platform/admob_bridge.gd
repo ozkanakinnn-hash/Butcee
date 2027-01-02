@@ -246,6 +246,23 @@ func cancel(id: int) -> void:
 	loader = null
 	form = null
 
+## The game is closing. The plugin keeps our callbacks in static variables; the
+## engine would free them after this script is gone and crash (iPhone/iPad 1.1.1:
+## swiping the game away in the app switcher). Let go of them while it is safe.
+func shutdown() -> void:
+	cancel(active)
+	refreshing = false
+	queued = Callable()
+	if ump != null:
+		ump.consent_information._on_consent_info_updated_success_callback = Callable()
+		ump.consent_information._on_consent_info_updated_failure_callback = Callable()
+		ump._on_consent_form_load_success_listener_callback = Callable()
+		ump._on_consent_form_load_failure_listener_callback = Callable()
+		ump._on_privacy_options_form_dismissed_callback = Callable()
+		ump.active_consent_form = null
+	if mobile != null:
+		mobile._current_on_initialization_complete_listener = null
+
 func privacy_required() -> bool:
 	return ump != null and consent_checked and ump.consent_information.get_privacy_options_requirement_status() == 2
 
