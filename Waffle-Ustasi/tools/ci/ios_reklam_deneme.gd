@@ -24,6 +24,10 @@ func _ready()->void:
 	var file:=FileAccess.open("user://deneme.txt",FileAccess.WRITE)
 	file.store_string(str(turn+1));file.close()
 	print("REKLAM tur ",kind)
+	# Yarım kalan gün menüyü atlatır; reklam hazırlığı yalnız menüde başlar. Sahne yüklenmeden temiz kayıt.
+	if kind!="oyun":
+		for name in DirAccess.get_files_at("user://"):
+			if name.begins_with("waffle-save"):DirAccess.remove_absolute("user://"+name)
 func _process(_delta:float)->void:
 	# Gerçek saat: yavaş simülatörde Godot delta değerini kısar, oyun saati geri kalır.
 	clock=(Time.get_ticks_msec()-started)/1000.0

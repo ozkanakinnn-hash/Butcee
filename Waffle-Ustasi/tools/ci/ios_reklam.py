@@ -38,6 +38,7 @@ if mode in ("deneme", "prova"):
     cfg = cfg.replace("[autoload]\n", "[autoload]\n\n" + line, 1) if "[autoload]\n" in cfg else cfg + "\n[autoload]\n\n" + line
     # Yayın paketinde Godot günlüğü diske hemen yazmaz; deneme satırları kaybolmasın.
     cfg = cfg.replace("[application]\n", "[application]\n\nrun/flush_stdout_on_print=true\n", 1)
+    cfg = cfg.replace("file_logging/max_log_files=3", "file_logging/max_log_files=20")
     # "izin" türünde Avrupa'daymış gibi davran: Google izin formu Türkiye'de hiç açılmaz.
     p = "addons/admob/gdscript/src/ump/core/ConsentRequestParameters.gd"
     s = open(p, encoding="utf-8").read()

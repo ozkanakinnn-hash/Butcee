@@ -114,7 +114,7 @@ jobs:
       fail-fast: false
       matrix: { cihaz: [ iPad, Pro Max ] }
     runs-on: macos-15-intel
-    timeout-minutes: 75
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v5
         with:
@@ -143,7 +143,7 @@ jobs:
             > "$GITHUB_WORKSPACE/shots/test.log" 2>&1 || K=$?
           cd "$GITHUB_WORKSPACE"; grep -aE "DURUM|error:|Test Case.*(passed|failed)" shots/test.log | head -120 || true
           C="$(xcrun simctl get_app_container $ID akin.ai4 data)/Documents"; cp -r "$C/logs" shots/gunluk || true
-          for f in shots/gunluk/*; do echo "== $f"; grep -aE "REKLAM|ERROR" "$f" | tail -25 || true; done
+          for f in shots/gunluk/*; do echo "== $f"; grep -aE "REKLAM|ERROR" "$f" | tail -45 || true; done
           xcrun xcresulttool export attachments --path sonuc.xcresult --output-path shots/ekler || true
           exit $K
       - name: Çökme raporlarını özetle

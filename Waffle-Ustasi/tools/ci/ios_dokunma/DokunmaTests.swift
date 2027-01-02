@@ -26,12 +26,12 @@ final class DokunmaTests: XCTestCase {
     /// Google'ın kapatma düğmesi reklama göre değişir: önce etiketle, olmazsa sağ üst köşeye dokun.
     func reklamKapat(_ ad: String) {
         cek(ad + "-reklam"); sleep(35)
-        for n in 1...6 {
+        for n in 1...9 {
             if !app.webViews.firstMatch.exists { break }
             let p = NSPredicate(format: "label CONTAINS[c] 'close' OR label CONTAINS[c] 'continue to app' OR label CONTAINS[c] 'dismiss'")
             let b = app.buttons.matching(p).firstMatch
-            if b.exists && b.isHittable { yaz("düğme: \(b.label)"); b.tap() }
-            else { app.coordinate(withNormalizedOffset: CGVector(dx: n % 2 == 1 ? 0.975 : 0.94, dy: n % 2 == 1 ? 0.07 : 0.05)).tap() }
+            if n % 3 == 1 && b.exists && b.isHittable { yaz("düğme: \(b.label) \(b.frame)"); b.tap() }
+            else { app.coordinate(withNormalizedOffset: CGVector(dx: n % 3 == 2 ? 0.972 : 0.913, dy: 0.065)).tap() }
             sleep(6)
         }
         let kapandi = !app.webViews.firstMatch.exists
@@ -47,7 +47,15 @@ final class DokunmaTests: XCTestCase {
             XCUIDevice.shared.orientation = .landscapeLeft; sleep(4); yasiyor("reklamda-dondurme"); reklamKapat("gecis")
         }; yasiyor("gecis-son")
     }
-    func testC_gunIciDonus() {
+    /// Menüde arka plandan dönüş: açılış reklamı çıkar, kapatılınca oyun sürer.
+    func testC1_donusReklami() {
+        ac("bekle"); sleep(170); yasiyor("menu")
+        for n in 1...2 {
+            XCUIDevice.shared.press(.home); sleep(12); app.activate(); sleep(3)
+            if reklamBekle(25) { reklamKapat("acilis\(n)") }; sleep(70); yasiyor("acilis\(n)-son")
+        }
+    }
+    func testC2_gunIciDonus() {
         ac("oyun"); sleep(75); yasiyor("gun")
         for n in 1...3 {
             XCUIDevice.shared.press(.home); sleep(12); app.activate(); sleep(3)
@@ -57,26 +65,32 @@ final class DokunmaTests: XCTestCase {
     }
     /// Uygulama geçişinden yukarı atma: iOS applicationWillTerminate çağırır, Godot motoru söker.
     func testD_yukariAt() {
-        for tur in ["oyun", "bekle"] {
-            ac(tur); sleep(tur == "oyun" ? 45 : 30)
+        for (tur, sure) in [("oyun", 45), ("bekle", 170), ("interstitial", 0)] {
+            ac(tur); sleep(UInt32(sure)); if sure == 0 { _ = reklamBekle(200); sleep(5) }
             XCUIDevice.shared.orientation = .portrait; sleep(3)
             let alt = ana.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.999))
-            alt.press(forDuration: 0.05, thenDragTo: ana.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 1.5)
-            sleep(2); cek("gecis-ekrani-\(tur)")
             let kart = ana.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH 'card:akin.ai4'")).firstMatch
+            // Oyun alt kenar hareketini geciktirir: ilk kaydırma yalnız çubuğu gösterir, ikincisi geçiş ekranını açar.
+            for _ in 1...3 {
+                alt.press(forDuration: 0.05, thenDragTo: ana.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 1.5)
+                if kart.waitForExistence(timeout: 2) && app.state != .runningForeground { break }
+            }
+            sleep(1); cek("gecis-ekrani-\(tur)")
             yaz("kart bulundu: \(kart.exists)")
             if kart.exists { kart.swipeUp(velocity: .fast) }
             else { ana.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.02, thenDragTo: ana.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02)), withVelocity: .fast, thenHoldForDuration: 0) }
             sleep(8); yaz("\(tur) yukarı atıldı, durum=\(app.state.rawValue) (1 = kapandı)"); cek("atildi-\(tur)")
+            XCTAssertEqual(app.state, .notRunning, "yukarı atılamadı: \(tur)")
             XCUIDevice.shared.press(.home); sleep(2)
         }
     }
     func testE_izin() {
         ac("izin"); if reklamBekle(200) {
-            cek("izin-formu")
-            let b = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'consent' OR label CONTAINS[c] 'izin' OR label CONTAINS[c] 'kabul'")).firstMatch
-            yaz("izin düğmeleri: " + app.webViews.buttons.allElementsBoundByIndex.prefix(8).map { $0.label }.joined(separator: " | "))
-            if b.exists { b.tap() }; sleep(20)
+            sleep(25); cek("izin-formu")
+            let b = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label IN {'Consent', 'İzin ver'}")).firstMatch
+            yaz("izin düğmesi: \(b.exists)")
+            if b.exists { b.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.66, dy: 0.76)).tap() }
+            sleep(60); yaz("form kapandı: \(!app.webViews.firstMatch.exists)")
         }; yasiyor("izin-sonra")
     }
 }
