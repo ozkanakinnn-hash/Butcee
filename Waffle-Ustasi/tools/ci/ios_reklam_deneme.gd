@@ -1,11 +1,13 @@
 extends Node
 ## Yalnız CI "deneme" kopyasına autoload olarak eklenir. Her açılışta sıradaki Google örnek
 ## reklamını gösterir (ödüllü, geçiş, açılış) ve aşamaları yazar; simülatörde dokunma olmadığı için kapatmaz.
-const KINDS:=["rewarded","interstitial","open"]
+## Dördüncü açılış "oyun": günü başlatır, reklam istemez; arka plan gidiş dönüşlerini iş akışı yapar.
+const KINDS:=["rewarded","interstitial","open","oyun"]
 var game:Node
 var kind:=""
 var asked:=false
 var forced:=false
+var beat:=-1
 var clock:=0.0
 var started:=0
 func _ready()->void:
@@ -13,7 +15,7 @@ func _ready()->void:
 	started=Time.get_ticks_msec()
 	var turn:=0
 	if FileAccess.file_exists("user://deneme.txt"):turn=int(FileAccess.get_file_as_string("user://deneme.txt"))
-	kind=KINDS[turn%3]
+	kind=KINDS[turn%4]
 	var file:=FileAccess.open("user://deneme.txt",FileAccess.WRITE)
 	file.store_string(str(turn+1));file.close()
 	print("REKLAM tur ",kind)
@@ -32,6 +34,14 @@ func _process(_delta:float)->void:
 				print("REKLAM hazir ",game.ads.available()," kare/sn ",Engine.get_frames_per_second())
 		return
 	if clock<14.0:return
+	if kind=="oyun":
+		if not asked:
+			asked=true;game.start_from_room();print("REKLAM gün başladı, evre=",game.game.state.phase)
+		elif int(clock/10.0)!=beat:
+			beat=int(clock/10.0)
+			print("REKLAM nabız ",beat," evre=",game.game.state.phase," sn=",int(game.game.state.time)," ön=",game.foreground," duraklat=",game.paused," bellek=",int(Performance.get_monitor(Performance.MEMORY_STATIC)/1048576.0))
+			if game.paused and game.foreground and not game.ads.busy():game.toggle_pause()
+		return
 	if kind=="rewarded":
 		# Simülatör saniyede 1-3 kare çizer; Google isteği zaman aşımına uğrayabilir. Süreyi uzat, olmazsa yeniden iste.
 		if game.ads.phase=="loading":game.ads.deadline_ms=Time.get_ticks_msec()+30000

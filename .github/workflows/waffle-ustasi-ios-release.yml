@@ -24,6 +24,11 @@ on:
         type: choice
         options: [ gercek, deneme, prova, kapali ]
         default: gercek
+      cihaz:
+        description: "Simülatör cihazı (iPad: iPhone uygulaması uyumluluk modunda)"
+        type: choice
+        options: [ iphone, ipad ]
+        default: iphone
 
 permissions:
   contents: read
@@ -116,7 +121,7 @@ jobs:
           APP="$(find dd/Build/Products -name '*.app' -maxdepth 3 | head -1)"
           ID=$(xcrun simctl list devices available -j | python3 -c "
           import json,sys
-          d=[x for r,l in json.load(sys.stdin)['devices'].items() if 'iOS-26' in r for x in l if 'Pro Max' in x['name']]
+          d=[x for r,l in json.load(sys.stdin)['devices'].items() if 'iOS-26' in r for x in l if '${{ inputs.cihaz == 'ipad' && 'iPad' || 'Pro Max' }}' in x['name']]; print('CİHAZ', d[-1]['name'], file=sys.stderr)
           print(d[-1]['udid'])")
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b >/dev/null
           xcrun simctl install $ID "$APP"
@@ -143,12 +148,34 @@ jobs:
               sleep 3; xcrun simctl io $ID screenshot ../shots/sim-$t.png || true
               oku $t
             done
+            # Gün içinde arka plana gidip dönme: açılış reklamı ve ekran yeniden kurulması.
+            xcrun simctl terminate $ID akin.ai4 || true; sleep 2
+            P=$(xcrun simctl launch $ID akin.ai4 | grep -oE '[0-9]+$'); sleep 70
+            for n in 1 2 3 4 5; do
+              xcrun simctl launch $ID com.apple.Preferences >/dev/null; sleep 9
+              xcrun simctl launch $ID akin.ai4 | grep -q ": $P$" && echo "DURUM dönüş $n: aynı süreç" || { echo "::error::Dönüş $n: oyun kapanmıştı"; CK=1; break; }
+              sleep 14; xcrun simctl io $ID screenshot ../shots/sim-9$n.png || true
+            done
+            oku 9
             cat ../shots/godot-*.log > hepsi.log
             for a in "REKLAM asama showing" "REKLAM ad interstitial showing" "REKLAM ad open showing"; do
               grep -aq "$a" hepsi.log && echo "DURUM açıldı: $a" || { echo "::error::Açılmadı: $a"; K=1; }
             done
-            [ -z "${K:-}" ]
+            [ -z "${K:-}${CK:-}" ]
           fi
+      - name: Çökme raporlarını özetle
+        if: always()
+        run: |
+          sleep 10; cp ~/Library/Logs/DiagnosticReports/*waffle* shots/ 2>/dev/null || true
+          python3 - <<'PY'
+          import glob, json
+          fs = glob.glob("shots/*waffle*.ips"); print("DURUM çökme raporu:", len(fs))
+          for f in fs:
+              d = json.loads(open(f).read().split("\n", 1)[1]); im = d["usedImages"]
+              print("DURUM", d.get("exception"), d.get("termination"), d.get("asi"))
+              for fr in d["threads"][d.get("faultingThread", 0)]["frames"][:25]:
+                  print("DURUM   ", im[fr["imageIndex"]].get("name"), fr.get("symbol"), fr.get("sourceFile"), fr.get("sourceLine"))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
