@@ -19,6 +19,7 @@ class FakeBridge extends Bridge:
 	var loads:Array=[]
 	func available()->bool:return not suspended
 	func current_unit(kind:String="rewarded")->String:return "ca-app-pub-1234567890123456/1234567890" if kind!="off" else ""
+	func begin(id:int,notify:Callable,_preparing:bool=false)->void:active=id;callback=notify
 	func prepare(id:int,notify:Callable)->void:active=id;callback=notify
 	func load_auto(kind:String,loaded:Callable,failed:Callable)->RefCounted:
 		loads.append([kind,loaded,failed]);return RefCounted.new()
@@ -106,6 +107,12 @@ func run()->void:
 	check(not c.ads.busy(),"game continues after the return ad")
 	c.game.state.rate_opened=true;c.commit_save()
 	check(c.store.load_state().get("rate_opened",false),"rating tap is remembered")
+	# Same native event order as on an iPhone: presenting, showing, earned, dismissed.
+	c.game.state.tokens=0
+	for earned in [false,true]:
+		c.ads.next_request_ms=0;c.ad_kind="tokens";c._request_ad()
+		for event in ["loading","presenting","showing"]+(["earned"] if earned else [])+["dismissed"]:c.ads._native_event(c.ads.serial,event)
+		check(c.game.state.tokens==(3 if earned else 0) and not c.ads.busy(),"rewarded video gives +3 tokens only when completed, %s"%earned)
 	c.queue_free();await process_frame
 	print("AUTO ADS RESULT: %d passed, %d failed"%[passed,failed])
 	quit(1 if failed else 0)
