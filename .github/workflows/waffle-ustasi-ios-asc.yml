@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       islem:
-        description: "durum | cokme | kimlik | magaza | ekran | gonder (incelemeye gönderir)"
+        description: "durum | cokme | rapor (günlük analiz raporunu açar) | kimlik | magaza | ekran | gonder (incelemeye gönderir)"
         required: true
         default: "durum"
         type: choice
-        options: [ durum, cokme, kimlik, magaza, ekran, gonder ]
+        options: [ durum, cokme, rapor, kimlik, magaza, ekran, gonder ]
 
       calisma:
         description: "ekran: simülatör çalışmasının numarası"
